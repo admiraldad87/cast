@@ -17,20 +17,14 @@ export default function MainHeader() {
           <Menu className="h-6 w-6" />
         </Button>
 
-        {/* Logo and title */}
+        {/* Logo */}
         <div className="flex items-center gap-2 mr-4">
-          <Link href="/" className="flex items-center space-x-2">
+          <Link href="/" className="flex items-center">
             <img 
               src="/assets/current-casts-logo.jpg" 
               alt="Current Casts Logo" 
-              className="h-8 w-8 rounded-full"
+              className="h-10 w-10"
             />
-            <span className="hidden md:inline-block text-lg font-semibold bg-gradient-to-r from-green-600 via-green-500 to-orange-500 text-transparent bg-clip-text">
-              Current Casts
-            </span>
-            <span className="md:hidden text-lg font-semibold bg-gradient-to-r from-green-600 to-orange-500 text-transparent bg-clip-text">
-              CC
-            </span>
           </Link>
         </div>
 
