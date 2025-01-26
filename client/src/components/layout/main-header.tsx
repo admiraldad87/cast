@@ -47,49 +47,62 @@ export default function MainHeader() {
 
         {/* User section */}
         <div className="flex items-center gap-4">
-          {profile && (
-            <div className="hidden md:flex items-center gap-2 px-3 py-1.5 bg-orange-100/40 rounded-full">
-              <span className="text-sm font-medium text-green-700">Creator</span>
-            </div>
-          )}
+          {user ? (
+            <>
+              {profile && (
+                <div className="hidden md:flex items-center gap-2 px-3 py-1.5 bg-orange-100/40 rounded-full">
+                  <span className="text-sm font-medium text-green-700">Creator</span>
+                </div>
+              )}
 
-          <div className="flex items-center gap-2">
-            <div className="hidden md:flex items-center gap-2">
-              <TooltipProvider>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button 
-                      variant="ghost" 
-                      size="icon" 
-                      className="h-6 w-6 hover:bg-destructive/10" 
-                      onClick={handleLogout}
-                    >
-                      <LogOut className="h-4 w-4 text-muted-foreground" />
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    <p>Logout</p>
-                  </TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
-              <div className="text-right">
-                <p className="text-sm font-medium leading-none">{user?.username}</p>
-                {profile && (
-                  <p className="text-xs text-muted-foreground mt-1">
-                    {profile.creator_channel_name}
-                  </p>
-                )}
+              <div className="flex items-center gap-2">
+                <div className="hidden md:flex items-center gap-2">
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          className="h-6 w-6 hover:bg-destructive/10" 
+                          onClick={handleLogout}
+                        >
+                          <LogOut className="h-4 w-4 text-muted-foreground" />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>Logout</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                  <div className="text-right">
+                    <p className="text-sm font-medium leading-none">{user.username}</p>
+                    {profile && (
+                      <p className="text-xs text-muted-foreground mt-1">
+                        {profile.creator_channel_name}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                <Link href="/profile">
+                  <Avatar className="h-8 w-8 transition-transform hover:scale-105 shadow-md">
+                    <AvatarImage src={user.avatarUrl || profile?.avatarUrl} />
+                    <AvatarFallback className="bg-orange-100/40 text-green-700">
+                      {user.username[0]?.toUpperCase()}
+                    </AvatarFallback>
+                  </Avatar>
+                </Link>
               </div>
-            </div>
-            <Link href="/profile">
-              <Avatar className="h-8 w-8 transition-transform hover:scale-105 shadow-md">
-                <AvatarImage src={user?.avatarUrl || profile?.avatarUrl} />
-                <AvatarFallback className="bg-orange-100/40 text-green-700">
-                  {user?.username?.[0]?.toUpperCase()}
-                </AvatarFallback>
-              </Avatar>
+            </>
+          ) : (
+            <Link href="/login">
+              <Button 
+                variant="default"
+                className="bg-orange-100/40 text-green-700 hover:bg-orange-200/40 hover:text-green-800"
+              >
+                Log In
+              </Button>
             </Link>
-          </div>
+          )}
         </div>
       </div>
     </header>
