@@ -1,17 +1,25 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { db } from "@db";
-import { casts, creators } from "@db/schema";
+import { casts, creators, categories } from "@db/schema";
 import { eq } from "drizzle-orm";
 import { setupAuth } from "./auth";
 
 export function registerRoutes(app: Express): Server {
   setupAuth(app);
 
+  app.get("/api/categories", async (_req, res) => {
+    const allCategories = await db.query.categories.findMany({
+      orderBy: (categories, { asc }) => [asc(categories.name)],
+    });
+    res.json(allCategories);
+  });
+
   app.get("/api/casts", async (_req, res) => {
     const allCasts = await db.query.casts.findMany({
       with: {
         creator: true,
+        category: true,
       },
       orderBy: (casts, { desc }) => [desc(casts.createdAt)],
     });
