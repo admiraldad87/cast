@@ -10,21 +10,34 @@ import { db } from "@db";
 import { eq } from "drizzle-orm";
 
 const scryptAsync = promisify(scrypt);
+
+const SALT_LENGTH = 32;
+const KEY_LENGTH = 64;
+
 const crypto = {
   hash: async (password: string) => {
-    const salt = randomBytes(16).toString("hex");
-    const buf = (await scryptAsync(password, salt, 32)) as Buffer;
-    return `${buf.toString("hex")}.${salt}`;
+    const salt = randomBytes(SALT_LENGTH);
+    const derivedKey = await scryptAsync(password, salt, KEY_LENGTH) as Buffer;
+    const hash = Buffer.concat([derivedKey, salt]);
+    return hash.toString('hex');
   },
+
   compare: async (supplied: string, stored: string) => {
-    const [hash, salt] = stored.split('.');
-    if (!hash || !salt) return false;
+    try {
+      const hashBuffer = Buffer.from(stored, 'hex');
+      if (hashBuffer.length < SALT_LENGTH) return false;
 
-    const hashBuffer = Buffer.from(hash, 'hex');
-    const suppliedBuffer = (await scryptAsync(supplied, salt, 32)) as Buffer;
+      const salt = hashBuffer.subarray(KEY_LENGTH);
+      const originalDerivedKey = hashBuffer.subarray(0, KEY_LENGTH);
 
-    return timingSafeEqual(hashBuffer, suppliedBuffer);
-  },
+      const suppliedDerivedKey = await scryptAsync(supplied, salt, KEY_LENGTH) as Buffer;
+
+      return timingSafeEqual(originalDerivedKey, suppliedDerivedKey);
+    } catch (err) {
+      console.error('Password comparison error:', err);
+      return false;
+    }
+  }
 };
 
 declare global {
@@ -175,7 +188,6 @@ export function setupAuth(app: Express) {
       if (err) {
         return res.status(500).send("Logout failed");
       }
-
       res.json({ ok: true });
     });
   });
@@ -184,7 +196,6 @@ export function setupAuth(app: Express) {
     if (req.isAuthenticated()) {
       return res.json(req.user);
     }
-
     res.status(401).send("Not logged in");
   });
 }
