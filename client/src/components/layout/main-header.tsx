@@ -50,7 +50,7 @@ export default function MainHeader() {
             </div>
             <Link href="/profile">
               <Avatar className="h-8 w-8 transition-transform hover:scale-105 shadow-md">
-                <AvatarImage src={profile?.avatarUrl || undefined} />
+                <AvatarImage src={user?.avatarUrl || profile?.avatarUrl} />
                 <AvatarFallback className="bg-orange-100/40 text-green-700">
                   {user?.username?.[0]?.toUpperCase()}
                 </AvatarFallback>
