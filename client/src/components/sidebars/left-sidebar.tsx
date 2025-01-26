@@ -1,6 +1,6 @@
 import { Link } from 'wouter';
 import { Button } from '@/components/ui/button';
-import { Home, PlusCircle, User, Users } from 'lucide-react';
+import { Home, PlusCircle, User, Users, Settings } from 'lucide-react';
 import { useUser } from '@/hooks/use-user';
 
 export default function LeftSidebar() {
@@ -35,8 +35,15 @@ export default function LeftSidebar() {
 
           <Link href="/profile">
             <Button variant="ghost" className="w-full justify-start">
+              <Settings className="mr-2 h-4 w-4" />
+              Account Settings
+            </Button>
+          </Link>
+
+          <Link href="/edit-creator">
+            <Button variant="ghost" className="w-full justify-start">
               <User className="mr-2 h-4 w-4" />
-              Profile
+              Creator Profile
             </Button>
           </Link>
         </nav>

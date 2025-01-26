@@ -9,6 +9,7 @@ import Creator from "@/pages/creator";
 import Creators from "@/pages/creators";
 import AuthPage from "@/pages/auth-page";
 import Profile from "@/pages/profile";
+import EditCreator from "@/pages/edit-creator";
 import MainLayout from "@/components/layout/main-layout";
 import { useUser } from "@/hooks/use-user";
 
@@ -35,6 +36,7 @@ function Router() {
         <Route path="/add-cast" component={AddCast} />
         <Route path="/creator/:id" component={Creator} />
         <Route path="/profile" component={Profile} />
+        <Route path="/edit-creator" component={EditCreator} />
         <Route component={NotFound} />
       </Switch>
     </MainLayout>

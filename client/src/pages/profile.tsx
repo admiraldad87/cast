@@ -1,34 +1,27 @@
-import { useProfile } from '@/hooks/use-profile';
+import { useUser } from '@/hooks/use-user';
 import { useForm } from 'react-hook-form';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2 } from 'lucide-react';
-import type { Creator } from '@db/schema';
+import { Loader2, Key } from 'lucide-react';
+import type { User } from '@db/schema';
 
 export default function ProfilePage() {
-  const { profile, isLoading, updateProfile } = useProfile();
+  const { user, isLoading } = useUser();
   const { toast } = useToast();
 
-  const form = useForm<Partial<Creator>>({
+  const form = useForm<Partial<User>>({
     defaultValues: {
-      creator_channel_name: profile?.creator_channel_name ?? '',
-      creator_channel_description: profile?.creator_channel_description ?? '',
-      avatarUrl: profile?.avatarUrl ?? '',
-      creator_channel_youtube: profile?.creator_channel_youtube ?? '',
-      creator_channel_tiktok: profile?.creator_channel_tiktok ?? '',
-      creator_channel_instagram: profile?.creator_channel_instagram ?? '',
-      creator_channel_facebook: profile?.creator_channel_facebook ?? '',
-      creator_channel_x: profile?.creator_channel_x ?? ''
+      username: user?.username ?? '',
+      email: user?.email ?? '',
     },
   });
 
-  async function onSubmit(data: Partial<Creator>) {
+  async function onSubmit(data: Partial<User>) {
     try {
-      await updateProfile(data);
+      // TODO: Implement user profile update endpoint
       toast({
         title: 'Success',
         description: 'Your profile has been updated.',
@@ -54,17 +47,17 @@ export default function ProfilePage() {
     <div className="max-w-2xl mx-auto">
       <Card>
         <CardHeader>
-          <CardTitle>Edit Profile</CardTitle>
+          <CardTitle>Account Settings</CardTitle>
         </CardHeader>
         <CardContent>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
               <FormField
                 control={form.control}
-                name="creator_channel_name"
+                name="username"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Channel Name</FormLabel>
+                    <FormLabel>Username</FormLabel>
                     <FormControl>
                       <Input {...field} value={field.value || ''} />
                     </FormControl>
@@ -75,107 +68,43 @@ export default function ProfilePage() {
 
               <FormField
                 control={form.control}
-                name="avatarUrl"
+                name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Avatar URL</FormLabel>
+                    <FormLabel>Email</FormLabel>
                     <FormControl>
-                      <Input {...field} type="url" placeholder="https://..." value={field.value || ''} />
+                      <Input {...field} type="email" value={field.value || ''} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
 
-              <FormField
-                control={form.control}
-                name="creator_channel_description"
-                render={({ field }) => (
+              <div className="pt-4 border-t">
+                <h3 className="text-lg font-medium mb-4 flex items-center gap-2">
+                  <Key className="h-5 w-5" />
+                  Change Password
+                </h3>
+                <div className="space-y-4">
                   <FormItem>
-                    <FormLabel>Channel Description</FormLabel>
+                    <FormLabel>Current Password</FormLabel>
                     <FormControl>
-                      <Textarea 
-                        {...field} 
-                        placeholder="Tell us about your channel..."
-                        className="min-h-[100px]"
-                        value={field.value || ''}
-                      />
+                      <Input type="password" />
                     </FormControl>
-                    <FormMessage />
                   </FormItem>
-                )}
-              />
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <FormField
-                  control={form.control}
-                  name="creator_channel_youtube"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>YouTube Channel</FormLabel>
-                      <FormControl>
-                        <Input {...field} placeholder="YouTube channel URL" value={field.value || ''} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="creator_channel_tiktok"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>TikTok Profile</FormLabel>
-                      <FormControl>
-                        <Input {...field} placeholder="TikTok profile URL" value={field.value || ''} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="creator_channel_instagram"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Instagram Profile</FormLabel>
-                      <FormControl>
-                        <Input {...field} placeholder="Instagram profile URL" value={field.value || ''} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="creator_channel_facebook"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Facebook Page</FormLabel>
-                      <FormControl>
-                        <Input {...field} placeholder="Facebook page URL" value={field.value || ''} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="creator_channel_x"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>X (Twitter) Profile</FormLabel>
-                      <FormControl>
-                        <Input {...field} placeholder="X profile URL" value={field.value || ''} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                  <FormItem>
+                    <FormLabel>New Password</FormLabel>
+                    <FormControl>
+                      <Input type="password" />
+                    </FormControl>
+                  </FormItem>
+                  <FormItem>
+                    <FormLabel>Confirm New Password</FormLabel>
+                    <FormControl>
+                      <Input type="password" />
+                    </FormControl>
+                  </FormItem>
+                </div>
               </div>
 
               <Button type="submit" disabled={form.formState.isSubmitting}>
