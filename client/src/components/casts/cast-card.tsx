@@ -32,11 +32,11 @@ export default function CastCard({ cast, className }: CastCardProps) {
   return (
     <>
       <Card className={`overflow-hidden transition-all ${className}`}>
-        <CardHeader className="space-y-2 pb-3">
+        <CardHeader className="space-y-2 pb-2 px-3 pt-3">
           {/* Creator info and external link row */}
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <Avatar className="h-8 w-8">
+            <div className="flex items-center gap-2">
+              <Avatar className="h-7 w-7">
                 <AvatarImage src={cast.creator?.avatarUrl} />
                 <AvatarFallback>{cast.creator?.name?.[0] || '?'}</AvatarFallback>
               </Avatar>
@@ -61,13 +61,13 @@ export default function CastCard({ cast, className }: CastCardProps) {
 
           {/* Title and description */}
           <div className="space-y-1">
-            <h3 className="font-semibold leading-none">{cast.title}</h3>
-            <p className="text-sm text-muted-foreground line-clamp-2">{cast.description}</p>
+            <h3 className="font-semibold leading-none text-sm">{cast.title}</h3>
+            <p className="text-xs text-muted-foreground line-clamp-2">{cast.description}</p>
           </div>
         </CardHeader>
 
-        <CardContent className="pt-0">
-          <div className="aspect-video relative overflow-hidden rounded-md bg-muted">
+        <CardContent className="p-0">
+          <div className="aspect-video relative overflow-hidden bg-muted">
             {!imageLoaded && cast.thumbnailUrl && (
               <div className="absolute inset-0 flex items-center justify-center">
                 <Skeleton className="w-full h-full" />
@@ -87,7 +87,7 @@ export default function CastCard({ cast, className }: CastCardProps) {
           </div>
         </CardContent>
 
-        <CardFooter className="pt-3">
+        <CardFooter className="pt-2 pb-2 px-3">
           <Button
             variant="ghost"
             size="sm"

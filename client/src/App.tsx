@@ -1,4 +1,4 @@
-import { Switch, Route } from "wouter";
+import { Switch, Route, useLocation } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -16,6 +16,7 @@ import { useUser } from "@/hooks/use-user";
 // Protected route wrapper component
 function ProtectedRoute({ component: Component, ...rest }: { component: React.ComponentType<any> }) {
   const { user, isLoading } = useUser();
+  const [, setLocation] = useLocation();
 
   if (isLoading) {
     return (
@@ -26,14 +27,15 @@ function ProtectedRoute({ component: Component, ...rest }: { component: React.Co
   }
 
   if (!user) {
-    return <AuthPage />;
+    setLocation("/login");
+    return null;
   }
 
   return <Component {...rest} />;
 }
 
 function Router() {
-  const { user, isLoading } = useUser();
+  const { isLoading } = useUser();
 
   if (isLoading) {
     return (
@@ -50,6 +52,7 @@ function Router() {
         <Route path="/" component={Home} />
         <Route path="/creators" component={Creators} />
         <Route path="/creator/:id" component={Creator} />
+        <Route path="/login" component={AuthPage} />
 
         {/* Protected routes */}
         <Route 
