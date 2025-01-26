@@ -1,9 +1,11 @@
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { Heart } from 'lucide-react';
+import { Heart, MessageCircle } from 'lucide-react';
 import type { Cast } from '@db/schema';
 import { useCasts } from '@/hooks/use-casts';
+import { useState } from 'react';
+import CommentSection from '../comments/comment-section';
 
 interface CastCardProps {
   cast: Cast;
@@ -11,6 +13,7 @@ interface CastCardProps {
 
 export default function CastCard({ cast }: CastCardProps) {
   const { likeCast } = useCasts();
+  const [showComments, setShowComments] = useState(false);
 
   return (
     <Card className="overflow-hidden transition-all hover:shadow-lg">
@@ -24,7 +27,7 @@ export default function CastCard({ cast }: CastCardProps) {
           <p className="text-sm text-muted-foreground">{cast.creator?.name}</p>
         </div>
       </CardHeader>
-      
+
       <CardContent>
         <div className="aspect-video relative overflow-hidden rounded-md">
           <img 
@@ -35,18 +38,31 @@ export default function CastCard({ cast }: CastCardProps) {
         </div>
         <p className="mt-2 text-sm text-muted-foreground">{cast.description}</p>
       </CardContent>
-      
-      <CardFooter>
+
+      <CardFooter className="flex justify-between">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => setShowComments(!showComments)}
+        >
+          <MessageCircle className="h-4 w-4 mr-2" />
+          Comments
+        </Button>
         <Button
           variant="ghost"
           size="sm"
           onClick={() => likeCast(cast.id)}
-          className="ml-auto"
         >
           <Heart className="h-4 w-4 mr-2" />
           {cast.likes}
         </Button>
       </CardFooter>
+
+      {showComments && (
+        <CardContent className="pt-0">
+          <CommentSection castId={cast.id} />
+        </CardContent>
+      )}
     </Card>
   );
 }

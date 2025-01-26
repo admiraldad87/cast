@@ -51,6 +51,15 @@ export const casts = pgTable("casts", {
   likes: integer("likes").default(0)
 });
 
+export const comments = pgTable("comments", {
+  id: serial("id").primaryKey(),
+  content: text("content").notNull(),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  castId: integer("cast_id").references(() => casts.id).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 export const creatorRelations = relations(creators, ({ one }) => ({
   user: one(users, {
     fields: [creators.userId],
@@ -58,7 +67,7 @@ export const creatorRelations = relations(creators, ({ one }) => ({
   }),
 }));
 
-export const castsRelations = relations(casts, ({ one }) => ({
+export const castsRelations = relations(casts, ({ one, many }) => ({
   creator: one(creators, {
     fields: [casts.creatorId],
     references: [creators.id],
@@ -71,9 +80,20 @@ export const castsRelations = relations(casts, ({ one }) => ({
     fields: [casts.categoryId],
     references: [categories.id],
   }),
+  comments: many(comments),
 }));
 
-// Schema validation
+export const commentsRelations = relations(comments, ({ one }) => ({
+  user: one(users, {
+    fields: [comments.userId],
+    references: [users.id],
+  }),
+  cast: one(casts, {
+    fields: [comments.castId],
+    references: [casts.id],
+  }),
+}));
+
 export const insertUserSchema = createInsertSchema(users);
 export const selectUserSchema = createSelectSchema(users);
 export const insertCastSchema = createInsertSchema(casts);
@@ -82,9 +102,11 @@ export const insertCreatorSchema = createInsertSchema(creators);
 export const selectCreatorSchema = createSelectSchema(creators);
 export const insertCategorySchema = createInsertSchema(categories);
 export const selectCategorySchema = createSelectSchema(categories);
+export const insertCommentSchema = createInsertSchema(comments);
+export const selectCommentSchema = createSelectSchema(comments);
 
-// Types
 export type User = typeof users.$inferSelect;
 export type Cast = typeof casts.$inferSelect;
 export type Creator = typeof creators.$inferSelect;
 export type Category = typeof categories.$inferSelect;
+export type Comment = typeof comments.$inferSelect;

@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { db } from "@db";
-import { casts, creators, categories } from "@db/schema";
+import { casts, creators, categories, comments } from "@db/schema";
 import { eq } from "drizzle-orm";
 import { setupAuth } from "./auth";
 import multer from "multer";
@@ -219,6 +219,47 @@ export function registerRoutes(app: Express): Server {
   });
 
   app.use('/uploads', express.static('uploads'));
+
+  // Comments routes
+  app.get("/api/casts/:castId/comments", async (req, res) => {
+    const castComments = await db.query.comments.findMany({
+      where: eq(comments.castId, parseInt(req.params.castId)),
+      with: {
+        user: true,
+      },
+      orderBy: (comments, { desc }) => [desc(comments.createdAt)],
+    });
+    res.json(castComments);
+  });
+
+  app.post("/api/casts/:castId/comments", async (req, res) => {
+    if (!req.user) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    const { content } = req.body;
+    if (!content) {
+      return res.status(400).send("Comment content is required");
+    }
+
+    const [comment] = await db
+      .insert(comments)
+      .values({
+        content,
+        userId: req.user.id,
+        castId: parseInt(req.params.castId),
+      })
+      .returning();
+
+    const commentWithUser = await db.query.comments.findFirst({
+      where: eq(comments.id, comment.id),
+      with: {
+        user: true,
+      },
+    });
+
+    res.json(commentWithUser);
+  });
 
   const httpServer = createServer(app);
   return httpServer;
