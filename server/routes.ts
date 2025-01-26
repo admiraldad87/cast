@@ -40,7 +40,6 @@ fs.mkdir('uploads', { recursive: true }).catch(err => {
     }
 });
 
-
 async function fetchYouTubeMetadata(videoId: string) {
   const API_KEY = process.env.YOUTUBE_API_KEY;
   const response = await fetch(
@@ -61,13 +60,41 @@ async function fetchYouTubeMetadata(videoId: string) {
 }
 
 async function fetchTikTokMetadata(videoId: string) {
-  // TODO: Implement TikTok API integration
-  // For now, return placeholder data
-  return {
-    title: "TikTok Video",
-    description: "TikTok video description",
-    thumbnailUrl: `https://www.tiktok.com/api/img/?itemId=${videoId}`,
-  };
+  try {
+    // Fetch the TikTok video page
+    const response = await fetch(`https://www.tiktok.com/embed/${videoId}`, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'
+      }
+    });
+
+    if (!response.ok) throw new Error('Failed to fetch TikTok page');
+
+    const html = await response.text();
+
+    // Extract metadata using regex patterns
+    const titleMatch = html.match(/<meta property="og:title" content="([^"]+)"/);
+    const descriptionMatch = html.match(/<meta property="og:description" content="([^"]+)"/);
+    const imageMatch = html.match(/<meta property="og:image" content="([^"]+)"/);
+
+    if (!titleMatch && !descriptionMatch && !imageMatch) {
+      throw new Error('Failed to extract TikTok metadata');
+    }
+
+    return {
+      title: titleMatch?.[1] || 'TikTok Video',
+      description: descriptionMatch?.[1] || '',
+      thumbnailUrl: imageMatch?.[1] || `https://www.tiktok.com/api/img/?itemId=${videoId}`,
+    };
+  } catch (error) {
+    console.error('Error fetching TikTok metadata:', error);
+    // Fallback to basic metadata if scraping fails
+    return {
+      title: 'TikTok Video',
+      description: 'Video from TikTok',
+      thumbnailUrl: `https://www.tiktok.com/api/img/?itemId=${videoId}`,
+    };
+  }
 }
 
 export function registerRoutes(app: Express): Server {
