@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { db } from "@db";
 import { casts, creators, categories, comments, collections, collectionItems } from "@db/schema";
-import { eq, and } from "drizzle-orm";
+import { eq, and, ne } from "drizzle-orm";
 import { setupAuth } from "./auth";
 import multer from "multer";
 import { randomBytes } from "crypto";
@@ -244,8 +244,21 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  app.get("/api/creators", async (_req, res) => {
+    try {
+      const allCreators = await db.query.creators.findMany({
+        orderBy: (creators, { desc }) => [desc(creators.createdAt)],
+      });
+      res.json(allCreators);
+    } catch (error) {
+      console.error('Error fetching creators:', error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
   app.get("/api/creators/top", async (_req, res) => {
     const topCreators = await db.query.creators.findMany({
+      where: (creators, { ne }) => ne(creators.name, "admin"), // Exclude admin user
       orderBy: (creators, { desc }) => [desc(creators.createdAt)],
       limit: 5,
     });
