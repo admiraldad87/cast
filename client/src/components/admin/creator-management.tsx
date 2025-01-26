@@ -22,7 +22,8 @@ import { Plus, Search, Pencil, ExternalLink } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
 import type { Creator } from '@db/schema';
-import { SiYoutube, SiTiktok, SiInstagram, SiFacebook, SiTwitter } from 'react-icons/si';
+import { SiYoutube, SiTiktok, SiInstagram, SiFacebook } from 'react-icons/si';
+import { BsTwitterX } from 'react-icons/bs';
 
 export default function CreatorManagement() {
   const [search, setSearch] = useState('');
@@ -161,7 +162,7 @@ export default function CreatorManagement() {
                         rel="noopener noreferrer"
                         className="text-gray-800 hover:text-gray-900"
                       >
-                        <SiTwitter className="h-5 w-5" />
+                        <BsTwitterX className="h-5 w-5" />
                       </a>
                     )}
                   </div>

@@ -614,6 +614,70 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Admin: Cast Management
+  app.get("/api/admin/casts", requireAdmin, async (req, res) => {
+    const search = (req.query.search as string) || '';
+    const page = parseInt(req.query.page as string) || 1;
+    const perPage = parseInt(req.query.perPage as string) || 10;
+    const offset = (page - 1) * perPage;
+
+    try {
+      const allCasts = await db.query.casts.findMany({
+        where: search ? like(casts.title, `%${search}%`) : undefined,
+        with: {
+          creator: true,
+          category: true,
+        },
+        limit: perPage,
+        offset,
+      });
+
+      // Get total count for pagination
+      const [{ count }] = await db
+        .select({ count: sql<number>`count(*)` })
+        .from(casts)
+        .where(search ? like(casts.title, `%${search}%`) : undefined);
+
+      res.json({
+        casts: allCasts,
+        total: Number(count),
+      });
+    } catch (error) {
+      console.error('Error fetching casts:', error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  // Admin: Creator Management
+  app.get("/api/admin/creators", requireAdmin, async (req, res) => {
+    const search = (req.query.search as string) || '';
+    const page = parseInt(req.query.page as string) || 1;
+    const perPage = parseInt(req.query.perPage as string) || 10;
+    const offset = (page - 1) * perPage;
+
+    try {
+      const allCreators = await db.query.creators.findMany({
+        where: search ? like(creators.creator_channel_name, `%${search}%`) : undefined,
+        limit: perPage,
+        offset,
+      });
+
+      // Get total count for pagination
+      const [{ count }] = await db
+        .select({ count: sql<number>`count(*)` })
+        .from(creators)
+        .where(search ? like(creators.creator_channel_name, `%${search}%`) : undefined);
+
+      res.json({
+        creators: allCreators,
+        total: Number(count),
+      });
+    } catch (error) {
+      console.error('Error fetching creators:', error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
   async function fetchYouTubeMetadata(videoId: string) {
     const API_KEY = process.env.YOUTUBE_API_KEY;
     const response = await fetch(
