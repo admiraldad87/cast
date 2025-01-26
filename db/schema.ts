@@ -33,6 +33,7 @@ export const categories = pgTable("categories", {
   id: serial("id").primaryKey(),
   name: text("name").unique().notNull(),
   description: text("description"),
+  imageUrl: text("image_url"),
   createdAt: timestamp("created_at").defaultNow()
 });
 

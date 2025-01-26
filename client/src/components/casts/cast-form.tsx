@@ -10,6 +10,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useQuery } from '@tanstack/react-query';
 import { X, Loader2 } from 'lucide-react';
 import type { Cast, Category } from '@db/schema';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 export default function CastForm() {
   const { createCast } = useCasts();
@@ -164,7 +165,20 @@ export default function CastForm() {
               <Select onValueChange={field.onChange} defaultValue={field.value?.toString()}>
                 <FormControl>
                   <SelectTrigger>
-                    <SelectValue placeholder="Select fishing category" />
+                    <SelectValue placeholder="Select fishing category">
+                      {field.value && categories?.find(c => c.id.toString() === field.value) && (
+                        <div className="flex items-center gap-2">
+                          <Avatar className="h-6 w-6">
+                            <AvatarImage 
+                              src={categories.find(c => c.id.toString() === field.value)?.imageUrl} 
+                              alt="Category icon" 
+                            />
+                            <AvatarFallback>🎣</AvatarFallback>
+                          </Avatar>
+                          <span>{categories.find(c => c.id.toString() === field.value)?.name}</span>
+                        </div>
+                      )}
+                    </SelectValue>
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
@@ -174,10 +188,18 @@ export default function CastForm() {
                       value={category.id.toString()}
                       className="cursor-pointer"
                     >
-                      {category.name}
-                      <span className="text-xs text-muted-foreground ml-2">
-                        {category.description}
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <Avatar className="h-8 w-8">
+                          <AvatarImage src={category.imageUrl} alt={category.name} />
+                          <AvatarFallback>🎣</AvatarFallback>
+                        </Avatar>
+                        <div className="flex flex-col">
+                          <span>{category.name}</span>
+                          <span className="text-xs text-muted-foreground">
+                            {category.description}
+                          </span>
+                        </div>
+                      </div>
                     </SelectItem>
                   ))}
                 </SelectContent>
