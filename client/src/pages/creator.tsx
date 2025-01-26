@@ -2,7 +2,9 @@ import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'wouter';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Card, CardContent } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 import CastCard from '@/components/casts/cast-card';
+import { Heart, Users, Video, Link as LinkIcon } from 'lucide-react';
 import type { Creator, Cast } from '@db/schema';
 
 export default function CreatorPage() {
@@ -28,28 +30,51 @@ export default function CreatorPage() {
     return <div>Creator not found</div>;
   }
 
+  // Calculate stats
+  const totalCasts = creatorCasts?.length || 0;
+  const totalLikes = creatorCasts?.reduce((sum, cast) => sum + (cast.likes || 0), 0) || 0;
+
   return (
-    <div className="space-y-8">
-      <Card>
-        <CardContent className="pt-6">
-          <div className="flex items-center gap-6">
-            <Avatar className="h-24 w-24">
-              <AvatarImage src={creator.avatarUrl} />
+    <div className="space-y-8 pb-8">
+      {/* Hero section with gradient background */}
+      <div className="relative bg-gradient-to-r from-primary/10 via-primary/5 to-background pt-12 pb-6">
+        <div className="max-w-6xl mx-auto px-4">
+          <div className="flex flex-col md:flex-row items-center md:items-start gap-6 md:gap-8">
+            <Avatar className="h-24 w-24 md:h-32 md:w-32 border-4 border-background shadow-xl">
+              <AvatarImage src={creator.avatarUrl || undefined} />
               <AvatarFallback>{creator.name[0]}</AvatarFallback>
             </Avatar>
-            <div>
-              <h1 className="text-3xl font-bold">{creator.name}</h1>
-              <p className="text-muted-foreground mt-2">{creator.bio}</p>
+
+            <div className="flex-1 text-center md:text-left">
+              <h1 className="text-3xl md:text-4xl font-bold">{creator.name}</h1>
+              {creator.bio && (
+                <p className="mt-2 text-muted-foreground max-w-2xl">{creator.bio}</p>
+              )}
+
+              {/* Stats */}
+              <div className="flex flex-wrap justify-center md:justify-start gap-6 mt-4">
+                <div className="flex items-center gap-2">
+                  <Video className="h-5 w-5 text-primary" />
+                  <span className="font-medium">{totalCasts} Casts</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Heart className="h-5 w-5 text-red-500" />
+                  <span className="font-medium">{totalLikes} Likes</span>
+                </div>
+              </div>
+
+              {/* Social Links */}
               {creator.socialLinks && (
-                <div className="flex gap-4 mt-4">
+                <div className="flex flex-wrap justify-center md:justify-start gap-3 mt-4">
                   {creator.socialLinks.split(',').map((link) => (
                     <a
                       key={link}
                       href={link}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-primary hover:underline"
+                      className="inline-flex items-center gap-1.5 px-3 py-1 bg-primary/10 hover:bg-primary/20 rounded-full text-sm"
                     >
+                      <LinkIcon className="h-3.5 w-3.5" />
                       {new URL(link).hostname.replace('www.', '')}
                     </a>
                   ))}
@@ -57,16 +82,28 @@ export default function CreatorPage() {
               )}
             </div>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
-      <div>
-        <h2 className="text-2xl font-bold mb-6">Casts</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      {/* Content Section */}
+      <div className="max-w-6xl mx-auto px-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {creatorCasts?.map((cast) => (
-            <CastCard key={cast.id} cast={cast} />
+            <CastCard 
+              key={cast.id} 
+              cast={{...cast, creator}} 
+              className="h-full"
+            />
           ))}
         </div>
+
+        {creatorCasts?.length === 0 && (
+          <Card className="border-dashed">
+            <CardContent className="py-8 text-center text-muted-foreground">
+              No casts yet
+            </CardContent>
+          </Card>
+        )}
       </div>
     </div>
   );

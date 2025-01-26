@@ -226,10 +226,15 @@ export function registerRoutes(app: Express): Server {
   });
 
   app.get("/api/creators/:id", async (req, res) => {
+    const creatorId = parseInt(req.params.id);
+    if (isNaN(creatorId)) {
+      return res.status(400).send("Invalid creator ID");
+    }
+
     const [creator] = await db
       .select()
       .from(creators)
-      .where(eq(creators.id, parseInt(req.params.id)))
+      .where(eq(creators.id, creatorId))
       .limit(1);
 
     if (!creator) {
@@ -240,8 +245,13 @@ export function registerRoutes(app: Express): Server {
   });
 
   app.get("/api/creators/:id/casts", async (req, res) => {
+    const creatorId = parseInt(req.params.id);
+    if (isNaN(creatorId)) {
+      return res.status(400).send("Invalid creator ID");
+    }
+
     const creatorCasts = await db.query.casts.findMany({
-      where: eq(casts.creatorId, parseInt(req.params.id)),
+      where: eq(casts.creatorId, creatorId),
       with: {
         creator: true,
       },
