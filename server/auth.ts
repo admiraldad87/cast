@@ -11,30 +11,33 @@ import { eq } from "drizzle-orm";
 
 const scryptAsync = promisify(scrypt);
 
-const SALT_LENGTH = 32;
-const KEY_LENGTH = 64;
-
+// Simplified crypto implementation
 const crypto = {
   hash: async (password: string) => {
-    const salt = randomBytes(SALT_LENGTH);
-    const derivedKey = await scryptAsync(password, salt, KEY_LENGTH) as Buffer;
-    const hash = Buffer.concat([derivedKey, salt]);
-    return hash.toString('hex');
+    const salt = randomBytes(16).toString('hex');
+    const key = (await scryptAsync(password, salt, 32)) as Buffer;
+    return `${key.toString('hex')}.${salt}`;
   },
 
-  compare: async (supplied: string, stored: string) => {
+  verify: async (password: string, hashedPassword: string) => {
     try {
-      const hashBuffer = Buffer.from(stored, 'hex');
-      if (hashBuffer.length < SALT_LENGTH) return false;
+      const [key, salt] = hashedPassword.split('.');
+      if (!key || !salt) {
+        console.log('Invalid stored hash format');
+        return false;
+      }
 
-      const salt = hashBuffer.subarray(KEY_LENGTH);
-      const originalDerivedKey = hashBuffer.subarray(0, KEY_LENGTH);
+      const keyBuffer = Buffer.from(key, 'hex');
+      const inputKey = (await scryptAsync(password, salt, 32)) as Buffer;
 
-      const suppliedDerivedKey = await scryptAsync(supplied, salt, KEY_LENGTH) as Buffer;
+      console.log('Comparing hashes:', {
+        storedKeyLength: keyBuffer.length,
+        inputKeyLength: inputKey.length,
+      });
 
-      return timingSafeEqual(originalDerivedKey, suppliedDerivedKey);
+      return timingSafeEqual(keyBuffer, inputKey);
     } catch (err) {
-      console.error('Password comparison error:', err);
+      console.error('Password verification error:', err);
       return false;
     }
   }
@@ -72,7 +75,8 @@ export function setupAuth(app: Express) {
   passport.use(
     new LocalStrategy(async (username, password, done) => {
       try {
-        console.log(`Attempting login for user: ${username}`);
+        console.log(`Login attempt for user: ${username}`);
+
         const [user] = await db
           .select()
           .from(users)
@@ -80,22 +84,21 @@ export function setupAuth(app: Express) {
           .limit(1);
 
         if (!user) {
-          console.log(`User not found: ${username}`);
-          return done(null, false, { message: "Incorrect username." });
+          console.log('User not found:', username);
+          return done(null, false, { message: "Incorrect username or password." });
         }
 
-        console.log("Found user, comparing passwords...");
-        const isMatch = await crypto.compare(password, user.password);
+        console.log('Found user, verifying password...');
+        const isValid = await crypto.verify(password, user.password);
+        console.log('Password verification result:', isValid);
 
-        if (!isMatch) {
-          console.log("Password mismatch");
-          return done(null, false, { message: "Incorrect password." });
+        if (!isValid) {
+          return done(null, false, { message: "Incorrect username or password." });
         }
 
-        console.log("Login successful");
         return done(null, user);
       } catch (err) {
-        console.error("Login error:", err);
+        console.error('Authentication error:', err);
         return done(err);
       }
     })
@@ -159,7 +162,11 @@ export function setupAuth(app: Express) {
   });
 
   app.post("/api/login", (req, res, next) => {
-    console.log("Login attempt:", req.body);
+    console.log("Login request received:", {
+      username: req.body.username,
+      hasPassword: !!req.body.password
+    });
+
     passport.authenticate("local", (err: any, user: Express.User | false, info: IVerifyOptions) => {
       if (err) {
         console.error("Authentication error:", err);
