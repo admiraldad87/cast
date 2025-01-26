@@ -13,6 +13,23 @@ import type { Creator } from '@db/schema';
 export default function EditCreatorPage() {
   const { profile, isLoading, updateProfile } = useProfile();
   const { toast } = useToast();
+  const { user } = useUser();
+  const params = new URLSearchParams(window.location.search);
+  const creatorId = params.get('id');
+
+  // Redirect if trying to edit someone else's profile
+  useEffect(() => {
+    if (!isLoading && profile && creatorId) {
+      if (profile.id.toString() !== creatorId) {
+        toast({
+          title: "Access Denied",
+          description: "You can only edit your own creator profile",
+          variant: "destructive"
+        });
+        window.location.href = '/';
+      }
+    }
+  }, [isLoading, profile, creatorId]);
 
   const form = useForm<Partial<Creator>>({
     defaultValues: {
