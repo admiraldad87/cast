@@ -92,7 +92,7 @@ export default function CreatorManagement() {
           </Select>
         </div>
 
-        <Button>
+         <Button onClick={() => window.location.href = '/edit-creator'}>
           <Plus className="mr-2 h-4 w-4" />
           Add Creator
         </Button>
