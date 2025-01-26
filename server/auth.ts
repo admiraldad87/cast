@@ -11,35 +11,43 @@ import { eq } from "drizzle-orm";
 
 const scryptAsync = promisify(scrypt);
 
-// Simplified crypto implementation
+// Simplified crypto implementation with detailed logging
 const crypto = {
   hash: async (password: string) => {
     const salt = randomBytes(16).toString('hex');
     const key = (await scryptAsync(password, salt, 32)) as Buffer;
-    return `${key.toString('hex')}.${salt}`;
+    const hashedPassword = `${key.toString('hex')}.${salt}`;
+    console.log('Generated hash:', {
+      password,
+      salt,
+      hashedKey: key.toString('hex'),
+      fullHash: hashedPassword
+    });
+    return hashedPassword;
   },
 
-  verify: async (password: string, hashedPassword: string) => {
-    try {
-      const [key, salt] = hashedPassword.split('.');
-      if (!key || !salt) {
-        console.log('Invalid stored hash format');
-        return false;
-      }
+  verify: async (password: string, storedHash: string) => {
+    console.log('Verifying password:', { 
+      password,
+      storedHash
+    });
 
-      const keyBuffer = Buffer.from(key, 'hex');
-      const inputKey = (await scryptAsync(password, salt, 32)) as Buffer;
-
-      console.log('Comparing hashes:', {
-        storedKeyLength: keyBuffer.length,
-        inputKeyLength: inputKey.length,
-      });
-
-      return timingSafeEqual(keyBuffer, inputKey);
-    } catch (err) {
-      console.error('Password verification error:', err);
+    const [storedKey, salt] = storedHash.split('.');
+    if (!storedKey || !salt) {
+      console.log('Invalid hash format');
       return false;
     }
+
+    const keyBuffer = (await scryptAsync(password, salt, 32)) as Buffer;
+    const keyHex = keyBuffer.toString('hex');
+
+    console.log('Verification comparison:', {
+      storedKey,
+      generatedKey: keyHex,
+      match: storedKey === keyHex
+    });
+
+    return storedKey === keyHex;
   }
 };
 
@@ -140,6 +148,7 @@ export function setupAuth(app: Express) {
       }
 
       const hashedPassword = await crypto.hash(password);
+      console.log('Creating new user with hash:', hashedPassword);
 
       const [newUser] = await db
         .insert(users)
