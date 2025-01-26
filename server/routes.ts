@@ -754,33 +754,39 @@ export function registerRoutes(app: Express): Server {
     }
 
     try {
-      // Start a transaction to ensure all deletions are atomic
-      await db.transaction(async (tx) => {
-        // First delete all collection items referencing this cast
-        await tx
-          .delete(collectionItems)
-          .where(eq(collectionItems.castId, castId));
+      // First check if the cast exists
+      const [existingCast] = await db
+        .select()
+        .from(casts)
+        .where(eq(casts.id, castId))
+        .limit(1);
 
-        // Then delete all comments
-        await tx
-          .delete(comments)
-          .where(eq(comments.castId, castId));
+      if (!existingCast) {
+        return res.status(404).send("Cast not found");
+      }
 
-        // Finally delete the cast
-        const [deletedCast] = await tx
-          .delete(casts)
-          .where(eq(casts.id, castId))
-          .returning();
+      // Delete related records first
+      try {
+        await db.delete(collectionItems).where(eq(collectionItems.castId, castId));
+      } catch (error) {
+        console.log('Warning: Could not delete collection items', error);
+        // Continue with deletion even if this fails
+      }
 
-        if (!deletedCast) {
-          throw new Error("Cast not found");
-        }
-      });
+      try {
+        await db.delete(comments).where(eq(comments.castId, castId));
+      } catch (error) {
+        console.log('Warning: Could not delete comments', error);
+        // Continue with deletion even if this fails
+      }
+
+      // Finally delete the cast
+      await db.delete(casts).where(eq(casts.id, castId));
 
       res.json({ message: "Cast deleted successfully" });
     } catch (error) {
       console.error('Error deleting cast:', error);
-      res.status(500).send("Internal server error");
+      res.status(500).send("Failed to delete cast. Please try again later.");
     }
   });
 
