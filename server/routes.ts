@@ -261,6 +261,54 @@ export function registerRoutes(app: Express): Server {
     res.json(commentWithUser);
   });
 
+  // Add new profile routes
+  app.get("/api/creators/profile", async (req, res) => {
+    if (!req.user) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    const [creator] = await db
+      .select()
+      .from(creators)
+      .where(eq(creators.userId, req.user.id))
+      .limit(1);
+
+    if (!creator) {
+      return res.status(404).send("Creator profile not found");
+    }
+
+    res.json(creator);
+  });
+
+  app.put("/api/creators/profile", async (req, res) => {
+    if (!req.user) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    const [creator] = await db
+      .select()
+      .from(creators)
+      .where(eq(creators.userId, req.user.id))
+      .limit(1);
+
+    if (!creator) {
+      return res.status(404).send("Creator profile not found");
+    }
+
+    const [updatedCreator] = await db
+      .update(creators)
+      .set({
+        name: req.body.name || creator.name,
+        bio: req.body.bio,
+        avatarUrl: req.body.avatarUrl,
+        socialLinks: req.body.socialLinks,
+      })
+      .where(eq(creators.id, creator.id))
+      .returning();
+
+    res.json(updatedCreator);
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
