@@ -17,7 +17,11 @@ export const users = pgTable("users", {
   email: text("email").unique().notNull(),
   avatarUrl: text("avatar_url"),
   createdAt: timestamp("created_at").defaultNow(),
-  isAdmin: boolean("is_admin").default(false)
+  isAdmin: boolean("is_admin").default(false),
+  emailVerified: boolean("email_verified").default(false),
+  verificationToken: text("verification_token"),
+  passwordResetToken: text("password_reset_token"),
+  passwordResetExpires: timestamp("password_reset_expires")
 });
 
 export const creators = pgTable("creators", {

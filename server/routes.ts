@@ -9,6 +9,7 @@ import { randomBytes } from "crypto";
 import path from "path";
 import fs from "fs/promises";
 import express from 'express';
+import crypto from 'crypto';
 
 // Add type for req.user
 declare global {
@@ -18,6 +19,9 @@ declare global {
       username: string;
       email: string;
       isAdmin: boolean;
+      avatarUrl?: string;
+      emailVerified?: boolean;
+      verificationToken?: string;
     }
   }
 }
@@ -584,7 +588,80 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  app.post("/api/admin/users/:id/toggle-admin", requireAdmin, async (req, res) => {
+  app.post("/api/admin/users", requireAdmin, async (req, res) => {
+    try {
+      const { username, email, password } = req.body;
+
+      // Check if user already exists
+      const [existingUser] = await db
+        .select()
+        .from(users)
+        .where(eq(users.email, email))
+        .limit(1);
+
+      if (existingUser) {
+        return res.status(400).send("Email already registered");
+      }
+
+      // Generate verification token
+      const verificationToken = randomBytes(32).toString('hex');
+
+      // Create user
+      const [user] = await db
+        .insert(users)
+        .values({
+          username,
+          email,
+          password: await crypto.pbkdf2Sync(password, process.env.SALT || 'temporary-salt', 10000, 64, 'sha512').toString('hex'),
+          verificationToken,
+          emailVerified: false
+        })
+        .returning();
+
+      // Log the verification URL (for development)
+      console.log(`Verification URL for ${email}: /verify-email?token=${verificationToken}`);
+
+      res.json(user);
+    } catch (error) {
+      console.error('Error creating user:', error);
+      res.status(500).send("Failed to create user");
+    }
+  });
+
+  app.get("/api/verify-email", async (req, res) => {
+    try {
+      const { token } = req.query;
+
+      if (!token) {
+        return res.status(400).send("Verification token is required");
+      }
+
+      const [user] = await db
+        .select()
+        .from(users)
+        .where(eq(users.verificationToken, token as string))
+        .limit(1);
+
+      if (!user) {
+        return res.status(400).send("Invalid verification token");
+      }
+
+      await db
+        .update(users)
+        .set({
+          emailVerified: true,
+          verificationToken: null
+        })
+        .where(eq(users.id, user.id));
+
+      res.redirect('/login?verified=true');
+    } catch (error) {
+      console.error('Error verifying email:', error);
+      res.status(500).send("Failed to verify email");
+    }
+  });
+
+  app.put("/api/admin/users/:id/toggle-admin", requireAdmin, async (req, res) => {
     const userId = parseInt(req.params.id);
     if (isNaN(userId)) {
       return res.status(400).send("Invalid user ID");

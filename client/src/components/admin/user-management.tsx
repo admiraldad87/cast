@@ -33,6 +33,19 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import { z } from "zod";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+
+const userSchema = z.object({
+  username: z.string().min(3, "Username must be at least 3 characters"),
+  email: z.string().email("Invalid email address"),
+  password: z.string().min(8, "Password must be at least 8 characters"),
+  confirmPassword: z.string()
+}).refine((data) => data.password === data.confirmPassword, {
+  message: "Passwords don't match",
+  path: ["confirmPassword"],
+});
 
 export default function UserManagement() {
   const [search, setSearch] = useState('');
@@ -108,6 +121,51 @@ export default function UserManagement() {
     },
   });
 
+  const createUserMutation = useMutation({
+    mutationFn: async (userData: z.infer<typeof userSchema>) => {
+      const response = await fetch("/api/admin/users", {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify(userData),
+      });
+      if (!response.ok) {
+        throw new Error(await response.text());
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/users'] });
+      toast({
+        title: "Success",
+        description: "User created successfully. Verification link will be shown in server logs.",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const form = useForm<z.infer<typeof userSchema>>({
+    resolver: zodResolver(userSchema),
+    defaultValues: {
+      username: '',
+      email: '',
+      password: '',
+      confirmPassword: ''
+    }
+  });
+
+  const handleCreateUser = (data: z.infer<typeof userSchema>) => {
+    createUserMutation.mutate(data);
+  };
+
   const totalPages = data ? Math.ceil(data.total / Number(perPage)) : 0;
 
   const handleToggleAdmin = (userId: number) => {
@@ -169,22 +227,67 @@ export default function UserManagement() {
             <DialogHeader>
               <DialogTitle>Add New User</DialogTitle>
               <DialogDescription>
-                Create a new user account. The user will need to change their password on first login.
+                Create a new user account. A verification link will be generated.
               </DialogDescription>
             </DialogHeader>
-            <form onSubmit={handleUpdateUser} className="space-y-4">
+            <form onSubmit={form.handleSubmit(handleCreateUser)} className="space-y-4">
               <div className="grid w-full items-center gap-4">
                 <div className="flex flex-col space-y-1.5">
                   <Label htmlFor="username">Username</Label>
-                  <Input id="username" name="username" required />
+                  <Input 
+                    id="username" 
+                    {...form.register("username")}
+                  />
+                  {form.formState.errors.username && (
+                    <p className="text-sm text-destructive">
+                      {form.formState.errors.username.message}
+                    </p>
+                  )}
                 </div>
                 <div className="flex flex-col space-y-1.5">
                   <Label htmlFor="email">Email</Label>
-                  <Input id="email" name="email" type="email" required />
+                  <Input 
+                    id="email" 
+                    type="email" 
+                    {...form.register("email")}
+                  />
+                  {form.formState.errors.email && (
+                    <p className="text-sm text-destructive">
+                      {form.formState.errors.email.message}
+                    </p>
+                  )}
+                </div>
+                <div className="flex flex-col space-y-1.5">
+                  <Label htmlFor="password">Password</Label>
+                  <Input 
+                    id="password" 
+                    type="password" 
+                    {...form.register("password")}
+                  />
+                  {form.formState.errors.password && (
+                    <p className="text-sm text-destructive">
+                      {form.formState.errors.password.message}
+                    </p>
+                  )}
+                </div>
+                <div className="flex flex-col space-y-1.5">
+                  <Label htmlFor="confirmPassword">Confirm Password</Label>
+                  <Input 
+                    id="confirmPassword" 
+                    type="password" 
+                    {...form.register("confirmPassword")}
+                  />
+                  {form.formState.errors.confirmPassword && (
+                    <p className="text-sm text-destructive">
+                      {form.formState.errors.confirmPassword.message}
+                    </p>
+                  )}
                 </div>
               </div>
               <DialogFooter>
-                <Button type="submit">Create User</Button>
+                <Button type="submit" disabled={createUserMutation.isPending}>
+                  {createUserMutation.isPending ? "Creating..." : "Create User"}
+                </Button>
               </DialogFooter>
             </form>
           </DialogContent>
@@ -198,6 +301,7 @@ export default function UserManagement() {
               <TableHead>User</TableHead>
               <TableHead>Email</TableHead>
               <TableHead>Role</TableHead>
+              <TableHead>Status</TableHead>
               <TableHead>Created</TableHead>
               <TableHead>Actions</TableHead>
             </TableRow>
@@ -205,7 +309,7 @@ export default function UserManagement() {
           <TableBody>
             {isLoading ? (
               <TableRow>
-                <TableCell colSpan={5} className="h-24 text-center">
+                <TableCell colSpan={6} className="h-24 text-center">
                   Loading...
                 </TableCell>
               </TableRow>
@@ -232,12 +336,21 @@ export default function UserManagement() {
                     <Badge variant="secondary">User</Badge>
                   )}
                 </TableCell>
+                <TableCell>
+                  {user.emailVerified ? (
+                    <Badge variant="default" className="bg-green-100 text-green-700">
+                      Verified
+                    </Badge>
+                  ) : (
+                    <Badge variant="destructive">Unverified</Badge>
+                  )}
+                </TableCell>
                 <TableCell>{format(new Date(user.createdAt), 'MMM d, yyyy')}</TableCell>
                 <TableCell>
                   <div className="flex items-center gap-2">
                     <Dialog>
                       <DialogTrigger asChild>
-                        <Button variant="ghost" size="icon">
+                        <Button variant="ghost" size="icon" onClick={() => setEditingUser(user)}>
                           <Pencil className="h-4 w-4" />
                         </Button>
                       </DialogTrigger>
