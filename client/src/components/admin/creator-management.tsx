@@ -166,14 +166,16 @@ export default function CreatorManagement() {
                   await queryClient.invalidateQueries({
                     queryKey: ["/api/admin/creators"],
                   });
+
+                  // Reset form before closing dialog
+                  const form = e.currentTarget;
+                  form.reset();
+                  setOpen(false);
+
                   toast({
                     title: "Success",
                     description: "Creator added successfully",
                   });
-
-                  // Reset form and close dialog
-                  e.currentTarget.reset();
-                  setOpen(false);
                 } catch (error: any) {
                   toast({
                     title: "Error",
