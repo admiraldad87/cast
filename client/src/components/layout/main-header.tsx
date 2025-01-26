@@ -20,6 +20,11 @@ export default function MainHeader() {
         {/* Logo and title */}
         <div className="flex items-center gap-2 mr-4">
           <Link href="/" className="flex items-center space-x-2">
+            <img 
+              src="/assets/current-casts-logo.jpg" 
+              alt="Current Casts Logo" 
+              className="h-8 w-8 rounded-full"
+            />
             <span className="hidden md:inline-block text-lg font-semibold bg-gradient-to-r from-green-600 via-green-500 to-orange-500 text-transparent bg-clip-text">
               Current Casts
             </span>
