@@ -20,7 +20,6 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Plus, Search, Pencil, ExternalLink } from 'lucide-react';
 import { Link } from 'wouter';
-import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
 import type { Creator } from '@db/schema';
 import { SiYoutube, SiTiktok, SiInstagram, SiFacebook } from 'react-icons/si';
