@@ -13,23 +13,21 @@ const scryptAsync = promisify(scrypt);
 const crypto = {
   hash: async (password: string) => {
     const salt = randomBytes(16).toString("hex");
-    const buf = (await scryptAsync(password, salt, 64)) as Buffer;
+    const buf = (await scryptAsync(password, salt, 32)) as Buffer;
     return `${buf.toString("hex")}.${salt}`;
   },
-  compare: async (suppliedPassword: string, storedPassword: string) => {
-    const [hashedPassword, salt] = storedPassword.split(".");
-    const hashedPasswordBuf = Buffer.from(hashedPassword, "hex");
-    const suppliedPasswordBuf = (await scryptAsync(
-      suppliedPassword,
-      salt,
-      64
-    )) as Buffer;
-    return timingSafeEqual(hashedPasswordBuf, suppliedPasswordBuf);
+  compare: async (supplied: string, stored: string) => {
+    const [hash, salt] = stored.split('.');
+    if (!hash || !salt) return false;
+
+    const hashBuffer = Buffer.from(hash, 'hex');
+    const suppliedBuffer = (await scryptAsync(supplied, salt, 32)) as Buffer;
+
+    return timingSafeEqual(hashBuffer, suppliedBuffer);
   },
 };
 
 declare global {
-  // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace Express {
     interface User extends User {}
   }
@@ -91,13 +89,11 @@ export function setupAuth(app: Express) {
   );
 
   passport.serializeUser((user, done) => {
-    console.log("Serializing user:", user.id);
     done(null, user.id);
   });
 
   passport.deserializeUser(async (id: number, done) => {
     try {
-      console.log("Deserializing user:", id);
       const [user] = await db
         .select()
         .from(users)
@@ -105,7 +101,6 @@ export function setupAuth(app: Express) {
         .limit(1);
       done(null, user);
     } catch (err) {
-      console.error("Deserialize error:", err);
       done(err);
     }
   });
@@ -143,7 +138,7 @@ export function setupAuth(app: Express) {
         if (err) {
           return next(err);
         }
-        return res.json(newUser);
+        return res.json({ ok: true });
       });
     } catch (error) {
       next(error);
@@ -170,7 +165,7 @@ export function setupAuth(app: Express) {
         }
 
         console.log("Login successful for user:", user.username);
-        return res.json(user);
+        return res.json({ ok: true });
       });
     })(req, res, next);
   });
@@ -181,7 +176,7 @@ export function setupAuth(app: Express) {
         return res.status(500).send("Logout failed");
       }
 
-      res.json({ message: "Logout successful" });
+      res.json({ ok: true });
     });
   });
 
