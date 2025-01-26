@@ -404,18 +404,23 @@ export function registerRoutes(app: Express): Server {
       return res.status(401).send("Unauthorized");
     }
 
-    const [creator] = await db
-      .select()
-      .from(creators)
-      .where(eq(creators.owner_id, req.user.id))
-      .limit(1);
+    try {
+      const [creator] = await db.query.creators.findMany({
+        where: eq(creators.owner_id, req.user.id),
+        limit: 1,
+      });
 
-    if (!creator) {
-      return res.status(404).send("Creator profile not found");
+      if (!creator) {
+        return res.status(404).send("Creator profile not found");
+      }
+
+      res.json(creator);
+    } catch (error) {
+      console.error('Error fetching creator profile:', error);
+      res.status(500).send("Failed to fetch creator profile");
     }
+   });
 
-    res.json(creator);
-  });
 
   app.put("/api/creators/profile", async (req, res) => {
     if (!req.user) {
