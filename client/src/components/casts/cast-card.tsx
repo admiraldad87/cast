@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Heart } from 'lucide-react';
 import type { Cast } from '@db/schema';
 import { useCasts } from '@/hooks/use-casts';
+import { useCollections } from '@/hooks/use-collections';
 import CollectionModal from '@/components/collections/collection-modal';
 
 interface CastCardProps {
@@ -20,6 +21,8 @@ interface CastCardProps {
 export default function CastCard({ cast, className }: CastCardProps) {
   const [isCollectionModalOpen, setIsCollectionModalOpen] = useState(false);
   const { likeCast } = useCasts();
+  const { isCastInCollection } = useCollections();
+  const isInCollection = isCastInCollection(cast.id);
 
   return (
     <>
@@ -54,9 +57,11 @@ export default function CastCard({ cast, className }: CastCardProps) {
             variant="ghost"
             size="sm"
             onClick={() => setIsCollectionModalOpen(true)}
-            className="ml-auto gap-2"
+            className={`ml-auto gap-2 ${isInCollection ? 'text-red-500 hover:text-red-600' : ''}`}
           >
-            <Heart className="h-4 w-4" />
+            <Heart 
+              className={`h-4 w-4 ${isInCollection ? 'fill-current' : ''}`} 
+            />
             <span>{cast.likes || 0}</span>
           </Button>
         </CardFooter>

@@ -6,7 +6,7 @@ export function useCollections() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
-  const { data: collections, isLoading } = useQuery<Collection[]>({
+  const { data: collections, isLoading } = useQuery<(Collection & { items: CollectionItem[] })[]>({
     queryKey: ['/api/collections'],
   });
 
@@ -18,11 +18,11 @@ export function useCollections() {
         body: JSON.stringify(data),
         credentials: 'include',
       });
-      
+
       if (!res.ok) {
         throw new Error(await res.text());
       }
-      
+
       return res.json();
     },
     onSuccess: () => {
@@ -49,11 +49,11 @@ export function useCollections() {
         body: JSON.stringify({ castId }),
         credentials: 'include',
       });
-      
+
       if (!res.ok) {
         throw new Error(await res.text());
       }
-      
+
       return res.json();
     },
     onSuccess: () => {
@@ -72,10 +72,19 @@ export function useCollections() {
     },
   });
 
+  // New helper function to check if a cast is in any collection
+  const isCastInCollection = (castId: number): boolean => {
+    if (!collections) return false;
+    return collections.some(collection => 
+      collection.items?.some(item => item.castId === castId)
+    );
+  };
+
   return {
     collections,
     isLoading,
     createCollection: createCollection.mutateAsync,
     addToCollection: addToCollection.mutateAsync,
+    isCastInCollection,
   };
 }
