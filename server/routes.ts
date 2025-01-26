@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { db } from "@db";
 import { casts, creators, categories, comments, collections, collectionItems } from "@db/schema";
-import { eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { setupAuth } from "./auth";
 import multer from "multer";
 import { randomBytes } from "crypto";
@@ -35,60 +35,129 @@ const upload = multer({
 
 // Ensure uploads directory exists
 fs.mkdir('uploads', { recursive: true }).catch(err => {
-    if (err.code !== 'EEXIST') {
-        console.error("Failed to create uploads directory:", err);
-    }
-});
-
-async function fetchYouTubeMetadata(videoId: string) {
-  const API_KEY = process.env.YOUTUBE_API_KEY;
-  const response = await fetch(
-    `https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${videoId}&key=${API_KEY}`
-  );
-
-  if (!response.ok) throw new Error('Failed to fetch YouTube data');
-
-  const data = await response.json();
-  if (!data.items?.[0]) throw new Error('Video not found');
-
-  const snippet = data.items[0].snippet;
-  return {
-    title: snippet.title,
-    description: snippet.description,
-    thumbnailUrl: snippet.thumbnails.high?.url || snippet.thumbnails.default?.url,
-  };
-}
-
-async function fetchTikTokMetadata(videoId: string) {
-  try {
-    // Fetch the TikTok video page
-    const response = await fetch(`https://www.tiktok.com/oembed?url=https://www.tiktok.com/video/${videoId}`, {
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'
-      }
-    });
-
-    if (!response.ok) throw new Error('Failed to fetch TikTok data');
-
-    const data = await response.json();
-    return {
-      title: data.title || 'TikTok Video',
-      description: data.author_name ? `Video by ${data.author_name}` : '',
-      thumbnailUrl: data.thumbnail_url || `https://www.tiktok.com/api/img/?itemId=${videoId}`,
-    };
-  } catch (error) {
-    console.error('Error fetching TikTok metadata:', error);
-    // Fallback to basic metadata if scraping fails
-    return {
-      title: 'TikTok Video',
-      description: 'Video from TikTok',
-      thumbnailUrl: `https://www.tiktok.com/api/img/?itemId=${videoId}`,
-    };
+  if (err.code !== 'EEXIST') {
+    console.error("Failed to create uploads directory:", err);
   }
-}
+});
 
 export function registerRoutes(app: Express): Server {
   setupAuth(app);
+
+  // Collection routes
+  app.get("/api/collections", async (req, res) => {
+    if (!req.user?.id) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    try {
+      const userCollections = await db.query.collections.findMany({
+        where: eq(collections.userId, req.user.id),
+        with: {
+          items: {
+            with: {
+              cast: true,
+            },
+          },
+        },
+        orderBy: (collections, { desc }) => [desc(collections.updatedAt)],
+      });
+
+      res.json(userCollections);
+    } catch (error) {
+      console.error('Error fetching collections:', error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  app.post("/api/collections", async (req, res) => {
+    if (!req.user?.id) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    try {
+      const [collection] = await db
+        .insert(collections)
+        .values({
+          ...req.body,
+          userId: req.user.id,
+        })
+        .returning();
+
+      res.json(collection);
+    } catch (error) {
+      console.error('Error creating collection:', error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  app.post("/api/collections/:collectionId/items", async (req, res) => {
+    if (!req.user?.id) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    try {
+      const collectionId = parseInt(req.params.collectionId);
+      if (isNaN(collectionId)) {
+        return res.status(400).send("Invalid collection ID");
+      }
+
+      const castId = parseInt(req.body.castId);
+      if (isNaN(castId)) {
+        return res.status(400).send("Invalid cast ID");
+      }
+
+      // Verify the collection belongs to the user
+      const [collection] = await db
+        .select()
+        .from(collections)
+        .where(
+          and(
+            eq(collections.id, collectionId),
+            eq(collections.userId, req.user.id)
+          )
+        )
+        .limit(1);
+
+      if (!collection) {
+        return res.status(403).send("Forbidden");
+      }
+
+      // Check if the item is already in the collection
+      const [existingItem] = await db
+        .select()
+        .from(collectionItems)
+        .where(
+          and(
+            eq(collectionItems.collectionId, collectionId),
+            eq(collectionItems.castId, castId)
+          )
+        )
+        .limit(1);
+
+      if (existingItem) {
+        return res.status(400).send("Item already in collection");
+      }
+
+      const [item] = await db
+        .insert(collectionItems)
+        .values({
+          collectionId,
+          castId,
+        })
+        .returning();
+
+      // Update the collection's updatedAt timestamp
+      await db
+        .update(collections)
+        .set({ updatedAt: new Date() })
+        .where(eq(collections.id, collectionId));
+
+      res.json(item);
+    } catch (error) {
+      console.error('Error adding item to collection:', error);
+      res.status(500).send("Internal server error");
+    }
+  });
 
   app.get("/api/categories", async (_req, res) => {
     const allCategories = await db.query.categories.findMany({
@@ -309,90 +378,53 @@ export function registerRoutes(app: Express): Server {
     res.json(updatedCreator);
   });
 
-  // Collection routes
-  app.get("/api/collections", async (req, res) => {
-    if (!req.user) {
-      return res.status(401).send("Unauthorized");
+
+  async function fetchYouTubeMetadata(videoId: string) {
+    const API_KEY = process.env.YOUTUBE_API_KEY;
+    const response = await fetch(
+      `https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${videoId}&key=${API_KEY}`
+    );
+
+    if (!response.ok) throw new Error('Failed to fetch YouTube data');
+
+    const data = await response.json();
+    if (!data.items?.[0]) throw new Error('Video not found');
+
+    const snippet = data.items[0].snippet;
+    return {
+      title: snippet.title,
+      description: snippet.description,
+      thumbnailUrl: snippet.thumbnails.high?.url || snippet.thumbnails.default?.url,
+    };
+  }
+
+  async function fetchTikTokMetadata(videoId: string) {
+    try {
+      // Fetch the TikTok video page
+      const response = await fetch(`https://www.tiktok.com/oembed?url=https://www.tiktok.com/video/${videoId}`, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'
+        }
+      });
+
+      if (!response.ok) throw new Error('Failed to fetch TikTok data');
+
+      const data = await response.json();
+      return {
+        title: data.title || 'TikTok Video',
+        description: data.author_name ? `Video by ${data.author_name}` : '',
+        thumbnailUrl: data.thumbnail_url || `https://www.tiktok.com/api/img/?itemId=${videoId}`,
+      };
+    } catch (error) {
+      console.error('Error fetching TikTok metadata:', error);
+      // Fallback to basic metadata if scraping fails
+      return {
+        title: 'TikTok Video',
+        description: 'Video from TikTok',
+        thumbnailUrl: `https://www.tiktok.com/api/img/?itemId=${videoId}`,
+      };
     }
-
-    const userCollections = await db.query.collections.findMany({
-      where: eq(collections.userId, req.user.id),
-      with: {
-        items: {
-          with: {
-            cast: true,
-          },
-        },
-      },
-      orderBy: (collections, { desc }) => [desc(collections.updatedAt)],
-    });
-
-    res.json(userCollections);
-  });
-
-  app.post("/api/collections", async (req, res) => {
-    if (!req.user) {
-      return res.status(401).send("Unauthorized");
-    }
-
-    const [collection] = await db
-      .insert(collections)
-      .values({
-        ...req.body,
-        userId: req.user.id,
-      })
-      .returning();
-
-    res.json(collection);
-  });
-
-  app.post("/api/collections/:collectionId/items", async (req, res) => {
-    if (!req.user) {
-      return res.status(401).send("Unauthorized");
-    }
-
-    const { castId } = req.body;
-    const collectionId = parseInt(req.params.collectionId);
-
-    // Verify the collection belongs to the user
-    const [collection] = await db
-      .select()
-      .from(collections)
-      .where(eq(collections.id, collectionId))
-      .limit(1);
-
-    if (!collection || collection.userId !== req.user.id) {
-      return res.status(403).send("Forbidden");
-    }
-
-    // Check if the item is already in the collection
-    const [existingItem] = await db
-      .select()
-      .from(collectionItems)
-      .where(eq(collectionItems.collectionId, collectionId))
-      .where(eq(collectionItems.castId, castId))
-      .limit(1);
-
-    if (existingItem) {
-      return res.status(400).send("Item already in collection");
-    }
-
-    const [item] = await db
-      .insert(collectionItems)
-      .values({
-        collectionId,
-        castId,
-      })
-      .returning();
-
-    // Update the collection's updatedAt timestamp
-    await db
-      .update(collections)
-      .set({ updatedAt: new Date() })
-      .where(eq(collections.id, collectionId));
-
-    res.json(item);
-  });
+  }
 
   const httpServer = createServer(app);
   return httpServer;
