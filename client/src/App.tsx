@@ -6,6 +6,7 @@ import NotFound from "@/pages/not-found";
 import Home from "@/pages/home";
 import AddCast from "@/pages/add-cast";
 import Creator from "@/pages/creator";
+import Creators from "@/pages/creators";
 import AuthPage from "@/pages/auth-page";
 import Profile from "@/pages/profile";
 import MainLayout from "@/components/layout/main-layout";
@@ -30,6 +31,7 @@ function Router() {
     <MainLayout>
       <Switch>
         <Route path="/" component={Home} />
+        <Route path="/creators" component={Creators} />
         <Route path="/add-cast" component={AddCast} />
         <Route path="/creator/:id" component={Creator} />
         <Route path="/profile" component={Profile} />

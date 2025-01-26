@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { Link } from 'wouter';
 import { Card } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import type { Creator } from '@db/schema';
@@ -13,18 +14,22 @@ export default function RightSidebar() {
       <h2 className="text-lg font-semibold mb-4">Top Creators</h2>
       <div className="space-y-4">
         {topCreators?.map((creator) => (
-          <Card key={creator.id} className="p-4">
-            <div className="flex items-center space-x-4">
-              <Avatar>
-                <AvatarImage src={creator.avatarUrl} />
-                <AvatarFallback>{creator.name[0]}</AvatarFallback>
-              </Avatar>
-              <div>
-                <h3 className="font-medium">{creator.name}</h3>
-                <p className="text-sm text-muted-foreground">{creator.bio}</p>
+          <Link key={creator.id} href={`/creator/${creator.id}`}>
+            <Card className="p-4 transition-colors hover:bg-accent/50 cursor-pointer">
+              <div className="flex items-center space-x-4">
+                <Avatar>
+                  <AvatarImage src={creator.avatarUrl || undefined} />
+                  <AvatarFallback>{creator.name[0]}</AvatarFallback>
+                </Avatar>
+                <div>
+                  <h3 className="font-medium">{creator.name}</h3>
+                  {creator.bio && (
+                    <p className="text-sm text-muted-foreground line-clamp-1">{creator.bio}</p>
+                  )}
+                </div>
               </div>
-            </div>
-          </Card>
+            </Card>
+          </Link>
         ))}
       </div>
     </div>
