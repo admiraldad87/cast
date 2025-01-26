@@ -63,27 +63,34 @@ type FormData = z.infer<typeof castSchema>;
 function extractVideoId(url: string) {
   try {
     const urlObj = new URL(url);
+    console.log('Parsing URL:', url, urlObj);
 
     // YouTube
     if (urlObj.hostname.includes('youtube.com') || urlObj.hostname.includes('youtu.be')) {
       if (urlObj.hostname.includes('youtube.com')) {
-        return { platform: 'youtube', id: urlObj.searchParams.get('v') };
+        const id = urlObj.searchParams.get('v');
+        console.log('YouTube ID:', id);
+        return { platform: 'youtube', id };
       } else {
-        return { platform: 'youtube', id: urlObj.pathname.slice(1) };
+        const id = urlObj.pathname.slice(1);
+        console.log('YouTube (short) ID:', id);
+        return { platform: 'youtube', id };
       }
     }
 
     // TikTok
     if (urlObj.hostname.includes('tiktok.com')) {
       const matches = url.match(/video\/(\d+)/);
+      console.log('TikTok matches:', matches);
       if (matches) {
         return { platform: 'tiktok', id: matches[1] };
       }
     }
   } catch (e) {
-    // Invalid URL
+    console.error('URL parsing error:', e);
     return null;
   }
+  console.log('No platform match found');
   return null;
 }
 
@@ -138,7 +145,6 @@ export default function CastManagement() {
 
   const createCastMutation = useMutation({
     mutationFn: async (data: FormData) => {
-      // Convert tags string to array if present
       const tagsArray = data.tags ? data.tags.split(',').map(t => t.trim()) : undefined;
 
       const response = await fetch(`/api/admin/casts`, {
@@ -150,7 +156,6 @@ export default function CastManagement() {
         body: JSON.stringify({
           ...data,
           tags: tagsArray,
-          // Convert string IDs to numbers
           categoryId: data.categoryId ? parseInt(data.categoryId) : null,
           creatorId: data.creatorId ? parseInt(data.creatorId) : null,
         }),
@@ -178,9 +183,8 @@ export default function CastManagement() {
 
   const updateCastMutation = useMutation({
     mutationFn: async ({ castId, data }: { castId: number; data: Partial<Cast> }) => {
-      // Convert tags string to array if it's a string
-      const tagsArray = typeof data.tags === 'string' 
-        ? data.tags.split(',').map(t => t.trim()) 
+      const tagsArray = typeof data.tags === 'string'
+        ? data.tags.split(',').map(t => t.trim())
         : data.tags;
 
       const response = await fetch(`/api/admin/casts/${castId}`, {
@@ -192,7 +196,6 @@ export default function CastManagement() {
         body: JSON.stringify({
           ...data,
           tags: tagsArray,
-          // Convert string IDs to numbers
           categoryId: data.categoryId ? parseInt(data.categoryId as string) : null,
           creatorId: data.creatorId ? parseInt(data.creatorId as string) : null,
         }),
@@ -291,11 +294,14 @@ export default function CastManagement() {
     }
   };
 
-  // Add URL change handler to fetch metadata
   useEffect(() => {
     const subscription = form.watch((value, { name }) => {
+      console.log('Form watch triggered:', name, value);
       if (name === 'url' && value) {
+        console.log('URL changed:', value);
         const videoInfo = extractVideoId(value);
+        console.log('Video info:', videoInfo);
+
         if (videoInfo) {
           setIsMetadataLoading(true);
           fetch(`/api/video-metadata?platform=${videoInfo.platform}&id=${videoInfo.id}`, {
@@ -306,6 +312,7 @@ export default function CastManagement() {
               return res.json();
             })
             .then(metadata => {
+              console.log('Fetched metadata:', metadata);
               form.setValue('title', metadata.title);
               form.setValue('description', metadata.description);
               form.setValue('thumbnailUrl', metadata.thumbnailUrl);
@@ -315,6 +322,7 @@ export default function CastManagement() {
               });
             })
             .catch(error => {
+              console.error('Metadata fetch error:', error);
               toast({
                 title: "Error",
                 description: error.message,
@@ -397,8 +405,8 @@ export default function CastManagement() {
                 <div className="flex flex-col space-y-1.5">
                   <Label htmlFor="url">URL</Label>
                   <div className="relative">
-                    <Input 
-                      id="url" 
+                    <Input
+                      id="url"
                       {...form.register("url")}
                     />
                     {isMetadataLoading && (
@@ -438,8 +446,8 @@ export default function CastManagement() {
 
                 <div className="flex flex-col space-y-1.5">
                   <Label htmlFor="title">Title</Label>
-                  <Input 
-                    id="title" 
+                  <Input
+                    id="title"
                     {...form.register("title")}
                   />
                   {form.formState.errors.title && (
@@ -471,16 +479,16 @@ export default function CastManagement() {
 
                 <div className="flex flex-col space-y-1.5">
                   <Label htmlFor="description">Description</Label>
-                  <Textarea 
-                    id="description" 
+                  <Textarea
+                    id="description"
                     {...form.register("description")}
                   />
                 </div>
 
                 <div className="flex flex-col space-y-1.5">
                   <Label htmlFor="tags">Tags (comma separated)</Label>
-                  <Input 
-                    id="tags" 
+                  <Input
+                    id="tags"
                     {...form.register("tags")}
                     placeholder="fishing, tutorial, tips"
                   />
@@ -490,14 +498,14 @@ export default function CastManagement() {
                   <Label>Thumbnail</Label>
                   <div className="flex items-center gap-4">
                     {form.watch("thumbnailUrl") && (
-                      <img 
-                        src={form.watch("thumbnailUrl")} 
-                        alt="Thumbnail preview" 
+                      <img
+                        src={form.watch("thumbnailUrl")}
+                        alt="Thumbnail preview"
                         className="h-20 w-32 object-cover rounded"
                       />
                     )}
                     <label className="cursor-pointer">
-                      <Input 
+                      <Input
                         type="file"
                         accept="image/*"
                         className="hidden"
@@ -517,7 +525,7 @@ export default function CastManagement() {
                 </div>
               </div>
               <DialogFooter>
-                <Button 
+                <Button
                   type="submit"
                   disabled={createCastMutation.isPending || isMetadataLoading}
                 >
@@ -534,8 +542,8 @@ export default function CastManagement() {
           <TableHeader>
             <TableRow>
               <TableHead>
-                <Button 
-                  variant="ghost" 
+                <Button
+                  variant="ghost"
                   onClick={() => toggleSort('title')}
                   className="h-8 px-2"
                 >
@@ -546,8 +554,8 @@ export default function CastManagement() {
               <TableHead>Creator</TableHead>
               <TableHead>Category</TableHead>
               <TableHead>
-                <Button 
-                  variant="ghost" 
+                <Button
+                  variant="ghost"
                   onClick={() => toggleSort('createdAt')}
                   className="h-8 px-2"
                 >
@@ -556,8 +564,8 @@ export default function CastManagement() {
                 </Button>
               </TableHead>
               <TableHead>
-                <Button 
-                  variant="ghost" 
+                <Button
+                  variant="ghost"
                   onClick={() => toggleSort('likes')}
                   className="h-8 px-2"
                 >
@@ -580,9 +588,9 @@ export default function CastManagement() {
                 <TableCell>
                   <div className="flex items-center gap-2">
                     {cast.thumbnailUrl && (
-                      <img 
-                        src={cast.thumbnailUrl} 
-                        alt={cast.title} 
+                      <img
+                        src={cast.thumbnailUrl}
+                        alt={cast.title}
                         className="h-10 w-14 object-cover rounded"
                       />
                     )}
@@ -639,11 +647,11 @@ export default function CastManagement() {
                           <div className="grid w-full gap-4">
                             <div className="flex flex-col space-y-1.5">
                               <Label htmlFor="title">Title</Label>
-                              <Input 
-                                id="title" 
-                                name="title" 
+                              <Input
+                                id="title"
+                                name="title"
                                 defaultValue={cast.title}
-                                required 
+                                required
                               />
                             </div>
                             <div className="flex flex-col space-y-1.5">
@@ -666,11 +674,11 @@ export default function CastManagement() {
                             </div>
                             <div className="flex flex-col space-y-1.5">
                               <Label htmlFor="url">URL</Label>
-                              <Input 
-                                id="url" 
-                                name="url" 
+                              <Input
+                                id="url"
+                                name="url"
                                 defaultValue={cast.url}
-                                required 
+                                required
                               />
                             </div>
                             <div className="flex flex-col space-y-1.5">
@@ -693,16 +701,16 @@ export default function CastManagement() {
                             </div>
                             <div className="flex flex-col space-y-1.5">
                               <Label htmlFor="description">Description</Label>
-                              <Textarea 
-                                id="description" 
+                              <Textarea
+                                id="description"
                                 name="description"
                                 defaultValue={cast.description || ''}
                               />
                             </div>
                             <div className="flex flex-col space-y-1.5">
                               <Label htmlFor="tags">Tags (comma separated)</Label>
-                              <Input 
-                                id="tags" 
+                              <Input
+                                id="tags"
                                 name="tags"
                                 defaultValue={cast.tags || ''}
                                 placeholder="fishing, tutorial, tips"
@@ -712,14 +720,14 @@ export default function CastManagement() {
                               <Label>Thumbnail</Label>
                               <div className="flex items-center gap-4">
                                 {cast.thumbnailUrl && (
-                                  <img 
-                                    src={cast.thumbnailUrl} 
-                                    alt="Thumbnail preview" 
+                                  <img
+                                    src={cast.thumbnailUrl}
+                                    alt="Thumbnail preview"
                                     className="h-20 w-32 object-cover rounded"
                                   />
                                 )}
                                 <label className="cursor-pointer">
-                                  <Input 
+                                  <Input
                                     type="file"
                                     accept="image/*"
                                     className="hidden"
@@ -734,7 +742,7 @@ export default function CastManagement() {
                             </div>
                           </div>
                           <DialogFooter>
-                            <Button 
+                            <Button
                               type="submit"
                               disabled={updateCastMutation.isPending}
                             >
@@ -768,12 +776,12 @@ export default function CastManagement() {
                         </AlertDialogFooter>
                       </AlertDialogContent>
                     </AlertDialog>
-                    <Button 
-                      variant="ghost" 
+                    <Button
+                      variant="ghost"
                       size="icon"
                       asChild
                     >
-                      <a 
+                      <a
                         href={cast.url}
                         target="_blank"
                         rel="noopener noreferrer"
