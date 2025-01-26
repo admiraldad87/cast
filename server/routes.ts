@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { db } from "@db";
 import { casts, creators, categories, comments, collections, collectionItems, users } from "@db/schema";
-import { eq, and, ne } from "drizzle-orm";
+import { eq, and, ne, like, sql } from "drizzle-orm";
 import { setupAuth } from "./auth";
 import multer from "multer";
 import { randomBytes } from "crypto";
@@ -451,24 +451,24 @@ export function registerRoutes(app: Express): Server {
         .update(creators)
         .set({
           creator_channel_name: req.body.creator_channel_name || existingCreator.creator_channel_name,
-          creator_channel_description: req.body.creator_channel_description !== undefined 
-            ? req.body.creator_channel_description 
+          creator_channel_description: req.body.creator_channel_description !== undefined
+            ? req.body.creator_channel_description
             : existingCreator.creator_channel_description,
           avatarUrl: req.body.avatarUrl || existingCreator.avatarUrl,
-          creator_channel_youtube: req.body.creator_channel_youtube !== undefined 
-            ? req.body.creator_channel_youtube 
+          creator_channel_youtube: req.body.creator_channel_youtube !== undefined
+            ? req.body.creator_channel_youtube
             : existingCreator.creator_channel_youtube,
-          creator_channel_tiktok: req.body.creator_channel_tiktok !== undefined 
-            ? req.body.creator_channel_tiktok 
+          creator_channel_tiktok: req.body.creator_channel_tiktok !== undefined
+            ? req.body.creator_channel_tiktok
             : existingCreator.creator_channel_tiktok,
-          creator_channel_instagram: req.body.creator_channel_instagram !== undefined 
-            ? req.body.creator_channel_instagram 
+          creator_channel_instagram: req.body.creator_channel_instagram !== undefined
+            ? req.body.creator_channel_instagram
             : existingCreator.creator_channel_instagram,
-          creator_channel_facebook: req.body.creator_channel_facebook !== undefined 
-            ? req.body.creator_channel_facebook 
+          creator_channel_facebook: req.body.creator_channel_facebook !== undefined
+            ? req.body.creator_channel_facebook
             : existingCreator.creator_channel_facebook,
-          creator_channel_x: req.body.creator_channel_x !== undefined 
-            ? req.body.creator_channel_x 
+          creator_channel_x: req.body.creator_channel_x !== undefined
+            ? req.body.creator_channel_x
             : existingCreator.creator_channel_x
         })
         .where(eq(creators.id, existingCreator.id))
@@ -524,6 +524,95 @@ export function registerRoutes(app: Express): Server {
   });
 
   app.use('/uploads', express.static('uploads'));
+
+  // Admin routes
+  function requireAdmin(req: Express.Request, res: Express.Response, next: Express.NextFunction) {
+    if (!req.user?.isAdmin) {
+      return res.status(403).send("Forbidden");
+    }
+    next();
+  }
+
+  // Admin: User Management
+  app.get("/api/admin/users", requireAdmin, async (req, res) => {
+    const search = (req.query.search as string) || '';
+    const page = parseInt(req.query.page as string) || 1;
+    const perPage = parseInt(req.query.perPage as string) || 10;
+    const offset = (page - 1) * perPage;
+
+    try {
+      const allUsers = await db
+        .select()
+        .from(users)
+        .where(search ? like(users.username, `%${search}%`) : undefined)
+        .limit(perPage)
+        .offset(offset);
+
+      // Get total count for pagination
+      const [{ count }] = await db
+        .select({ count: sql<number>`count(*)` })
+        .from(users)
+        .where(search ? like(users.username, `%${search}%`) : undefined);
+
+      res.json({
+        users: allUsers,
+        total: Number(count),
+      });
+    } catch (error) {
+      console.error('Error fetching users:', error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  app.put("/api/admin/users/:id", requireAdmin, async (req, res) => {
+    const userId = parseInt(req.params.id);
+    if (isNaN(userId)) {
+      return res.status(400).send("Invalid user ID");
+    }
+
+    try {
+      const [updatedUser] = await db
+        .update(users)
+        .set(req.body)
+        .where(eq(users.id, userId))
+        .returning();
+
+      res.json(updatedUser);
+    } catch (error) {
+      console.error('Error updating user:', error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  app.post("/api/admin/users/:id/toggle-admin", requireAdmin, async (req, res) => {
+    const userId = parseInt(req.params.id);
+    if (isNaN(userId)) {
+      return res.status(400).send("Invalid user ID");
+    }
+
+    try {
+      const [user] = await db
+        .select()
+        .from(users)
+        .where(eq(users.id, userId))
+        .limit(1);
+
+      if (!user) {
+        return res.status(404).send("User not found");
+      }
+
+      const [updatedUser] = await db
+        .update(users)
+        .set({ isAdmin: !user.isAdmin })
+        .where(eq(users.id, userId))
+        .returning();
+
+      res.json(updatedUser);
+    } catch (error) {
+      console.error('Error toggling admin status:', error);
+      res.status(500).send("Internal server error");
+    }
+  });
 
   async function fetchYouTubeMetadata(videoId: string) {
     const API_KEY = process.env.YOUTUBE_API_KEY;

@@ -10,11 +10,15 @@ import Creators from "@/pages/creators";
 import AuthPage from "@/pages/auth-page";
 import Profile from "@/pages/profile";
 import EditCreator from "@/pages/edit-creator";
+import AdminPage from "@/pages/admin";
 import MainLayout from "@/components/layout/main-layout";
 import { useUser } from "@/hooks/use-user";
 
 // Protected route wrapper component
-function ProtectedRoute({ component: Component, ...rest }: { component: React.ComponentType<any> }) {
+function ProtectedRoute({ component: Component, requireAdmin = false, ...rest }: { 
+  component: React.ComponentType<any>;
+  requireAdmin?: boolean;
+}) {
   const { user, isLoading } = useUser();
   const [, setLocation] = useLocation();
 
@@ -26,7 +30,7 @@ function ProtectedRoute({ component: Component, ...rest }: { component: React.Co
     );
   }
 
-  if (!user) {
+  if (!user || (requireAdmin && !user.isAdmin)) {
     setLocation("/login");
     return null;
   }
@@ -49,6 +53,18 @@ function Router() {
   // Render AuthPage outside of MainLayout
   if (location === "/login") {
     return <AuthPage />;
+  }
+
+  // Render AdminPage outside of MainLayout
+  if (location.startsWith("/admin")) {
+    return (
+      <Switch>
+        <Route 
+          path="/admin"
+          component={() => <ProtectedRoute component={AdminPage} requireAdmin />}
+        />
+      </Switch>
+    );
   }
 
   return (
