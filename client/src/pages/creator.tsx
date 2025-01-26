@@ -2,9 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'wouter';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Card, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import CastCard from '@/components/casts/cast-card';
-import { Heart, Users, Video, Link as LinkIcon } from 'lucide-react';
+import { Heart, Video, Link as LinkIcon } from 'lucide-react';
 import type { Creator, Cast } from '@db/schema';
 
 export default function CreatorPage() {
@@ -34,6 +33,14 @@ export default function CreatorPage() {
   const totalCasts = creatorCasts?.length || 0;
   const totalLikes = creatorCasts?.reduce((sum, cast) => sum + (cast.likes || 0), 0) || 0;
 
+  // Prepare social links
+  const socialLinks = [];
+  if (creator.creator_channel_youtube) socialLinks.push(creator.creator_channel_youtube);
+  if (creator.creator_channel_tiktok) socialLinks.push(creator.creator_channel_tiktok);
+  if (creator.creator_channel_instagram) socialLinks.push(creator.creator_channel_instagram);
+  if (creator.creator_channel_facebook) socialLinks.push(creator.creator_channel_facebook);
+  if (creator.creator_channel_x) socialLinks.push(creator.creator_channel_x);
+
   return (
     <div className="space-y-8 pb-8">
       {/* Hero section with gradient background */}
@@ -42,13 +49,13 @@ export default function CreatorPage() {
           <div className="flex flex-col md:flex-row items-center md:items-start gap-6 md:gap-8">
             <Avatar className="h-24 w-24 md:h-32 md:w-32 border-4 border-background shadow-xl">
               <AvatarImage src={creator.avatarUrl || undefined} />
-              <AvatarFallback>{creator.name[0]}</AvatarFallback>
+              <AvatarFallback>{creator.creator_channel_name[0]}</AvatarFallback>
             </Avatar>
 
             <div className="flex-1 text-center md:text-left">
-              <h1 className="text-3xl md:text-4xl font-bold">{creator.name}</h1>
-              {creator.bio && (
-                <p className="mt-2 text-muted-foreground max-w-2xl">{creator.bio}</p>
+              <h1 className="text-3xl md:text-4xl font-bold">{creator.creator_channel_name}</h1>
+              {creator.creator_channel_description && (
+                <p className="mt-2 text-muted-foreground max-w-2xl">{creator.creator_channel_description}</p>
               )}
 
               {/* Stats */}
@@ -64,20 +71,28 @@ export default function CreatorPage() {
               </div>
 
               {/* Social Links */}
-              {creator.socialLinks && (
+              {socialLinks.length > 0 && (
                 <div className="flex flex-wrap justify-center md:justify-start gap-3 mt-4">
-                  {creator.socialLinks.split(',').map((link) => (
-                    <a
-                      key={link}
-                      href={link}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3 py-1 bg-primary/10 hover:bg-primary/20 rounded-full text-sm"
-                    >
-                      <LinkIcon className="h-3.5 w-3.5" />
-                      {new URL(link).hostname.replace('www.', '')}
-                    </a>
-                  ))}
+                  {socialLinks.map((link) => {
+                    if (!link) return null;
+                    try {
+                      const url = new URL(link);
+                      return (
+                        <a
+                          key={link}
+                          href={link}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 px-3 py-1 bg-primary/10 hover:bg-primary/20 rounded-full text-sm"
+                        >
+                          <LinkIcon className="h-3.5 w-3.5" />
+                          {url.hostname.replace('www.', '')}
+                        </a>
+                      );
+                    } catch (e) {
+                      return null;
+                    }
+                  })}
                 </div>
               )}
             </div>
@@ -97,7 +112,7 @@ export default function CreatorPage() {
           ))}
         </div>
 
-        {creatorCasts?.length === 0 && (
+        {(!creatorCasts || creatorCasts.length === 0) && (
           <Card className="border-dashed">
             <CardContent className="py-8 text-center text-muted-foreground">
               No casts yet
