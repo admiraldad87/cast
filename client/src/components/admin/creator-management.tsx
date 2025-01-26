@@ -19,6 +19,18 @@ import {
 } from "@/components/ui/select";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Plus, Search, Pencil, ExternalLink } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { useToast } from "@/hooks/use-toast";
+import { useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation } from "wouter";
 import { format } from "date-fns";
 import type { Creator } from "@db/schema";
@@ -92,10 +104,153 @@ export default function CreatorManagement() {
           </Select>
         </div>
 
-         <Button onClick={() => window.location.href = '/edit-creator'}>
-          <Plus className="mr-2 h-4 w-4" />
-          Add Creator
-        </Button>
+        <Dialog>
+          <DialogTrigger asChild>
+            <Button>
+              <Plus className="mr-2 h-4 w-4" />
+              Add Creator
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="max-w-2xl">
+            <DialogHeader>
+              <DialogTitle>Add New Creator</DialogTitle>
+              <DialogDescription>
+                Create a new creator profile. Fill in the details below.
+              </DialogDescription>
+            </DialogHeader>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const formData = new FormData(e.currentTarget);
+                const data = {
+                  creator_channel_name: formData.get("creator_channel_name"),
+                  creator_channel_description: formData.get(
+                    "creator_channel_description",
+                  ),
+                  avatarUrl: formData.get("avatarUrl"),
+                  creator_channel_youtube: formData.get(
+                    "creator_channel_youtube",
+                  ),
+                  creator_channel_tiktok: formData.get(
+                    "creator_channel_tiktok",
+                  ),
+                  creator_channel_instagram: formData.get(
+                    "creator_channel_instagram",
+                  ),
+                  creator_channel_facebook: formData.get(
+                    "creator_channel_facebook",
+                  ),
+                  creator_channel_x: formData.get("creator_channel_x"),
+                };
+
+                try {
+                  const response = await fetch("/api/admin/creators", {
+                    method: "POST",
+                    headers: {
+                      "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify(data),
+                  });
+
+                  if (!response.ok) {
+                    throw new Error(await response.text());
+                  }
+
+                  queryClient.invalidateQueries({
+                    queryKey: ["/api/admin/creators"],
+                  });
+                  toast({
+                    title: "Success",
+                    description: "Creator added successfully",
+                  });
+
+                  // Close the dialog
+                  const closeButton = document.querySelector(
+                    "[data-dialog-close]",
+                  ) as HTMLButtonElement;
+                  if (closeButton) closeButton.click();
+                } catch (error: any) {
+                  toast({
+                    title: "Error",
+                    description: error.message,
+                    variant: "destructive",
+                  });
+                }
+              }}
+              className="space-y-4"
+            >
+              <div className="grid gap-4">
+                <div className="flex flex-col space-y-1.5">
+                  <Label htmlFor="creator_channel_name">Channel Name</Label>
+                  <Input
+                    id="creator_channel_name"
+                    name="creator_channel_name"
+                    required
+                  />
+                </div>
+                <div className="flex flex-col space-y-1.5">
+                  <Label htmlFor="avatarUrl">Avatar URL</Label>
+                  <Input
+                    id="avatarUrl"
+                    name="avatarUrl"
+                    type="url"
+                    placeholder="https://..."
+                  />
+                </div>
+                <div className="flex flex-col space-y-1.5">
+                  <Label htmlFor="creator_channel_description">
+                    Description
+                  </Label>
+                  <Textarea
+                    id="creator_channel_description"
+                    name="creator_channel_description"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="flex flex-col space-y-1.5">
+                    <Label htmlFor="creator_channel_youtube">YouTube URL</Label>
+                    <Input
+                      id="creator_channel_youtube"
+                      name="creator_channel_youtube"
+                      type="url"
+                    />
+                  </div>
+                  <div className="flex flex-col space-y-1.5">
+                    <Label htmlFor="creator_channel_tiktok">TikTok URL</Label>
+                    <Input
+                      id="creator_channel_tiktok"
+                      name="creator_channel_tiktok"
+                      type="url"
+                    />
+                  </div>
+                  <div className="flex flex-col space-y-1.5">
+                    <Label htmlFor="creator_channel_instagram">
+                      Instagram URL
+                    </Label>
+                    <Input
+                      id="creator_channel_instagram"
+                      name="creator_channel_instagram"
+                      type="url"
+                    />
+                  </div>
+                  <div className="flex flex-col space-y-1.5">
+                    <Label htmlFor="creator_channel_facebook">
+                      Facebook URL
+                    </Label>
+                    <Input
+                      id="creator_channel_facebook"
+                      name="creator_channel_facebook"
+                      type="url"
+                    />
+                  </div>
+                </div>
+              </div>
+              <DialogFooter>
+                <Button type="submit">Create Creator</Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
       </div>
 
       <div className="border rounded-lg">
