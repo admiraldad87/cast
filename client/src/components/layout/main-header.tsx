@@ -3,11 +3,25 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { useUser } from '@/hooks/use-user';
 import { useProfile } from '@/hooks/use-profile';
-import { Menu } from 'lucide-react';
+import { Menu, LogOut } from 'lucide-react';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 
 export default function MainHeader() {
-  const { user } = useUser();
+  const { user, logout } = useUser();
   const { profile } = useProfile();
+
+  const handleLogout = async () => {
+    try {
+      await logout();
+    } catch (error) {
+      console.error('Logout failed:', error);
+    }
+  };
 
   return (
     <header className="sticky top-0 z-50 w-full border-b shadow-sm bg-white">
@@ -40,13 +54,32 @@ export default function MainHeader() {
           )}
 
           <div className="flex items-center gap-2">
-            <div className="hidden md:block text-right">
-              <p className="text-sm font-medium leading-none">{user?.username}</p>
-              {profile && (
-                <p className="text-xs text-muted-foreground mt-1">
-                  {profile.creator_channel_name}
-                </p>
-              )}
+            <div className="hidden md:flex items-center gap-2">
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button 
+                      variant="ghost" 
+                      size="icon" 
+                      className="h-6 w-6 hover:bg-destructive/10" 
+                      onClick={handleLogout}
+                    >
+                      <LogOut className="h-4 w-4 text-muted-foreground" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>Logout</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+              <div className="text-right">
+                <p className="text-sm font-medium leading-none">{user?.username}</p>
+                {profile && (
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {profile.creator_channel_name}
+                  </p>
+                )}
+              </div>
             </div>
             <Link href="/profile">
               <Avatar className="h-8 w-8 transition-transform hover:scale-105 shadow-md">
