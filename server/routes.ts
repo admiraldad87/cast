@@ -407,7 +407,7 @@ export function registerRoutes(app: Express): Server {
     const [creator] = await db
       .select()
       .from(creators)
-      .where(eq(creators.owner_Id, req.user.id))
+      .where(eq(creators.owner_id, req.user.id))
       .limit(1);
 
     if (!creator) {
@@ -435,7 +435,7 @@ export function registerRoutes(app: Express): Server {
         const [newCreator] = await db
           .insert(creators)
           .values({
-            owner_id: req.owner_id,
+            owner_id: req.user.id,
             creator_channel_name: req.body.creator_channel_name || req.user.username,
             creator_channel_description: req.body.creator_channel_description || null,
             avatarUrl: req.body.avatarUrl || req.user.avatarUrl || null,
