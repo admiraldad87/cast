@@ -696,24 +696,45 @@ export function registerRoutes(app: Express): Server {
     const search = (req.query.search as string) || '';
     const page = parseInt(req.query.page as string) || 1;
     const perPage = parseInt(req.query.perPage as string) || 10;
+    const sortBy = (req.query.sortBy as string) || 'createdAt';
+    const sortOrder = (req.query.sortOrder as 'asc' | 'desc') || 'desc';
+    const categoryId = req.query.categoryId ? parseInt(req.query.categoryId as string) : undefined;
     const offset = (page - 1) * perPage;
 
     try {
-      const allCasts = await db.query.casts.findMany({
-        where: search ? like(casts.title, `%${search}%`) : undefined,
+      let query = db.query.casts;
+      let whereConditions = [];
+
+      if (search) {
+        whereConditions.push(like(casts.title, `%${search}%`));
+      }
+
+      if (categoryId) {
+        whereConditions.push(eq(casts.categoryId, categoryId));
+      }
+
+      const whereClause = whereConditions.length > 0 ? and(...whereConditions) : undefined;
+
+      const allCasts = await query.findMany({
+        where: whereClause,
         with: {
           creator: true,
           category: true,
         },
         limit: perPage,
         offset,
+        orderBy: (casts, { asc, desc }) => [
+          sortOrder === 'asc'
+            ? asc(casts[sortBy as keyof typeof casts])
+            : desc(casts[sortBy as keyof typeof casts])
+        ],
       });
 
       // Get total count for pagination
       const [{ count }] = await db
         .select({ count: sql<number>`count(*)` })
         .from(casts)
-        .where(search ? like(casts.title, `%${search}%`) : undefined);
+        .where(whereClause);
 
       res.json({
         casts: allCasts,
@@ -721,6 +742,80 @@ export function registerRoutes(app: Express): Server {
       });
     } catch (error) {
       console.error('Error fetching casts:', error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  // Add the delete endpoint
+  app.delete("/api/admin/casts/:id", requireAdmin, async (req, res) => {
+    const castId = parseInt(req.params.id);
+    if (isNaN(castId)) {
+      return res.status(400).send("Invalid cast ID");
+    }
+
+    try {
+      const [deletedCast] = await db
+        .delete(casts)
+        .where(eq(casts.id, castId))
+        .returning();
+
+      if (!deletedCast) {
+        return res.status(404).send("Cast not found");
+      }
+
+      res.json(deletedCast);
+    } catch (error) {
+      console.error('Error deleting cast:', error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  // Add or update a cast
+  app.post("/api/admin/casts", requireAdmin, async (req, res) => {
+    try {
+      const { title, url, description, categoryId } = req.body;
+
+      const [cast] = await db
+        .insert(casts)
+        .values({
+          title,
+          url,
+          description,
+          categoryId: categoryId ? parseInt(categoryId) : null,
+          userId: req.user.id,
+        })
+        .returning();
+
+      res.json(cast);
+    } catch (error) {
+      console.error('Error creating cast:', error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  app.put("/api/admin/casts/:id", requireAdmin, async (req, res) => {
+    const castId = parseInt(req.params.id);
+    if (isNaN(castId)) {
+      return res.status(400).send("Invalid cast ID");
+    }
+
+    try {
+      const [updatedCast] = await db
+        .update(casts)
+        .set({
+          ...req.body,
+          categoryId: req.body.categoryId ? parseInt(req.body.categoryId) : null,
+        })
+        .where(eq(casts.id, castId))
+        .returning();
+
+      if (!updatedCast) {
+        return res.status(404).send("Cast not found");
+      }
+
+      res.json(updatedCast);
+    } catch (error) {
+      console.error('Error updating cast:', error);
       res.status(500).send("Internal server error");
     }
   });

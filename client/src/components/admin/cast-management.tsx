@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Table,
@@ -17,7 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Plus, Search, Pencil, Trash2, ExternalLink } from 'lucide-react';
+import { Plus, Search, Pencil, Trash2, ExternalLink, ArrowUpDown } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
 import type { Cast } from '@db/schema';
@@ -44,19 +44,36 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { z } from "zod";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+
+const castSchema = z.object({
+  title: z.string().min(3, "Title must be at least 3 characters"),
+  url: z.string().url("Please enter a valid URL"),
+  description: z.string().optional(),
+  categoryId: z.string().optional(),
+});
 
 export default function CastManagement() {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState('10');
+  const [sortBy, setSortBy] = useState<'createdAt' | 'title' | 'likes'>('createdAt');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
+  const [selectedCategory, setSelectedCategory] = useState<string>('');
   const { toast } = useToast();
   const queryClient = useQueryClient();
+
+  const { data: categories } = useQuery({
+    queryKey: ['/api/categories'],
+  });
 
   const { data, isLoading } = useQuery<{
     casts: Cast[];
     total: number;
   }>({
-    queryKey: ['/api/admin/casts', { search, page, perPage }],
+    queryKey: ['/api/admin/casts', { search, page, perPage, sortBy, sortOrder, selectedCategory }],
   });
 
   const deleteCastMutation = useMutation({
@@ -75,6 +92,37 @@ export default function CastManagement() {
       toast({
         title: "Success",
         description: "Cast deleted successfully",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const createCastMutation = useMutation({
+    mutationFn: async (data: z.infer<typeof castSchema>) => {
+      const response = await fetch(`/api/admin/casts`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify(data),
+      });
+      if (!response.ok) {
+        throw new Error(await response.text());
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/casts'] });
+      toast({
+        title: "Success",
+        description: "Cast created successfully",
       });
     },
     onError: (error: Error) => {
@@ -117,22 +165,37 @@ export default function CastManagement() {
     },
   });
 
+  const form = useForm<z.infer<typeof castSchema>>({
+    resolver: zodResolver(castSchema),
+    defaultValues: {
+      title: '',
+      url: '',
+      description: '',
+      categoryId: '',
+    },
+  });
+
   const totalPages = data ? Math.ceil(data.total / Number(perPage)) : 0;
+
+  const handleCreateCast = (data: z.infer<typeof castSchema>) => {
+    createCastMutation.mutate(data);
+  };
 
   const handleDeleteCast = (castId: number) => {
     deleteCastMutation.mutate(castId);
   };
 
-  const handleUpdateCast = (castId: number, e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const formData = new FormData(e.currentTarget);
-    const data = {
-      title: formData.get('title') as string,
-      description: formData.get('description') as string,
-      url: formData.get('url') as string,
-    };
-
+  const handleUpdateCast = (castId: number, data: z.infer<typeof castSchema>) => {
     updateCastMutation.mutate({ castId, data });
+  };
+
+  const toggleSort = (field: 'createdAt' | 'title' | 'likes') => {
+    if (sortBy === field) {
+      setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortBy(field);
+      setSortOrder('desc');
+    }
   };
 
   return (
@@ -148,6 +211,22 @@ export default function CastManagement() {
               className="pl-8 w-[250px]"
             />
           </div>
+          <Select
+            value={selectedCategory}
+            onValueChange={setSelectedCategory}
+          >
+            <SelectTrigger className="w-[180px]">
+              <SelectValue placeholder="All Categories" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="">All Categories</SelectItem>
+              {categories?.map((category) => (
+                <SelectItem key={category.id} value={String(category.id)}>
+                  {category.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           <Select
             value={perPage}
             onValueChange={(value) => {
@@ -180,23 +259,70 @@ export default function CastManagement() {
                 Create a new cast entry.
               </DialogDescription>
             </DialogHeader>
-            <form className="space-y-4">
+            <form onSubmit={form.handleSubmit(handleCreateCast)} className="space-y-4">
               <div className="grid w-full items-center gap-4">
                 <div className="flex flex-col space-y-1.5">
                   <Label htmlFor="title">Title</Label>
-                  <Input id="title" name="title" required />
+                  <Input 
+                    id="title" 
+                    {...form.register("title")}
+                  />
+                  {form.formState.errors.title && (
+                    <p className="text-sm text-destructive">
+                      {form.formState.errors.title.message}
+                    </p>
+                  )}
                 </div>
                 <div className="flex flex-col space-y-1.5">
                   <Label htmlFor="url">URL</Label>
-                  <Input id="url" name="url" required />
+                  <Input 
+                    id="url" 
+                    {...form.register("url")}
+                  />
+                  {form.formState.errors.url && (
+                    <p className="text-sm text-destructive">
+                      {form.formState.errors.url.message}
+                    </p>
+                  )}
+                </div>
+                <div className="flex flex-col space-y-1.5">
+                  <Label htmlFor="categoryId">Category</Label>
+                  <Select
+                    value={form.watch("categoryId")}
+                    onValueChange={(value) => form.setValue("categoryId", value)}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select a category" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {categories?.map((category) => (
+                        <SelectItem key={category.id} value={String(category.id)}>
+                          {category.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
                 <div className="flex flex-col space-y-1.5">
                   <Label htmlFor="description">Description</Label>
-                  <Textarea id="description" name="description" />
+                  <Textarea 
+                    id="description" 
+                    {...form.register("description")}
+                  />
+                  {form.formState.errors.description && (
+                    <p className="text-sm text-destructive">
+                      {form.formState.errors.description.message}
+                    </p>
+                  )}
                 </div>
               </div>
               <DialogFooter>
-                <Button type="submit">Create Cast</Button>
+                <Button 
+                  type="submit"
+                  disabled={createCastMutation.isPending}
+                >
+                  {createCastMutation.isPending ? "Creating..." : "Create Cast"}
+                </Button>
               </DialogFooter>
             </form>
           </DialogContent>
@@ -207,17 +333,45 @@ export default function CastManagement() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Title</TableHead>
+              <TableHead>
+                <Button 
+                  variant="ghost" 
+                  onClick={() => toggleSort('title')}
+                  className="h-8 px-2"
+                >
+                  Title
+                  <ArrowUpDown className="ml-2 h-4 w-4" />
+                </Button>
+              </TableHead>
               <TableHead>Creator</TableHead>
               <TableHead>Category</TableHead>
-              <TableHead>Created</TableHead>
+              <TableHead>
+                <Button 
+                  variant="ghost" 
+                  onClick={() => toggleSort('createdAt')}
+                  className="h-8 px-2"
+                >
+                  Created
+                  <ArrowUpDown className="ml-2 h-4 w-4" />
+                </Button>
+              </TableHead>
+              <TableHead>
+                <Button 
+                  variant="ghost" 
+                  onClick={() => toggleSort('likes')}
+                  className="h-8 px-2"
+                >
+                  Likes
+                  <ArrowUpDown className="ml-2 h-4 w-4" />
+                </Button>
+              </TableHead>
               <TableHead>Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {isLoading ? (
               <TableRow>
-                <TableCell colSpan={5} className="h-24 text-center">
+                <TableCell colSpan={6} className="h-24 text-center">
                   Loading...
                 </TableCell>
               </TableRow>
@@ -234,19 +388,24 @@ export default function CastManagement() {
                     )}
                     <div>
                       <div className="font-medium">{cast.title}</div>
-                      <div className="text-sm text-muted-foreground">
-                        {cast.likes} likes
+                      <div className="text-sm text-muted-foreground truncate max-w-[300px]">
+                        {cast.description}
                       </div>
                     </div>
                   </div>
                 </TableCell>
                 <TableCell>{cast.creator?.creator_channel_name || 'Unknown'}</TableCell>
                 <TableCell>
-                  <Badge variant="outline">
-                    {cast.category?.name || 'Uncategorized'}
-                  </Badge>
+                  {cast.category && (
+                    <Badge variant="outline">
+                      {cast.category.name}
+                    </Badge>
+                  )}
                 </TableCell>
-                <TableCell>{format(new Date(cast.createdAt), 'MMM d, yyyy')}</TableCell>
+                <TableCell>
+                  {cast.createdAt && format(new Date(cast.createdAt), 'MMM d, yyyy')}
+                </TableCell>
+                <TableCell>{cast.likes || 0}</TableCell>
                 <TableCell>
                   <div className="flex items-center gap-2">
                     <Dialog>
@@ -262,7 +421,16 @@ export default function CastManagement() {
                             Make changes to the cast information here.
                           </DialogDescription>
                         </DialogHeader>
-                        <form onSubmit={(e) => handleUpdateCast(cast.id, e)} className="space-y-4">
+                        <form onSubmit={(e) => {
+                          e.preventDefault();
+                          const formData = new FormData(e.currentTarget);
+                          handleUpdateCast(cast.id, {
+                            title: formData.get('title') as string,
+                            description: formData.get('description') as string,
+                            url: formData.get('url') as string,
+                            categoryId: formData.get('categoryId') as string,
+                          });
+                        }} className="space-y-4">
                           <div className="grid w-full items-center gap-4">
                             <div className="flex flex-col space-y-1.5">
                               <Label htmlFor="title">Title</Label>
@@ -283,6 +451,24 @@ export default function CastManagement() {
                               />
                             </div>
                             <div className="flex flex-col space-y-1.5">
+                              <Label htmlFor="categoryId">Category</Label>
+                              <Select
+                                name="categoryId"
+                                defaultValue={String(cast.categoryId)}
+                              >
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Select a category" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {categories?.map((category) => (
+                                    <SelectItem key={category.id} value={String(category.id)}>
+                                      {category.name}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            <div className="flex flex-col space-y-1.5">
                               <Label htmlFor="description">Description</Label>
                               <Textarea 
                                 id="description" 
@@ -292,7 +478,12 @@ export default function CastManagement() {
                             </div>
                           </div>
                           <DialogFooter>
-                            <Button type="submit">Save Changes</Button>
+                            <Button 
+                              type="submit"
+                              disabled={updateCastMutation.isPending}
+                            >
+                              {updateCastMutation.isPending ? "Saving..." : "Save Changes"}
+                            </Button>
                           </DialogFooter>
                         </form>
                       </DialogContent>
