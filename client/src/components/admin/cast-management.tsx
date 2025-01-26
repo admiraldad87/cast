@@ -17,7 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Plus, Search, Pencil, Trash2, ExternalLink, ArrowUpDown } from 'lucide-react';
+import { Plus, Search, Pencil, Trash2, ExternalLink, ArrowUpDown, Upload } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
 import type { Cast } from '@db/schema';
@@ -53,7 +53,12 @@ const castSchema = z.object({
   url: z.string().url("Please enter a valid URL"),
   description: z.string().optional(),
   categoryId: z.string().optional(),
+  creatorId: z.string().min(1, "Please select a creator"),
+  thumbnailUrl: z.string().optional(),
+  tags: z.string().optional(),
 });
+
+type FormData = z.infer<typeof castSchema>;
 
 export default function CastManagement() {
   const [search, setSearch] = useState('');
@@ -104,14 +109,23 @@ export default function CastManagement() {
   });
 
   const createCastMutation = useMutation({
-    mutationFn: async (data: z.infer<typeof castSchema>) => {
+    mutationFn: async (data: FormData) => {
+      // Convert tags string to array if present
+      const tagsArray = data.tags ? data.tags.split(',').map(t => t.trim()) : undefined;
+
       const response = await fetch(`/api/admin/casts`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         credentials: 'include',
-        body: JSON.stringify(data),
+        body: JSON.stringify({
+          ...data,
+          tags: tagsArray,
+          // Convert string IDs to numbers
+          categoryId: data.categoryId ? parseInt(data.categoryId) : null,
+          creatorId: data.creatorId ? parseInt(data.creatorId) : null,
+        }),
       });
       if (!response.ok) {
         throw new Error(await response.text());
@@ -136,13 +150,24 @@ export default function CastManagement() {
 
   const updateCastMutation = useMutation({
     mutationFn: async ({ castId, data }: { castId: number; data: Partial<Cast> }) => {
+      // Convert tags string to array if it's a string
+      const tagsArray = typeof data.tags === 'string' 
+        ? data.tags.split(',').map(t => t.trim()) 
+        : data.tags;
+
       const response = await fetch(`/api/admin/casts/${castId}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
         },
         credentials: 'include',
-        body: JSON.stringify(data),
+        body: JSON.stringify({
+          ...data,
+          tags: tagsArray,
+          // Convert string IDs to numbers
+          categoryId: data.categoryId ? parseInt(data.categoryId as string) : null,
+          creatorId: data.creatorId ? parseInt(data.creatorId as string) : null,
+        }),
       });
       if (!response.ok) {
         throw new Error(await response.text());
@@ -165,19 +190,59 @@ export default function CastManagement() {
     },
   });
 
-  const form = useForm<z.infer<typeof castSchema>>({
+  const { data: creators } = useQuery({
+    queryKey: ['/api/creators'],
+  });
+
+  const uploadThumbnailMutation = useMutation({
+    mutationFn: async (file: File) => {
+      const formData = new FormData();
+      formData.append('thumbnail', file);
+
+      const response = await fetch('/api/upload-thumbnail', {
+        method: 'POST',
+        body: formData,
+        credentials: 'include',
+      });
+
+      if (!response.ok) {
+        throw new Error(await response.text());
+      }
+
+      return response.json();
+    },
+    onSuccess: (data) => {
+      form.setValue('thumbnailUrl', data.url);
+      toast({
+        title: "Success",
+        description: "Thumbnail uploaded successfully",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const form = useForm<FormData>({
     resolver: zodResolver(castSchema),
     defaultValues: {
       title: '',
       url: '',
       description: '',
       categoryId: '',
+      creatorId: '',
+      thumbnailUrl: '',
+      tags: '',
     },
   });
 
   const totalPages = data ? Math.ceil(data.total / Number(perPage)) : 0;
 
-  const handleCreateCast = (data: z.infer<typeof castSchema>) => {
+  const handleCreateCast = (data: FormData) => {
     createCastMutation.mutate(data);
   };
 
@@ -185,7 +250,7 @@ export default function CastManagement() {
     deleteCastMutation.mutate(castId);
   };
 
-  const handleUpdateCast = (castId: number, data: z.infer<typeof castSchema>) => {
+  const handleUpdateCast = (castId: number, data: FormData) => {
     updateCastMutation.mutate({ castId, data });
   };
 
@@ -252,7 +317,7 @@ export default function CastManagement() {
               Add Cast
             </Button>
           </DialogTrigger>
-          <DialogContent>
+          <DialogContent className="max-w-2xl">
             <DialogHeader>
               <DialogTitle>Add New Cast</DialogTitle>
               <DialogDescription>
@@ -260,7 +325,7 @@ export default function CastManagement() {
               </DialogDescription>
             </DialogHeader>
             <form onSubmit={form.handleSubmit(handleCreateCast)} className="space-y-4">
-              <div className="grid w-full items-center gap-4">
+              <div className="grid w-full gap-4">
                 <div className="flex flex-col space-y-1.5">
                   <Label htmlFor="title">Title</Label>
                   <Input 
@@ -273,6 +338,31 @@ export default function CastManagement() {
                     </p>
                   )}
                 </div>
+
+                <div className="flex flex-col space-y-1.5">
+                  <Label htmlFor="creatorId">Creator</Label>
+                  <Select
+                    value={form.watch("creatorId")}
+                    onValueChange={(value) => form.setValue("creatorId", value)}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select a creator" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {creators?.map((creator) => (
+                        <SelectItem key={creator.id} value={String(creator.id)}>
+                          {creator.creator_channel_name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {form.formState.errors.creatorId && (
+                    <p className="text-sm text-destructive">
+                      {form.formState.errors.creatorId.message}
+                    </p>
+                  )}
+                </div>
+
                 <div className="flex flex-col space-y-1.5">
                   <Label htmlFor="url">URL</Label>
                   <Input 
@@ -285,6 +375,7 @@ export default function CastManagement() {
                     </p>
                   )}
                 </div>
+
                 <div className="flex flex-col space-y-1.5">
                   <Label htmlFor="categoryId">Category</Label>
                   <Select
@@ -304,17 +395,52 @@ export default function CastManagement() {
                     </SelectContent>
                   </Select>
                 </div>
+
                 <div className="flex flex-col space-y-1.5">
                   <Label htmlFor="description">Description</Label>
                   <Textarea 
                     id="description" 
                     {...form.register("description")}
                   />
-                  {form.formState.errors.description && (
-                    <p className="text-sm text-destructive">
-                      {form.formState.errors.description.message}
-                    </p>
-                  )}
+                </div>
+
+                <div className="flex flex-col space-y-1.5">
+                  <Label htmlFor="tags">Tags (comma separated)</Label>
+                  <Input 
+                    id="tags" 
+                    {...form.register("tags")}
+                    placeholder="fishing, tutorial, tips"
+                  />
+                </div>
+
+                <div className="flex flex-col space-y-1.5">
+                  <Label>Thumbnail</Label>
+                  <div className="flex items-center gap-4">
+                    {form.watch("thumbnailUrl") && (
+                      <img 
+                        src={form.watch("thumbnailUrl")} 
+                        alt="Thumbnail preview" 
+                        className="h-20 w-32 object-cover rounded"
+                      />
+                    )}
+                    <label className="cursor-pointer">
+                      <Input 
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) {
+                            uploadThumbnailMutation.mutate(file);
+                          }
+                        }}
+                      />
+                      <div className="flex items-center gap-2 px-4 py-2 border rounded-md hover:bg-gray-50">
+                        <Upload className="h-4 w-4" />
+                        <span>Upload Thumbnail</span>
+                      </div>
+                    </label>
+                  </div>
                 </div>
               </div>
               <DialogFooter>
@@ -415,7 +541,7 @@ export default function CastManagement() {
                           <Pencil className="h-4 w-4" />
                         </Button>
                       </DialogTrigger>
-                      <DialogContent>
+                      <DialogContent className="max-w-2xl">
                         <DialogHeader>
                           <DialogTitle>Edit Cast</DialogTitle>
                           <DialogDescription>
@@ -425,14 +551,19 @@ export default function CastManagement() {
                         <form onSubmit={(e) => {
                           e.preventDefault();
                           const formData = new FormData(e.currentTarget);
+                          const tags = formData.get('tags') as string;
+
                           handleUpdateCast(cast.id, {
                             title: formData.get('title') as string,
                             description: formData.get('description') as string,
                             url: formData.get('url') as string,
                             categoryId: formData.get('categoryId') as string,
+                            creatorId: formData.get('creatorId') as string,
+                            thumbnailUrl: formData.get('thumbnailUrl') as string,
+                            tags: tags ? tags.split(',').map(t => t.trim()) : undefined,
                           });
                         }} className="space-y-4">
-                          <div className="grid w-full items-center gap-4">
+                          <div className="grid w-full gap-4">
                             <div className="flex flex-col space-y-1.5">
                               <Label htmlFor="title">Title</Label>
                               <Input 
@@ -441,6 +572,24 @@ export default function CastManagement() {
                                 defaultValue={cast.title}
                                 required 
                               />
+                            </div>
+                            <div className="flex flex-col space-y-1.5">
+                              <Label htmlFor="creatorId">Creator</Label>
+                              <Select
+                                name="creatorId"
+                                defaultValue={String(cast.creatorId)}
+                              >
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Select a creator" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {creators?.map((creator) => (
+                                    <SelectItem key={creator.id} value={String(creator.id)}>
+                                      {creator.creator_channel_name}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
                             </div>
                             <div className="flex flex-col space-y-1.5">
                               <Label htmlFor="url">URL</Label>
@@ -476,6 +625,39 @@ export default function CastManagement() {
                                 name="description"
                                 defaultValue={cast.description || ''}
                               />
+                            </div>
+                            <div className="flex flex-col space-y-1.5">
+                              <Label htmlFor="tags">Tags (comma separated)</Label>
+                              <Input 
+                                id="tags" 
+                                name="tags"
+                                defaultValue={cast.tags || ''}
+                                placeholder="fishing, tutorial, tips"
+                              />
+                            </div>
+                            <div className="flex flex-col space-y-1.5">
+                              <Label>Thumbnail</Label>
+                              <div className="flex items-center gap-4">
+                                {cast.thumbnailUrl && (
+                                  <img 
+                                    src={cast.thumbnailUrl} 
+                                    alt="Thumbnail preview" 
+                                    className="h-20 w-32 object-cover rounded"
+                                  />
+                                )}
+                                <label className="cursor-pointer">
+                                  <Input 
+                                    type="file"
+                                    accept="image/*"
+                                    className="hidden"
+                                    name="thumbnailUrl"
+                                  />
+                                  <div className="flex items-center gap-2 px-4 py-2 border rounded-md hover:bg-gray-50">
+                                    <Upload className="h-4 w-4" />
+                                    <span>Upload Thumbnail</span>
+                                  </div>
+                                </label>
+                              </div>
                             </div>
                           </div>
                           <DialogFooter>

@@ -754,16 +754,30 @@ export function registerRoutes(app: Express): Server {
     }
 
     try {
-      const [deletedCast] = await db
-        .delete(casts)
-        .where(eq(casts.id, castId))
-        .returning();
+      // Start a transaction to ensure all deletions are atomic
+      await db.transaction(async (tx) => {
+        // First delete all collection items referencing this cast
+        await tx
+          .delete(collectionItems)
+          .where(eq(collectionItems.castId, castId));
 
-      if (!deletedCast) {
-        return res.status(404).send("Cast not found");
-      }
+        // Then delete all comments
+        await tx
+          .delete(comments)
+          .where(eq(comments.castId, castId));
 
-      res.json(deletedCast);
+        // Finally delete the cast
+        const [deletedCast] = await tx
+          .delete(casts)
+          .where(eq(casts.id, castId))
+          .returning();
+
+        if (!deletedCast) {
+          throw new Error("Cast not found");
+        }
+      });
+
+      res.json({ message: "Cast deleted successfully" });
     } catch (error) {
       console.error('Error deleting cast:', error);
       res.status(500).send("Internal server error");
