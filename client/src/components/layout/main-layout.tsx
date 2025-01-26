@@ -14,7 +14,7 @@ export default function MainLayout({ children }: MainLayoutProps) {
       <div className="flex">
         <LeftSidebar />
         <main className="flex-1 p-6 bg-white">
-          <div className="rounded-xl shadow-lg">{children}</div>
+          <div className="bg-white rounded-xl">{children}</div>
         </main>
         <RightSidebar />
       </div>
