@@ -11,6 +11,7 @@ import { SiGoogle, SiFacebook, SiApple } from 'react-icons/si';
 import { Separator } from '@/components/ui/separator';
 import { motion } from 'framer-motion';
 import { Loader2 } from 'lucide-react';
+import { useLocation } from 'wouter';
 
 interface AuthFormData {
   username: string;
@@ -38,6 +39,7 @@ export default function AuthPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { login, register } = useUser();
   const { toast } = useToast();
+  const [, setLocation] = useLocation();
 
   const form = useForm<AuthFormData>({
     defaultValues: {
@@ -66,6 +68,8 @@ export default function AuthPage() {
           title: 'Success!',
           description: 'Account created successfully. Logging you in...',
         });
+        // Small delay to show the success message before redirecting
+        setTimeout(() => setLocation('/'), 1500);
       } else {
         await login({
           username: data.username,
@@ -75,6 +79,8 @@ export default function AuthPage() {
           title: 'Success!',
           description: 'Login successful. Redirecting...',
         });
+        // Small delay to show the success message before redirecting
+        setTimeout(() => setLocation('/'), 1500);
       }
     } catch (error: any) {
       toast({
