@@ -755,6 +755,34 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Admin user verification endpoint
+  app.post("/api/admin/users/:id/verify", requireAdmin, async (req, res) => {
+    const userId = parseInt(req.params.id);
+    if (isNaN(userId)) {
+      return res.status(400).send("Invalid user ID");
+    }
+
+    try {
+      const [user] = await db
+        .update(users)
+        .set({
+          emailVerified: true,
+          verificationToken: null
+        })
+        .where(eq(users.id, userId))
+        .returning();
+
+      if (!user) {
+        return res.status(404).send("User not found");
+      }
+
+      res.json(user);
+    } catch (error) {
+      console.error('Error verifying user:', error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
   async function fetchYouTubeMetadata(videoId: string) {
     const API_KEY = process.env.YOUTUBE_API_KEY;
     const response = await fetch(

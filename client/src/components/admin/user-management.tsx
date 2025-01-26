@@ -18,7 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Plus, Search, Pencil, Shield, ShieldOff } from 'lucide-react';
+import { Plus, Search, Pencil, Shield, ShieldOff, CheckCircle2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
 import type { User } from '@db/schema';
@@ -152,6 +152,33 @@ export default function UserManagement() {
     },
   });
 
+  const verifyUserMutation = useMutation({
+    mutationFn: async (userId: number) => {
+      const response = await fetch(`/api/admin/users/${userId}/verify`, {
+        method: 'POST',
+        credentials: 'include',
+      });
+      if (!response.ok) {
+        throw new Error(await response.text());
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/users'] });
+      toast({
+        title: "Success",
+        description: "User email verified successfully",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
   const form = useForm<z.infer<typeof userSchema>>({
     resolver: zodResolver(userSchema),
     defaultValues: {
@@ -183,6 +210,10 @@ export default function UserManagement() {
     };
 
     updateUserMutation.mutate({ userId: editingUser.id, data });
+  };
+
+  const handleVerifyUser = (userId: number) => {
+    verifyUserMutation.mutate(userId);
   };
 
   return (
@@ -389,6 +420,17 @@ export default function UserManagement() {
                         </form>
                       </DialogContent>
                     </Dialog>
+                    {!user.emailVerified && (
+                      <Button 
+                        variant="ghost" 
+                        size="icon"
+                        className="text-green-600"
+                        onClick={() => handleVerifyUser(user.id)}
+                        title="Verify Email"
+                      >
+                        <CheckCircle2 className="h-4 w-4" />
+                      </Button>
+                    )}
                     <Button 
                       variant="ghost" 
                       size="icon"
