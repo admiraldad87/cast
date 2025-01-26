@@ -57,7 +57,7 @@ import {
 
 export default function CreatorManagement() {
   const { toast } = useToast();
-
+  const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState("10");
@@ -110,7 +110,8 @@ export default function CreatorManagement() {
           </Select>
         </div>
 
-        <Dialog>
+        <Dialog open={open} onOpenChange={setOpen}>
+          {" "}
           <DialogTrigger asChild>
             <Button>
               <Plus className="mr-2 h-4 w-4" />
@@ -162,7 +163,7 @@ export default function CreatorManagement() {
                     throw new Error(await response.text());
                   }
 
-                  queryClient.invalidateQueries({
+                  await queryClient.invalidateQueries({
                     queryKey: ["/api/admin/creators"],
                   });
                   toast({
@@ -170,11 +171,9 @@ export default function CreatorManagement() {
                     description: "Creator added successfully",
                   });
 
-                  // Close the dialog
-                  const closeButton = document.querySelector(
-                    "[data-dialog-close]",
-                  ) as HTMLButtonElement;
-                  if (closeButton) closeButton.click();
+                  // Reset form and close dialog
+                  e.currentTarget.reset();
+                  setOpen(false);
                 } catch (error: any) {
                   toast({
                     title: "Error",
