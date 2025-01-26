@@ -3,7 +3,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { useUser } from '@/hooks/use-user';
 import { useProfile } from '@/hooks/use-profile';
-import { Menu, LogOut, Settings } from 'lucide-react';
+import { Menu, LogOut, Settings, ShieldAlert } from 'lucide-react';
 import {
   Tooltip,
   TooltipContent,
@@ -86,9 +86,27 @@ export default function MainHeader() {
                         </Link>
                       </TooltipTrigger>
                       <TooltipContent>
-                        <p>Admin Panel</p>
+                        <p>Account Settings</p>
                       </TooltipContent>
                     </Tooltip>
+                    {user.isAdmin && (
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Link href="/admin">
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              className="h-6 w-6 hover:bg-amber-100"
+                            >
+                              <ShieldAlert className="h-4 w-4 text-amber-600" />
+                            </Button>
+                          </Link>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <p>Admin Panel</p>
+                        </TooltipContent>
+                      </Tooltip>
+                    )}
                   </TooltipProvider>
                   <div className="text-right">
                     <p className="text-sm font-medium leading-none">{user.username}</p>
