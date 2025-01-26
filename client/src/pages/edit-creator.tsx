@@ -1,4 +1,3 @@
-// Rename and keep all the existing profile.tsx content
 import { useProfile } from '@/hooks/use-profile';
 import { useUser } from '@/hooks/use-user';
 import { useEffect } from 'react';
@@ -19,20 +18,36 @@ export default function EditCreatorPage() {
   const params = new URLSearchParams(window.location.search);
   const creatorId = params.get('id');
 
-  // Redirect if trying to edit someone else's profile
-  useEffect(() => {
-    if (!isLoading && profile && creatorId) {
-      if (profile.id.toString() !== creatorId) {
-        toast({
-          title: "Access Denied",
-          description: "You can only edit your own creator profile",
-          variant: "destructive"
-        });
-        window.location.href = '/';
+        // Redirect logic
+        useEffect(() => {
+          if (!isLoading) {
+            // Case 1: No creator ID in URL but user has a profile - load their profile
+            if (!creatorId && profile) {
+              window.history.replaceState(null, '', `?id=${profile.id}`);
+            }
+
+            // Case 2: Creator ID in URL but doesn't match user's profile and user is not admin
+            if (creatorId && profile && profile.id.toString() !== creatorId && !user?.isAdmin) {
+              if (profile) {
+                window.location.href = `/edit-creator?id=${profile.id}`;
+              } else {
+                window.location.href = '/';
+              }
+              }
+
+              // Case 3: No profile and trying to edit someone else's profile
+              if (creatorId && !profile && !user?.isAdmin) {
+              toast({
+                title: "Access Denied",
+                description: "You need to create your profile first",
+                variant: "destructive"
+              });
+              window.location.href = '/edit-creator';
       }
     }
-  }, [isLoading, profile, creatorId]);
+        }, [isLoading, profile, creatorId, user]);
 
+  // form logic 
   const form = useForm<Partial<Creator>>({
     defaultValues: {
       creator_channel_name: profile?.creator_channel_name ?? '',
