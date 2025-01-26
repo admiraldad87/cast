@@ -10,6 +10,7 @@ import { Trees, Mountain, Fish, Mountain as MountainIcon, SunMedium, Waves, Clou
 import { SiGoogle, SiFacebook, SiApple } from 'react-icons/si';
 import { Separator } from '@/components/ui/separator';
 import { motion } from 'framer-motion';
+import { Loader2 } from 'lucide-react';
 
 interface AuthFormData {
   username: string;
@@ -34,6 +35,7 @@ const natureElements = Array.from({ length: 25 }, (_, i) => ({
 
 export default function AuthPage() {
   const [isRegister, setIsRegister] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const { login, register } = useUser();
   const { toast } = useToast();
 
@@ -47,6 +49,7 @@ export default function AuthPage() {
 
   async function onSubmit(data: AuthFormData) {
     try {
+      setIsSubmitting(true);
       if (isRegister) {
         if (!data.email) {
           throw new Error('Email is required for registration');
@@ -59,10 +62,18 @@ export default function AuthPage() {
         if (!result.ok) {
           throw new Error(result.message);
         }
+        toast({
+          title: 'Success!',
+          description: 'Account created successfully. Logging you in...',
+        });
       } else {
         await login({
           username: data.username,
           password: data.password,
+        });
+        toast({
+          title: 'Success!',
+          description: 'Login successful. Redirecting...',
         });
       }
     } catch (error: any) {
@@ -71,6 +82,8 @@ export default function AuthPage() {
         description: error.message,
         variant: 'destructive',
       });
+    } finally {
+      setIsSubmitting(false);
     }
   }
 
@@ -199,8 +212,15 @@ export default function AuthPage() {
                   )}
                 />
 
-                <Button type="submit" className="w-full">
-                  {isRegister ? 'Register' : 'Login'}
+                <Button type="submit" className="w-full" disabled={isSubmitting}>
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      {isRegister ? 'Creating Account...' : 'Signing In...'}
+                    </>
+                  ) : (
+                    isRegister ? 'Register' : 'Login'
+                  )}
                 </Button>
               </form>
             </Form>
