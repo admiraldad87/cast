@@ -34,7 +34,7 @@ export default function CreatorsPage() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {creators?.map((creator) => (
           <Link key={creator.id} href={`/creator/${creator.id}`}>
-            <Card className="group p-6 h-full transition-all hover:shadow-lg hover:scale-[1.02]">
+            <Card className="group p-4 h-full transition-all hover:shadow-lg hover:scale-[1.02] bg-white border-orange-200/40 rounded-xl">
               <div className="flex flex-col h-full">
                 {/* Creator Info */}
                 <div className="flex items-start gap-4">
@@ -56,14 +56,14 @@ export default function CreatorsPage() {
 
                 {/* Stats Grid */}
                 <div className="grid grid-cols-2 gap-4 mt-6">
-                  <div className="space-y-1 text-center p-3 rounded-lg bg-accent/50">
+                  <div className="space-y-1 text-center p-3 rounded-lg bg-orange-50/40">
                     <Video className="h-5 w-5 mx-auto text-primary" />
                     <p className="text-lg font-semibold">
                       {creatorStats?.[creator.id]?.totalCasts || 0}
                     </p>
                     <p className="text-xs text-muted-foreground">Total Casts</p>
                   </div>
-                  <div className="space-y-1 text-center p-3 rounded-lg bg-accent/50">
+                  <div className="space-y-1 text-center p-3 rounded-lg bg-orange-50/40">
                     <Heart className="h-5 w-5 mx-auto text-red-500" />
                     <p className="text-lg font-semibold">
                       {creatorStats?.[creator.id]?.totalLikes || 0}
@@ -75,27 +75,27 @@ export default function CreatorsPage() {
                 {/* Social Links */}
                 <div className="flex flex-wrap gap-2 mt-4 pt-4 border-t">
                   {creator.creator_channel_youtube && (
-                    <span className="text-xs px-2 py-1 rounded-full bg-primary/10 text-primary-foreground">
+                    <span className="text-xs px-2 py-1 rounded-full bg-orange-50/40 text-primary-foreground">
                       YouTube
                     </span>
                   )}
                   {creator.creator_channel_tiktok && (
-                    <span className="text-xs px-2 py-1 rounded-full bg-primary/10 text-primary-foreground">
+                    <span className="text-xs px-2 py-1 rounded-full bg-orange-50/40 text-primary-foreground">
                       TikTok
                     </span>
                   )}
                   {creator.creator_channel_instagram && (
-                    <span className="text-xs px-2 py-1 rounded-full bg-primary/10 text-primary-foreground">
+                    <span className="text-xs px-2 py-1 rounded-full bg-orange-50/40 text-primary-foreground">
                       Instagram
                     </span>
                   )}
                   {creator.creator_channel_facebook && (
-                    <span className="text-xs px-2 py-1 rounded-full bg-primary/10 text-primary-foreground">
+                    <span className="text-xs px-2 py-1 rounded-full bg-orange-50/40 text-primary-foreground">
                       Facebook
                     </span>
                   )}
                   {creator.creator_channel_x && (
-                    <span className="text-xs px-2 py-1 rounded-full bg-primary/10 text-primary-foreground">
+                    <span className="text-xs px-2 py-1 rounded-full bg-orange-50/40 text-primary-foreground">
                       X
                     </span>
                   )}
