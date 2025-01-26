@@ -1,6 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { User } from "@db/schema";
 
+type LoginResponse = {
+  message: string;
+  user: User;
+};
+
 type RequestResult = {
   ok: true;
 } | {
@@ -11,7 +16,7 @@ type RequestResult = {
 async function handleRequest(
   url: string,
   method: string,
-  body?: Partial<User>
+  body?: any
 ): Promise<RequestResult> {
   try {
     const response = await fetch(url, {
@@ -68,7 +73,6 @@ export function useUser() {
 
   const loginMutation = useMutation({
     mutationFn: async (userData: Pick<User, 'username' | 'password'>) => {
-      console.log('Login attempt:', userData.username);
       const response = await fetch('/api/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -81,7 +85,8 @@ export function useUser() {
         throw new Error(message);
       }
 
-      return response.json();
+      const data: LoginResponse = await response.json();
+      return data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['user'] });
