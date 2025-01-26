@@ -13,6 +13,7 @@ interface CastCardProps {
   cast: Cast & {
     creator?: {
       name?: string;
+      username?: string;
       avatarUrl?: string;
     };
   };
@@ -30,7 +31,7 @@ export default function CastCard({ cast, className }: CastCardProps) {
 
   return (
     <>
-      <Card className={`overflow-hidden transition-all hover:shadow-lg ${className}`}>
+      <Card className={`overflow-hidden transition-all ${className}`}>
         <CardHeader className="space-y-2 pb-3">
           {/* Creator info and external link row */}
           <div className="flex items-center justify-between">
@@ -39,7 +40,12 @@ export default function CastCard({ cast, className }: CastCardProps) {
                 <AvatarImage src={cast.creator?.avatarUrl} />
                 <AvatarFallback>{cast.creator?.name?.[0] || '?'}</AvatarFallback>
               </Avatar>
-              <span className="font-medium text-sm">{cast.creator?.name}</span>
+              <div className="flex flex-col">
+                <span className="font-medium text-sm">{cast.creator?.name}</span>
+                {cast.creator?.username && (
+                  <span className="text-xs text-muted-foreground">@{cast.creator.username}</span>
+                )}
+              </div>
             </div>
             {isYoutubeUrl && (
               <a 

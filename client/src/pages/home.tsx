@@ -61,41 +61,19 @@ export default function Home() {
           className="flex -ml-6 w-auto"
           columnClassName="pl-6 bg-clip-padding"
         >
-          {casts?.map((cast, index) => (
+          {casts?.map((cast) => (
             <div 
               key={cast.id} 
-              className={cn(
-                "mb-6 break-inside-avoid",
-                // Featured posts get special treatment
-                index === 0 && "col-span-2 row-span-2"
-              )}
+              className="mb-6 break-inside-avoid"
             >
               <CastCard
                 cast={cast}
-                className={cn(
-                  "h-full",
-                  // Every 5th post gets special styling
-                  index % 5 === 0 && "bg-primary/5 border-primary/20",
-                  // First post gets hero treatment
-                  index === 0 && "border-2 border-primary"
-                )}
+                className="h-full bg-white border shadow-sm hover:shadow-md transition-shadow duration-200"
               />
             </div>
           ))}
         </Masonry>
       )}
-
-      <style jsx global>{`
-        .masonry-grid {
-          display: flex;
-          width: auto;
-          margin-left: -1.5rem;
-        }
-        .masonry-grid_column {
-          padding-left: 1.5rem;
-          background-clip: padding-box;
-        }
-      `}</style>
     </div>
   );
 }
