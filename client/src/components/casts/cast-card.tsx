@@ -8,6 +8,16 @@ import type { Cast } from '@db/schema';
 import { useCasts } from '@/hooks/use-casts';
 import { useCollections } from '@/hooks/use-collections';
 import CollectionModal from '@/components/collections/collection-modal';
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogCancel,
+  AlertDialogAction,
+} from '@/components/ui/alert-dialog';
 
 interface CastCardProps {
   cast: Cast & {
@@ -22,6 +32,7 @@ interface CastCardProps {
 
 export default function CastCard({ cast, className }: CastCardProps) {
   const [isCollectionModalOpen, setIsCollectionModalOpen] = useState(false);
+  const [isUnlikeDialogOpen, setIsUnlikeDialogOpen] = useState(false);
   const [imageLoaded, setImageLoaded] = useState(false);
   const { likeCast } = useCasts();
   const { isCastInCollection } = useCollections();
@@ -91,7 +102,7 @@ export default function CastCard({ cast, className }: CastCardProps) {
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => setIsCollectionModalOpen(true)}
+            onClick={() => isInCollection ? setIsUnlikeDialogOpen(true) : setIsCollectionModalOpen(true)}
             className={`ml-auto gap-2 ${isInCollection ? 'text-red-500 hover:text-red-600' : ''}`}
           >
             <Heart 
@@ -99,6 +110,26 @@ export default function CastCard({ cast, className }: CastCardProps) {
             />
             <span>{cast.likes || 0}</span>
           </Button>
+
+          <AlertDialog open={isUnlikeDialogOpen} onOpenChange={setIsUnlikeDialogOpen}>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Remove from Collection?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Are you sure you want to remove this cast from your collection?
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={() => {
+                  setIsCollectionModalOpen(true);
+                  setIsUnlikeDialogOpen(false);
+                }}>
+                  Remove
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </CardFooter>
       </Card>
 
