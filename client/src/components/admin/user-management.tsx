@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Table,
@@ -45,6 +45,11 @@ const userSchema = z.object({
 }).refine((data) => data.password === data.confirmPassword, {
   message: "Passwords don't match",
   path: ["confirmPassword"],
+});
+
+const updateUserSchema = z.object({
+  username: z.string().min(3, "Username must be at least 3 characters"),
+  email: z.string().email("Invalid email address"),
 });
 
 export default function UserManagement() {
@@ -99,9 +104,12 @@ export default function UserManagement() {
         credentials: 'include',
         body: JSON.stringify(data),
       });
+
       if (!response.ok) {
-        throw new Error(await response.text());
+        const errorText = await response.text();
+        throw new Error(errorText);
       }
+
       return response.json();
     },
     onSuccess: () => {
@@ -188,6 +196,9 @@ export default function UserManagement() {
       confirmPassword: ''
     }
   });
+  const updateForm = useForm<z.infer<typeof updateUserSchema>>({
+    resolver: zodResolver(updateUserSchema),
+  });
 
   const handleCreateUser = (data: z.infer<typeof userSchema>) => {
     createUserMutation.mutate(data);
@@ -199,22 +210,30 @@ export default function UserManagement() {
     toggleAdminMutation.mutate(userId);
   };
 
-  const handleUpdateUser = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  const handleUpdateUser = (data: z.infer<typeof updateUserSchema>) => {
     if (!editingUser) return;
 
-    const formData = new FormData(e.currentTarget);
-    const data = {
-      username: formData.get('username') as string,
-      email: formData.get('email') as string,
-    };
-
-    updateUserMutation.mutate({ userId: editingUser.id, data });
+    updateUserMutation.mutate({ 
+      userId: editingUser.id, 
+      data: {
+        username: data.username,
+        email: data.email,
+      }
+    });
   };
 
   const handleVerifyUser = (userId: number) => {
     verifyUserMutation.mutate(userId);
   };
+
+  useEffect(() => {
+    if (editingUser) {
+      updateForm.reset({
+        username: editingUser.username,
+        email: editingUser.email,
+      });
+    }
+  }, [editingUser, updateForm]);
 
   return (
     <div className="space-y-4">
@@ -392,30 +411,41 @@ export default function UserManagement() {
                             Make changes to the user's information here.
                           </DialogDescription>
                         </DialogHeader>
-                        <form onSubmit={handleUpdateUser} className="space-y-4">
+                        <form onSubmit={updateForm.handleSubmit(handleUpdateUser)} className="space-y-4">
                           <div className="grid w-full items-center gap-4">
                             <div className="flex flex-col space-y-1.5">
                               <Label htmlFor="username">Username</Label>
                               <Input 
-                                id="username" 
-                                name="username" 
-                                defaultValue={user.username}
-                                required 
+                                id="username"
+                                {...updateForm.register("username")}
                               />
+                              {updateForm.formState.errors.username && (
+                                <p className="text-sm text-destructive">
+                                  {updateForm.formState.errors.username.message}
+                                </p>
+                              )}
                             </div>
                             <div className="flex flex-col space-y-1.5">
                               <Label htmlFor="email">Email</Label>
                               <Input 
-                                id="email" 
-                                name="email" 
-                                type="email" 
-                                defaultValue={user.email}
-                                required 
+                                id="email"
+                                type="email"
+                                {...updateForm.register("email")}
                               />
+                              {updateForm.formState.errors.email && (
+                                <p className="text-sm text-destructive">
+                                  {updateForm.formState.errors.email.message}
+                                </p>
+                              )}
                             </div>
                           </div>
                           <DialogFooter>
-                            <Button type="submit">Save Changes</Button>
+                            <Button 
+                              type="submit" 
+                              disabled={updateUserMutation.isPending}
+                            >
+                              {updateUserMutation.isPending ? "Saving..." : "Save Changes"}
+                            </Button>
                           </DialogFooter>
                         </form>
                       </DialogContent>
