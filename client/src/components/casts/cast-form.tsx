@@ -9,6 +9,7 @@ import { useCasts } from '@/hooks/use-casts';
 import { useToast } from '@/hooks/use-toast';
 import { useQuery } from '@tanstack/react-query';
 import { X, Loader2, Youtube, Video, Upload, Link } from 'lucide-react';
+import { SiTiktok } from 'react-icons/si';
 import type { Cast, Category } from '@db/schema';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Card } from '@/components/ui/card';
@@ -29,6 +30,7 @@ export default function CastForm() {
   const [thumbnailPreview, setThumbnailPreview] = useState<string>('');
   const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
   const [videoMetadata, setVideoMetadata] = useState<VideoMetadata | null>(null);
+  const [videoType, setVideoType] = useState<'youtube' | 'tiktok' | null>(null);
 
   const { data: categories } = useQuery<Category[]>({
     queryKey: ['/api/categories'],
@@ -50,11 +52,18 @@ export default function CastForm() {
     const tiktokRegex = /(?:tiktok\.com\/@[\w.-]+\/video\/)(\d+)/;
 
     const youtubeMatch = url.match(youtubeRegex);
-    if (youtubeMatch) return { platform: 'youtube', id: youtubeMatch[1] };
+    if (youtubeMatch) {
+      setVideoType('youtube');
+      return { platform: 'youtube', id: youtubeMatch[1] };
+    }
 
     const tiktokMatch = url.match(tiktokRegex);
-    if (tiktokMatch) return { platform: 'tiktok', id: tiktokMatch[1] };
+    if (tiktokMatch) {
+      setVideoType('tiktok');
+      return { platform: 'tiktok', id: tiktokMatch[1] };
+    }
 
+    setVideoType(null);
     return null;
   };
 
@@ -219,8 +228,10 @@ export default function CastForm() {
                     {isFetchingVideo ? (
                       <Loader2 className="h-5 w-5 animate-spin" />
                     ) : field.value ? (
-                      field.value.includes('youtube') ? (
+                      videoType === 'youtube' ? (
                         <Youtube className="h-5 w-5" />
+                      ) : videoType === 'tiktok' ? (
+                        <SiTiktok className="h-5 w-5" />
                       ) : (
                         <Video className="h-5 w-5" />
                       )

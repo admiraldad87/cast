@@ -62,29 +62,19 @@ async function fetchYouTubeMetadata(videoId: string) {
 async function fetchTikTokMetadata(videoId: string) {
   try {
     // Fetch the TikTok video page
-    const response = await fetch(`https://www.tiktok.com/embed/${videoId}`, {
+    const response = await fetch(`https://www.tiktok.com/oembed?url=https://www.tiktok.com/video/${videoId}`, {
       headers: {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'
       }
     });
 
-    if (!response.ok) throw new Error('Failed to fetch TikTok page');
+    if (!response.ok) throw new Error('Failed to fetch TikTok data');
 
-    const html = await response.text();
-
-    // Extract metadata using regex patterns
-    const titleMatch = html.match(/<meta property="og:title" content="([^"]+)"/);
-    const descriptionMatch = html.match(/<meta property="og:description" content="([^"]+)"/);
-    const imageMatch = html.match(/<meta property="og:image" content="([^"]+)"/);
-
-    if (!titleMatch && !descriptionMatch && !imageMatch) {
-      throw new Error('Failed to extract TikTok metadata');
-    }
-
+    const data = await response.json();
     return {
-      title: titleMatch?.[1] || 'TikTok Video',
-      description: descriptionMatch?.[1] || '',
-      thumbnailUrl: imageMatch?.[1] || `https://www.tiktok.com/api/img/?itemId=${videoId}`,
+      title: data.title || 'TikTok Video',
+      description: data.author_name ? `Video by ${data.author_name}` : '',
+      thumbnailUrl: data.thumbnail_url || `https://www.tiktok.com/api/img/?itemId=${videoId}`,
     };
   } catch (error) {
     console.error('Error fetching TikTok metadata:', error);
