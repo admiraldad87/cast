@@ -34,7 +34,7 @@ export const creators = pgTable("creators", {
   creator_channel_facebook: text("creator_channel_facebook"),
   creator_channel_x: text("creator_channel_x"),
   avatarUrl: text("avatar_url"),
-  userId: integer("user_id").references(() => users.id),
+  owner_id: integer("owner_id").references(() => users.id),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
