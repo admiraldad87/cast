@@ -3,7 +3,17 @@ import CastCard from '@/components/casts/cast-card';
 import { Button } from '@/components/ui/button';
 import { LayoutGrid, List } from 'lucide-react';
 import { useState } from 'react';
+import Masonry from 'react-masonry-css';
 import { cn } from '@/lib/utils';
+
+const breakpointColumns = {
+  default: 3,
+  1536: 3,
+  1280: 3,
+  1024: 2,
+  768: 2,
+  640: 1
+};
 
 export default function Home() {
   const { casts, isLoading } = useCasts();
@@ -46,21 +56,46 @@ export default function Home() {
           ))}
         </div>
       ) : (
-        <div className="grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
+        <Masonry
+          breakpointCols={breakpointColumns}
+          className="flex -ml-6 w-auto"
+          columnClassName="pl-6 bg-clip-padding"
+        >
           {casts?.map((cast, index) => (
-            <CastCard
-              key={cast.id}
-              cast={cast}
+            <div 
+              key={cast.id} 
               className={cn(
-                // Featured posts (first and every 6th post)
-                index === 0 || (index + 1) % 6 === 0 ? "md:col-span-2 lg:col-span-3" : "",
-                // Medium posts (every 4th post)
-                (index + 1) % 4 === 0 ? "md:col-span-2 lg:col-span-2" : ""
+                "mb-6 break-inside-avoid",
+                // Featured posts get special treatment
+                index === 0 && "col-span-2 row-span-2"
               )}
-            />
+            >
+              <CastCard
+                cast={cast}
+                className={cn(
+                  "h-full",
+                  // Every 5th post gets special styling
+                  index % 5 === 0 && "bg-primary/5 border-primary/20",
+                  // First post gets hero treatment
+                  index === 0 && "border-2 border-primary"
+                )}
+              />
+            </div>
           ))}
-        </div>
+        </Masonry>
       )}
+
+      <style jsx global>{`
+        .masonry-grid {
+          display: flex;
+          width: auto;
+          margin-left: -1.5rem;
+        }
+        .masonry-grid_column {
+          padding-left: 1.5rem;
+          background-clip: padding-box;
+        }
+      `}</style>
     </div>
   );
 }
