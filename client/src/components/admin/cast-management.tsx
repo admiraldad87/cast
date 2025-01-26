@@ -62,27 +62,33 @@ type FormData = z.infer<typeof castSchema>;
 
 function extractVideoId(url: string) {
   try {
-    const urlObj = new URL(url);
-    console.log('Parsing URL:', url, urlObj);
+    if (!url) return null;
+
+    // Clean the URL
+    const cleanUrl = url.trim();
+    if (!cleanUrl) return null;
+
+    const urlObj = new URL(cleanUrl);
+    console.log('Parsing URL:', cleanUrl, urlObj);
 
     // YouTube
     if (urlObj.hostname.includes('youtube.com') || urlObj.hostname.includes('youtu.be')) {
       if (urlObj.hostname.includes('youtube.com')) {
         const id = urlObj.searchParams.get('v');
         console.log('YouTube ID:', id);
-        return { platform: 'youtube', id };
+        return id ? { platform: 'youtube', id } : null;
       } else {
         const id = urlObj.pathname.slice(1);
         console.log('YouTube (short) ID:', id);
-        return { platform: 'youtube', id };
+        return id ? { platform: 'youtube', id } : null;
       }
     }
 
     // TikTok
     if (urlObj.hostname.includes('tiktok.com')) {
-      const matches = url.match(/video\/(\d+)/);
+      const matches = cleanUrl.match(/video\/(\d+)/);
       console.log('TikTok matches:', matches);
-      if (matches) {
+      if (matches && matches[1]) {
         return { platform: 'tiktok', id: matches[1] };
       }
     }
@@ -297,41 +303,58 @@ export default function CastManagement() {
   useEffect(() => {
     const subscription = form.watch((value, { name }) => {
       console.log('Form watch triggered:', name, value);
-      if (name === 'url' && value) {
-        console.log('URL changed:', value);
-        const videoInfo = extractVideoId(value);
-        console.log('Video info:', videoInfo);
+      if (name === 'url' && value.url) {
+        const videoUrl = value.url;
+        console.log('URL changed:', videoUrl);
 
-        if (videoInfo) {
-          setIsMetadataLoading(true);
-          fetch(`/api/video-metadata?platform=${videoInfo.platform}&id=${videoInfo.id}`, {
-            credentials: 'include',
-          })
-            .then(res => {
-              if (!res.ok) throw new Error('Failed to fetch metadata');
-              return res.json();
+        try {
+          const videoInfo = extractVideoId(videoUrl);
+          console.log('Video info:', videoInfo);
+
+          if (videoInfo) {
+            setIsMetadataLoading(true);
+            fetch(`/api/video-metadata?platform=${videoInfo.platform}&id=${videoInfo.id}`, {
+              credentials: 'include',
             })
-            .then(metadata => {
-              console.log('Fetched metadata:', metadata);
-              form.setValue('title', metadata.title);
-              form.setValue('description', metadata.description);
-              form.setValue('thumbnailUrl', metadata.thumbnailUrl);
-              toast({
-                title: "Success",
-                description: "Video metadata fetched successfully",
+              .then(res => {
+                if (!res.ok) throw new Error('Failed to fetch metadata');
+                return res.json();
+              })
+              .then(metadata => {
+                console.log('Fetched metadata:', metadata);
+                if (metadata.title) {
+                  form.setValue('title', metadata.title, { shouldDirty: true });
+                }
+                if (metadata.description) {
+                  form.setValue('description', metadata.description, { shouldDirty: true });
+                }
+                if (metadata.thumbnailUrl) {
+                  form.setValue('thumbnailUrl', metadata.thumbnailUrl, { shouldDirty: true });
+                }
+                toast({
+                  title: "Success",
+                  description: "Video metadata fetched successfully",
+                });
+              })
+              .catch(error => {
+                console.error('Metadata fetch error:', error);
+                toast({
+                  title: "Error",
+                  description: error.message,
+                  variant: "destructive",
+                });
+              })
+              .finally(() => {
+                setIsMetadataLoading(false);
               });
-            })
-            .catch(error => {
-              console.error('Metadata fetch error:', error);
-              toast({
-                title: "Error",
-                description: error.message,
-                variant: "destructive",
-              });
-            })
-            .finally(() => {
-              setIsMetadataLoading(false);
-            });
+          }
+        } catch (error) {
+          console.error('URL processing error:', error);
+          toast({
+            title: "Error",
+            description: "Invalid video URL",
+            variant: "destructive",
+          });
         }
       }
     });
