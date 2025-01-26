@@ -8,7 +8,12 @@ import { useCasts } from '@/hooks/use-casts';
 import CollectionModal from '@/components/collections/collection-modal';
 
 interface CastCardProps {
-  cast: Cast;
+  cast: Cast & {
+    creator?: {
+      name?: string;
+      avatarUrl?: string;
+    };
+  };
   className?: string;
 }
 
@@ -22,7 +27,7 @@ export default function CastCard({ cast, className }: CastCardProps) {
         <CardHeader className="flex flex-row items-center space-x-4">
           <Avatar>
             <AvatarImage src={cast.creator?.avatarUrl} />
-            <AvatarFallback>{cast.creator?.name?.[0]}</AvatarFallback>
+            <AvatarFallback>{cast.creator?.name?.[0] || '?'}</AvatarFallback>
           </Avatar>
           <div>
             <h3 className="font-semibold">{cast.title}</h3>
@@ -32,12 +37,14 @@ export default function CastCard({ cast, className }: CastCardProps) {
 
         <CardContent>
           <div className="aspect-video relative overflow-hidden rounded-md bg-muted">
-            <img 
-              src={cast.thumbnailUrl} 
-              alt={cast.title}
-              className="object-cover w-full h-full"
-              loading="lazy"
-            />
+            {cast.thumbnailUrl && (
+              <img 
+                src={cast.thumbnailUrl} 
+                alt={cast.title}
+                className="object-cover w-full h-full"
+                loading="lazy"
+              />
+            )}
           </div>
           <p className="mt-2 text-sm text-muted-foreground line-clamp-2">{cast.description}</p>
         </CardContent>

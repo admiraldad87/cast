@@ -32,7 +32,12 @@ import type { Cast } from '@db/schema';
 interface CollectionModalProps {
   isOpen: boolean;
   onClose: () => void;
-  cast: Cast;
+  cast: Cast & {
+    creator?: {
+      name?: string;
+      avatarUrl?: string;
+    };
+  };
 }
 
 type NewCollectionData = {
@@ -50,7 +55,7 @@ export default function CollectionModal({ isOpen, onClose, cast }: CollectionMod
     defaultValues: {
       name: '',
       description: '',
-      coverUrl: cast.thumbnailUrl,
+      coverUrl: cast.thumbnailUrl || undefined,
     },
   });
 
