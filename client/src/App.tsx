@@ -10,7 +10,10 @@ import Creators from "@/pages/creators";
 import AuthPage from "@/pages/auth-page";
 import Profile from "@/pages/profile";
 import EditCreator from "@/pages/edit-creator";
-import AdminPage from "@/pages/admin";
+import AdminLayout from "@/components/admin/layout";
+import AdminUsers from "@/pages/admin/users";
+import AdminCasts from "@/pages/admin/casts";
+import AdminCreators from "@/pages/admin/creators";
 import MainLayout from "@/components/layout/main-layout";
 import { useUser } from "@/hooks/use-user";
 
@@ -38,6 +41,20 @@ function ProtectedRoute({ component: Component, requireAdmin = false, ...rest }:
   return <Component {...rest} />;
 }
 
+function AdminRoute({ component: Component, ...rest }: { component: React.ComponentType<any> }) {
+  return (
+    <ProtectedRoute
+      component={(props: any) => (
+        <AdminLayout>
+          <Component {...props} />
+        </AdminLayout>
+      )}
+      requireAdmin
+      {...rest}
+    />
+  );
+}
+
 function Router() {
   const { isLoading } = useUser();
   const [location] = useLocation();
@@ -55,14 +72,13 @@ function Router() {
     return <AuthPage />;
   }
 
-  // Render AdminPage outside of MainLayout
+  // Admin routes
   if (location.startsWith("/admin")) {
     return (
       <Switch>
-        <Route 
-          path="/admin"
-          component={() => <ProtectedRoute component={AdminPage} requireAdmin />}
-        />
+        <Route path="/admin" component={() => <AdminRoute component={AdminUsers} />} />
+        <Route path="/admin/casts" component={() => <AdminRoute component={AdminCasts} />} />
+        <Route path="/admin/creators" component={() => <AdminRoute component={AdminCreators} />} />
       </Switch>
     );
   }
