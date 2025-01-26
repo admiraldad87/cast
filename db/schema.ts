@@ -1,13 +1,13 @@
-import { 
-  pgTable, 
-  text, 
-  serial, 
-  timestamp, 
+import {
+  pgTable,
+  text,
+  serial,
+  timestamp,
   boolean,
   integer,
-  jsonb
+  jsonb,
 } from "drizzle-orm/pg-core";
-import { relations } from 'drizzle-orm';
+import { relations } from "drizzle-orm";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 
 export const users = pgTable("users", {
@@ -21,7 +21,7 @@ export const users = pgTable("users", {
   emailVerified: boolean("email_verified").default(false),
   verificationToken: text("verification_token"),
   passwordResetToken: text("password_reset_token"),
-  passwordResetExpires: timestamp("password_reset_expires")
+  passwordResetExpires: timestamp("password_reset_expires"),
 });
 
 export const creators = pgTable("creators", {
@@ -35,7 +35,7 @@ export const creators = pgTable("creators", {
   creator_channel_x: text("creator_channel_x"),
   avatarUrl: text("avatar_url"),
   userId: integer("user_id").references(() => users.id),
-  createdAt: timestamp("created_at").defaultNow()
+  createdAt: timestamp("created_at").defaultNow(),
 });
 
 export const categories = pgTable("categories", {
@@ -43,7 +43,7 @@ export const categories = pgTable("categories", {
   name: text("name").unique().notNull(),
   description: text("description"),
   imageUrl: text("image_url"),
-  createdAt: timestamp("created_at").defaultNow()
+  createdAt: timestamp("created_at").defaultNow(),
 });
 
 export const casts = pgTable("casts", {
@@ -57,7 +57,7 @@ export const casts = pgTable("casts", {
   categoryId: integer("category_id").references(() => categories.id),
   tags: text("tags").array(),
   createdAt: timestamp("created_at").defaultNow(),
-  likes: integer("likes").default(0)
+  likes: integer("likes").default(0),
 });
 
 export const collections = pgTable("collections", {
@@ -65,30 +65,40 @@ export const collections = pgTable("collections", {
   name: text("name").notNull(),
   description: text("description"),
   coverUrl: text("cover_url"),
-  userId: integer("user_id").references(() => users.id).notNull(),
+  userId: integer("user_id")
+    .references(() => users.id)
+    .notNull(),
   createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow()
+  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
 export const collectionItems = pgTable("collection_items", {
   id: serial("id").primaryKey(),
-  collectionId: integer("collection_id").references(() => collections.id).notNull(),
-  castId: integer("cast_id").references(() => casts.id).notNull(),
-  createdAt: timestamp("created_at").defaultNow()
+  collectionId: integer("collection_id")
+    .references(() => collections.id)
+    .notNull(),
+  castId: integer("cast_id")
+    .references(() => casts.id)
+    .notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
 });
 
 export const comments = pgTable("comments", {
   id: serial("id").primaryKey(),
   content: text("content").notNull(),
-  userId: integer("user_id").references(() => users.id).notNull(),
-  castId: integer("cast_id").references(() => casts.id).notNull(),
+  userId: integer("user_id")
+    .references(() => users.id)
+    .notNull(),
+  castId: integer("cast_id")
+    .references(() => casts.id)
+    .notNull(),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
 export const creatorRelations = relations(creators, ({ one }) => ({
   user: one(users, {
-    fields: [creators.userId],
+    fields: [creators.owner_id],
     references: [users.id],
   }),
 }));
@@ -107,7 +117,7 @@ export const castsRelations = relations(casts, ({ one, many }) => ({
     references: [categories.id],
   }),
   comments: many(comments),
-  collectionItems: many(collectionItems)
+  collectionItems: many(collectionItems),
 }));
 
 export const collectionsRelations = relations(collections, ({ one, many }) => ({
@@ -115,19 +125,22 @@ export const collectionsRelations = relations(collections, ({ one, many }) => ({
     fields: [collections.userId],
     references: [users.id],
   }),
-  items: many(collectionItems)
+  items: many(collectionItems),
 }));
 
-export const collectionItemsRelations = relations(collectionItems, ({ one }) => ({
-  collection: one(collections, {
-    fields: [collectionItems.collectionId],
-    references: [collections.id],
+export const collectionItemsRelations = relations(
+  collectionItems,
+  ({ one }) => ({
+    collection: one(collections, {
+      fields: [collectionItems.collectionId],
+      references: [collections.id],
+    }),
+    cast: one(casts, {
+      fields: [collectionItems.castId],
+      references: [casts.id],
+    }),
   }),
-  cast: one(casts, {
-    fields: [collectionItems.castId],
-    references: [casts.id],
-  })
-}));
+);
 
 export const commentsRelations = relations(comments, ({ one }) => ({
   user: one(users, {
