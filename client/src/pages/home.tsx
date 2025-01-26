@@ -3,6 +3,7 @@ import CastCard from '@/components/casts/cast-card';
 import { Button } from '@/components/ui/button';
 import { LayoutGrid, List } from 'lucide-react';
 import { useState } from 'react';
+import { cn } from '@/lib/utils';
 
 export default function Home() {
   const { casts, isLoading } = useCasts();
@@ -38,16 +39,28 @@ export default function Home() {
         </div>
       </div>
 
-      <div className={`
-        grid gap-6
-        ${viewMode === 'grid' 
-          ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3' 
-          : 'grid-cols-1'}
-      `}>
-        {casts?.map((cast) => (
-          <CastCard key={cast.id} cast={cast} />
-        ))}
-      </div>
+      {viewMode === 'list' ? (
+        <div className="grid gap-6 grid-cols-1">
+          {casts?.map((cast) => (
+            <CastCard key={cast.id} cast={cast} />
+          ))}
+        </div>
+      ) : (
+        <div className="grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
+          {casts?.map((cast, index) => (
+            <CastCard
+              key={cast.id}
+              cast={cast}
+              className={cn(
+                // Featured posts (first and every 6th post)
+                index === 0 || (index + 1) % 6 === 0 ? "md:col-span-2 lg:col-span-3" : "",
+                // Medium posts (every 4th post)
+                (index + 1) % 4 === 0 ? "md:col-span-2 lg:col-span-2" : ""
+              )}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }

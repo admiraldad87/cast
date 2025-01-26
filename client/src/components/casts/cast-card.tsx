@@ -1,22 +1,20 @@
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { Heart, MessageCircle } from 'lucide-react';
+import { Heart } from 'lucide-react';
 import type { Cast } from '@db/schema';
 import { useCasts } from '@/hooks/use-casts';
-import { useState } from 'react';
-import CommentSection from '../comments/comment-section';
 
 interface CastCardProps {
   cast: Cast;
+  className?: string;
 }
 
-export default function CastCard({ cast }: CastCardProps) {
+export default function CastCard({ cast, className }: CastCardProps) {
   const { likeCast } = useCasts();
-  const [showComments, setShowComments] = useState(false);
 
   return (
-    <Card className="overflow-hidden transition-all hover:shadow-lg">
+    <Card className={`overflow-hidden transition-all hover:shadow-lg ${className}`}>
       <CardHeader className="flex flex-row items-center space-x-4">
         <Avatar>
           <AvatarImage src={cast.creator?.avatarUrl} />
@@ -29,40 +27,28 @@ export default function CastCard({ cast }: CastCardProps) {
       </CardHeader>
 
       <CardContent>
-        <div className="aspect-video relative overflow-hidden rounded-md">
+        <div className="aspect-video relative overflow-hidden rounded-md bg-muted">
           <img 
             src={cast.thumbnailUrl} 
             alt={cast.title}
             className="object-cover w-full h-full"
+            loading="lazy"
           />
         </div>
-        <p className="mt-2 text-sm text-muted-foreground">{cast.description}</p>
+        <p className="mt-2 text-sm text-muted-foreground line-clamp-2">{cast.description}</p>
       </CardContent>
 
-      <CardFooter className="flex justify-between">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => setShowComments(!showComments)}
-        >
-          <MessageCircle className="h-4 w-4 mr-2" />
-          Comments
-        </Button>
+      <CardFooter>
         <Button
           variant="ghost"
           size="sm"
           onClick={() => likeCast(cast.id)}
+          className="ml-auto"
         >
           <Heart className="h-4 w-4 mr-2" />
           {cast.likes}
         </Button>
       </CardFooter>
-
-      {showComments && (
-        <CardContent className="pt-0">
-          <CommentSection castId={cast.id} />
-        </CardContent>
-      )}
     </Card>
   );
 }
