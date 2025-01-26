@@ -25,11 +25,27 @@ import type { Creator } from "@db/schema";
 import { SiYoutube, SiTiktok, SiInstagram, SiFacebook } from "react-icons/si";
 import { BsTwitterX } from "react-icons/bs";
 import { Badge } from "@/components/ui/badge";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 
 export default function CreatorManagement() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState("10");
+
+  const [selectedCreator, setSelectedCreator] = useState<Creator | null>(null); // Added state for selected creator
+  const location = useLocation(); // Added to access URL parameters
 
   const { data, isLoading } = useQuery<{
     creators: Creator[];
@@ -39,6 +55,11 @@ export default function CreatorManagement() {
   });
 
   const totalPages = data ? Math.ceil(data.total / Number(perPage)) : 0;
+
+  // Function to handle creator selection
+  const handleCreatorSelect = (creator: Creator) => {
+    setSelectedCreator(creator);
+  };
 
   return (
     <div className="space-y-4">
