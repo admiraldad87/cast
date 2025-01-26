@@ -17,13 +17,14 @@ export default function MainHeader() {
           <Menu className="h-6 w-6" />
         </Button>
 
-        {/* Logo */}
+        {/* Logo with dynamic sizing */}
         <div className="flex items-center gap-2 mr-4">
-          <Link href="/" className="flex items-center">
+          <Link href="/" className="flex items-center transition-transform hover:scale-105">
             <img 
               src="/assets/current-casts-logo.jpg" 
               alt="Current Casts Logo" 
-              className="h-10 w-10"
+              className="h-8 w-8 sm:h-10 sm:w-10 object-contain"
+              loading="eager" // Load logo immediately as it's above the fold
             />
           </Link>
         </div>
