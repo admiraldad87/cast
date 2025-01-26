@@ -25,41 +25,49 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
 
       <div className="flex">
         {/* Sidebar */}
-        <aside className="w-64 bg-white border-r min-h-[calc(100vh-4rem)] p-4">
+        <aside className="fixed left-0 w-64 bg-white border-r h-[calc(100vh-4rem)] p-4 overflow-y-auto">
           <nav className="space-y-2">
             <Link href="/admin">
-              <Button 
-                variant={location === "/admin" ? "secondary" : "ghost"}
-                className="w-full justify-start"
-              >
-                <Users className="mr-2 h-4 w-4" />
-                User Management
-              </Button>
+              <a className="block w-full">
+                <Button 
+                  variant={location === "/admin" ? "secondary" : "ghost"}
+                  className="w-full justify-start"
+                >
+                  <Users className="mr-2 h-4 w-4" />
+                  User Management
+                </Button>
+              </a>
             </Link>
             <Link href="/admin/casts">
-              <Button 
-                variant={location === "/admin/casts" ? "secondary" : "ghost"}
-                className="w-full justify-start"
-              >
-                <Film className="mr-2 h-4 w-4" />
-                Cast Management
-              </Button>
+              <a className="block w-full">
+                <Button 
+                  variant={location === "/admin/casts" ? "secondary" : "ghost"}
+                  className="w-full justify-start"
+                >
+                  <Film className="mr-2 h-4 w-4" />
+                  Cast Management
+                </Button>
+              </a>
             </Link>
             <Link href="/admin/creators">
-              <Button 
-                variant={location === "/admin/creators" ? "secondary" : "ghost"}
-                className="w-full justify-start"
-              >
-                <UserCheck className="mr-2 h-4 w-4" />
-                Creator Management
-              </Button>
+              <a className="block w-full">
+                <Button 
+                  variant={location === "/admin/creators" ? "secondary" : "ghost"}
+                  className="w-full justify-start"
+                >
+                  <UserCheck className="mr-2 h-4 w-4" />
+                  Creator Management
+                </Button>
+              </a>
             </Link>
           </nav>
         </aside>
 
         {/* Main content */}
-        <main className="flex-1 min-h-[calc(100vh-4rem)] p-6">
-          {children}
+        <main className="ml-64 flex-1 min-h-[calc(100vh-4rem)] p-6">
+          <div className="max-w-[1200px] mx-auto">
+            {children}
+          </div>
         </main>
       </div>
     </div>
