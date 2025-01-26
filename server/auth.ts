@@ -53,7 +53,15 @@ const crypto = {
 
 declare global {
   namespace Express {
-    interface User extends User {}
+    interface User {
+      id: number;
+      username: string;
+      email: string;
+      isAdmin: boolean;
+      avatarUrl?: string | null;
+      emailVerified: boolean;
+      verificationToken?: string | null;
+    }
   }
 }
 
@@ -104,7 +112,20 @@ export function setupAuth(app: Express) {
           return done(null, false, { message: "Incorrect username or password." });
         }
 
-        return done(null, user);
+        // Check if email is verified
+        if (!user.emailVerified) {
+          return done(null, false, { message: "Please verify your email before logging in." });
+        }
+
+        return done(null, {
+          id: user.id,
+          username: user.username,
+          email: user.email,
+          isAdmin: user.isAdmin || false,
+          avatarUrl: user.avatarUrl,
+          emailVerified: user.emailVerified,
+          verificationToken: user.verificationToken
+        });
       } catch (err) {
         console.error('Authentication error:', err);
         return done(err);
@@ -123,7 +144,20 @@ export function setupAuth(app: Express) {
         .from(users)
         .where(eq(users.id, id))
         .limit(1);
-      done(null, user);
+
+      if (!user) {
+        return done(null, false);
+      }
+
+      done(null, {
+        id: user.id,
+        username: user.username,
+        email: user.email,
+        isAdmin: user.isAdmin || false,
+        avatarUrl: user.avatarUrl,
+        emailVerified: user.emailVerified,
+        verificationToken: user.verificationToken
+      });
     } catch (err) {
       done(err);
     }
@@ -156,15 +190,13 @@ export function setupAuth(app: Express) {
           username,
           password: hashedPassword,
           email,
+          emailVerified: false,
+          verificationToken: randomBytes(32).toString('hex')
         })
         .returning();
 
-      req.login(newUser, (err) => {
-        if (err) {
-          return next(err);
-        }
-        return res.json({ ok: true });
-      });
+      // Auto-login is disabled until email is verified
+      res.json({ message: "Registration successful. Please verify your email." });
     } catch (error) {
       next(error);
     }
