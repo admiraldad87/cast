@@ -12,13 +12,17 @@ import type { Creator } from '@db/schema';
 export default function ProfilePage() {
   const { profile, isLoading, updateProfile } = useProfile();
   const { toast } = useToast();
-  
+
   const form = useForm<Partial<Creator>>({
     defaultValues: {
-      name: profile?.name || '',
-      bio: profile?.bio || '',
-      avatarUrl: profile?.avatarUrl || '',
-      socialLinks: profile?.socialLinks || '',
+      creator_channel_name: profile?.creator_channel_name ?? '',
+      creator_channel_description: profile?.creator_channel_description ?? '',
+      avatarUrl: profile?.avatarUrl ?? '',
+      creator_channel_youtube: profile?.creator_channel_youtube ?? '',
+      creator_channel_tiktok: profile?.creator_channel_tiktok ?? '',
+      creator_channel_instagram: profile?.creator_channel_instagram ?? '',
+      creator_channel_facebook: profile?.creator_channel_facebook ?? '',
+      creator_channel_x: profile?.creator_channel_x ?? ''
     },
   });
 
@@ -57,12 +61,12 @@ export default function ProfilePage() {
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
               <FormField
                 control={form.control}
-                name="name"
+                name="creator_channel_name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Display Name</FormLabel>
+                    <FormLabel>Channel Name</FormLabel>
                     <FormControl>
-                      <Input {...field} />
+                      <Input {...field} value={field.value || ''} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -76,7 +80,7 @@ export default function ProfilePage() {
                   <FormItem>
                     <FormLabel>Avatar URL</FormLabel>
                     <FormControl>
-                      <Input {...field} type="url" placeholder="https://..." />
+                      <Input {...field} type="url" placeholder="https://..." value={field.value || ''} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -85,15 +89,16 @@ export default function ProfilePage() {
 
               <FormField
                 control={form.control}
-                name="bio"
+                name="creator_channel_description"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Bio</FormLabel>
+                    <FormLabel>Channel Description</FormLabel>
                     <FormControl>
                       <Textarea 
                         {...field} 
-                        placeholder="Tell us about yourself..."
+                        placeholder="Tell us about your channel..."
                         className="min-h-[100px]"
+                        value={field.value || ''}
                       />
                     </FormControl>
                     <FormMessage />
@@ -101,22 +106,77 @@ export default function ProfilePage() {
                 )}
               />
 
-              <FormField
-                control={form.control}
-                name="socialLinks"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Social Links</FormLabel>
-                    <FormControl>
-                      <Input 
-                        {...field} 
-                        placeholder="Comma-separated URLs (e.g., https://twitter.com/you, https://instagram.com/you)"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="creator_channel_youtube"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>YouTube Channel</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder="YouTube channel URL" value={field.value || ''} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="creator_channel_tiktok"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>TikTok Profile</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder="TikTok profile URL" value={field.value || ''} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="creator_channel_instagram"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Instagram Profile</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder="Instagram profile URL" value={field.value || ''} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="creator_channel_facebook"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Facebook Page</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder="Facebook page URL" value={field.value || ''} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="creator_channel_x"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>X (Twitter) Profile</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder="X profile URL" value={field.value || ''} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
 
               <Button type="submit" disabled={form.formState.isSubmitting}>
                 {form.formState.isSubmitting ? (

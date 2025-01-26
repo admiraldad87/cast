@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { db } from "@db";
-import { casts, creators, categories, comments, collections, collectionItems } from "@db/schema";
+import { casts, creators, categories, comments, collections, collectionItems, users } from "@db/schema";
 import { eq, and, ne } from "drizzle-orm";
 import { setupAuth } from "./auth";
 import multer from "multer";
@@ -9,6 +9,18 @@ import { randomBytes } from "crypto";
 import path from "path";
 import fs from "fs/promises";
 import express from 'express';
+
+// Add type for req.user
+declare global {
+  namespace Express {
+    interface User {
+      id: number;
+      username: string;
+      email: string;
+      isAdmin: boolean;
+    }
+  }
+}
 
 // Configure multer for handling file uploads
 const storage = multer.diskStorage({
@@ -228,12 +240,14 @@ export function registerRoutes(app: Express): Server {
 
       // Aggregate stats for each creator
       const stats = allCasts.reduce((acc, cast) => {
-        const creatorId = cast.creatorId;
-        if (!acc[creatorId]) {
-          acc[creatorId] = { totalCasts: 0, totalLikes: 0 };
+        if (!cast.creatorId) return acc;
+
+        if (!acc[cast.creatorId]) {
+          acc[cast.creatorId] = { totalCasts: 0, totalLikes: 0 };
         }
-        acc[creatorId].totalCasts++;
-        acc[creatorId].totalLikes += cast.likes || 0;
+
+        acc[cast.creatorId].totalCasts++;
+        acc[cast.creatorId].totalLikes += cast.likes || 0;
         return acc;
       }, {} as Record<number, { totalCasts: number, totalLikes: number }>);
 
@@ -258,7 +272,7 @@ export function registerRoutes(app: Express): Server {
 
   app.get("/api/creators/top", async (_req, res) => {
     const topCreators = await db.query.creators.findMany({
-      where: (creators, { ne }) => ne(creators.name, "admin"), // Exclude admin user
+      where: (creators, { ne }) => ne(creators.creator_channel_name, "admin"), // Exclude admin user
       orderBy: (creators, { desc }) => [desc(creators.createdAt)],
       limit: 5,
     });
@@ -417,10 +431,14 @@ export function registerRoutes(app: Express): Server {
     const [updatedCreator] = await db
       .update(creators)
       .set({
-        name: req.body.name || creator.name,
-        bio: req.body.bio,
+        creator_channel_name: req.body.creator_channel_name || creator.creator_channel_name,
+        creator_channel_description: req.body.creator_channel_description,
         avatarUrl: req.body.avatarUrl,
-        socialLinks: req.body.socialLinks,
+        creator_channel_youtube: req.body.creator_channel_youtube,
+        creator_channel_tiktok: req.body.creator_channel_tiktok,
+        creator_channel_instagram: req.body.creator_channel_instagram,
+        creator_channel_facebook: req.body.creator_channel_facebook,
+        creator_channel_x: req.body.creator_channel_x
       })
       .where(eq(creators.id, creator.id))
       .returning();
