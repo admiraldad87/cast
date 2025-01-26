@@ -15,7 +15,7 @@ export default function RightSidebar() {
       <div className="space-y-4">
         {topCreators?.map((creator) => (
           <Link key={creator.id} href={`/creator/${creator.id}`}>
-            <Card className="p-4 transition-colors hover:bg-accent/50 cursor-pointer">
+            <Card className="p-4 transition-colors hover:bg-orange-50/40 cursor-pointer border border-orange-200/40 rounded-xl shadow-sm">
               <div className="flex items-center space-x-4">
                 <Avatar>
                   <AvatarImage src={creator.avatarUrl || undefined} />
