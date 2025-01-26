@@ -407,7 +407,7 @@ export function registerRoutes(app: Express): Server {
     const [creator] = await db
       .select()
       .from(creators)
-      .where(eq(creators.userId, req.user.id))
+      .where(eq(creators.owner_Id, req.user.id))
       .limit(1);
 
     if (!creator) {
@@ -427,7 +427,7 @@ export function registerRoutes(app: Express): Server {
       const [existingCreator] = await db
         .select()
         .from(creators)
-        .where(eq(creators.userId, req.user.id))
+        .where(eq(creators.owner_id, req.user.id))
         .limit(1);
 
       if (!existingCreator) {
@@ -510,7 +510,7 @@ export function registerRoutes(app: Express): Server {
       const [creator] = await db
         .select()
         .from(creators)
-        .where(eq(creators.userId, req.user.id))
+        .where(eq(creators.owner_id, req.user.id))
         .limit(1);
 
       if (creator) {
