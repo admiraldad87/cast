@@ -21,10 +21,14 @@ export const users = pgTable("users", {
 
 export const creators = pgTable("creators", {
   id: serial("id").primaryKey(),
-  name: text("name").notNull(),
-  bio: text("bio"),
+  creator_channel_name: text("creator_channel_name").notNull(),
+  creator_channel_description: text("creator_channel_description"),
+  creator_channel_youtube: text("creator_channel_youtube"),
+  creator_channel_tiktok: text("creator_channel_tiktok"),
+  creator_channel_instagram: text("creator_channel_instagram"),
+  creator_channel_facebook: text("creator_channel_facebook"),
+  creator_channel_x: text("creator_channel_x"),
   avatarUrl: text("avatar_url"),
-  socialLinks: text("social_links"),
   userId: integer("user_id").references(() => users.id),
   createdAt: timestamp("created_at").defaultNow()
 });

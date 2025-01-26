@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Card } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Link } from 'wouter';
-import { Video, Heart, User2 } from 'lucide-react';
+import { Video, Heart } from 'lucide-react';
 import type { Creator } from '@db/schema';
 
 export default function CreatorsPage() {
@@ -40,15 +40,15 @@ export default function CreatorsPage() {
                 <div className="flex items-start gap-4">
                   <Avatar className="h-16 w-16 border-2 border-background shadow-sm">
                     <AvatarImage src={creator.avatarUrl || undefined} />
-                    <AvatarFallback>{creator.name[0]}</AvatarFallback>
+                    <AvatarFallback>{creator.creator_channel_name[0]}</AvatarFallback>
                   </Avatar>
                   <div className="flex-1 min-w-0">
                     <h2 className="text-xl font-semibold truncate group-hover:text-primary transition-colors">
-                      {creator.name}
+                      {creator.creator_channel_name}
                     </h2>
-                    {creator.bio && (
+                    {creator.creator_channel_description && (
                       <p className="text-muted-foreground mt-1 line-clamp-2 text-sm">
-                        {creator.bio}
+                        {creator.creator_channel_description}
                       </p>
                     )}
                   </div>
@@ -73,18 +73,33 @@ export default function CreatorsPage() {
                 </div>
 
                 {/* Social Links */}
-                {creator.socialLinks && (
-                  <div className="flex flex-wrap gap-2 mt-4 pt-4 border-t">
-                    {creator.socialLinks.split(',').map((link) => (
-                      <span 
-                        key={link}
-                        className="text-xs px-2 py-1 rounded-full bg-primary/10 text-primary-foreground"
-                      >
-                        {new URL(link).hostname.replace('www.', '')}
-                      </span>
-                    ))}
-                  </div>
-                )}
+                <div className="flex flex-wrap gap-2 mt-4 pt-4 border-t">
+                  {creator.creator_channel_youtube && (
+                    <span className="text-xs px-2 py-1 rounded-full bg-primary/10 text-primary-foreground">
+                      YouTube
+                    </span>
+                  )}
+                  {creator.creator_channel_tiktok && (
+                    <span className="text-xs px-2 py-1 rounded-full bg-primary/10 text-primary-foreground">
+                      TikTok
+                    </span>
+                  )}
+                  {creator.creator_channel_instagram && (
+                    <span className="text-xs px-2 py-1 rounded-full bg-primary/10 text-primary-foreground">
+                      Instagram
+                    </span>
+                  )}
+                  {creator.creator_channel_facebook && (
+                    <span className="text-xs px-2 py-1 rounded-full bg-primary/10 text-primary-foreground">
+                      Facebook
+                    </span>
+                  )}
+                  {creator.creator_channel_x && (
+                    <span className="text-xs px-2 py-1 rounded-full bg-primary/10 text-primary-foreground">
+                      X
+                    </span>
+                  )}
+                </div>
               </div>
             </Card>
           </Link>

@@ -19,12 +19,14 @@ export default function RightSidebar() {
               <div className="flex items-center space-x-4">
                 <Avatar>
                   <AvatarImage src={creator.avatarUrl || undefined} />
-                  <AvatarFallback>{creator.name[0]}</AvatarFallback>
+                  <AvatarFallback>{creator.creator_channel_name[0]}</AvatarFallback>
                 </Avatar>
                 <div>
-                  <h3 className="font-medium">{creator.name}</h3>
-                  {creator.bio && (
-                    <p className="text-sm text-muted-foreground line-clamp-1">{creator.bio}</p>
+                  <h3 className="font-medium">{creator.creator_channel_name}</h3>
+                  {creator.creator_channel_description && (
+                    <p className="text-sm text-muted-foreground line-clamp-1">
+                      {creator.creator_channel_description}
+                    </p>
                   )}
                 </div>
               </div>
