@@ -50,23 +50,29 @@ function ProtectedRoute({
   );
 }
 
+// Wrap non-protected routes with MainLayout
+function PublicRoute({ 
+  component: Component,
+  layout: Layout = MainLayout,
+  ...rest 
+}: {
+  component: React.ComponentType<any>;
+  layout?: React.ComponentType<any>;
+}) {
+  return (
+    <Layout>
+      <Component {...rest} />
+    </Layout>
+  );
+}
+
 function Router() {
-  const { isLoading } = useUser();
-
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="animate-spin h-8 w-8 border-4 border-primary rounded-full border-t-transparent" />
-      </div>
-    );
-  }
-
   return (
     <Switch>
-      {/* Auth page */}
+      {/* Auth page - no layout */}
       <Route path="/login" component={AuthPage} />
 
-      {/* Admin routes */}
+      {/* Admin routes - AdminLayout */}
       <Route 
         path="/admin"
         component={() => (
@@ -98,7 +104,7 @@ function Router() {
         )} 
       />
 
-      {/* Protected routes */}
+      {/* Protected routes - MainLayout */}
       <Route 
         path="/add-cast" 
         component={() => <ProtectedRoute component={AddCast} />} 
@@ -112,13 +118,13 @@ function Router() {
         component={() => <ProtectedRoute component={EditCreator} />} 
       />
 
-      {/* Public routes */}
-      <Route path="/" component={Home} />
-      <Route path="/creators" component={Creators} />
-      <Route path="/creator/:id" component={Creator} />
+      {/* Public routes - MainLayout */}
+      <Route path="/" component={() => <PublicRoute component={Home} />} />
+      <Route path="/creators" component={() => <PublicRoute component={Creators} />} />
+      <Route path="/creator/:id" component={() => <PublicRoute component={Creator} />} />
 
-      {/* Fallback */}
-      <Route component={NotFound} />
+      {/* Fallback - MainLayout */}
+      <Route component={() => <PublicRoute component={NotFound} />} />
     </Switch>
   );
 }
