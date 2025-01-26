@@ -1,63 +1,137 @@
-import { useProfile } from '@/hooks/use-profile';
-import { useUser } from '@/hooks/use-user';
-import { useEffect } from 'react';
-import { useForm } from 'react-hook-form';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
-import { useToast } from '@/hooks/use-toast';
-import { Loader2 } from 'lucide-react';
-import type { Creator } from '@db/schema';
+import { useProfile } from "@/hooks/use-profile";
+import { useUser } from "@/hooks/use-user";
+import { useEffect } from "react";
+import { useForm } from "react-hook-form";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { useToast } from "@/hooks/use-toast";
+import { Loader2 } from "lucide-react";
+import type { Creator } from "@db/schema";
 
 export default function EditCreatorPage() {
   const { profile, isLoading, updateProfile } = useProfile();
   const { toast } = useToast();
   const { user } = useUser();
   const params = new URLSearchParams(window.location.search);
-  const creatorId = params.get('id');
+  const creatorId = params.get("id");
 
-        // Redirect logic
-        useEffect(() => {
-          if (!isLoading) {
-            // Case 1: No creator ID in URL but user has a profile - load their profile
-            if (!creatorId && profile) {
-              window.history.replaceState(null, '', `?id=${profile.id}`);
-            }
+  const [creators, setCreators] = useState<Creator[]>([]);
+  const [search, setSearch] = useState("");
 
-            // Case 2: Creator ID in URL but doesn't match user's profile and user is not admin
-            if (creatorId && profile && profile.id.toString() !== creatorId && !user?.isAdmin) {
-              if (profile) {
-                window.location.href = `/edit-creator?id=${profile.id}`;
-              } else {
-                window.location.href = '/';
+  useEffect(() => {
+    if (user?.isAdmin && !creatorId) {
+      fetch("/api/admin/creators")
+        .then((res) => res.json())
+        .then((data) => setCreators(data.creators))
+        .catch(console.error);
+    }
+  }, [user, creatorId]);
+
+  const filteredCreators = creators.filter((creator) =>
+    creator.creator_channel_name.toLowerCase().includes(search.toLowerCase()),
+  );
+
+  if (user?.isAdmin && !creatorId) {
+    return (
+      <div className="max-w-2xl mx-auto space-y-4">
+        <div className="relative">
+          <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Search creators..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="pl-8"
+          />
+        </div>
+        <div className="grid gap-4">
+          {filteredCreators.map((creator) => (
+            <Card
+              key={creator.id}
+              className="cursor-pointer hover:bg-accent/50"
+              onClick={() =>
+                (window.location.href = `/edit-creator?id=${creator.id}`)
               }
-              }
+            >
+              <CardContent className="flex items-center gap-4 p-4">
+                <Avatar>
+                  <AvatarImage src={creator.avatarUrl || undefined} />
+                  <AvatarFallback>
+                    {creator.creator_channel_name[0]}
+                  </AvatarFallback>
+                </Avatar>
+                <div>
+                  <div className="font-medium">
+                    {creator.creator_channel_name}
+                  </div>
+                  {creator.creator_channel_description && (
+                    <div className="text-sm text-muted-foreground">
+                      {creator.creator_channel_description}
+                    </div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </div>
+    );
+  }
 
-              // Case 3: No profile and trying to edit someone else's profile
-              if (creatorId && !profile && !user?.isAdmin) {
-              toast({
-                title: "Access Denied",
-                description: "You need to create your profile first",
-                variant: "destructive"
-              });
-              window.location.href = '/edit-creator';
+  // Redirect logic
+  useEffect(() => {
+    if (!isLoading) {
+      // Case 1: No creator ID in URL but user has a profile - load their profile
+      if (!creatorId && profile) {
+        window.history.replaceState(null, "", `?id=${profile.id}`);
+      }
+
+      // Case 2: Creator ID in URL but doesn't match user's profile and user is not admin
+      if (
+        creatorId &&
+        profile &&
+        profile.id.toString() !== creatorId &&
+        !user?.isAdmin
+      ) {
+        if (profile) {
+          window.location.href = `/edit-creator?id=${profile.id}`;
+        } else {
+          window.location.href = "/";
+        }
+      }
+
+      // Case 3: No profile and trying to edit someone else's profile
+      if (creatorId && !profile && !user?.isAdmin) {
+        toast({
+          title: "Access Denied",
+          description: "You need to create your profile first",
+          variant: "destructive",
+        });
+        window.location.href = "/edit-creator";
       }
     }
-        }, [isLoading, profile, creatorId, user]);
+  }, [isLoading, profile, creatorId, user]);
 
-  // form logic 
+  // form logic
   const form = useForm<Partial<Creator>>({
     defaultValues: {
-      creator_channel_name: profile?.creator_channel_name ?? '',
-      creator_channel_description: profile?.creator_channel_description ?? '',
-      avatarUrl: profile?.avatarUrl ?? '',
-      creator_channel_youtube: profile?.creator_channel_youtube ?? '',
-      creator_channel_tiktok: profile?.creator_channel_tiktok ?? '',
-      creator_channel_instagram: profile?.creator_channel_instagram ?? '',
-      creator_channel_facebook: profile?.creator_channel_facebook ?? '',
-      creator_channel_x: profile?.creator_channel_x ?? ''
+      creator_channel_name: profile?.creator_channel_name ?? "",
+      creator_channel_description: profile?.creator_channel_description ?? "",
+      avatarUrl: profile?.avatarUrl ?? "",
+      creator_channel_youtube: profile?.creator_channel_youtube ?? "",
+      creator_channel_tiktok: profile?.creator_channel_tiktok ?? "",
+      creator_channel_instagram: profile?.creator_channel_instagram ?? "",
+      creator_channel_facebook: profile?.creator_channel_facebook ?? "",
+      creator_channel_x: profile?.creator_channel_x ?? "",
     },
   });
 
@@ -65,14 +139,14 @@ export default function EditCreatorPage() {
     try {
       await updateProfile(data);
       toast({
-        title: 'Success',
-        description: 'Your creator profile has been updated.',
+        title: "Success",
+        description: "Your creator profile has been updated.",
       });
     } catch (error: any) {
       toast({
-        title: 'Error',
+        title: "Error",
         description: error.message,
-        variant: 'destructive',
+        variant: "destructive",
       });
     }
   }
@@ -101,7 +175,7 @@ export default function EditCreatorPage() {
                   <FormItem>
                     <FormLabel>Channel Name</FormLabel>
                     <FormControl>
-                      <Input {...field} value={field.value || ''} />
+                      <Input {...field} value={field.value || ""} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -115,7 +189,12 @@ export default function EditCreatorPage() {
                   <FormItem>
                     <FormLabel>Avatar URL</FormLabel>
                     <FormControl>
-                      <Input {...field} type="url" placeholder="https://..." value={field.value || ''} />
+                      <Input
+                        {...field}
+                        type="url"
+                        placeholder="https://..."
+                        value={field.value || ""}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -129,11 +208,11 @@ export default function EditCreatorPage() {
                   <FormItem>
                     <FormLabel>Channel Description</FormLabel>
                     <FormControl>
-                      <Textarea 
-                        {...field} 
+                      <Textarea
+                        {...field}
                         placeholder="Tell us about your channel..."
                         className="min-h-[100px]"
-                        value={field.value || ''}
+                        value={field.value || ""}
                       />
                     </FormControl>
                     <FormMessage />
@@ -149,7 +228,11 @@ export default function EditCreatorPage() {
                     <FormItem>
                       <FormLabel>YouTube Channel</FormLabel>
                       <FormControl>
-                        <Input {...field} placeholder="YouTube channel URL" value={field.value || ''} />
+                        <Input
+                          {...field}
+                          placeholder="YouTube channel URL"
+                          value={field.value || ""}
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -163,7 +246,11 @@ export default function EditCreatorPage() {
                     <FormItem>
                       <FormLabel>TikTok Profile</FormLabel>
                       <FormControl>
-                        <Input {...field} placeholder="TikTok profile URL" value={field.value || ''} />
+                        <Input
+                          {...field}
+                          placeholder="TikTok profile URL"
+                          value={field.value || ""}
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -177,7 +264,11 @@ export default function EditCreatorPage() {
                     <FormItem>
                       <FormLabel>Instagram Profile</FormLabel>
                       <FormControl>
-                        <Input {...field} placeholder="Instagram profile URL" value={field.value || ''} />
+                        <Input
+                          {...field}
+                          placeholder="Instagram profile URL"
+                          value={field.value || ""}
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -191,7 +282,11 @@ export default function EditCreatorPage() {
                     <FormItem>
                       <FormLabel>Facebook Page</FormLabel>
                       <FormControl>
-                        <Input {...field} placeholder="Facebook page URL" value={field.value || ''} />
+                        <Input
+                          {...field}
+                          placeholder="Facebook page URL"
+                          value={field.value || ""}
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -205,7 +300,11 @@ export default function EditCreatorPage() {
                     <FormItem>
                       <FormLabel>X (Twitter) Profile</FormLabel>
                       <FormControl>
-                        <Input {...field} placeholder="X profile URL" value={field.value || ''} />
+                        <Input
+                          {...field}
+                          placeholder="X profile URL"
+                          value={field.value || ""}
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -220,7 +319,7 @@ export default function EditCreatorPage() {
                     Saving...
                   </>
                 ) : (
-                  'Save Changes'
+                  "Save Changes"
                 )}
               </Button>
             </form>
