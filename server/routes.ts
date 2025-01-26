@@ -418,32 +418,54 @@ export function registerRoutes(app: Express): Server {
       return res.status(401).send("Unauthorized");
     }
 
-    const [creator] = await db
-      .select()
-      .from(creators)
-      .where(eq(creators.userId, req.user.id))
-      .limit(1);
+    try {
+      const [creator] = await db
+        .select()
+        .from(creators)
+        .where(eq(creators.userId, req.user.id))
+        .limit(1);
 
-    if (!creator) {
-      return res.status(404).send("Creator profile not found");
+      if (!creator) {
+        // Create a new creator profile if it doesn't exist
+        const [newCreator] = await db
+          .insert(creators)
+          .values({
+            userId: req.user.id,
+            creator_channel_name: req.body.creator_channel_name || req.user.username,
+            creator_channel_description: req.body.creator_channel_description,
+            avatarUrl: req.body.avatarUrl || req.user.avatarUrl,
+            creator_channel_youtube: req.body.creator_channel_youtube,
+            creator_channel_tiktok: req.body.creator_channel_tiktok,
+            creator_channel_instagram: req.body.creator_channel_instagram,
+            creator_channel_facebook: req.body.creator_channel_facebook,
+            creator_channel_x: req.body.creator_channel_x
+          })
+          .returning();
+
+        return res.json(newCreator);
+      }
+
+      // Update existing creator profile
+      const [updatedCreator] = await db
+        .update(creators)
+        .set({
+          creator_channel_name: req.body.creator_channel_name || creator.creator_channel_name,
+          creator_channel_description: req.body.creator_channel_description,
+          avatarUrl: req.body.avatarUrl || creator.avatarUrl,
+          creator_channel_youtube: req.body.creator_channel_youtube,
+          creator_channel_tiktok: req.body.creator_channel_tiktok,
+          creator_channel_instagram: req.body.creator_channel_instagram,
+          creator_channel_facebook: req.body.creator_channel_facebook,
+          creator_channel_x: req.body.creator_channel_x
+        })
+        .where(eq(creators.id, creator.id))
+        .returning();
+
+      res.json(updatedCreator);
+    } catch (error) {
+      console.error('Error updating creator profile:', error);
+      res.status(500).send("Failed to update creator profile");
     }
-
-    const [updatedCreator] = await db
-      .update(creators)
-      .set({
-        creator_channel_name: req.body.creator_channel_name || creator.creator_channel_name,
-        creator_channel_description: req.body.creator_channel_description,
-        avatarUrl: req.body.avatarUrl,
-        creator_channel_youtube: req.body.creator_channel_youtube,
-        creator_channel_tiktok: req.body.creator_channel_tiktok,
-        creator_channel_instagram: req.body.creator_channel_instagram,
-        creator_channel_facebook: req.body.creator_channel_facebook,
-        creator_channel_x: req.body.creator_channel_x
-      })
-      .where(eq(creators.id, creator.id))
-      .returning();
-
-    res.json(updatedCreator);
   });
 
 
@@ -461,10 +483,11 @@ export function registerRoutes(app: Express): Server {
       const avatarUrl = `/uploads/${req.file.filename}`;
 
       // Update user's avatar URL
-      await db
+      const [updatedUser] = await db
         .update(users)
         .set({ avatarUrl })
-        .where(eq(users.id, req.user.id));
+        .where(eq(users.id, req.user.id))
+        .returning();
 
       // If user is a creator, update creator's avatar URL too
       const [creator] = await db
