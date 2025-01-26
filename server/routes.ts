@@ -435,7 +435,7 @@ export function registerRoutes(app: Express): Server {
         const [newCreator] = await db
           .insert(creators)
           .values({
-            owner_id: req.owner.id,
+            owner_id: req.owner_id,
             creator_channel_name: req.body.creator_channel_name || req.user.username,
             creator_channel_description: req.body.creator_channel_description || null,
             avatarUrl: req.body.avatarUrl || req.user.avatarUrl || null,
