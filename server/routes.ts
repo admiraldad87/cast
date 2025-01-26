@@ -217,6 +217,33 @@ export function registerRoutes(app: Express): Server {
     res.json(updatedCast);
   });
 
+  app.get("/api/creators/stats", async (_req, res) => {
+    try {
+      // Get all casts with their creator IDs
+      const allCasts = await db.query.casts.findMany({
+        with: {
+          creator: true,
+        },
+      });
+
+      // Aggregate stats for each creator
+      const stats = allCasts.reduce((acc, cast) => {
+        const creatorId = cast.creatorId;
+        if (!acc[creatorId]) {
+          acc[creatorId] = { totalCasts: 0, totalLikes: 0 };
+        }
+        acc[creatorId].totalCasts++;
+        acc[creatorId].totalLikes += cast.likes || 0;
+        return acc;
+      }, {} as Record<number, { totalCasts: number, totalLikes: number }>);
+
+      res.json(stats);
+    } catch (error) {
+      console.error('Error fetching creator stats:', error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
   app.get("/api/creators/top", async (_req, res) => {
     const topCreators = await db.query.creators.findMany({
       orderBy: (creators, { desc }) => [desc(creators.createdAt)],
