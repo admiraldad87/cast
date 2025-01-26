@@ -1,5 +1,7 @@
 // Rename and keep all the existing profile.tsx content
 import { useProfile } from '@/hooks/use-profile';
+import { useUser } from '@/hooks/use-user';
+import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
