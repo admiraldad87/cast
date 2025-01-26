@@ -170,8 +170,14 @@ export default function CreatorManagement() {
                 <TableCell>{format(new Date(creator.createdAt), 'MMM d, yyyy')}</TableCell>
                 <TableCell>
                   <div className="flex items-center gap-2">
-                    <Button variant="ghost" size="icon">
-                      <Pencil className="h-4 w-4" />
+                      <Button 
+                        variant="ghost" 
+                        size="icon"
+                        asChild
+                      >
+                        <Link href={`/edit-creator?id=${creator.id}`}>
+                          <Pencil className="h-4 w-4" />
+                        </Link>
                     </Button>
                     <Button 
                       variant="ghost" 
