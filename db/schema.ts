@@ -51,6 +51,23 @@ export const casts = pgTable("casts", {
   likes: integer("likes").default(0)
 });
 
+export const collections = pgTable("collections", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description"),
+  coverUrl: text("cover_url"),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow()
+});
+
+export const collectionItems = pgTable("collection_items", {
+  id: serial("id").primaryKey(),
+  collectionId: integer("collection_id").references(() => collections.id).notNull(),
+  castId: integer("cast_id").references(() => casts.id).notNull(),
+  createdAt: timestamp("created_at").defaultNow()
+});
+
 export const comments = pgTable("comments", {
   id: serial("id").primaryKey(),
   content: text("content").notNull(),
@@ -81,6 +98,26 @@ export const castsRelations = relations(casts, ({ one, many }) => ({
     references: [categories.id],
   }),
   comments: many(comments),
+  collectionItems: many(collectionItems)
+}));
+
+export const collectionsRelations = relations(collections, ({ one, many }) => ({
+  user: one(users, {
+    fields: [collections.userId],
+    references: [users.id],
+  }),
+  items: many(collectionItems)
+}));
+
+export const collectionItemsRelations = relations(collectionItems, ({ one }) => ({
+  collection: one(collections, {
+    fields: [collectionItems.collectionId],
+    references: [collections.id],
+  }),
+  cast: one(casts, {
+    fields: [collectionItems.castId],
+    references: [casts.id],
+  })
 }));
 
 export const commentsRelations = relations(comments, ({ one }) => ({
@@ -104,9 +141,15 @@ export const insertCategorySchema = createInsertSchema(categories);
 export const selectCategorySchema = createSelectSchema(categories);
 export const insertCommentSchema = createInsertSchema(comments);
 export const selectCommentSchema = createSelectSchema(comments);
+export const insertCollectionSchema = createInsertSchema(collections);
+export const selectCollectionSchema = createSelectSchema(collections);
+export const insertCollectionItemSchema = createInsertSchema(collectionItems);
+export const selectCollectionItemSchema = createSelectSchema(collectionItems);
 
 export type User = typeof users.$inferSelect;
 export type Cast = typeof casts.$inferSelect;
 export type Creator = typeof creators.$inferSelect;
 export type Category = typeof categories.$inferSelect;
 export type Comment = typeof comments.$inferSelect;
+export type Collection = typeof collections.$inferSelect;
+export type CollectionItem = typeof collectionItems.$inferSelect;

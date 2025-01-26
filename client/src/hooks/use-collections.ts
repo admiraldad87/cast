@@ -1,0 +1,81 @@
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import type { Collection, CollectionItem } from '@db/schema';
+import { useToast } from '@/hooks/use-toast';
+
+export function useCollections() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  const { data: collections, isLoading } = useQuery<Collection[]>({
+    queryKey: ['/api/collections'],
+  });
+
+  const createCollection = useMutation({
+    mutationFn: async (data: Partial<Collection>) => {
+      const res = await fetch('/api/collections', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+        credentials: 'include',
+      });
+      
+      if (!res.ok) {
+        throw new Error(await res.text());
+      }
+      
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/collections'] });
+      toast({
+        title: 'Success',
+        description: 'Collection created successfully',
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: 'Error',
+        description: error.message,
+        variant: 'destructive',
+      });
+    },
+  });
+
+  const addToCollection = useMutation({
+    mutationFn: async ({ collectionId, castId }: { collectionId: number, castId: number }) => {
+      const res = await fetch(`/api/collections/${collectionId}/items`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ castId }),
+        credentials: 'include',
+      });
+      
+      if (!res.ok) {
+        throw new Error(await res.text());
+      }
+      
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/collections'] });
+      toast({
+        title: 'Success',
+        description: 'Added to collection',
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: 'Error',
+        description: error.message,
+        variant: 'destructive',
+      });
+    },
+  });
+
+  return {
+    collections,
+    isLoading,
+    createCollection: createCollection.mutateAsync,
+    addToCollection: addToCollection.mutateAsync,
+  };
+}

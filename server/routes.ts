@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { db } from "@db";
-import { casts, creators, categories, comments } from "@db/schema";
+import { casts, creators, categories, comments, collections, collectionItems } from "@db/schema";
 import { eq } from "drizzle-orm";
 import { setupAuth } from "./auth";
 import multer from "multer";
@@ -307,6 +307,91 @@ export function registerRoutes(app: Express): Server {
       .returning();
 
     res.json(updatedCreator);
+  });
+
+  // Collection routes
+  app.get("/api/collections", async (req, res) => {
+    if (!req.user) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    const userCollections = await db.query.collections.findMany({
+      where: eq(collections.userId, req.user.id),
+      with: {
+        items: {
+          with: {
+            cast: true,
+          },
+        },
+      },
+      orderBy: (collections, { desc }) => [desc(collections.updatedAt)],
+    });
+
+    res.json(userCollections);
+  });
+
+  app.post("/api/collections", async (req, res) => {
+    if (!req.user) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    const [collection] = await db
+      .insert(collections)
+      .values({
+        ...req.body,
+        userId: req.user.id,
+      })
+      .returning();
+
+    res.json(collection);
+  });
+
+  app.post("/api/collections/:collectionId/items", async (req, res) => {
+    if (!req.user) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    const { castId } = req.body;
+    const collectionId = parseInt(req.params.collectionId);
+
+    // Verify the collection belongs to the user
+    const [collection] = await db
+      .select()
+      .from(collections)
+      .where(eq(collections.id, collectionId))
+      .limit(1);
+
+    if (!collection || collection.userId !== req.user.id) {
+      return res.status(403).send("Forbidden");
+    }
+
+    // Check if the item is already in the collection
+    const [existingItem] = await db
+      .select()
+      .from(collectionItems)
+      .where(eq(collectionItems.collectionId, collectionId))
+      .where(eq(collectionItems.castId, castId))
+      .limit(1);
+
+    if (existingItem) {
+      return res.status(400).send("Item already in collection");
+    }
+
+    const [item] = await db
+      .insert(collectionItems)
+      .values({
+        collectionId,
+        castId,
+      })
+      .returning();
+
+    // Update the collection's updatedAt timestamp
+    await db
+      .update(collections)
+      .set({ updatedAt: new Date() })
+      .where(eq(collections.id, collectionId));
+
+    res.json(item);
   });
 
   const httpServer = createServer(app);
