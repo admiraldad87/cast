@@ -10,7 +10,7 @@ export default function MainHeader() {
   const { profile } = useProfile();
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+    <header className="sticky top-0 z-50 w-full border-b shadow-sm bg-white">
       <div className="container flex h-16 items-center px-4">
         {/* Mobile menu button */}
         <Button variant="ghost" size="icon" className="mr-4 md:hidden">
@@ -34,8 +34,8 @@ export default function MainHeader() {
         {/* User section */}
         <div className="flex items-center gap-4">
           {profile && (
-            <div className="hidden md:flex items-center gap-2 px-3 py-1.5 bg-primary/10 rounded-full">
-              <span className="text-sm font-medium text-primary">Creator</span>
+            <div className="hidden md:flex items-center gap-2 px-3 py-1.5 bg-orange-100/40 rounded-full">
+              <span className="text-sm font-medium text-green-700">Creator</span>
             </div>
           )}
 
@@ -49,9 +49,9 @@ export default function MainHeader() {
               )}
             </div>
             <Link href="/profile">
-              <Avatar className="h-8 w-8 transition-transform hover:scale-105">
+              <Avatar className="h-8 w-8 transition-transform hover:scale-105 shadow-md">
                 <AvatarImage src={profile?.avatarUrl || undefined} />
-                <AvatarFallback className="bg-primary/10 text-primary">
+                <AvatarFallback className="bg-orange-100/40 text-green-700">
                   {user?.username?.[0]?.toUpperCase()}
                 </AvatarFallback>
               </Avatar>
