@@ -6,15 +6,31 @@ import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
-import { Trees, Mountain, Fish, Mountain as MountainIcon, SunMedium } from 'lucide-react';
-import { SiGoogle, SiGithub, SiDiscord } from 'react-icons/si';
+import { Trees, Mountain, Fish, Mountain as MountainIcon, SunMedium, Waves, Cloud, Bird, Wind } from 'lucide-react';
+import { SiGoogle, SiFacebook, SiApple } from 'react-icons/si';
 import { Separator } from '@/components/ui/separator';
+import { motion } from 'framer-motion';
 
 interface AuthFormData {
   username: string;
   password: string;
   email?: string;
 }
+
+// Generate an array of 25 nature elements with random positions and delays
+const natureElements = Array.from({ length: 25 }, (_, i) => ({
+  id: i,
+  Element: [Trees, Mountain, Fish, MountainIcon, SunMedium, Waves, Cloud, Bird, Wind][
+    Math.floor(Math.random() * 9)
+  ],
+  position: {
+    top: `${Math.random() * 100}%`,
+    left: `${Math.random() * 100}%`,
+  },
+  size: 16 + Math.random() * 64, // Random size between 16 and 80
+  delay: Math.random() * 2, // Random delay between 0 and 2 seconds
+  duration: 0.3 + Math.random() * 0.7, // Random duration between 0.3 and 1 second
+}));
 
 export default function AuthPage() {
   const [isRegister, setIsRegister] = useState(false);
@@ -32,18 +48,22 @@ export default function AuthPage() {
   async function onSubmit(data: AuthFormData) {
     try {
       if (isRegister) {
-        const result = await register(data);
-        if (!result.ok) {
-          throw new Error(result.message);
+        if (!data.email) {
+          throw new Error('Email is required for registration');
         }
-      } else {
-        const result = await login({
+        const result = await register({
           username: data.username,
           password: data.password,
+          email: data.email
         });
         if (!result.ok) {
           throw new Error(result.message);
         }
+      } else {
+        await login({
+          username: data.username,
+          password: data.password,
+        });
       }
     } catch (error: any) {
       toast({
@@ -56,14 +76,26 @@ export default function AuthPage() {
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-background relative overflow-hidden">
-      {/* Nature-themed illustration background */}
+      {/* Nature-themed animated background */}
       <div className="absolute inset-0 pointer-events-none select-none text-green-100/20 overflow-hidden">
-        <SunMedium className="absolute top-20 right-20 w-32 h-32" />
-        <Trees className="absolute -bottom-8 left-0 w-64 h-64" />
-        <Trees className="absolute -bottom-8 left-48 w-48 h-48" />
-        <Mountain className="absolute bottom-20 right-20 w-96 h-96" />
-        <Fish className="absolute top-40 left-20 w-16 h-16" />
-        <MountainIcon className="absolute top-20 left-1/4 w-48 h-48" />
+        {natureElements.map(({ id, Element, position, size, delay, duration }) => (
+          <motion.div
+            key={id}
+            initial={{ opacity: 0, scale: 0.5 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{
+              delay,
+              duration,
+              ease: "easeOut"
+            }}
+            style={{
+              position: 'absolute',
+              ...position,
+            }}
+          >
+            <Element style={{ width: size, height: size }} />
+          </motion.div>
+        ))}
       </div>
 
       <div className="relative w-full max-w-md mx-4 z-10">
@@ -95,8 +127,8 @@ export default function AuthPage() {
                 className="w-full" 
                 disabled
               >
-                <SiGithub className="mr-2 h-4 w-4" />
-                Continue with GitHub
+                <SiApple className="mr-2 h-4 w-4" />
+                Continue with Apple
                 <span className="text-xs ml-2 text-muted-foreground">(Coming Soon)</span>
               </Button>
               <Button 
@@ -104,8 +136,8 @@ export default function AuthPage() {
                 className="w-full" 
                 disabled
               >
-                <SiDiscord className="mr-2 h-4 w-4" />
-                Continue with Discord
+                <SiFacebook className="mr-2 h-4 w-4" />
+                Continue with Facebook
                 <span className="text-xs ml-2 text-muted-foreground">(Coming Soon)</span>
               </Button>
             </div>
