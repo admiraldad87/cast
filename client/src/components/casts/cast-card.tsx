@@ -114,17 +114,29 @@ export default function CastCard({ cast, className }: CastCardProps) {
           <AlertDialog open={isUnlikeDialogOpen} onOpenChange={setIsUnlikeDialogOpen}>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>Remove from Collection?</AlertDialogTitle>
+                <AlertDialogTitle>Collection Options</AlertDialogTitle>
                 <AlertDialogDescription>
-                  Are you sure you want to remove this cast from your collection?
+                  Would you like to remove this cast from your collection or add it to a different one?
                 </AlertDialogDescription>
               </AlertDialogHeader>
-              <AlertDialogFooter>
+              <AlertDialogFooter className="gap-2">
                 <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction onClick={() => {
-                  setIsCollectionModalOpen(true);
-                  setIsUnlikeDialogOpen(false);
-                }}>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setIsCollectionModalOpen(true);
+                    setIsUnlikeDialogOpen(false);
+                  }}
+                >
+                  Add to Different Collection
+                </Button>
+                <AlertDialogAction
+                  onClick={() => {
+                    // TODO: Implement remove from collection
+                    setIsUnlikeDialogOpen(false);
+                  }}
+                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                >
                   Remove
                 </AlertDialogAction>
               </AlertDialogFooter>
