@@ -447,6 +447,48 @@ export function registerRoutes(app: Express): Server {
   });
 
 
+  // Add new upload endpoint
+  app.post("/api/upload-avatar", upload.single('avatar'), async (req, res) => {
+    if (!req.user?.id) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    if (!req.file) {
+      return res.status(400).send("No file uploaded");
+    }
+
+    try {
+      const avatarUrl = `/uploads/${req.file.filename}`;
+
+      // Update user's avatar URL
+      await db
+        .update(users)
+        .set({ avatarUrl })
+        .where(eq(users.id, req.user.id));
+
+      // If user is a creator, update creator's avatar URL too
+      const [creator] = await db
+        .select()
+        .from(creators)
+        .where(eq(creators.userId, req.user.id))
+        .limit(1);
+
+      if (creator) {
+        await db
+          .update(creators)
+          .set({ avatarUrl })
+          .where(eq(creators.id, creator.id));
+      }
+
+      res.json({ url: avatarUrl });
+    } catch (error) {
+      console.error('Error updating avatar:', error);
+      res.status(500).send("Failed to update avatar");
+    }
+  });
+
+  app.use('/uploads', express.static('uploads'));
+
   async function fetchYouTubeMetadata(videoId: string) {
     const API_KEY = process.env.YOUTUBE_API_KEY;
     const response = await fetch(
