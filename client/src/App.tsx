@@ -36,6 +36,7 @@ function ProtectedRoute({ component: Component, ...rest }: { component: React.Co
 
 function Router() {
   const { isLoading } = useUser();
+  const [location] = useLocation();
 
   if (isLoading) {
     return (
@@ -45,6 +46,11 @@ function Router() {
     );
   }
 
+  // Render AuthPage outside of MainLayout
+  if (location === "/login") {
+    return <AuthPage />;
+  }
+
   return (
     <MainLayout>
       <Switch>
@@ -52,7 +58,6 @@ function Router() {
         <Route path="/" component={Home} />
         <Route path="/creators" component={Creators} />
         <Route path="/creator/:id" component={Creator} />
-        <Route path="/login" component={AuthPage} />
 
         {/* Protected routes */}
         <Route 
