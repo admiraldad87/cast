@@ -4,6 +4,71 @@ import { db } from "@db";
 import { casts, creators, categories } from "@db/schema";
 import { eq } from "drizzle-orm";
 import { setupAuth } from "./auth";
+import multer from "multer";
+import { randomBytes } from "crypto";
+import path from "path";
+import fs from "fs/promises";
+import express from 'express';
+
+// Configure multer for handling file uploads
+const storage = multer.diskStorage({
+  destination: 'uploads/',
+  filename: (_req, file, cb) => {
+    const uniqueSuffix = randomBytes(16).toString('hex');
+    cb(null, uniqueSuffix + path.extname(file.originalname));
+  }
+});
+
+const upload = multer({
+  storage,
+  limits: {
+    fileSize: 5 * 1024 * 1024, // 5MB limit
+  },
+  fileFilter: (_req, file, cb) => {
+    if (!file.mimetype.startsWith('image/')) {
+      cb(new Error('Only images are allowed'));
+      return;
+    }
+    cb(null, true);
+  }
+});
+
+// Ensure uploads directory exists
+fs.mkdir('uploads', { recursive: true }).catch(err => {
+    if (err.code !== 'EEXIST') {
+        console.error("Failed to create uploads directory:", err);
+    }
+});
+
+
+async function fetchYouTubeMetadata(videoId: string) {
+  const API_KEY = process.env.YOUTUBE_API_KEY;
+  const response = await fetch(
+    `https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${videoId}&key=${API_KEY}`
+  );
+
+  if (!response.ok) throw new Error('Failed to fetch YouTube data');
+
+  const data = await response.json();
+  if (!data.items?.[0]) throw new Error('Video not found');
+
+  const snippet = data.items[0].snippet;
+  return {
+    title: snippet.title,
+    description: snippet.description,
+    thumbnailUrl: snippet.thumbnails.high?.url || snippet.thumbnails.default?.url,
+  };
+}
+
+async function fetchTikTokMetadata(videoId: string) {
+  // TODO: Implement TikTok API integration
+  // For now, return placeholder data
+  return {
+    title: "TikTok Video",
+    description: "TikTok video description",
+    thumbnailUrl: `https://www.tiktok.com/api/img/?itemId=${videoId}`,
+  };
+}
 
 export function registerRoutes(app: Express): Server {
   setupAuth(app);
@@ -98,6 +163,45 @@ export function registerRoutes(app: Express): Server {
     });
     res.json(creatorCasts);
   });
+
+  app.get("/api/video-metadata", async (req, res) => {
+    try {
+      const { platform, id } = req.query;
+
+      if (!platform || !id) {
+        return res.status(400).send("Missing platform or video ID");
+      }
+
+      let metadata;
+      switch (platform) {
+        case 'youtube':
+          metadata = await fetchYouTubeMetadata(id as string);
+          break;
+        case 'tiktok':
+          metadata = await fetchTikTokMetadata(id as string);
+          break;
+        default:
+          return res.status(400).send("Unsupported platform");
+      }
+
+      res.json(metadata);
+    } catch (error: any) {
+      console.error('Error fetching video metadata:', error);
+      res.status(500).send(error.message);
+    }
+  });
+
+  app.post("/api/upload-thumbnail", upload.single('thumbnail'), (req, res) => {
+    if (!req.file) {
+      return res.status(400).send("No file uploaded");
+    }
+
+    // Return the URL that can be used to access the file
+    const fileUrl = `/uploads/${req.file.filename}`;
+    res.json({ url: fileUrl });
+  });
+
+  app.use('/uploads', express.static('uploads'));
 
   const httpServer = createServer(app);
   return httpServer;

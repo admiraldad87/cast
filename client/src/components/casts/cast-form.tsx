@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { useForm } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from '@/components/ui/form';
@@ -8,16 +8,27 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useCasts } from '@/hooks/use-casts';
 import { useToast } from '@/hooks/use-toast';
 import { useQuery } from '@tanstack/react-query';
-import { X, Loader2 } from 'lucide-react';
+import { X, Loader2, Youtube, Video, Upload, Link } from 'lucide-react';
 import type { Cast, Category } from '@db/schema';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Card } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+
+interface VideoMetadata {
+  title: string;
+  description: string;
+  thumbnailUrl: string;
+}
 
 export default function CastForm() {
   const { createCast } = useCasts();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
+  const [isFetchingVideo, setIsFetchingVideo] = useState(false);
   const [tags, setTags] = useState<string[]>([]);
   const [thumbnailPreview, setThumbnailPreview] = useState<string>('');
+  const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
+  const [videoMetadata, setVideoMetadata] = useState<VideoMetadata | null>(null);
 
   const { data: categories } = useQuery<Category[]>({
     queryKey: ['/api/categories'],
@@ -34,18 +45,115 @@ export default function CastForm() {
     },
   });
 
+  const extractVideoId = (url: string) => {
+    const youtubeRegex = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/;
+    const tiktokRegex = /(?:tiktok\.com\/@[\w.-]+\/video\/)(\d+)/;
+
+    const youtubeMatch = url.match(youtubeRegex);
+    if (youtubeMatch) return { platform: 'youtube', id: youtubeMatch[1] };
+
+    const tiktokMatch = url.match(tiktokRegex);
+    if (tiktokMatch) return { platform: 'tiktok', id: tiktokMatch[1] };
+
+    return null;
+  };
+
+  const handleVideoUrlChange = useCallback(async (url: string) => {
+    const videoInfo = extractVideoId(url);
+    if (!videoInfo) return;
+
+    setIsFetchingVideo(true);
+    try {
+      const response = await fetch(`/api/video-metadata?platform=${videoInfo.platform}&id=${videoInfo.id}`);
+      if (!response.ok) throw new Error('Failed to fetch video details');
+
+      const metadata: VideoMetadata = await response.json();
+      setVideoMetadata(metadata);
+
+      // Auto-fill form fields
+      form.setValue('title', metadata.title);
+      form.setValue('description', metadata.description);
+      form.setValue('thumbnailUrl', metadata.thumbnailUrl);
+      setThumbnailPreview(metadata.thumbnailUrl);
+
+      toast({
+        title: 'Video details fetched! 🎥',
+        description: 'Title and description have been automatically filled.',
+      });
+    } catch (error) {
+      toast({
+        title: 'Error',
+        description: 'Could not fetch video details. Please fill in manually.',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsFetchingVideo(false);
+    }
+  }, [form, toast]);
+
   const handleThumbnailChange = (url: string) => {
     setThumbnailPreview(url);
     form.setValue('thumbnailUrl', url);
+    setThumbnailFile(null);
+  };
+
+  const handleThumbnailUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    // Check file type
+    if (!file.type.startsWith('image/')) {
+      toast({
+        title: 'Invalid file type',
+        description: 'Please upload an image file',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    // Check file size (5MB limit)
+    if (file.size > 5 * 1024 * 1024) {
+      toast({
+        title: 'File too large',
+        description: 'Please upload an image smaller than 5MB',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setThumbnailFile(file);
+    const previewUrl = URL.createObjectURL(file);
+    setThumbnailPreview(previewUrl);
+    form.setValue('thumbnailUrl', ''); // Clear URL when file is uploaded
   };
 
   async function onSubmit(data: Partial<Cast>) {
     try {
       setIsLoading(true);
+
+      // If we have a file, we need to upload it first
+      if (thumbnailFile) {
+        const formData = new FormData();
+        formData.append('thumbnail', thumbnailFile);
+
+        const uploadResponse = await fetch('/api/upload-thumbnail', {
+          method: 'POST',
+          body: formData,
+        });
+
+        if (!uploadResponse.ok) {
+          throw new Error('Failed to upload thumbnail');
+        }
+
+        const { url } = await uploadResponse.json();
+        data.thumbnailUrl = url;
+      }
+
       await createCast({
         ...data,
         tags,
       });
+
       toast({
         title: 'Success! 🎣',
         description: 'Your cast has been shared with the community.',
@@ -53,6 +161,8 @@ export default function CastForm() {
       form.reset();
       setTags([]);
       setThumbnailPreview('');
+      setThumbnailFile(null);
+      setVideoMetadata(null);
     } catch (error) {
       toast({
         title: 'Error',
@@ -63,21 +173,6 @@ export default function CastForm() {
       setIsLoading(false);
     }
   }
-
-  const handleTagInput = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter' && e.currentTarget.value) {
-      e.preventDefault();
-      const newTag = e.currentTarget.value.trim().toLowerCase();
-      if (newTag && !tags.includes(newTag) && tags.length < 5) {
-        setTags([...tags, newTag]);
-        e.currentTarget.value = '';
-      }
-    }
-  };
-
-  const removeTag = (tagToRemove: string) => {
-    setTags(tags.filter(tag => tag !== tagToRemove));
-  };
 
   return (
     <Form {...form}>
@@ -110,46 +205,120 @@ export default function CastForm() {
             <FormItem>
               <FormLabel>Video URL</FormLabel>
               <FormControl>
-                <Input 
-                  placeholder="Paste your YouTube, TikTok, or other video URL..." 
-                  {...field}
-                />
+                <div className="relative">
+                  <Input 
+                    placeholder="Paste your YouTube or TikTok URL..." 
+                    {...field}
+                    onChange={(e) => {
+                      field.onChange(e);
+                      handleVideoUrlChange(e.target.value);
+                    }}
+                    className="pr-10"
+                  />
+                  <div className="absolute right-3 top-2.5 text-muted-foreground">
+                    {isFetchingVideo ? (
+                      <Loader2 className="h-5 w-5 animate-spin" />
+                    ) : field.value ? (
+                      field.value.includes('youtube') ? (
+                        <Youtube className="h-5 w-5" />
+                      ) : (
+                        <Video className="h-5 w-5" />
+                      )
+                    ) : null}
+                  </div>
+                </div>
               </FormControl>
               <FormDescription>
-                Share your fishing video from YouTube, TikTok, or other platforms
+                Paste a YouTube or TikTok URL to automatically fill in the details
               </FormDescription>
               <FormMessage />
             </FormItem>
           )}
         />
 
+        {videoMetadata && (
+          <Card className="p-4 bg-muted/50">
+            <div className="flex gap-4">
+              <div className="relative w-40 h-24 rounded-md overflow-hidden">
+                <img 
+                  src={videoMetadata.thumbnailUrl} 
+                  alt="Video thumbnail" 
+                  className="object-cover w-full h-full"
+                />
+              </div>
+              <div className="flex-1">
+                <h3 className="font-medium">{videoMetadata.title}</h3>
+                <p className="text-sm text-muted-foreground line-clamp-2 mt-1">
+                  {videoMetadata.description}
+                </p>
+              </div>
+            </div>
+          </Card>
+        )}
+
         <FormField
           control={form.control}
           name="thumbnailUrl"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Thumbnail URL</FormLabel>
-              <FormControl>
-                <div className="space-y-2">
-                  <Input 
-                    placeholder="Add a thumbnail image URL..." 
-                    onChange={(e) => handleThumbnailChange(e.target.value)}
-                    value={field.value || ''}
-                  />
-                  {thumbnailPreview && (
-                    <div className="relative w-40 h-24 rounded-md overflow-hidden">
-                      <img 
-                        src={thumbnailPreview} 
-                        alt="Thumbnail preview" 
-                        className="object-cover w-full h-full"
-                        onError={() => setThumbnailPreview('')}
-                      />
-                    </div>
-                  )}
+              <FormLabel>Cover Photo</FormLabel>
+              <Tabs defaultValue="url" className="w-full">
+                <TabsList className="grid w-full grid-cols-2">
+                  <TabsTrigger value="url" className="flex items-center gap-2">
+                    <Link className="h-4 w-4" />
+                    URL
+                  </TabsTrigger>
+                  <TabsTrigger value="upload" className="flex items-center gap-2">
+                    <Upload className="h-4 w-4" />
+                    Upload
+                  </TabsTrigger>
+                </TabsList>
+                <TabsContent value="url">
+                  <FormControl>
+                    <Input 
+                      placeholder="Paste an image URL..." 
+                      onChange={(e) => handleThumbnailChange(e.target.value)}
+                      value={field.value || ''}
+                      disabled={!!thumbnailFile}
+                    />
+                  </FormControl>
+                </TabsContent>
+                <TabsContent value="upload">
+                  <FormControl>
+                    <Input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleThumbnailUpload}
+                      className="cursor-pointer"
+                    />
+                  </FormControl>
+                </TabsContent>
+              </Tabs>
+              {thumbnailPreview && (
+                <div className="relative w-full max-w-sm">
+                  <div className="relative aspect-video rounded-md overflow-hidden border border-border">
+                    <img 
+                      src={thumbnailPreview} 
+                      alt="Cover preview" 
+                      className="object-cover w-full h-full"
+                      onError={() => setThumbnailPreview('')}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setThumbnailPreview('');
+                        setThumbnailFile(null);
+                        field.onChange('');
+                      }}
+                      className="absolute top-2 right-2 p-1 bg-background/80 rounded-full hover:bg-background"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
                 </div>
-              </FormControl>
+              )}
               <FormDescription>
-                Add an eye-catching thumbnail for your cast
+                Add a cover photo for your cast - either paste a URL or upload an image
               </FormDescription>
               <FormMessage />
             </FormItem>
@@ -284,3 +453,18 @@ export default function CastForm() {
     </Form>
   );
 }
+
+const handleTagInput = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter' && e.currentTarget.value) {
+      e.preventDefault();
+      const newTag = e.currentTarget.value.trim().toLowerCase();
+      if (newTag && !tags.includes(newTag) && tags.length < 5) {
+        setTags([...tags, newTag]);
+        e.currentTarget.value = '';
+      }
+    }
+  };
+
+const removeTag = (tagToRemove: string) => {
+    setTags(tags.filter(tag => tag !== tagToRemove));
+  };
