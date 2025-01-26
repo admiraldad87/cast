@@ -5,7 +5,7 @@ import session from "express-session";
 import createMemoryStore from "memorystore";
 import { scrypt, randomBytes, timingSafeEqual } from "crypto";
 import { promisify } from "util";
-import { users } from "@db/schema";
+import { users, type User } from "@db/schema";
 import { db } from "@db";
 import { eq } from "drizzle-orm";
 
@@ -29,15 +29,16 @@ const crypto = {
 };
 
 declare global {
+  // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace Express {
-    interface User extends typeof users.$inferSelect { }
+    interface User extends User {}
   }
 }
 
 export function setupAuth(app: Express) {
   const MemoryStore = createMemoryStore(session);
   const sessionSettings: session.SessionOptions = {
-    secret: process.env.REPL_ID || "fishing-content-app",
+    secret: process.env.REPL_ID || "fishing-app",
     resave: false,
     saveUninitialized: false,
     cookie: {},
@@ -60,6 +61,7 @@ export function setupAuth(app: Express) {
   passport.use(
     new LocalStrategy(async (username, password, done) => {
       try {
+        console.log(`Attempting login for user: ${username}`);
         const [user] = await db
           .select()
           .from(users)
@@ -67,25 +69,35 @@ export function setupAuth(app: Express) {
           .limit(1);
 
         if (!user) {
+          console.log(`User not found: ${username}`);
           return done(null, false, { message: "Incorrect username." });
         }
+
+        console.log("Found user, comparing passwords...");
         const isMatch = await crypto.compare(password, user.password);
+
         if (!isMatch) {
+          console.log("Password mismatch");
           return done(null, false, { message: "Incorrect password." });
         }
+
+        console.log("Login successful");
         return done(null, user);
       } catch (err) {
+        console.error("Login error:", err);
         return done(err);
       }
     })
   );
 
   passport.serializeUser((user, done) => {
+    console.log("Serializing user:", user.id);
     done(null, user.id);
   });
 
   passport.deserializeUser(async (id: number, done) => {
     try {
+      console.log("Deserializing user:", id);
       const [user] = await db
         .select()
         .from(users)
@@ -93,6 +105,7 @@ export function setupAuth(app: Express) {
         .limit(1);
       done(null, user);
     } catch (err) {
+      console.error("Deserialize error:", err);
       done(err);
     }
   });
@@ -138,20 +151,25 @@ export function setupAuth(app: Express) {
   });
 
   app.post("/api/login", (req, res, next) => {
-    passport.authenticate("local", (err: any, user: Express.User, info: IVerifyOptions) => {
+    console.log("Login attempt:", req.body);
+    passport.authenticate("local", (err: any, user: Express.User | false, info: IVerifyOptions) => {
       if (err) {
+        console.error("Authentication error:", err);
         return next(err);
       }
 
       if (!user) {
+        console.log("Authentication failed:", info.message);
         return res.status(400).send(info.message ?? "Login failed");
       }
 
       req.logIn(user, (err) => {
         if (err) {
+          console.error("Login error:", err);
           return next(err);
         }
 
+        console.log("Login successful for user:", user.username);
         return res.json(user);
       });
     })(req, res, next);

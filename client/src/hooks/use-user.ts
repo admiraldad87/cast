@@ -67,8 +67,22 @@ export function useUser() {
   });
 
   const loginMutation = useMutation({
-    mutationFn: (userData: Pick<User, 'username' | 'password'>) => 
-      handleRequest('/api/login', 'POST', userData),
+    mutationFn: async (userData: Pick<User, 'username' | 'password'>) => {
+      console.log('Login attempt:', userData.username);
+      const response = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(userData),
+        credentials: 'include',
+      });
+
+      if (!response.ok) {
+        const message = await response.text();
+        throw new Error(message);
+      }
+
+      return response.json();
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['user'] });
     },
