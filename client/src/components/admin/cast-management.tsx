@@ -17,7 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Plus, Search, Pencil, Trash2, ExternalLink, ArrowUpDown, Upload } from 'lucide-react';
+import { Plus, Search, Pencil, Trash2, ExternalLink, ArrowUpDown, Upload, Loader2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
 import type { Cast } from '@db/schema';
@@ -60,6 +60,33 @@ const castSchema = z.object({
 
 type FormData = z.infer<typeof castSchema>;
 
+function extractVideoId(url: string) {
+  try {
+    const urlObj = new URL(url);
+
+    // YouTube
+    if (urlObj.hostname.includes('youtube.com') || urlObj.hostname.includes('youtu.be')) {
+      if (urlObj.hostname.includes('youtube.com')) {
+        return { platform: 'youtube', id: urlObj.searchParams.get('v') };
+      } else {
+        return { platform: 'youtube', id: urlObj.pathname.slice(1) };
+      }
+    }
+
+    // TikTok
+    if (urlObj.hostname.includes('tiktok.com')) {
+      const matches = url.match(/video\/(\d+)/);
+      if (matches) {
+        return { platform: 'tiktok', id: matches[1] };
+      }
+    }
+  } catch (e) {
+    // Invalid URL
+    return null;
+  }
+  return null;
+}
+
 export default function CastManagement() {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
@@ -67,6 +94,7 @@ export default function CastManagement() {
   const [sortBy, setSortBy] = useState<'createdAt' | 'title' | 'likes'>('createdAt');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
   const [selectedCategory, setSelectedCategory] = useState<string>('');
+  const [isMetadataLoading, setIsMetadataLoading] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -263,6 +291,46 @@ export default function CastManagement() {
     }
   };
 
+  // Add URL change handler to fetch metadata
+  useEffect(() => {
+    const subscription = form.watch((value, { name }) => {
+      if (name === 'url' && value) {
+        const videoInfo = extractVideoId(value);
+        if (videoInfo) {
+          setIsMetadataLoading(true);
+          fetch(`/api/video-metadata?platform=${videoInfo.platform}&id=${videoInfo.id}`, {
+            credentials: 'include',
+          })
+            .then(res => {
+              if (!res.ok) throw new Error('Failed to fetch metadata');
+              return res.json();
+            })
+            .then(metadata => {
+              form.setValue('title', metadata.title);
+              form.setValue('description', metadata.description);
+              form.setValue('thumbnailUrl', metadata.thumbnailUrl);
+              toast({
+                title: "Success",
+                description: "Video metadata fetched successfully",
+              });
+            })
+            .catch(error => {
+              toast({
+                title: "Error",
+                description: error.message,
+                variant: "destructive",
+              });
+            })
+            .finally(() => {
+              setIsMetadataLoading(false);
+            });
+        }
+      }
+    });
+
+    return () => subscription.unsubscribe();
+  }, [form, toast]);
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
@@ -321,20 +389,25 @@ export default function CastManagement() {
             <DialogHeader>
               <DialogTitle>Add New Cast</DialogTitle>
               <DialogDescription>
-                Create a new cast entry.
+                Create a new cast entry. Enter a YouTube or TikTok URL to auto-fill details.
               </DialogDescription>
             </DialogHeader>
             <form onSubmit={form.handleSubmit(handleCreateCast)} className="space-y-4">
               <div className="grid w-full gap-4">
                 <div className="flex flex-col space-y-1.5">
-                  <Label htmlFor="title">Title</Label>
-                  <Input 
-                    id="title" 
-                    {...form.register("title")}
-                  />
-                  {form.formState.errors.title && (
+                  <Label htmlFor="url">URL</Label>
+                  <div className="relative">
+                    <Input 
+                      id="url" 
+                      {...form.register("url")}
+                    />
+                    {isMetadataLoading && (
+                      <Loader2 className="absolute right-2 top-2 h-4 w-4 animate-spin" />
+                    )}
+                  </div>
+                  {form.formState.errors.url && (
                     <p className="text-sm text-destructive">
-                      {form.formState.errors.title.message}
+                      {form.formState.errors.url.message}
                     </p>
                   )}
                 </div>
@@ -364,14 +437,14 @@ export default function CastManagement() {
                 </div>
 
                 <div className="flex flex-col space-y-1.5">
-                  <Label htmlFor="url">URL</Label>
+                  <Label htmlFor="title">Title</Label>
                   <Input 
-                    id="url" 
-                    {...form.register("url")}
+                    id="title" 
+                    {...form.register("title")}
                   />
-                  {form.formState.errors.url && (
+                  {form.formState.errors.title && (
                     <p className="text-sm text-destructive">
-                      {form.formState.errors.url.message}
+                      {form.formState.errors.title.message}
                     </p>
                   )}
                 </div>
@@ -446,7 +519,7 @@ export default function CastManagement() {
               <DialogFooter>
                 <Button 
                   type="submit"
-                  disabled={createCastMutation.isPending}
+                  disabled={createCastMutation.isPending || isMetadataLoading}
                 >
                   {createCastMutation.isPending ? "Creating..." : "Create Cast"}
                 </Button>
