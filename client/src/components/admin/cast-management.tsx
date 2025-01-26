@@ -219,7 +219,7 @@ export default function CastManagement() {
               <SelectValue placeholder="All Categories" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="">All Categories</SelectItem>
+              <SelectItem value="all">All Categories</SelectItem>
               {categories?.map((category) => (
                 <SelectItem key={category.id} value={String(category.id)}>
                   {category.name}
@@ -288,13 +288,14 @@ export default function CastManagement() {
                 <div className="flex flex-col space-y-1.5">
                   <Label htmlFor="categoryId">Category</Label>
                   <Select
-                    value={form.watch("categoryId")}
-                    onValueChange={(value) => form.setValue("categoryId", value)}
+                    value={form.watch("categoryId") || "none"}
+                    onValueChange={(value) => form.setValue("categoryId", value === "none" ? "" : value)}
                   >
                     <SelectTrigger>
                       <SelectValue placeholder="Select a category" />
                     </SelectTrigger>
                     <SelectContent>
+                      <SelectItem value="none">No Category</SelectItem>
                       {categories?.map((category) => (
                         <SelectItem key={category.id} value={String(category.id)}>
                           {category.name}
