@@ -18,7 +18,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Plus, Search, Pencil, ExternalLink } from "lucide-react";
+import { Plus, Search, Pencil, Upload, ExternalLink } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
@@ -190,13 +191,87 @@ export default function CreatorManagement() {
                   />
                 </div>
                 <div className="flex flex-col space-y-1.5">
-                  <Label htmlFor="avatarUrl">Avatar URL</Label>
-                  <Input
-                    id="avatarUrl"
-                    name="avatarUrl"
-                    type="url"
-                    placeholder="https://..."
-                  />
+                  <Label htmlFor="avatarUrl">Avatar</Label>
+                  <Tabs defaultValue="url" className="w-full">
+                    <TabsList className="grid w-full grid-cols-2">
+                      <TabsTrigger
+                        value="url"
+                        className="flex items-center gap-2"
+                      >
+                        <Link className="h-4 w-4" />
+                        URL
+                      </TabsTrigger>
+                      <TabsTrigger
+                        value="upload"
+                        className="flex items-center gap-2"
+                      >
+                        <Upload className="h-4 w-4" />
+                        Upload
+                      </TabsTrigger>
+                    </TabsList>
+                    <TabsContent value="url">
+                      <Input
+                        id="avatarUrl"
+                        name="avatarUrl"
+                        placeholder="Paste an image URL..."
+                        type="url"
+                      />
+                    </TabsContent>
+                    <TabsContent value="upload">
+                      <Input
+                        type="file"
+                        accept="image/*"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+
+                          if (!file.type.startsWith("image/")) {
+                            toast({
+                              title: "Invalid file type",
+                              description: "Please upload an image file",
+                              variant: "destructive",
+                            });
+                            return;
+                          }
+
+                          if (file.size > 5 * 1024 * 1024) {
+                            toast({
+                              title: "File too large",
+                              description:
+                                "Please upload an image smaller than 5MB",
+                              variant: "destructive",
+                            });
+                            return;
+                          }
+
+                          const formData = new FormData();
+                          formData.append("avatar", file);
+
+                          try {
+                            const response = await fetch("/api/upload-avatar", {
+                              method: "POST",
+                              body: formData,
+                            });
+
+                            if (!response.ok)
+                              throw new Error("Failed to upload avatar");
+
+                            const { url } = await response.json();
+                            const avatarInput = document.querySelector(
+                              'input[name="avatarUrl"]',
+                            ) as HTMLInputElement;
+                            if (avatarInput) avatarInput.value = url;
+                          } catch (error: any) {
+                            toast({
+                              title: "Error",
+                              description: error.message,
+                              variant: "destructive",
+                            });
+                          }
+                        }}
+                      />
+                    </TabsContent>
+                  </Tabs>
                 </div>
                 <div className="flex flex-col space-y-1.5">
                   <Label htmlFor="creator_channel_description">
