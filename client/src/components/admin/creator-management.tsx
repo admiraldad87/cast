@@ -32,7 +32,6 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-const { toast } = useToast();
 
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation } from "wouter";
@@ -56,6 +55,8 @@ import {
 } from "@/components/ui/popover";
 
 export default function CreatorManagement() {
+  const { toast } = useToast();
+
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState("10");
