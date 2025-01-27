@@ -3,6 +3,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useUser } from "@/hooks/use-user";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import type { Creator } from "@db/schema";
 import { queryClient } from "@/lib/queryClient";
 import { useForm } from "react-hook-form";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";

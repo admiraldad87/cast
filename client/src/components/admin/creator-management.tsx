@@ -445,10 +445,14 @@ export default function CreatorManagement() {
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center gap-2">
-                      <Button variant="ghost" size="icon" asChild>
-                        <Link href={`/edit-creator?id=${creator.id}`}>
-                          <Pencil className="h-4 w-4" />
-                        </Link>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() =>
+                          (window.location.href = `/edit-creator?id=${creator.id}`)
+                        }
+                      >
+                        <Pencil className="h-4 w-4" />
                       </Button>
                       <Button variant="ghost" size="icon" asChild>
                         <a
