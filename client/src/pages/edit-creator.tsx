@@ -21,7 +21,6 @@ import {
 } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2 } from "lucide-react";
-import type { Creator } from "@db/schema";
 
 export default function EditCreatorPage() {
   const { profile, isLoading, updateProfile } = useProfile();
