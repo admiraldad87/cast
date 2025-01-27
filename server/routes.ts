@@ -909,18 +909,36 @@ export function registerRoutes(app: Express): Server {
     }
 
     try {
-      // First delete all casts associated with this creator
-      await db.delete(casts).where(eq(casts.creatorId, creatorId));
+      // Start a transaction to ensure all deletes succeed or none do
+      await db.transaction(async (tx) => {
+        // First find all casts by this creator
+        const creatorCasts = await tx
+          .select({ id: casts.id })
+          .from(casts)
+          .where(eq(casts.creatorId, creatorId));
 
-      // Then delete the creator
-      const [deletedCreator] = await db
-        .delete(creators)
-        .where(eq(creators.id, creatorId))
-        .returning();
+        // Delete all comments on these casts
+        for (const cast of creatorCasts) {
+          await tx.delete(comments).where(eq(comments.castId, cast.id));
+          // Delete collection items referencing these casts
+          await tx
+            .delete(collectionItems)
+            .where(eq(collectionItems.castId, cast.id));
+        }
 
-      if (!deletedCreator) {
-        return res.status(404).send("Creator not found");
-      }
+        // Delete all casts by this creator
+        await tx.delete(casts).where(eq(casts.creatorId, creatorId));
+
+        // Finally delete the creator
+        const [deletedCreator] = await tx
+          .delete(creators)
+          .where(eq(creators.id, creatorId))
+          .returning();
+
+        if (!deletedCreator) {
+          throw new Error("Creator not found");
+        }
+      });
 
       res.json({ message: "Creator deleted successfully" });
     } catch (error) {
