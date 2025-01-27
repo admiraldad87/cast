@@ -124,18 +124,23 @@ export default function EditCreatorPage() {
   }, [isLoading, profile, creatorId, user]);
 
   // form logic
-  const form = useForm<Partial<Creator>>({
-    defaultValues: {
-      creator_channel_name: profile?.creator_channel_name ?? "",
-      creator_channel_description: profile?.creator_channel_description ?? "",
-      avatarUrl: profile?.avatarUrl ?? "",
-      creator_channel_youtube: profile?.creator_channel_youtube ?? "",
-      creator_channel_tiktok: profile?.creator_channel_tiktok ?? "",
-      creator_channel_instagram: profile?.creator_channel_instagram ?? "",
-      creator_channel_facebook: profile?.creator_channel_facebook ?? "",
-      creator_channel_x: profile?.creator_channel_x ?? "",
-    },
-  });
+  // form logic
+  const form = useForm<Partial<Creator>>();
+
+  useEffect(() => {
+    if (profile) {
+      form.reset({
+        creator_channel_name: profile.creator_channel_name,
+        creator_channel_description: profile.creator_channel_description,
+        avatarUrl: profile.avatarUrl,
+        creator_channel_youtube: profile.creator_channel_youtube,
+        creator_channel_tiktok: profile.creator_channel_tiktok,
+        creator_channel_instagram: profile.creator_channel_instagram,
+        creator_channel_facebook: profile.creator_channel_facebook,
+        creator_channel_x: profile.creator_channel_x,
+      });
+    }
+  }, [profile, form]);
 
   async function onSubmit(data: Partial<Creator>) {
     try {
