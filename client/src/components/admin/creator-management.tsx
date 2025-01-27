@@ -18,7 +18,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Plus, Search, Pencil, Upload, Trash2, ExternalLink } from "lucide-react";
+import {
+  Plus,
+  Search,
+  Pencil,
+  Upload,
+  Trash2,
+  ExternalLink,
+} from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -450,43 +457,52 @@ export default function CreatorManagement() {
                           rel="noopener noreferrer"
                         >
                           <ExternalLink className="h-4 w-4" />
-                              </a>
-                            </Button>
-                            <Button 
-                              variant="ghost" 
-                              size="icon"
-                              className="text-red-500 hover:text-red-700 hover:bg-red-100"
-                              onClick={async (e) => {
-                                e.preventDefault();
-                                if (confirm('Are you sure you want to delete this creator?')) {
-                                  try {
-                                    const response = await fetch(`/api/admin/creators/${creator.id}`, {
-                                      method: 'DELETE',
-                                    });
+                        </a>
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="text-red-500 hover:text-red-700 hover:bg-red-100"
+                        onClick={async (e) => {
+                          e.preventDefault();
+                          if (
+                            confirm(
+                              "Are you sure you want to delete this creator?",
+                            )
+                          ) {
+                            try {
+                              const response = await fetch(
+                                `/api/admin/creators/${creator.id}`,
+                                {
+                                  method: "DELETE",
+                                },
+                              );
 
-                                    if (!response.ok) throw new Error('Failed to delete creator');
+                              if (!response.ok)
+                                throw new Error("Failed to delete creator");
 
-                                    queryClient.invalidateQueries({
-                                      queryKey: ['/api/admin/creators'],
-                                    });
+                              queryClient.invalidateQueries({
+                                queryKey: [
+                                  "/api/admin/creators",
+                                  { search, page, perPage },
+                                ],
+                              });
 
-                                    toast({
-                                      title: "Success",
-                                      description: "Creator deleted successfully",
-                                    });
-                                  } catch (error: any) {
-                                    toast({
-                                      title: "Error",
-                                      description: error.message,
-                                      variant: "destructive",
-                                    });
-                                  }
-                                }
-                              }}
-                            >
-                              <Trash2 className="h-4 w-4" />
-
-                        
+                              toast({
+                                title: "Success",
+                                description: "Creator deleted successfully",
+                              });
+                            } catch (error: any) {
+                              toast({
+                                title: "Error",
+                                description: error.message,
+                                variant: "destructive",
+                              });
+                            }
+                          }
+                        }}
+                      >
+                        <Trash2 className="h-4 w-4" />
                       </Button>
                     </div>
                   </TableCell>
@@ -518,4 +534,6 @@ export default function CreatorManagement() {
           </Button>
         </div>
       )}
-    </div> ); }
+    </div>
+  );
+}
