@@ -286,7 +286,7 @@ export default function EditCreatorPage() {
                                 formData.append("avatar", file);
                                 try {
                                   const response = await fetch(
-                                    "/api/upload-avatar",
+                                    `/api/upload-avatar${creatorId ? `?creatorId=${creatorId}` : ''}`,
                                     {
                                       method: "POST",
                                       body: formData,

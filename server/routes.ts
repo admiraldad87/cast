@@ -533,7 +533,6 @@ export function registerRoutes(app: Express): Server {
             .update(creators)
             .set({ avatarUrl })
             .where(eq(creators.id, creatorId));
-        delete("/api/admin/creators/:id", }
 
         return res.json({ url: avatarUrl });
       }
