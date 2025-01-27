@@ -902,6 +902,30 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  app.delete("/api/admin/creators/:id", requireAdmin, async (req, res) => {
+    const creatorId = parseInt(req.params.id);
+    if (isNaN(creatorId)) {
+      return res.status(400).send("Invalid creator ID");
+    }
+
+    try {
+      // Delete the creator
+      const [deletedCreator] = await db
+        .delete(creators)
+        .where(eq(creators.id, creatorId))
+        .returning();
+
+      if (!deletedCreator) {
+        return res.status(404).send("Creator not found");
+      }
+
+      res.json({ message: "Creator deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting creator:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
   app.get("/api/admin/creators", requireAdmin, async (req, res) => {
     const search = (req.query.search as string) || "";
     const page = parseInt(req.query.page as string) || 1;
