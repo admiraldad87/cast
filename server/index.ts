@@ -1,7 +1,7 @@
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
-import { createServer } from "net";
+import { createServer } from "http";
 
 const app = express();
 app.use(express.json());
@@ -37,30 +37,6 @@ app.use((req, res, next) => {
   next();
 });
 
-function isPortAvailable(port: number): Promise<boolean> {
-  return new Promise((resolve) => {
-    const server = createServer();
-    server.once('error', () => {
-      resolve(false);
-    });
-    server.once('listening', () => {
-      server.close();
-      resolve(true);
-    });
-    server.listen(port, '0.0.0.0');
-  });
-}
-
-async function findAvailablePort(startPort: number): Promise<number> {
-  let port = startPort;
-  while (!(await isPortAvailable(port))) {
-    port++;
-    if (port > startPort + 100) {
-      throw new Error('No available ports found');
-    }
-  }
-  return port;
-}
 
 (async () => {
   const server = registerRoutes(app);
@@ -82,14 +58,8 @@ async function findAvailablePort(startPort: number): Promise<number> {
     serveStatic(app);
   }
 
-  try {
-    // Try to find an available port starting from 5000
-    const PORT = await findAvailablePort(5000);
-    server.listen(PORT, "0.0.0.0", () => {
-      log(`serving on port ${PORT}`);
-    });
-  } catch (error) {
-    console.error('Failed to start server:', error);
-    process.exit(1);
-  }
+  const PORT = 5000;
+  server.listen(PORT, "0.0.0.0", () => {
+    log(`serving on port ${PORT}`);
+  });
 })();

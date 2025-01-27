@@ -511,51 +511,50 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Add new upload endpoint
+  // Update the upload avatar endpoint
   app.post("/api/upload-avatar", upload.single("avatar"), async (req, res) => {
-    if (!req.user?.id) {
-      return res.status(401).send("Unauthorized");
-    }
-
     if (!req.file) {
       return res.status(400).send("No file uploaded");
     }
 
     try {
       const avatarUrl = `/uploads/${req.file.filename}`;
+      const uploadType = req.query.type as string; // 'user' or 'creator'
 
-      // Handle admin update case
-      if (req.user.isAdmin) {
-        // If we're updating a specific creator, update their avatar
+      if (uploadType === 'creator') {
+        // Handle creator avatar upload
         const creatorId = parseInt(req.query.creatorId as string);
-        if (!isNaN(creatorId)) {
-          await db
-            .update(creators)
-            .set({ avatarUrl })
-            .where(eq(creators.id, creatorId));
-
-          return res.json({ url: avatarUrl });
+        if (isNaN(creatorId)) {
+          return res.status(400).send("Invalid creator ID");
         }
 
-        // For non-admin users, update both user and creator avatars
+        // Update creator avatar without touching user data
+        const [updatedCreator] = await db
+          .update(creators)
+          .set({ avatarUrl })
+          .where(eq(creators.id, creatorId))
+          .returning();
+
+        if (!updatedCreator) {
+          return res.status(404).send("Creator not found");
+        }
+
+        return res.json({ url: avatarUrl });
+      } else {
+        // Handle user avatar upload
+        if (!req.user?.id) {
+          return res.status(401).send("Unauthorized");
+        }
+
+        // Update only user avatar
         const [updatedUser] = await db
           .update(users)
           .set({ avatarUrl })
           .where(eq(users.id, req.user.id))
           .returning();
 
-        // If user is a creator, update creator's avatar URL too
-        const [creator] = await db
-          .select()
-          .from(creators)
-          .where(eq(creators.owner_id, req.user.id))
-          .limit(1);
-
-        if (creator) {
-          await db
-            .update(creators)
-            .set({ avatarUrl })
-            .where(eq(creators.id, creator.id));
+        if (!updatedUser) {
+          return res.status(404).send("User not found");
         }
 
         res.json({ url: avatarUrl });
@@ -905,7 +904,7 @@ export function registerRoutes(app: Express): Server {
   });
 
   // Admin: Creator Management
-  // Admin: Update creator avatar
+  // Update admin creator avatar endpoint to be independent
   app.put("/api/admin/creators/:id/avatar", requireAdmin, async (req, res) => {
     try {
       const creatorId = parseInt(req.params.id);
@@ -915,7 +914,7 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).send("Invalid creator ID");
       }
 
-      // Only update the creator's avatar, not the owner's
+      // Only update the creator's avatar
       const [updatedCreator] = await db
         .update(creators)
         .set({ avatarUrl })
@@ -1003,8 +1002,7 @@ export function registerRoutes(app: Express): Server {
 
         for (const cast of creatorCasts) {
           await tx.delete(comments).where(eq(comments.castId, cast.id));
-          await tx
-            .delete(collectionItems)
+          await tx            .delete(collectionItems)
             .where(eq(collectionItems.castId, cast.id));
         }
 
@@ -1121,10 +1119,10 @@ export function registerRoutes(app: Express): Server {
       // Update creator ownership
       const [updatedCreator] = await db
         .update(creators)
-        .set({ 
+        .set({
           owner_id: newOwnerId,
           // Update timestamp to reflect the change
-          createdAt: new Date() 
+          createdAt: new Date()
         })
         .where(eq(creators.id, creatorId))
         .returning();
