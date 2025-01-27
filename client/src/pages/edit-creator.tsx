@@ -3,6 +3,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useUser } from "@/hooks/use-user";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useEffect, useState } from "react";
+import { Link, Upload } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import type { Creator } from "@db/schema";
 import { queryClient } from "@/lib/queryClient";
