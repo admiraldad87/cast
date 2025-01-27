@@ -451,12 +451,15 @@ export function registerRoutes(app: Express): Server {
           .insert(creators)
           .values({
             owner_id: req.user.id,
-            creator_channel_name: req.body.creator_channel_name || req.user.username,
-            creator_channel_description: req.body.creator_channel_description || null,
+            creator_channel_name:
+              req.body.creator_channel_name || req.user.username,
+            creator_channel_description:
+              req.body.creator_channel_description || null,
             avatarUrl: req.body.avatarUrl || null,
             creator_channel_youtube: req.body.creator_channel_youtube || null,
             creator_channel_tiktok: req.body.creator_channel_tiktok || null,
-            creator_channel_instagram: req.body.creator_channel_instagram || null,
+            creator_channel_instagram:
+              req.body.creator_channel_instagram || null,
             creator_channel_facebook: req.body.creator_channel_facebook || null,
             creator_channel_x: req.body.creator_channel_x || null,
           })
@@ -469,26 +472,34 @@ export function registerRoutes(app: Express): Server {
       const [updatedCreator] = await db
         .update(creators)
         .set({
-          creator_channel_name: req.body.creator_channel_name || existingCreator.creator_channel_name,
-          creator_channel_description: req.body.creator_channel_description !== undefined
-            ? req.body.creator_channel_description
-            : existingCreator.creator_channel_description,
+          creator_channel_name:
+            req.body.creator_channel_name ||
+            existingCreator.creator_channel_name,
+          creator_channel_description:
+            req.body.creator_channel_description !== undefined
+              ? req.body.creator_channel_description
+              : existingCreator.creator_channel_description,
           avatarUrl: req.body.avatarUrl || existingCreator.avatarUrl,
-          creator_channel_youtube: req.body.creator_channel_youtube !== undefined
-            ? req.body.creator_channel_youtube
-            : existingCreator.creator_channel_youtube,
-          creator_channel_tiktok: req.body.creator_channel_tiktok !== undefined
-            ? req.body.creator_channel_tiktok
-            : existingCreator.creator_channel_tiktok,
-          creator_channel_instagram: req.body.creator_channel_instagram !== undefined
-            ? req.body.creator_channel_instagram
-            : existingCreator.creator_channel_instagram,
-          creator_channel_facebook: req.body.creator_channel_facebook !== undefined
-            ? req.body.creator_channel_facebook
-            : existingCreator.creator_channel_facebook,
-          creator_channel_x: req.body.creator_channel_x !== undefined
-            ? req.body.creator_channel_x
-            : existingCreator.creator_channel_x,
+          creator_channel_youtube:
+            req.body.creator_channel_youtube !== undefined
+              ? req.body.creator_channel_youtube
+              : existingCreator.creator_channel_youtube,
+          creator_channel_tiktok:
+            req.body.creator_channel_tiktok !== undefined
+              ? req.body.creator_channel_tiktok
+              : existingCreator.creator_channel_tiktok,
+          creator_channel_instagram:
+            req.body.creator_channel_instagram !== undefined
+              ? req.body.creator_channel_instagram
+              : existingCreator.creator_channel_instagram,
+          creator_channel_facebook:
+            req.body.creator_channel_facebook !== undefined
+              ? req.body.creator_channel_facebook
+              : existingCreator.creator_channel_facebook,
+          creator_channel_x:
+            req.body.creator_channel_x !== undefined
+              ? req.body.creator_channel_x
+              : existingCreator.creator_channel_x,
         })
         .where(eq(creators.id, existingCreator.id))
         .returning();
@@ -513,20 +524,15 @@ export function registerRoutes(app: Express): Server {
     try {
       const avatarUrl = `/uploads/${req.file.filename}`;
 
-      // Check if the user is the admin (id=4)
-      if (req.user.id === 4) {
-        // For admin, only update creator avatar if they own a creator profile
-        const [creator] = await db
-          .select()
-          .from(creators)
-          .where(eq(creators.owner_id, req.user.id))
-          .limit(1);
-
-        if (creator) {
+      // Handle admin update case
+      if (req.user.isAdmin) {
+        // If we're updating a specific creator, update their avatar
+        const creatorId = parseInt(req.query.creatorId as string);
+        if (!isNaN(creatorId)) {
           await db
             .update(creators)
             .set({ avatarUrl })
-            .where(eq(creators.id, creator.id));
+            .where(eq(creators.id, creatorId));
         }
 
         return res.json({ url: avatarUrl });
