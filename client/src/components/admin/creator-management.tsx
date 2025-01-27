@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   Table,
@@ -61,6 +61,137 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { Check, ChevronsUpDown, UserPlus } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+type User = {
+  id: number;
+  username: string;
+  email: string;
+};
+
+function TransferOwnershipDialog({
+  creator,
+  open,
+  onOpenChange,
+}: {
+  creator: Creator;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const [users, setUsers] = useState<User[]>([]);
+  const [selected, setSelected] = useState<User | null>(null);
+  const [loading, setLoading] = useState(false);
+  const { toast } = useToast();
+  const [comboboxOpen, setComboboxOpen] = useState(false);
+
+  useEffect(() => {
+    if (open) {
+      fetch("/api/admin/users")
+        .then((res) => res.json())
+        .then((data) => setUsers(data.users))
+        .catch(console.error);
+    }
+  }, [open]);
+
+  const handleTransfer = async () => {
+    if (!selected) return;
+
+    setLoading(true);
+    try {
+      const response = await fetch(
+        `/api/admin/creators/${creator.id}/transfer-ownership`,
+        {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ newOwnerId: selected.id }),
+        },
+      );
+
+      if (!response.ok) throw new Error(await response.text());
+
+      await queryClient.invalidateQueries({
+        queryKey: ["/api/admin/creators"],
+      });
+      toast({
+        title: "Success",
+        description: "Creator ownership transferred successfully",
+      });
+      onOpenChange(false);
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Transfer Creator Ownership</DialogTitle>
+          <DialogDescription>
+            Select a new owner for {creator.creator_channel_name}
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="flex flex-col space-y-4">
+          <Popover open={comboboxOpen} onOpenChange={setComboboxOpen}>
+            <PopoverTrigger asChild>
+              <Button
+                variant="outline"
+                role="combobox"
+                aria-expanded={open}
+                className="justify-between"
+              >
+                {selected ? selected.username : "Select user..."}
+                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+              <Command>
+                <CommandInput placeholder="Search users..." />
+                <CommandEmpty>No users found.</CommandEmpty>
+                <CommandGroup>
+                  {users.map((user) => (
+                    <CommandItem
+                      key={user.id}
+                      onSelect={() => {
+                        setSelected(user);
+                        setComboboxOpen(false);
+                      }}
+                    >
+                      <Check
+                        className={cn(
+                          "mr-2 h-4 w-4",
+                          selected?.id === user.id ? "opacity-100" : "opacity-0",
+                        )}
+                      />
+                      {user.username}
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              </Command>
+            </PopoverContent>
+          </Popover>
+        </div>
+
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            Cancel
+          </Button>
+          <Button onClick={handleTransfer} disabled={!selected || loading}>
+            {loading ? "Transferring..." : "Transfer Ownership"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 export default function CreatorManagement() {
   const { toast } = useToast();
@@ -69,8 +200,11 @@ export default function CreatorManagement() {
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState("10");
 
-  const [selectedCreator, setSelectedCreator] = useState<Creator | null>(null); // Added state for selected creator
-  const location = useLocation(); // Added to access URL parameters
+  const [selectedCreator, setSelectedCreator] = useState<Creator | null>(null);
+  const location = useLocation();
+
+  const [transferDialogOpen, setTransferDialogOpen] = useState(false);
+  const [selectedCreatorForTransfer, setSelectedCreatorForTransfer] = useState<Creator | null>(null);
 
   const { data, isLoading } = useQuery<{
     creators: Creator[];
@@ -81,7 +215,6 @@ export default function CreatorManagement() {
 
   const totalPages = data ? Math.ceil(data.total / Number(perPage)) : 0;
 
-  // Function to handle creator selection
   const handleCreatorSelect = (creator: Creator) => {
     setSelectedCreator(creator);
   };
@@ -118,7 +251,6 @@ export default function CreatorManagement() {
         </div>
 
         <Dialog open={open} onOpenChange={setOpen}>
-          {" "}
           <DialogTrigger asChild>
             <Button>
               <Plus className="mr-2 h-4 w-4" />
@@ -265,10 +397,13 @@ export default function CreatorManagement() {
                           formData.append("avatar", file);
 
                           try {
-                            const response = await fetch("/api/upload-avatar", {
-                              method: "POST",
-                              body: formData,
-                            });
+                            const response = await fetch(
+                              "/api/upload-avatar",
+                              {
+                                method: "POST",
+                                body: formData,
+                              },
+                            );
 
                             if (!response.ok)
                               throw new Error("Failed to upload avatar");
@@ -511,6 +646,16 @@ export default function CreatorManagement() {
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => {
+                          setSelectedCreatorForTransfer(creator);
+                          setTransferDialogOpen(true);
+                        }}
+                      >
+                        <UserPlus className="h-4 w-4" />
+                      </Button>
                     </div>
                   </TableCell>
                 </TableRow>
@@ -540,6 +685,16 @@ export default function CreatorManagement() {
             Next
           </Button>
         </div>
+      )}
+      {selectedCreatorForTransfer && (
+        <TransferOwnershipDialog
+          creator={selectedCreatorForTransfer}
+          open={transferDialogOpen}
+          onOpenChange={(open) => {
+            setTransferDialogOpen(open);
+            if (!open) setSelectedCreatorForTransfer(null);
+          }}
+        />
       )}
     </div>
   );

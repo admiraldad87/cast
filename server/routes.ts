@@ -534,31 +534,32 @@ export function registerRoutes(app: Express): Server {
             .set({ avatarUrl })
             .where(eq(creators.id, creatorId));
 
-        return res.json({ url: avatarUrl });
-      }
+          return res.json({ url: avatarUrl });
+        }
 
-      // For non-admin users, update both user and creator avatars
-      const [updatedUser] = await db
-        .update(users)
-        .set({ avatarUrl })
-        .where(eq(users.id, req.user.id))
-        .returning();
-
-      // If user is a creator, update creator's avatar URL too
-      const [creator] = await db
-        .select()
-        .from(creators)
-        .where(eq(creators.owner_id, req.user.id))
-        .limit(1);
-
-      if (creator) {
-        await db
-          .update(creators)
+        // For non-admin users, update both user and creator avatars
+        const [updatedUser] = await db
+          .update(users)
           .set({ avatarUrl })
-          .where(eq(creators.id, creator.id));
-      }
+          .where(eq(users.id, req.user.id))
+          .returning();
 
-      res.json({ url: avatarUrl });
+        // If user is a creator, update creator's avatar URL too
+        const [creator] = await db
+          .select()
+          .from(creators)
+          .where(eq(creators.owner_id, req.user.id))
+          .limit(1);
+
+        if (creator) {
+          await db
+            .update(creators)
+            .set({ avatarUrl })
+            .where(eq(creators.id, creator.id));
+        }
+
+        res.json({ url: avatarUrl });
+      }
     } catch (error) {
       console.error("Error updating avatar:", error);
       res.status(500).send("Failed to update avatar");
@@ -1090,6 +1091,52 @@ export function registerRoutes(app: Express): Server {
     } catch (error) {
       console.error("Error verifying user:", error);
       res.status(500).send("Internal server error");
+    }
+  });
+
+  // Add this endpoint after the existing creator management endpoints
+  // Transfer creator ownership
+  app.put("/api/admin/creators/:id/transfer-ownership", requireAdmin, async (req, res) => {
+    try {
+      const creatorId = parseInt(req.params.id);
+      const newOwnerId = req.body.newOwnerId ? parseInt(req.body.newOwnerId) : null;
+
+      if (isNaN(creatorId)) {
+        return res.status(400).send("Invalid creator ID");
+      }
+
+      // Validate new owner exists if provided
+      if (newOwnerId !== null) {
+        const [newOwner] = await db
+          .select()
+          .from(users)
+          .where(eq(users.id, newOwnerId))
+          .limit(1);
+
+        if (!newOwner) {
+          return res.status(404).send("New owner not found");
+        }
+      }
+
+      // Update creator ownership
+      const [updatedCreator] = await db
+        .update(creators)
+        .set({ 
+          owner_id: newOwnerId,
+          // Update timestamp to reflect the change
+          createdAt: new Date() 
+        })
+        .where(eq(creators.id, creatorId))
+        .returning();
+
+      if (!updatedCreator) {
+        return res.status(404).send("Creator not found");
+      }
+
+      res.json(updatedCreator);
+    } catch (error) {
+      console.error("Error transferring creator ownership:", error);
+      res.status(500).send("Failed to transfer creator ownership");
     }
   });
 
