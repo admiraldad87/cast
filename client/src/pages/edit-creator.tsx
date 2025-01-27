@@ -1,6 +1,7 @@
 import { useProfile } from "@/hooks/use-profile";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useUser } from "@/hooks/use-user";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { Creator } from "@db/schema";
@@ -21,7 +22,6 @@ import {
 } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2 } from "lucide-react";
-
 
 export default function EditCreatorPage() {
   const { profile, isLoading, updateProfile } = useProfile();
@@ -242,11 +242,17 @@ export default function EditCreatorPage() {
                       </div>
                       <Tabs defaultValue="url" className="w-full">
                         <TabsList className="grid w-full grid-cols-2">
-                          <TabsTrigger value="url" className="flex items-center gap-2">
+                          <TabsTrigger
+                            value="url"
+                            className="flex items-center gap-2"
+                          >
                             <Link className="h-4 w-4" />
                             URL
                           </TabsTrigger>
-                          <TabsTrigger value="upload" className="flex items-center gap-2">
+                          <TabsTrigger
+                            value="upload"
+                            className="flex items-center gap-2"
+                          >
                             <Upload className="h-4 w-4" />
                             Upload
                           </TabsTrigger>
@@ -272,11 +278,15 @@ export default function EditCreatorPage() {
                                 const formData = new FormData();
                                 formData.append("avatar", file);
                                 try {
-                                  const response = await fetch("/api/upload-avatar", {
-                                    method: "POST",
-                                    body: formData,
-                                  });
-                                  if (!response.ok) throw new Error("Upload failed");
+                                  const response = await fetch(
+                                    "/api/upload-avatar",
+                                    {
+                                      method: "POST",
+                                      body: formData,
+                                    },
+                                  );
+                                  if (!response.ok)
+                                    throw new Error("Upload failed");
                                   const { url } = await response.json();
                                   field.onChange(url);
                                 } catch (error: any) {
