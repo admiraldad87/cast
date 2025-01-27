@@ -1,15 +1,23 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { db } from "@db";
-import { casts, creators, categories, comments, collections, collectionItems, users } from "@db/schema";
+import {
+  casts,
+  creators,
+  categories,
+  comments,
+  collections,
+  collectionItems,
+  users,
+} from "@db/schema";
 import { eq, and, ne, like, sql } from "drizzle-orm";
 import { setupAuth } from "./auth";
 import multer from "multer";
 import { randomBytes } from "crypto";
 import path from "path";
 import fs from "fs/promises";
-import express from 'express';
-import crypto from 'crypto';
+import express from "express";
+import crypto from "crypto";
 
 // Add type for req.user
 declare global {
@@ -28,11 +36,11 @@ declare global {
 
 // Configure multer for handling file uploads
 const storage = multer.diskStorage({
-  destination: 'uploads/',
+  destination: "uploads/",
   filename: (_req, file, cb) => {
-    const uniqueSuffix = randomBytes(16).toString('hex');
+    const uniqueSuffix = randomBytes(16).toString("hex");
     cb(null, uniqueSuffix + path.extname(file.originalname));
-  }
+  },
 });
 
 const upload = multer({
@@ -41,17 +49,17 @@ const upload = multer({
     fileSize: 5 * 1024 * 1024, // 5MB limit
   },
   fileFilter: (_req, file, cb) => {
-    if (!file.mimetype.startsWith('image/')) {
-      cb(new Error('Only images are allowed'));
+    if (!file.mimetype.startsWith("image/")) {
+      cb(new Error("Only images are allowed"));
       return;
     }
     cb(null, true);
-  }
+  },
 });
 
 // Ensure uploads directory exists
-fs.mkdir('uploads', { recursive: true }).catch(err => {
-  if (err.code !== 'EEXIST') {
+fs.mkdir("uploads", { recursive: true }).catch((err) => {
+  if (err.code !== "EEXIST") {
     console.error("Failed to create uploads directory:", err);
   }
 });
@@ -80,7 +88,7 @@ export function registerRoutes(app: Express): Server {
 
       res.json(userCollections);
     } catch (error) {
-      console.error('Error fetching collections:', error);
+      console.error("Error fetching collections:", error);
       res.status(500).send("Internal server error");
     }
   });
@@ -101,7 +109,7 @@ export function registerRoutes(app: Express): Server {
 
       res.json(collection);
     } catch (error) {
-      console.error('Error creating collection:', error);
+      console.error("Error creating collection:", error);
       res.status(500).send("Internal server error");
     }
   });
@@ -129,8 +137,8 @@ export function registerRoutes(app: Express): Server {
         .where(
           and(
             eq(collections.id, collectionId),
-            eq(collections.userId, req.user.id)
-          )
+            eq(collections.userId, req.user.id),
+          ),
         )
         .limit(1);
 
@@ -145,8 +153,8 @@ export function registerRoutes(app: Express): Server {
         .where(
           and(
             eq(collectionItems.collectionId, collectionId),
-            eq(collectionItems.castId, castId)
-          )
+            eq(collectionItems.castId, castId),
+          ),
         )
         .limit(1);
 
@@ -170,7 +178,7 @@ export function registerRoutes(app: Express): Server {
 
       res.json(item);
     } catch (error) {
-      console.error('Error adding item to collection:', error);
+      console.error("Error adding item to collection:", error);
       res.status(500).send("Internal server error");
     }
   });
@@ -243,21 +251,24 @@ export function registerRoutes(app: Express): Server {
       });
 
       // Aggregate stats for each creator
-      const stats = allCasts.reduce((acc, cast) => {
-        if (!cast.creatorId) return acc;
+      const stats = allCasts.reduce(
+        (acc, cast) => {
+          if (!cast.creatorId) return acc;
 
-        if (!acc[cast.creatorId]) {
-          acc[cast.creatorId] = { totalCasts: 0, totalLikes: 0 };
-        }
+          if (!acc[cast.creatorId]) {
+            acc[cast.creatorId] = { totalCasts: 0, totalLikes: 0 };
+          }
 
-        acc[cast.creatorId].totalCasts++;
-        acc[cast.creatorId].totalLikes += cast.likes || 0;
-        return acc;
-      }, {} as Record<number, { totalCasts: number, totalLikes: number }>);
+          acc[cast.creatorId].totalCasts++;
+          acc[cast.creatorId].totalLikes += cast.likes || 0;
+          return acc;
+        },
+        {} as Record<number, { totalCasts: number; totalLikes: number }>,
+      );
 
       res.json(stats);
     } catch (error) {
-      console.error('Error fetching creator stats:', error);
+      console.error("Error fetching creator stats:", error);
       res.status(500).send("Internal server error");
     }
   });
@@ -269,7 +280,7 @@ export function registerRoutes(app: Express): Server {
       });
       res.json(allCreators);
     } catch (error) {
-      console.error('Error fetching creators:', error);
+      console.error("Error fetching creators:", error);
       res.status(500).send("Internal server error");
     }
   });
@@ -328,10 +339,10 @@ export function registerRoutes(app: Express): Server {
 
       let metadata;
       switch (platform) {
-        case 'youtube':
+        case "youtube":
           metadata = await fetchYouTubeMetadata(id as string);
           break;
-        case 'tiktok':
+        case "tiktok":
           metadata = await fetchTikTokMetadata(id as string);
           break;
         default:
@@ -340,12 +351,12 @@ export function registerRoutes(app: Express): Server {
 
       res.json(metadata);
     } catch (error: any) {
-      console.error('Error fetching video metadata:', error);
+      console.error("Error fetching video metadata:", error);
       res.status(500).send(error.message);
     }
   });
 
-  app.post("/api/upload-thumbnail", upload.single('thumbnail'), (req, res) => {
+  app.post("/api/upload-thumbnail", upload.single("thumbnail"), (req, res) => {
     if (!req.file) {
       return res.status(400).send("No file uploaded");
     }
@@ -355,7 +366,7 @@ export function registerRoutes(app: Express): Server {
     res.json({ url: fileUrl });
   });
 
-  app.use('/uploads', express.static('uploads'));
+  app.use("/uploads", express.static("uploads"));
 
   // Comments routes
   app.get("/api/casts/:castId/comments", async (req, res) => {
@@ -416,11 +427,10 @@ export function registerRoutes(app: Express): Server {
 
       res.json(creator);
     } catch (error) {
-      console.error('Error fetching creator profile:', error);
+      console.error("Error fetching creator profile:", error);
       res.status(500).send("Failed to fetch creator profile");
     }
-   });
-
+  });
 
   app.put("/api/creators/profile", async (req, res) => {
     if (!req.user) {
@@ -441,14 +451,17 @@ export function registerRoutes(app: Express): Server {
           .insert(creators)
           .values({
             owner_id: req.user.id,
-            creator_channel_name: req.body.creator_channel_name || req.user.username,
-            creator_channel_description: req.body.creator_channel_description || null,
+            creator_channel_name:
+              req.body.creator_channel_name || req.user.username,
+            creator_channel_description:
+              req.body.creator_channel_description || null,
             avatarUrl: req.body.avatarUrl || req.user.avatarUrl || null,
             creator_channel_youtube: req.body.creator_channel_youtube || null,
             creator_channel_tiktok: req.body.creator_channel_tiktok || null,
-            creator_channel_instagram: req.body.creator_channel_instagram || null,
+            creator_channel_instagram:
+              req.body.creator_channel_instagram || null,
             creator_channel_facebook: req.body.creator_channel_facebook || null,
-            creator_channel_x: req.body.creator_channel_x || null
+            creator_channel_x: req.body.creator_channel_x || null,
           })
           .returning();
 
@@ -459,40 +472,47 @@ export function registerRoutes(app: Express): Server {
       const [updatedCreator] = await db
         .update(creators)
         .set({
-          creator_channel_name: req.body.creator_channel_name || existingCreator.creator_channel_name,
-          creator_channel_description: req.body.creator_channel_description !== undefined
-            ? req.body.creator_channel_description
-            : existingCreator.creator_channel_description,
+          creator_channel_name:
+            req.body.creator_channel_name ||
+            existingCreator.creator_channel_name,
+          creator_channel_description:
+            req.body.creator_channel_description !== undefined
+              ? req.body.creator_channel_description
+              : existingCreator.creator_channel_description,
           avatarUrl: req.body.avatarUrl || existingCreator.avatarUrl,
-          creator_channel_youtube: req.body.creator_channel_youtube !== undefined
-            ? req.body.creator_channel_youtube
-            : existingCreator.creator_channel_youtube,
-          creator_channel_tiktok: req.body.creator_channel_tiktok !== undefined
-            ? req.body.creator_channel_tiktok
-            : existingCreator.creator_channel_tiktok,
-          creator_channel_instagram: req.body.creator_channel_instagram !== undefined
-            ? req.body.creator_channel_instagram
-            : existingCreator.creator_channel_instagram,
-          creator_channel_facebook: req.body.creator_channel_facebook !== undefined
-            ? req.body.creator_channel_facebook
-            : existingCreator.creator_channel_facebook,
-          creator_channel_x: req.body.creator_channel_x !== undefined
-            ? req.body.creator_channel_x
-            : existingCreator.creator_channel_x
+          creator_channel_youtube:
+            req.body.creator_channel_youtube !== undefined
+              ? req.body.creator_channel_youtube
+              : existingCreator.creator_channel_youtube,
+          creator_channel_tiktok:
+            req.body.creator_channel_tiktok !== undefined
+              ? req.body.creator_channel_tiktok
+              : existingCreator.creator_channel_tiktok,
+          creator_channel_instagram:
+            req.body.creator_channel_instagram !== undefined
+              ? req.body.creator_channel_instagram
+              : existingCreator.creator_channel_instagram,
+          creator_channel_facebook:
+            req.body.creator_channel_facebook !== undefined
+              ? req.body.creator_channel_facebook
+              : existingCreator.creator_channel_facebook,
+          creator_channel_x:
+            req.body.creator_channel_x !== undefined
+              ? req.body.creator_channel_x
+              : existingCreator.creator_channel_x,
         })
         .where(eq(creators.id, existingCreator.id))
         .returning();
 
       res.json(updatedCreator);
     } catch (error) {
-      console.error('Error updating creator profile:', error);
+      console.error("Error updating creator profile:", error);
       res.status(500).send("Failed to update creator profile");
     }
   });
 
-
   // Add new upload endpoint
-  app.post("/api/upload-avatar", upload.single('avatar'), async (req, res) => {
+  app.post("/api/upload-avatar", upload.single("avatar"), async (req, res) => {
     if (!req.user?.id) {
       return res.status(401).send("Unauthorized");
     }
@@ -527,15 +547,19 @@ export function registerRoutes(app: Express): Server {
 
       res.json({ url: avatarUrl });
     } catch (error) {
-      console.error('Error updating avatar:', error);
+      console.error("Error updating avatar:", error);
       res.status(500).send("Failed to update avatar");
     }
   });
 
-  app.use('/uploads', express.static('uploads'));
+  app.use("/uploads", express.static("uploads"));
 
   // Admin routes
-  function requireAdmin(req: Express.Request, res: Express.Response, next: Express.NextFunction) {
+  function requireAdmin(
+    req: Express.Request,
+    res: Express.Response,
+    next: Express.NextFunction,
+  ) {
     if (!req.user?.isAdmin) {
       return res.status(403).send("Forbidden");
     }
@@ -544,7 +568,7 @@ export function registerRoutes(app: Express): Server {
 
   // Admin: User Management
   app.get("/api/admin/users", requireAdmin, async (req, res) => {
-    const search = (req.query.search as string) || '';
+    const search = (req.query.search as string) || "";
     const page = parseInt(req.query.page as string) || 1;
     const perPage = parseInt(req.query.perPage as string) || 10;
     const offset = (page - 1) * perPage;
@@ -568,7 +592,7 @@ export function registerRoutes(app: Express): Server {
         total: Number(count),
       });
     } catch (error) {
-      console.error('Error fetching users:', error);
+      console.error("Error fetching users:", error);
       res.status(500).send("Internal server error");
     }
   });
@@ -588,7 +612,7 @@ export function registerRoutes(app: Express): Server {
 
       res.json(updatedUser);
     } catch (error) {
-      console.error('Error updating user:', error);
+      console.error("Error updating user:", error);
       res.status(500).send("Internal server error");
     }
   });
@@ -609,7 +633,7 @@ export function registerRoutes(app: Express): Server {
       }
 
       // Generate verification token
-      const verificationToken = randomBytes(32).toString('hex');
+      const verificationToken = randomBytes(32).toString("hex");
 
       // Create user
       const [user] = await db
@@ -617,18 +641,28 @@ export function registerRoutes(app: Express): Server {
         .values({
           username,
           email,
-          password: await crypto.pbkdf2Sync(password, process.env.SALT || 'temporary-salt', 10000, 64, 'sha512').toString('hex'),
+          password: await crypto
+            .pbkdf2Sync(
+              password,
+              process.env.SALT || "temporary-salt",
+              10000,
+              64,
+              "sha512",
+            )
+            .toString("hex"),
           verificationToken,
-          emailVerified: false
+          emailVerified: false,
         })
         .returning();
 
       // Log the verification URL (for development)
-      console.log(`Verification URL for ${email}: /verify-email?token=${verificationToken}`);
+      console.log(
+        `Verification URL for ${email}: /verify-email?token=${verificationToken}`,
+      );
 
       res.json(user);
     } catch (error) {
-      console.error('Error creating user:', error);
+      console.error("Error creating user:", error);
       res.status(500).send("Failed to create user");
     }
   });
@@ -655,55 +689,61 @@ export function registerRoutes(app: Express): Server {
         .update(users)
         .set({
           emailVerified: true,
-          verificationToken: null
+          verificationToken: null,
         })
         .where(eq(users.id, user.id));
 
-      res.redirect('/login?verified=true');
+      res.redirect("/login?verified=true");
     } catch (error) {
-      console.error('Error verifying email:', error);
+      console.error("Error verifying email:", error);
       res.status(500).send("Failed to verify email");
     }
   });
 
-  app.put("/api/admin/users/:id/toggle-admin", requireAdmin, async (req, res) => {
-    const userId = parseInt(req.params.id);
-    if (isNaN(userId)) {
-      return res.status(400).send("Invalid user ID");
-    }
-
-    try {
-      const [user] = await db
-        .select()
-        .from(users)
-        .where(eq(users.id, userId))
-        .limit(1);
-
-      if (!user) {
-        return res.status(404).send("User not found");
+  app.put(
+    "/api/admin/users/:id/toggle-admin",
+    requireAdmin,
+    async (req, res) => {
+      const userId = parseInt(req.params.id);
+      if (isNaN(userId)) {
+        return res.status(400).send("Invalid user ID");
       }
 
-      const [updatedUser] = await db
-        .update(users)
-        .set({ isAdmin: !user.isAdmin })
-        .where(eq(users.id, userId))
-        .returning();
+      try {
+        const [user] = await db
+          .select()
+          .from(users)
+          .where(eq(users.id, userId))
+          .limit(1);
 
-      res.json(updatedUser);
-    } catch (error) {
-      console.error('Error toggling admin status:', error);
-      res.status(500).send("Internal server error");
-    }
-  });
+        if (!user) {
+          return res.status(404).send("User not found");
+        }
+
+        const [updatedUser] = await db
+          .update(users)
+          .set({ isAdmin: !user.isAdmin })
+          .where(eq(users.id, userId))
+          .returning();
+
+        res.json(updatedUser);
+      } catch (error) {
+        console.error("Error toggling admin status:", error);
+        res.status(500).send("Internal server error");
+      }
+    },
+  );
 
   // Admin: Cast Management
   app.get("/api/admin/casts", requireAdmin, async (req, res) => {
-    const search = (req.query.search as string) || '';
+    const search = (req.query.search as string) || "";
     const page = parseInt(req.query.page as string) || 1;
     const perPage = parseInt(req.query.perPage as string) || 10;
-    const sortBy = (req.query.sortBy as string) || 'createdAt';
-    const sortOrder = (req.query.sortOrder as 'asc' | 'desc') || 'desc';
-    const categoryId = req.query.categoryId ? parseInt(req.query.categoryId as string) : undefined;
+    const sortBy = (req.query.sortBy as string) || "createdAt";
+    const sortOrder = (req.query.sortOrder as "asc" | "desc") || "desc";
+    const categoryId = req.query.categoryId
+      ? parseInt(req.query.categoryId as string)
+      : undefined;
     const offset = (page - 1) * perPage;
 
     try {
@@ -718,7 +758,8 @@ export function registerRoutes(app: Express): Server {
         whereConditions.push(eq(casts.categoryId, categoryId));
       }
 
-      const whereClause = whereConditions.length > 0 ? and(...whereConditions) : undefined;
+      const whereClause =
+        whereConditions.length > 0 ? and(...whereConditions) : undefined;
 
       const allCasts = await query.findMany({
         where: whereClause,
@@ -729,9 +770,9 @@ export function registerRoutes(app: Express): Server {
         limit: perPage,
         offset,
         orderBy: (casts, { asc, desc }) => [
-          sortOrder === 'asc'
+          sortOrder === "asc"
             ? asc(casts[sortBy as keyof typeof casts])
-            : desc(casts[sortBy as keyof typeof casts])
+            : desc(casts[sortBy as keyof typeof casts]),
         ],
       });
 
@@ -746,7 +787,7 @@ export function registerRoutes(app: Express): Server {
         total: Number(count),
       });
     } catch (error) {
-      console.error('Error fetching casts:', error);
+      console.error("Error fetching casts:", error);
       res.status(500).send("Internal server error");
     }
   });
@@ -772,16 +813,18 @@ export function registerRoutes(app: Express): Server {
 
       // Delete related records first
       try {
-        await db.delete(collectionItems).where(eq(collectionItems.castId, castId));
+        await db
+          .delete(collectionItems)
+          .where(eq(collectionItems.castId, castId));
       } catch (error) {
-        console.log('Warning: Could not delete collection items', error);
+        console.log("Warning: Could not delete collection items", error);
         // Continue with deletion even if this fails
       }
 
       try {
         await db.delete(comments).where(eq(comments.castId, castId));
       } catch (error) {
-        console.log('Warning: Could not delete comments', error);
+        console.log("Warning: Could not delete comments", error);
         // Continue with deletion even if this fails
       }
 
@@ -790,7 +833,7 @@ export function registerRoutes(app: Express): Server {
 
       res.json({ message: "Cast deleted successfully" });
     } catch (error) {
-      console.error('Error deleting cast:', error);
+      console.error("Error deleting cast:", error);
       res.status(500).send("Failed to delete cast. Please try again later.");
     }
   });
@@ -813,7 +856,7 @@ export function registerRoutes(app: Express): Server {
 
       res.json(cast);
     } catch (error) {
-      console.error('Error creating cast:', error);
+      console.error("Error creating cast:", error);
       res.status(500).send("Internal server error");
     }
   });
@@ -829,7 +872,9 @@ export function registerRoutes(app: Express): Server {
         .update(casts)
         .set({
           ...req.body,
-          categoryId: req.body.categoryId ? parseInt(req.body.categoryId) : null,
+          categoryId: req.body.categoryId
+            ? parseInt(req.body.categoryId)
+            : null,
         })
         .where(eq(casts.id, castId))
         .returning();
@@ -840,21 +885,34 @@ export function registerRoutes(app: Express): Server {
 
       res.json(updatedCast);
     } catch (error) {
-      console.error('Error updating cast:', error);
+      console.error("Error updating cast:", error);
       res.status(500).send("Internal server error");
     }
   });
 
   // Admin: Creator Management
+  app.post("/api/admin/creators", requireAdmin, async (req, res) => {
+    try {
+      const [creator] = await db.insert(creators).values(req.body).returning();
+
+      res.json(creator);
+    } catch (error) {
+      console.error("Error creating creator:", error);
+      res.status(500).send("Failed to create creator");
+    }
+  });
+
   app.get("/api/admin/creators", requireAdmin, async (req, res) => {
-    const search = (req.query.search as string) || '';
+    const search = (req.query.search as string) || "";
     const page = parseInt(req.query.page as string) || 1;
     const perPage = parseInt(req.query.perPage as string) || 10;
     const offset = (page - 1) * perPage;
 
     try {
       const allCreators = await db.query.creators.findMany({
-        where: search ? like(creators.creator_channel_name, `%${search}%`) : undefined,
+        where: search
+          ? like(creators.creator_channel_name, `%${search}%`)
+          : undefined,
         limit: perPage,
         offset,
       });
@@ -863,14 +921,18 @@ export function registerRoutes(app: Express): Server {
       const [{ count }] = await db
         .select({ count: sql<number>`count(*)` })
         .from(creators)
-        .where(search ? like(creators.creator_channel_name, `%${search}%`) : undefined);
+        .where(
+          search
+            ? like(creators.creator_channel_name, `%${search}%`)
+            : undefined,
+        );
 
       res.json({
         creators: allCreators,
         total: Number(count),
       });
     } catch (error) {
-      console.error('Error fetching creators:', error);
+      console.error("Error fetching creators:", error);
       res.status(500).send("Internal server error");
     }
   });
@@ -887,7 +949,7 @@ export function registerRoutes(app: Express): Server {
         .update(users)
         .set({
           emailVerified: true,
-          verificationToken: null
+          verificationToken: null,
         })
         .where(eq(users.id, userId))
         .returning();
@@ -898,7 +960,7 @@ export function registerRoutes(app: Express): Server {
 
       res.json(user);
     } catch (error) {
-      console.error('Error verifying user:', error);
+      console.error("Error verifying user:", error);
       res.status(500).send("Internal server error");
     }
   });
@@ -906,45 +968,52 @@ export function registerRoutes(app: Express): Server {
   async function fetchYouTubeMetadata(videoId: string) {
     const API_KEY = process.env.YOUTUBE_API_KEY;
     const response = await fetch(
-      `https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${videoId}&key=${API_KEY}`
+      `https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${videoId}&key=${API_KEY}`,
     );
 
-    if (!response.ok) throw new Error('Failed to fetch YouTube data');
+    if (!response.ok) throw new Error("Failed to fetch YouTube data");
 
     const data = await response.json();
-    if (!data.items?.[0]) throw new Error('Video not found');
+    if (!data.items?.[0]) throw new Error("Video not found");
 
     const snippet = data.items[0].snippet;
     return {
       title: snippet.title,
       description: snippet.description,
-      thumbnailUrl: snippet.thumbnails.high?.url || snippet.thumbnails.default?.url,
+      thumbnailUrl:
+        snippet.thumbnails.high?.url || snippet.thumbnails.default?.url,
     };
   }
 
   async function fetchTikTokMetadata(videoId: string) {
     try {
       // Fetch the TikTok video page
-      const response = await fetch(`https://www.tiktok.com/oembed?url=https://www.tiktok.com/video/${videoId}`, {
-        headers: {
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'
-        }
-      });
+      const response = await fetch(
+        `https://www.tiktok.com/oembed?url=https://www.tiktok.com/video/${videoId}`,
+        {
+          headers: {
+            "User-Agent":
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36",
+          },
+        },
+      );
 
-      if (!response.ok) throw new Error('Failed to fetch TikTok data');
+      if (!response.ok) throw new Error("Failed to fetch TikTok data");
 
       const data = await response.json();
       return {
-        title: data.title || 'TikTok Video',
-        description: data.author_name ? `Video by ${data.author_name}` : '',
-        thumbnailUrl: data.thumbnail_url || `https://www.tiktok.com/api/img/?itemId=${videoId}`,
+        title: data.title || "TikTok Video",
+        description: data.author_name ? `Video by ${data.author_name}` : "",
+        thumbnailUrl:
+          data.thumbnail_url ||
+          `https://www.tiktok.com/api/img/?itemId=${videoId}`,
       };
     } catch (error) {
-      console.error('Error fetching TikTok metadata:', error);
+      console.error("Error fetching TikTok metadata:", error);
       // Fallback to basic metadata if scraping fails
       return {
-        title: 'TikTok Video',
-        description: 'Video from TikTok',
+        title: "TikTok Video",
+        description: "Video from TikTok",
         thumbnailUrl: `https://www.tiktok.com/api/img/?itemId=${videoId}`,
       };
     }

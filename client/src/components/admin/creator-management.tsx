@@ -160,8 +160,13 @@ export default function CreatorManagement() {
                   });
 
                   if (!response.ok) {
-                    throw new Error(await response.text());
+                    const errorText = await response.text();
+                    console.error("Failed to create creator:", errorText);
+                    throw new Error(errorText);
                   }
+
+                  const result = await response.json();
+                  console.log("Creator created:", result);
 
                   await queryClient.invalidateQueries({
                     queryKey: ["/api/admin/creators"],
@@ -171,7 +176,7 @@ export default function CreatorManagement() {
                     title: "Success",
                     description: "Creator added successfully",
                   });
-                  
+
                   if (e.target instanceof HTMLFormElement) {
                     e.target.reset();
                   }
