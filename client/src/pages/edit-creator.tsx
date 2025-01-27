@@ -154,10 +154,27 @@ export default function EditCreatorPage() {
 
   async function onSubmit(data: Partial<Creator>) {
     try {
-      await updateProfile(data);
+      if (user?.isAdmin && creatorId) {
+        // Admin updating other creator
+        const response = await fetch(`/api/admin/creators/${creatorId}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(data),
+        });
+
+        if (!response.ok) throw new Error(await response.text());
+
+        queryClient.invalidateQueries({
+          queryKey: [`/api/creators/${creatorId}`],
+        });
+      } else {
+        // User updating own profile
+        await updateProfile(data);
+      }
+
       toast({
         title: "Success",
-        description: "Your creator profile has been updated.",
+        description: "Creator profile has been updated.",
       });
     } catch (error: any) {
       toast({
