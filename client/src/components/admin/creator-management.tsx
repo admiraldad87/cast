@@ -481,11 +481,14 @@ export default function CreatorManagement() {
                               if (!response.ok)
                                 throw new Error("Failed to delete creator");
 
-                              queryClient.invalidateQueries({
-                                queryKey: [
-                                  "/api/admin/creators",
-                                  { search, page, perPage },
-                                ],
+                              await queryClient.invalidateQueries({
+                                queryKey: ["/api/admin/creators"],
+                                exact: false,
+                                refetchType: "all",
+                              });
+                              await queryClient.resetQueries({
+                                queryKey: ["/api/admin/creators"],
+                                exact: false,
                               });
 
                               toast({
