@@ -893,9 +893,11 @@ export function registerRoutes(app: Express): Server {
   // Admin: Creator Management
   app.post("/api/admin/creators", requireAdmin, async (req, res) => {
     try {
-      // Ensure owner_id is not set when creating through admin
-      const creatorData = { ...req.body };
-      delete creatorData.owner_id;
+      // Explicitly set owner_id to null when creating through admin
+      const creatorData = {
+        ...req.body,
+        owner_id: null,
+      };
 
       const [creator] = await db
         .insert(creators)
