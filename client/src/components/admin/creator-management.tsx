@@ -167,15 +167,15 @@ export default function CreatorManagement() {
                     queryKey: ["/api/admin/creators"],
                   });
 
-                  // Reset form before closing dialog
-                  const form = e.currentTarget;
-                  form.reset();
-                  setOpen(false);
-
                   toast({
                     title: "Success",
                     description: "Creator added successfully",
                   });
+                  
+                  if (e.target instanceof HTMLFormElement) {
+                    e.target.reset();
+                  }
+                  setOpen(false);
                 } catch (error: any) {
                   toast({
                     title: "Error",
