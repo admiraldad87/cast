@@ -22,6 +22,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { Loader2 } from "lucide-react";
 
+
 export default function EditCreatorPage() {
   const { profile, isLoading, updateProfile } = useProfile();
   const { toast } = useToast();
@@ -239,54 +240,57 @@ export default function EditCreatorPage() {
                           </div>
                         )}
                       </div>
-                      <div className="space-y-2">
-                        <FormControl>
-                          <Input
-                            {...field}
-                            type="url"
-                            placeholder="Paste logo URL..."
-                            value={field.value || ""}
-                          />
-                        </FormControl>
-                        <div className="flex items-center gap-2">
-                          <div className="text-sm text-muted-foreground">
-                            or
-                          </div>
-                          <Input
-                            type="file"
-                            accept="image/*"
-                            onChange={async (e) => {
-                              const file = e.target.files?.[0];
-                              if (!file) return;
-
-                              const formData = new FormData();
-                              formData.append("avatar", file);
-
-                              try {
-                                const response = await fetch(
-                                  "/api/upload-avatar",
-                                  {
+                      <Tabs defaultValue="url" className="w-full">
+                        <TabsList className="grid w-full grid-cols-2">
+                          <TabsTrigger value="url" className="flex items-center gap-2">
+                            <Link className="h-4 w-4" />
+                            URL
+                          </TabsTrigger>
+                          <TabsTrigger value="upload" className="flex items-center gap-2">
+                            <Upload className="h-4 w-4" />
+                            Upload
+                          </TabsTrigger>
+                        </TabsList>
+                        <TabsContent value="url">
+                          <FormControl>
+                            <Input
+                              {...field}
+                              type="url"
+                              placeholder="Paste logo URL..."
+                              value={field.value || ""}
+                            />
+                          </FormControl>
+                        </TabsContent>
+                        <TabsContent value="upload">
+                          <div>
+                            <Input
+                              type="file"
+                              accept="image/*"
+                              onChange={async (e) => {
+                                const file = e.target.files?.[0];
+                                if (!file) return;
+                                const formData = new FormData();
+                                formData.append("avatar", file);
+                                try {
+                                  const response = await fetch("/api/upload-avatar", {
                                     method: "POST",
                                     body: formData,
-                                  },
-                                );
-
-                                if (!response.ok)
-                                  throw new Error("Upload failed");
-
-                                const { url } = await response.json();
-                                field.onChange(url);
-                              } catch (error: any) {
-                                toast({
-                                  title: "Error",
-                                  description: error.message,
-                                  variant: "destructive",
-                                });
-                              }
-                            }}
-                          />
-                        </div>
-                      </div>
+                                  });
+                                  if (!response.ok) throw new Error("Upload failed");
+                                  const { url } = await response.json();
+                                  field.onChange(url);
+                                } catch (error: any) {
+                                  toast({
+                                    title: "Error",
+                                    description: error.message,
+                                    variant: "destructive",
+                                  });
+                                }
+                              }}
+                            />
+                          </div>
+                        </TabsContent>
+                      </Tabs>
                     </div>
                     <FormMessage />
                   </FormItem>
