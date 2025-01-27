@@ -29,6 +29,7 @@ export default function LeftSidebar() {
           </Link>
 
           {user ? (
+      const { profile } = useProfile();
             <>
               <Link href="/add-cast">
                 <Button variant="ghost" className="w-full justify-start hover:bg-orange-50/40 rounded-xl">
@@ -43,7 +44,7 @@ export default function LeftSidebar() {
                   Account Settings
                 </Button>
               </Link>
-
+              
               <Link href="/edit-creator">
                 <Button variant="ghost" className="w-full justify-start hover:bg-orange-50/40 rounded-xl">
                   <User className="mr-2 h-4 w-4" />
@@ -51,7 +52,7 @@ export default function LeftSidebar() {
                 </Button>
               </Link>
             </>
-          ) : (
+          ) : profile : (
             <Link href="/login">
               <Button variant="ghost" className="w-full justify-start hover:bg-orange-50/40 rounded-xl">
                 <LogIn className="mr-2 h-4 w-4" />
