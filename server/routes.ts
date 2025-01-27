@@ -538,6 +538,8 @@ export function registerRoutes(app: Express): Server {
         .where(eq(creators.owner_id, req.user.id))
         .limit(1);
 
+      // Only update creator avatar if the creator exists and has a matching owner_id
+
       if (creator && creator.owner_id === req.user.id) {
         await db
           .update(creators)
@@ -891,9 +893,35 @@ export function registerRoutes(app: Express): Server {
   });
 
   // Admin: Creator Management
+  // Admin: Update creator avatar
+  app.put("/api/admin/creators/:id/avatar", requireAdmin, async (req, res) => {
+    try {
+      const creatorId = parseInt(req.params.id);
+      const { avatarUrl } = req.body;
+
+      if (isNaN(creatorId)) {
+        return res.status(400).send("Invalid creator ID");
+      }
+
+      const [updatedCreator] = await db
+        .update(creators)
+        .set({ avatarUrl })
+        .where(eq(creators.id, creatorId))
+        .returning();
+
+      if (!updatedCreator) {
+        return res.status(404).send("Creator not found");
+      }
+
+      res.json(updatedCreator);
+    } catch (error) {
+      console.error("Error updating creator avatar:", error);
+      res.status(500).send("Failed to update creator avatar");
+    }
+  });
+
   app.post("/api/admin/creators", requireAdmin, async (req, res) => {
     try {
-      // Explicitly set owner_id to null when creating through admin
       const creatorData = {
         ...req.body,
         owner_id: null,
