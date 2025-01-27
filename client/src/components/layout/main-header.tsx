@@ -1,15 +1,15 @@
-import { Link } from 'wouter';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Button } from '@/components/ui/button';
-import { useUser } from '@/hooks/use-user';
-import { useProfile } from '@/hooks/use-profile';
-import { Menu, LogOut, Settings, ShieldAlert } from 'lucide-react';
+import { Link } from "wouter";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import { useUser } from "@/hooks/use-user";
+import { useProfile } from "@/hooks/use-profile";
+import { Menu, LogOut, Settings, ShieldAlert } from "lucide-react";
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-} from "@/components/ui/tooltip"
+} from "@/components/ui/tooltip";
 
 export default function MainHeader() {
   const { user, logout } = useUser();
@@ -19,7 +19,7 @@ export default function MainHeader() {
     try {
       await logout();
     } catch (error) {
-      console.error('Logout failed:', error);
+      console.error("Logout failed:", error);
     }
   };
 
@@ -33,11 +33,14 @@ export default function MainHeader() {
 
         {/* Logo with dynamic sizing */}
         <div className="flex items-center gap-2 mr-4">
-          <Link href="/" className="flex items-center transition-transform hover:scale-105">
-            <img 
-              src="/assets/current-casts-logo.jpg" 
-              alt="Current Casts Logo" 
-              className="h-8 w-8 sm:h-10 sm:w-10 object-contain"
+          <Link
+            href="/"
+            className="flex items-center transition-transform hover:scale-105"
+          >
+            <img
+              src="/assets/current-casts-logo.jpg"
+              alt="Current Casts Logo"
+              className="h-12 w-12 sm:h-14 sm:w-14 object-contain"
               loading="eager" // Load logo immediately as it's above the fold
             />
           </Link>
@@ -51,7 +54,9 @@ export default function MainHeader() {
             <>
               {profile && (
                 <div className="hidden md:flex items-center gap-2 px-3 py-1.5 bg-orange-100/40 rounded-full">
-                  <span className="text-sm font-medium text-green-700">Creator</span>
+                  <span className="text-sm font-medium text-green-700">
+                    Creator
+                  </span>
                 </div>
               )}
 
@@ -60,10 +65,10 @@ export default function MainHeader() {
                   <TooltipProvider>
                     <Tooltip>
                       <TooltipTrigger asChild>
-                        <Button 
-                          variant="ghost" 
-                          size="icon" 
-                          className="h-6 w-6 hover:bg-destructive/10" 
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-6 w-6 hover:bg-destructive/10"
                           onClick={handleLogout}
                         >
                           <LogOut className="h-4 w-4 text-muted-foreground" />
@@ -76,9 +81,9 @@ export default function MainHeader() {
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <Link href="/profile">
-                          <Button 
-                            variant="ghost" 
-                            size="icon" 
+                          <Button
+                            variant="ghost"
+                            size="icon"
                             className="h-6 w-6 hover:bg-primary/10"
                           >
                             <Settings className="h-4 w-4 text-muted-foreground" />
@@ -93,9 +98,9 @@ export default function MainHeader() {
                       <Tooltip>
                         <TooltipTrigger asChild>
                           <Link href="/admin">
-                            <Button 
-                              variant="ghost" 
-                              size="icon" 
+                            <Button
+                              variant="ghost"
+                              size="icon"
                               className="h-6 w-6 hover:bg-amber-100"
                             >
                               <ShieldAlert className="h-4 w-4 text-amber-600" />
@@ -109,7 +114,9 @@ export default function MainHeader() {
                     )}
                   </TooltipProvider>
                   <div className="text-right">
-                    <p className="text-sm font-medium leading-none">{user.username}</p>
+                    <p className="text-sm font-medium leading-none">
+                      {user.username}
+                    </p>
                     {profile && (
                       <p className="text-xs text-muted-foreground mt-1">
                         {profile.creator_channel_name}
@@ -129,7 +136,7 @@ export default function MainHeader() {
             </>
           ) : (
             <Link href="/login">
-              <Button 
+              <Button
                 variant="default"
                 className="bg-orange-100/40 text-green-700 hover:bg-orange-200/40 hover:text-green-800"
               >
