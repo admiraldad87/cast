@@ -222,6 +222,12 @@ export default function EditCreatorPage() {
               <FormField
                 control={form.control}
                 name="avatarUrl"
+                rules={{
+                  pattern: {
+                    value: /^(https?:\/\/|\/uploads\/)/,
+                    message: "Please enter a valid URL or upload an image",
+                  },
+                }}
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Logo</FormLabel>
