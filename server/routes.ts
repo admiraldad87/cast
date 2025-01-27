@@ -451,15 +451,12 @@ export function registerRoutes(app: Express): Server {
           .insert(creators)
           .values({
             owner_id: req.user.id,
-            creator_channel_name:
-              req.body.creator_channel_name || req.user.username,
-            creator_channel_description:
-              req.body.creator_channel_description || null,
-            avatarUrl: req.body.avatarUrl || req.user.avatarUrl || null,
+            creator_channel_name: req.body.creator_channel_name || req.user.username,
+            creator_channel_description: req.body.creator_channel_description || null,
+            avatarUrl: req.body.avatarUrl || null,
             creator_channel_youtube: req.body.creator_channel_youtube || null,
             creator_channel_tiktok: req.body.creator_channel_tiktok || null,
-            creator_channel_instagram:
-              req.body.creator_channel_instagram || null,
+            creator_channel_instagram: req.body.creator_channel_instagram || null,
             creator_channel_facebook: req.body.creator_channel_facebook || null,
             creator_channel_x: req.body.creator_channel_x || null,
           })
@@ -468,38 +465,30 @@ export function registerRoutes(app: Express): Server {
         return res.json(newCreator);
       }
 
-      // Update existing creator profile
+      // Only update the creator record, not the user record
       const [updatedCreator] = await db
         .update(creators)
         .set({
-          creator_channel_name:
-            req.body.creator_channel_name ||
-            existingCreator.creator_channel_name,
-          creator_channel_description:
-            req.body.creator_channel_description !== undefined
-              ? req.body.creator_channel_description
-              : existingCreator.creator_channel_description,
+          creator_channel_name: req.body.creator_channel_name || existingCreator.creator_channel_name,
+          creator_channel_description: req.body.creator_channel_description !== undefined
+            ? req.body.creator_channel_description
+            : existingCreator.creator_channel_description,
           avatarUrl: req.body.avatarUrl || existingCreator.avatarUrl,
-          creator_channel_youtube:
-            req.body.creator_channel_youtube !== undefined
-              ? req.body.creator_channel_youtube
-              : existingCreator.creator_channel_youtube,
-          creator_channel_tiktok:
-            req.body.creator_channel_tiktok !== undefined
-              ? req.body.creator_channel_tiktok
-              : existingCreator.creator_channel_tiktok,
-          creator_channel_instagram:
-            req.body.creator_channel_instagram !== undefined
-              ? req.body.creator_channel_instagram
-              : existingCreator.creator_channel_instagram,
-          creator_channel_facebook:
-            req.body.creator_channel_facebook !== undefined
-              ? req.body.creator_channel_facebook
-              : existingCreator.creator_channel_facebook,
-          creator_channel_x:
-            req.body.creator_channel_x !== undefined
-              ? req.body.creator_channel_x
-              : existingCreator.creator_channel_x,
+          creator_channel_youtube: req.body.creator_channel_youtube !== undefined
+            ? req.body.creator_channel_youtube
+            : existingCreator.creator_channel_youtube,
+          creator_channel_tiktok: req.body.creator_channel_tiktok !== undefined
+            ? req.body.creator_channel_tiktok
+            : existingCreator.creator_channel_tiktok,
+          creator_channel_instagram: req.body.creator_channel_instagram !== undefined
+            ? req.body.creator_channel_instagram
+            : existingCreator.creator_channel_instagram,
+          creator_channel_facebook: req.body.creator_channel_facebook !== undefined
+            ? req.body.creator_channel_facebook
+            : existingCreator.creator_channel_facebook,
+          creator_channel_x: req.body.creator_channel_x !== undefined
+            ? req.body.creator_channel_x
+            : existingCreator.creator_channel_x,
         })
         .where(eq(creators.id, existingCreator.id))
         .returning();
@@ -524,7 +513,26 @@ export function registerRoutes(app: Express): Server {
     try {
       const avatarUrl = `/uploads/${req.file.filename}`;
 
-      // Update user's avatar URL
+      // Check if the user is the admin (id=4)
+      if (req.user.id === 4) {
+        // For admin, only update creator avatar if they own a creator profile
+        const [creator] = await db
+          .select()
+          .from(creators)
+          .where(eq(creators.owner_id, req.user.id))
+          .limit(1);
+
+        if (creator) {
+          await db
+            .update(creators)
+            .set({ avatarUrl })
+            .where(eq(creators.id, creator.id));
+        }
+
+        return res.json({ url: avatarUrl });
+      }
+
+      // For non-admin users, update both user and creator avatars
       const [updatedUser] = await db
         .update(users)
         .set({ avatarUrl })
@@ -538,9 +546,7 @@ export function registerRoutes(app: Express): Server {
         .where(eq(creators.owner_id, req.user.id))
         .limit(1);
 
-      // Only update creator avatar if the creator exists and has a matching owner_id
-
-      if (creator && creator.owner_id === req.user.id) {
+      if (creator) {
         await db
           .update(creators)
           .set({ avatarUrl })
@@ -903,6 +909,7 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).send("Invalid creator ID");
       }
 
+      // Only update the creator's avatar, not the owner's
       const [updatedCreator] = await db
         .update(creators)
         .set({ avatarUrl })
@@ -924,7 +931,7 @@ export function registerRoutes(app: Express): Server {
     try {
       const creatorData = {
         ...req.body,
-        owner_id: null,
+        owner_id: null, // Allow creating creators without an owner
       };
 
       const [creator] = await db
@@ -986,7 +993,6 @@ export function registerRoutes(app: Express): Server {
       }
     } catch (error) {
       console.error("Error deleting creator:", error);
-      res.status(500).send("Internal server error");
       if (error.message === "Creator not found") {
         res.status(404).send(error.message);
       } else {
