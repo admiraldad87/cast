@@ -909,41 +909,52 @@ export function registerRoutes(app: Express): Server {
     }
 
     try {
-      // Start a transaction to ensure all deletes succeed or none do
-      await db.transaction(async (tx) => {
-        // First find all casts by this creator
+      const result = await db.transaction(async (tx) => {
+        // First check if creator exists
+        const [creator] = await tx
+          .select()
+          .from(creators)
+          .where(eq(creators.id, creatorId))
+          .limit(1);
+
+        if (!creator) {
+          throw new Error("Creator not found");
+        }
+
+        // Delete all related data
         const creatorCasts = await tx
-          .select({ id: casts.id })
+          .select()
           .from(casts)
           .where(eq(casts.creatorId, creatorId));
 
-        // Delete all comments on these casts
         for (const cast of creatorCasts) {
           await tx.delete(comments).where(eq(comments.castId, cast.id));
-          // Delete collection items referencing these casts
           await tx
             .delete(collectionItems)
             .where(eq(collectionItems.castId, cast.id));
         }
 
-        // Delete all casts by this creator
         await tx.delete(casts).where(eq(casts.creatorId, creatorId));
 
         // Finally delete the creator
-        const [deletedCreator] = await tx
-          .delete(creators)
-          .where(eq(creators.id, creatorId))
-          .returning();
+        await tx.delete(creators).where(eq(creators.id, creatorId));
 
-        if (!deletedCreator) {
-          throw new Error("Creator not found");
-        }
+        return creator;
       });
 
-      res.json({ message: "Creator deleted successfully" });
+      if (result) {
+        res.json({ message: "Creator deleted successfully", creator: result });
+      } else {
+        res.status(404).send("Creator not found");
+      }
     } catch (error) {
       console.error("Error deleting creator:", error);
       res.status(500).send("Internal server error");
+      if (error.message === "Creator not found") {
+        res.status(404).send(error.message);
+      } else {
+        res.status(500).send("Failed to delete creator");
+      }
     }
   });
 
