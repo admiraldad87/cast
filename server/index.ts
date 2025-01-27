@@ -37,29 +37,31 @@ app.use((req, res, next) => {
   next();
 });
 
-
 (async () => {
-  const server = registerRoutes(app);
+  // Create a single HTTP server instance
+  const server = createServer(app);
+
+  // Register routes with the same server instance
+  registerRoutes(app);
 
   app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
     const status = err.status || err.statusCode || 500;
     const message = err.message || "Internal Server Error";
 
     res.status(status).json({ message });
-    throw err;
+    console.error(err);
   });
 
-  // importantly only setup vite in development and after
-  // setting up all the other routes so the catch-all route
-  // doesn't interfere with the other routes
+  // Setup vite in development or serve static files in production
   if (app.get("env") === "development") {
     await setupVite(app, server);
   } else {
     serveStatic(app);
   }
 
+  // Start the server
   const PORT = 5000;
   server.listen(PORT, "0.0.0.0", () => {
-    log(`serving on port ${PORT}`);
+    log(`Server started successfully on port ${PORT}`);
   });
 })();

@@ -1,5 +1,6 @@
 import type { Express } from "express";
-import { createServer, type Server } from "http";
+import { type Server } from "http";
+import { createServer, type Server as HTTPServer} from "http";
 import { db } from "@db";
 import {
   casts,
@@ -64,7 +65,7 @@ fs.mkdir("uploads", { recursive: true }).catch((err) => {
   }
 });
 
-export function registerRoutes(app: Express): Server {
+export function registerRoutes(app: Express): void {
   setupAuth(app);
 
   // Collection routes
@@ -1191,7 +1192,4 @@ export function registerRoutes(app: Express): Server {
       };
     }
   }
-
-  const httpServer = createServer(app);
-  return httpServer;
 }
