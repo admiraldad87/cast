@@ -909,7 +909,10 @@ export function registerRoutes(app: Express): Server {
     }
 
     try {
-      // Delete the creator
+      // First delete all casts associated with this creator
+      await db.delete(casts).where(eq(casts.creatorId, creatorId));
+
+      // Then delete the creator
       const [deletedCreator] = await db
         .delete(creators)
         .where(eq(creators.id, creatorId))
