@@ -124,23 +124,32 @@ export default function EditCreatorPage() {
   }, [isLoading, profile, creatorId, user]);
 
   // form logic
-  // form logic
   const form = useForm<Partial<Creator>>();
 
+  // Fetch creator data if editing as admin
+  const { data: creatorData } = useQuery<Creator>({
+    queryKey: [`/api/creators/${creatorId}`],
+    enabled: !!creatorId && user?.isAdmin,
+  });
+  // Fetch creator data if editing as user
+
   useEffect(() => {
-    if (profile) {
+    // Use creatorData if admin is editing, otherwise use profile
+    const dataToUse = user?.isAdmin ? creatorData : profile;
+
+    if (dataToUse) {
       form.reset({
-        creator_channel_name: profile.creator_channel_name,
-        creator_channel_description: profile.creator_channel_description,
-        avatarUrl: profile.avatarUrl,
-        creator_channel_youtube: profile.creator_channel_youtube,
-        creator_channel_tiktok: profile.creator_channel_tiktok,
-        creator_channel_instagram: profile.creator_channel_instagram,
-        creator_channel_facebook: profile.creator_channel_facebook,
-        creator_channel_x: profile.creator_channel_x,
+        creator_channel_name: dataToUse.creator_channel_name,
+        creator_channel_description: dataToUse.creator_channel_description,
+        avatarUrl: dataToUse.avatarUrl,
+        creator_channel_youtube: dataToUse.creator_channel_youtube,
+        creator_channel_tiktok: dataToUse.creator_channel_tiktok,
+        creator_channel_instagram: dataToUse.creator_channel_instagram,
+        creator_channel_facebook: dataToUse.creator_channel_facebook,
+        creator_channel_x: dataToUse.creator_channel_x,
       });
     }
-  }, [profile, form]);
+  }, [profile, creatorData, form, user?.isAdmin]);
 
   async function onSubmit(data: Partial<Creator>) {
     try {
