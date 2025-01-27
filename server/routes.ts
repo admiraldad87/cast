@@ -538,7 +538,7 @@ export function registerRoutes(app: Express): Server {
         .where(eq(creators.owner_id, req.user.id))
         .limit(1);
 
-      if (creator) {
+      if (creator && creator.owner_id === req.user.id) {
         await db
           .update(creators)
           .set({ avatarUrl })
@@ -893,7 +893,14 @@ export function registerRoutes(app: Express): Server {
   // Admin: Creator Management
   app.post("/api/admin/creators", requireAdmin, async (req, res) => {
     try {
-      const [creator] = await db.insert(creators).values(req.body).returning();
+      // Ensure owner_id is not set when creating through admin
+      const creatorData = { ...req.body };
+      delete creatorData.owner_id;
+
+      const [creator] = await db
+        .insert(creators)
+        .values(creatorData)
+        .returning();
 
       res.json(creator);
     } catch (error) {
