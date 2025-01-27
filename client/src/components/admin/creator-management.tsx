@@ -482,6 +482,4 @@ export default function CreatorManagement() {
           </Button>
         </div>
       )}
-    </div>
-  );
-}
+    </div> ); }
