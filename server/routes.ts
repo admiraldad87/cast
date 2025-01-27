@@ -533,7 +533,7 @@ export function registerRoutes(app: Express): Server {
             .update(creators)
             .set({ avatarUrl })
             .where(eq(creators.id, creatorId));
-        }
+        delete("/api/admin/creators/:id", }
 
         return res.json({ url: avatarUrl });
       }
@@ -949,6 +949,30 @@ export function registerRoutes(app: Express): Server {
     } catch (error) {
       console.error("Error creating creator:", error);
       res.status(500).send("Failed to create creator");
+    }
+  });
+
+  app.put("/api/admin/creators/:id", requireAdmin, async (req, res) => {
+    try {
+      const creatorId = parseInt(req.params.id);
+      if (isNaN(creatorId)) {
+        return res.status(400).send("Invalid creator ID");
+      }
+
+      const [updatedCreator] = await db
+        .update(creators)
+        .set(req.body)
+        .where(eq(creators.id, creatorId))
+        .returning();
+
+      if (!updatedCreator) {
+        return res.status(404).send("Creator not found");
+      }
+
+      res.json(updatedCreator);
+    } catch (error) {
+      console.error("Error updating creator:", error);
+      res.status(500).send("Failed to update creator");
     }
   });
 
