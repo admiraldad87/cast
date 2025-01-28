@@ -44,7 +44,7 @@ export default function LeftSidebar() {
                 </Button>
               </Link>
               
-              {profile.owner_id === user.id && (
+              {profile?.owner_id === user.id && (
                  <Link href="/edit-creator">
                      <Button variant="ghost" className="w-full justify-start hover:bg-orange-50/40 rounded-xl">
                        <User className="mr-2 h-4 w-4" />
@@ -53,7 +53,7 @@ export default function LeftSidebar() {
                    </Link>
               )}
              
-              
+            </>  
             
           ) : (
           
@@ -64,6 +64,7 @@ export default function LeftSidebar() {
               </Button>
             </Link>
           )}
+            
         </nav>
       </div>
     </div>
