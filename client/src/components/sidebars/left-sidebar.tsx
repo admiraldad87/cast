@@ -43,16 +43,16 @@ export default function LeftSidebar() {
                   Account Settings
                 </Button>
               </Link>
-            )
               
-              if (profile.owner_id === user.id) {
+              {profile.owner_id === user.id && (
                  <Link href="/edit-creator">
                      <Button variant="ghost" className="w-full justify-start hover:bg-orange-50/40 rounded-xl">
                        <User className="mr-2 h-4 w-4" />
                        Edit Creator Profile
                      </Button>
                    </Link>
-              } (
+              )}
+             
               
             
           ) : (
