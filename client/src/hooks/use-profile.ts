@@ -9,12 +9,28 @@ export function useProfile() {
   const { data: profile, isLoading } = useQuery<Creator>({
     queryKey: [`/api/creators/profile`],
     queryFn: async () => {
-      const res = await fetch("/api/creators/profile", {
-        credentials: "include",
-      });
-      if (res.status === 404) return null;
-      if (!res.ok) throw new Error(await res.text());
-      return res.json();
+      try {
+        const res = await fetch("/api/creators/profile", {
+          credentials: "include",
+        });
+        console.log("Profile API response status:", res.status);
+
+        if (res.status === 404) {
+          console.log("No profile found");
+          return null;
+        }
+
+        if (!res.ok) {
+          throw new Error(await res.text());
+        }
+
+        const data = await res.json();
+        console.log("Profile data:", data);
+        return data;
+      } catch (error) {
+        console.error("Profile fetch error:", error);
+        throw error;
+      }
     },
     enabled: !!user,
   });
