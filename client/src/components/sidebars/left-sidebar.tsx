@@ -6,7 +6,11 @@ import { useProfile } from "@/hooks/use-profile";
 
 export default function LeftSidebar() {
   const { user } = useUser();
-  const { profile } = useProfile();
+  const { profile, isLoading } = useProfile();
+
+  console.log("User data:", user);
+  console.log("Profile data:", profile);
+  console.log("Is loading:", isLoading);
 
   return (
     <div className="w-64 bg-white border-r border-border p-4 hidden md:block">
@@ -56,7 +60,7 @@ export default function LeftSidebar() {
                 </Button>
               </Link>
               {console.log("Profile data:", profile)}
-              <div>Owner ID: {profile?.owner_id || "Not available"}</div> 
+              <div>Owner ID: {profile?.owner_id || "Not available"}</div>
               {user && profile?.owner_id === user.id && (
                 <Link href="/edit-creator">
                   <Button
