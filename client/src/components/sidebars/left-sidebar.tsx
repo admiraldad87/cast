@@ -1,8 +1,8 @@
-import { Link } from 'wouter';
-import { Button } from '@/components/ui/button';
-import { Home, PlusCircle, User, Users, Settings, LogIn } from 'lucide-react';
-import { useUser } from '@/hooks/use-user';
-import { useProfile } from '@/hooks/use-profile';
+import { Link } from "wouter";
+import { Button } from "@/components/ui/button";
+import { Home, PlusCircle, User, Users, Settings, LogIn } from "lucide-react";
+import { useUser } from "@/hooks/use-user";
+import { useProfile } from "@/hooks/use-profile";
 
 export default function LeftSidebar() {
   const { user } = useUser();
@@ -15,14 +15,20 @@ export default function LeftSidebar() {
 
         <nav className="space-y-2">
           <Link href="/">
-            <Button variant="ghost" className="w-full justify-start hover:bg-orange-50/40 rounded-xl">
+            <Button
+              variant="ghost"
+              className="w-full justify-start hover:bg-orange-50/40 rounded-xl"
+            >
               <Home className="mr-2 h-4 w-4" />
               Home
             </Button>
           </Link>
 
           <Link href="/creators">
-            <Button variant="ghost" className="w-full justify-start hover:bg-orange-50/40 rounded-xl">
+            <Button
+              variant="ghost"
+              className="w-full justify-start hover:bg-orange-50/40 rounded-xl"
+            >
               <Users className="mr-2 h-4 w-4" />
               Creators
             </Button>
@@ -31,40 +37,48 @@ export default function LeftSidebar() {
           {user ? (
             <>
               <Link href="/add-cast">
-                <Button variant="ghost" className="w-full justify-start hover:bg-orange-50/40 rounded-xl">
+                <Button
+                  variant="ghost"
+                  className="w-full justify-start hover:bg-orange-50/40 rounded-xl"
+                >
                   <PlusCircle className="mr-2 h-4 w-4" />
                   Add Cast
                 </Button>
               </Link>
 
               <Link href="/profile">
-                <Button variant="ghost" className="w-full justify-start hover:bg-orange-50/40 rounded-xl">
+                <Button
+                  variant="ghost"
+                  className="w-full justify-start hover:bg-orange-50/40 rounded-xl"
+                >
                   <Settings className="mr-2 h-4 w-4" />
                   Account Settings
                 </Button>
               </Link>
-              
-              {profile?.owner_id === user.id && (
-                 <Link href="/edit-creator">
-                     <Button variant="ghost" className="w-full justify-start hover:bg-orange-50/40 rounded-xl">
-                       <User className="mr-2 h-4 w-4" />
-                       Edit Creator Profile
-                     </Button>
-                   </Link>
+
+              {profile && (
+                <Link href="/edit-creator">
+                  <Button
+                    variant="ghost"
+                    className="w-full justify-start hover:bg-orange-50/40 rounded-xl"
+                  >
+                    <User className="mr-2 h-4 w-4" />
+                    Edit Creator Profile
+                  </Button>
+                </Link>
               )}
-             
-            </>  
-            
+            </>
           ) : (
-          
             <Link href="/login">
-              <Button variant="ghost" className="w-full justify-start hover:bg-orange-50/40 rounded-xl">
+              <Button
+                variant="ghost"
+                className="w-full justify-start hover:bg-orange-50/40 rounded-xl"
+              >
                 <LogIn className="mr-2 h-4 w-4" />
                 Sign In / Sign Up
               </Button>
             </Link>
           )}
-            
         </nav>
       </div>
     </div>
