@@ -55,7 +55,7 @@ export default function LeftSidebar() {
                   Account Settings
                 </Button>
               </Link>
-              (return profile?.owner_id); 
+              <div>Owner ID: {profile?.owner_id}</div> 
               {user && profile?.owner_id === user.id && (
                 <Link href="/edit-creator">
                   <Button
