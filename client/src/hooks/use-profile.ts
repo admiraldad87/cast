@@ -10,22 +10,30 @@ export function useProfile() {
     queryKey: [`/api/creators/profile`],
     queryFn: async () => {
       try {
-        const res = await fetch("/api/creators/profile", {
+          console.log("User in useProfile:", user);
+          const res = await fetch("/api/creators/profile", {
+            credentials: "include",
+            headers: {
+              "Accept": "application/json"
+            }
           credentials: "include",
         });
         console.log("Profile API response status:", res.status);
+       const responseText = await res.text();
+        console.log("Raw response:", responseText);
 
+      
         if (res.status === 404) {
           console.log("No profile found");
           return null;
         }
 
         if (!res.ok) {
-          throw new Error(await res.text());
+           throw new Error(responseText);
         }
 
-        const data = await res.json();
-        console.log("Profile data:", data);
+      const data = JSON.parse(responseText);
+        console.log("Parsed profile data:", data);
         return data;
       } catch (error) {
         console.error("Profile fetch error:", error);
@@ -33,6 +41,7 @@ export function useProfile() {
       }
     },
     enabled: !!user,
+      retry: 1
   });
 
   const updateProfile = useMutation({
@@ -59,5 +68,4 @@ export function useProfile() {
     profile,
     isLoading,
     updateProfile: updateProfile.mutateAsync,
-  };
-}
+  };}
