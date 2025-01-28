@@ -16,7 +16,6 @@ export function useProfile() {
             headers: {
               "Accept": "application/json"
             }
-          credentials: "include",
         });
         console.log("Profile API response status:", res.status);
        const responseText = await res.text();
