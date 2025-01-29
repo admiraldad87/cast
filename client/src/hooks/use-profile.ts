@@ -6,7 +6,7 @@ export function useProfile() {
   const queryClient = useQueryClient();
   const { user } = useUser();
 
-  const { data: profile, isLoading } = useQuery<Creator>({
+  const { data: profile, isLoading } = useQuery<Creator | null>({
     queryKey: [`/api/creators/profile`],
     queryFn: async () => {
       try {
@@ -17,33 +17,22 @@ export function useProfile() {
           }
         });
 
-        const responseText = await res.text();
+        if (res.status === 404) {
+          console.log("No creator profile found for user:", user?.id);
+          return null;
+        }
 
         if (!res.ok) {
-          console.error("Profile fetch error:", {
-            status: res.status,
-            statusText: res.statusText,
-            responseText,
-            userId: user?.id
-          });
-          throw new Error(responseText);
+          throw new Error(`Failed to fetch profile: ${res.status} ${res.statusText}`);
         }
 
-        try {
-          const data = JSON.parse(responseText);
-          console.log("Profile data loaded:", {
-            hasProfile: !!data,
-            userId: user?.id,
-            ownerId: data?.owner_id
-          });
-          return data;
-        } catch (parseError) {
-          console.error("Profile parse error:", {
-            responseText,
-            error: parseError
-          });
-          throw parseError;
-        }
+        const data = await res.json();
+        console.log("Profile data loaded:", {
+          hasProfile: !!data,
+          userId: user?.id,
+          ownerId: data?.owner_id
+        });
+        return data;
       } catch (error) {
         console.error("Profile fetch error:", {
           error,
@@ -53,7 +42,14 @@ export function useProfile() {
       }
     },
     enabled: !!user,
-    retry: 3,
+    retry: (failureCount, error: any) => {
+      // Don't retry on 404s
+      if (error?.message?.includes('404')) {
+        return false;
+      }
+      // Retry other errors up to 3 times
+      return failureCount < 3;
+    },
     retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 10000)
   });
 

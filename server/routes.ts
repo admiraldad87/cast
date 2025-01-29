@@ -428,12 +428,16 @@ export function registerRoutes(app: Express): void {
         .where(eq(creators.owner_id, req.user.id))
         .limit(1);
 
+      // If no creator profile is found, return 404 instead of an error
       if (!creator) {
         console.log("No creator profile found for user:", {
           userId: req.user.id,
           username: req.user.username
         });
-        return res.status(404).send("Creator profile not found");
+        return res.status(404).json({ 
+          message: "Creator profile not found",
+          userId: req.user.id 
+        });
       }
 
       console.log("Found creator profile:", {
