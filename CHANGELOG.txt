@@ -1,5 +1,8 @@
 [Alpha 1.0.1] - 2024-01-29
 - Fixed creator profile visibility logic in left sidebar
+  * Improved profile detection and error handling
+  * Fixed menu visibility for users with linked creator profiles
+  * Added proper loading state handling
 - Added changelog viewer component to admin panel
 - Improved creator profile detection performance
 

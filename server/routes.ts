@@ -417,18 +417,37 @@ export function registerRoutes(app: Express): void {
     }
 
     try {
-      const [creator] = await db.query.creators.findMany({
-        where: eq(creators.owner_id, req.user.id),
-        limit: 1,
+      console.log("Fetching creator profile for user:", {
+        userId: req.user.id,
+        username: req.user.username
       });
 
+      const [creator] = await db
+        .select()
+        .from(creators)
+        .where(eq(creators.owner_id, req.user.id))
+        .limit(1);
+
       if (!creator) {
+        console.log("No creator profile found for user:", {
+          userId: req.user.id,
+          username: req.user.username
+        });
         return res.status(404).send("Creator profile not found");
       }
 
+      console.log("Found creator profile:", {
+        userId: req.user.id,
+        creatorId: creator.id,
+        creatorName: creator.creator_channel_name
+      });
+
       res.json(creator);
     } catch (error) {
-      console.error("Error fetching creator profile:", error);
+      console.error("Error fetching creator profile:", {
+        userId: req.user?.id,
+        error
+      });
       res.status(500).send("Failed to fetch creator profile");
     }
   });
@@ -1001,28 +1020,24 @@ export function registerRoutes(app: Express): void {
           .from(casts)
           .where(eq(casts.creatorId, creatorId));
 
-          // Delete all related data first
-          for (const cast of creatorCasts) {
-            await tx
-              .delete(collectionItems)
-              .where(eq(collectionItems.castId, cast.id));
-          }
+        // Delete all related data first
+        for (const cast of creatorCasts) {
+          await tx
+            .delete(collectionItems)
+            .where(eq(collectionItems.castId, cast.id));
+        }
 
-          await tx.delete(casts).where(eq(casts.creatorId, creatorId));
+        await tx.delete(casts).where(eq(casts.creatorId, creatorId));
 
-          // Finally delete the creator
-          await tx.delete(creators).where(eq(creators.id, creatorId));
+        // Finally delete the creator
+        await tx.delete(creators).where(eq(creators.id, creatorId));
 
-          return { message: "Creator and related data deleted successfully" };
-        });
+        return { message: "Creator and related data deleted successfully" };
+      });
 
-        res.json(result);
-      } catch (error) {
-        console.error("Error deleting creator:", error);
-        res.status(500).send("Failed to delete creator");
-      }
+      res.json(result);
     } catch (error) {
-      console.error("Error in creator deletion transaction:", error);
+      console.error("Error deleting creator:", error);
       res.status(500).send("Failed to delete creator");
     }
   });
