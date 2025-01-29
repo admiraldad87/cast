@@ -8,10 +8,6 @@ export default function LeftSidebar() {
   const { user } = useUser();
   const { profile, isLoading } = useProfile();
 
-  console.log("User data:", user);
-  console.log("Profile data:", profile);
-  console.log("Is loading:", isLoading);
-
   return (
     <div className="w-64 bg-white border-r border-border p-4 hidden md:block">
       <div className="space-y-4">

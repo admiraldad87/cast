@@ -10,20 +10,15 @@ export function useProfile() {
     queryKey: [`/api/creators/profile`],
     queryFn: async () => {
       try {
-          console.log("User in useProfile:", user);
           const res = await fetch("/api/creators/profile", {
             credentials: "include",
             headers: {
               "Accept": "application/json"
             }
         });
-        console.log("Profile API response status:", res.status);
-       const responseText = await res.text();
-        console.log("Raw response:", responseText);
-
+        const responseText = await res.text();
       
         if (res.status === 404) {
-          console.log("No profile found");
           return null;
         }
 
@@ -31,8 +26,7 @@ export function useProfile() {
            throw new Error(responseText);
         }
 
-      const data = JSON.parse(responseText);
-        console.log("Parsed profile data:", data);
+        const data = JSON.parse(responseText);
         return data;
       } catch (error) {
         console.error("Profile fetch error:", error);
