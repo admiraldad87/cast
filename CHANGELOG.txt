@@ -1,0 +1,2 @@
+[2024-01-24 12:01] Changed - Removed mobile display style switcher from home page
+[2024-01-24 12:02] Added - Confirmation of ongoing changelog tracking
