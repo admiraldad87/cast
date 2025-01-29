@@ -104,28 +104,33 @@ export function setupAuth(app: Express) {
           return done(null, false, { message: "Incorrect username or password." });
         }
 
-        console.log('Found user, verifying password...');
-        const isValid = await crypto.verify(password, user.password);
-        console.log('Password verification result:', isValid);
+        try {
+          console.log('Found user, verifying password...');
+          const isValid = await crypto.verify(password, user.password);
+          console.log('Password verification result:', isValid);
 
-        if (!isValid) {
-          return done(null, false, { message: "Incorrect username or password." });
+          if (!isValid) {
+            return done(null, false, { message: "Incorrect username or password." });
+          }
+
+          // Check if email is verified - only if user exists and password is valid
+          if (!user.emailVerified) {
+            return done(null, false, { message: "Please verify your email before logging in." });
+          }
+
+          return done(null, {
+            id: user.id,
+            username: user.username,
+            email: user.email,
+            isAdmin: user.isAdmin || false,
+            avatarUrl: user.avatarUrl,
+            emailVerified: user.emailVerified,
+            verificationToken: user.verificationToken
+          });
+        } catch (error) {
+          console.error('Password verification error:', error);
+          return done(error);
         }
-
-        // Check if email is verified
-        if (!user.emailVerified) {
-          return done(null, false, { message: "Please verify your email before logging in." });
-        }
-
-        return done(null, {
-          id: user.id,
-          username: user.username,
-          email: user.email,
-          isAdmin: user.isAdmin || false,
-          avatarUrl: user.avatarUrl,
-          emailVerified: user.emailVerified,
-          verificationToken: user.verificationToken
-        });
       } catch (err) {
         console.error('Authentication error:', err);
         return done(err);
