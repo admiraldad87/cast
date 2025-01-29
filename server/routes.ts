@@ -995,201 +995,46 @@ export function registerRoutes(app: Express): void {
           throw new Error("Creator not found");
         }
 
-        // Delete all related data
+        // Delete all related data first
         const creatorCasts = await tx
           .select()
           .from(casts)
           .where(eq(casts.creatorId, creatorId));
 
-        for (const cast of creatorCasts) {
-          await tx.delete(comments).where(eq(comments.castId, cast.id));
-          await tx            .delete(collectionItems)
-            .where(eq(collectionItems.castId, cast.id));
-        }
+          // Delete all related data first
+          for (const cast of creatorCasts) {
+            await tx
+              .delete(collectionItems)
+              .where(eq(collectionItems.castId, cast.id));
+          }
 
-        await tx.delete(casts).where(eq(casts.creatorId, creatorId));
+          await tx.delete(casts).where(eq(casts.creatorId, creatorId));
 
-        // Finally delete the creator
-        await tx.delete(creators).where(eq(creators.id, creatorId));
+          // Finally delete the creator
+          await tx.delete(creators).where(eq(creators.id, creatorId));
 
-        return creator;
-      });
+          return { message: "Creator and related data deleted successfully" };
+        });
 
-      if (result) {
-        res.json({ message: "Creator deleted successfully", creator: result });
-      } else {
-        res.status(404).send("Creator not found");
-      }
-    } catch (error) {
-      console.error("Error deleting creator:", error);
-      if (error.message === "Creator not found") {
-        res.status(404).send(error.message);
-      } else {
+        res.json(result);
+      } catch (error) {
+        console.error("Error deleting creator:", error);
         res.status(500).send("Failed to delete creator");
       }
+    } catch (error) {
+      console.error("Error in creator deletion transaction:", error);
+      res.status(500).send("Failed to delete creator");
     }
   });
 
-  app.get("/api/admin/creators", requireAdmin, async (req, res) => {
-    const search = (req.query.search as string) || "";
-    const page = parseInt(req.query.page as string) || 1;
-    const perPage = parseInt(req.query.perPage as string) || 10;
-    const offset = (page - 1) * perPage;
-
+  // Admin: Changelog Management
+  app.get("/api/admin/changelog", requireAdmin, async (_req, res) => {
     try {
-      const allCreators = await db.query.creators.findMany({
-        where: search
-          ? like(creators.creator_channel_name, `%${search}%`)
-          : undefined,
-        limit: perPage,
-        offset,
-      });
-
-      // Get total count for pagination
-      const [{ count }] = await db
-        .select({ count: sql<number>`count(*)` })
-        .from(creators)
-        .where(
-          search
-            ? like(creators.creator_channel_name, `%${search}%`)
-            : undefined,
-        );
-
-      res.json({
-        creators: allCreators,
-        total: Number(count),
-      });
+      const changelog = await fs.readFile("CHANGELOG.txt", "utf-8");
+      res.json(changelog);
     } catch (error) {
-      console.error("Error fetching creators:", error);
-      res.status(500).send("Internal server error");
+      console.error("Error reading changelog:", error);
+      res.status(500).send("Failed to read changelog");
     }
   });
-
-  // Admin user verification endpoint
-  app.post("/api/admin/users/:id/verify", requireAdmin, async (req, res) => {
-    const userId = parseInt(req.params.id);
-    if (isNaN(userId)) {
-      return res.status(400).send("Invalid user ID");
-    }
-
-    try {
-      const [user] = await db
-        .update(users)
-        .set({
-          emailVerified: true,
-          verificationToken: null,
-        })
-        .where(eq(users.id, userId))
-        .returning();
-
-      if (!user) {
-        return res.status(404).send("User not found");
-      }
-
-      res.json(user);
-    } catch (error) {
-      console.error("Error verifying user:", error);
-      res.status(500).send("Internal server error");
-    }
-  });
-
-  // Add this endpoint after the existing creator management endpoints
-  // Transfer creator ownership
-  app.put("/api/admin/creators/:id/transfer-ownership", requireAdmin, async (req, res) => {
-    try {
-      const creatorId = parseInt(req.params.id);
-      const newOwnerId = req.body.newOwnerId ? parseInt(req.body.newOwnerId) : null;
-
-      if (isNaN(creatorId)) {
-        return res.status(400).send("Invalid creator ID");
-      }
-
-      // Validate new owner exists if provided
-      if (newOwnerId !== null) {
-        const [newOwner] = await db
-          .select()
-          .from(users)
-          .where(eq(users.id, newOwnerId))
-          .limit(1);
-
-        if (!newOwner) {
-          return res.status(404).send("New owner not found");
-        }
-      }
-
-      // Update creator ownership
-      const [updatedCreator] = await db
-        .update(creators)
-        .set({
-          owner_id: newOwnerId,
-          // Update timestamp to reflect the change
-          createdAt: new Date()
-        })
-        .where(eq(creators.id, creatorId))
-        .returning();
-
-      if (!updatedCreator) {
-        return res.status(404).send("Creator not found");
-      }
-
-      res.json(updatedCreator);
-    } catch (error) {
-      console.error("Error transferring creator ownership:", error);
-      res.status(500).send("Failed to transfer creator ownership");
-    }
-  });
-
-  async function fetchYouTubeMetadata(videoId: string) {
-    const API_KEY = process.env.YOUTUBE_API_KEY;
-    const response = await fetch(
-      `https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${videoId}&key=${API_KEY}`,
-    );
-
-    if (!response.ok) throw new Error("Failed to fetch YouTube data");
-
-    const data = await response.json();
-    if (!data.items?.[0]) throw new Error("Video not found");
-
-    const snippet = data.items[0].snippet;
-    return {
-      title: snippet.title,
-      description: snippet.description,
-      thumbnailUrl:
-        snippet.thumbnails.high?.url || snippet.thumbnails.default?.url,
-    };
-  }
-
-  async function fetchTikTokMetadata(videoId: string) {
-    try {
-      // Fetch the TikTok video page
-      const response = await fetch(
-        `https://www.tiktok.com/oembed?url=https://www.tiktok.com/video/${videoId}`,
-        {
-          headers: {
-            "User-Agent":
-              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36",
-          },
-        },
-      );
-
-      if (!response.ok) throw new Error("Failed to fetch TikTok data");
-
-      const data = await response.json();
-      return {
-        title: data.title || "TikTok Video",
-        description: data.author_name ? `Video by ${data.author_name}` : "",
-        thumbnailUrl:
-          data.thumbnail_url ||
-          `https://www.tiktok.com/api/img/?itemId=${videoId}`,
-      };
-    } catch (error) {
-      console.error("Error fetching TikTok metadata:", error);
-      // Fallback to basic metadata if scraping fails
-      return {
-        title: "TikTok Video",
-        description: "Video from TikTok",
-        thumbnailUrl: `https://www.tiktok.com/api/img/?itemId=${videoId}`,
-      };
-    }
-  }
 }

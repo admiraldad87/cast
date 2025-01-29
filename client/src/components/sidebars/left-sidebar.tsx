@@ -56,8 +56,8 @@ export default function LeftSidebar() {
                 </Button>
               </Link>
 
-              <div>Owner ID: {profile?.owner_id || "Not available"}</div>
-              {user && profile?.owner_id === user.id && (
+              {/* Only show Edit Creator Profile if user has a profile or is an admin */}
+              {(profile || user.isAdmin) && (
                 <Link href="/edit-creator">
                   <Button
                     variant="ghost"

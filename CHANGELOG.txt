@@ -1,5 +1,12 @@
+[Alpha 1.0.1] - 2024-01-29
+- Fixed creator profile visibility logic in left sidebar
+- Added changelog viewer component to admin panel
+- Improved creator profile detection performance
 
-[2024-01-20 12:01] Updated the DEV team to incorp AI help.
-[2024-01-20 12:02] Rebuilt with AI and hardcode (open soource) in 3 days what we did in 90 days.
-[2024-01-24 12:01] Changed - Removed mobile display style switcher from home page
-[2024-01-24 12:02] Added - Confirmation of ongoing changelog tracking
+[2024-01-24]
+- Changed - Removed mobile display style switcher from home page
+- Added - Confirmation of ongoing changelog tracking
+
+[2024-01-20]
+- Updated the DEV team to incorp AI help
+- Rebuilt with AI and hardcode (open source) in 3 days what we did in 90 days
