@@ -175,3 +175,36 @@ export type Category = typeof categories.$inferSelect;
 export type Comment = typeof comments.$inferSelect;
 export type Collection = typeof collections.$inferSelect;
 export type CollectionItem = typeof collectionItems.$inferSelect;
+
+export const menus = pgTable("menus", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description"),
+  active: boolean("active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const menuItems = pgTable("menu_items", {
+  id: serial("id").primaryKey(),
+  menuId: integer("menu_id").references(() => menus.id).notNull(),
+  name: text("name").notNull(),
+  description: text("description"),
+  url: text("url").notNull(),
+  order: integer("order").notNull(),
+  active: boolean("active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const menuRelations = relations(menus, ({ many }) => ({
+  items: many(menuItems),
+}));
+
+export const menuItemsRelations = relations(menuItems, ({ one }) => ({
+  menu: one(menus, {
+    fields: [menuItems.menuId],
+    references: [menus.id],
+  }),
+}));
+
+export type Menu = typeof menus.$inferSelect;
+export type MenuItem = typeof menuItems.$inferSelect;
