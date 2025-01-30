@@ -69,12 +69,13 @@ export function setupAuth(app: Express) {
   const MemoryStore = createMemoryStore(session);
   const sessionSettings: session.SessionOptions = {
     secret: process.env.REPL_ID || "fishing-app",
-    resave: true,
-    saveUninitialized: true,
+    resave: false,
+    saveUninitialized: false,
     cookie: {
       maxAge: 24 * 60 * 60 * 1000, // 24 hours
       secure: false,
-      sameSite: 'lax'
+      sameSite: 'lax',
+      httpOnly: true
     },
     store: new MemoryStore({
       checkPeriod: 86400000,
