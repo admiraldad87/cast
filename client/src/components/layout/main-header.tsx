@@ -139,6 +139,7 @@ export default function MainHeader() {
               <Button
                 variant="default"
                 className="bg-orange-100/40 text-green-700 hover:bg-orange-200/40 hover:text-green-800"
+                onClick={() => window.location.reload()}
               >
                 Log In
               </Button>
