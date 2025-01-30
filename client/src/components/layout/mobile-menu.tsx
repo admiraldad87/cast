@@ -14,8 +14,12 @@ import { useUser } from "@/hooks/use-user";
 import { useProfile } from "@/hooks/use-profile";
 
 export default function MobileMenu() {
-  const { user } = useUser();
-  const { profile, isLoading } = useProfile();
+  const { user, isLoading: userLoading } = useUser();
+  const { profile, isLoading: profileLoading } = useProfile();
+  
+  if (userLoading || profileLoading) {
+    return null; // Don't render menu while loading
+  }
 
   return (
     <Sheet>
