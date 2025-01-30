@@ -56,8 +56,8 @@ export default function LeftSidebar() {
                 </Button>
               </Link>
 
-              {/* Show Edit Creator Profile for users with a creator profile or admins */}
-              {(!isLoading && (profile?.owner_id === user?.id || user?.isAdmin)) && (
+              {/* Show Edit Creator Profile for all logged in users */}
+              {user && (
                 <Link href="/edit-creator">
                   <Button
                     variant="ghost"
