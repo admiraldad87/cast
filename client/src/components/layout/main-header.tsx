@@ -10,6 +10,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import MobileMenu from './mobile-menu'; // Added import
 
 export default function MainHeader() {
   const { user, logout } = useUser();
