@@ -1,8 +1,15 @@
-
 import { Link } from "wouter";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
-import { Menu, Home, PlusCircle, User, Users, Settings, LogIn } from "lucide-react";
+import {
+  Menu,
+  Home,
+  PlusCircle,
+  User,
+  Users,
+  Settings,
+  LogIn,
+} from "lucide-react";
 import { useUser } from "@/hooks/use-user";
 import { useProfile } from "@/hooks/use-profile";
 
@@ -19,7 +26,14 @@ export default function MobileMenu() {
       </SheetTrigger>
       <SheetContent side="left" className="w-[100vw] sm:w-[400px] border-r">
         <div className="flex flex-col h-full py-6">
-          <h2 className="text-2xl font-bold text-primary mb-6">Creek & River</h2>
+          <h2
+            style="{{marginBottom:34px}}"
+            className="text-2xl font-bold text-primary mb-6"
+          >
+            CurrentCasts
+          </h2>
+          Collect Your Favorite Anglers' Cast's
+          <br />
           <nav className="space-y-2">
             <Link href="/">
               <Button variant="ghost" className="w-full justify-start">
@@ -51,7 +65,7 @@ export default function MobileMenu() {
                   </Button>
                 </Link>
 
-                {(!isLoading && (profile !== undefined || user.isAdmin)) && (
+                {!isLoading && (profile !== undefined || user.isAdmin) && (
                   <Link href="/edit-creator">
                     <Button variant="ghost" className="w-full justify-start">
                       <User className="mr-2 h-5 w-5" />
