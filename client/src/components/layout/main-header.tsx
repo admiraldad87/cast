@@ -26,10 +26,7 @@ export default function MainHeader() {
   return (
     <header className="sticky top-0 z-50 w-full border-b shadow-sm bg-white">
       <div className="container flex h-16 items-center px-4">
-        {/* Mobile menu button */}
-        <Button variant="ghost" size="icon" className="mr-4 md:hidden">
-          <Menu className="h-6 w-6" />
-        </Button>
+        <MobileMenu />
 
         {/* Logo with dynamic sizing */}
         <div className="flex items-center gap-2 mr-4">

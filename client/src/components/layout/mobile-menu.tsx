@@ -13,24 +13,24 @@ export default function MobileMenu() {
   return (
     <Sheet>
       <SheetTrigger asChild>
-        <Button variant="ghost" size="icon" className="md:hidden">
+        <Button variant="ghost" size="icon" className="mr-4 md:hidden">
           <Menu className="h-6 w-6" />
         </Button>
       </SheetTrigger>
-      <SheetContent side="left" className="w-72">
-        <div className="space-y-4 py-4">
-          <h2 className="text-2xl font-bold text-primary">Creek & River</h2>
-          <nav className="flex flex-col space-y-2">
+      <SheetContent side="left" className="w-[100vw] sm:w-[400px] border-r">
+        <div className="flex flex-col h-full py-6">
+          <h2 className="text-2xl font-bold text-primary mb-6">Creek & River</h2>
+          <nav className="space-y-2">
             <Link href="/">
               <Button variant="ghost" className="w-full justify-start">
-                <Home className="mr-2 h-4 w-4" />
+                <Home className="mr-2 h-5 w-5" />
                 Home
               </Button>
             </Link>
 
             <Link href="/creators">
               <Button variant="ghost" className="w-full justify-start">
-                <Users className="mr-2 h-4 w-4" />
+                <Users className="mr-2 h-5 w-5" />
                 Creators
               </Button>
             </Link>
@@ -39,14 +39,14 @@ export default function MobileMenu() {
               <>
                 <Link href="/add-cast">
                   <Button variant="ghost" className="w-full justify-start">
-                    <PlusCircle className="mr-2 h-4 w-4" />
+                    <PlusCircle className="mr-2 h-5 w-5" />
                     Add Cast
                   </Button>
                 </Link>
 
                 <Link href="/profile">
                   <Button variant="ghost" className="w-full justify-start">
-                    <Settings className="mr-2 h-4 w-4" />
+                    <Settings className="mr-2 h-5 w-5" />
                     Account Settings
                   </Button>
                 </Link>
@@ -54,7 +54,7 @@ export default function MobileMenu() {
                 {(!isLoading && (profile !== undefined || user.isAdmin)) && (
                   <Link href="/edit-creator">
                     <Button variant="ghost" className="w-full justify-start">
-                      <User className="mr-2 h-4 w-4" />
+                      <User className="mr-2 h-5 w-5" />
                       Edit Creator Profile
                     </Button>
                   </Link>
@@ -63,7 +63,7 @@ export default function MobileMenu() {
                 {user.isAdmin && (
                   <Link href="/admin">
                     <Button variant="ghost" className="w-full justify-start">
-                      <Settings className="mr-2 h-4 w-4" />
+                      <Settings className="mr-2 h-5 w-5" />
                       Admin Panel
                     </Button>
                   </Link>
@@ -72,7 +72,7 @@ export default function MobileMenu() {
             ) : (
               <Link href="/login">
                 <Button variant="ghost" className="w-full justify-start">
-                  <LogIn className="mr-2 h-4 w-4" />
+                  <LogIn className="mr-2 h-5 w-5" />
                   Sign In / Sign Up
                 </Button>
               </Link>
