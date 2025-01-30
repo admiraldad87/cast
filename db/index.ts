@@ -8,9 +8,8 @@ if (!process.env.DATABASE_URL) {
   );
 }
 
-export const db = drizzle(
-  {
-    connectionString: process.env.DATABASE_URL,
-  },
-  { schema }
-);
+export const db = drizzle({
+  connection: process.env.DATABASE_URL,
+  schema,
+  ws: ws,
+});

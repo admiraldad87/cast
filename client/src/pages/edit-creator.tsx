@@ -30,25 +30,6 @@ export default function EditCreatorPage() {
   const { user } = useUser();
   const params = new URLSearchParams(window.location.search);
   const creatorId = params.get("id");
-  const [userCreators, setUserCreators] = useState<Creator[]>([]);
-  const [loadingCreators, setLoadingCreators] = useState(true);
-
-  // Fetch all creators where user is owner
-  useEffect(() => {
-    if (user) {
-      fetch('/api/creators')
-        .then(res => res.json())
-        .then(data => {
-          const ownedCreators = data.filter((c: Creator) => c.owner_id === user.id);
-          setUserCreators(ownedCreators);
-          setLoadingCreators(false);
-        })
-        .catch(error => {
-          console.error('Error fetching creators:', error);
-          setLoadingCreators(false);
-        });
-    }
-  }, [user]);
 
   const [creators, setCreators] = useState<Creator[]>([]);
   const [search, setSearch] = useState("");
@@ -207,47 +188,10 @@ export default function EditCreatorPage() {
     }
   }
 
-  if (isLoading || loadingCreators) {
+  if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-[50vh]">
         <div className="animate-spin h-8 w-8 border-4 border-primary rounded-full border-t-transparent" />
-      </div>
-    );
-  }
-
-  // Show creator selection if no ID is selected
-  if (!creatorId && userCreators.length > 0) {
-    return (
-      <div className="max-w-2xl mx-auto space-y-4">
-        <h2 className="text-2xl font-bold mb-4">Select Creator Profile to Edit</h2>
-        <div className="grid gap-4">
-          {userCreators.map((creator) => (
-            <Card
-              key={creator.id}
-              className="cursor-pointer hover:bg-accent/50"
-              onClick={() => window.location.href = `/edit-creator?id=${creator.id}`}
-            >
-              <CardContent className="flex items-center gap-4 p-4">
-                <Avatar>
-                  <AvatarImage src={creator.avatarUrl || undefined} />
-                  <AvatarFallback>
-                    {creator.creator_channel_name[0]}
-                  </AvatarFallback>
-                </Avatar>
-                <div>
-                  <div className="font-medium">
-                    {creator.creator_channel_name}
-                  </div>
-                  {creator.creator_channel_description && (
-                    <div className="text-sm text-muted-foreground">
-                      {creator.creator_channel_description}
-                    </div>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
       </div>
     );
   }
