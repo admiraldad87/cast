@@ -2,6 +2,7 @@ import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import { createServer } from "http";
+import { backupManager } from "./backup-manager";
 
 const app = express();
 app.use(express.json());
@@ -58,6 +59,10 @@ app.use((req, res, next) => {
   } else {
     serveStatic(app);
   }
+
+  // Initialize backup manager and schedule nightly backups
+  backupManager.setupNightlyBackup();
+  console.log('Backup manager initialized');
 
   // Start the server
   const PORT = 5000;
