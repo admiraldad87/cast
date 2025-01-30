@@ -30,7 +30,8 @@ export function useProfile() {
         console.log("Profile data loaded:", {
           hasProfile: !!data,
           userId: user?.id,
-          ownerId: data?.owner_id
+          ownerId: data?.owner_id,
+          creatorName: data?.creator_channel_name
         });
         return data;
       } catch (error) {

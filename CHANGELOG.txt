@@ -1,3 +1,9 @@
+[Alpha 1.0.2] - 2024-01-30
+- Fixed database connection issues
+  * Updated Neon database client configuration
+  * Resolved connection handling for improved stability
+  * Fixed deprecation warnings in database setup
+
 [Alpha 1.0.1] - 2024-01-29
 - Fixed creator profile visibility logic in left sidebar
   * Improved profile detection and error handling
