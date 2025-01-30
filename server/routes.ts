@@ -1,37 +1,3 @@
-app.get("/api/creators/profile", async (req, res) => {
-  if (!req.user) {
-    return res.status(401).send("Unauthorized");
-  }
-
-  try {
-    const [profile] = await db
-      .select()
-      .from(creators)
-      .where(eq(creators.owner_id, req.user.id))
-      .limit(1);
-
-    // Log the profile information for debugging
-    console.log("Profile fetch attempt:", {
-      userId: req.user.id,
-      profileExists: !!profile,
-      profileData: profile,
-    });
-
-    if (!profile) {
-      console.log("No creator profile found for user:", {
-        userId: req.user.id,
-        username: req.user.username,
-      });
-      return res.json(null); // Return null instead of an error
-    }
-
-    res.json(profile);
-  } catch (error) {
-    console.error("Error fetching creator profile:", error);
-    res.status(500).send("Internal server error");
-  }
-});
-
 import type { Express } from "express";
 import { type Server } from "http";
 import { createServer, type Server as HTTPServer} from "http";
