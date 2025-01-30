@@ -1,34 +1,48 @@
-import { drizzle } from 'drizzle-orm/neon-http';
-import { neon, neonConfig } from '@neondatabase/serverless';
+import { initializeDatabase, type DatabaseConnection } from './fallback';
 import * as schema from "@db/schema";
 
-if (!process.env.DATABASE_URL) {
-  throw new Error(
-    "DATABASE_URL must be set. Did you forget to provision a database?",
-  );
-}
+// Track current database connection
+let currentConnection: DatabaseConnection | null = null;
 
-// Enable connection pooling
-neonConfig.fetchConnectionCache = true;
+// Initialize database with fallback support
+const initializeWithFallback = async () => {
+  try {
+    currentConnection = await initializeDatabase();
+    return currentConnection.db;
+  } catch (error) {
+    console.error('Failed to initialize database:', error);
+    throw error;
+  }
+};
 
-// Create the SQL client with proper connection pooling and retry logic
-const sql = neon(process.env.DATABASE_URL);
-
-// Create the database client with proper error handling
-export const db = drizzle(sql, { 
-  schema,
-  // Add logger for debugging database queries
-  logger: true
-});
+// Export the database instance
+export const db = await initializeWithFallback();
 
 // Add health check function
 export async function checkDatabaseConnection() {
   try {
-    await sql`SELECT 1`;
-    console.log('Database connection successful');
+    if (!currentConnection) {
+      return false;
+    }
+
+    if (currentConnection.type === 'neon' && currentConnection.sql) {
+      await currentConnection.sql`SELECT 1`;
+    } else {
+      // For SQLite, we can just check if the connection exists
+      return !!currentConnection.db;
+    }
+
     return true;
   } catch (error) {
-    console.error('Database connection failed:', error);
+    console.error('Database health check failed:', error);
     return false;
   }
 }
+
+// Get current database type
+export function getDatabaseType() {
+  return currentConnection?.type || 'unknown';
+}
+
+// Re-export schema
+export * from "@db/schema";
