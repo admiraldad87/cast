@@ -31,7 +31,7 @@ export default function MobileMenu() {
       <SheetContent side="left" className="w-[100vw] sm:w-[400px] border-r">
         <div className="flex flex-col h-full py-6">
           <h2
-            style="{{marginBottom:34px}}"
+            style={{ marginBottom: '34px' }}
             className="text-2xl font-bold text-primary mb-6"
           >
             CurrentCasts
