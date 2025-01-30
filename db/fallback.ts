@@ -6,7 +6,6 @@ import * as schema from "@db/schema";
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import fs from 'fs/promises';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -15,23 +14,18 @@ const __dirname = path.dirname(__filename);
 neonConfig.fetchConnectionCache = true;
 
 // Initialize SQLite database
-const initializeSQLite = async () => {
+const initializeSQLite = () => {
   console.log('Initializing SQLite fallback database...');
-
-  // Ensure data directory exists
-  const dataDir = path.join(__dirname, '../data');
-  await fs.mkdir(dataDir, { recursive: true });
-
-  const sqlite = new Database(path.join(dataDir, 'fallback.db'));
+  const sqlite = new Database(path.join(__dirname, '../data/fallback.db'));
   const db = drizzleSQLite(sqlite, { schema });
-
+  
   // Ensure the SQLite database is properly initialized with schema
   try {
     migrate(db, { migrationsFolder: path.join(__dirname, '../migrations') });
   } catch (error) {
     console.error('Failed to migrate SQLite database:', error);
   }
-
+  
   return db;
 };
 
@@ -55,10 +49,10 @@ export const initializeDatabase = async () => {
   try {
     console.log('Attempting to connect to Neon...');
     const sql = neon(process.env.DATABASE_URL);
-
+    
     // Test the connection
     const isNeonAvailable = await testNeonConnection(sql);
-
+    
     if (isNeonAvailable) {
       console.log('Successfully connected to Neon database');
       return {
@@ -67,17 +61,17 @@ export const initializeDatabase = async () => {
         sql
       };
     }
-
+    
     console.warn('Neon database unavailable, falling back to SQLite');
     return {
-      db: await initializeSQLite(),
+      db: initializeSQLite(),
       type: 'sqlite' as const
     };
-
+    
   } catch (error) {
     console.error('Failed to connect to Neon, using SQLite fallback:', error);
     return {
-      db: await initializeSQLite(),
+      db: initializeSQLite(),
       type: 'sqlite' as const
     };
   }
