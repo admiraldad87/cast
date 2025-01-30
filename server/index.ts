@@ -63,5 +63,6 @@ app.use((req, res, next) => {
   const PORT = 5000;
   server.listen(PORT, "0.0.0.0", () => {
     log(`Server started successfully on port ${PORT}`);
+    log(`Server is accessible at http://0.0.0.0:${PORT}`);
   });
 })();
