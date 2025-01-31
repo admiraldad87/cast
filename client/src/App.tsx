@@ -16,6 +16,7 @@ import AdminCasts from "@/pages/admin/casts";
 import AdminCreators from "@/pages/admin/creators";
 import MainLayout from "@/components/layout/main-layout";
 import { useUser } from "@/hooks/use-user";
+import AdminDashboard from '@/pages/admin/index'; // Added import for AdminDashboard
 
 // Protected route wrapper component
 function ProtectedRoute({ 
