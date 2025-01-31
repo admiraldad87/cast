@@ -1052,4 +1052,19 @@ export function registerRoutes(app: Express): void {
       res.status(500).send("Failed to read changelog");
     }
   });
+
+  // Add a new route for the dashboard home
+  app.get("/api/dashboard", requireAdmin, async (_req, res) => {
+    try {
+      // Fetch basic analytics data
+      const totalUsers = await db.query.users.count();
+      const totalCasts = await db.query.casts.count();
+      const totalComments = await db.query.comments.count();
+
+      res.json({ totalUsers, totalCasts, totalComments });
+    } catch (error) {
+      console.error("Error fetching dashboard data:", error);
+      res.status(500).send("Failed to fetch dashboard data");
+    }
+  });
 }
