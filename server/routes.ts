@@ -1056,10 +1056,21 @@ export function registerRoutes(app: Express): void {
   // Add a new route for the dashboard home
   app.get("/api/dashboard", requireAdmin, async (_req, res) => {
     try {
-      const totalUsers = await db.query.users.count();
-      const totalCasts = await db.query.casts.count();
-      const totalCreators = await db.query.creators.count();
-      const totalCollections = await db.query.collections.count();
+      const [{ count: totalUsers }] = await db
+        .select({ count: sql<number>`count(*)` })
+        .from(users);
+
+      const [{ count: totalCasts }] = await db
+        .select({ count: sql<number>`count(*)` })
+        .from(casts);
+
+      const [{ count: totalCreators }] = await db
+        .select({ count: sql<number>`count(*)` })
+        .from(creators);
+
+      const [{ count: totalCollections }] = await db
+        .select({ count: sql<number>`count(*)` })
+        .from(collections);
 
       const recentUsers = await db.query.users.findMany({
         orderBy: (users, { desc }) => [desc(users.createdAt)],
