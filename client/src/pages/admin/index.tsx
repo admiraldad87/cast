@@ -14,10 +14,10 @@ export default function AdminDashboard() {
   });
 
   const dashboardStats = {
-    totalUsers: stats?.totalUsers || 0,
-    totalCasts: stats?.totalCasts || 0,
-    totalCreators: stats?.totalCreators || 0,
-    totalCollections: stats?.totalCollections || 0,
+    totalUsers: stats?.stats?.totalUsers || 0,
+    totalCasts: stats?.stats?.totalCasts || 0,
+    totalCreators: stats?.stats?.totalCreators || 0,
+    totalCollections: stats?.stats?.totalCollections || 0,
   };
 
   return (
