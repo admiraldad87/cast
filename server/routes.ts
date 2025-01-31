@@ -274,6 +274,16 @@ export function registerRoutes(app: Express): void {
     }
   });
 
+  app.get("/api/health", async (_req, res) => {
+    try {
+      const isConnected = await checkDatabaseConnection();
+      res.json({ database: isConnected ? "connected" : "disconnected" });
+    } catch (error) {
+      console.error("Database health check error:", error);
+      res.status(500).json({ database: "error", message: error.message });
+    }
+  });
+
   app.get("/api/creators", async (_req, res) => {
     try {
       const allCreators = await db.query.creators.findMany({
