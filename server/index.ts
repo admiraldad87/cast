@@ -4,6 +4,7 @@ import { checkDatabaseConnection } from "@db";
 import { registerRoutes } from "./routes";
 
 const app = express();
+app.use(express.json());
 
 // Initialize server
 (async () => {
