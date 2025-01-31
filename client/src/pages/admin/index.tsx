@@ -1,8 +1,7 @@
+
 import { useQuery } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Users, Film, UserCheck, CalendarDays } from "lucide-react";
-import AdminLayout from "@/components/admin/layout";
+import { Users, Film, UserCheck, LayoutGrid } from "lucide-react";
 
 export default function AdminDashboard() {
   const { data: stats } = useQuery({
@@ -22,45 +21,43 @@ export default function AdminDashboard() {
   };
 
   return (
-    <AdminLayout>
-      <div className="space-y-6">
-        <h1 className="text-2xl font-bold">Dashboard</h1>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatCard
-            title="Total Users"
-            value={dashboardStats.totalUsers}
-            icon={<Users />}
-            color="blue"
-          />
-          <StatCard
-            title="Total Creators"
-            value={dashboardStats.totalCreators}
-            icon={<UserCheck />}
-            color="green"
-          />
-          <StatCard
-            title="Total Casts"
-            value={dashboardStats.totalCasts}
-            icon={<Film />}
-            color="purple"
-          />
-          <StatCard
-            title="Collections"
-            value={dashboardStats.totalCollections}
-            icon={<CalendarDays />}
-            color="orange"
-          />
-        </div>
+    <div className="space-y-6 p-6">
+      <h1 className="text-2xl font-bold">Dashboard</h1>
+      
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard
+          title="Total Users"
+          value={dashboardStats.totalUsers}
+          icon={<Users className="h-6 w-6"/>}
+          color="blue"
+        />
+        <StatCard
+          title="Total Creators"
+          value={dashboardStats.totalCreators}
+          icon={<UserCheck className="h-6 w-6"/>}
+          color="green"
+        />
+        <StatCard
+          title="Total Casts"
+          value={dashboardStats.totalCasts}
+          icon={<Film className="h-6 w-6"/>}
+          color="purple"
+        />
+        <StatCard
+          title="Collections"
+          value={dashboardStats.totalCollections}
+          icon={<LayoutGrid className="h-6 w-6"/>}
+          color="orange"
+        />
       </div>
-    </AdminLayout>
+    </div>
   );
 }
 
 function StatCard({ title, value, icon, color }) {
   const colorClasses = {
     blue: "bg-blue-100 text-blue-600",
-    green: "bg-green-100 text-green-600",
+    green: "bg-green-100 text-green-600", 
     purple: "bg-purple-100 text-purple-600",
     orange: "bg-orange-100 text-orange-600",
   };
