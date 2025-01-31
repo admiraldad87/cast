@@ -1056,12 +1056,51 @@ export function registerRoutes(app: Express): void {
   // Add a new route for the dashboard home
   app.get("/api/dashboard", requireAdmin, async (_req, res) => {
     try {
-      // Fetch basic analytics data
       const totalUsers = await db.query.users.count();
       const totalCasts = await db.query.casts.count();
-      const totalComments = await db.query.comments.count();
+      const totalCreators = await db.query.creators.count();
+      const totalCollections = await db.query.collections.count();
 
-      res.json({ totalUsers, totalCasts, totalComments });
+      const recentUsers = await db.query.users.findMany({
+        orderBy: (users, { desc }) => [desc(users.createdAt)],
+        limit: 5,
+      });
+
+      const recentCasts = await db.query.casts.findMany({
+        with: {
+          creator: true,
+        },
+        orderBy: (casts, { desc }) => [desc(casts.createdAt)],
+        limit: 5,
+      });
+
+      const recentCreators = await db.query.creators.findMany({
+        orderBy: (creators, { desc }) => [desc(creators.createdAt)],
+        limit: 5,
+      });
+
+      const recentCollections = await db.query.collections.findMany({
+        with: {
+          user: true,
+        },
+        orderBy: (collections, { desc }) => [desc(collections.createdAt)],
+        limit: 5,
+      });
+
+      res.json({
+        stats: {
+          totalUsers,
+          totalCasts,
+          totalCreators,
+          totalCollections,
+        },
+        recent: {
+          users: recentUsers,
+          casts: recentCasts,
+          creators: recentCreators,
+          collections: recentCollections,
+        },
+      });
     } catch (error) {
       console.error("Error fetching dashboard data:", error);
       res.status(500).send("Failed to fetch dashboard data");
