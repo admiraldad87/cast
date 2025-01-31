@@ -14,6 +14,7 @@ import AdminLayout from "@/components/admin/layout";
 import AdminUsers from "@/pages/admin/users";
 import AdminCasts from "@/pages/admin/casts";
 import AdminCreators from "@/pages/admin/creators";
+import AdminCollections from "@/pages/admin/collections"; // Added import for AdminCollections
 import MainLayout from "@/components/layout/main-layout";
 import { useUser } from "@/hooks/use-user";
 import AdminDashboard from '@/pages/admin/index'; // Added import for AdminDashboard
@@ -113,6 +114,16 @@ function Router() {
             layout={AdminLayout}
           />
         )} 
+      />
+      <Route
+        path="/admin/collections"
+        component={() => (
+          <ProtectedRoute 
+            component={AdminCollections} 
+            requireAdmin 
+            layout={AdminLayout}
+          />
+        )}
       />
 
       {/* Protected routes - MainLayout */}
