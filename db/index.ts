@@ -1,3 +1,4 @@
+
 import { drizzle } from 'drizzle-orm/neon-http';
 import { neon, neonConfig } from '@neondatabase/serverless';
 import * as schema from "@db/schema";
@@ -17,7 +18,6 @@ const sql = neon(process.env.DATABASE_URL);
 // Create the database client with proper error handling
 export const db = drizzle(sql, { 
   schema,
-  // Add logger for debugging database queries
   logger: true
 });
 

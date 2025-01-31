@@ -1,67 +1,58 @@
-import express, { type Request, Response, NextFunction } from "express";
+
+import express from "express";
+import { checkDatabaseConnection } from "@db";
 import { registerRoutes } from "./routes";
-import { setupVite, serveStatic, log } from "./vite";
-import { createServer } from "http";
 
 const app = express();
-app.use(express.json());
-app.use(express.urlencoded({ extended: false }));
 
-app.use((req, res, next) => {
-  const start = Date.now();
-  const path = req.path;
-  let capturedJsonResponse: Record<string, any> | undefined = undefined;
-
-  const originalResJson = res.json;
-  res.json = function (bodyJson, ...args) {
-    capturedJsonResponse = bodyJson;
-    return originalResJson.apply(res, [bodyJson, ...args]);
-  };
-
-  res.on("finish", () => {
-    const duration = Date.now() - start;
-    if (path.startsWith("/api")) {
-      let logLine = `${req.method} ${path} ${res.statusCode} in ${duration}ms`;
-      if (capturedJsonResponse) {
-        logLine += ` :: ${JSON.stringify(capturedJsonResponse)}`;
-      }
-
-      if (logLine.length > 80) {
-        logLine = logLine.slice(0, 79) + "…";
-      }
-
-      log(logLine);
-    }
-  });
-
-  next();
-});
-
+// Initialize server
 (async () => {
-  // Create a single HTTP server instance
-  const server = createServer(app);
+  try {
+    const dbConnected = await checkDatabaseConnection();
+    if (!dbConnected) {
+      app.get('*', (_req, res) => {
+        res.status(503).send(`
+          <html>
+            <head>
+              <style>
+                body {
+                  display: flex;
+                  flex-direction: column;
+                  align-items: center;
+                  justify-content: center;
+                  height: 100vh;
+                  margin: 0;
+                  font-family: system-ui, -apple-system, sans-serif;
+                  background: #f0f0f0;
+                }
+                img {
+                  max-width: 300px;
+                  margin-bottom: 20px;
+                }
+                h1 {
+                  color: #333;
+                  text-align: center;
+                }
+              </style>
+            </head>
+            <body>
+              <img src="https://i.imgur.com/aNxcuNJ.png" alt="Fish with construction hat"/>
+              <h1>Database is currently unavailable.<br>Please try again later.</h1>
+            </body>
+          </html>
+        `);
+      });
+    } else {
+      registerRoutes(app);
+    }
 
-  // Register routes with the same server instance
-  registerRoutes(app);
-
-  app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
-    const status = err.status || err.statusCode || 500;
-    const message = err.message || "Internal Server Error";
-
-    res.status(status).json({ message });
-    console.error(err);
-  });
-
-  // Setup vite in development or serve static files in production
-  if (app.get("env") === "development") {
-    await setupVite(app, server);
-  } else {
-    serveStatic(app);
+    // Start the server
+    const PORT = 5000;
+    app.listen(PORT, "0.0.0.0", () => {
+      console.log(`Server started successfully on port ${PORT}`);
+    });
+  } catch (error) {
+    console.error("Failed to start server:", error);
+    process.exit(1);
   }
-
-  // Start the server
-  const PORT = 5000;
-  server.listen(PORT, "0.0.0.0", () => {
-    log(`Server started successfully on port ${PORT}`);
-  });
 })();
