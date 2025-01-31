@@ -47,7 +47,7 @@ const app = express();
     }
 
     // Start the server
-    const PORT = 5000;
+    const PORT = process.env.PORT || 3000;
     app.listen(PORT, "0.0.0.0", () => {
       console.log(`Server started successfully on port ${PORT}`);
     });

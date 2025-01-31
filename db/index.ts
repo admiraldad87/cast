@@ -1,34 +1,21 @@
-
 import { drizzle } from 'drizzle-orm/neon-http';
 import { neon, neonConfig } from '@neondatabase/serverless';
 import * as schema from "@db/schema";
 
-if (!process.env.DATABASE_URL) {
-  throw new Error(
-    "DATABASE_URL must be set. Did you forget to provision a database?",
-  );
-}
-
-// Enable connection pooling
+// Configure neon client
 neonConfig.fetchConnectionCache = true;
+const sql = neon(process.env.DATABASE_URL!);
 
-// Create the SQL client with proper connection pooling and retry logic
-const sql = neon(process.env.DATABASE_URL);
+// Create the database client
+export const db = drizzle(sql, { schema });
 
-// Create the database client with proper error handling
-export const db = drizzle(sql, { 
-  schema,
-  logger: true
-});
-
-// Add health check function
+// Test database connection
 export async function checkDatabaseConnection() {
   try {
     await sql`SELECT 1`;
-    console.log('Database connection successful');
     return true;
   } catch (error) {
-    console.error('Database connection failed:', error);
+    console.error('Database connection error:', error);
     return false;
   }
 }
