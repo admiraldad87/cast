@@ -2,9 +2,20 @@
 import express from "express";
 import { checkDatabaseConnection } from "@db";
 import { registerRoutes } from "./routes";
+import { setupVite, serveStatic } from "./vite";
+import { createServer } from "http";
 
 const app = express();
+const server = createServer(app);
 app.use(express.json());
+
+// Dev environment: Use Vite middleware
+if (process.env.NODE_ENV !== "production") {
+  setupVite(app, server);
+} else {
+  // Production: Serve static files
+  serveStatic(app);
+}
 
 // Initialize server
 (async () => {
