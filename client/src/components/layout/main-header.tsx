@@ -6,6 +6,8 @@ import { useProfile } from "@/hooks/use-profile";
 import { Menu, LogOut, Settings, ShieldAlert } from "lucide-react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import MobileMenu from "./mobile-menu";
+import { useMenu } from "@/hooks/use-menu";
+import * as LucideIcons from "lucide-react";
 import {
   Tooltip,
   TooltipContent,
@@ -16,6 +18,7 @@ import {
 export default function MainHeader() {
   const { user, logout } = useUser();
   const { profile } = useProfile();
+  const { data: headerMenuItems } = useMenu('header');
 
   const handleLogout = async () => {
     try {
@@ -53,6 +56,21 @@ export default function MainHeader() {
               loading="eager"
             />
           </Link>
+        </div>
+
+        {/* Header Menu Items */}
+        <div className="hidden md:flex items-center gap-4">
+          {headerMenuItems?.map((item) => {
+            const Icon = item.icon ? (LucideIcons as any)[item.icon] : null;
+            return (
+              <Link key={item.url} href={item.url}>
+                <Button variant="ghost" className="gap-2">
+                  {Icon && <Icon className="h-4 w-4" />}
+                  {item.label}
+                </Button>
+              </Link>
+            );
+          })}
         </div>
 
         <div className="flex-1" />
@@ -135,7 +153,7 @@ export default function MainHeader() {
                 </div>
                 <Link href="/profile">
                   <Avatar className="h-8 w-8 transition-transform hover:scale-105 shadow-md">
-                    <AvatarImage src={user.avatarUrl || profile?.avatarUrl} />
+                    <AvatarImage src={user.avatarUrl || profile?.avatarUrl || undefined} />
                     <AvatarFallback className="bg-orange-100/40 text-green-700">
                       {user.username[0]?.toUpperCase()}
                     </AvatarFallback>
