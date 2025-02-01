@@ -43,7 +43,7 @@ const formSchema = z.object({
   label: z.string().min(1, "Label is required"),
   url: z.string().min(1, "URL is required"),
   icon: z.string().optional(),
-  menuType: z.enum(["main", "left", "right"], {
+  menuType: z.enum(["main", "header"], {
     required_error: "Please select a menu type",
   }),
   permissionLevel: z.enum(["guest", "user", "creator", "admin"]),
@@ -184,19 +184,13 @@ export default function AdminMenu() {
               variant={selectedMenuType === "main" ? "default" : "outline"}
               onClick={() => setSelectedMenuType("main")}
             >
-              Main Menu
+              Main Menu (Left/Mobile)
             </Button>
             <Button
-              variant={selectedMenuType === "left" ? "default" : "outline"}
-              onClick={() => setSelectedMenuType("left")}
+              variant={selectedMenuType === "header" ? "default" : "outline"}
+              onClick={() => setSelectedMenuType("header")}
             >
-              Left Sidebar
-            </Button>
-            <Button
-              variant={selectedMenuType === "right" ? "default" : "outline"}
-              onClick={() => setSelectedMenuType("right")}
-            >
-              Right Sidebar
+              Header Menu
             </Button>
           </div>
         </div>
@@ -239,9 +233,8 @@ export default function AdminMenu() {
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value="main">Main Menu</SelectItem>
-                          <SelectItem value="left">Left Sidebar</SelectItem>
-                          <SelectItem value="right">Right Sidebar</SelectItem>
+                          <SelectItem value="main">Main Menu (Left/Mobile)</SelectItem>
+                          <SelectItem value="header">Header Menu</SelectItem>
                         </SelectContent>
                       </Select>
                       <FormMessage />
