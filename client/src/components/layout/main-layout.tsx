@@ -9,14 +9,18 @@ interface MainLayoutProps {
 
 export default function MainLayout({ children }: MainLayoutProps) {
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-background">
       <MainHeader />
-      <div className="flex">
-        <LeftSidebar />
-        <main className="flex-1 p-6 bg-white">
-          <div className="bg-white rounded-xl">{children}</div>
+      <div className="flex flex-col md:flex-row">
+        <div className="w-full md:w-64">
+          <LeftSidebar />
+        </div>
+        <main className="flex-1 p-4 md:p-6">
+          <div className="rounded-xl">{children}</div>
         </main>
-        <RightSidebar />
+        <div className="w-full md:w-64">
+          <RightSidebar />
+        </div>
       </div>
     </div>
   );
