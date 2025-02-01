@@ -43,7 +43,7 @@ export default function MainHeader() {
           </SheetContent>
         </Sheet>
 
-        {/* Logo with dynamic sizing */}
+        {/* Logo */}
         <div className="flex items-center gap-2 mr-4">
           <Link
             href="/"
@@ -105,6 +105,7 @@ export default function MainHeader() {
                         <p>Logout</p>
                       </TooltipContent>
                     </Tooltip>
+
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <Link href="/profile">
@@ -121,6 +122,7 @@ export default function MainHeader() {
                         <p>Account Settings</p>
                       </TooltipContent>
                     </Tooltip>
+
                     {user.isAdmin && (
                       <Tooltip>
                         <TooltipTrigger asChild>
@@ -140,6 +142,7 @@ export default function MainHeader() {
                       </Tooltip>
                     )}
                   </TooltipProvider>
+
                   <div className="text-right">
                     <p className="text-sm font-medium leading-none">
                       {user.username}
@@ -151,6 +154,7 @@ export default function MainHeader() {
                     )}
                   </div>
                 </div>
+
                 <Link href="/profile">
                   <Avatar className="h-8 w-8 transition-transform hover:scale-105 shadow-md">
                     <AvatarImage src={user.avatarUrl || profile?.avatarUrl || undefined} />
