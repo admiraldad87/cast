@@ -978,7 +978,7 @@ export function registerRoutes(app: Express): void {
 
   app.delete("/api/admin/creators/:id", requireAdmin, async (req, res) => {
     const creatorId = parseInt(req.params.id);
-    if (isNaN(creatorId)) {
+    if(isNaN(creatorId)) {
       return res.status(400).send("Invalid creator ID");
     }
 
@@ -1136,6 +1136,125 @@ export function registerRoutes(app: Express): void {
     } catch (error) {
       console.error("Error transferring creator ownership:", error);
       res.status(500).send("Failed to transfer creator ownership");
+    }
+  });
+
+  // Menu Management Routes
+  app.get("/api/admin/menu", requireAdmin, async (_req, res) => {
+    try {
+      const allMenuItems = await db.query.menuItems.findMany({
+        orderBy: (menuItems, { asc }) => [asc(menuItems.order)],
+      });
+      res.json(allMenuItems);
+    } catch (error) {
+      console.error("Error fetching menu items:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  app.post("/api/admin/menu", requireAdmin, async (req, res) => {
+    try {
+      const [menuItem] = await db
+        .insert(menuItems)
+        .values(req.body)
+        .returning();
+      res.json(menuItem);
+    } catch (error) {
+      console.error("Error creating menu item:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  app.put("/api/admin/menu/:id", requireAdmin, async (req, res) => {
+    const menuItemId = parseInt(req.params.id);
+    if (isNaN(menuItemId)) {
+      return res.status(400).send("Invalid menu item ID");
+    }
+
+    try {
+      const [updatedMenuItem] = await db
+        .update(menuItems)
+        .set({
+          ...req.body,
+          updatedAt: new Date(),
+        })
+        .where(eq(menuItems.id, menuItemId))
+        .returning();
+
+      if (!updatedMenuItem) {
+        return res.status(404).send("Menu item not found");
+      }
+
+      res.json(updatedMenuItem);
+    } catch (error) {
+      console.error("Error updating menu item:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  app.delete("/api/admin/menu/:id", requireAdmin, async (req, res) => {
+    const menuItemId = parseInt(req.params.id);
+    if (isNaN(menuItemId)) {
+      return res.status(400).send("Invalid menu item ID");
+    }
+
+    try {
+      const [deletedMenuItem] = await db
+        .delete(menuItems)
+        .where(eq(menuItems.id, menuItemId))
+        .returning();
+
+      if (!deletedMenuItem) {
+        return res.status(404).send("Menu item not found");
+      }
+
+      res.json({ message: "Menu item deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting menu item:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  // Add a public route to fetch menu items based on user's permission level
+  app.get("/api/menu", async (req, res) => {
+    try {
+      let permissionLevel = 'guest';
+
+      if (req.user) {
+        const [creator] = await db
+          .select()
+          .from(creators)
+          .where(eq(creators.owner_id, req.user.id))
+          .limit(1);
+
+        if (req.user.isAdmin) {
+          permissionLevel = 'admin';
+        } else if (creator) {
+          permissionLevel = 'creator';
+        } else {
+          permissionLevel = 'user';
+        }
+      }
+
+      const permissionLevels = {
+        guest: ['guest'],
+        user: ['guest', 'user'],
+        creator: ['guest', 'user', 'creator'],
+        admin: ['guest', 'user', 'creator', 'admin'],
+      };
+
+      const menuItemsList = await db.query.menuItems.findMany({
+        where: (menuItems, { inArray }) => 
+          inArray(menuItems.permissionLevel, permissionLevels[permissionLevel as keyof typeof permissionLevels]),
+        orderBy: (menuItems, { asc }) => [
+          asc(menuItems.order)
+        ],
+      });
+
+      res.json(menuItemsList);
+    } catch (error) {
+      console.error("Error fetching menu items:", error);
+      res.status(500).send("Internal server error");
     }
   });
 

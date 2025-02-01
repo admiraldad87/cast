@@ -16,6 +16,7 @@ import AdminCasts from "@/pages/admin/casts";
 import AdminCreators from "@/pages/admin/creators";
 import MainLayout from "@/components/layout/main-layout";
 import { useUser } from "@/hooks/use-user";
+import AdminMenu from "@/pages/admin/menu";
 
 // Protected route wrapper component
 function ProtectedRoute({ 
@@ -78,6 +79,16 @@ function Router() {
         component={() => (
           <ProtectedRoute 
             component={AdminUsers} 
+            requireAdmin 
+            layout={AdminLayout}
+          />
+        )} 
+      />
+       <Route 
+        path="/admin/menu"
+        component={() => (
+          <ProtectedRoute 
+            component={AdminMenu} 
             requireAdmin 
             layout={AdminLayout}
           />

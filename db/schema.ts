@@ -96,6 +96,28 @@ export const comments = pgTable("comments", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+export const menuItems = pgTable("menu_items", {
+  id: serial("id").primaryKey(),
+  label: text("label").notNull(),
+  url: text("url").notNull(),
+  icon: text("icon"),
+  permissionLevel: text("permission_level", { enum: ['guest', 'user', 'creator', 'admin'] }).notNull().default('guest'),
+  order: integer("order").notNull().default(0),
+  active: boolean("active").notNull().default(true),
+  parentId: integer("parent_id").references(() => menuItems.id, { onDelete: 'cascade' }),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const menuItemsRelations = relations(menuItems, ({ one, many }) => ({
+  parent: one(menuItems, {
+    fields: [menuItems.parentId],
+    references: [menuItems.id],
+  }),
+  children: many(menuItems),
+}));
+
+
 export const creatorRelations = relations(creators, ({ one }) => ({
   user: one(users, {
     fields: [creators.owner_id],
@@ -167,6 +189,9 @@ export const insertCollectionSchema = createInsertSchema(collections);
 export const selectCollectionSchema = createSelectSchema(collections);
 export const insertCollectionItemSchema = createInsertSchema(collectionItems);
 export const selectCollectionItemSchema = createSelectSchema(collectionItems);
+export const insertMenuItemSchema = createInsertSchema(menuItems);
+export const selectMenuItemSchema = createSelectSchema(menuItems);
+
 
 export type User = typeof users.$inferSelect;
 export type Cast = typeof casts.$inferSelect;
@@ -175,3 +200,4 @@ export type Category = typeof categories.$inferSelect;
 export type Comment = typeof comments.$inferSelect;
 export type Collection = typeof collections.$inferSelect;
 export type CollectionItem = typeof collectionItems.$inferSelect;
+export type MenuItem = typeof menuItems.$inferSelect;
