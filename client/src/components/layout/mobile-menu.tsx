@@ -1,35 +1,27 @@
 import { useLocation } from 'wouter';
-import { Home, Users, Video, Settings, User } from 'lucide-react';
 import { useUser } from '@/hooks/use-user';
+import { useMenu } from '@/hooks/use-menu';
 import { cn } from '@/lib/utils';
+import * as LucideIcons from 'lucide-react';
 
 const MobileMenu = () => {
   const [location, navigate] = useLocation();
   const { user } = useUser();
+  const { data: menuItems } = useMenu('main');
 
-  const menuItems = [
-    { href: '/', label: 'Home', icon: Home },
-    { href: '/creators', label: 'Creators', icon: Users },
-    { href: '/add-cast', label: 'Add Cast', icon: Video, protected: true },
-    { href: '/profile', label: 'Profile', icon: User, protected: true },
-    { href: '/admin', label: 'Admin', icon: Settings, admin: true },
-  ];
+  if (!menuItems) return null;
 
   return (
     <div className="h-full bg-background">
       <div className="flex flex-col gap-2 p-4">
         {menuItems.map((item) => {
-          if ((item.protected && !user) || (item.admin && !user?.isAdmin)) {
-            return null;
-          }
-
-          const isActive = location === item.href;
-          const Icon = item.icon;
+          const isActive = location === item.url;
+          const Icon = item.icon ? (LucideIcons as any)[item.icon] : null;
 
           return (
             <button
-              key={item.href}
-              onClick={() => navigate(item.href)}
+              key={item.url}
+              onClick={() => navigate(item.url)}
               className={cn(
                 "flex items-center gap-3 px-4 py-3 rounded-lg transition-colors",
                 isActive
@@ -37,7 +29,7 @@ const MobileMenu = () => {
                   : "hover:bg-muted"
               )}
             >
-              <Icon className="h-5 w-5" />
+              {Icon && <Icon className="h-5 w-5" />}
               <span className="font-medium">{item.label}</span>
             </button>
           );

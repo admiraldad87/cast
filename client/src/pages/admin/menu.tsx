@@ -43,6 +43,9 @@ const formSchema = z.object({
   label: z.string().min(1, "Label is required"),
   url: z.string().min(1, "URL is required"),
   icon: z.string().optional(),
+  menuType: z.enum(["main", "left", "right"], {
+    required_error: "Please select a menu type",
+  }),
   permissionLevel: z.enum(["guest", "user", "creator", "admin"]),
   order: z.coerce.number().int().min(0),
   active: z.boolean().default(true),
@@ -56,6 +59,7 @@ export default function AdminMenu() {
   const queryClient = useQueryClient();
   const [isOpen, setIsOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
+  const [selectedMenuType, setSelectedMenuType] = useState<string>("main");
 
   const { data: menuItems, isLoading } = useQuery<MenuItem[]>({
     queryKey: ["/api/admin/menu"],
@@ -72,6 +76,7 @@ export default function AdminMenu() {
       label: "",
       url: "",
       icon: "",
+      menuType: "main",
       permissionLevel: "guest",
       order: 0,
       active: true,
@@ -165,10 +170,36 @@ export default function AdminMenu() {
     return a.order - b.order;
   };
 
+  const filteredMenuItems = menuItems?.filter(
+    (item) => item.menuType === selectedMenuType
+  );
+
   return (
     <div className="container mx-auto py-10">
       <div className="flex justify-between items-center mb-8">
-        <h2 className="text-3xl font-bold tracking-tight">Menu Management</h2>
+        <div>
+          <h2 className="text-3xl font-bold tracking-tight">Menu Management</h2>
+          <div className="flex gap-2 mt-4">
+            <Button
+              variant={selectedMenuType === "main" ? "default" : "outline"}
+              onClick={() => setSelectedMenuType("main")}
+            >
+              Main Menu
+            </Button>
+            <Button
+              variant={selectedMenuType === "left" ? "default" : "outline"}
+              onClick={() => setSelectedMenuType("left")}
+            >
+              Left Sidebar
+            </Button>
+            <Button
+              variant={selectedMenuType === "right" ? "default" : "outline"}
+              onClick={() => setSelectedMenuType("right")}
+            >
+              Right Sidebar
+            </Button>
+          </div>
+        </div>
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
           <DialogTrigger asChild>
             <Button>
@@ -192,6 +223,31 @@ export default function AdminMenu() {
                 })}
                 className="space-y-4"
               >
+                <FormField
+                  control={form.control}
+                  name="menuType"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Menu Type</FormLabel>
+                      <Select
+                        onValueChange={field.onChange}
+                        defaultValue={field.value}
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select menu type" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="main">Main Menu</SelectItem>
+                          <SelectItem value="left">Left Sidebar</SelectItem>
+                          <SelectItem value="right">Right Sidebar</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
                 <FormField
                   control={form.control}
                   name="label"
@@ -321,7 +377,7 @@ export default function AdminMenu() {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {menuItems?.sort(handleSort).map((item) => (
+          {filteredMenuItems?.sort(handleSort).map((item) => (
             <TableRow key={item.id}>
               <TableCell>{item.label}</TableCell>
               <TableCell>{item.url}</TableCell>
@@ -338,6 +394,7 @@ export default function AdminMenu() {
                       label: item.label,
                       url: item.url,
                       icon: item.icon || "",
+                      menuType: item.menuType,
                       permissionLevel: item.permissionLevel,
                       order: item.order,
                       active: item.active,

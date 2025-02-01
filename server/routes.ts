@@ -979,7 +979,7 @@ export function registerRoutes(app: Express): void {
 
     app.delete("/api/admin/creators/:id", requireAdmin, async (req, res) => {
     const creatorId = parseInt(req.params.id);
-    if(isNaN(creatorId)) {
+if(isNaN(creatorId)) {
       return res.status(400).send("Invalid creator ID");
     }
 
@@ -1234,48 +1234,48 @@ app.delete("/api/admin/menu/:id", requireAdmin, async (req, res) => {
   }
 });
 
-  // Add a public route to fetch menu items based on user's permission level
+  // Add a public route to fetch menu items based on user's permission level and menu type
   app.get("/api/menu", async (req, res) => {
-    try {
-      let permissionLevel = 'guest';
+  try {
+    const menuType = (req.query.type as string) || "main";
+    const permissionLevel = req.user?.isAdmin
+      ? "admin"
+      : req.user?.isCreator
+      ? "creator"
+      : req.user
+      ? "user"
+      : "guest";
 
-      if (req.user) {
-        const [creator] = await db
-          .select()
-          .from(creators)
-          .where(eq(creators.owner_id, req.user.id))
-          .limit(1);
+    const menuItems = await db.query.menuItems.findMany({
+      where: and(
+        eq(menuItems.menuType, menuType),
+        eq(menuItems.active, true),
+      ),
+      orderBy: (menuItems, { asc }) => [asc(menuItems.order)],
+    });
 
-        if (req.user.isAdmin) {
-          permissionLevel = 'admin';
-        } else if (creator) {
-          permissionLevel = 'creator';
-        } else {
-          permissionLevel = 'user';
-        }
+    // Filter based on permission level
+    const filteredItems = menuItems.filter((item) => {
+      switch (item.permissionLevel) {
+        case "guest":
+          return true;
+        case "user":
+          return ["user", "creator", "admin"].includes(permissionLevel);
+        case "creator":
+          return ["creator", "admin"].includes(permissionLevel);
+        case "admin":
+          return permissionLevel === "admin";
+        default:
+          return false;
       }
+    });
 
-      const permissionLevels = {
-        guest: ['guest'],
-        user: ['guest', 'user'],
-        creator: ['guest', 'user', 'creator'],
-        admin: ['guest', 'user', 'creator', 'admin'],
-      };
-
-      const menuItemsList = await db.query.menuItems.findMany({
-        where: (menuItems, { inArray }) => 
-          inArray(menuItems.permissionLevel, permissionLevels[permissionLevel as keyof typeof permissionLevels]),
-        orderBy: (menuItems, { asc }) => [
-          asc(menuItems.order)
-        ],
-      });
-
-      res.json(menuItemsList);
-    } catch (error) {
-      console.error("Error fetching menu items:", error);
-      res.status(500).send("Internal server error");
-    }
-  });
+    res.json(filteredItems);
+  } catch (error) {
+    console.error("Error fetching menu items:", error);
+    res.status(500).send("Failed to fetch menu items");
+  }
+});
 
   async function fetchYouTubeMetadata(videoId: string) {
     const API_KEY = process.env.YOUTUBE_API_KEY;

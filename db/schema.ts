@@ -101,6 +101,7 @@ export const menuItems = pgTable("menu_items", {
   label: text("label").notNull(),
   url: text("url").notNull(),
   icon: text("icon"),
+  menuType: text("menu_type", { enum: ['main', 'left', 'right'] }).notNull().default('main'),
   permissionLevel: text("permission_level", { enum: ['guest', 'user', 'creator', 'admin'] }).notNull().default('guest'),
   order: integer("order").notNull().default(0),
   active: boolean("active").notNull().default(true),
