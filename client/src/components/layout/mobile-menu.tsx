@@ -1,13 +1,31 @@
-import { useLocation, Link } from 'wouter';
+import { Link } from 'wouter';
 import { useMenu } from '@/hooks/use-menu';
-import * as LucideIcons from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import * as LucideIcons from 'lucide-react';
+import type { MenuItem } from '@/hooks/use-menu';
 
 export default function MobileMenu() {
-  const [location] = useLocation();
-  const { data: menuItems } = useMenu('main');
+  const { data: menuItems, isLoading, error } = useMenu('main');
 
-  if (!menuItems) return null;
+  if (isLoading) {
+    return (
+      <div className="flex flex-col h-full bg-background">
+        <div className="p-4 border-b">
+          <h1 className="text-2xl font-bold text-primary">Loading...</h1>
+        </div>
+      </div>
+    );
+  }
+
+  if (error || !menuItems) {
+    return (
+      <div className="flex flex-col h-full bg-background">
+        <div className="p-4 border-b">
+          <h1 className="text-2xl font-bold text-primary">Error loading menu</h1>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col h-full bg-background">
@@ -17,14 +35,13 @@ export default function MobileMenu() {
 
       <div className="flex-1 p-4">
         <nav className="space-y-2">
-          {menuItems?.map((item) => {
-            const isActive = location === item.url;
+          {menuItems.map((item: MenuItem) => {
             const Icon = item.icon ? (LucideIcons as any)[item.icon] : null;
 
             return (
-              <Link key={item.url} href={item.url}>
+              <Link key={item.id} href={item.url}>
                 <Button
-                  variant={isActive ? "secondary" : "ghost"}
+                  variant="ghost"
                   className="w-full justify-start hover:bg-orange-50/40 rounded-xl"
                 >
                   {Icon && <Icon className="mr-2 h-4 w-4" />}
