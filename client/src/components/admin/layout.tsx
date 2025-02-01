@@ -1,7 +1,7 @@
 import { ReactNode } from 'react';
 import { Link, useLocation } from 'wouter';
 import { Button } from '@/components/ui/button';
-import { Users, Film, UserCheck, Home } from 'lucide-react';
+import { Users, Film, UserCheck, Home, Menu } from 'lucide-react';
 import { cn } from "@/lib/utils";
 
 interface AdminLayoutProps {
@@ -35,6 +35,17 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
                 >
                   <Users className="mr-2 h-4 w-4" />
                   User Management
+                </Button>
+              </a>
+            </Link>
+            <Link href="/admin/menu">
+              <a className="block w-full">
+                <Button 
+                  variant={location === "/admin/menu" ? "secondary" : "ghost"}
+                  className="w-full justify-start"
+                >
+                  <Menu className="mr-2 h-4 w-4" />
+                  Menu Management
                 </Button>
               </a>
             </Link>
