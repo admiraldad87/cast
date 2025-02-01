@@ -10,7 +10,6 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import MobileMenu from './mobile-menu'; // Added import
 
 export default function MainHeader() {
   const { user, logout } = useUser();
@@ -27,7 +26,10 @@ export default function MainHeader() {
   return (
     <header className="sticky top-0 z-50 w-full border-b shadow-sm bg-white">
       <div className="container flex h-16 items-center px-4">
-        <MobileMenu />
+        {/* Mobile menu button */}
+        <Button variant="ghost" size="icon" className="mr-4 md:hidden">
+          <Menu className="h-6 w-6" />
+        </Button>
 
         {/* Logo with dynamic sizing */}
         <div className="flex items-center gap-2 mr-4">

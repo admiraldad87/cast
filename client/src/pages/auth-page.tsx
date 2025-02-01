@@ -68,19 +68,19 @@ export default function AuthPage() {
           title: 'Success!',
           description: 'Account created successfully. Logging you in...',
         });
-        window.location.href = '/';
+        // Small delay to show the success message before redirecting
+        setTimeout(() => setLocation('/'), 1500);
       } else {
-        const result = await login({
+        await login({
           username: data.username,
           password: data.password,
         });
-        if (result.ok) {
-          toast({
-            title: 'Success!',
-            description: 'Login successful. Redirecting...',
-          });
-          window.location.href = '/';
-        }
+        toast({
+          title: 'Success!',
+          description: 'Login successful. Redirecting...',
+        });
+        // Small delay to show the success message before redirecting
+        setTimeout(() => setLocation('/'), 1500);
       }
     } catch (error: any) {
       toast({

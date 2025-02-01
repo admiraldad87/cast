@@ -71,12 +71,7 @@ export function setupAuth(app: Express) {
     secret: process.env.REPL_ID || "fishing-app",
     resave: false,
     saveUninitialized: false,
-    cookie: {
-      maxAge: 24 * 60 * 60 * 1000, // 24 hours
-      secure: false,
-      sameSite: 'lax',
-      httpOnly: true
-    },
+    cookie: {},
     store: new MemoryStore({
       checkPeriod: 86400000,
     }),

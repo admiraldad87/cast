@@ -6,52 +6,35 @@ export function useProfile() {
   const queryClient = useQueryClient();
   const { user } = useUser();
 
-  const { data: profile, isLoading } = useQuery<Creator | null>({
+  const { data: profile, isLoading } = useQuery<Creator>({
     queryKey: [`/api/creators/profile`],
     queryFn: async () => {
       try {
-        const res = await fetch("/api/creators/profile", {
-          credentials: "include",
-          headers: {
-            "Accept": "application/json"
-          }
+          const res = await fetch("/api/creators/profile", {
+            credentials: "include",
+            headers: {
+              "Accept": "application/json"
+            }
         });
-
+        const responseText = await res.text();
+      
         if (res.status === 404) {
-          console.log("No creator profile found for user:", user?.id);
           return null;
         }
 
         if (!res.ok) {
-          throw new Error(`Failed to fetch profile: ${res.status} ${res.statusText}`);
+           throw new Error(responseText);
         }
 
-        const data = await res.json();
-        console.log("Profile data loaded:", {
-          hasProfile: !!data,
-          userId: user?.id,
-          ownerId: data?.owner_id,
-          creatorName: data?.creator_channel_name
-        });
+        const data = JSON.parse(responseText);
         return data;
       } catch (error) {
-        console.error("Profile fetch error:", {
-          error,
-          userId: user?.id
-        });
+        console.error("Profile fetch error:", error);
         throw error;
       }
     },
     enabled: !!user,
-    retry: (failureCount, error: any) => {
-      // Don't retry on 404s
-      if (error?.message?.includes('404')) {
-        return false;
-      }
-      // Retry other errors up to 3 times
-      return failureCount < 3;
-    },
-    retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 10000)
+      retry: 1
   });
 
   const updateProfile = useMutation({
@@ -78,5 +61,4 @@ export function useProfile() {
     profile,
     isLoading,
     updateProfile: updateProfile.mutateAsync,
-  };
-}
+  };}

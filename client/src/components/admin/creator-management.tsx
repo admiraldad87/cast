@@ -206,13 +206,11 @@ export default function CreatorManagement() {
   const [transferDialogOpen, setTransferDialogOpen] = useState(false);
   const [selectedCreatorForTransfer, setSelectedCreatorForTransfer] = useState<Creator | null>(null);
 
-  const { data: creators = [], isLoading } = useQuery<Creator[]>({
-    queryKey: ["/api/creators"],
-    queryFn: async () => {
-      const response = await fetch("/api/creators");
-      if (!response.ok) throw new Error('Failed to fetch creators');
-      return response.json();
-    }
+  const { data, isLoading } = useQuery<{
+    creators: Creator[];
+    total: number;
+  }>({
+    queryKey: ["/api/admin/creators", { search, page, perPage }],
   });
 
   const totalPages = data ? Math.ceil(data.total / Number(perPage)) : 0;

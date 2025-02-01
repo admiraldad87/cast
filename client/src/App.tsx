@@ -14,10 +14,8 @@ import AdminLayout from "@/components/admin/layout";
 import AdminUsers from "@/pages/admin/users";
 import AdminCasts from "@/pages/admin/casts";
 import AdminCreators from "@/pages/admin/creators";
-import AdminCollections from "@/pages/admin/collections";
 import MainLayout from "@/components/layout/main-layout";
 import { useUser } from "@/hooks/use-user";
-import AdminDashboard from '@/pages/admin/index';
 
 // Protected route wrapper component
 function ProtectedRoute({ 
@@ -79,16 +77,6 @@ function Router() {
         path="/admin"
         component={() => (
           <ProtectedRoute 
-            component={AdminDashboard}
-            requireAdmin 
-            layout={AdminLayout}
-          />
-        )} 
-      />
-      <Route 
-        path="/admin/users"
-        component={() => (
-          <ProtectedRoute 
             component={AdminUsers} 
             requireAdmin 
             layout={AdminLayout}
@@ -114,16 +102,6 @@ function Router() {
             layout={AdminLayout}
           />
         )} 
-      />
-      <Route
-        path="/admin/collections"
-        component={() => (
-          <ProtectedRoute 
-            component={AdminCollections} 
-            requireAdmin 
-            layout={AdminLayout}
-          />
-        )}
       />
 
       {/* Protected routes - MainLayout */}

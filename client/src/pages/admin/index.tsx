@@ -1,78 +1,54 @@
+import { useUser } from '@/hooks/use-user';
+import { useLocation } from 'wouter';
+import AdminLayout from '@/components/admin/layout';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import UserManagement from '@/components/admin/user-management';
+import CastManagement from '@/components/admin/cast-management';
+import CreatorManagement from '@/components/admin/creator-management';
 
-import { useQuery } from "@tanstack/react-query";
-import { Card } from "@/components/ui/card";
-import { Users, Film, UserCheck, LayoutGrid } from "lucide-react";
+export default function AdminPage() {
+  const { user, isLoading } = useUser();
+  const [, setLocation] = useLocation();
 
-export default function AdminDashboard() {
-  const { data: stats } = useQuery({
-    queryKey: ["dashboard"],
-    queryFn: async () => {
-      const response = await fetch("/api/dashboard");
-      if (!response.ok) throw new Error("Failed to fetch dashboard data");
-      return response.json();
-    },
-  });
+  // Redirect non-admin users
+  if (!isLoading && (!user || !user.isAdmin)) {
+    setLocation('/');
+    return null;
+  }
 
-  const dashboardStats = {
-    totalUsers: stats?.stats?.totalUsers || 0,
-    totalCasts: stats?.stats?.totalCasts || 0,
-    totalCreators: stats?.stats?.totalCreators || 0,
-    totalCollections: stats?.stats?.totalCollections || 0,
-  };
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="animate-spin h-8 w-8 border-4 border-primary rounded-full border-t-transparent" />
+      </div>
+    );
+  }
 
   return (
-    <div className="space-y-6 p-6">
-      <h1 className="text-2xl font-bold">Dashboard</h1>
-      
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard
-          title="Total Users"
-          value={dashboardStats.totalUsers}
-          icon={<Users className="h-6 w-6"/>}
-          color="blue"
-        />
-        <StatCard
-          title="Total Creators"
-          value={dashboardStats.totalCreators}
-          icon={<UserCheck className="h-6 w-6"/>}
-          color="green"
-        />
-        <StatCard
-          title="Total Casts"
-          value={dashboardStats.totalCasts}
-          icon={<Film className="h-6 w-6"/>}
-          color="purple"
-        />
-        <StatCard
-          title="Collections"
-          value={dashboardStats.totalCollections}
-          icon={<LayoutGrid className="h-6 w-6"/>}
-          color="orange"
-        />
-      </div>
-    </div>
-  );
-}
+    <AdminLayout>
+      <div className="p-6">
+        <h1 className="text-2xl font-bold mb-6">Administration Panel</h1>
+        
+        <Tabs defaultValue="users" className="space-y-4">
+          <TabsList>
+            <TabsTrigger value="users">Users</TabsTrigger>
+            <TabsTrigger value="casts">Casts</TabsTrigger>
+            <TabsTrigger value="creators">Creators</TabsTrigger>
+          </TabsList>
 
-function StatCard({ title, value, icon, color }) {
-  const colorClasses = {
-    blue: "bg-blue-100 text-blue-600",
-    green: "bg-green-100 text-green-600", 
-    purple: "bg-purple-100 text-purple-600",
-    orange: "bg-orange-100 text-orange-600",
-  };
+          <TabsContent value="users" className="space-y-4">
+            <UserManagement />
+          </TabsContent>
 
-  return (
-    <Card className="p-4">
-      <div className="flex items-center gap-4">
-        <div className={`p-3 rounded-lg ${colorClasses[color]}`}>
-          {icon}
-        </div>
-        <div>
-          <p className="text-sm text-muted-foreground">{title}</p>
-          <h3 className="text-2xl font-bold">{value}</h3>
-        </div>
+          <TabsContent value="casts" className="space-y-4">
+            <CastManagement />
+          </TabsContent>
+
+          <TabsContent value="creators" className="space-y-4">
+            <CreatorManagement />
+          </TabsContent>
+        </Tabs>
       </div>
-    </Card>
+    </AdminLayout>
   );
 }
