@@ -4,6 +4,8 @@ import { Button } from "@/components/ui/button";
 import { useUser } from "@/hooks/use-user";
 import { useProfile } from "@/hooks/use-profile";
 import { Menu, LogOut, Settings, ShieldAlert } from "lucide-react";
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import MobileMenu from "./mobile-menu";
 import {
   Tooltip,
   TooltipContent,
@@ -27,9 +29,16 @@ export default function MainHeader() {
     <header className="sticky top-0 z-50 w-full border-b shadow-sm bg-white">
       <div className="container flex h-16 items-center px-4">
         {/* Mobile menu button */}
-        <Button variant="ghost" size="icon" className="mr-4 md:hidden">
-          <Menu className="h-6 w-6" />
-        </Button>
+        <Sheet>
+          <SheetTrigger asChild>
+            <Button variant="ghost" size="icon" className="mr-4 md:hidden">
+              <Menu className="h-6 w-6" />
+            </Button>
+          </SheetTrigger>
+          <SheetContent side="left" className="w-full sm:w-[540px] p-0">
+            <MobileMenu />
+          </SheetContent>
+        </Sheet>
 
         {/* Logo with dynamic sizing */}
         <div className="flex items-center gap-2 mr-4">
@@ -41,7 +50,7 @@ export default function MainHeader() {
               src="/assets/current-casts-logo.jpg"
               alt="Current Casts Logo"
               className="h-12 w-12 sm:h-14 sm:w-14 object-contain"
-              loading="eager" // Load logo immediately as it's above the fold
+              loading="eager"
             />
           </Link>
         </div>
