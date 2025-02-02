@@ -289,14 +289,14 @@ export default function CreekManagement() {
                   <div className="flex flex-col space-y-1.5">
                     <Label>Gage Height</Label>
                     <Input 
-                      value={previewData?.value?.timeSeries?.find(ts => ts.variable.variableCode[0].value === "00065")?.variable.variableName || ''} 
+                      value={previewData?.value?.timeSeries?.find(ts => ts.variable.variableCode[0].value === "00065")?.values[0]?.value[0]?.value || ''} 
                       disabled 
                     />
                   </div>
                   <div className="flex flex-col space-y-1.5">
-                    <Label>Stream Flow</Label>
+                    <Label>Stream Flow (cfs)</Label>
                     <Input 
-                      value={previewData?.value?.timeSeries?.find(ts => ts.variable.variableCode[0].value === "00060")?.variable.variableName || ''} 
+                      value={previewData?.value?.timeSeries?.find(ts => ts.variable.variableCode[0].value === "00060")?.values[0]?.value[0]?.value || ''} 
                       disabled 
                     />
                   </div>
