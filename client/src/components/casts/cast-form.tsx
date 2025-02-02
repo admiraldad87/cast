@@ -1,7 +1,7 @@
 import { useState, useCallback } from 'react';
 import { useForm } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from '@/components/ui/form';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -14,6 +14,22 @@ import type { Cast, Category } from '@db/schema';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Card } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+} from "@/components/ui/command";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { Check, ChevronsUpDown } from "lucide-react";
+import { useUser } from "@/hooks/use-user";
+import { cn } from "@/lib/utils";
+
 
 interface VideoMetadata {
   title: string;
@@ -32,6 +48,12 @@ export default function CastForm() {
   const [videoMetadata, setVideoMetadata] = useState<VideoMetadata | null>(null);
   const [videoType, setVideoType] = useState<'youtube' | 'tiktok' | null>(null);
 
+  const { user } = useUser();
+  const { data: creators } = useQuery<any[]>({
+    queryKey: ["/api/creators"],
+    enabled: !!user?.isAdmin
+  });
+
   const { data: categories } = useQuery<Category[]>({
     queryKey: ['/api/categories'],
   });
@@ -44,6 +66,7 @@ export default function CastForm() {
       categoryId: undefined,
       tags: [],
       thumbnailUrl: '',
+      creatorId: undefined,
     },
   });
 
@@ -185,7 +208,67 @@ export default function CastForm() {
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+        {user?.isAdmin && (
+          <FormField
+            control={form.control}
+            name="creatorId"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Creator</FormLabel>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <FormControl>
+                      <Button
+                        variant="outline"
+                        role="combobox"
+                        className={cn(
+                          "w-full justify-between",
+                          !field.value && "text-muted-foreground"
+                        )}
+                      >
+                        {field.value
+                          ? creators?.find(
+                              (creator) => creator.id === parseInt(field.value)
+                            )?.creator_channel_name
+                          : "Select creator..."}
+                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                      </Button>
+                    </FormControl>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-[400px] p-0">
+                    <Command>
+                      <CommandInput placeholder="Search creator..." />
+                      <CommandEmpty>No creator found.</CommandEmpty>
+                      <CommandGroup>
+                        {creators?.map((creator) => (
+                          <CommandItem
+                            value={creator.creator_channel_name}
+                            key={creator.id}
+                            onSelect={() => {
+                              form.setValue("creatorId", String(creator.id));
+                            }}
+                          >
+                            <Check
+                              className={cn(
+                                "mr-2 h-4 w-4",
+                                parseInt(field.value) === creator.id
+                                  ? "opacity-100"
+                                  : "opacity-0"
+                              )}
+                            />
+                            {creator.creator_channel_name}
+                          </CommandItem>
+                        ))}
+                      </CommandGroup>
+                    </Command>
+                  </PopoverContent>
+                </Popover>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        )}
         <FormField
           control={form.control}
           name="title"
