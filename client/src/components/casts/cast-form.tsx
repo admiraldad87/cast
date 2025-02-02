@@ -70,6 +70,21 @@ export default function CastForm() {
     },
   });
 
+  const handleTagInput = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter' && e.currentTarget.value) {
+      e.preventDefault();
+      const newTag = e.currentTarget.value.trim().toLowerCase();
+      if (newTag && !tags.includes(newTag) && tags.length < 5) {
+        setTags([...tags, newTag]);
+        e.currentTarget.value = '';
+      }
+    }
+  };
+
+  const removeTag = (tagToRemove: string) => {
+    setTags(tags.filter(tag => tag !== tagToRemove));
+  };
+
   const extractVideoId = (url: string) => {
     const youtubeRegex = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/;
     const tiktokRegex = /(?:tiktok\.com\/@[\w.-]+\/video\/)(\d+)/;
@@ -568,18 +583,4 @@ export default function CastForm() {
       </form>
     </Form>
   );
-const handleTagInput = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter' && e.currentTarget.value) {
-      e.preventDefault();
-      const newTag = e.currentTarget.value.trim().toLowerCase();
-      if (newTag && !tags.includes(newTag) && tags.length < 5) {
-        setTags([...tags, newTag]);
-        e.currentTarget.value = '';
-      }
-    }
-  };
-
-  const removeTag = (tagToRemove: string) => {
-    setTags(tags.filter(tag => tag !== tagToRemove));
-  };
 }
