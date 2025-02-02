@@ -60,15 +60,21 @@ export default function CastCard({ cast, className }: CastCardProps) {
                 )}
               </div>
             </div>
-            {isYoutubeUrl && (
-              <a 
-                href={cast.url} 
-                target="_blank" 
-                rel="noopener noreferrer"
-                className="text-muted-foreground hover:text-primary transition-colors"
+            {cast.url && (
+              <Button
+                variant="ghost"
+                size="sm"
+                asChild
+                className="px-3 py-1 h-7"
               >
-                <ExternalLink className="h-4 w-4" />
-              </a>
+                <a
+                  href={cast.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  View Cast
+                </a>
+              </Button>
             )}
           </div>
 
