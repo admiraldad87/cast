@@ -25,6 +25,8 @@ interface CastCardProps {
       name?: string;
       username?: string;
       avatarUrl?: string;
+      creator_channel_name?: string;
+      creator_channel_description?: string;
     };
   };
   className?: string;
@@ -49,12 +51,12 @@ export default function CastCard({ cast, className }: CastCardProps) {
             <div className="flex items-center gap-2">
               <Avatar className="h-7 w-7">
                 <AvatarImage src={cast.creator?.avatarUrl} />
-                <AvatarFallback>{cast.creator?.name?.[0] || '?'}</AvatarFallback>
+                <AvatarFallback>{cast.creator?.creator_channel_name?.[0] || '?'}</AvatarFallback>
               </Avatar>
               <div className="flex flex-col">
-                <span className="font-medium text-sm">{cast.creator?.name}</span>
-                {cast.creator?.username && (
-                  <span className="text-xs text-muted-foreground">@{cast.creator.username}</span>
+                <span className="font-medium text-sm">{cast.creator?.creator_channel_name}</span>
+                {cast.creator?.creator_channel_description && (
+                  <span className="text-xs text-muted-foreground line-clamp-1">{cast.creator.creator_channel_description}</span>
                 )}
               </div>
             </div>
