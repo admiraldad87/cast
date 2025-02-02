@@ -14,15 +14,32 @@ async function importCreeks(jsonFilePath: string) {
 
     console.log("Attempting to import the following sites:", sites);
 
-    // Set up the session token (URL decoded version of the provided token)
-    const sessionId = "eyJhbGciOiJSUzI1NiIsImtpZCI6ImJaLV81ZyJ9.eyJpc3MiOiJodHRwczovL3Nlc3Npb24uZmlyZWJhc2UuZ29vZ2xlLmNvbS9yZXBsaXQtd2ViIiwicm9sZXMiOltdLCJhdWQiOiJyZXBsaXQtd2ViIiwiYXV0aF90aW1lIjoxNzM3ODUwNTk2LCJ1c2VyX2lkIjoic1lySnlqQ0NTSmJnTDdmdko0ZWJKdG9sS292MiIsInN1YiI6InNZckp5akNDU0piZ0w3ZnZKNGViSnRvbEtvdjIiLCJpYXQiOjE3MzgzNzY1MTEsImV4cCI6MTczODk4MTMxMSwiZW1haWwiOiJmaXNobnJlcGVhdEBnbWFpbC5jb20iLCJlbWFpbF92ZXJpZmllZCI6dHJ1ZSwicGhvbmVfbnVtYmVyIjoiKzE3NDA2NzIxNTE3IiwiZmlyZWJhc2UiOnsiaWRlbnRpdGllcyI6eyJnb29nbGUuY29tIjpbIjEwMTg4NzQyNzE4OTE4NDgzMzIzNiJdLCJlbWFpbCI6WyJmaXNobnJlcGVhdEBnbWFpbC5jb20iXSwicGhvbmUiOlsiKzE3NDA2NzIxNTE3Il19LCJzaWduX2luX3Byb3ZpZGVyIjoiZ29vZ2xlLmNvbSJ9fQ.oCnu4uk-72xgJJJVLjXgz8BRX21AmgAD9c1cv-2jXucQ7wY-AnjR5bTWXIlI9600ZsV3Roha28ydsNRV1D9E1dPqZWLaE8491va_Na6_WWC40TCqjIqVzrWU9tDXF3Eg0KAu0GdjyPDzMuLZ8JyuT8sQJz4fCDaau-7vJi6WmvPR_bFJiDieb41EEhsFMb03jF3l8W9DPZ6yrGEPD6N5SNIcWjHFIqGhr8QcVssZPAD0ls-VfD4bj18CtVvYkfjL7Ti60yAJUrAAiSf_WK5DEijbLj0Knc5dP-AlB2E4_sWuBzvuIVz1rQtuP3oSYvJ0uKn2RCnT9yAINveJNwApRA";
+    // Get the server URL from environment or use the current domain
+    const serverUrl = process.env.SERVER_URL || "https://3910f50e-4493-4eae-aa25-18297b465783-00-mfg2ofrohbc2.picard.replit.dev";
+    const sessionCookie = process.env.SESSION_COOKIE;
+
+    if (!sessionCookie) {
+      console.error("\nNo SESSION_COOKIE environment variable found.");
+      console.error("\nTo run the import:");
+      console.error("1. Make sure you're logged in as admin in your browser");
+      console.error("2. Get your session cookie from the browser's dev tools");
+      console.error("3. Run the script with the cookie:");
+      console.error('\nSESSION_COOKIE="connect.sid=your_cookie_value" npx tsx scripts/import-creeks.ts test-creeks.json\n');
+      process.exit(1);
+    }
+
+    console.log("Making request to:", `${serverUrl}/api/admin/creeks/bulk`);
+    console.log("Using session cookie:", sessionCookie);
 
     // Send to our bulk import endpoint with session cookie
-    const response = await fetch("http://localhost:5000/api/admin/creeks/bulk", {
+    const response = await fetch(`${serverUrl}/api/admin/creeks/bulk`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "Cookie": `connect.sid=${sessionId}`
+        "Cookie": sessionCookie,
+        // Add additional headers that might help with session validation
+        "Origin": serverUrl,
+        "Referer": `${serverUrl}/admin/creeks`
       },
       body: JSON.stringify({ sites }),
     });
@@ -37,12 +54,12 @@ async function importCreeks(jsonFilePath: string) {
     // Log results
     console.log("\nImport Results:");
     console.log("--------------");
-    console.log(`Successfully imported: ${result.success.length} creeks`);
-    console.log(`Failed to import: ${result.failed.length} creeks`);
+    console.log(`Successfully imported: ${result.success?.length || 0} creeks`);
+    console.log(`Failed to import: ${result.failed?.length || 0} creeks`);
 
-    if (result.failed.length > 0) {
+    if (result.failed?.length > 0) {
       console.log("\nFailed imports:");
-      result.failed.forEach(({ siteId, error }) => {
+      result.failed.forEach(({ siteId, error }: { siteId: string, error: string }) => {
         console.log(`- Site ${siteId}: ${error}`);
       });
     }
