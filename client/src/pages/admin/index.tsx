@@ -31,7 +31,7 @@ export default function AdminPage() {
         <h1 className="text-2xl font-bold mb-6">Administration Panel</h1>
 
         <Tabs defaultValue="users" className="space-y-4">
-          <TabsList>
+          <TabsList className="grid w-full grid-cols-4">
             <TabsTrigger value="users">Users</TabsTrigger>
             <TabsTrigger value="casts">Casts</TabsTrigger>
             <TabsTrigger value="creators">Creators</TabsTrigger>
