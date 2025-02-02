@@ -1262,13 +1262,20 @@ app.delete("/api/admin/menu/:id", requireAdmin, async (req, res) => {
     try {
       const page = parseInt(req.query.page as string) || 1;
       const perPage = parseInt(req.query.perPage as string) || 50;
+      const search = (req.query.search as string) || '';
       const offset = (page - 1) * perPage;
+
+      const searchCondition = search ? 
+        like(creeks.name, `%${search}%`) : 
+        undefined;
 
       const [{ count }] = await db
         .select({ count: sql<number>`count(*)` })
-        .from(creeks);
+        .from(creeks)
+        .where(searchCondition);
 
       const paginatedCreeks = await db.query.creeks.findMany({
+        where: searchCondition,
         with: {
           county: true,
         },
