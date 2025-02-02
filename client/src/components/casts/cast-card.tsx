@@ -65,7 +65,7 @@ export default function CastCard({ cast, className }: CastCardProps) {
                 variant="ghost"
                 size="sm"
                 asChild
-                className="px-3 py-1 h-7 bg-primary text-primary-foreground hover:bg-orange-500 transition-colors duration-300"
+                className="px-3 py-1 h-7 bg-primary text-primary-foreground hover:bg-orange-500 hover:text-white transition-colors duration-300 shadow-sm hover:shadow"
               >
                 <a
                   href={cast.url}
