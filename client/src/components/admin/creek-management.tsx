@@ -25,13 +25,6 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { useForm } from 'react-hook-form';
@@ -62,14 +55,6 @@ export default function CreekManagement() {
   const [isOpen, setIsOpen] = useState(false);
   const [editingCreek, setEditingCreek] = useState<Creek | null>(null);
 
-  const { data: counties } = useQuery({
-    queryKey: ['/api/counties'],
-    queryFn: async () => {
-      const response = await fetch('/api/counties');
-      if (!response.ok) throw new Error('Failed to fetch counties');
-      return response.json();
-    },
-  });
 
   const { data: creeks, isLoading } = useQuery({
     queryKey: ['/api/admin/creeks'],
@@ -250,33 +235,6 @@ export default function CreekManagement() {
                     </FormItem>
                   )}
                 />
-                <FormField
-                  control={form.control}
-                  name="countyId"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>County</FormLabel>
-                      <Select
-                        onValueChange={field.onChange}
-                        defaultValue={field.value?.toString()}
-                      >
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select county" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {counties?.map((county: any) => (
-                            <SelectItem key={county.id} value={county.id.toString()}>
-                              {county.countyName}, {county.stateName}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
                 <div className="flex justify-end">
                   <Button type="submit">
                     {editingCreek ? 'Update' : 'Create'}
@@ -293,7 +251,6 @@ export default function CreekManagement() {
           <TableRow>
             <TableHead>Name</TableHead>
             <TableHead>USGS ID</TableHead>
-            <TableHead>County</TableHead>
             <TableHead>Last Updated</TableHead>
             <TableHead>Status</TableHead>
             <TableHead className="text-right">Actions</TableHead>
@@ -314,7 +271,6 @@ export default function CreekManagement() {
                   <ExternalLink className="ml-1 h-3 w-3" />
                 </a>
               </TableCell>
-              <TableCell>{creek.countyId}</TableCell>
               <TableCell>{new Date(creek.lastUpdated).toLocaleString()}</TableCell>
               <TableCell>{creek.active ? 'Active' : 'Inactive'}</TableCell>
               <TableCell className="text-right">
@@ -327,7 +283,6 @@ export default function CreekManagement() {
                       usgsUrl: `https://waterdata.usgs.gov/monitoring-location/${creek.usgsId}`,
                       name: creek.name,
                       description: creek.description,
-                      countyId: creek.countyId,
                       active: creek.active,
                     });
                     setIsOpen(true);
