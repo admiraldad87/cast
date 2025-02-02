@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Label } from "@/components/ui/label";
-import { Plus, Edit, Trash2, ExternalLink } from "lucide-react";
+import { Plus, Edit, Trash2, ExternalLink, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -33,6 +33,7 @@ import * as z from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Checkbox } from "@/components/ui/checkbox";
 
+// Update the form schema to include bulk import
 const formSchema = z.object({
   usgsUrl: z
     .string()
@@ -41,14 +42,20 @@ const formSchema = z.object({
       (url) => url.includes("waterdata.usgs.gov/monitoring-location/"),
       "Invalid USGS water data URL",
     ),
+  name: z.string(),
+  description: z.string().optional(),
+  active: z.boolean().default(true),
 });
 
-type Creek = z.infer<typeof formSchema> & {
+type Creek = {
   id: number;
   usgsId: string;
+  name: string;
+  description?: string;
   latitude?: string;
   longitude?: string;
   lastUpdated: string;
+  active: boolean;
 };
 
 export default function CreekManagement() {
@@ -56,7 +63,11 @@ export default function CreekManagement() {
   const queryClient = useQueryClient();
   const [isOpen, setIsOpen] = useState(false);
   const [editingCreek, setEditingCreek] = useState<Creek | null>(null);
-  const [showDebug, setShowDebug] = useState(false); // Added debug toggle state
+  const [showDebug, setShowDebug] = useState(false);
+  const [isImporting, setIsImporting] = useState(false);
+
+  // Add state for file upload
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
   const { data: creeks, isLoading } = useQuery({
     queryKey: ["/api/admin/creeks"],
@@ -79,6 +90,7 @@ export default function CreekManagement() {
 
   // Add preview data state
   const [previewData, setPreviewData] = useState<any>(null);
+  const [siteInfo, setSiteInfo] = useState<any>(null);
 
   // Watch for URL changes
   const usgsUrl = form.watch("usgsUrl");
@@ -86,39 +98,7 @@ export default function CreekManagement() {
   // Fetch preview data when URL changes
   useEffect(() => {
     const fetchPreviewData = async () => {
-      if (
-        !usgsUrl ||
-        !usgsUrl.includes("waterdata.usgs.gov/monitoring-location/")
-      )
-        return;
-
-      try {
-        const usgsId = usgsUrl.match(/monitoring-location\/(\d+)/)?.[1];
-        if (!usgsId) return;
-
-        const response = await fetch(
-          `https://waterservices.usgs.gov/nwis/iv/?format=json&sites=${usgsId}&parameterCd=00065,00060`,
-        );
-        const data = await response.json();
-        setPreviewData(data);
-      } catch (error) {
-        console.error("Error fetching USGS data:", error);
-      }
-    };
-
-    fetchPreviewData();
-  }, [usgsUrl]);
-
-  const [siteInfo, setSiteInfo] = useState<any>(null);
-
-  const extractUsgsId = (url: string) => {
-    const matches = url.match(/monitoring-location\/(\d+)/);
-    return matches ? matches[1] : null;
-  };
-
-  useEffect(() => {
-    const fetchPreviewData = async () => {
-      if (!usgsUrl || !usgsUrl.includes('waterdata.usgs.gov/monitoring-location/')) return;
+      if (!usgsUrl || !usgsUrl.includes("waterdata.usgs.gov/monitoring-location/")) return;
 
       try {
         const usgsId = usgsUrl.match(/monitoring-location\/(\d+)/)?.[1];
@@ -140,11 +120,74 @@ export default function CreekManagement() {
     };
 
     fetchPreviewData();
-  }, [usgsUrl]);
+  }, [usgsUrl, form]);
 
+  // Add bulk import mutation
+  const bulkImportMutation = useMutation({
+    mutationFn: async (fileData: { sites: string[] }) => {
+      const response = await fetch('/api/admin/creeks/bulk', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(fileData),
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`Failed to import creeks: ${errorText}`);
+      }
+
+      return response.json();
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/creeks"] });
+      toast({ 
+        title: "Import Complete", 
+        description: `Successfully imported ${data.success?.length || 0} creeks. Failed: ${data.failed?.length || 0}.`
+      });
+      setSelectedFile(null);
+      setIsImporting(false);
+    },
+    onError: (error) => {
+      toast({
+        title: "Import Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+      setIsImporting(false);
+    },
+  });
+
+  // Handle file upload
+  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    setSelectedFile(file);
+    setIsImporting(true);
+
+    try {
+      const text = await file.text();
+      const data = JSON.parse(text);
+
+      if (!data.sites || !Array.isArray(data.sites)) {
+        throw new Error("Invalid file format. Expected JSON with 'sites' array.");
+      }
+
+      bulkImportMutation.mutate(data);
+    } catch (error) {
+      toast({
+        title: "Error Processing File",
+        description: error instanceof Error ? error.message : "Failed to process file",
+        variant: "destructive",
+      });
+      setIsImporting(false);
+    }
+  };
+
+  // Other mutations remain unchanged
   const createMutation = useMutation({
     mutationFn: async (values: z.infer<typeof formSchema>) => {
-      const usgsId = extractUsgsId(values.usgsUrl);
+      const usgsId = values.usgsUrl.match(/monitoring-location\/(\d+)/)?.[1];
       if (!usgsId) throw new Error("Invalid USGS URL");
 
       const response = await fetch(`/api/admin/creeks`, {
@@ -176,7 +219,7 @@ export default function CreekManagement() {
       id,
       ...values
     }: z.infer<typeof formSchema> & { id: number }) => {
-      const usgsId = extractUsgsId(values.usgsUrl);
+      const usgsId = values.usgsUrl.match(/monitoring-location\/(\d+)/)?.[1];
       if (!usgsId) throw new Error("Invalid USGS URL");
 
       const response = await fetch(`/api/admin/creeks/${id}`, {
@@ -235,96 +278,133 @@ export default function CreekManagement() {
     <div>
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-2xl font-bold">Creek Management</h2>
-        <Dialog open={isOpen} onOpenChange={setIsOpen}>
-          <DialogTrigger asChild>
-            <Button>
-              <Plus className="mr-2 h-4 w-4" /> Add Creek
-            </Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>
-                {editingCreek ? "Edit Creek" : "Add Creek"}
-              </DialogTitle>
-            </DialogHeader>
-            <Form {...form}>
-              <form
-                onSubmit={form.handleSubmit((values) => {
-                  if (editingCreek) {
-                    updateMutation.mutate({ ...values, id: editingCreek.id });
-                  } else {
-                    createMutation.mutate(values);
-                  }
-                })}
-                className="space-y-4"
-              >
-                <FormField
-                  control={form.control}
-                  name="usgsUrl"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>USGS URL</FormLabel>
-                      <FormControl>
-                        <Input
-                          {...field}
-                          placeholder="https://waterdata.usgs.gov/monitoring-location/..."
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="name"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Name</FormLabel>
-                      <FormControl>
-                        <Input {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="flex flex-col space-y-1.5">
-                    <Label>Gage Height</Label>
-                    <Input 
-                      value={previewData?.value?.timeSeries?.find(ts => ts.variable.variableCode[0].value === "00065")?.values[0]?.value[0]?.value || ''} 
-                      disabled 
+        <div className="flex gap-2">
+          {/* Add Bulk Import Button */}
+          <div className="relative">
+            <input
+              type="file"
+              accept=".json"
+              onChange={handleFileUpload}
+              className="hidden"
+              id="creek-import"
+              disabled={isImporting}
+            />
+            <label
+              htmlFor="creek-import"
+              className={`inline-flex items-center px-4 py-2 rounded-md text-sm font-medium transition-colors
+                focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring
+                disabled:pointer-events-none disabled:opacity-50
+                bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer`}
+            >
+              <Upload className="mr-2 h-4 w-4" />
+              {isImporting ? "Importing..." : "Import Creeks"}
+            </label>
+          </div>
+
+          <Dialog open={isOpen} onOpenChange={setIsOpen}>
+            <DialogTrigger asChild>
+              <Button>
+                <Plus className="mr-2 h-4 w-4" /> Add Creek
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>
+                  {editingCreek ? "Edit Creek" : "Add Creek"}
+                </DialogTitle>
+              </DialogHeader>
+              <Form {...form}>
+                <form
+                  onSubmit={form.handleSubmit((values) => {
+                    if (editingCreek) {
+                      updateMutation.mutate({ ...values, id: editingCreek.id });
+                    } else {
+                      createMutation.mutate(values);
+                    }
+                  })}
+                  className="space-y-4"
+                >
+                  <FormField
+                    control={form.control}
+                    name="usgsUrl"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>USGS URL</FormLabel>
+                        <FormControl>
+                          <Input
+                            {...field}
+                            placeholder="https://waterdata.usgs.gov/monitoring-location/..."
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="name"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Name</FormLabel>
+                        <FormControl>
+                          <Input {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="flex flex-col space-y-1.5">
+                      <Label>Gage Height</Label>
+                      <Input 
+                        value={previewData?.value?.timeSeries?.find(ts => ts.variable.variableCode[0].value === "00065")?.values[0]?.value[0]?.value || ''} 
+                        disabled 
+                      />
+                    </div>
+                    <div className="flex flex-col space-y-1.5">
+                      <Label>Stream Flow (cfs)</Label>
+                      <Input 
+                        value={previewData?.value?.timeSeries?.find(ts => ts.variable.variableCode[0].value === "00060")?.values[0]?.value[0]?.value || ''} 
+                        disabled 
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex items-center space-x-2">
+                    <Checkbox
+                      checked={showDebug}
+                      onCheckedChange={setShowDebug}
+                      id="show-debug"
                     />
+                    <label
+                      htmlFor="show-debug"
+                      className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                    >
+                      Show USGS JSON Debug
+                    </label>
                   </div>
-                  <div className="flex flex-col space-y-1.5">
-                    <Label>Stream Flow (cfs)</Label>
-                    <Input 
-                      value={previewData?.value?.timeSeries?.find(ts => ts.variable.variableCode[0].value === "00060")?.values[0]?.value[0]?.value || ''} 
-                      disabled 
-                    />
+
+                  {showDebug && previewData && (
+                    <div className="mt-4 p-4 bg-muted rounded-lg">
+                      <h3 className="font-semibold mb-2">USGS Data Preview:</h3>
+                      <pre className="text-sm overflow-auto max-h-40">
+                        {JSON.stringify(previewData, null, 2)}
+                      </pre>
+                    </div>
+                  )}
+
+                  <div className="flex justify-end">
+                    <Button type="submit">
+                      {editingCreek ? "Update" : "Create"}
+                    </Button>
                   </div>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <Checkbox checked={showDebug} onCheckedChange={setShowDebug}>
-                    Show USGS JSON Debug
-                  </Checkbox>
-                </div>
-                {showDebug && previewData && ( // Conditional rendering based on showDebug
-                  <div className="mt-4 p-4 bg-muted rounded-lg">
-                    <h3 className="font-semibold mb-2">USGS Data Preview:</h3>
-                    <pre className="text-sm overflow-auto max-h-40">
-                      {JSON.stringify(previewData, null, 2)}
-                    </pre>
-                  </div>
-                )}
-                <div className="flex justify-end">
-                  <Button type="submit">
-                    {editingCreek ? "Update" : "Create"}
-                  </Button>
-                </div>
-              </form>
-            </Form>
-          </DialogContent>
-        </Dialog>
+                </form>
+              </Form>
+            </DialogContent>
+          </Dialog>
+        </div>
       </div>
 
       <Table>
