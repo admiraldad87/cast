@@ -110,7 +110,7 @@ export default function CreekManagement() {
 
   const debouncedSearchTerm = useDebounce(searchTerm, 1100);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, refetch } = useQuery({
     queryKey: ["/api/admin/creeks", currentPage, itemsPerPage, debouncedSearchTerm],
     queryFn: async () => {
       const params = new URLSearchParams({

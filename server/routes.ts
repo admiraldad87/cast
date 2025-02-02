@@ -1265,14 +1265,11 @@ app.delete("/api/admin/menu/:id", requireAdmin, async (req, res) => {
       const search = (req.query.search as string) || '';
       const offset = (page - 1) * perPage;
 
-      const searchTerms = search.toLowerCase().split(' ').filter(Boolean);
-      const searchCondition = searchTerms.length > 0 ? 
-        and(...searchTerms.map(term => 
-          or(
-            sql`LOWER(${creeks.name}) LIKE ${'%' + term + '%'}`,
-            sql`LOWER(${creeks.usgsId}) LIKE ${'%' + term + '%'}`
-          )
-        )) : 
+      const searchCondition = search ? 
+        or(
+          sql`LOWER(${creeks.name}) LIKE ${`%${search.toLowerCase()}%`}`,
+          sql`${creeks.usgsId} LIKE ${`%${search}%`}`
+        ) : 
         undefined;
 
       const [{ count }] = await db
