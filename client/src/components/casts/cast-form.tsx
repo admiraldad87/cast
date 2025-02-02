@@ -227,11 +227,25 @@ export default function CastForm() {
                           !field.value && "text-muted-foreground"
                         )}
                       >
-                        {field.value
-                          ? creators?.find(
+                        {field.value ? (
+                          <div className="flex items-center gap-2">
+                            <Avatar className="h-8 w-8">
+                              <AvatarImage src={creators?.find(
+                                (creator) => creator.id === parseInt(field.value)
+                              )?.avatarUrl || undefined} />
+                              <AvatarFallback>
+                                {creators?.find(
+                                  (creator) => creator.id === parseInt(field.value)
+                                )?.creator_channel_name[0]}
+                              </AvatarFallback>
+                            </Avatar>
+                            {creators?.find(
                               (creator) => creator.id === parseInt(field.value)
-                            )?.creator_channel_name
-                          : "Select creator..."}
+                            )?.creator_channel_name}
+                          </div>
+                        ) : (
+                          "Select creator..."
+                        )}
                         <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                       </Button>
                     </FormControl>
@@ -257,7 +271,15 @@ export default function CastForm() {
                                   : "opacity-0"
                               )}
                             />
-                            {creator.creator_channel_name}
+                            <div className="flex items-center gap-2">
+                              <Avatar className="h-8 w-8">
+                                <AvatarImage src={creator.avatarUrl || undefined} />
+                                <AvatarFallback>
+                                  {creator.creator_channel_name[0]}
+                                </AvatarFallback>
+                              </Avatar>
+                              {creator.creator_channel_name}
+                            </div>
                           </CommandItem>
                         ))}
                       </CommandGroup>
