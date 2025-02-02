@@ -983,8 +983,7 @@ if(isNaN(creatorId)) {
       return res.status(400).send("Invalid creator ID");
     }
 
-    try {
-      const result = await db.transaction(async (tx) => {
+    try {      const result = await db.transaction(async (tx) =>{
         // First check if creator exists
         const [creator] = await tx
           .select()
@@ -1233,50 +1232,26 @@ app.delete("/api/admin/menu/:id", requireAdmin, async (req, res) => {
     res.status(500).send("Failed to delete menu item");
   }
 });
-
-  // Add a public route to fetch menu items based on user's permission level and menu type
   app.get("/api/menu", async (req, res) => {
   try {
-    const menuType = (req.query.type as string) || "main";
-    const permissionLevel = req.user?.isAdmin
-      ? "admin"
-      : req.user?.isCreator
-      ? "creator"
-      : req.user
-      ? "user"
-      : "guest";
+    const menuType = req.query.type as string || "main";
 
-    const menuItems = await db.query.menuItems.findMany({
-      where: and(
-        eq(menuItems.menuType, menuType),
-        eq(menuItems.active, true),
-      ),
+    const menuItemsList = await db.query.menuItems.findMany({
+      where: eq(menuItems.menuType, menuType),
       orderBy: (menuItems, { asc }) => [asc(menuItems.order)],
     });
 
-    // Filter based on permission level
-    const filteredItems = menuItems.filter((item) => {
-      switch (item.permissionLevel) {
-        case "guest":
-          return true;
-        case "user":
-          return ["user", "creator", "admin"].includes(permissionLevel);
-        case "creator":
-          return ["creator", "admin"].includes(permissionLevel);
-        case "admin":
-          return permissionLevel === "admin";
-        default:
-          return false;
-      }
-    });
+    if (!menuItemsList) {
+      return res.status(404).json({ error: "No menu items found" });
+    }
 
-    res.json(filteredItems);
+    res.json(menuItemsList);
   } catch (error) {
     console.error("Error fetching menu items:", error);
-    res.status(500).send("Failed to fetch menu items");
+    res.status(500).json({ error: "Failed to fetch menu items" });
   }
 });
-
+  
   async function fetchYouTubeMetadata(videoId: string) {
     const API_KEY = process.env.YOUTUBE_API_KEY;
     const response = await fetch(
