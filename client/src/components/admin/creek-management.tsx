@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Label } from "@/components/ui/label";
-import { Plus, Edit, Trash2, ExternalLink, Upload } from "lucide-react";
+import { Plus, Edit, Trash2, ExternalLink, Upload, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -27,13 +27,27 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
 
-// Update the form schema to include bulk import
 const formSchema = z.object({
   usgsUrl: z
     .string()
@@ -65,8 +79,9 @@ export default function CreekManagement() {
   const [editingCreek, setEditingCreek] = useState<Creek | null>(null);
   const [showDebug, setShowDebug] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
-
-  // Add state for file upload
+  const [searchTerm, setSearchTerm] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(50);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
   const { data: creeks, isLoading } = useQuery({
@@ -78,6 +93,18 @@ export default function CreekManagement() {
     },
   });
 
+  // Filter and paginate creeks
+  const filteredCreeks = creeks?.filter((creek: Creek) =>
+    creek.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    creek.usgsId.includes(searchTerm)
+  ) || [];
+
+  const totalPages = Math.ceil(filteredCreeks.length / itemsPerPage);
+  const paginatedCreeks = filteredCreeks.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
+  );
+
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -88,15 +115,12 @@ export default function CreekManagement() {
     },
   });
 
-  // Add preview data state
   const [previewData, setPreviewData] = useState<any>(null);
   const [siteInfo, setSiteInfo] = useState<any>(null);
-
-  // Watch for URL changes
   const usgsUrl = form.watch("usgsUrl");
 
-  // Fetch preview data when URL changes
-  useEffect(() => {
+
+    useEffect(() => {
     const fetchPreviewData = async () => {
       if (!usgsUrl || !usgsUrl.includes("waterdata.usgs.gov/monitoring-location/")) return;
 
@@ -122,8 +146,8 @@ export default function CreekManagement() {
     fetchPreviewData();
   }, [usgsUrl, form]);
 
-  // Add bulk import mutation
-  const bulkImportMutation = useMutation({
+
+    const bulkImportMutation = useMutation({
     mutationFn: async (fileData: { sites: string[] }) => {
       const response = await fetch('/api/admin/creeks/bulk', {
         method: 'POST',
@@ -157,7 +181,7 @@ export default function CreekManagement() {
     },
   });
 
-  // Handle file upload
+
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -184,7 +208,7 @@ export default function CreekManagement() {
     }
   };
 
-  // Other mutations remain unchanged
+
   const createMutation = useMutation({
     mutationFn: async (values: z.infer<typeof formSchema>) => {
       const usgsId = values.usgsUrl.match(/monitoring-location\/(\d+)/)?.[1];
@@ -266,6 +290,10 @@ export default function CreekManagement() {
     },
   });
 
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+  };
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-96">
@@ -279,7 +307,6 @@ export default function CreekManagement() {
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-2xl font-bold">Creek Management</h2>
         <div className="flex gap-2">
-          {/* Add Bulk Import Button */}
           <div className="relative">
             <input
               type="file"
@@ -407,6 +434,39 @@ export default function CreekManagement() {
         </div>
       </div>
 
+      <div className="flex justify-between items-center mb-4">
+        <div className="flex items-center gap-4">
+          <div className="relative">
+            <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Search creeks..."
+              value={searchTerm}
+              onChange={(e) => {
+                setSearchTerm(e.target.value);
+                setCurrentPage(1);
+              }}
+              className="pl-8 w-[300px]"
+            />
+          </div>
+          <Select
+            value={String(itemsPerPage)}
+            onValueChange={(value) => {
+              setItemsPerPage(Number(value));
+              setCurrentPage(1);
+            }}
+          >
+            <SelectTrigger className="w-[180px]">
+              <SelectValue placeholder="Items per page" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="25">25 per page</SelectItem>
+              <SelectItem value="50">50 per page</SelectItem>
+              <SelectItem value="100">100 per page</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
       <Table>
         <TableHeader>
           <TableRow>
@@ -418,7 +478,7 @@ export default function CreekManagement() {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {creeks?.map((creek: Creek) => (
+          {paginatedCreeks.map((creek: Creek) => (
             <TableRow key={creek.id}>
               <TableCell>{creek.name}</TableCell>
               <TableCell>
@@ -473,6 +533,35 @@ export default function CreekManagement() {
           ))}
         </TableBody>
       </Table>
+
+      <div className="mt-4">
+        <Pagination>
+          <PaginationContent>
+            <PaginationItem>
+              <PaginationPrevious
+                onClick={() => handlePageChange(currentPage - 1)}
+                className={currentPage === 1 ? "pointer-events-none opacity-50" : ""}
+              />
+            </PaginationItem>
+            {Array.from({ length: totalPages }, (_, i) => (
+              <PaginationItem key={i + 1}>
+                <PaginationLink
+                  onClick={() => handlePageChange(i + 1)}
+                  isActive={currentPage === i + 1}
+                >
+                  {i + 1}
+                </PaginationLink>
+              </PaginationItem>
+            ))}
+            <PaginationItem>
+              <PaginationNext
+                onClick={() => handlePageChange(currentPage + 1)}
+                className={currentPage === totalPages ? "pointer-events-none opacity-50" : ""}
+              />
+            </PaginationItem>
+          </PaginationContent>
+        </Pagination>
+      </div>
     </div>
   );
 }
