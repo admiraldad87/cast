@@ -46,10 +46,6 @@ const formSchema = z.object({
       (url) => url.includes('waterdata.usgs.gov/monitoring-location/'),
       'Invalid USGS water data URL'
     ),
-  name: z.string().min(1, 'Name is required'),
-  description: z.string().optional(),
-  countyId: z.coerce.number().min(1, 'County is required'),
-  active: z.boolean().default(true),
 });
 
 type Creek = z.infer<typeof formSchema> & {

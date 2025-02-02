@@ -1296,6 +1296,23 @@ app.delete("/api/admin/menu/:id", requireAdmin, async (req, res) => {
       const discharge = timeSeries.find(ts => ts.variable.variableCode[0].value === "00060")
         ?.values[0]?.value[0]?.value;
 
+      // Debug information
+      const debugInfo = {
+        usgsId,
+        siteName: siteInfo.siteName,
+        countyCode: siteInfo.siteProperty.find(p => p.name === "countyCd")?.value,
+        timestamp: new Date(),
+        gaugeHeight,
+        discharge,
+        coordinates: {
+          latitude: siteInfo.geoLocation.geogLocation.latitude,
+          longitude: siteInfo.geoLocation.geogLocation.longitude
+        },
+        rawTimeSeries: timeSeries,
+      };
+
+      console.log('USGS Debug Data:', JSON.stringify(debugInfo, null, 2));
+
       const [creek] = await db
         .insert(creeks)
         .values({
@@ -1311,7 +1328,7 @@ app.delete("/api/admin/menu/:id", requireAdmin, async (req, res) => {
         })
         .returning();
 
-      res.json(creek);
+      res.json({ creek, debug: debugInfo });
     } catch (error) {
       console.error("Error creating creek:", error);
       res.status(500).send("Failed to create creek");
