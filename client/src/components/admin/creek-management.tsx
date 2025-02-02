@@ -84,14 +84,17 @@ export default function CreekManagement() {
   const [itemsPerPage, setItemsPerPage] = useState(50);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
-  const { data: creeks, isLoading } = useQuery({
+  const { data, isLoading } = useQuery({
     queryKey: ["/api/admin/creeks"],
     queryFn: async () => {
       const response = await fetch("/api/admin/creeks");
       if (!response.ok) throw new Error("Failed to fetch creeks");
-      return response.json();
+      const result = await response.json();
+      return Array.isArray(result) ? result : result.creeks || [];
     },
   });
+
+  const creeks = data || [];
 
   // Filter and paginate creeks
   const filteredCreeks = creeks?.filter((creek: Creek) =>
