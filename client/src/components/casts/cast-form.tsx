@@ -251,7 +251,7 @@ export default function CastForm() {
                     </FormControl>
                   </PopoverTrigger>
                   <PopoverContent className="w-[400px] p-0">
-                    <Command>
+                    <Command className="[&_[cmdk-group]]:px-0">
                       <CommandInput placeholder="Search creator..." />
                       <CommandEmpty>No creator found.</CommandEmpty>
                       <CommandGroup>
