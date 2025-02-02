@@ -571,12 +571,14 @@ export function registerRoutes(app: Express): void {
   app.use("/uploads", express.static("uploads"));
 
   // Admin routes
-// Modified requireAdmin middleware with more logging
+  // Update the requireAdmin middleware with comprehensive session debugging
 function requireAdmin(
   req: Express.Request,
   res: Express.Response,
   next: Express.NextFunction,
 ) {
+  console.log("Admin check - Full request headers:", req.headers);
+  console.log("Admin check - Session:", req.session);
   console.log("Admin check - User:", req.user);
   console.log("Admin check - isAdmin:", req.user?.isAdmin);
   if (!req.user?.isAdmin) {
@@ -1449,14 +1451,17 @@ app.delete("/api/admin/menu/:id", requireAdmin, async (req, res) => {
       };
     }
   }
-// Update bulk import endpoint with better error handling
+// Update the bulk import endpoint with better session handling
 app.post("/api/admin/creeks/bulk", requireAdmin, async (req, res) => {
   console.log("Bulk import request received:", req.body);
+  console.log("Session data:", req.session);
   try {
     const { sites } = req.body;
 
     if (!Array.isArray(sites)) {
-      return res.status(400).json({ error: "Sites must be an array" });
+      return res.status(400).json({
+        error: "Invalid request format. Expected array of site IDs",
+      });
     }
 
     const results = {
