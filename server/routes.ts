@@ -1339,6 +1339,17 @@ app.delete("/api/admin/menu/:id", requireAdmin, async (req, res) => {
   });
 
   // Add this route to fetch counties for the dropdown
+  // My Custom Routes
+  app.get("/api/admin/mycustom", requireAdmin, async (_req, res) => {
+    try {
+      // Add your API logic here
+      res.json({ message: "Success" });
+    } catch (error) {
+      console.error("Error in custom route:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
   app.get("/api/counties", async (_req, res) => {
     try {
       const allCounties = await db.query.counties.findMany({

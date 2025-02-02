@@ -71,6 +71,17 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
                 </Button>
               </a>
             </Link>
+            <Link href="/admin/mycustomroute">
+              <a className="block w-full">
+                <Button 
+                  variant={location === "/admin/mycustomroute" ? "secondary" : "ghost"}
+                  className="w-full justify-start"
+                >
+                  <Settings className="mr-2 h-4 w-4" />
+                  My Custom Section
+                </Button>
+              </a>
+            </Link>
           </nav>
         </aside>
 
