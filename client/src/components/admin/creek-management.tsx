@@ -31,6 +31,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Checkbox } from "@/components/ui/checkbox";
 
 const formSchema = z.object({
   usgsUrl: z
@@ -55,6 +56,7 @@ export default function CreekManagement() {
   const queryClient = useQueryClient();
   const [isOpen, setIsOpen] = useState(false);
   const [editingCreek, setEditingCreek] = useState<Creek | null>(null);
+  const [showDebug, setShowDebug] = useState(false); // Added debug toggle state
 
   const { data: creeks, isLoading } = useQuery({
     queryKey: ["/api/admin/creeks"],
@@ -117,7 +119,7 @@ export default function CreekManagement() {
   useEffect(() => {
     const fetchPreviewData = async () => {
       if (!usgsUrl || !usgsUrl.includes('waterdata.usgs.gov/monitoring-location/')) return;
-      
+
       try {
         const usgsId = usgsUrl.match(/monitoring-location\/(\d+)/)?.[1];
         if (!usgsId) return;
@@ -126,7 +128,7 @@ export default function CreekManagement() {
         const data = await response.json();
         const timeSeries = data.value.timeSeries;
         const siteInfo = timeSeries[0]?.sourceInfo;
-        
+
         if (siteInfo) {
           setSiteInfo(siteInfo);
           form.setValue('name', siteInfo.siteName);
@@ -301,7 +303,12 @@ export default function CreekManagement() {
                     />
                   </div>
                 </div>
-                {previewData && (
+                <div className="flex items-center space-x-2">
+                  <Checkbox checked={showDebug} onCheckedChange={setShowDebug}>
+                    Show USGS JSON Debug
+                  </Checkbox>
+                </div>
+                {showDebug && previewData && ( // Conditional rendering based on showDebug
                   <div className="mt-4 p-4 bg-muted rounded-lg">
                     <h3 className="font-semibold mb-2">USGS Data Preview:</h3>
                     <pre className="text-sm overflow-auto max-h-40">
