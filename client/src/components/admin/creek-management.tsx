@@ -75,6 +75,32 @@ export default function CreekManagement() {
     },
   });
 
+  // Add preview data state
+  const [previewData, setPreviewData] = useState<any>(null);
+
+  // Watch for URL changes
+  const usgsUrl = form.watch('usgsUrl');
+
+  // Fetch preview data when URL changes
+  useEffect(() => {
+    const fetchPreviewData = async () => {
+      if (!usgsUrl || !usgsUrl.includes('waterdata.usgs.gov/monitoring-location/')) return;
+      
+      try {
+        const usgsId = usgsUrl.match(/monitoring-location\/(\d+)/)?.[1];
+        if (!usgsId) return;
+
+        const response = await fetch(`https://waterservices.usgs.gov/nwis/iv/?format=json&sites=${usgsId}&parameterCd=00065,00060`);
+        const data = await response.json();
+        setPreviewData(data);
+      } catch (error) {
+        console.error('Error fetching USGS data:', error);
+      }
+    };
+
+    fetchPreviewData();
+  }, [usgsUrl]);
+
   const extractUsgsId = (url: string) => {
     const matches = url.match(/monitoring-location\/(\d+)/);
     return matches ? matches[1] : null;
@@ -235,6 +261,14 @@ export default function CreekManagement() {
                     </FormItem>
                   )}
                 />
+                {previewData && (
+                  <div className="mt-4 p-4 bg-muted rounded-lg">
+                    <h3 className="font-semibold mb-2">USGS Data Preview:</h3>
+                    <pre className="text-sm overflow-auto max-h-40">
+                      {JSON.stringify(previewData, null, 2)}
+                    </pre>
+                  </div>
+                )}
                 <div className="flex justify-end">
                   <Button type="submit">
                     {editingCreek ? 'Update' : 'Create'}
