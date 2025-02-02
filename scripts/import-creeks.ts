@@ -7,32 +7,35 @@ async function importCreeks(jsonFilePath: string) {
     const data = JSON.parse(
       await fs.readFile(path.resolve(jsonFilePath), "utf-8")
     );
-    
+
     // Extract USGS site IDs from your JSON format
-    // Note: Adjust this based on your actual JSON structure
-    const sites = Array.isArray(data) ? data : [data];
-    
+    const sites = data.sites || (Array.isArray(data) ? data : [data]);
+
+    console.log("Attempting to import the following sites:", sites);
+
     // Send to our bulk import endpoint
-    const response = await fetch("http://localhost:3000/api/admin/creeks/bulk", {
+    const response = await fetch("http://localhost:5000/api/admin/creeks/bulk", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
+        "Cookie": "connect.sid=" + process.env.SESSION_ID // Add session cookie if needed
       },
       body: JSON.stringify({ sites }),
     });
 
     if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
+      const errorText = await response.text();
+      throw new Error(`HTTP error! status: ${response.status}, message: ${errorText}`);
     }
 
     const result = await response.json();
-    
+
     // Log results
     console.log("\nImport Results:");
     console.log("--------------");
     console.log(`Successfully imported: ${result.success.length} creeks`);
     console.log(`Failed to import: ${result.failed.length} creeks`);
-    
+
     if (result.failed.length > 0) {
       console.log("\nFailed imports:");
       result.failed.forEach(({ siteId, error }) => {
@@ -41,10 +44,13 @@ async function importCreeks(jsonFilePath: string) {
     }
 
     // Write results to a log file
+    const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
     await fs.writeFile(
-      `creek-import-results-${new Date().toISOString().split('T')[0]}.json`,
+      `creek-import-results-${timestamp}.json`,
       JSON.stringify(result, null, 2)
     );
+
+    console.log("\nDetailed results have been saved to creek-import-results-${timestamp}.json");
 
   } catch (error) {
     console.error("Error importing creeks:", error);

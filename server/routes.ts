@@ -571,16 +571,19 @@ export function registerRoutes(app: Express): void {
   app.use("/uploads", express.static("uploads"));
 
   // Admin routes
-  function requireAdmin(
-    req: Express.Request,
-    res: Express.Response,
-    next: Express.NextFunction,
-  ) {
-    if (!req.user?.isAdmin) {
-      return res.status(403).send("Forbidden");
-    }
-    next();
+// Modified requireAdmin middleware with more logging
+function requireAdmin(
+  req: Express.Request,
+  res: Express.Response,
+  next: Express.NextFunction,
+) {
+  console.log("Admin check - User:", req.user);
+  console.log("Admin check - isAdmin:", req.user?.isAdmin);
+  if (!req.user?.isAdmin) {
+    return res.status(403).send("Forbidden");
   }
+  next();
+}
 
   // Admin: User Management
   app.get("/api/admin/users", requireAdmin, async (req, res) => {
@@ -1446,9 +1449,9 @@ app.delete("/api/admin/menu/:id", requireAdmin, async (req, res) => {
       };
     }
   }
-// Add new bulk import endpoint after the other creek-related routes
-
+// Update bulk import endpoint with better error handling
 app.post("/api/admin/creeks/bulk", requireAdmin, async (req, res) => {
+  console.log("Bulk import request received:", req.body);
   try {
     const { sites } = req.body;
 
@@ -1463,12 +1466,14 @@ app.post("/api/admin/creeks/bulk", requireAdmin, async (req, res) => {
 
     for (const siteId of sites) {
       try {
+        console.log(`Processing site ${siteId}...`);
         // Fetch data from USGS API
         const response = await fetch(
           `https://waterservices.usgs.gov/nwis/iv/?format=json&sites=${siteId}&parameterCd=00065,00060`
         );
 
         if (!response.ok) {
+          console.log(`Failed to fetch USGS data for site ${siteId}`);
           results.failed.push({ siteId, error: "Failed to fetch USGS data" });
           continue;
         }
@@ -1477,11 +1482,13 @@ app.post("/api/admin/creeks/bulk", requireAdmin, async (req, res) => {
         const timeSeries = data.value.timeSeries;
 
         if (!timeSeries || timeSeries.length === 0) {
+          console.log(`No time series data available for site ${siteId}`);
           results.failed.push({ siteId, error: "No time series data available" });
           continue;
         }
 
         const siteInfo = timeSeries[0].sourceInfo;
+        console.log(`Site info retrieved for ${siteId}:`, siteInfo.siteName);
 
         // Check if creek already exists
         const [existingCreek] = await db
@@ -1491,6 +1498,7 @@ app.post("/api/admin/creeks/bulk", requireAdmin, async (req, res) => {
           .limit(1);
 
         if (existingCreek) {
+          console.log(`Creek already exists for site ${siteId}`);
           results.failed.push({ siteId, error: "Creek already exists" });
           continue;
         }
@@ -1502,14 +1510,15 @@ app.post("/api/admin/creeks/bulk", requireAdmin, async (req, res) => {
             usgsId: siteId,
             name: siteInfo.siteName,
             description: `${siteInfo.siteCode[0].agencyCode} site ${siteId}`,
-            latitude: siteInfo.geoLocation.geogLocation.latitude,
-            longitude: siteInfo.geoLocation.geogLocation.longitude,
+            latitude: siteInfo.geoLocation.geogLocation.latitude.toString(),
+            longitude: siteInfo.geoLocation.geogLocation.longitude.toString(),
             lastUpdated: new Date().toISOString(),
             metadata: data,
             active: true,
           })
           .returning();
 
+        console.log(`Successfully added creek for site ${siteId}`);
         results.success.push({
           siteId,
           creekId: newCreek.id,
