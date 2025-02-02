@@ -106,10 +106,38 @@ export default function CreekManagement() {
     fetchPreviewData();
   }, [usgsUrl]);
 
+  const [siteInfo, setSiteInfo] = useState<any>(null);
+
   const extractUsgsId = (url: string) => {
     const matches = url.match(/monitoring-location\/(\d+)/);
     return matches ? matches[1] : null;
   };
+
+  useEffect(() => {
+    const fetchPreviewData = async () => {
+      if (!usgsUrl || !usgsUrl.includes('waterdata.usgs.gov/monitoring-location/')) return;
+      
+      try {
+        const usgsId = usgsUrl.match(/monitoring-location\/(\d+)/)?.[1];
+        if (!usgsId) return;
+
+        const response = await fetch(`https://waterservices.usgs.gov/nwis/iv/?format=json&sites=${usgsId}&parameterCd=00065,00060`);
+        const data = await response.json();
+        const timeSeries = data.value.timeSeries;
+        const siteInfo = timeSeries[0]?.sourceInfo;
+        
+        if (siteInfo) {
+          setSiteInfo(siteInfo);
+          form.setValue('name', siteInfo.siteName);
+          setPreviewData(data);
+        }
+      } catch (error) {
+        console.error('Error fetching USGS data:', error);
+      }
+    };
+
+    fetchPreviewData();
+  }, [usgsUrl]);
 
   const createMutation = useMutation({
     mutationFn: async (values: z.infer<typeof formSchema>) => {
@@ -256,19 +284,22 @@ export default function CreekManagement() {
                     </FormItem>
                   )}
                 />
-                <FormField
-                  control={form.control}
-                  name="description"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Description</FormLabel>
-                      <FormControl>
-                        <Input {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="flex flex-col space-y-1.5">
+                    <Label>Gage Height</Label>
+                    <Input 
+                      value={previewData?.value?.timeSeries?.find(ts => ts.variable.variableCode[0].value === "00065")?.variable.variableName || ''} 
+                      disabled 
+                    />
+                  </div>
+                  <div className="flex flex-col space-y-1.5">
+                    <Label>Stream Flow</Label>
+                    <Input 
+                      value={previewData?.value?.timeSeries?.find(ts => ts.variable.variableCode[0].value === "00060")?.variable.variableName || ''} 
+                      disabled 
+                    />
+                  </div>
+                </div>
                 {previewData && (
                   <div className="mt-4 p-4 bg-muted rounded-lg">
                     <h3 className="font-semibold mb-2">USGS Data Preview:</h3>
