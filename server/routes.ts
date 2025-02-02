@@ -11,6 +11,7 @@ import {
   collectionItems,
   users,
   menuItems,
+  creeks
 } from "@db/schema";
 import { eq, and, ne, like, sql } from "drizzle-orm";
 import { setupAuth } from "./auth";
@@ -1251,89 +1252,107 @@ app.delete("/api/admin/menu/:id", requireAdmin, async (req, res) => {
     res.status(500).json({ error: "Failed to fetch menu items" });
   }
 });
-// Add these routes inside the registerRoutes function
-app.get('/api/counties', async (_req, res) => {
-  try {
-    const allCounties = await db.query.counties.findMany({
-      orderBy: (counties, { asc }) => [
-        asc(counties.stateName),
-        asc(counties.countyName)
-      ],
-    });
-    res.json(allCounties);
-  } catch (error) {
-    console.error('Error fetching counties:', error);
-    res.status(500).send('Internal server error');
-  }
-});
+// Add these routes inside the registerRoutes function before the last closing brace
 
-app.get('/api/admin/creeks', requireAdmin, async (req, res) => {
-  try {
-    const allCreeks = await db.query.creeks.findMany({
-      with: {
-        county: true,
-      },
-      orderBy: (creeks, { desc }) => [desc(creeks.lastUpdated)],
-    });
-    res.json(allCreeks);
-  } catch (error) {
-    console.error('Error fetching creeks:', error);
-    res.status(500).send('Internal server error');
-  }
-});
-
-app.post('/api/admin/creeks', requireAdmin, async (req, res) => {
-  try {
-    const [creek] = await db
-      .insert(creeks)
-      .values(req.body)
-      .returning();
-
-    res.json(creek);
-  } catch (error) {
-    console.error('Error creating creek:', error);
-    res.status(500).send('Internal server error');
-  }
-});
-
-app.put('/api/admin/creeks/:id', requireAdmin, async (req, res) => {
-  const creekId = parseInt(req.params.id);
-  if (isNaN(creekId)) {
-    return res.status(400).send('Invalid creek ID');
-  }
-
-  try {
-    const [updatedCreek] = await db
-      .update(creeks)
-      .set(req.body)
-      .where(eq(creeks.id, creekId))
-      .returning();
-
-    if (!updatedCreek) {
-      return res.status(404).send('Creek not found');
+  // Creek Management Routes
+  app.get("/api/admin/creeks", requireAdmin, async (_req, res) => {
+    try {
+      const allCreeks = await db.query.creeks.findMany({
+        with: {
+          county: true,
+        },
+        orderBy: (creeks, { desc }) => [desc(creeks.createdAt)],
+      });
+      res.json(allCreeks);
+    } catch (error) {
+      console.error("Error fetching creeks:", error);
+      res.status(500).send("Internal server error");
     }
+  });
 
-    res.json(updatedCreek);
-  } catch (error) {
-    console.error('Error updating creek:', error);
-    res.status(500).send('Internal server error');
-  }
-});
+  app.post("/api/admin/creeks", requireAdmin, async (req, res) => {
+    try {
+      const { usgsId, name, description, countyId, latitude, longitude, metadata } = req.body;
 
-app.delete('/api/admin/creeks/:id', requireAdmin, async (req, res) => {
-  const creekId = parseInt(req.params.id);
-  if (isNaN(creekId)) {
-    return res.status(400).send('Invalid creek ID');
-  }
+      const [creek] = await db
+        .insert(creeks)
+        .values({
+          usgsId,
+          name,
+          description,
+          countyId: countyId ? parseInt(countyId) : null,
+          latitude,
+          longitude,
+          metadata,
+          active: true,
+        })
+        .returning();
 
-  try {
-    await db.delete(creeks).where(eq(creeks.id, creekId));
-    res.json({ message: 'Creek deleted successfully' });
-  } catch (error) {
-    console.error('Error deleting creek:', error);
-    res.status(500).send('Internal server error');
-  }
-});
+      res.json(creek);
+    } catch (error) {
+      console.error("Error creating creek:", error);
+      res.status(500).send("Failed to create creek");
+    }
+  });
+
+  app.put("/api/admin/creeks/:id", requireAdmin, async (req, res) => {
+    try {
+      const creekId = parseInt(req.params.id);
+      if (isNaN(creekId)) {
+        return res.status(400).send("Invalid creek ID");
+      }
+
+      const [updatedCreek] = await db
+        .update(creeks)
+        .set({
+          ...req.body,
+          countyId: req.body.countyId ? parseInt(req.body.countyId) : null,
+          lastUpdated: new Date(),
+        })
+        .where(eq(creeks.id, creekId))
+        .returning();
+
+      if (!updatedCreek) {
+        return res.status(404).send("Creek not found");
+      }
+
+      res.json(updatedCreek);
+    } catch (error) {
+      console.error("Error updating creek:", error);
+      res.status(500).send("Failed to update creek");
+    }
+  });
+
+  app.delete("/api/admin/creeks/:id", requireAdmin, async (req, res) => {
+    try {
+      const creekId = parseInt(req.params.id);
+      if (isNaN(creekId)) {
+        return res.status(400).send("Invalid creek ID");
+      }
+
+      await db.delete(creeks).where(eq(creeks.id, creekId));
+      res.json({ message: "Creek deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting creek:", error);
+      res.status(500).send("Failed to delete creek");
+    }
+  });
+
+  // Add this route to fetch counties for the dropdown
+  app.get("/api/counties", async (_req, res) => {
+    try {
+      const allCounties = await db.query.counties.findMany({
+        orderBy: (counties, { asc }) => [
+          asc(counties.stateName),
+          asc(counties.countyName)
+        ],
+      });
+      res.json(allCounties);
+    } catch (error) {
+      console.error("Error fetching counties:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
   
   async function fetchYouTubeMetadata(videoId: string) {
     const API_KEY = process.env.YOUTUBE_API_KEY;
