@@ -13,7 +13,7 @@ import {
   menuItems,
   creeks
 } from "@db/schema";
-import { eq, and, ne, like, sql } from "drizzle-orm";
+import { eq, and, ne, like, sql, or } from "drizzle-orm";
 import { setupAuth } from "./auth";
 import multer from "multer";
 import { randomBytes } from "crypto";
