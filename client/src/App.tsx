@@ -126,16 +126,6 @@ function Router() {
           />
         )} 
       />
-      <Route 
-        path="/admin/mycustomroute"
-        component={() => (
-          <ProtectedRoute 
-            component={MyCustomComponent} 
-            requireAdmin 
-            layout={AdminLayout}
-          />
-        )} 
-      />
 
       {/* Protected routes - MainLayout */}
       <Route 
