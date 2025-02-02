@@ -7,6 +7,11 @@ import type { MenuItem } from '@/hooks/use-menu';
 export default function MobileMenu() {
   const { data: menuItems, isLoading, error } = useMenu('main');
 
+  // Add a direct creek management link for admin users
+  const adminLinks = [
+    { id: 'creek-management', label: 'Creek Management', url: '/admin/creeks', icon: 'Droplets' }
+  ];
+
   if (isLoading) {
     return (
       <div className="flex flex-col h-full bg-background">
@@ -38,6 +43,22 @@ export default function MobileMenu() {
           {menuItems.map((item: MenuItem) => {
             const Icon = item.icon ? (LucideIcons as any)[item.icon] : null;
 
+            return (
+              <Link key={item.id} href={item.url}>
+                <Button
+                  variant="ghost"
+                  className="w-full justify-start hover:bg-orange-50/40 rounded-xl"
+                >
+                  {Icon && <Icon className="mr-2 h-4 w-4" />}
+                  {item.label}
+                </Button>
+              </Link>
+            );
+          })}
+
+          {/* Add Creek Management link for admins */}
+          {adminLinks.map((item) => {
+            const Icon = (LucideIcons as any)[item.icon];
             return (
               <Link key={item.id} href={item.url}>
                 <Button
