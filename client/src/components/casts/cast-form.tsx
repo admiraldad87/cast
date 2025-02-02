@@ -568,8 +568,6 @@ export default function CastForm() {
       </form>
     </Form>
   );
-}
-
 const handleTagInput = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter' && e.currentTarget.value) {
       e.preventDefault();
@@ -581,6 +579,7 @@ const handleTagInput = (e: React.KeyboardEvent<HTMLInputElement>) => {
     }
   };
 
-const removeTag = (tagToRemove: string) => {
+  const removeTag = (tagToRemove: string) => {
     setTags(tags.filter(tag => tag !== tagToRemove));
   };
+}
