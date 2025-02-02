@@ -104,11 +104,12 @@ export default function CreekManagement() {
       const usgsId = extractUsgsId(values.usgsUrl);
       if (!usgsId) throw new Error('Invalid USGS URL');
 
-      const response = await fetch('/api/admin/creeks', {
+      const response = await fetch(`/api/admin/creeks`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...values, usgsId }),
+        body: JSON.stringify({ usgsUrl: values.usgsUrl })
       });
+
       if (!response.ok) throw new Error('Failed to create creek');
       return response.json();
     },

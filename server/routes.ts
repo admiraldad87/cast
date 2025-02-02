@@ -1272,18 +1272,41 @@ app.delete("/api/admin/menu/:id", requireAdmin, async (req, res) => {
 
   app.post("/api/admin/creeks", requireAdmin, async (req, res) => {
     try {
-      const { usgsId, name, description, countyId, latitude, longitude, metadata } = req.body;
+      const { usgsUrl } = req.body;
+      const usgsId = usgsUrl.match(/monitoring-location\/(\d+)/)?.[1];
+      
+      if (!usgsId) {
+        return res.status(400).send("Invalid USGS URL");
+      }
+
+      // Fetch USGS data
+      const usgsResponse = await fetch(`https://waterservices.usgs.gov/nwis/iv/?format=json&sites=${usgsId}&parameterCd=00065,00060`);
+      const usgsData = await usgsResponse.json();
+      
+      const timeSeries = usgsData.value.timeSeries;
+      const siteInfo = timeSeries[0]?.sourceInfo;
+      
+      if (!siteInfo) {
+        return res.status(404).send("USGS site data not found");
+      }
+
+      // Extract values
+      const gaugeHeight = timeSeries.find(ts => ts.variable.variableCode[0].value === "00065")
+        ?.values[0]?.value[0]?.value;
+      const discharge = timeSeries.find(ts => ts.variable.variableCode[0].value === "00060")
+        ?.values[0]?.value[0]?.value;
 
       const [creek] = await db
         .insert(creeks)
         .values({
           usgsId,
-          name,
-          description,
-          countyId: countyId ? parseInt(countyId) : null,
-          latitude,
-          longitude,
-          metadata,
+          name: siteInfo.siteName,
+          countyCode: siteInfo.siteProperty.find(p => p.name === "countyCd")?.value,
+          lastReadTime: new Date(),
+          lastReadHeight: gaugeHeight,
+          lastReadDischarge: discharge,
+          latitude: siteInfo.geoLocation.geogLocation.latitude,
+          longitude: siteInfo.geoLocation.geogLocation.longitude,
           active: true,
         })
         .returning();
