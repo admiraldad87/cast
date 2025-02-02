@@ -577,18 +577,11 @@ function requireAdmin(
   res: Express.Response,
   next: Express.NextFunction,
 ) {
-  console.log("Admin check - Full request headers:", req.headers);
-  console.log("Admin check - Session:", req.session);
-  console.log("Admin check - User:", req.user);
-  console.log("Admin check - isAdmin:", req.user?.isAdmin);
-
   if (!req.user) {
-    console.log("Admin check failed: No user in request");
     return res.status(403).send("Forbidden - Not authenticated");
   }
 
   if (!req.user.isAdmin) {
-    console.log("Admin check failed: User is not an admin");
     return res.status(403).send("Forbidden - Not authorized");
   }
 
