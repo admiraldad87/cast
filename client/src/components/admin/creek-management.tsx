@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Label } from "@/components/ui/label";
 import { Plus, Edit, Trash2, ExternalLink, Upload, Search } from "lucide-react";
@@ -79,6 +79,23 @@ type Creek = {
   active: boolean;
 };
 
+function useDebounce(value: string, delay: number) {
+  const [debouncedValue, setDebouncedValue] = useState(value);
+
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      setDebouncedValue(value);
+    }, delay);
+
+    return () => {
+      clearTimeout(handler);
+    };
+  }, [value, delay]);
+
+  return debouncedValue;
+}
+
+
 export default function CreekManagement() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -91,13 +108,15 @@ export default function CreekManagement() {
   const [itemsPerPage, setItemsPerPage] = useState(50);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
+  const debouncedSearchTerm = useDebounce(searchTerm, 1100);
+
   const { data, isLoading } = useQuery({
-    queryKey: ["/api/admin/creeks", currentPage, itemsPerPage, searchTerm],
+    queryKey: ["/api/admin/creeks", currentPage, itemsPerPage, debouncedSearchTerm],
     queryFn: async () => {
       const params = new URLSearchParams({
         page: currentPage.toString(),
         perPage: itemsPerPage.toString(),
-        search: searchTerm
+        search: debouncedSearchTerm
       });
       const response = await fetch(`/api/admin/creeks?${params}`);
       if (!response.ok) throw new Error("Failed to fetch creeks");
@@ -444,10 +463,7 @@ export default function CreekManagement() {
             <Input
               placeholder="Search creeks..."
               value={searchTerm}
-              onChange={(e) => {
-                setSearchTerm(e.target.value);
-                setCurrentPage(1);
-              }}
+              onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-8 w-[300px]"
             />
           </div>
