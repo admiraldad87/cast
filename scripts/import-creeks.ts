@@ -1,5 +1,6 @@
 import fs from "fs/promises";
 import path from "path";
+import fetch from "node-fetch";
 
 async function importCreeks(jsonFilePath: string) {
   try {
@@ -13,12 +14,18 @@ async function importCreeks(jsonFilePath: string) {
 
     console.log("Attempting to import the following sites:", sites);
 
-    // Send to our bulk import endpoint
+    // Get the session ID from environment
+    const sessionId = process.env.SESSION_ID;
+    if (!sessionId) {
+      throw new Error("SESSION_ID environment variable is required");
+    }
+
+    // Send to our bulk import endpoint with session cookie
     const response = await fetch("http://localhost:5000/api/admin/creeks/bulk", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "Cookie": "connect.sid=" + process.env.SESSION_ID // Add session cookie if needed
+        "Cookie": `connect.sid=${sessionId}`
       },
       body: JSON.stringify({ sites }),
     });
@@ -50,7 +57,7 @@ async function importCreeks(jsonFilePath: string) {
       JSON.stringify(result, null, 2)
     );
 
-    console.log("\nDetailed results have been saved to creek-import-results-${timestamp}.json");
+    console.log(`\nDetailed results have been saved to creek-import-results-${timestamp}.json`);
 
   } catch (error) {
     console.error("Error importing creeks:", error);
