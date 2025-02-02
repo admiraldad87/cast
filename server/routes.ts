@@ -1265,15 +1265,31 @@ app.delete("/api/admin/menu/:id", requireAdmin, async (req, res) => {
 // Add these routes inside the registerRoutes function before the last closing brace
 
   // Creek Management Routes
-  app.get("/api/admin/creeks", requireAdmin, async (_req, res) => {
+  app.get("/api/admin/creeks", requireAdmin, async (req, res) => {
     try {
-      const allCreeks = await db.query.creeks.findMany({
+      const page = parseInt(req.query.page as string) || 1;
+      const perPage = parseInt(req.query.perPage as string) || 50;
+      const offset = (page - 1) * perPage;
+
+      const [{ count }] = await db
+        .select({ count: sql<number>`count(*)` })
+        .from(creeks);
+
+      const paginatedCreeks = await db.query.creeks.findMany({
         with: {
           county: true,
         },
         orderBy: (creeks, { desc }) => [desc(creeks.createdAt)],
+        limit: perPage,
+        offset: offset
       });
-      res.json(allCreeks);
+
+      res.json({
+        creeks: paginatedCreeks,
+        total: Number(count),
+        currentPage: page,
+        totalPages: Math.ceil(Number(count) / perPage)
+      });
     } catch (error) {
       console.error("Error fetching creeks:", error);
       res.status(500).send("Internal server error");
