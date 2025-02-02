@@ -972,9 +972,7 @@ function requireAdmin(
       const creatorId = parseInt(req.params.id);
       if (isNaN(creatorId)) {
         return res.status(400).send("Invalid creator ID");
-      }
-
-      const [updatedCreator] = await db
+      }      const [updatedCreator] = await db
         .update(creators)
         .set(req.body)
         .where(eq(creators.id, creatorId))
@@ -1461,12 +1459,7 @@ app.delete("/api/admin/menu/:id", requireAdmin, async (req, res) => {
   }
 // Update the bulk import endpoint with better session handling and debugging
 app.post("/api/admin/creeks/bulk", requireAdmin, async (req, res) => {
-  console.log("Bulk import request received with session:", {
-    sessionId: req.sessionID,
-    user: req.user,
-    isAdmin: req.user?.isAdmin,
-    headers: req.headers
-  });
+  console.log("Bulk import request received with body:", req.body);
 
   try {
     const { sites } = req.body;
@@ -1478,6 +1471,8 @@ app.post("/api/admin/creeks/bulk", requireAdmin, async (req, res) => {
       });
     }
 
+    console.log(`Starting import of ${sites.length} creeks:`, sites);
+
     const results = {
       success: [],
       failed: []
@@ -1485,6 +1480,8 @@ app.post("/api/admin/creeks/bulk", requireAdmin, async (req, res) => {
 
     for (const siteId of sites) {
       try {
+        console.log(`Processing site ${siteId}...`);
+
         // Check if creek already exists
         const [existingCreek] = await db
           .select()
@@ -1502,6 +1499,7 @@ app.post("/api/admin/creeks/bulk", requireAdmin, async (req, res) => {
         }
 
         // Fetch site info from USGS
+        console.log(`Fetching USGS data for site ${siteId}...`);
         const response = await fetch(
           `https://waterservices.usgs.gov/nwis/iv/?format=json&sites=${siteId}&parameterCd=00065,00060`
         );
@@ -1518,6 +1516,7 @@ app.post("/api/admin/creeks/bulk", requireAdmin, async (req, res) => {
         }
 
         const siteInfo = timeSeries[0].sourceInfo;
+        console.log(`Got USGS data for ${siteId}:`, siteInfo.siteName);
 
         // Create creek record
         const [creek] = await db.insert(creeks).values({
@@ -1547,6 +1546,7 @@ app.post("/api/admin/creeks/bulk", requireAdmin, async (req, res) => {
       }
     }
 
+    console.log("Import complete. Results:", results);
     res.json(results);
 
   } catch (error) {
