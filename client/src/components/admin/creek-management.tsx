@@ -85,28 +85,21 @@ export default function CreekManagement() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
   const { data, isLoading } = useQuery({
-    queryKey: ["/api/admin/creeks"],
+    queryKey: ["/api/admin/creeks", currentPage, itemsPerPage, searchTerm],
     queryFn: async () => {
-      const response = await fetch("/api/admin/creeks");
+      const params = new URLSearchParams({
+        page: currentPage.toString(),
+        perPage: itemsPerPage.toString(),
+        search: searchTerm
+      });
+      const response = await fetch(`/api/admin/creeks?${params}`);
       if (!response.ok) throw new Error("Failed to fetch creeks");
-      const result = await response.json();
-      return Array.isArray(result) ? result : result.creeks || [];
+      return response.json();
     },
   });
 
-  const creeks = data || [];
-
-  // Filter and paginate creeks
-  const filteredCreeks = creeks?.filter((creek: Creek) =>
-    creek.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    creek.usgsId.includes(searchTerm)
-  ) || [];
-
-  const totalPages = Math.ceil(filteredCreeks.length / itemsPerPage);
-  const paginatedCreeks = filteredCreeks.slice(
-    (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage
-  );
+  const creeks = data?.creeks || [];
+  const totalPages = Math.ceil((data?.total || 0) / itemsPerPage);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -481,7 +474,7 @@ export default function CreekManagement() {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {paginatedCreeks.map((creek: Creek) => (
+          {creeks.map((creek: Creek) => (
             <TableRow key={creek.id}>
               <TableCell>{creek.name}</TableCell>
               <TableCell>
