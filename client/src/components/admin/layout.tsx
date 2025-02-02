@@ -71,6 +71,18 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
                 </Button>
               </a>
             </Link>
+            <Link href="/admin/creeks">
+              <a className="block w-full">
+                <Button 
+                  variant={location === "/admin/creeks" ? "secondary" : "ghost"}
+                  className="w-full justify-start"
+                >
+                  {/* Replace Anchor with appropriate import */}
+                  <Anchor className="mr-2 h-4 w-4" /> 
+                  Creek Management
+                </Button>
+              </a>
+            </Link>
           </nav>
         </aside>
 
