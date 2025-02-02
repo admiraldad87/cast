@@ -1,7 +1,7 @@
-import { useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Edit, Trash2, ExternalLink } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { useState, useEffect } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Plus, Edit, Trash2, ExternalLink } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -9,14 +9,14 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@/components/ui/table';
+} from "@/components/ui/table";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from '@/components/ui/dialog';
+} from "@/components/ui/dialog";
 import {
   Form,
   FormControl,
@@ -24,20 +24,20 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
-} from '@/components/ui/form';
-import { Input } from '@/components/ui/input';
-import { useToast } from '@/hooks/use-toast';
-import { useForm } from 'react-hook-form';
-import * as z from 'zod';
-import { zodResolver } from '@hookform/resolvers/zod';
+} from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { useToast } from "@/hooks/use-toast";
+import { useForm } from "react-hook-form";
+import * as z from "zod";
+import { zodResolver } from "@hookform/resolvers/zod";
 
 const formSchema = z.object({
   usgsUrl: z
     .string()
-    .min(1, 'USGS URL is required')
+    .min(1, "USGS URL is required")
     .refine(
-      (url) => url.includes('waterdata.usgs.gov/monitoring-location/'),
-      'Invalid USGS water data URL'
+      (url) => url.includes("waterdata.usgs.gov/monitoring-location/"),
+      "Invalid USGS water data URL",
     ),
 });
 
@@ -55,12 +55,11 @@ export default function CreekManagement() {
   const [isOpen, setIsOpen] = useState(false);
   const [editingCreek, setEditingCreek] = useState<Creek | null>(null);
 
-
   const { data: creeks, isLoading } = useQuery({
-    queryKey: ['/api/admin/creeks'],
+    queryKey: ["/api/admin/creeks"],
     queryFn: async () => {
-      const response = await fetch('/api/admin/creeks');
-      if (!response.ok) throw new Error('Failed to fetch creeks');
+      const response = await fetch("/api/admin/creeks");
+      if (!response.ok) throw new Error("Failed to fetch creeks");
       return response.json();
     },
   });
@@ -68,9 +67,9 @@ export default function CreekManagement() {
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      usgsUrl: '',
-      name: '',
-      description: '',
+      usgsUrl: "",
+      name: "",
+      description: "",
       active: true,
     },
   });
@@ -79,22 +78,28 @@ export default function CreekManagement() {
   const [previewData, setPreviewData] = useState<any>(null);
 
   // Watch for URL changes
-  const usgsUrl = form.watch('usgsUrl');
+  const usgsUrl = form.watch("usgsUrl");
 
   // Fetch preview data when URL changes
   useEffect(() => {
     const fetchPreviewData = async () => {
-      if (!usgsUrl || !usgsUrl.includes('waterdata.usgs.gov/monitoring-location/')) return;
-      
+      if (
+        !usgsUrl ||
+        !usgsUrl.includes("waterdata.usgs.gov/monitoring-location/")
+      )
+        return;
+
       try {
         const usgsId = usgsUrl.match(/monitoring-location\/(\d+)/)?.[1];
         if (!usgsId) return;
 
-        const response = await fetch(`https://waterservices.usgs.gov/nwis/iv/?format=json&sites=${usgsId}&parameterCd=00065,00060`);
+        const response = await fetch(
+          `https://waterservices.usgs.gov/nwis/iv/?format=json&sites=${usgsId}&parameterCd=00065,00060`,
+        );
         const data = await response.json();
         setPreviewData(data);
       } catch (error) {
-        console.error('Error fetching USGS data:', error);
+        console.error("Error fetching USGS data:", error);
       }
     };
 
@@ -109,28 +114,28 @@ export default function CreekManagement() {
   const createMutation = useMutation({
     mutationFn: async (values: z.infer<typeof formSchema>) => {
       const usgsId = extractUsgsId(values.usgsUrl);
-      if (!usgsId) throw new Error('Invalid USGS URL');
+      if (!usgsId) throw new Error("Invalid USGS URL");
 
       const response = await fetch(`/api/admin/creeks`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ usgsUrl: values.usgsUrl })
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ usgsUrl: values.usgsUrl }),
       });
 
-      if (!response.ok) throw new Error('Failed to create creek');
+      if (!response.ok) throw new Error("Failed to create creek");
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/admin/creeks'] });
-      toast({ title: 'Creek created successfully' });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/creeks"] });
+      toast({ title: "Creek created successfully" });
       setIsOpen(false);
       form.reset();
     },
     onError: (error) => {
       toast({
-        title: 'Failed to create creek',
+        title: "Failed to create creek",
         description: error.message,
-        variant: 'destructive',
+        variant: "destructive",
       });
     },
   });
@@ -141,28 +146,28 @@ export default function CreekManagement() {
       ...values
     }: z.infer<typeof formSchema> & { id: number }) => {
       const usgsId = extractUsgsId(values.usgsUrl);
-      if (!usgsId) throw new Error('Invalid USGS URL');
+      if (!usgsId) throw new Error("Invalid USGS URL");
 
       const response = await fetch(`/api/admin/creeks/${id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...values, usgsId }),
       });
-      if (!response.ok) throw new Error('Failed to update creek');
+      if (!response.ok) throw new Error("Failed to update creek");
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/admin/creeks'] });
-      toast({ title: 'Creek updated successfully' });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/creeks"] });
+      toast({ title: "Creek updated successfully" });
       setIsOpen(false);
       setEditingCreek(null);
       form.reset();
     },
     onError: (error) => {
       toast({
-        title: 'Failed to update creek',
+        title: "Failed to update creek",
         description: error.message,
-        variant: 'destructive',
+        variant: "destructive",
       });
     },
   });
@@ -170,19 +175,19 @@ export default function CreekManagement() {
   const deleteMutation = useMutation({
     mutationFn: async (id: number) => {
       const response = await fetch(`/api/admin/creeks/${id}`, {
-        method: 'DELETE',
+        method: "DELETE",
       });
-      if (!response.ok) throw new Error('Failed to delete creek');
+      if (!response.ok) throw new Error("Failed to delete creek");
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/admin/creeks'] });
-      toast({ title: 'Creek deleted successfully' });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/creeks"] });
+      toast({ title: "Creek deleted successfully" });
     },
     onError: (error) => {
       toast({
-        title: 'Failed to delete creek',
+        title: "Failed to delete creek",
         description: error.message,
-        variant: 'destructive',
+        variant: "destructive",
       });
     },
   });
@@ -208,7 +213,7 @@ export default function CreekManagement() {
           <DialogContent>
             <DialogHeader>
               <DialogTitle>
-                {editingCreek ? 'Edit Creek' : 'Add Creek'}
+                {editingCreek ? "Edit Creek" : "Add Creek"}
               </DialogTitle>
             </DialogHeader>
             <Form {...form}>
@@ -229,7 +234,10 @@ export default function CreekManagement() {
                     <FormItem>
                       <FormLabel>USGS URL</FormLabel>
                       <FormControl>
-                        <Input {...field} placeholder="https://waterdata.usgs.gov/monitoring-location/..." />
+                        <Input
+                          {...field}
+                          placeholder="https://waterdata.usgs.gov/monitoring-location/..."
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -271,7 +279,7 @@ export default function CreekManagement() {
                 )}
                 <div className="flex justify-end">
                   <Button type="submit">
-                    {editingCreek ? 'Update' : 'Create'}
+                    {editingCreek ? "Update" : "Create"}
                   </Button>
                 </div>
               </form>
@@ -305,8 +313,10 @@ export default function CreekManagement() {
                   <ExternalLink className="ml-1 h-3 w-3" />
                 </a>
               </TableCell>
-              <TableCell>{new Date(creek.lastUpdated).toLocaleString()}</TableCell>
-              <TableCell>{creek.active ? 'Active' : 'Inactive'}</TableCell>
+              <TableCell>
+                {new Date(creek.lastUpdated).toLocaleString()}
+              </TableCell>
+              <TableCell>{creek.active ? "Active" : "Inactive"}</TableCell>
               <TableCell className="text-right">
                 <Button
                   variant="ghost"
@@ -330,7 +340,7 @@ export default function CreekManagement() {
                   onClick={() => {
                     if (
                       window.confirm(
-                        'Are you sure you want to delete this creek?'
+                        "Are you sure you want to delete this creek?",
                       )
                     ) {
                       deleteMutation.mutate(creek.id);
