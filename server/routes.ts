@@ -983,7 +983,7 @@ if(isNaN(creatorId)) {
       return res.status(400).send("Invalid creator ID");
     }
 
-    try {      const result = await db.transaction(async (tx) =>{
+    try {            const result = await db.transaction(async (tx) =>{
         // First check if creator exists
         const [creator] = await tx
           .select()
@@ -1151,7 +1151,7 @@ if(isNaN(creatorId)) {
       res.status(500).send("Internal server error");
     }
   });
-
+  
 app.post("/api/admin/menu", requireAdmin, async (req, res) => {
   try {
     const [menuItem] = await db
@@ -1232,7 +1232,7 @@ app.delete("/api/admin/menu/:id", requireAdmin, async (req, res) => {
     res.status(500).send("Failed to delete menu item");
   }
 });
-  app.get("/api/menu", async (req, res) => {
+    app.get("/api/menu", async (req, res) => {
   try {
     const menuType = req.query.type as string || "main";
 
@@ -1249,6 +1249,89 @@ app.delete("/api/admin/menu/:id", requireAdmin, async (req, res) => {
   } catch (error) {
     console.error("Error fetching menu items:", error);
     res.status(500).json({ error: "Failed to fetch menu items" });
+  }
+});
+// Add these routes inside the registerRoutes function
+app.get('/api/counties', async (_req, res) => {
+  try {
+    const allCounties = await db.query.counties.findMany({
+      orderBy: (counties, { asc }) => [
+        asc(counties.stateName),
+        asc(counties.countyName)
+      ],
+    });
+    res.json(allCounties);
+  } catch (error) {
+    console.error('Error fetching counties:', error);
+    res.status(500).send('Internal server error');
+  }
+});
+
+app.get('/api/admin/creeks', requireAdmin, async (req, res) => {
+  try {
+    const allCreeks = await db.query.creeks.findMany({
+      with: {
+        county: true,
+      },
+      orderBy: (creeks, { desc }) => [desc(creeks.lastUpdated)],
+    });
+    res.json(allCreeks);
+  } catch (error) {
+    console.error('Error fetching creeks:', error);
+    res.status(500).send('Internal server error');
+  }
+});
+
+app.post('/api/admin/creeks', requireAdmin, async (req, res) => {
+  try {
+    const [creek] = await db
+      .insert(creeks)
+      .values(req.body)
+      .returning();
+
+    res.json(creek);
+  } catch (error) {
+    console.error('Error creating creek:', error);
+    res.status(500).send('Internal server error');
+  }
+});
+
+app.put('/api/admin/creeks/:id', requireAdmin, async (req, res) => {
+  const creekId = parseInt(req.params.id);
+  if (isNaN(creekId)) {
+    return res.status(400).send('Invalid creek ID');
+  }
+
+  try {
+    const [updatedCreek] = await db
+      .update(creeks)
+      .set(req.body)
+      .where(eq(creeks.id, creekId))
+      .returning();
+
+    if (!updatedCreek) {
+      return res.status(404).send('Creek not found');
+    }
+
+    res.json(updatedCreek);
+  } catch (error) {
+    console.error('Error updating creek:', error);
+    res.status(500).send('Internal server error');
+  }
+});
+
+app.delete('/api/admin/creeks/:id', requireAdmin, async (req, res) => {
+  const creekId = parseInt(req.params.id);
+  if (isNaN(creekId)) {
+    return res.status(400).send('Invalid creek ID');
+  }
+
+  try {
+    await db.delete(creeks).where(eq(creeks.id, creekId));
+    res.json({ message: 'Creek deleted successfully' });
+  } catch (error) {
+    console.error('Error deleting creek:', error);
+    res.status(500).send('Internal server error');
   }
 });
   

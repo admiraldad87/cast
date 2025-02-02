@@ -6,6 +6,7 @@ import {
   boolean,
   integer,
   jsonb,
+  unique,
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
@@ -110,6 +111,33 @@ export const menuItems = pgTable("menu_items", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+export const counties = pgTable("counties", {
+  id: serial("id").primaryKey(),
+  stateCode: text("state_code").notNull(),
+  stateName: text("state_name").notNull(),
+  countyCode: text("county_code").notNull(),
+  countyName: text("county_name").notNull(),
+}, (table) => {
+  return {
+    stateCountyUnique: unique().on(table.stateCode, table.countyCode),
+  };
+});
+
+export const creeks = pgTable("creeks", {
+  id: serial("id").primaryKey(),
+  usgsId: text("usgs_id").unique().notNull(),
+  name: text("name").notNull(),
+  description: text("description"),
+  countyId: integer("county_id").references(() => counties.id),
+  latitude: text("latitude"),
+  longitude: text("longitude"),
+  lastUpdated: timestamp("last_updated").defaultNow(),
+  createdAt: timestamp("created_at").defaultNow(),
+  metadata: jsonb("metadata"),
+  active: boolean("active").default(true),
+});
+
+
 export const menuItemsRelations = relations(menuItems, ({ one, many }) => ({
   parent: one(menuItems, {
     fields: [menuItems.parentId],
@@ -117,7 +145,6 @@ export const menuItemsRelations = relations(menuItems, ({ one, many }) => ({
   }),
   children: many(menuItems),
 }));
-
 
 export const creatorRelations = relations(creators, ({ one }) => ({
   user: one(users, {
@@ -176,6 +203,15 @@ export const commentsRelations = relations(comments, ({ one }) => ({
   }),
 }));
 
+
+export const creeksRelations = relations(creeks, ({ one }) => ({
+  county: one(counties, {
+    fields: [creeks.countyId],
+    references: [counties.id],
+  }),
+}));
+
+
 export const insertUserSchema = createInsertSchema(users);
 export const selectUserSchema = createSelectSchema(users);
 export const insertCastSchema = createInsertSchema(casts);
@@ -192,6 +228,10 @@ export const insertCollectionItemSchema = createInsertSchema(collectionItems);
 export const selectCollectionItemSchema = createSelectSchema(collectionItems);
 export const insertMenuItemSchema = createInsertSchema(menuItems);
 export const selectMenuItemSchema = createSelectSchema(menuItems);
+export const insertCountySchema = createInsertSchema(counties);
+export const selectCountySchema = createSelectSchema(counties);
+export const insertCreekSchema = createInsertSchema(creeks);
+export const selectCreekSchema = createSelectSchema(creeks);
 
 
 export type User = typeof users.$inferSelect;
@@ -202,3 +242,5 @@ export type Comment = typeof comments.$inferSelect;
 export type Collection = typeof collections.$inferSelect;
 export type CollectionItem = typeof collectionItems.$inferSelect;
 export type MenuItem = typeof menuItems.$inferSelect;
+export type County = typeof counties.$inferSelect;
+export type Creek = typeof creeks.$inferSelect;
