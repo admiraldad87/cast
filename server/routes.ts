@@ -1270,7 +1270,7 @@ app.delete("/api/admin/menu/:id", requireAdmin, async (req, res) => {
           sql`LOWER(${creeks.name}) LIKE ${'%' + search.toLowerCase() + '%'}`,
           sql`${creeks.usgsId} LIKE ${'%' + search + '%'}`
         ) : 
-        undefined;
+        sql`1=1`;
 
       const [{ count }] = await db
         .select({ count: sql<number>`count(*)` })

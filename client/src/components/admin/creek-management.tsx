@@ -326,7 +326,12 @@ export default function CreekManagement() {
   }
 
   if (error) {
-    return <div>Error: {error.message}</div>;
+    console.error('Creek fetch error:', error);
+    return (
+      <div className="text-red-500 p-4">
+        Error loading creeks. Please try again.
+      </div>
+    );
   }
 
   return (
