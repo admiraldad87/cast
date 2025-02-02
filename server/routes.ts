@@ -1267,8 +1267,8 @@ app.delete("/api/admin/menu/:id", requireAdmin, async (req, res) => {
 
       const searchCondition = search ? 
         or(
-          sql`LOWER(${creeks.name}) LIKE ${`%${search.toLowerCase()}%`}`,
-          sql`${creeks.usgsId} LIKE ${`%${search}%`}`
+          sql`LOWER(${creeks.name}) LIKE ${'%' + search.toLowerCase() + '%'}`,
+          sql`${creeks.usgsId} LIKE ${'%' + search + '%'}`
         ) : 
         undefined;
 

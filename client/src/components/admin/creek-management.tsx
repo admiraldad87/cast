@@ -110,8 +110,9 @@ export default function CreekManagement() {
 
   const debouncedSearchTerm = useDebounce(searchTerm, 1100);
 
-  const { data, isLoading, refetch } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ["/api/admin/creeks", currentPage, itemsPerPage, debouncedSearchTerm],
+    enabled: true,
     queryFn: async () => {
       const params = new URLSearchParams({
         page: currentPage.toString(),
@@ -322,6 +323,10 @@ export default function CreekManagement() {
         <div className="animate-spin h-8 w-8 border-4 border-primary rounded-full border-t-transparent" />
       </div>
     );
+  }
+
+  if (error) {
+    return <div>Error: {error.message}</div>;
   }
 
   return (
