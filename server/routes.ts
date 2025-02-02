@@ -980,8 +980,7 @@ export function registerRoutes(app: Express): void {
 
     app.delete("/api/admin/creators/:id", requireAdmin, async (req, res) => {
     const creatorId = parseInt(req.params.id);
-if(isNaN(creatorId)) {
-      return res.status(400).send("Invalid creator ID");
+if(isNaN(creatorId)) {      return res.status(400).send("Invalid creator ID");
     }
 
     try {            const result = await db.transaction(async (tx) =>{
@@ -1447,4 +1446,92 @@ app.delete("/api/admin/menu/:id", requireAdmin, async (req, res) => {
       };
     }
   }
+// Add new bulk import endpoint after the other creek-related routes
+
+app.post("/api/admin/creeks/bulk", requireAdmin, async (req, res) => {
+  try {
+    const { sites } = req.body;
+
+    if (!Array.isArray(sites)) {
+      return res.status(400).json({ error: "Sites must be an array" });
+    }
+
+    const results = {
+      success: [],
+      failed: [],
+    };
+
+    for (const siteId of sites) {
+      try {
+        // Fetch data from USGS API
+        const response = await fetch(
+          `https://waterservices.usgs.gov/nwis/iv/?format=json&sites=${siteId}&parameterCd=00065,00060`
+        );
+
+        if (!response.ok) {
+          results.failed.push({ siteId, error: "Failed to fetch USGS data" });
+          continue;
+        }
+
+        const data = await response.json();
+        const timeSeries = data.value.timeSeries;
+
+        if (!timeSeries || timeSeries.length === 0) {
+          results.failed.push({ siteId, error: "No time series data available" });
+          continue;
+        }
+
+        const siteInfo = timeSeries[0].sourceInfo;
+
+        // Check if creek already exists
+        const [existingCreek] = await db
+          .select()
+          .from(creeks)
+          .where(eq(creeks.usgsId, siteId))
+          .limit(1);
+
+        if (existingCreek) {
+          results.failed.push({ siteId, error: "Creek already exists" });
+          continue;
+        }
+
+        // Insert new creek
+        const [newCreek] = await db
+          .insert(creeks)
+          .values({
+            usgsId: siteId,
+            name: siteInfo.siteName,
+            description: `${siteInfo.siteCode[0].agencyCode} site ${siteId}`,
+            latitude: siteInfo.geoLocation.geogLocation.latitude,
+            longitude: siteInfo.geoLocation.geogLocation.longitude,
+            lastUpdated: new Date().toISOString(),
+            metadata: data,
+            active: true,
+          })
+          .returning();
+
+        results.success.push({
+          siteId,
+          creekId: newCreek.id,
+          name: newCreek.name,
+        });
+
+      } catch (error) {
+        console.error(`Error processing site ${siteId}:`, error);
+        results.failed.push({ 
+          siteId, 
+          error: error instanceof Error ? error.message : "Unknown error" 
+        });
+      }
+    }
+
+    res.json(results);
+  } catch (error) {
+    console.error("Error in bulk import:", error);
+    res.status(500).json({ 
+      error: "Failed to process bulk import",
+      details: error instanceof Error ? error.message : "Unknown error"
+    });
+  }
+});
 }
