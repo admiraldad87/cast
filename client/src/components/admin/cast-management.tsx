@@ -658,7 +658,6 @@ export default function CastManagement() {
             </form>
           </DialogContent>
         </Dialog>
-      </div>
 
       <div className="border rounded-lg">
         <Table>
