@@ -883,8 +883,8 @@ function requireAdmin(
     try {
       const { videos, creatorId } = req.body;
       
-      if (!videos || !Array.isArray(videos)) {
-        return res.status(400).json({ error: "Invalid videos data format" });
+      if (!videos) {
+        return res.status(400).json({ error: "Videos array is required" });
       }
 
       const results = {
@@ -892,7 +892,7 @@ function requireAdmin(
         failed: []
       };
 
-      // Flatten videos array if needed
+      // Extract video IDs from the nested structure
       const videoIds = Array.isArray(videos[0]) ? videos[0] : videos;
 
       for (const videoId of videoIds) {
