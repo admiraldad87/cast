@@ -116,7 +116,7 @@ export default function CastCard({ cast, className }: CastCardProps) {
             <Heart 
               className={`h-4 w-4 ${isInCollection ? 'fill-current' : ''}`} 
             />
-            <span>{cast.likes || 0}</span>
+            <span>{isInCollection ? (cast.likes || 0) + 1 : cast.likes || 0}</span>
           </Button>
 
           <AlertDialog open={isUnlikeDialogOpen} onOpenChange={setIsUnlikeDialogOpen}>
