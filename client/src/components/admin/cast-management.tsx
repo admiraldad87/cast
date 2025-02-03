@@ -611,9 +611,10 @@ export default function CastManagement() {
                 const creatorId = e.currentTarget.creatorId.value;
                 try {
                   const data = JSON.parse(jsonInput);
-                  if (data.videos && Array.isArray(data.videos)) {
+                  const videos = Array.isArray(data.videos?.[0]) ? data.videos : [data.videos];
+                  if (videos && Array.isArray(videos[0])) {
                     bulkImportMutation.mutate({
-                      videos: data.videos,
+                      videos,
                       creatorId: creatorId ? parseInt(creatorId) : null
                     });
                   } else {
