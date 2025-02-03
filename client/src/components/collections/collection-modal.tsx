@@ -105,41 +105,39 @@ export default function CollectionModal({
         </DialogHeader>
 
         <div className="grid gap-4 py-4">
-          {mode === "select" ? (
+          {mode === "select" && collections?.length === 0 ? (
+            <div className="text-center space-y-4 py-4">
+              <h3 className="font-semibold text-lg">
+                Create Your First Collection! 🎉
+              </h3>
+              <p className="text-muted-foreground">
+                Start organizing your favorite casts by creating your very
+                first collection.
+              </p>
+              <Button
+                onClick={() => setMode("create")}
+                className="bg-primary hover:bg-primary/90"
+              >
+                Create Collection
+              </Button>
+            </div>
+          ) : mode === "select" ? (
             <div className="grid gap-4">
-              {collections?.length === 0 ? (
-                <div className="text-center space-y-4 py-4">
-                  <h3 className="font-semibold text-lg">
-                    Create Your First Collection! 🎉
-                  </h3>
-                  <p className="text-muted-foreground">
-                    Start organizing your favorite casts by creating your very
-                    first collection.
-                  </p>
-                  <Button
-                    onClick={() => setMode("create")}
-                    className="bg-primary hover:bg-primary/90"
-                  >
-                    Create Collection
-                  </Button>
-                </div>
-              ) : (
-                <Select onValueChange={handleAddToCollection}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Choose a collection" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {collections?.map((collection) => (
-                      <SelectItem
-                        key={collection.id}
-                        value={collection.id.toString()}
-                      >
-                        {collection.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
+              <Select onValueChange={handleAddToCollection}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Choose a collection" />
+                </SelectTrigger>
+                <SelectContent>
+                  {collections?.map((collection) => (
+                    <SelectItem
+                      key={collection.id}
+                      value={collection.id.toString()}
+                    >
+                      {collection.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
 
               <Button
                 variant="outline"
