@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, Edit, Trash2, ArrowUpDown } from "lucide-react";
@@ -216,10 +215,14 @@ export default function AdminMenu() {
     <Form {...form}>
       <form
         onSubmit={form.handleSubmit((values) => {
+          const menuData = {
+            ...values,
+            menuType: menuType // Explicitly set menuType based on form type
+          };
           if (editingItem) {
-            updateMutation.mutate({ id: editingItem.id, ...values });
+            updateMutation.mutate({ id: editingItem.id, ...menuData });
           } else {
-            createMutation.mutate(values);
+            createMutation.mutate(menuData);
           }
         })}
         className="space-y-4"
