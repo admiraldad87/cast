@@ -375,47 +375,53 @@ export default function AdminMenu() {
           </div>
         </div>
         <div className="flex gap-2">
-          <Dialog open={isMainOpen} onOpenChange={setIsMainOpen}>
-            <DialogTrigger asChild>
-              <Button variant={selectedMenuType === "main" ? "default" : "outline"}>
-                <Plus className="mr-2 h-4 w-4" /> Add Main Menu Item
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Add Main Menu Item</DialogTitle>
-              </DialogHeader>
-              {renderForm(mainForm, "main")}
-            </DialogContent>
-          </Dialog>
+          {selectedMenuType === "main" && (
+            <Dialog open={isMainOpen} onOpenChange={setIsMainOpen}>
+              <DialogTrigger asChild>
+                <Button variant="default">
+                  <Plus className="mr-2 h-4 w-4" /> Add Main Menu Item
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Add Main Menu Item</DialogTitle>
+                </DialogHeader>
+                {renderForm(mainForm, "main")}
+              </DialogContent>
+            </Dialog>
+          )}
 
-          <Dialog open={isHeaderOpen} onOpenChange={setIsHeaderOpen}>
-            <DialogTrigger asChild>
-              <Button variant={selectedMenuType === "header" ? "default" : "outline"}>
-                <Plus className="mr-2 h-4 w-4" /> Add Header Item
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Add Header Menu Item</DialogTitle>
-              </DialogHeader>
-              {renderForm(headerForm, "header")}
-            </DialogContent>
-          </Dialog>
+          {selectedMenuType === "header" && (
+            <Dialog open={isHeaderOpen} onOpenChange={setIsHeaderOpen}>
+              <DialogTrigger asChild>
+                <Button variant="default">
+                  <Plus className="mr-2 h-4 w-4" /> Add Header Item
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Add Header Menu Item</DialogTitle>
+                </DialogHeader>
+                {renderForm(headerForm, "header")}
+              </DialogContent>
+            </Dialog>
+          )}
 
-          <Dialog open={isAdminOpen} onOpenChange={setIsAdminOpen}>
-            <DialogTrigger asChild>
-              <Button variant={selectedMenuType === "admin" ? "default" : "outline"}>
-                <Plus className="mr-2 h-4 w-4" /> Add Admin Item
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Add Admin Menu Item</DialogTitle>
-              </DialogHeader>
-              {renderForm(adminForm, "admin")}
-            </DialogContent>
-          </Dialog>
+          {selectedMenuType === "admin" && (
+            <Dialog open={isAdminOpen} onOpenChange={setIsAdminOpen}>
+              <DialogTrigger asChild>
+                <Button variant="default">
+                  <Plus className="mr-2 h-4 w-4" /> Add Admin Item
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Add Admin Menu Item</DialogTitle>
+                </DialogHeader>
+                {renderForm(adminForm, "admin")}
+              </DialogContent>
+            </Dialog>
+          )}
         </div>
       </div>
 
