@@ -4,16 +4,11 @@ import { Button } from '@/components/ui/button';
 import { Users, Film, UserCheck, Home, Menu, Anchor } from 'lucide-react';
 import { cn } from "@/lib/utils";
 
-// Placeholder for database interaction -  Replace with actual database logic
-const useMenu = (section) => {
-  const menuItems = section === 'admin' ? [
-    { label: "User Management", url: "/admin", icon: "Users" },
-    { label: "Menu Management", url: "/admin/menu", icon: "Menu" },
-    { label: "Cast Management", url: "/admin/casts", icon: "Film" },
-    { label: "Creator Management", url: "/admin/creators", icon: "UserCheck" },
-    { label: "Creek Management", url: "/admin/creeks", icon: "Anchor" },
-  ] : [];
-  return { data: menuItems };
+import { useMenu as useMenuHook } from '@/hooks/use-menu';
+
+const useMenu = (section: string) => {
+  const { data, isLoading, error } = useMenuHook(section as "main" | "header" | "admin");
+  return { data, isLoading, error };
 };
 
 
