@@ -112,6 +112,22 @@ export default function AdminMenu() {
     },
   });
 
+  // Reset form with admin defaults when opened
+  React.useEffect(() => {
+    if (isAdminOpen) {
+      adminForm.reset({
+        label: "",
+        url: "",
+        icon: "",
+        menuType: "admin",
+        permissionLevel: "admin",
+        order: 0,
+        active: true,
+        parentId: null,
+      });
+    }
+  }, [isAdminOpen]);
+
   // Update form reset values for header and admin when editing
   const resetFormWithValues = (form: any, item: MenuItem) => {
     form.reset({

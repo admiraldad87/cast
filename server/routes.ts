@@ -1245,17 +1245,18 @@ if(isNaN(creatorId)) {      return res.status(400).send("Invalid creator ID");
 
 app.post("/api/admin/menu", requireAdmin, async (req, res) => {
   try {
+    console.log("Creating menu item with data:", req.body);
     const [menuItem] = await db
       .insert(menuItems)
       .values({
         label: req.body.label,
         url: req.body.url,
         icon: req.body.icon,
-        menuType: req.body.menuType,
-        permissionLevel: req.body.permissionLevel,
+        menuType: req.body.menuType || 'admin', // Default to admin for admin menu items
+        permissionLevel: req.body.permissionLevel || 'admin', // Default to admin permission
         order: req.body.order,
-        active: req.body.active,
-        parentId: req.body.parentId,
+        active: req.body.active !== undefined ? req.body.active : true,
+        parentId: req.body.parentId || null,
       })
       .returning();
 
