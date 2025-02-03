@@ -77,7 +77,7 @@ export default function AdminMenu() {
       label: "",
       url: "",
       icon: "",
-      menuType: isAdminMenu ? "admin" : "main",
+      menuType: isAdminMenu ? "admin" : selectedMenuType,
       permissionLevel: "guest",
       order: 0,
       active: true,
