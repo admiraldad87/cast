@@ -43,7 +43,7 @@ const formSchema = z.object({
   label: z.string().min(1, "Label is required"),
   url: z.string().min(1, "URL is required"),
   icon: z.string().optional(),
-  menuType: z.enum(["main", "header"], {
+  menuType: z.enum(["main", "header", "admin"], {
     required_error: "Please select a menu type",
   }),
   permissionLevel: z.enum(["guest", "user", "creator", "admin"]),
@@ -77,7 +77,7 @@ export default function AdminMenu() {
       label: "",
       url: "",
       icon: "",
-      menuType: "main",
+      menuType: isAdminMenu ? "admin" : "main",
       permissionLevel: "guest",
       order: 0,
       active: true,
@@ -242,6 +242,7 @@ export default function AdminMenu() {
                         <SelectContent>
                           <SelectItem value="main">Main Menu (Left/Mobile)</SelectItem>
                           <SelectItem value="header">Header Menu</SelectItem>
+                          <SelectItem value="admin">Admin Menu</SelectItem>
                         </SelectContent>
                       </Select>
                       <FormMessage />
