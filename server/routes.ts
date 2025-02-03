@@ -861,6 +861,44 @@ function requireAdmin(
   });
 
   // Add or update a cast
+  app.post("/api/admin/casts/bulk", requireAdmin, async (req, res) => {
+    try {
+      const { videos } = req.body;
+      const results = {
+        success: [],
+        failed: []
+      };
+
+      for (const videoId of videos[0]) {
+        try {
+          // Fetch video metadata from YouTube
+          const metadata = await fetchYouTubeMetadata(videoId);
+          
+          // Create cast entry
+          const [cast] = await db
+            .insert(casts)
+            .values({
+              title: metadata.title,
+              description: metadata.description,
+              url: `https://youtube.com/watch?v=${videoId}`,
+              thumbnailUrl: metadata.thumbnailUrl,
+              userId: req.user.id,
+            })
+            .returning();
+
+          results.success.push({ videoId, cast });
+        } catch (error) {
+          results.failed.push({ videoId, error: error.message });
+        }
+      }
+
+      res.json(results);
+    } catch (error) {
+      console.error("Error in bulk import:", error);
+      res.status(500).json({ error: "Failed to process bulk import" });
+    }
+  });
+
   app.post("/api/admin/casts", requireAdmin, async (req, res) => {
     try {
       const { title, url, description, categoryId } = req.body;

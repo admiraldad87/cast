@@ -17,7 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Plus, Search, Pencil, Trash2, ExternalLink, ArrowUpDown, Upload, Loader2 } from 'lucide-react';
+import { Plus, Search, Pencil, Trash2, ExternalLink, ArrowUpDown, Upload, Loader2, FileJson } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
 import type { Cast } from '@db/schema';
@@ -264,6 +264,37 @@ export default function CastManagement() {
     },
   });
 
+  const bulkImportMutation = useMutation({
+    mutationFn: async (videos: string[][]) => {
+      const response = await fetch('/api/admin/casts/bulk', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({ videos }),
+      });
+      if (!response.ok) {
+        throw new Error(await response.text());
+      }
+      return response.json();
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/casts'] });
+      toast({
+        title: 'Bulk Import Complete',
+        description: `Successfully imported ${data.success.length} videos. ${data.failed.length} failed.`,
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: 'Error',
+        description: error.message,
+        variant: 'destructive',
+      });
+    },
+  });
+
   const form = useForm<FormData>({
     resolver: zodResolver(castSchema),
     defaultValues: {
@@ -409,13 +440,82 @@ export default function CastManagement() {
           </Select>
         </div>
 
-        <Dialog>
-          <DialogTrigger asChild>
-            <Button>
-              <Plus className="mr-2 h-4 w-4" />
-              Add Cast
-            </Button>
-          </DialogTrigger>
+        <div className="flex gap-2">
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button>
+                <Plus className="mr-2 h-4 w-4" />
+                Add Cast
+              </Button>
+            </DialogTrigger>
+          </Dialog>
+          
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button variant="outline">
+                <FileJson className="mr-2 h-4 w-4" />
+                Bulk Import
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Bulk Import Videos</DialogTitle>
+                <DialogDescription>
+                  Paste a JSON array of YouTube video IDs to import them in bulk.
+                </DialogDescription>
+              </DialogHeader>
+              <form onSubmit={(e) => {
+                e.preventDefault();
+                const jsonInput = e.currentTarget.videoIds.value;
+                try {
+                  const data = JSON.parse(jsonInput);
+                  if (data.videos && Array.isArray(data.videos)) {
+                    bulkImportMutation.mutate(data.videos);
+                  } else {
+                    toast({
+                      title: 'Invalid Format',
+                      description: 'Please provide a valid JSON with a "videos" array',
+                      variant: 'destructive',
+                    });
+                  }
+                } catch (error) {
+                  toast({
+                    title: 'Invalid JSON',
+                    description: 'Please provide valid JSON data',
+                    variant: 'destructive',
+                  });
+                }
+              }} className="space-y-4">
+                <div className="grid w-full gap-4">
+                  <div className="flex flex-col space-y-1.5">
+                    <Label htmlFor="videoIds">Video IDs JSON</Label>
+                    <Textarea
+                      id="videoIds"
+                      name="videoIds"
+                      placeholder='{"videos": [["videoId1", "videoId2", "videoId3"]]}'
+                      className="min-h-[200px] font-mono"
+                    />
+                  </div>
+                </div>
+                <DialogFooter>
+                  <Button
+                    type="submit"
+                    disabled={bulkImportMutation.isPending}
+                  >
+                    {bulkImportMutation.isPending ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Importing...
+                      </>
+                    ) : (
+                      'Import Videos'
+                    )}
+                  </Button>
+                </DialogFooter>
+              </form>
+            </DialogContent>
+          </Dialog>
+        </div>
           <DialogContent className="max-w-2xl">
             <DialogHeader>
               <DialogTitle>Add New Cast</DialogTitle>
