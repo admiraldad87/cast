@@ -60,6 +60,7 @@ export default function AdminMenu() {
   const [isOpen, setIsOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
   const [selectedMenuType, setSelectedMenuType] = useState<string>("main");
+  const [isAdminMenu, setIsAdminMenu] = useState<boolean>(false);
 
   const { data: menuItems, isLoading } = useQuery<MenuItem[]>({
     queryKey: ["/api/admin/menu"],
@@ -191,6 +192,12 @@ export default function AdminMenu() {
               onClick={() => setSelectedMenuType("header")}
             >
               Header Menu
+            </Button>
+            <Button
+              variant={isAdminMenu ? "default" : "outline"}
+              onClick={() => setIsAdminMenu(!isAdminMenu)}
+            >
+              Admin Menu
             </Button>
           </div>
         </div>
