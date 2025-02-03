@@ -1290,6 +1290,7 @@ app.put("/api/admin/menu/:id", requireAdmin, async (req, res) => {
         label: req.body.label,
         url: req.body.url,
         icon: req.body.icon,
+        menuType: req.body.menuType,
         permissionLevel: req.body.permissionLevel,
         order: req.body.order,
         active: req.body.active,
