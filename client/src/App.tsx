@@ -9,6 +9,7 @@ import Creator from "@/pages/creator";
 import Creators from "@/pages/creators";
 import AuthPage from "@/pages/auth-page";
 import Profile from "@/pages/profile";
+import Collections from "@/pages/collections";
 import EditCreator from "@/pages/edit-creator";
 import AdminLayout from "@/components/admin/layout";
 import AdminUsers from "@/pages/admin/users";
@@ -128,6 +129,10 @@ function Router() {
       />
 
       {/* Protected routes - MainLayout */}
+      <Route 
+        path="/collections" 
+        component={() => <ProtectedRoute component={Collections} />} 
+      />
       <Route 
         path="/add-cast" 
         component={() => <ProtectedRoute component={AddCast} />} 
