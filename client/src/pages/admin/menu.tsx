@@ -113,6 +113,20 @@ export default function AdminMenu() {
     },
   });
 
+  // Update form reset values for header and admin when editing
+  const resetFormWithValues = (form: any, item: MenuItem) => {
+    form.reset({
+      label: item.label,
+      url: item.url,
+      icon: item.icon || "",
+      menuType: item.menuType,
+      permissionLevel: item.permissionLevel,
+      order: item.order,
+      active: item.active,
+      parentId: item.parentId,
+    });
+  };
+
   const createMutation = useMutation({
     mutationFn: async (values: z.infer<typeof formSchema>) => {
       const response = await fetch("/api/admin/menu", {
@@ -436,16 +450,7 @@ export default function AdminMenu() {
                       item.menuType === "main" ? mainForm :
                       item.menuType === "header" ? headerForm :
                       adminForm;
-                    form.reset({
-                      label: item.label,
-                      url: item.url,
-                      icon: item.icon || "",
-                      menuType: item.menuType,
-                      permissionLevel: item.permissionLevel,
-                      order: item.order,
-                      active: item.active,
-                      parentId: item.parentId,
-                    });
+                    resetFormWithValues(form, item);
                     if (item.menuType === "main") setIsMainOpen(true);
                     if (item.menuType === "header") setIsHeaderOpen(true);
                     if (item.menuType === "admin") setIsAdminOpen(true);
