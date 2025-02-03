@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,7 +27,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useForm } from "react-hook-form";
 import { useCollections } from "@/hooks/use-collections";
-import { Loader2, Plus } from "lucide-react";
+import { Loader2, Plus, Sparkles } from "lucide-react";
 import type { Cast } from "@db/schema";
 
 interface CollectionModalProps {
@@ -51,7 +52,6 @@ export default function CollectionModal({
   onClose,
   cast,
 }: CollectionModalProps) {
-  const [mode, setMode] = useState<"select" | "create">("select");
   const { collections, createCollection, addToCollection } = useCollections();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -94,34 +94,24 @@ export default function CollectionModal({
     }
   }
 
+  const hasCollections = collections && collections.length > 0;
+
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle>Save to Collection</DialogTitle>
+          <DialogTitle>
+            {hasCollections ? "Save to Collection" : "Create Your First Collection"}
+          </DialogTitle>
           <DialogDescription>
-            Add this cast to an existing collection or create a new one.
+            {hasCollections
+              ? "Add this cast to an existing collection or create a new one."
+              : "Start your journey by creating your first collection!"}
           </DialogDescription>
         </DialogHeader>
 
         <div className="grid gap-4 py-4">
-          {mode === "select" && collections?.length === 0 ? (
-            <div className="text-center space-y-4 py-4">
-              <h3 className="font-semibold text-lg">
-                Create Your First Collection! 🎉
-              </h3>
-              <p className="text-muted-foreground">
-                Start organizing your favorite casts by creating your very
-                first collection.
-              </p>
-              <Button
-                onClick={() => setMode("create")}
-                className="bg-primary hover:bg-primary/90"
-              >
-                Create Collection
-              </Button>
-            </div>
-          ) : mode === "select" ? (
+          {hasCollections ? (
             <div className="grid gap-4">
               <Select onValueChange={handleAddToCollection}>
                 <SelectTrigger>
@@ -149,63 +139,62 @@ export default function CollectionModal({
               </Button>
             </div>
           ) : (
-            <Form {...form}>
-              <form
-                onSubmit={form.handleSubmit(handleCreateCollection)}
-                className="space-y-4"
-              >
-                <FormField
-                  control={form.control}
-                  name="name"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Collection Name</FormLabel>
-                      <FormControl>
-                        <Input {...field} placeholder="My Awesome Collection" />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+            <div className="space-y-6">
+              <div className="text-center space-y-2">
+                <Sparkles className="h-8 w-8 mx-auto text-primary" />
+                <p className="text-muted-foreground">
+                  Collections help you organize your favorite casts. Let's create your first one!
+                </p>
+              </div>
+              <Form {...form}>
+                <form
+                  onSubmit={form.handleSubmit(handleCreateCollection)}
+                  className="space-y-4"
+                >
+                  <FormField
+                    control={form.control}
+                    name="name"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Collection Name</FormLabel>
+                        <FormControl>
+                          <Input {...field} placeholder="My Awesome Collection" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
-                <FormField
-                  control={form.control}
-                  name="description"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Description (Optional)</FormLabel>
-                      <FormControl>
-                        <Textarea
-                          {...field}
-                          placeholder="What's this collection about?"
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                  <FormField
+                    control={form.control}
+                    name="description"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Description (Optional)</FormLabel>
+                        <FormControl>
+                          <Textarea
+                            {...field}
+                            placeholder="What's this collection about?"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
-                <div className="flex gap-2 justify-end">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setMode("select")}
-                  >
-                    Back
-                  </Button>
-                  <Button type="submit" disabled={isSubmitting}>
+                  <Button type="submit" className="w-full" disabled={isSubmitting}>
                     {isSubmitting ? (
                       <>
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                         Creating...
                       </>
                     ) : (
-                      "Create & Add"
+                      "Create Collection"
                     )}
                   </Button>
-                </div>
-              </form>
-            </Form>
+                </form>
+              </Form>
+            </div>
           )}
         </div>
       </DialogContent>
