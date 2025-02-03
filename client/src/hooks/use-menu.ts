@@ -6,14 +6,14 @@ export type MenuItem = {
   label: string;
   url: string;
   icon: string | null;
-  menuType: "main" | "header";
+  menuType: "main" | "header" | "admin"; // Added 'admin' menu type
   permissionLevel: "guest" | "user" | "creator" | "admin";
   order: number;
   active: boolean;
   parentId: number | null;
 };
 
-export function useMenu(menuType: "main" | "header" = "main") {
+export function useMenu(menuType: "main" | "header" | "admin" = "main") { // Added 'admin' to menuType
   const { user } = useUser();
 
   return useQuery<MenuItem[]>({
