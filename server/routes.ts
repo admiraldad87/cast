@@ -910,6 +910,17 @@ function requireAdmin(
     try {
       const { title, url, description, categoryId } = req.body;
 
+      // Check if URL already exists
+      const [existingCast] = await db
+        .select()
+        .from(casts)
+        .where(eq(casts.url, url))
+        .limit(1);
+
+      if (existingCast) {
+        return res.status(400).send("This video has already been shared");
+      }
+
       const [cast] = await db
         .insert(casts)
         .values({
