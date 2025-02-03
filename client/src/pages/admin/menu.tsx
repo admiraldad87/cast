@@ -77,7 +77,7 @@ export default function AdminMenu() {
       label: "",
       url: "",
       icon: "",
-      menuType: isAdminMenu ? "admin" : selectedMenuType,
+      menuType: isAdminMenu ? "admin" : "main",
       permissionLevel: "guest",
       order: 0,
       active: true,
@@ -226,9 +226,16 @@ export default function AdminMenu() {
               <form
                 onSubmit={form.handleSubmit((values) => {
                   if (editingItem) {
-                    updateMutation.mutate({ ...values, id: editingItem.id });
+                    updateMutation.mutate({ 
+                      id: editingItem.id, 
+                      ...values,
+                      menuType: isAdminMenu ? "admin" : selectedMenuType
+                    });
                   } else {
-                    createMutation.mutate(values);
+                    createMutation.mutate({
+                      ...values,
+                      menuType: isAdminMenu ? "admin" : selectedMenuType
+                    });
                   }
                 })}
                 className="space-y-4"
