@@ -625,12 +625,6 @@ export default function CastManagement() {
                   });
                 } catch (error) {
                   toast({
-                    title: 'Invalid Format',
-                    description: 'Please provide a valid JSON with a "videos" array',
-                    variant: 'destructive',
-                  });
-                }
-                  toast({
                     title: 'Invalid JSON',
                     description: 'Please provide valid JSON data',
                     variant: 'destructive',
