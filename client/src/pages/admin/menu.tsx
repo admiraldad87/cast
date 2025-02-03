@@ -77,8 +77,8 @@ export default function AdminMenu() {
       label: "",
       url: "",
       icon: "",
-      menuType: isAdminMenu ? "admin" : "main",
-      permissionLevel: isAdminMenu ? "admin" : "guest",
+      menuType: "admin",
+      permissionLevel: "admin",
       order: 0,
       active: true,
       parentId: null,
@@ -87,10 +87,15 @@ export default function AdminMenu() {
 
   const createMutation = useMutation({
     mutationFn: async (values: z.infer<typeof formSchema>) => {
+      const menuData = {
+        ...values,
+        menuType: isAdminMenu ? "admin" : values.menuType,
+        permissionLevel: isAdminMenu ? "admin" : values.permissionLevel
+      };
       const response = await fetch("/api/admin/menu", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(values),
+        body: JSON.stringify(menuData),
       });
       if (!response.ok) throw new Error("Failed to create menu item");
       return response.json();
