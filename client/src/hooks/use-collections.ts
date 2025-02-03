@@ -1,13 +1,24 @@
+
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import type { Collection, CollectionItem } from '@db/schema';
+import type { Collection, CollectionItem, User } from '@db/schema';
 import { useToast } from '@/hooks/use-toast';
+import { useUser } from '@/hooks/use-user';
 
 export function useCollections() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { user } = useUser();
 
-  const { data: collections, isLoading } = useQuery<(Collection & { items: CollectionItem[] })[]>({
+  const { data: collections, isLoading } = useQuery<(Collection & { 
+    items: CollectionItem[],
+    user: User,
+    isMyCollection: boolean 
+  })[]>({
     queryKey: ['/api/collections'],
+    select: (data) => data.map(collection => ({
+      ...collection,
+      isMyCollection: collection.userId === user?.id
+    }))
   });
 
   const createCollection = useMutation({
@@ -72,7 +83,6 @@ export function useCollections() {
     },
   });
 
-  // New helper function to check if a cast is in any collection
   const isCastInCollection = (castId: number): boolean => {
     if (!collections) return false;
     return collections.some(collection => 

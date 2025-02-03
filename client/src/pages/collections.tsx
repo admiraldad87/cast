@@ -1,8 +1,12 @@
 
 import { useCollections } from '@/hooks/use-collections';
+import { Button } from '@/components/ui/button';
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { useState } from 'react';
 
 export default function Collections() {
   const { collections, isLoading } = useCollections();
+  const [filter, setFilter] = useState<'all' | 'mine'>('all');
 
   if (isLoading) {
     return (
@@ -12,17 +16,35 @@ export default function Collections() {
     );
   }
 
+  const filteredCollections = collections?.filter(collection => 
+    filter === 'all' ? true : collection.isMyCollection
+  );
+
   return (
     <div className="container mx-auto p-6">
-      <h1 className="text-2xl font-bold mb-6">My Collections</h1>
+      <div className="flex items-center justify-between mb-6">
+        <h1 className="text-2xl font-bold">Collections</h1>
+        <ToggleGroup type="single" value={filter} onValueChange={(value) => setFilter(value as 'all' | 'mine')}>
+          <ToggleGroupItem value="all">All Collections</ToggleGroupItem>
+          <ToggleGroupItem value="mine">My Collections</ToggleGroupItem>
+        </ToggleGroup>
+      </div>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {collections?.map((collection) => (
+        {filteredCollections?.map((collection) => (
           <div key={collection.id} className="border rounded-lg p-4">
-            <h2 className="text-xl font-semibold mb-2">{collection.name}</h2>
+            <div className="flex items-center justify-between mb-2">
+              <h2 className="text-xl font-semibold">{collection.name}</h2>
+              {!collection.isMyCollection && (
+                <Button variant="outline" size="sm">Follow</Button>
+              )}
+            </div>
             <p className="text-gray-600 mb-4">{collection.description}</p>
-            <p className="text-sm text-gray-500">
-              {collection.items?.length || 0} items
-            </p>
+            <div className="text-sm text-gray-500">
+              <span>{collection.items?.length || 0} items</span>
+              {collection.user && (
+                <span className="ml-2">by {collection.user.username}</span>
+              )}
+            </div>
           </div>
         ))}
       </div>

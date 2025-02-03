@@ -69,6 +69,7 @@ export const collections = pgTable("collections", {
   userId: integer("user_id")
     .references(() => users.id)
     .notNull(),
+  isPublic: boolean("is_public").default(true).notNull(),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
