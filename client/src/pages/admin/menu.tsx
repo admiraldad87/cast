@@ -449,7 +449,28 @@ export default function AdminMenu() {
               <TableCell className="capitalize">{item.permissionLevel}</TableCell>
               <TableCell>{item.order}</TableCell>
               <TableCell>{item.active ? "Active" : "Inactive"}</TableCell>
-              <TableCell className="text-right">
+              <TableCell className="text-right space-x-2">
+                <Select
+                  value={item.menuType}
+                  onValueChange={(newType) => {
+                    if (newType !== item.menuType) {
+                      updateMutation.mutate({
+                        id: item.id,
+                        ...item,
+                        menuType: newType as "main" | "header" | "admin"
+                      });
+                    }
+                  }}
+                >
+                  <SelectTrigger className="w-[110px]">
+                    <SelectValue placeholder="Move to..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="main">Main Menu</SelectItem>
+                    <SelectItem value="header">Header Menu</SelectItem>
+                    <SelectItem value="admin">Admin Menu</SelectItem>
+                  </SelectContent>
+                </Select>
                 <Button
                   variant="ghost"
                   size="icon"
