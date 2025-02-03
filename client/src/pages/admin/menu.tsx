@@ -132,7 +132,10 @@ export default function AdminMenu() {
       const response = await fetch("/api/admin/menu", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(values),
+        body: JSON.stringify({
+          ...values,
+          menuType: values.menuType // Ensure menuType is passed from form
+        }),
       });
       if (!response.ok) throw new Error("Failed to create menu item");
       return response.json();
