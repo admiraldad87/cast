@@ -623,13 +623,13 @@ export default function CastManagement() {
                     videos: formattedVideos,
                     creatorId: creatorId ? parseInt(creatorId) : null
                   });
-                    toast({
-                      title: 'Invalid Format',
-                      description: 'Please provide a valid JSON with a "videos" array',
-                      variant: 'destructive',
-                    });
-                  }
                 } catch (error) {
+                  toast({
+                    title: 'Invalid Format',
+                    description: 'Please provide a valid JSON with a "videos" array',
+                    variant: 'destructive',
+                  });
+                }
                   toast({
                     title: 'Invalid JSON',
                     description: 'Please provide valid JSON data',
