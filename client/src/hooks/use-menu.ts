@@ -6,14 +6,14 @@ export type MenuItem = {
   label: string;
   url: string;
   icon: string | null;
-  menuType: "main" | "header" | "admin"; // Added 'admin' menu type
+  menuType: "main" | "header" | "admin";
   permissionLevel: "guest" | "user" | "creator" | "admin";
   order: number;
   active: boolean;
   parentId: number | null;
 };
 
-export function useMenu(menuType: "main" | "header" | "admin" = "main") { // Added 'admin' to menuType
+export function useMenu(menuType: "main" | "header" | "admin" = "main") {
   const { user } = useUser();
 
   return useQuery<MenuItem[]>({
@@ -24,10 +24,11 @@ export function useMenu(menuType: "main" | "header" | "admin" = "main") { // Add
       return response.json();
     },
     select: (items) => {
-      // Filter based on user's permission level
+      // Filter based on user's permission level and menu type
       return items
         .filter((item) => {
           if (!item.active) return false;
+          if (item.menuType !== menuType) return false;
 
           switch (item.permissionLevel) {
             case "guest":
