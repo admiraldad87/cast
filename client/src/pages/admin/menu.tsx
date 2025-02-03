@@ -172,7 +172,7 @@ export default function AdminMenu() {
   };
 
   const filteredMenuItems = menuItems?.filter(
-    (item) => item.menuType === selectedMenuType
+    (item) => item.menuType === (isAdminMenu ? "admin" : selectedMenuType)
   );
 
   return (
@@ -182,20 +182,29 @@ export default function AdminMenu() {
           <h2 className="text-3xl font-bold tracking-tight">Menu Management</h2>
           <div className="flex gap-2 mt-4">
             <Button
-              variant={selectedMenuType === "main" ? "default" : "outline"}
-              onClick={() => setSelectedMenuType("main")}
+              variant={!isAdminMenu && selectedMenuType === "main" ? "default" : "outline"}
+              onClick={() => {
+                setSelectedMenuType("main");
+                setIsAdminMenu(false);
+              }}
             >
               Main Menu (Left/Mobile)
             </Button>
             <Button
-              variant={selectedMenuType === "header" ? "default" : "outline"}
-              onClick={() => setSelectedMenuType("header")}
+              variant={!isAdminMenu && selectedMenuType === "header" ? "default" : "outline"}
+              onClick={() => {
+                setSelectedMenuType("header");
+                setIsAdminMenu(false);
+              }}
             >
               Header Menu
             </Button>
             <Button
               variant={isAdminMenu ? "default" : "outline"}
-              onClick={() => setIsAdminMenu(!isAdminMenu)}
+              onClick={() => {
+                setIsAdminMenu(!isAdminMenu);
+                setSelectedMenuType("admin");
+              }}
             >
               Admin Menu
             </Button>
