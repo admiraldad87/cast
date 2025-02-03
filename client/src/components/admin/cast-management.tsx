@@ -448,8 +448,149 @@ export default function CastManagement() {
                 Add Cast
               </Button>
             </DialogTrigger>
+            <DialogContent className="max-w-2xl">
+              <DialogHeader>
+                <DialogTitle>Add New Cast</DialogTitle>
+                <DialogDescription>
+                  Create a new cast entry. Enter a YouTube or TikTok URL to auto-fill details.
+                </DialogDescription>
+              </DialogHeader>
+              <form onSubmit={form.handleSubmit(handleCreateCast)} className="space-y-4">
+                <div className="grid w-full gap-4">
+                  <div className="flex flex-col space-y-1.5">
+                    <Label htmlFor="url">URL</Label>
+                    <div className="relative">
+                      <Input
+                        id="url"
+                        {...form.register("url")}
+                      />
+                      {isMetadataLoading && (
+                        <Loader2 className="absolute right-2 top-2 h-4 w-4 animate-spin" />
+                      )}
+                    </div>
+                    {form.formState.errors.url && (
+                      <p className="text-sm text-destructive">
+                        {form.formState.errors.url.message}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex flex-col space-y-1.5">
+                    <Label htmlFor="creatorId">Creator</Label>
+                    <Select
+                      value={form.watch("creatorId")}
+                      onValueChange={(value) => form.setValue("creatorId", value)}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select a creator" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {creators?.map((creator) => (
+                          <SelectItem key={creator.id} value={String(creator.id)}>
+                            {creator.creator_channel_name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {form.formState.errors.creatorId && (
+                      <p className="text-sm text-destructive">
+                        {form.formState.errors.creatorId.message}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex flex-col space-y-1.5">
+                    <Label htmlFor="title">Title</Label>
+                    <Input
+                      id="title"
+                      {...form.register("title")}
+                    />
+                    {form.formState.errors.title && (
+                      <p className="text-sm text-destructive">
+                        {form.formState.errors.title.message}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex flex-col space-y-1.5">
+                    <Label htmlFor="categoryId">Category</Label>
+                    <Select
+                      value={form.watch("categoryId") || "none"}
+                      onValueChange={(value) => form.setValue("categoryId", value === "none" ? "" : value)}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select a category" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">No Category</SelectItem>
+                        {categories?.map((category) => (
+                          <SelectItem key={category.id} value={String(category.id)}>
+                            {category.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="flex flex-col space-y-1.5">
+                    <Label htmlFor="description">Description</Label>
+                    <Textarea
+                      id="description"
+                      {...form.register("description")}
+                    />
+                  </div>
+
+                  <div className="flex flex-col space-y-1.5">
+                    <Label htmlFor="tags">Tags (comma separated)</Label>
+                    <Input
+                      id="tags"
+                      {...form.register("tags")}
+                      placeholder="fishing, tutorial, tips"
+                    />
+                  </div>
+
+                  <div className="flex flex-col space-y-1.5">
+                    <Label>Thumbnail</Label>
+                    <div className="flex items-center gap-4">
+                      {form.watch("thumbnailUrl") && (
+                        <img
+                          src={form.watch("thumbnailUrl")}
+                          alt="Thumbnail preview"
+                          className="h-20 w-32 object-cover rounded"
+                        />
+                      )}
+                      <label className="cursor-pointer">
+                        <Input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) {
+                              uploadThumbnailMutation.mutate(file);
+                            }
+                          }}
+                        />
+                        <div className="flex items-center gap-2 px-4 py-2 border rounded-md hover:bg-gray-50">
+                          <Upload className="h-4 w-4" />
+                          <span>Upload Thumbnail</span>
+                        </div>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+                <DialogFooter>
+                  <Button
+                    type="submit"
+                    disabled={createCastMutation.isPending || isMetadataLoading}
+                  >
+                    {createCastMutation.isPending ? "Creating..." : "Create Cast"}
+                  </Button>
+                </DialogFooter>
+              </form>
+            </DialogContent>
           </Dialog>
-          
+
           <Dialog>
             <DialogTrigger asChild>
               <Button variant="outline">
@@ -516,148 +657,6 @@ export default function CastManagement() {
             </DialogContent>
           </Dialog>
         </div>
-          <DialogContent className="max-w-2xl">
-            <DialogHeader>
-              <DialogTitle>Add New Cast</DialogTitle>
-              <DialogDescription>
-                Create a new cast entry. Enter a YouTube or TikTok URL to auto-fill details.
-              </DialogDescription>
-            </DialogHeader>
-            <form onSubmit={form.handleSubmit(handleCreateCast)} className="space-y-4">
-              <div className="grid w-full gap-4">
-                <div className="flex flex-col space-y-1.5">
-                  <Label htmlFor="url">URL</Label>
-                  <div className="relative">
-                    <Input
-                      id="url"
-                      {...form.register("url")}
-                    />
-                    {isMetadataLoading && (
-                      <Loader2 className="absolute right-2 top-2 h-4 w-4 animate-spin" />
-                    )}
-                  </div>
-                  {form.formState.errors.url && (
-                    <p className="text-sm text-destructive">
-                      {form.formState.errors.url.message}
-                    </p>
-                  )}
-                </div>
-
-                <div className="flex flex-col space-y-1.5">
-                  <Label htmlFor="creatorId">Creator</Label>
-                  <Select
-                    value={form.watch("creatorId")}
-                    onValueChange={(value) => form.setValue("creatorId", value)}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select a creator" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {creators?.map((creator) => (
-                        <SelectItem key={creator.id} value={String(creator.id)}>
-                          {creator.creator_channel_name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  {form.formState.errors.creatorId && (
-                    <p className="text-sm text-destructive">
-                      {form.formState.errors.creatorId.message}
-                    </p>
-                  )}
-                </div>
-
-                <div className="flex flex-col space-y-1.5">
-                  <Label htmlFor="title">Title</Label>
-                  <Input
-                    id="title"
-                    {...form.register("title")}
-                  />
-                  {form.formState.errors.title && (
-                    <p className="text-sm text-destructive">
-                      {form.formState.errors.title.message}
-                    </p>
-                  )}
-                </div>
-
-                <div className="flex flex-col space-y-1.5">
-                  <Label htmlFor="categoryId">Category</Label>
-                  <Select
-                    value={form.watch("categoryId") || "none"}
-                    onValueChange={(value) => form.setValue("categoryId", value === "none" ? "" : value)}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select a category" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="none">No Category</SelectItem>
-                      {categories?.map((category) => (
-                        <SelectItem key={category.id} value={String(category.id)}>
-                          {category.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="flex flex-col space-y-1.5">
-                  <Label htmlFor="description">Description</Label>
-                  <Textarea
-                    id="description"
-                    {...form.register("description")}
-                  />
-                </div>
-
-                <div className="flex flex-col space-y-1.5">
-                  <Label htmlFor="tags">Tags (comma separated)</Label>
-                  <Input
-                    id="tags"
-                    {...form.register("tags")}
-                    placeholder="fishing, tutorial, tips"
-                  />
-                </div>
-
-                <div className="flex flex-col space-y-1.5">
-                  <Label>Thumbnail</Label>
-                  <div className="flex items-center gap-4">
-                    {form.watch("thumbnailUrl") && (
-                      <img
-                        src={form.watch("thumbnailUrl")}
-                        alt="Thumbnail preview"
-                        className="h-20 w-32 object-cover rounded"
-                      />
-                    )}
-                    <label className="cursor-pointer">
-                      <Input
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          if (file) {
-                            uploadThumbnailMutation.mutate(file);
-                          }
-                        }}
-                      />
-                      <div className="flex items-center gap-2 px-4 py-2 border rounded-md hover:bg-gray-50">
-                        <Upload className="h-4 w-4" />
-                        <span>Upload Thumbnail</span>
-                      </div>
-                    </label>
-                  </div>
-                </div>
-              </div>
-              <DialogFooter>
-                <Button
-                  type="submit"
-                  disabled={createCastMutation.isPending || isMetadataLoading}
-                >
-                  {createCastMutation.isPending ? "Creating..." : "Create Cast"}
-                </Button>
-              </DialogFooter>
-            </form>
-          </DialogContent>
-        </Dialog>
       </div>
 
       <div className="border rounded-lg">
