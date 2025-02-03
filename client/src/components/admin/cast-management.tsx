@@ -611,13 +611,18 @@ export default function CastManagement() {
                 const creatorId = e.currentTarget.creatorId.value;
                 try {
                   const data = JSON.parse(jsonInput);
-                  const videos = Array.isArray(data.videos?.[0]) ? data.videos : [data.videos];
-                  if (videos && Array.isArray(videos[0])) {
-                    bulkImportMutation.mutate({
-                      videos,
-                      creatorId: creatorId ? parseInt(creatorId) : null
-                    });
-                  } else {
+                  // Extract video IDs and ensure proper format
+                  let videoIds = data.videos;
+                  if (!Array.isArray(videoIds)) {
+                    videoIds = [videoIds];
+                  }
+                  // Ensure it's a nested array
+                  const formattedVideos = Array.isArray(videoIds[0]) ? [videoIds[0]] : [videoIds];
+                  
+                  bulkImportMutation.mutate({
+                    videos: formattedVideos,
+                    creatorId: creatorId ? parseInt(creatorId) : null
+                  });
                     toast({
                       title: 'Invalid Format',
                       description: 'Please provide a valid JSON with a "videos" array',
