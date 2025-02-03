@@ -517,15 +517,15 @@ export default function CastManagement() {
           </Dialog>
         </div>
           <DialogContent className="max-w-2xl">
-            <DialogHeader>
-              <DialogTitle>Add New Cast</DialogTitle>
-              <DialogDescription>
-                Create a new cast entry. Enter a YouTube or TikTok URL to auto-fill details.
-              </DialogDescription>
-            </DialogHeader>
-            <form onSubmit={form.handleSubmit(handleCreateCast)} className="space-y-4">
-              <div className="grid w-full gap-4">
-                <div className="flex flex-col space-y-1.5">
+        <DialogHeader>
+          <DialogTitle>Add New Cast</DialogTitle>
+          <DialogDescription>
+            Create a new cast entry. Enter a YouTube or TikTok URL to auto-fill details.
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={form.handleSubmit(handleCreateCast)} className="space-y-4">
+          <div className="grid w-full gap-4">
+            <div className="flex flex-col space-y-1.5">
                   <Label htmlFor="url">URL</Label>
                   <div className="relative">
                     <Input
