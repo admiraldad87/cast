@@ -209,15 +209,22 @@ export function registerRoutes(app: Express): void {
       return res.status(401).send("Unauthorized");
     }
 
-    const cast = await db
-      .insert(casts)
-      .values({
-        ...req.body,
-        userId: req.user.id,
-      })
-      .returning();
+    try {
+      const cast = await db
+        .insert(casts)
+        .values({
+          ...req.body,
+          userId: req.user.id,
+        })
+        .returning();
 
-    res.json(cast[0]);
+      res.json(cast[0]);
+    } catch (error: any) {
+      if (error.code === '23505' && error.constraint === 'casts_url_key') {
+        return res.status(400).send("This video has already been shared");
+      }
+      throw error;
+    }
   });
 
   app.post("/api/casts/:id/like", async (req, res) => {
