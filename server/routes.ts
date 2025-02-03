@@ -210,6 +210,17 @@ export function registerRoutes(app: Express): void {
     }
 
     try {
+      // Check if URL already exists
+      const [existingCast] = await db
+        .select()
+        .from(casts)
+        .where(eq(casts.url, req.body.url))
+        .limit(1);
+
+      if (existingCast) {
+        return res.status(400).send("This video has already been shared");
+      }
+
       const cast = await db
         .insert(casts)
         .values({
@@ -880,7 +891,7 @@ function requireAdmin(
         try {
           // Fetch video metadata from YouTube
           const metadata = await fetchYouTubeMetadata(videoId);
-          
+
           // Create cast entry
           const [cast] = await db
             .insert(casts)
@@ -1211,7 +1222,7 @@ if(isNaN(creatorId)) {      return res.status(400).send("Invalid creator ID");
       res.status(500).send("Internal server error");
     }
   });
-  
+
 app.post("/api/admin/menu", requireAdmin, async (req, res) => {
   try {
     const [menuItem] = await db
@@ -1359,7 +1370,7 @@ app.delete("/api/admin/menu/:id", requireAdmin, async (req, res) => {
     try {
       const { usgsUrl } = req.body;
       const usgsId = usgsUrl.match(/monitoring-location\/(\d+)/)?.[1];
-      
+
       if (!usgsId) {
         return res.status(400).send("Invalid USGS URL");
       }
@@ -1367,10 +1378,10 @@ app.delete("/api/admin/menu/:id", requireAdmin, async (req, res) => {
       // Fetch USGS data
       const usgsResponse = await fetch(`https://waterservices.usgs.gov/nwis/iv/?format=json&sites=${usgsId}&parameterCd=00065,00060`);
       const usgsData = await usgsResponse.json();
-      
+
       const timeSeries = usgsData.value.timeSeries;
       const siteInfo = timeSeries[0]?.sourceInfo;
-      
+
       if (!siteInfo) {
         return res.status(404).send("USGS site data not found");
       }
@@ -1478,7 +1489,7 @@ app.delete("/api/admin/menu/:id", requireAdmin, async (req, res) => {
       res.status(500).send("Internal server error");
     }
   });
-  
+
   async function fetchYouTubeMetadata(videoId: string) {
     const API_KEY = process.env.YOUTUBE_API_KEY;
     const response = await fetch(

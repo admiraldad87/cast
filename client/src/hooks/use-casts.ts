@@ -17,11 +17,12 @@ export function useCasts() {
         body: JSON.stringify(cast),
         credentials: 'include',
       });
-      
+
       if (!res.ok) {
-        throw new Error(await res.text());
+        const error = await res.text();
+        throw new Error(error || 'Failed to create cast');
       }
-      
+
       return res.json();
     },
     onSuccess: () => {
@@ -35,11 +36,11 @@ export function useCasts() {
         method: 'POST',
         credentials: 'include',
       });
-      
+
       if (!res.ok) {
         throw new Error(await res.text());
       }
-      
+
       return res.json();
     },
     onSuccess: () => {
