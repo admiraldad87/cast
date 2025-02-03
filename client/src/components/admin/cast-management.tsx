@@ -608,10 +608,14 @@ export default function CastManagement() {
               <form onSubmit={(e) => {
                 e.preventDefault();
                 const jsonInput = e.currentTarget.videoIds.value;
+                const creatorId = e.currentTarget.creatorId.value;
                 try {
                   const data = JSON.parse(jsonInput);
                   if (data.videos && Array.isArray(data.videos)) {
-                    bulkImportMutation.mutate(data.videos);
+                    bulkImportMutation.mutate({
+                      videos: data.videos,
+                      creatorId: creatorId ? parseInt(creatorId) : null
+                    });
                   } else {
                     toast({
                       title: 'Invalid Format',
@@ -627,6 +631,21 @@ export default function CastManagement() {
                   });
                 }
               }} className="space-y-4">
+                <div className="flex flex-col space-y-1.5">
+                  <Label htmlFor="creatorId">Creator</Label>
+                  <Select name="creatorId">
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select a creator" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {creators?.map((creator) => (
+                        <SelectItem key={creator.id} value={String(creator.id)}>
+                          {creator.creator_channel_name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
                 <div className="grid w-full gap-4">
                   <div className="flex flex-col space-y-1.5">
                     <Label htmlFor="videoIds">Video IDs JSON</Label>

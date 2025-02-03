@@ -881,7 +881,7 @@ function requireAdmin(
   // Add or update a cast
   app.post("/api/admin/casts/bulk", requireAdmin, async (req, res) => {
     try {
-      const { videos } = req.body;
+      const { videos, creatorId } = req.body;
       const results = {
         success: [],
         failed: []
@@ -901,6 +901,7 @@ function requireAdmin(
               url: `https://youtube.com/watch?v=${videoId}`,
               thumbnailUrl: metadata.thumbnailUrl,
               userId: req.user.id,
+              creatorId: creatorId || null,
             })
             .returning();
 
