@@ -882,15 +882,27 @@ function requireAdmin(
   app.post("/api/admin/casts/bulk", requireAdmin, async (req, res) => {
     try {
       const { videos, creatorId } = req.body;
+      
+      if (!videos || !Array.isArray(videos)) {
+        return res.status(400).json({ error: "Invalid videos data format" });
+      }
+
       const results = {
         success: [],
         failed: []
       };
 
-      for (const videoId of videos[0]) {
+      // Flatten videos array if needed
+      const videoIds = Array.isArray(videos[0]) ? videos[0] : videos;
+
+      for (const videoId of videoIds) {
         try {
           // Fetch video metadata from YouTube
           const metadata = await fetchYouTubeMetadata(videoId);
+
+          if (!metadata) {
+            throw new Error("Failed to fetch video metadata");
+          }
 
           // Create cast entry
           const [cast] = await db
@@ -901,20 +913,27 @@ function requireAdmin(
               url: `https://youtube.com/watch?v=${videoId}`,
               thumbnailUrl: metadata.thumbnailUrl,
               userId: req.user.id,
-              creatorId: creatorId || null,
+              creatorId: creatorId ? parseInt(creatorId) : null,
             })
             .returning();
 
           results.success.push({ videoId, cast });
         } catch (error) {
-          results.failed.push({ videoId, error: error.message });
+          console.error(`Error processing video ${videoId}:`, error);
+          results.failed.push({ 
+            videoId, 
+            error: error instanceof Error ? error.message : "Unknown error occurred" 
+          });
         }
       }
 
       res.json(results);
     } catch (error) {
       console.error("Error in bulk import:", error);
-      res.status(500).json({ error: "Failed to process bulk import" });
+      res.status(500).json({ 
+        error: "Failed to process bulk import",
+        details: error instanceof Error ? error.message : "Unknown error occurred"
+      });
     }
   });
 
