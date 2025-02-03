@@ -611,18 +611,12 @@ export default function CastManagement() {
                 const creatorId = e.currentTarget.creatorId.value;
                 try {
                   const data = JSON.parse(jsonInput);
-                  // Extract video IDs and ensure proper format
-                  let videoIds = data.videos;
-                  if (!videoIds) {
-                    throw new Error("No videos array found in JSON");
+                  if (!data.videos || !Array.isArray(data.videos)) {
+                    throw new Error("Invalid JSON format. Expected {videos: string[]}");
                   }
-                  // Convert to array if single value
-                  videoIds = Array.isArray(videoIds) ? videoIds : [videoIds];
-                  // Ensure each video ID is in its own array
-                  const formattedVideos = videoIds.map(id => [id]);
 
                   bulkImportMutation.mutate({
-                    videos: formattedVideos,
+                    videos: data.videos,
                     creatorId: creatorId ? parseInt(creatorId) : null
                   });
                 } catch (error) {
