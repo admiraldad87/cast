@@ -233,10 +233,10 @@ export default function AdminMenu() {
         onSubmit={form.handleSubmit((values) => {
           const formData = {
             ...values,
-            menuType: menuType,
+            menuType: selectedMenuType,
             order: values.order || 0,
-            active: values.active || true,
-            permissionLevel: values.permissionLevel || 'guest',
+            active: values.active ?? true,
+            permissionLevel: values.permissionLevel || (selectedMenuType === 'admin' ? 'admin' : 'guest'),
             parentId: values.parentId || null
           };
           
@@ -478,10 +478,14 @@ export default function AdminMenu() {
                   value={item.menuType}
                   onValueChange={(newType) => {
                     if (newType !== item.menuType) {
+                      const updatedItem = {
+                        ...item,
+                        menuType: newType as "main" | "header" | "admin",
+                        permissionLevel: newType === 'admin' ? 'admin' : item.permissionLevel
+                      };
                       updateMutation.mutate({
                         id: item.id,
-                        ...item,
-                        menuType: newType as "main" | "header" | "admin"
+                        ...updatedItem
                       });
                     }
                   }}

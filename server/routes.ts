@@ -1245,18 +1245,27 @@ if(isNaN(creatorId)) {      return res.status(400).send("Invalid creator ID");
 
 app.post("/api/admin/menu", requireAdmin, async (req, res) => {
   try {
-    console.log("Creating menu item with data:", req.body);
     const menuData = {
       label: req.body.label,
       url: req.body.url,
-      icon: req.body.icon,
-      menuType: req.body.menuType,
+      icon: req.body.icon || null,
+      menuType: req.body.menuType || 'admin',
       permissionLevel: req.body.permissionLevel || 'admin',
       order: req.body.order || 0,
       active: req.body.active !== undefined ? req.body.active : true,
       parentId: req.body.parentId || null,
     };
-    console.log("Processed menu data:", menuData);
+
+    // Ensure unique label for the menu type
+    const existingItem = await db.query.menuItems.findFirst({
+      where: (items, { and, eq }) => 
+        and(eq(items.label, menuData.label), eq(items.menuType, menuData.menuType))
+    });
+
+    if (existingItem) {
+      return res.status(400).json({ error: "Menu item with this label already exists in this menu" });
+    }
+
     const [menuItem] = await db
       .insert(menuItems)
       .values(menuData)
