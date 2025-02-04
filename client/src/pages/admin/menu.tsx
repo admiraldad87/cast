@@ -235,10 +235,15 @@ export default function AdminMenu() {
             ...values,
             menuType: menuType // Explicitly set menuType based on form type
           };
+          const formData = {
+            ...values,
+            menuType: menuType // Ensure menuType is explicitly set
+          };
+          
           if (editingItem) {
-            updateMutation.mutate({ id: editingItem.id, ...menuData });
+            updateMutation.mutate({ id: editingItem.id, ...formData });
           } else {
-            createMutation.mutate(menuData);
+            createMutation.mutate(formData);
           }
         })}
         className="space-y-4"
