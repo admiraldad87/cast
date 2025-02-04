@@ -103,7 +103,7 @@ export const menuItems = pgTable("menu_items", {
   label: text("label").notNull(),
   url: text("url").notNull(),
   icon: text("icon"),
-  menuType: text("menu_type").notNull().default('main'),
+  menuType: text("menu_type", { enum: ['main', 'header', 'admin'] }).notNull().default('main'),
   permissionLevel: text("permission_level", { enum: ['guest', 'user', 'creator', 'admin'] }).notNull().default('guest'),
   order: integer("order").notNull().default(0),
   active: boolean("active").notNull().default(true),
@@ -204,14 +204,12 @@ export const commentsRelations = relations(comments, ({ one }) => ({
   }),
 }));
 
-
 export const creeksRelations = relations(creeks, ({ one }) => ({
   county: one(counties, {
     fields: [creeks.countyId],
     references: [counties.id],
   }),
 }));
-
 
 export const insertUserSchema = createInsertSchema(users);
 export const selectUserSchema = createSelectSchema(users);
@@ -233,7 +231,6 @@ export const insertCountySchema = createInsertSchema(counties);
 export const selectCountySchema = createSelectSchema(counties);
 export const insertCreekSchema = createInsertSchema(creeks);
 export const selectCreekSchema = createSelectSchema(creeks);
-
 
 export type User = typeof users.$inferSelect;
 export type Cast = typeof casts.$inferSelect;

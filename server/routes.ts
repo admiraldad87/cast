@@ -590,21 +590,21 @@ export function registerRoutes(app: Express): void {
 
   // Admin routes
   // Update the requireAdmin middleware with comprehensive session debugging
-function requireAdmin(
-  req: Express.Request,
-  res: Express.Response,
-  next: Express.NextFunction,
-) {
-  if (!req.user) {
-    return res.status(403).send("Forbidden - Not authenticated");
-  }
+  function requireAdmin(
+    req: Express.Request,
+    res: Express.Response,
+    next: Express.NextFunction,
+  ) {
+    if (!req.user) {
+      return res.status(403).send("Forbidden - Not authenticated");
+    }
 
-  if (!req.user.isAdmin) {
-    return res.status(403).send("Forbidden - Not authorized");
-  }
+    if (!req.user.isAdmin) {
+      return res.status(403).send("Forbidden - Not authorized");
+    }
 
-  next();
-}
+    next();
+  }
 
   // Admin: User Management
   app.get("/api/admin/users", requireAdmin, async (req, res) => {
@@ -1010,8 +1010,7 @@ function requireAdmin(
         return res.status(400).send("Invalid creator ID");
       }
 
-      // Only update the creator's avatar
-      const [updatedCreator] = await db
+      // Only update the creator's avatar      const [updatedCreator] = await db
         .update(creators)
         .set({ avatarUrl })
         .where(eq(creators.id, creatorId))
@@ -1071,7 +1070,7 @@ function requireAdmin(
 
     app.delete("/api/admin/creators/:id", requireAdmin, async (req, res) => {
     const creatorId = parseInt(req.params.id);
-if(isNaN(creatorId)) {      return res.status(400).send("Invalid creator ID");
+    if(isNaN(creatorId)) {      return res.status(400).send("Invalid creator ID");
     }
 
     try {            const result = await db.transaction(async (tx) =>{
@@ -1231,134 +1230,91 @@ if(isNaN(creatorId)) {      return res.status(400).send("Invalid creator ID");
   });
 
   // Menu Management Routes
-  app.get("/api/admin/menu", requireAdmin, async (_req, res) => {
+  app.get("/api/menu", async (req, res) => {
+    const menuType = req.query.type || 'main';
     try {
-      const allMenuItems = await db.query.menuItems.findMany({
+      const items = await db.query.menuItems.findMany({
+        where: eq(menuItems.menuType, menuType as string),
         orderBy: (menuItems, { asc }) => [asc(menuItems.order)],
       });
-      res.json(allMenuItems);
+      res.json(items);
     } catch (error) {
       console.error("Error fetching menu items:", error);
       res.status(500).send("Internal server error");
     }
   });
 
-app.post("/api/admin/menu", requireAdmin, async (req, res) => {
-  try {
-    const menuData = {
-      label: req.body.label,
-      url: req.body.url,
-      icon: req.body.icon || null,
-      menuType: req.body.menuType || 'admin',
-      permissionLevel: req.body.permissionLevel || 'admin',
-      order: req.body.order || 0,
-      active: req.body.active !== undefined ? req.body.active : true,
-      parentId: req.body.parentId || null,
-    };
+  // Admin Menu Management Routes
+  app.post("/api/admin/menu", requireAdmin, async (req, res) => {
+    try {
+      const [menuItem] = await db
+        .insert(menuItems)
+        .values({
+          label: req.body.label,
+          url: req.body.url,
+          icon: req.body.icon,
+          menuType: req.body.menuType,
+          permissionLevel: req.body.permissionLevel || 'guest',
+          order: req.body.order || 0,
+          active: req.body.active !== undefined ? req.body.active : true,
+          parentId: req.body.parentId || null,
+        })
+        .returning();
 
-    // Ensure unique label for the menu type
-    const existingItem = await db.query.menuItems.findFirst({
-      where: (items, { and, eq }) => 
-        and(eq(items.label, menuData.label), eq(items.menuType, menuData.menuType))
-    });
+      res.json(menuItem);
+    } catch (error) {
+      console.error("Error creating menu item:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
 
-    if (existingItem) {
-      return res.status(400).json({ error: "Menu item with this label already exists in this menu" });
+  app.put("/api/admin/menu/:id", requireAdmin, async (req, res) => {
+    const menuItemId = parseInt(req.params.id);
+    if (isNaN(menuItemId)) {
+      return res.status(400).send("Invalid menu item ID");
     }
 
-    const [menuItem] = await db
-      .insert(menuItems)
-      .values(menuData)
-      .returning();
+    try {
+      const [updatedMenuItem] = await db
+        .update(menuItems)
+        .set({
+          label: req.body.label,
+          url: req.body.url,
+          icon: req.body.icon,
+          menuType: req.body.menuType,
+          permissionLevel: req.body.permissionLevel,
+          order: req.body.order,
+          active: req.body.active,
+          parentId: req.body.parentId,
+        })
+        .where(eq(menuItems.id, menuItemId))
+        .returning();
 
-    res.json(menuItem);
-  } catch (error) {
-    console.error("Error creating menu item:", error);
-    res.status(500).send("Failed to create menu item");
-  }
-});
+      if (!updatedMenuItem) {
+        return res.status(404).send("Menu item not found");
+      }
 
-app.get("/api/admin/menu", requireAdmin, async (_req, res) => {
-  try {
-    const allMenuItems = await db.query.menuItems.findMany({
-      orderBy: (menuItems, { asc }) => [asc(menuItems.order)],
-    });
-    res.json(allMenuItems);
-  } catch (error) {
-    console.error("Error fetching menu items:", error);
-    res.status(500).send("Failed to fetch menu items");
-  }
-});
+      res.json(updatedMenuItem);
+    } catch (error) {
+      console.error("Error updating menu item:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
 
-app.put("/api/admin/menu/:id", requireAdmin, async (req, res) => {
-  const menuItemId = parseInt(req.params.id);
-  if (isNaN(menuItemId)) {
-    return res.status(400).send("Invalid menu item ID");
-  }
-
-  try {
-    const menuData = {
-      label: req.body.label,
-      url: req.body.url,
-      icon: req.body.icon || null,
-      menuType: req.body.menuType,
-      permissionLevel: req.body.permissionLevel || 'admin',
-      order: req.body.order || 0,
-      active: req.body.active !== undefined ? req.body.active : true,
-      parentId: req.body.parentId || null,
-    };
-    console.log("Updating menu item with data:", menuData);
-    const [updatedMenuItem] = await db
-      .update(menuItems)
-      .set(menuData)
-      .where(eq(menuItems.id, menuItemId))
-      .returning();
-
-    if (!updatedMenuItem) {
-      return res.status(404).send("Menu item not found");
+  app.delete("/api/admin/menu/:id", requireAdmin, async (req, res) => {
+    const menuItemId = parseInt(req.params.id);
+    if (isNaN(menuItemId)) {
+      return res.status(400).send("Invalid menu item ID");
     }
 
-    res.json(updatedMenuItem);
-  } catch (error) {
-    console.error("Error updating menu item:", error);
-    res.status(500).send("Failed to update menu item");
-  }
-});
-
-app.delete("/api/admin/menu/:id", requireAdmin, async (req, res) => {
-  const menuItemId = parseInt(req.params.id);
-  if (isNaN(menuItemId)) {
-    return res.status(400).send("Invalid menu item ID");
-  }
-
-  try {
-    await db.delete(menuItems).where(eq(menuItems.id, menuItemId));
-    res.json({ message: "Menu item deleted successfully" });
-  } catch (error) {
-    console.error("Error deleting menu item:", error);
-    res.status(500).send("Failed to delete menu item");
-  }
-});
-    app.get("/api/menu", async (req, res) => {
-  try {
-    const menuType = req.query.type as string || "main";
-
-    const menuItemsList = await db.query.menuItems.findMany({
-      where: eq(menuItems.menuType, menuType),
-      orderBy: (menuItems, { asc }) => [asc(menuItems.order)],
-    });
-
-    if (!menuItemsList) {
-      return res.status(404).json({ error: "No menu items found" });
+    try {
+      await db.delete(menuItems).where(eq(menuItems.id, menuItemId));
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting menu item:", error);
+      res.status(500).send("Internal server error");
     }
-
-    res.json(menuItemsList);
-  } catch (error) {
-    console.error("Error fetching menu items:", error);
-    res.status(500).json({ error: "Failed to fetch menu items" });
-  }
-});
-// Add these routes inside the registerRoutes function before the last closing brace
+  });
 
   // Creek Management Routes
   app.get("/api/admin/creeks", requireAdmin, async (req, res) => {
