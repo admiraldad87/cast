@@ -90,6 +90,11 @@ export function useUser() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['user'] });
+      const redirectUrl = localStorage.getItem('authRedirect');
+      if (redirectUrl) {
+        localStorage.removeItem('authRedirect');
+        window.location.href = redirectUrl;
+      }
     },
   });
 

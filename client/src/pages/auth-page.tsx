@@ -37,6 +37,7 @@ const natureElements = Array.from({ length: 25 }, (_, i) => ({
 export default function AuthPage() {
   const [isRegister, setIsRegister] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [redirectUrl] = useState(() => localStorage.getItem('authRedirect'));
   const { login, register } = useUser();
   const { toast } = useToast();
   const [, setLocation] = useLocation();
@@ -124,9 +125,13 @@ export default function AuthPage() {
               {isRegister ? 'Create Account' : 'Welcome Back'}
             </CardTitle>
             <p className="text-sm text-muted-foreground text-center">
-              {isRegister 
-                ? 'Join our community of fishing enthusiasts'
-                : 'Sign in to access your account'}
+              {redirectUrl ? (
+                <span>Please log in to continue. You'll be redirected back automatically.</span>
+              ) : (
+                isRegister 
+                  ? 'Join our community of fishing enthusiasts'
+                  : 'Sign in to access your account'
+              )}
             </p>
           </CardHeader>
           <CardContent>
