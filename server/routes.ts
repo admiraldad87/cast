@@ -892,8 +892,12 @@ function requireAdmin(
         failed: []
       };
 
-      // Extract video IDs from the nested structure
+      // Flatten the nested array structure if needed
       const videoIds = Array.isArray(videos[0]) ? videos[0] : videos;
+      
+      if (!Array.isArray(videoIds)) {
+        throw new Error("Invalid video IDs format");
+      }
 
       for (const videoId of videoIds) {
         try {
