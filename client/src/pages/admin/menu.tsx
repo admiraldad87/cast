@@ -231,13 +231,13 @@ export default function AdminMenu() {
     <Form {...form}>
       <form
         onSubmit={form.handleSubmit((values) => {
-          const menuData = {
-            ...values,
-            menuType: menuType // Explicitly set menuType based on form type
-          };
           const formData = {
             ...values,
-            menuType: menuType // Ensure menuType is explicitly set
+            menuType: menuType,
+            order: values.order || 0,
+            active: values.active || true,
+            permissionLevel: values.permissionLevel || 'guest',
+            parentId: values.parentId || null
           };
           
           if (editingItem) {
