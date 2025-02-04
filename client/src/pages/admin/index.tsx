@@ -13,7 +13,7 @@ export default function AdminPage() {
 
   // Redirect non-admin users
   if (!isLoading && (!user || !user.isAdmin)) {
-    setLocation('/');
+    setLocation(`/login?ref=${encodeURIComponent('/admin')}`);
     return null;
   }
 
