@@ -62,6 +62,12 @@ app.use((req, res, next) => {
   // Start the server
   const PORT = 5000;
   server.listen(PORT, "0.0.0.0", () => {
-    log(`Server started successfully on port ${PORT}`);
+    log(`Server attempting to start on port ${PORT}`);
+    try {
+      log(`Server started successfully on port ${PORT}`);
+    } catch (error) {
+      log(`Failed to start server: ${error}`);
+      console.error(error);
+    }
   });
 })();
