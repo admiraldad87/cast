@@ -166,7 +166,7 @@ export default function MainHeader() {
               </div>
             </>
           ) : (
-            <Link href="/login">
+            <Link href={`/login?ref=${encodeURIComponent(window.location.pathname)}`}>
               <Button
                 variant="default"
                 className="bg-orange-100/40 text-green-700 hover:bg-orange-200/40 hover:text-green-800"

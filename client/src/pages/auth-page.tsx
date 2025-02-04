@@ -37,7 +37,10 @@ const natureElements = Array.from({ length: 25 }, (_, i) => ({
 export default function AuthPage() {
   const [isRegister, setIsRegister] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [redirectUrl] = useState(() => localStorage.getItem('authRedirect'));
+  const [redirectUrl] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('ref') || '/';
+  });
   const { login, register } = useUser();
   const { toast } = useToast();
   const [, setLocation] = useLocation();
