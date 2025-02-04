@@ -476,6 +476,7 @@ export default function AdminMenu() {
               <TableCell className="text-right space-x-2">
                 <Select
                   value={item.menuType}
+                  className="hidden"
                   onValueChange={(newType) => {
                     if (newType !== item.menuType) {
                       const updatedItem = {
