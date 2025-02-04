@@ -1246,18 +1246,20 @@ if(isNaN(creatorId)) {      return res.status(400).send("Invalid creator ID");
 app.post("/api/admin/menu", requireAdmin, async (req, res) => {
   try {
     console.log("Creating menu item with data:", req.body);
+    const menuData = {
+      label: req.body.label,
+      url: req.body.url,
+      icon: req.body.icon,
+      menuType: req.body.menuType,
+      permissionLevel: req.body.permissionLevel || 'admin',
+      order: req.body.order || 0,
+      active: req.body.active !== undefined ? req.body.active : true,
+      parentId: req.body.parentId || null,
+    };
+    console.log("Processed menu data:", menuData);
     const [menuItem] = await db
       .insert(menuItems)
-      .values({
-        label: req.body.label,
-        url: req.body.url,
-        icon: req.body.icon,
-        menuType: req.body.menuType || 'admin', // Default to admin for admin menu items
-        permissionLevel: req.body.permissionLevel || 'admin', // Default to admin permission
-        order: req.body.order,
-        active: req.body.active !== undefined ? req.body.active : true,
-        parentId: req.body.parentId || null,
-      })
+      .values(menuData)
       .returning();
 
     res.json(menuItem);
@@ -1286,18 +1288,20 @@ app.put("/api/admin/menu/:id", requireAdmin, async (req, res) => {
   }
 
   try {
+    const menuData = {
+      label: req.body.label,
+      url: req.body.url,
+      icon: req.body.icon || null,
+      menuType: req.body.menuType,
+      permissionLevel: req.body.permissionLevel || 'admin',
+      order: req.body.order || 0,
+      active: req.body.active !== undefined ? req.body.active : true,
+      parentId: req.body.parentId || null,
+    };
+    console.log("Updating menu item with data:", menuData);
     const [updatedMenuItem] = await db
       .update(menuItems)
-      .set({
-        label: req.body.label,
-        url: req.body.url,
-        icon: req.body.icon,
-        menuType: req.body.menuType,
-        permissionLevel: req.body.permissionLevel,
-        order: req.body.order,
-        active: req.body.active,
-        parentId: req.body.parentId,
-      })
+      .set(menuData)
       .where(eq(menuItems.id, menuItemId))
       .returning();
 
