@@ -1,7 +1,7 @@
 import { ReactNode } from 'react';
 import { Link, useLocation } from 'wouter';
 import { Button } from '@/components/ui/button';
-import { Users, Film, UserCheck, Home, Menu, Anchor } from 'lucide-react';
+import { Users, Film, UserCheck, Home, Menu, Anchor, ChevronDown } from 'lucide-react';
 import { cn } from "@/lib/utils";
 
 // Placeholder for database interaction -  Replace with actual database logic
