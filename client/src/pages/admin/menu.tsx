@@ -346,7 +346,7 @@ export default function AdminMenu() {
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
-                  <SelectItem value="">None</SelectItem>
+                  <SelectItem value="null">None</SelectItem>
                   {menuItems?.filter(item => 
                     item.menuType === selectedMenuType && 
                     !item.parentId
