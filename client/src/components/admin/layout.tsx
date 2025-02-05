@@ -44,19 +44,60 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
         <aside className="fixed left-0 w-64 bg-white border-r h-[calc(100vh-4rem)] p-4 overflow-y-auto">
           <nav className="space-y-2">
             {menuItems?.map((item) => {
-              const LucideIcons = {Users, Menu, Film, UserCheck, Anchor};
-              const Icon = (LucideIcons as any)[item.icon]
-              return (
-                <Link key={item.url} href={item.url}>
-                  <Button
-                    variant={pathname === item.url ? "secondary" : "ghost"}
-                    className="w-full justify-start"
-                  >
-                    {Icon && <Icon className="mr-2 h-4 w-4" />}
-                    {item.label}
-                  </Button>
-                </Link>
-              );
+              const LucideIcons = {Users, Menu, Film, UserCheck, Anchor, ChevronDown};
+              const Icon = (LucideIcons as any)[item.icon];
+              
+              // If item has children (is a parent menu)
+              if (item.parentId === null && menuItems.some(child => child.parentId === item.id)) {
+                const children = menuItems.filter(child => child.parentId === item.id);
+                return (
+                  <div key={item.id} className="space-y-1">
+                    <Button
+                      variant="ghost"
+                      className="w-full justify-between"
+                    >
+                      <span className="flex items-center">
+                        {Icon && <Icon className="mr-2 h-4 w-4" />}
+                        {item.label}
+                      </span>
+                      <ChevronDown className="h-4 w-4" />
+                    </Button>
+                    <div className="ml-4 space-y-1">
+                      {children.map(child => {
+                        const ChildIcon = (LucideIcons as any)[child.icon];
+                        return (
+                          <Link key={child.url} href={child.url}>
+                            <Button
+                              variant={pathname === child.url ? "secondary" : "ghost"}
+                              className="w-full justify-start"
+                            >
+                              {ChildIcon && <ChildIcon className="mr-2 h-4 w-4" />}
+                              {child.label}
+                            </Button>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              }
+              
+              // Regular menu item (not a parent and not a child)
+              if (!item.parentId) {
+                return (
+                  <Link key={item.url} href={item.url}>
+                    <Button
+                      variant={pathname === item.url ? "secondary" : "ghost"}
+                      className="w-full justify-start"
+                    >
+                      {Icon && <Icon className="mr-2 h-4 w-4" />}
+                      {item.label}
+                    </Button>
+                  </Link>
+                );
+              }
+              
+              return null; // Skip child items as they're handled in parent's rendering
             })}
           </nav>
         </aside>
