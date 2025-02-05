@@ -332,6 +332,37 @@ export default function AdminMenu() {
         />
         <FormField
           control={form.control}
+          name="parentId"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Parent Menu (Optional)</FormLabel>
+              <Select
+                onValueChange={(value) => field.onChange(value ? parseInt(value) : null)}
+                value={field.value?.toString() || ""}
+              >
+                <FormControl>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select a parent menu" />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  <SelectItem value="">None</SelectItem>
+                  {menuItems?.filter(item => 
+                    item.menuType === selectedMenuType && 
+                    !item.parentId
+                  ).map((item) => (
+                    <SelectItem key={item.id} value={item.id.toString()}>
+                      {item.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
           name="active"
           render={({ field }) => (
             <FormItem className="flex flex-row items-start space-x-3 space-y-0">
