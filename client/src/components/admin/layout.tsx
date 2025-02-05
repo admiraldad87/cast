@@ -50,19 +50,23 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
               // If item has children (is a parent menu)
               if (item.parentId === null && menuItems.some(child => child.parentId === item.id)) {
                 const children = menuItems.filter(child => child.parentId === item.id);
+                const [isOpen, setIsOpen] = React.useState(false);
+                
                 return (
                   <div key={item.id} className="space-y-1">
                     <Button
                       variant="ghost"
                       className="w-full justify-between"
+                      onClick={() => setIsOpen(!isOpen)}
                     >
                       <span className="flex items-center">
                         {Icon && <Icon className="mr-2 h-4 w-4" />}
                         {item.label}
                       </span>
-                      <ChevronDown className="h-4 w-4" />
+                      <ChevronDown className={cn("h-4 w-4 transition-transform", isOpen ? "rotate-180" : "")} />
                     </Button>
-                    <div className="ml-4 space-y-1">
+                    <div className={cn("ml-4 space-y-1 overflow-hidden transition-all", 
+                      isOpen ? "max-h-screen" : "max-h-0")}>
                       {children.map(child => {
                         const ChildIcon = (LucideIcons as any)[child.icon];
                         return (
