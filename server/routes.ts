@@ -893,12 +893,13 @@ function requireAdmin(
       };
 
       // Handle nested array structure and ensure we get a flat array of video IDs
-      let videoIds;
-      if (Array.isArray(videos[0]) && videos[0].every(id => typeof id === 'string')) {
-        videoIds = videos[0];
-      } else if (videos.every(id => typeof id === 'string')) {
-        videoIds = videos;
-      } else {
+      if (!Array.isArray(videos)) {
+        throw new Error("Videos must be an array");
+      }
+      
+      const videoIds = Array.isArray(videos[0]) ? videos[0] : videos;
+      
+      if (!Array.isArray(videoIds) || !videoIds.every(id => typeof id === 'string')) {
         throw new Error("Invalid video IDs format - expected array of strings");
       }
 
