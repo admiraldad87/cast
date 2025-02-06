@@ -1,5 +1,5 @@
 
-import React, { ReactNode } from 'react';
+import React, { ReactNode, useState } from 'react';
 import { Link, useLocation } from 'wouter';
 import { Button } from '@/components/ui/button';
 import { Users, Film, UserCheck, Home, Menu, Anchor, ChevronDown } from 'lucide-react';
@@ -10,26 +10,38 @@ interface AdminLayoutProps {
   children: ReactNode;
 }
 
+interface MenuItemState {
+  [key: string]: boolean;
+}
+
 export default function AdminLayout({ children }: AdminLayoutProps) {
   const [location] = useLocation();
   const { data: menuItems } = useMenu('admin');
   const pathname = location;
+  const [openStates, setOpenStates] = useState<MenuItemState>({});
+
+  const LucideIcons = {Users, Menu, Film, UserCheck, Anchor, ChevronDown};
+
+  const toggleMenu = (itemId: string) => {
+    setOpenStates(prev => ({
+      ...prev,
+      [itemId]: !prev[itemId]
+    }));
+  };
 
   const renderMenuItem = (item: any) => {
-    const LucideIcons = {Users, Menu, Film, UserCheck, Anchor, ChevronDown};
     const Icon = (LucideIcons as any)[item.icon];
-    const [isOpen, setIsOpen] = React.useState(false);
-
-    // Parent menu item with children
+    
     if (item.parentId === null && menuItems?.some(child => child.parentId === item.id)) {
       const children = menuItems.filter(child => child.parentId === item.id);
+      const isOpen = openStates[item.id] || false;
       
       return (
         <div key={item.id} className="space-y-1">
           <Button
             variant="ghost"
             className="w-full justify-between"
-            onClick={() => setIsOpen(!isOpen)}
+            onClick={() => toggleMenu(item.id)}
           >
             <span className="flex items-center">
               {Icon && <Icon className="mr-2 h-4 w-4" />}
@@ -58,7 +70,6 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
       );
     }
 
-    // Regular menu item (not a parent and not a child)
     if (!item.parentId) {
       return (
         <Link key={item.url} href={item.url}>
