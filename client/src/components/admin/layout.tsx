@@ -1,4 +1,4 @@
-import { ReactNode } from 'react';
+import React, { ReactNode } from 'react';
 import { Link, useLocation } from 'wouter';
 import { Button } from '@/components/ui/button';
 import { Users, Film, UserCheck, Home, Menu, Anchor, ChevronDown } from 'lucide-react';
