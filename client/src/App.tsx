@@ -16,6 +16,7 @@ import AdminUsers from "@/pages/admin/users";
 import AdminCasts from "@/pages/admin/casts";
 import AdminCreators from "@/pages/admin/creators";
 import CreekManagement from "@/components/admin/creek-management";
+import AdminCategories from "@/pages/admin/categories";
 import MainLayout from "@/components/layout/main-layout";
 import { useUser } from "@/hooks/use-user";
 import AdminMenu from "@/pages/admin/menu";
@@ -122,6 +123,16 @@ function Router() {
         component={() => (
           <ProtectedRoute 
             component={CreekManagement} 
+            requireAdmin 
+            layout={AdminLayout}
+          />
+        )} 
+      />
+      <Route 
+        path="/admin/categories"
+        component={() => (
+          <ProtectedRoute 
+            component={AdminCategories} 
             requireAdmin 
             layout={AdminLayout}
           />
