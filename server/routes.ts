@@ -186,11 +186,64 @@ export function registerRoutes(app: Express): void {
     }
   });
 
+  // Category Management Routes
   app.get("/api/categories", async (_req, res) => {
     const allCategories = await db.query.categories.findMany({
       orderBy: (categories, { asc }) => [asc(categories.name)],
     });
     res.json(allCategories);
+  });
+
+  app.post("/api/admin/categories", requireAdmin, async (req, res) => {
+    try {
+      const [category] = await db
+        .insert(categories)
+        .values(req.body)
+        .returning();
+      res.json(category);
+    } catch (error) {
+      console.error("Error creating category:", error);
+      res.status(500).send("Failed to create category");
+    }
+  });
+
+  app.put("/api/admin/categories/:id", requireAdmin, async (req, res) => {
+    try {
+      const categoryId = parseInt(req.params.id);
+      if (isNaN(categoryId)) {
+        return res.status(400).send("Invalid category ID");
+      }
+
+      const [category] = await db
+        .update(categories)
+        .set(req.body)
+        .where(eq(categories.id, categoryId))
+        .returning();
+
+      if (!category) {
+        return res.status(404).send("Category not found");
+      }
+
+      res.json(category);
+    } catch (error) {
+      console.error("Error updating category:", error);
+      res.status(500).send("Failed to update category");
+    }
+  });
+
+  app.delete("/api/admin/categories/:id", requireAdmin, async (req, res) => {
+    try {
+      const categoryId = parseInt(req.params.id);
+      if (isNaN(categoryId)) {
+        return res.status(400).send("Invalid category ID");
+      }
+
+      await db.delete(categories).where(eq(categories.id, categoryId));
+      res.json({ message: "Category deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting category:", error);
+      res.status(500).send("Failed to delete category");
+    }
   });
 
   app.get("/api/casts", async (_req, res) => {
