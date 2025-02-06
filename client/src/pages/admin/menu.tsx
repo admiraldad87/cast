@@ -130,17 +130,36 @@ export default function AdminMenu() {
 
   // Update form reset values for header and admin when editing
   const resetFormWithValues = (form: any, item: MenuItem) => {
+    if (!item) return;
+    
     form.reset({
-      label: item.label,
-      url: item.url,
+      label: item.label || "",
+      url: item.url || "",
       icon: item.icon || "",
-      menuType: item.menuType,
-      permissionLevel: item.permissionLevel,
-      order: item.order,
-      active: item.active,
-      parentId: item.parentId,
+      menuType: item.menuType || "main",
+      permissionLevel: item.permissionLevel || "guest",
+      order: item.order || 0,
+      active: item.active ?? true,
+      parentId: item.parentId || null,
     });
   };
+
+  // Reset forms when editing item changes
+  React.useEffect(() => {
+    if (editingItem) {
+      switch (editingItem.menuType) {
+        case "main":
+          resetFormWithValues(mainForm, editingItem);
+          break;
+        case "header":
+          resetFormWithValues(headerForm, editingItem);
+          break;
+        case "admin":
+          resetFormWithValues(adminForm, editingItem);
+          break;
+      }
+    }
+  }, [editingItem]);
 
   const createMutation = useMutation({
     mutationFn: async (values: z.infer<typeof formSchema>) => {
