@@ -1,7 +1,8 @@
-
 import React from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { PlusCircle, Pencil, Trash2, Users, Film, UserCheck, Home, Menu, Anchor, ChevronDown } from 'lucide-react';
+import * as LucideIcons from 'lucide-react';
+import { FaUser, FaHome, FaFilm, FaAnchor, FaCheck, FaBars, FaChevronDown, FaTree, FaFish, FaStar, FaHeart } from 'react-icons/fa';
+import { BiSolidCategory, BiSolidLandscape, BiSolidMap } from 'react-icons/bi';
 import { Button } from '@/components/ui/button';
 import {
   Table,
@@ -30,8 +31,37 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { useState } from 'react';
 
-const AVAILABLE_ICONS = {
-  Users, Film, UserCheck, Home, Menu, Anchor, ChevronDown
+const ICON_FAMILIES = {
+  Lucide: {
+    Users: LucideIcons.Users,
+    Film: LucideIcons.Film,
+    UserCheck: LucideIcons.UserCheck,
+    Home: LucideIcons.Home,
+    Menu: LucideIcons.Menu,
+    Anchor: LucideIcons.Anchor,
+    ChevronDown: LucideIcons.ChevronDown,
+    Map: LucideIcons.Map,
+    Mountain: LucideIcons.Mountain,
+    Trees: LucideIcons.Trees,
+  },
+  FontAwesome: {
+    User: FaUser,
+    Home: FaHome,
+    Film: FaFilm,
+    Anchor: FaAnchor,
+    Check: FaCheck,
+    Bars: FaBars,
+    ChevronDown: FaChevronDown,
+    Tree: FaTree,
+    Fish: FaFish,
+    Star: FaStar,
+    Heart: FaHeart,
+  },
+  Bootstrap: {
+    Category: BiSolidCategory,
+    Landscape: BiSolidLandscape,
+    Map: BiSolidMap,
+  }
 };
 
 export default function Categories() {
@@ -145,7 +175,7 @@ export default function Categories() {
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
           <DialogTrigger asChild>
             <Button onClick={() => setEditingCategory(null)}>
-              <PlusCircle className="mr-2 h-4 w-4" />
+              <LucideIcons.PlusCircle className="mr-2 h-4 w-4" />
               Add Category
             </Button>
           </DialogTrigger>
@@ -180,17 +210,19 @@ export default function Categories() {
                     <SelectValue placeholder="Select an icon" />
                   </SelectTrigger>
                   <SelectContent>
-                    {Object.keys(AVAILABLE_ICONS).map((iconName) => {
-                      const Icon = AVAILABLE_ICONS[iconName as keyof typeof AVAILABLE_ICONS];
-                      return (
-                        <SelectItem key={iconName} value={iconName}>
-                          <div className="flex items-center">
-                            <Icon className="mr-2 h-4 w-4" />
-                            {iconName}
-                          </div>
-                        </SelectItem>
-                      );
-                    })}
+                    {Object.entries(ICON_FAMILIES).map(([familyName, icons]) => (
+                      <div key={familyName}>
+                        <h3 className="text-sm font-medium mb-2">{familyName}</h3>
+                        {Object.entries(icons).map(([iconName, Icon]) => (
+                          <SelectItem key={`${familyName}-${iconName}`} value={`${familyName}-${iconName}`}>
+                            <div className="flex items-center">
+                              <Icon className="mr-2 h-4 w-4" />
+                              {iconName}
+                            </div>
+                          </SelectItem>
+                        ))}
+                      </div>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -215,7 +247,8 @@ export default function Categories() {
         </TableHeader>
         <TableBody>
           {categories?.map((category: any) => {
-            const Icon = category.icon ? AVAILABLE_ICONS[category.icon as keyof typeof AVAILABLE_ICONS] : null;
+            const [family, name] = category.icon.split('-');
+            const Icon = ICON_FAMILIES[family as keyof typeof ICON_FAMILIES][name as keyof typeof ICON_FAMILIES[keyof typeof ICON_FAMILIES]];
             return (
               <TableRow key={category.id}>
                 <TableCell>
@@ -232,7 +265,7 @@ export default function Categories() {
                       setIsOpen(true);
                     }}
                   >
-                    <Pencil className="h-4 w-4" />
+                    <LucideIcons.Pencil className="h-4 w-4" />
                   </Button>
                   <Button
                     variant="ghost"
@@ -243,7 +276,7 @@ export default function Categories() {
                       }
                     }}
                   >
-                    <Trash2 className="h-4 w-4" />
+                    <LucideIcons.Trash2 className="h-4 w-4" />
                   </Button>
                 </TableCell>
               </TableRow>
