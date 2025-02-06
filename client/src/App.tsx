@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import Landing from "@/pages/landing";
 import Main from "@/pages/main";
 import NotFound from "@/pages/not-found";
+import AdminPage from "@/pages/admin";
 import { useQuery } from "@tanstack/react-query";
 
 function AuthenticatedRoute({ component: Component }: { component: React.ComponentType }) {
@@ -32,6 +33,11 @@ function Router() {
     <Switch>
       <Route path="/" component={() => <AuthenticatedRoute component={Landing} />} />
       <Route path="/main" component={Main} />
+      <Route path="/main/admin" component={AdminPage} />
+      <Route path="/main/admin/users" component={AdminPage} />
+      <Route path="/main/admin/casts" component={AdminPage} />
+      <Route path="/main/admin/creators" component={AdminPage} />
+      <Route path="/main/admin/creeks" component={AdminPage} />
       <Route component={NotFound} />
     </Switch>
   );
