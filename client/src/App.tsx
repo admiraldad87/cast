@@ -53,40 +53,106 @@ function ProtectedRoute({
   );
 }
 
+// Wrap non-protected routes with MainLayout
+function PublicRoute({ 
+  component: Component,
+  layout: Layout = MainLayout,
+  ...rest 
+}: {
+  component: React.ComponentType<any>;
+  layout?: React.ComponentType<any>;
+}) {
+  return (
+    <Layout>
+      <Component {...rest} />
+    </Layout>
+  );
+}
+
 function Router() {
   return (
     <Switch>
-      {/* Public routes */}
-      <Route path="/" component={Home} />
+      {/* Auth page - no layout */}
       <Route path="/login" component={AuthPage} />
 
-      {/* Protected routes under /main */}
-      <Route path="/main/admin">
-        <AdminLayout>
-          <Switch>
-            <Route path="/main/admin" component={AdminUsers} />
-            <Route path="/main/admin/users" component={AdminUsers} />
-            <Route path="/main/admin/casts" component={AdminCasts} />
-            <Route path="/main/admin/creators" component={AdminCreators} />
-            <Route path="/main/admin/creeks" component={CreekManagement} />
-            <Route path="/main/admin/menu" component={AdminMenu} />
-          </Switch>
-        </AdminLayout>
-      </Route>
+      {/* Admin routes - AdminLayout */}
+      <Route 
+        path="/admin"
+        component={() => (
+          <ProtectedRoute 
+            component={AdminUsers} 
+            requireAdmin 
+            layout={AdminLayout}
+          />
+        )} 
+      />
+      <Route 
+        path="/admin/menu"
+        component={() => (
+          <ProtectedRoute 
+            component={AdminMenu} 
+            requireAdmin 
+            layout={AdminLayout}
+          />
+        )} 
+      />
+      <Route 
+        path="/admin/casts"
+        component={() => (
+          <ProtectedRoute 
+            component={AdminCasts} 
+            requireAdmin 
+            layout={AdminLayout}
+          />
+        )} 
+      />
+      <Route 
+        path="/admin/creators"
+        component={() => (
+          <ProtectedRoute 
+            component={AdminCreators} 
+            requireAdmin 
+            layout={AdminLayout}
+          />
+        )} 
+      />
+      {/* Add the dedicated creek management route */}
+      <Route 
+        path="/admin/creeks"
+        component={() => (
+          <ProtectedRoute 
+            component={CreekManagement} 
+            requireAdmin 
+            layout={AdminLayout}
+          />
+        )} 
+      />
 
-      {/* Other protected routes */}
-      <Route path="/main" component={() => <ProtectedRoute component={Home} />} />
-      <Route path="/main/collections" component={() => <ProtectedRoute component={Collections} />} />
-      <Route path="/main/add-cast" component={() => <ProtectedRoute component={AddCast} />} />
-      <Route path="/main/profile" component={() => <ProtectedRoute component={Profile} />} />
-      <Route path="/main/edit-creator" component={() => <ProtectedRoute component={EditCreator} />} />
+      {/* Protected routes - MainLayout */}
+      <Route 
+        path="/collections" 
+        component={() => <ProtectedRoute component={Collections} />} 
+      />
+      <Route 
+        path="/add-cast" 
+        component={() => <ProtectedRoute component={AddCast} />} 
+      />
+      <Route 
+        path="/profile" 
+        component={() => <ProtectedRoute component={Profile} />} 
+      />
+      <Route 
+        path="/edit-creator" 
+        component={() => <ProtectedRoute component={EditCreator} />} 
+      />
 
-      {/* Public creator routes */}
-      <Route path="/main/creators" component={Creators} />
-      <Route path="/main/creator/:id" component={Creator} />
+      {/* Public routes - MainLayout */}
+      <Route path="/" component={() => <PublicRoute component={Home} />} />
+      <Route path="/creators" component={() => <PublicRoute component={Creators} />} />
+      <Route path="/creator/:id" component={() => <PublicRoute component={Creator} />} />
 
-      {/* Fallback */}
-      <Route component={NotFound} />
+      {/* Fallback - MainLayout */}
+      <Route component={() => <PublicRoute component={NotFound} />} />
     </Switch>
   );
 }
