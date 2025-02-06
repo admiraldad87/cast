@@ -247,8 +247,11 @@ export default function Categories() {
         </TableHeader>
         <TableBody>
           {categories?.map((category: any) => {
-            const [family, name] = category.icon.split('-');
-            const Icon = ICON_FAMILIES[family as keyof typeof ICON_FAMILIES][name as keyof typeof ICON_FAMILIES[keyof typeof ICON_FAMILIES]];
+            let Icon = null;
+            if (category.icon) {
+              const [family, name] = category.icon.split('-');
+              Icon = ICON_FAMILIES[family as keyof typeof ICON_FAMILIES]?.[name as keyof typeof ICON_FAMILIES[keyof typeof ICON_FAMILIES]];
+            }
             return (
               <TableRow key={category.id}>
                 <TableCell>
