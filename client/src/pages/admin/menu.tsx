@@ -546,33 +546,33 @@ export default function AdminMenu() {
         </div>
       </div>
 
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead className="w-[40px]"></TableHead>
-            <TableHead>Label</TableHead>
-            <TableHead>URL</TableHead>
-            <TableHead>Permission Level</TableHead>
-            <TableHead>
-              <div className="flex items-center space-x-1">
-                <span>Order</span>
-                <ArrowUpDown className="h-4 w-4" />
-              </div>
-            </TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead className="text-right">Actions</TableHead>
-          </TableRow>
-        </TableHeader>
-        <DragDropContext onDragEnd={handleDragEnd}>
-          <Droppable droppableId="menu-items">
+      <DragDropContext onDragEnd={handleDragEnd}>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-[40px]"></TableHead>
+              <TableHead>Label</TableHead>
+              <TableHead>URL</TableHead>
+              <TableHead>Permission Level</TableHead>
+              <TableHead>
+                <div className="flex items-center space-x-1">
+                  <span>Order</span>
+                  <ArrowUpDown className="h-4 w-4" />
+                </div>
+              </TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead className="text-right">Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <Droppable droppableId="menu-items-table">
             {(provided) => (
               <TableBody
-                {...provided.droppableProps}
                 ref={provided.innerRef}
+                {...provided.droppableProps}
               >
                 {filteredMenuItems?.sort(handleSort).map((item, index) => (
                   <Draggable
-                    key={item.id}
+                    key={item.id.toString()}
                     draggableId={item.id.toString()}
                     index={index}
                   >
@@ -659,8 +659,8 @@ export default function AdminMenu() {
               </TableBody>
             )}
           </Droppable>
-        </DragDropContext>
-      </Table>
+        </Table>
+      </DragDropContext>
     </div>
   );
 }
