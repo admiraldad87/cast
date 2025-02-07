@@ -65,6 +65,9 @@ const ICON_FAMILIES = {
   Devicons: Di
 };
 
+type IconFamilies = typeof ICON_FAMILIES;
+type IconFamilyKey = keyof typeof ICON_FAMILIES;
+
 export default function Categories() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -166,6 +169,10 @@ export default function Categories() {
     }
   };
 
+  const handleIconSearch = (search: string) => {
+    setIconSearch(search.toLowerCase());
+  };
+
   if (isLoading) {
     return <div>Loading...</div>;
   }
@@ -224,65 +231,56 @@ export default function Categories() {
                     <SelectValue placeholder="Select an icon" />
                   </SelectTrigger>
                   <SelectContent>
+                    <div className="sticky top-0 p-2">
+                      <Input
+                        placeholder="Search icons..."
+                        value={iconSearch}
+                        onChange={(e) => handleIconSearch(e.target.value)}
+                      />
+                    </div>
                     {!iconSearch && (
-                      <p className="px-2 py-4 text-sm text-center text-muted-foreground">
-                        Type to search for icons
-                      </p>
-                    )}
-                    <SelectGroup>
-                      <SelectLabel>Default Nature Icons</SelectLabel>
-                      {[
-                        { family: 'FontAwesome', name: 'FaTree' },
-                        { family: 'FontAwesome', name: 'FaMountain' },
-                        { family: 'FontAwesome', name: 'FaFish' },
-                        { family: 'FontAwesome', name: 'FaWater' },
-                        { family: 'FontAwesome', name: 'FaLeaf' }
-                      ].map(({ family, name }) => {
-                        const Icon = ICON_FAMILIES[family][name];
-                        return (
-                          <SelectItem key={`${family}-${name}`} value={`${family}-${name}`}>
-                            <div className="flex items-center">
-                              <Icon className="mr-2 h-4 w-4" />
-                              {name}
-                            </div>
-                          </SelectItem>
-                        );
-                      })}
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="flex justify-end">
-                <Button type="submit">
-                  {editingCategory ? 'Update' : 'Create'}
-                </Button>
-              </div>
-            </form>
-          </DialogContent>
-        </Dialog>
-                        {iconSearch && Object.entries(ICON_FAMILIES).map(([familyName, icons]) => {
-                        const matchingIcons = Object.entries(icons).filter(([iconName]) => 
-                          iconName.toLowerCase().includes(iconSearch)
-                        ).slice(0, 5);
-
-                        if (matchingIcons.length > 0) {
+                      <SelectGroup>
+                        <SelectLabel>Default Nature Icons</SelectLabel>
+                        {[
+                          { family: 'FontAwesome', name: 'FaTree' },
+                          { family: 'FontAwesome', name: 'FaMountain' },
+                          { family: 'FontAwesome', name: 'FaFish' },
+                          { family: 'FontAwesome', name: 'FaWater' },
+                          { family: 'FontAwesome', name: 'FaLeaf' }
+                        ].map(({ family, name }) => {
+                          const Icon = ICON_FAMILIES[family as IconFamilyKey][name];
                           return (
-                            <SelectGroup key={familyName}>
-                              <SelectLabel>{familyName}</SelectLabel>
-                              {matchingIcons.map(([iconName, Icon]) => (
-                                <SelectItem key={`${familyName}-${iconName}`} value={`${familyName}-${iconName}`}>
-                                  <div className="flex items-center">
-                                    <Icon className="mr-2 h-4 w-4" />
-                                    {iconName}
-                                  </div>
-                                </SelectItem>
-                              ))}
-                            </SelectGroup>
+                            <SelectItem key={`${family}-${name}`} value={`${family}-${name}`}>
+                              <div className="flex items-center">
+                                <Icon className="mr-2 h-4 w-4" />
+                                {name}
+                              </div>
+                            </SelectItem>
                           );
-                        }
-                        return null;
-                      })}
-                      )}
+                        })}
+                      </SelectGroup>
+                    )}
+                    {iconSearch && Object.entries(ICON_FAMILIES).map(([familyName, icons]) => {
+                      const matchingIcons = Object.entries(icons).filter(([iconName]) =>
+                        iconName.toLowerCase().includes(iconSearch)
+                      ).slice(0, 5);
+
+                      if (matchingIcons.length === 0) return null;
+
+                      return (
+                        <SelectGroup key={familyName}>
+                          <SelectLabel>{familyName}</SelectLabel>
+                          {matchingIcons.map(([iconName, Icon]) => (
+                            <SelectItem key={`${familyName}-${iconName}`} value={`${familyName}-${iconName}`}>
+                              <div className="flex items-center">
+                                <Icon className="mr-2 h-4 w-4" />
+                                {iconName}
+                              </div>
+                            </SelectItem>
+                          ))}
+                        </SelectGroup>
+                      );
+                    })}
                   </SelectContent>
                 </Select>
               </div>
