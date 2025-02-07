@@ -156,7 +156,7 @@ export default function Categories() {
     const values = {
       name: formData.get('name') as string,
       description: formData.get('description') as string,
-      icon: formData.get('icon') as string,
+      icon: editingCategory?.icon || formData.get('icon') as string,
     };
 
     if (editingCategory) {
