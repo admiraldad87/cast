@@ -213,16 +213,13 @@ export default function Categories() {
                   defaultValue={editingCategory?.imageUrl}
                   placeholder="Enter image URL"
                 />
-                        {editingCategory?.icon && (() => {
-                          const [family, name] = editingCategory.icon.split('-');
-                          const Icon = ICON_FAMILIES[family]?.[name];
-                          return Icon ? <Icon className="h-4 w-4" /> : null;
-                        })()}
-                        <SelectValue placeholder="Select an icon" />
-                      </div>
-                    </SelectTrigger>
-                    <SelectContent className="max-h-[300px]">
-                    {!iconSearch ? (
+              </div>
+              <div className="flex justify-end">
+                <Button type="submit">
+                  {editingCategory ? 'Update' : 'Create'}
+                </Button>
+              </div>
+            </form>
                       <p className="px-2 py-4 text-sm text-center text-muted-foreground">
                         Type to search for icons
                       </p>
