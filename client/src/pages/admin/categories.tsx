@@ -214,15 +214,50 @@ export default function Categories() {
                   placeholder="Enter image URL"
                 />
               </div>
+              <div className="space-y-2">
+                <Label htmlFor="icon">Icon</Label>
+                <Select
+                  value={editingCategory?.icon || ''}
+                  onValueChange={(value) => setEditingCategory({...editingCategory, icon: value})}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select an icon" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {!iconSearch && (
+                      <p className="px-2 py-4 text-sm text-center text-muted-foreground">
+                        Type to search for icons
+                      </p>
+                    )}
+                    <SelectGroup>
+                      <SelectLabel>Default Nature Icons</SelectLabel>
+                      {[
+                        { family: 'FontAwesome', name: 'FaTree' },
+                        { family: 'FontAwesome', name: 'FaMountain' },
+                        { family: 'FontAwesome', name: 'FaFish' },
+                        { family: 'FontAwesome', name: 'FaWater' },
+                        { family: 'FontAwesome', name: 'FaLeaf' }
+                      ].map(({ family, name }) => {
+                        const Icon = ICON_FAMILIES[family][name];
+                        return (
+                          <SelectItem key={`${family}-${name}`} value={`${family}-${name}`}>
+                            <div className="flex items-center">
+                              <Icon className="mr-2 h-4 w-4" />
+                              {name}
+                            </div>
+                          </SelectItem>
+                        );
+                      })}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              </div>
               <div className="flex justify-end">
                 <Button type="submit">
                   {editingCategory ? 'Update' : 'Create'}
                 </Button>
               </div>
             </form>
-                      <p className="px-2 py-4 text-sm text-center text-muted-foreground">
-                        Type to search for icons
-                      </p>
                     ) : (
                       <>
                         <SelectGroup>
