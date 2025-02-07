@@ -261,20 +261,24 @@ export default function Categories() {
                           iconName.toLowerCase().includes(iconSearch)
                         ).slice(0, 5);
                         
-                        return matchingIcons.length > 0 && (
-                          <SelectGroup key={familyName}>
-                            <SelectLabel>{familyName}</SelectLabel>
-                            {matchingIcons.map(([iconName, Icon]) => (
-                              <SelectItem key={`${familyName}-${iconName}`} value={`${familyName}-${iconName}`}>
-                                <div className="flex items-center">
-                                  <Icon className="mr-2 h-4 w-4" />
-                                  {iconName}
-                                </div>
-                              </SelectItem>
-                            ))}
-                          </SelectGroup>
-                        );
-                      )}
+                        if (matchingIcons.length > 0) {
+                          return (
+                            <SelectGroup key={familyName}>
+                              <SelectLabel>{familyName}</SelectLabel>
+                              {matchingIcons.map(([iconName, Icon]) => (
+                                <SelectItem key={`${familyName}-${iconName}`} value={`${familyName}-${iconName}`}>
+                                  <div className="flex items-center">
+                                    <Icon className="mr-2 h-4 w-4" />
+                                    {iconName}
+                                  </div>
+                                </SelectItem>
+                              ))}
+                            </SelectGroup>
+                          );
+                        }
+                        return null;
+                      })}
+                      </>
                     )}
                     </SelectContent>
                   </Select>
