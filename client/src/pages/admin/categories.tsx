@@ -1,8 +1,21 @@
 import React from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import * as LucideIcons from 'lucide-react';
-import { FaUser, FaHome, FaFilm, FaAnchor, FaCheck, FaBars, FaChevronDown, FaTree, FaFish, FaStar, FaHeart, FaBook, FaCamera, FaCampground, FaHiking, FaLeaf, FaMountain, FaWater, FaMapMarked, FaCompass, FaBinoculars, FaShip, FaSun, FaMoon, FaStream } from 'react-icons/fa';
-import { BiSolidCategory, BiSolidLandscape, BiSolidMap } from 'react-icons/bi';
+import * as Fa from 'react-icons/fa';
+import * as Bi from 'react-icons/bi';
+import * as Md from 'react-icons/md';
+import * as Gi from 'react-icons/gi';
+import * as Im from 'react-icons/im';
+import * as Wi from 'react-icons/wi';
+import * as Si from 'react-icons/si';
+import * as Fi from 'react-icons/fi';
+import * as Hi from 'react-icons/hi';
+import * as Ai from 'react-icons/ai';
+import * as Bs from 'react-icons/bs';
+import * as Ri from 'react-icons/ri';
+import * as Ti from 'react-icons/ti';
+import * as Go from 'react-icons/go';
+import * as Di from 'react-icons/di';
 import { Button } from '@/components/ui/button';
 import {
   Table,
@@ -32,50 +45,22 @@ import { useToast } from '@/hooks/use-toast';
 import { useState } from 'react';
 
 const ICON_FAMILIES = {
-  Lucide: {
-    Users: LucideIcons.Users,
-    Film: LucideIcons.Film,
-    UserCheck: LucideIcons.UserCheck,
-    Home: LucideIcons.Home,
-    Menu: LucideIcons.Menu,
-    Anchor: LucideIcons.Anchor,
-    ChevronDown: LucideIcons.ChevronDown,
-    Map: LucideIcons.Map,
-    Mountain: LucideIcons.Mountain,
-    Trees: LucideIcons.Trees,
-  },
-  FontAwesome: {
-    User: FaUser,
-    Home: FaHome,
-    Film: FaFilm,
-    Anchor: FaAnchor,
-    Check: FaCheck,
-    Bars: FaBars,
-    ChevronDown: FaChevronDown,
-    Tree: FaTree,
-    Fish: FaFish,
-    Star: FaStar,
-    Heart: FaHeart,
-    Book: FaBook,
-    Camera: FaCamera,
-    Campground: FaCampground,
-    Hiking: FaHiking,
-    Leaf: FaLeaf,
-    Mountain: FaMountain,
-    River: FaStream,
-    Water: FaWater,
-    MapMarked: FaMapMarked,
-    Compass: FaCompass,
-    Binoculars: FaBinoculars,
-    Ship: FaShip,
-    Sun: FaSun,
-    Moon: FaMoon,
-  },
-  Bootstrap: {
-    Category: BiSolidCategory,
-    Landscape: BiSolidLandscape,
-    Map: BiSolidMap,
-  }
+  Lucide: LucideIcons,
+  FontAwesome: Fa,
+  Bootstrap: Bi,
+  Material: Md,
+  Game: Gi,
+  IcoMoon: Im,
+  Weather: Wi,
+  Simple: Si,
+  Feather: Fi,
+  Heroicons: Hi,
+  Ant: Ai,
+  BoxIcons: Bs,
+  Remix: Ri,
+  TypeIcons: Ti,
+  Github: Go,
+  Devicons: Di
 };
 
 export default function Categories() {
