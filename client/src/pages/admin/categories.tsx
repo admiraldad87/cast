@@ -244,13 +244,11 @@ export default function Categories() {
                       )}
                     </SelectTrigger>
                     <SelectContent className="max-h-[300px]">
-                    {iconSearch ? (
-                    {!iconSearch && (
+                    {!iconSearch ? (
                       <p className="px-2 py-4 text-sm text-center text-muted-foreground">
                         Type to search for icons
                       </p>
-                    )}
-                    {iconSearch && (
+                    ) : (
                       <>
                         <SelectGroup>
                           <SelectLabel>Default Nature Icons</SelectLabel>
