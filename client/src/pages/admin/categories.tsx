@@ -282,11 +282,9 @@ export default function Categories() {
                         }
                         return null;
                       })}
-                      </>
-                    )}
-                    </SelectContent>
-                  </Select>
-                </div>
+                      )}
+                  </SelectContent>
+                </Select>
               </div>
               <div className="flex justify-end">
                 <Button type="submit">
