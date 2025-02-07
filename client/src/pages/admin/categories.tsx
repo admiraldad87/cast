@@ -234,28 +234,29 @@ export default function Categories() {
                         Start typing to search for icons
                       </p>
                     )}
-                    {(iconSearch || iconSearch === '') && 
-                      <SelectGroup>
-                        <SelectLabel>Default Nature Icons</SelectLabel>
-                        {[
-                          { family: 'FontAwesome', name: 'FaTree' },
-                          { family: 'FontAwesome', name: 'FaMountain' },
-                          { family: 'FontAwesome', name: 'FaFish' },
-                          { family: 'FontAwesome', name: 'FaWater' },
-                          { family: 'FontAwesome', name: 'FaLeaf' }
-                        ].map(({ family, name }) => {
-                          const Icon = ICON_FAMILIES[family][name];
-                          return (
-                            <SelectItem key={`${family}-${name}`} value={`${family}-${name}`}>
-                              <div className="flex items-center">
-                                <Icon className="mr-2 h-4 w-4" />
-                                {name}
-                              </div>
-                            </SelectItem>
-                          );
-                        })}
-                      </SelectGroup>
-                      {iconSearch && Object.entries(ICON_FAMILIES).map(([familyName, icons]) => {
+                    {(iconSearch || iconSearch === '') && (
+                      <>
+                        <SelectGroup>
+                          <SelectLabel>Default Nature Icons</SelectLabel>
+                          {[
+                            { family: 'FontAwesome', name: 'FaTree' },
+                            { family: 'FontAwesome', name: 'FaMountain' },
+                            { family: 'FontAwesome', name: 'FaFish' },
+                            { family: 'FontAwesome', name: 'FaWater' },
+                            { family: 'FontAwesome', name: 'FaLeaf' }
+                          ].map(({ family, name }) => {
+                            const Icon = ICON_FAMILIES[family][name];
+                            return (
+                              <SelectItem key={`${family}-${name}`} value={`${family}-${name}`}>
+                                <div className="flex items-center">
+                                  <Icon className="mr-2 h-4 w-4" />
+                                  {name}
+                                </div>
+                              </SelectItem>
+                            );
+                          })}
+                        </SelectGroup>
+                        {iconSearch && Object.entries(ICON_FAMILIES).map(([familyName, icons]) => {
                         const matchingIcons = Object.entries(icons).filter(([iconName]) => 
                           iconName.toLowerCase().includes(iconSearch)
                         ).slice(0, 5);
