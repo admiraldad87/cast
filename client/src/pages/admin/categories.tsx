@@ -218,6 +218,9 @@ export default function Categories() {
                       setIconSearch(searchTerm);
                     }}
                   />
+                  <p className="text-sm text-muted-foreground mb-2">
+                    Type to search icons or view default nature icons
+                  </p>
                   <Select name="icon" value={editingCategory?.icon || ""} onValueChange={(value) => {
                     const iconInput = document.querySelector('input[name="icon"]') as HTMLInputElement;
                     if (iconInput) iconInput.value = value;
@@ -226,6 +229,12 @@ export default function Categories() {
                       <SelectValue placeholder="Select an icon" />
                     </SelectTrigger>
                     <SelectContent className="max-h-[300px]">
+                    {!iconSearch && (
+                      <p className="px-2 py-4 text-sm text-center text-muted-foreground">
+                        Start typing to search for icons
+                      </p>
+                    )}
+                    {(iconSearch || iconSearch === '') && (
                       <SelectGroup>
                         <SelectLabel>Default Nature Icons</SelectLabel>
                         {[
@@ -264,7 +273,8 @@ export default function Categories() {
                             ))}
                           </SelectGroup>
                         );
-                      })}
+                      )}
+                    )}
                     </SelectContent>
                   </Select>
                 </div>
