@@ -234,7 +234,7 @@ export default function Categories() {
                         Start typing to search for icons
                       </p>
                     )}
-                    {(iconSearch || iconSearch === '') && (
+                    {(iconSearch || iconSearch === '') && 
                       <SelectGroup>
                         <SelectLabel>Default Nature Icons</SelectLabel>
                         {[
