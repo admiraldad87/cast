@@ -1,7 +1,7 @@
 import React from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import * as LucideIcons from 'lucide-react';
-import { FaUser, FaHome, FaFilm, FaAnchor, FaCheck, FaBars, FaChevronDown, FaTree, FaFish, FaStar, FaHeart, FaBook, FaCamera, FaCampground, FaHiking, FaLeaf, FaMountain, FaRiver, FaWater, FaMapMarked, FaCompass, FaBinoculars, FaShip, FaSun, FaMoon } from 'react-icons/fa';
+import { FaUser, FaHome, FaFilm, FaAnchor, FaCheck, FaBars, FaChevronDown, FaTree, FaFish, FaStar, FaHeart, FaBook, FaCamera, FaCampground, FaHiking, FaLeaf, FaMountain, FaWater, FaMapMarked, FaCompass, FaBinoculars, FaShip, FaSun, FaMoon, FaStream } from 'react-icons/fa';
 import { BiSolidCategory, BiSolidLandscape, BiSolidMap } from 'react-icons/bi';
 import { Button } from '@/components/ui/button';
 import {
@@ -62,7 +62,7 @@ const ICON_FAMILIES = {
     Hiking: FaHiking,
     Leaf: FaLeaf,
     Mountain: FaMountain,
-    River: FaRiver,
+    River: FaStream,
     Water: FaWater,
     MapMarked: FaMapMarked,
     Compass: FaCompass,
