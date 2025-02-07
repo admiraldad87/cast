@@ -225,23 +225,20 @@ export default function Categories() {
                     name="icon" 
                     value={editingCategory?.icon || ""} 
                     onValueChange={(value) => {
+                      setEditingCategory(prev => ({ ...prev, icon: value }));
                       const iconInput = document.querySelector('input[name="icon"]') as HTMLInputElement;
                       if (iconInput) iconInput.value = value;
                     }}
                   >
                     <SelectTrigger>
-                      {editingCategory?.icon ? (
-                        <div className="flex items-center gap-2">
-                          {(() => {
-                            const [family, name] = editingCategory.icon.split('-');
-                            const Icon = ICON_FAMILIES[family]?.[name];
-                            return Icon ? <Icon className="h-4 w-4" /> : null;
-                          })()}
-                          <SelectValue />
-                        </div>
-                      ) : (
+                      <div className="flex items-center gap-2">
+                        {editingCategory?.icon && (() => {
+                          const [family, name] = editingCategory.icon.split('-');
+                          const Icon = ICON_FAMILIES[family]?.[name];
+                          return Icon ? <Icon className="h-4 w-4" /> : null;
+                        })()}
                         <SelectValue placeholder="Select an icon" />
-                      )}
+                      </div>
                     </SelectTrigger>
                     <SelectContent className="max-h-[300px]">
                     {!iconSearch ? (
