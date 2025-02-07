@@ -211,11 +211,11 @@ export default function Categories() {
                   <SelectTrigger>
                     <SelectValue placeholder="Select an icon" />
                   </SelectTrigger>
-                  <SelectContent>
-                    {Object.entries(ICON_FAMILIES).map(([familyName, icons]) => (
-                      <div key={familyName}>
-                        <h3 className="text-sm font-medium mb-2">{familyName}</h3>
-                        {Object.entries(icons).map(([iconName, Icon]) => (
+                  <SelectContent className="max-h-[300px]">
+                    {Object.entries(ICON_FAMILIES).slice(0, 50).map(([familyName, icons]) => (
+                      <SelectGroup key={familyName}>
+                        <SelectLabel>{familyName}</SelectLabel>
+                        {Object.entries(icons).slice(0, 20).map(([iconName, Icon]) => (
                           <SelectItem key={`${familyName}-${iconName}`} value={`${familyName}-${iconName}`}>
                             <div className="flex items-center">
                               <Icon className="mr-2 h-4 w-4" />
@@ -223,7 +223,7 @@ export default function Categories() {
                             </div>
                           </SelectItem>
                         ))}
-                      </div>
+                      </SelectGroup>
                     ))}
                   </SelectContent>
                 </Select>
