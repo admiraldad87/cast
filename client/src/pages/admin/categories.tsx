@@ -231,11 +231,11 @@ export default function Categories() {
                   >
                     <SelectTrigger>
                       {editingCategory?.icon ? (
-                        <div className="flex items-center">
+                        <div className="flex items-center gap-2">
                           {(() => {
                             const [family, name] = editingCategory.icon.split('-');
                             const Icon = ICON_FAMILIES[family]?.[name];
-                            return Icon ? <Icon className="mr-2 h-4 w-4" /> : null;
+                            return Icon ? <Icon className="h-4 w-4" /> : null;
                           })()}
                           <SelectValue />
                         </div>
@@ -274,7 +274,7 @@ export default function Categories() {
                         const matchingIcons = Object.entries(icons).filter(([iconName]) => 
                           iconName.toLowerCase().includes(iconSearch)
                         ).slice(0, 5);
-                        
+
                         if (matchingIcons.length > 0) {
                           return (
                             <SelectGroup key={familyName}>
