@@ -854,6 +854,7 @@ function requireAdmin(
       const whereClause =
         whereConditions.length > 0 ? and(...whereConditions) : undefined;
 
+      const sort = req.query.sort as string;
       const allCasts = await query.findMany({
         where: whereClause,
         with: {
@@ -863,9 +864,11 @@ function requireAdmin(
         limit: perPage,
         offset,
         orderBy: (casts, { asc, desc }) => [
-          sortOrder === "asc"
-            ? asc(casts[sortBy as keyof typeof casts])
-            : desc(casts[sortBy as keyof typeof casts]),
+          sort === 'random' 
+            ? sql`RANDOM()`
+            : sortOrder === "asc"
+              ? asc(casts[sortBy as keyof typeof casts])
+              : desc(casts[sortBy as keyof typeof casts]),
         ],
       });
 

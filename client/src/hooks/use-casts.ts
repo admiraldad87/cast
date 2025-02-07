@@ -1,11 +1,11 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Cast } from '@db/schema';
 
-export function useCasts() {
+export function useCasts({ sort = 'latest' }: { sort?: 'latest' | 'random' } = {}) {
   const queryClient = useQueryClient();
 
   const { data: casts, isLoading } = useQuery<Cast[]>({
-    queryKey: ['/api/casts'],
+    queryKey: ['/api/casts', { sort }],
     staleTime: 1000 * 60, // 1 minute
   });
 

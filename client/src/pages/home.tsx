@@ -16,7 +16,8 @@ const breakpointColumns = {
 };
 
 export default function Home() {
-  const { casts, isLoading } = useCasts();
+  const [sortMode, setSortMode] = useState<'latest' | 'random'>('latest');
+  const { casts, isLoading } = useCasts({ sort: sortMode });
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
 
   if (isLoading) {
@@ -30,7 +31,15 @@ export default function Home() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold text-primary">Latest Casts</h1>
+        <div className="flex items-center gap-4">
+          <h1 className="text-3xl font-bold text-primary">Casts</h1>
+          <Button
+            variant="outline"
+            onClick={() => setSortMode(sortMode === 'latest' ? 'random' : 'latest')}
+          >
+            {sortMode === 'latest' ? 'Latest' : 'Random'}
+          </Button>
+        </div>
         <div className="hidden md:flex gap-2">
           <Button
             variant={viewMode === 'grid' ? 'default' : 'outline'}
