@@ -204,7 +204,10 @@ export default function Categories() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="icon">Icon</Label>
-                <Select name="icon" defaultValue={editingCategory?.icon || ""}>
+                <Select name="icon" value={editingCategory?.icon || ""} onValueChange={(value) => {
+                  const iconInput = document.querySelector('input[name="icon"]') as HTMLInputElement;
+                  if (iconInput) iconInput.value = value;
+                }}>
                   <SelectTrigger>
                     <SelectValue placeholder="Select an icon" />
                   </SelectTrigger>
