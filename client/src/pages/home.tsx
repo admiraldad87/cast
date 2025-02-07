@@ -1,7 +1,7 @@
 import { useCasts } from '@/hooks/use-casts';
 import CastCard from '@/components/casts/cast-card';
 import { Button } from '@/components/ui/button';
-import { LayoutGrid, List } from 'lucide-react';
+import { LayoutGrid, List, Clock, Shuffle } from 'lucide-react';
 import { useState } from 'react';
 import Masonry from 'react-masonry-css';
 import { cn } from '@/lib/utils';
@@ -31,16 +31,20 @@ export default function Home() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
+        <div>
           <h1 className="text-3xl font-bold text-primary">Casts</h1>
-          <Button
-            variant="outline"
-            onClick={() => setSortMode(sortMode === 'latest' ? 'random' : 'latest')}
-          >
-            {sortMode === 'latest' ? 'Latest' : 'Random'}
-          </Button>
         </div>
         <div className="hidden md:flex gap-2">
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={() => setSortMode(sortMode === 'latest' ? 'random' : 'latest')}
+          >
+            {sortMode === 'latest' ? 
+              <Clock className="h-4 w-4" /> : 
+              <Shuffle className="h-4 w-4" />
+            }
+          </Button>
           <Button
             variant={viewMode === 'grid' ? 'default' : 'outline'}
             size="icon"
