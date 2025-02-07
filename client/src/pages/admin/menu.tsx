@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, Edit, Trash2, ArrowUpDown, GripVertical } from "lucide-react";
-import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
+import { DragDropContext, Droppable, Draggable, DropResult } from "react-beautiful-dnd";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -271,22 +271,26 @@ export default function AdminMenu() {
     },
   });
 
-  const handleDragEnd = (result: any) => {
+  const handleDragEnd = (result: DropResult) => {
     if (!result.destination || !menuItems) return;
 
     const items = Array.from(menuItems);
     const [reorderedItem] = items.splice(result.source.index, 1);
     items.splice(result.destination.index, 0, reorderedItem);
 
-    // Update the order of all affected items
-    const updatedItems = items.map((item, index) => ({
+    // Only update items of the current menu type
+    const currentTypeItems = items.filter(item => item.menuType === selectedMenuType);
+
+    // Update the order of affected items
+    const updatedItems = currentTypeItems.map((item, index) => ({
       ...item,
       order: index,
     }));
 
     // Update all items that changed position
-    updatedItems.forEach((item, index) => {
-      if (item.order !== menuItems[index].order) {
+    updatedItems.forEach((item) => {
+      const originalItem = menuItems.find(mi => mi.id === item.id);
+      if (originalItem && originalItem.order !== item.order) {
         reorderMutation.mutate({ id: item.id, newOrder: item.order });
       }
     });
@@ -461,13 +465,9 @@ export default function AdminMenu() {
     );
   }
 
-  const handleSort = (a: MenuItem, b: MenuItem) => {
-    return a.order - b.order;
-  };
-
-  const filteredMenuItems = menuItems?.filter(
-    (item) => item.menuType === selectedMenuType
-  );
+  const filteredMenuItems = menuItems
+    ?.filter((item) => item.menuType === selectedMenuType)
+    .sort((a, b) => a.order - b.order);
 
   return (
     <div className="container mx-auto py-10">
@@ -547,119 +547,90 @@ export default function AdminMenu() {
       </div>
 
       <DragDropContext onDragEnd={handleDragEnd}>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-[40px]"></TableHead>
-              <TableHead>Label</TableHead>
-              <TableHead>URL</TableHead>
-              <TableHead>Permission Level</TableHead>
-              <TableHead>
-                <div className="flex items-center space-x-1">
-                  <span>Order</span>
-                  <ArrowUpDown className="h-4 w-4" />
-                </div>
-              </TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <Droppable droppableId="menu-items-table">
-            {(provided) => (
-              <TableBody
-                ref={provided.innerRef}
-                {...provided.droppableProps}
-              >
-                {filteredMenuItems?.sort(handleSort).map((item, index) => (
-                  <Draggable
-                    key={item.id.toString()}
-                    draggableId={item.id.toString()}
-                    index={index}
-                  >
-                    {(provided, snapshot) => (
-                      <TableRow
-                        ref={provided.innerRef}
-                        {...provided.draggableProps}
-                        className={snapshot.isDragging ? "opacity-50" : ""}
-                      >
-                        <TableCell>
-                          <div
-                            {...provided.dragHandleProps}
-                            className="cursor-move"
-                          >
-                            <GripVertical className="h-4 w-4 text-muted-foreground" />
-                          </div>
-                        </TableCell>
-                        <TableCell>{item.label}</TableCell>
-                        <TableCell>{item.url}</TableCell>
-                        <TableCell className="capitalize">
-                          {item.permissionLevel}
-                        </TableCell>
-                        <TableCell>{item.order}</TableCell>
-                        <TableCell>{item.active ? "Active" : "Inactive"}</TableCell>
-                        <TableCell className="text-right space-x-2">
-                          <Select
-                            value={item.menuType}
-                            className="hidden"
-                            onValueChange={(newType) => {
-                              if (newType !== item.menuType) {
-                                const updatedItem = {
-                                  ...item,
-                                  menuType: newType as "main" | "header" | "admin",
-                                  permissionLevel:
-                                    newType === "admin" ? "admin" : item.permissionLevel,
-                                };
-                                updateMutation.mutate({
-                                  id: item.id,
-                                  ...updatedItem,
-                                });
-                              }
-                            }}
-                          >
-                            <SelectTrigger className="w-[110px]">
-                              <SelectValue placeholder="Move to..." />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="main">Main Menu</SelectItem>
-                              <SelectItem value="header">Header Menu</SelectItem>
-                              <SelectItem value="admin">Admin Menu</SelectItem>
-                            </SelectContent>
-                          </Select>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => {
-                              setEditingItem(item);
-                              setIsOpen(true);
-                            }}
-                          >
-                            <Edit className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => {
-                              if (
-                                window.confirm(
-                                  "Are you sure you want to delete this menu item?"
-                                )
-                              ) {
-                                deleteMutation.mutate(item.id);
-                              }
-                            }}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    )}
-                  </Draggable>
-                ))}
-                {provided.placeholder}
-              </TableBody>
-            )}
-          </Droppable>
-        </Table>
+        <div className="rounded-md border">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-[40px]"></TableHead>
+                <TableHead>Label</TableHead>
+                <TableHead>URL</TableHead>
+                <TableHead>Permission Level</TableHead>
+                <TableHead>
+                  <div className="flex items-center space-x-1">
+                    <span>Order</span>
+                    <ArrowUpDown className="h-4 w-4" />
+                  </div>
+                </TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <Droppable droppableId="menu-items-table">
+              {(provided) => (
+                <TableBody
+                  {...provided.droppableProps}
+                  ref={provided.innerRef}
+                >
+                  {filteredMenuItems?.map((item, index) => (
+                    <Draggable
+                      key={item.id.toString()}
+                      draggableId={item.id.toString()}
+                      index={index}
+                    >
+                      {(provided, snapshot) => (
+                        <TableRow
+                          ref={provided.innerRef}
+                          {...provided.draggableProps}
+                          className={`${snapshot.isDragging ? "bg-muted" : ""}`}
+                        >
+                          <TableCell>
+                            <div
+                              {...provided.dragHandleProps}
+                              className="cursor-move flex items-center justify-center"
+                            >
+                              <GripVertical className="h-4 w-4 text-muted-foreground" />
+                            </div>
+                          </TableCell>
+                          <TableCell>{item.label}</TableCell>
+                          <TableCell>{item.url}</TableCell>
+                          <TableCell className="capitalize">
+                            {item.permissionLevel}
+                          </TableCell>
+                          <TableCell>{item.order}</TableCell>
+                          <TableCell>{item.active ? "Active" : "Inactive"}</TableCell>
+                          <TableCell className="text-right space-x-2">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => {
+                                setEditingItem(item);
+                                setIsOpen(true);
+                              }}
+                            >
+                              <Edit className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => {
+                                if (window.confirm("Are you sure you want to delete this menu item?")) {
+                                  deleteMutation.mutate(item.id);
+                                }
+                              }}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      )}
+                    </Draggable>
+                  ))}
+                  {provided.placeholder}
+                </TableBody>
+              )}
+            </Droppable>
+          </Table>
+        </div>
       </DragDropContext>
     </div>
   );
