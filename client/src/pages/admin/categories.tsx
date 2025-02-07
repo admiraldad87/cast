@@ -229,11 +229,11 @@ export default function Categories() {
                       <SelectGroup>
                         <SelectLabel>Default Nature Icons</SelectLabel>
                         {[
-                          { family: 'Fa', name: 'FaTree' },
-                          { family: 'Fa', name: 'FaMountain' },
-                          { family: 'Fa', name: 'FaFish' },
-                          { family: 'Fa', name: 'FaWater' },
-                          { family: 'Fa', name: 'FaLeaf' }
+                          { family: 'FontAwesome', name: 'FaTree' },
+                          { family: 'FontAwesome', name: 'FaMountain' },
+                          { family: 'FontAwesome', name: 'FaFish' },
+                          { family: 'FontAwesome', name: 'FaWater' },
+                          { family: 'FontAwesome', name: 'FaLeaf' }
                         ].map(({ family, name }) => {
                           const Icon = ICON_FAMILIES[family][name];
                           return (
