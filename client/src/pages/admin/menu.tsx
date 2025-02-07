@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Edit, Trash2, ArrowUpDown } from "lucide-react";
+import { Plus, Edit, Trash2, ArrowUpDown, GripVertical } from "lucide-react";
+import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -60,6 +61,7 @@ export default function AdminMenu() {
   const [isAdminOpen, setIsAdminOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
   const [selectedMenuType, setSelectedMenuType] = useState<string>("main");
+  const [isOpen, setIsOpen] = useState(false);
 
   const { data: menuItems, isLoading } = useQuery<MenuItem[]>({
     queryKey: ["/api/admin/menu"],
@@ -131,7 +133,7 @@ export default function AdminMenu() {
   // Update form reset values for header and admin when editing
   const resetFormWithValues = (form: any, item: MenuItem) => {
     if (!item) return;
-    
+
     form.reset({
       label: item.label || "",
       url: item.url || "",
@@ -168,7 +170,7 @@ export default function AdminMenu() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...values,
-          menuType: values.menuType // Ensure menuType is passed from form
+          menuType: values.menuType, // Ensure menuType is passed from form
         }),
       });
       if (!response.ok) throw new Error("Failed to create menu item");
@@ -246,6 +248,50 @@ export default function AdminMenu() {
     },
   });
 
+  const reorderMutation = useMutation({
+    mutationFn: async ({ id, newOrder }: { id: number; newOrder: number }) => {
+      const response = await fetch(`/api/admin/menu/${id}/reorder`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ order: newOrder }),
+      });
+      if (!response.ok) throw new Error("Failed to reorder menu items");
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/menu"] });
+      toast({ title: "Menu order updated successfully" });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Failed to update menu order",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleDragEnd = (result: any) => {
+    if (!result.destination || !menuItems) return;
+
+    const items = Array.from(menuItems);
+    const [reorderedItem] = items.splice(result.source.index, 1);
+    items.splice(result.destination.index, 0, reorderedItem);
+
+    // Update the order of all affected items
+    const updatedItems = items.map((item, index) => ({
+      ...item,
+      order: index,
+    }));
+
+    // Update all items that changed position
+    updatedItems.forEach((item, index) => {
+      if (item.order !== menuItems[index].order) {
+        reorderMutation.mutate({ id: item.id, newOrder: item.order });
+      }
+    });
+  };
+
   const renderForm = (form: any, menuType: "main" | "header" | "admin") => (
     <Form {...form}>
       <form
@@ -258,7 +304,7 @@ export default function AdminMenu() {
             permissionLevel: values.permissionLevel || (selectedMenuType === 'admin' ? 'admin' : 'guest'),
             parentId: values.parentId || null
           };
-          
+
           if (editingItem) {
             updateMutation.mutate({ id: editingItem.id, ...formData });
           } else {
@@ -356,7 +402,9 @@ export default function AdminMenu() {
             <FormItem>
               <FormLabel>Parent Menu (Optional)</FormLabel>
               <Select
-                onValueChange={(value) => field.onChange(value ? parseInt(value) : null)}
+                onValueChange={(value) =>
+                  field.onChange(value ? parseInt(value) : null)
+                }
                 value={field.value?.toString() || ""}
               >
                 <FormControl>
@@ -366,9 +414,8 @@ export default function AdminMenu() {
                 </FormControl>
                 <SelectContent>
                   <SelectItem value="null">None</SelectItem>
-                  {menuItems?.filter(item => 
-                    item.menuType === selectedMenuType && 
-                    !item.parentId
+                  {menuItems?.filter((item) =>
+                    item.menuType === selectedMenuType && !item.parentId
                   ).map((item) => (
                     <SelectItem key={item.id} value={item.id.toString()}>
                       {item.label}
@@ -502,6 +549,7 @@ export default function AdminMenu() {
       <Table>
         <TableHeader>
           <TableRow>
+            <TableHead className="w-[40px]"></TableHead>
             <TableHead>Label</TableHead>
             <TableHead>URL</TableHead>
             <TableHead>Permission Level</TableHead>
@@ -515,73 +563,103 @@ export default function AdminMenu() {
             <TableHead className="text-right">Actions</TableHead>
           </TableRow>
         </TableHeader>
-        <TableBody>
-          {filteredMenuItems?.sort(handleSort).map((item) => (
-            <TableRow key={item.id}>
-              <TableCell>{item.label}</TableCell>
-              <TableCell>{item.url}</TableCell>
-              <TableCell className="capitalize">{item.permissionLevel}</TableCell>
-              <TableCell>{item.order}</TableCell>
-              <TableCell>{item.active ? "Active" : "Inactive"}</TableCell>
-              <TableCell className="text-right space-x-2">
-                <Select
-                  value={item.menuType}
-                  className="hidden"
-                  onValueChange={(newType) => {
-                    if (newType !== item.menuType) {
-                      const updatedItem = {
-                        ...item,
-                        menuType: newType as "main" | "header" | "admin",
-                        permissionLevel: newType === 'admin' ? 'admin' : item.permissionLevel
-                      };
-                      updateMutation.mutate({
-                        id: item.id,
-                        ...updatedItem
-                      });
-                    }
-                  }}
-                >
-                  <SelectTrigger className="w-[110px]">
-                    <SelectValue placeholder="Move to..." />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="main">Main Menu</SelectItem>
-                    <SelectItem value="header">Header Menu</SelectItem>
-                    <SelectItem value="admin">Admin Menu</SelectItem>
-                  </SelectContent>
-                </Select>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => {
-                    setEditingItem(item);
-                    const form = 
-                      item.menuType === "main" ? mainForm :
-                      item.menuType === "header" ? headerForm :
-                      adminForm;
-                    resetFormWithValues(form, item);
-                    if (item.menuType === "main") setIsMainOpen(true);
-                    if (item.menuType === "header") setIsHeaderOpen(true);
-                    if (item.menuType === "admin") setIsAdminOpen(true);
-                  }}
-                >
-                  <Edit className="h-4 w-4" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => {
-                    if (window.confirm("Are you sure you want to delete this menu item?")) {
-                      deleteMutation.mutate(item.id);
-                    }
-                  }}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
+        <DragDropContext onDragEnd={handleDragEnd}>
+          <Droppable droppableId="menu-items">
+            {(provided) => (
+              <TableBody
+                {...provided.droppableProps}
+                ref={provided.innerRef}
+              >
+                {filteredMenuItems?.sort(handleSort).map((item, index) => (
+                  <Draggable
+                    key={item.id}
+                    draggableId={item.id.toString()}
+                    index={index}
+                  >
+                    {(provided, snapshot) => (
+                      <TableRow
+                        ref={provided.innerRef}
+                        {...provided.draggableProps}
+                        className={snapshot.isDragging ? "opacity-50" : ""}
+                      >
+                        <TableCell>
+                          <div
+                            {...provided.dragHandleProps}
+                            className="cursor-move"
+                          >
+                            <GripVertical className="h-4 w-4 text-muted-foreground" />
+                          </div>
+                        </TableCell>
+                        <TableCell>{item.label}</TableCell>
+                        <TableCell>{item.url}</TableCell>
+                        <TableCell className="capitalize">
+                          {item.permissionLevel}
+                        </TableCell>
+                        <TableCell>{item.order}</TableCell>
+                        <TableCell>{item.active ? "Active" : "Inactive"}</TableCell>
+                        <TableCell className="text-right space-x-2">
+                          <Select
+                            value={item.menuType}
+                            className="hidden"
+                            onValueChange={(newType) => {
+                              if (newType !== item.menuType) {
+                                const updatedItem = {
+                                  ...item,
+                                  menuType: newType as "main" | "header" | "admin",
+                                  permissionLevel:
+                                    newType === "admin" ? "admin" : item.permissionLevel,
+                                };
+                                updateMutation.mutate({
+                                  id: item.id,
+                                  ...updatedItem,
+                                });
+                              }
+                            }}
+                          >
+                            <SelectTrigger className="w-[110px]">
+                              <SelectValue placeholder="Move to..." />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="main">Main Menu</SelectItem>
+                              <SelectItem value="header">Header Menu</SelectItem>
+                              <SelectItem value="admin">Admin Menu</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => {
+                              setEditingItem(item);
+                              setIsOpen(true);
+                            }}
+                          >
+                            <Edit className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => {
+                              if (
+                                window.confirm(
+                                  "Are you sure you want to delete this menu item?"
+                                )
+                              ) {
+                                deleteMutation.mutate(item.id);
+                              }
+                            }}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </Draggable>
+                ))}
+                {provided.placeholder}
+              </TableBody>
+            )}
+          </Droppable>
+        </DragDropContext>
       </Table>
     </div>
   );
