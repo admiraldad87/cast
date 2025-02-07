@@ -213,9 +213,6 @@ export default function Categories() {
                   defaultValue={editingCategory?.imageUrl}
                   placeholder="Enter image URL"
                 />
-                  >
-                    <SelectTrigger>
-                      <div className="flex items-center gap-2">
                         {editingCategory?.icon && (() => {
                           const [family, name] = editingCategory.icon.split('-');
                           const Icon = ICON_FAMILIES[family]?.[name];
