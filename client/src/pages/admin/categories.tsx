@@ -70,6 +70,7 @@ export default function Categories() {
   const queryClient = useQueryClient();
   const [isOpen, setIsOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<any>(null);
+  const [iconSearch, setIconSearch] = useState('');
 
   const { data: categories, isLoading } = useQuery({
     queryKey: ['/api/categories'],
@@ -206,29 +207,67 @@ export default function Categories() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="icon">Icon</Label>
-                <Select name="icon" value={editingCategory?.icon || ""} onValueChange={(value) => {
-                  const iconInput = document.querySelector('input[name="icon"]') as HTMLInputElement;
-                  if (iconInput) iconInput.value = value;
-                }}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select an icon" />
-                  </SelectTrigger>
-                  <SelectContent className="max-h-[300px]">
-                    {Object.entries(ICON_FAMILIES).slice(0, 50).map(([familyName, icons]) => (
-                      <SelectGroup key={familyName}>
-                        <SelectLabel>{familyName}</SelectLabel>
-                        {Object.entries(icons).slice(0, 20).map(([iconName, Icon]) => (
-                          <SelectItem key={`${familyName}-${iconName}`} value={`${familyName}-${iconName}`}>
-                            <div className="flex items-center">
-                              <Icon className="mr-2 h-4 w-4" />
-                              {iconName}
-                            </div>
-                          </SelectItem>
-                        ))}
+                <div className="relative">
+                  <Input
+                    type="text"
+                    placeholder="Search icons..."
+                    className="mb-2"
+                    onChange={(e) => {
+                      const searchTerm = e.target.value.toLowerCase();
+                      const iconInput = document.querySelector('input[name="icon"]') as HTMLInputElement;
+                      setIconSearch(searchTerm);
+                    }}
+                  />
+                  <Select name="icon" value={editingCategory?.icon || ""} onValueChange={(value) => {
+                    const iconInput = document.querySelector('input[name="icon"]') as HTMLInputElement;
+                    if (iconInput) iconInput.value = value;
+                  }}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select an icon" />
+                    </SelectTrigger>
+                    <SelectContent className="max-h-[300px]">
+                      <SelectGroup>
+                        <SelectLabel>Default Nature Icons</SelectLabel>
+                        {[
+                          { family: 'Fa', name: 'Tree' },
+                          { family: 'Fa', name: 'Mountain' },
+                          { family: 'Fa', name: 'Fish' },
+                          { family: 'Fa', name: 'Water' },
+                          { family: 'Fa', name: 'Leaf' }
+                        ].map(({ family, name }) => {
+                          const Icon = ICON_FAMILIES[family][name];
+                          return (
+                            <SelectItem key={`${family}-${name}`} value={`${family}-${name}`}>
+                              <div className="flex items-center">
+                                <Icon className="mr-2 h-4 w-4" />
+                                {name}
+                              </div>
+                            </SelectItem>
+                          );
+                        })}
                       </SelectGroup>
-                    ))}
-                  </SelectContent>
-                </Select>
+                      {iconSearch && Object.entries(ICON_FAMILIES).map(([familyName, icons]) => {
+                        const matchingIcons = Object.entries(icons).filter(([iconName]) => 
+                          iconName.toLowerCase().includes(iconSearch)
+                        ).slice(0, 5);
+                        
+                        return matchingIcons.length > 0 && (
+                          <SelectGroup key={familyName}>
+                            <SelectLabel>{familyName}</SelectLabel>
+                            {matchingIcons.map(([iconName, Icon]) => (
+                              <SelectItem key={`${familyName}-${iconName}`} value={`${familyName}-${iconName}`}>
+                                <div className="flex items-center">
+                                  <Icon className="mr-2 h-4 w-4" />
+                                  {iconName}
+                                </div>
+                              </SelectItem>
+                            ))}
+                          </SelectGroup>
+                        );
+                      })}
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
               <div className="flex justify-end">
                 <Button type="submit">
