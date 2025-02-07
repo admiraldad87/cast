@@ -221,20 +221,36 @@ export default function Categories() {
                   <p className="text-sm text-muted-foreground mb-2">
                     Type to search icons or view default nature icons
                   </p>
-                  <Select name="icon" value={editingCategory?.icon || ""} onValueChange={(value) => {
-                    const iconInput = document.querySelector('input[name="icon"]') as HTMLInputElement;
-                    if (iconInput) iconInput.value = value;
-                  }}>
+                  <Select 
+                    name="icon" 
+                    value={editingCategory?.icon || ""} 
+                    onValueChange={(value) => {
+                      const iconInput = document.querySelector('input[name="icon"]') as HTMLInputElement;
+                      if (iconInput) iconInput.value = value;
+                    }}
+                  >
                     <SelectTrigger>
-                      <SelectValue placeholder="Select an icon" />
+                      {editingCategory?.icon ? (
+                        <div className="flex items-center">
+                          {(() => {
+                            const [family, name] = editingCategory.icon.split('-');
+                            const Icon = ICON_FAMILIES[family]?.[name];
+                            return Icon ? <Icon className="mr-2 h-4 w-4" /> : null;
+                          })()}
+                          <SelectValue />
+                        </div>
+                      ) : (
+                        <SelectValue placeholder="Select an icon" />
+                      )}
                     </SelectTrigger>
                     <SelectContent className="max-h-[300px]">
+                    {iconSearch ? (
                     {!iconSearch && (
                       <p className="px-2 py-4 text-sm text-center text-muted-foreground">
-                        Start typing to search for icons
+                        Type to search for icons
                       </p>
                     )}
-                    {(iconSearch || iconSearch === '') && (
+                    {iconSearch && (
                       <>
                         <SelectGroup>
                           <SelectLabel>Default Nature Icons</SelectLabel>
