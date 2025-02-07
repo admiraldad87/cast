@@ -156,7 +156,7 @@ export default function Categories() {
     const values = {
       name: formData.get('name') as string,
       description: formData.get('description') as string,
-      icon: editingCategory?.icon || formData.get('icon') as string,
+      imageUrl: formData.get('imageUrl') as string,
     };
 
     if (editingCategory) {
@@ -206,29 +206,13 @@ export default function Categories() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="icon">Icon</Label>
-                <div className="relative">
-                  <Input
-                    type="text"
-                    placeholder="Search icons..."
-                    className="mb-2"
-                    onChange={(e) => {
-                      const searchTerm = e.target.value.toLowerCase();
-                      const iconInput = document.querySelector('input[name="icon"]') as HTMLInputElement;
-                      setIconSearch(searchTerm);
-                    }}
-                  />
-                  <p className="text-sm text-muted-foreground mb-2">
-                    Type to search icons or view default nature icons
-                  </p>
-                  <Select 
-                    name="icon" 
-                    value={editingCategory?.icon || ""} 
-                    onValueChange={(value) => {
-                      setEditingCategory(prev => ({ ...prev, icon: value }));
-                      const iconInput = document.querySelector('input[name="icon"]') as HTMLInputElement;
-                      if (iconInput) iconInput.value = value;
-                    }}
+                <Label htmlFor="imageUrl">Image URL</Label>
+                <Input
+                  id="imageUrl"
+                  name="imageUrl"
+                  defaultValue={editingCategory?.imageUrl}
+                  placeholder="Enter image URL"
+                />
                   >
                     <SelectTrigger>
                       <div className="flex items-center gap-2">
@@ -316,15 +300,12 @@ export default function Categories() {
         </TableHeader>
         <TableBody>
           {categories?.map((category: any) => {
-            let Icon = null;
-            if (category.icon) {
-              const [family, name] = category.icon.split('-');
-              Icon = ICON_FAMILIES[family as keyof typeof ICON_FAMILIES]?.[name as keyof typeof ICON_FAMILIES[keyof typeof ICON_FAMILIES]];
-            }
             return (
               <TableRow key={category.id}>
                 <TableCell>
-                  {Icon && <Icon className="h-4 w-4" />}
+                  {category.imageUrl && (
+                    <img src={category.imageUrl} alt={category.name} className="h-8 w-8 object-cover rounded-full" />
+                  )}
                 </TableCell>
                 <TableCell>{category.name}</TableCell>
                 <TableCell>{category.description}</TableCell>
