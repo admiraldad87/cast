@@ -608,11 +608,12 @@ export default function AdminMenu() {
             <TableBody>
               <Droppable droppableId={`menu-items-${selectedMenuType}`}>
                 {(provided) => (
-                  <>
+                  <tbody>
                     {filteredMenuItems.map((item, index) => (
-                      <Draggable
-                        key={item.id}
-                        draggableId={item.id.toString()}
+                      <React.Fragment key={item.id}>
+                        <Draggable
+                          key={item.id}
+                          draggableId={item.id.toString()}
                           index={index}
                         >
                           {(provided, snapshot) => (
@@ -672,7 +673,10 @@ export default function AdminMenu() {
                             </TableRow>
                           )}
                         </Draggable>
-                        {getChildItems(item.id).map((child, childIndex) => (
+                        <Droppable droppableId={`submenu-${item.id}`}>
+                          {(providedChild) => (
+                            <tbody>
+                              {getChildItems(item.id).map((child, childIndex) => (
                                 <Draggable
                                   key={child.id}
                                   draggableId={child.id.toString()}
@@ -737,12 +741,14 @@ export default function AdminMenu() {
                                   )}
                                 </Draggable>
                               ))}
+                              {providedChild.placeholder}
+                            </tbody>
+                          )}
+                        </Droppable>
+                      </React.Fragment>
                     ))}
                     {provided.placeholder}
-                  </>
-                )}
-              </Droppable>
-                  </div>
+                  </tbody>
                 )}
               </Droppable>
             </TableBody>
