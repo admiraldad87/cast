@@ -20,6 +20,7 @@ import AdminCategories from "@/pages/admin/categories";
 import MainLayout from "@/components/layout/main-layout";
 import { useUser } from "@/hooks/use-user";
 import AdminMenu from "@/pages/admin/menu";
+import AdminPage from "@/pages/admin";
 
 // Protected route wrapper component
 function ProtectedRoute({ 
