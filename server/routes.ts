@@ -1389,6 +1389,29 @@ app.put("/api/admin/menu/:id", requireAdmin, async (req, res) => {
   }
 });
 
+app.put("/api/admin/menu/reorder", requireAdmin, async (req, res) => {
+  try {
+    const { items } = req.body;
+    
+    // Update each item's order in a transaction
+    await db.transaction(async (tx) => {
+      for (const item of items) {
+        await tx
+          .update(menuItems)
+          .set({ order: item.order })
+          .where(eq(menuItems.id, item.id));
+      }
+    });
+
+    res.json({ success: true });
+
+    res.json(updatedMenuItem);
+  } catch (error) {
+    console.error("Error updating menu item:", error);
+    res.status(500).send("Failed to update menu item");
+  }
+});
+
 app.delete("/api/admin/menu/:id", requireAdmin, async (req, res) => {
   const menuItemId = parseInt(req.params.id);
   if (isNaN(menuItemId)) {

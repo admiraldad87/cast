@@ -267,19 +267,25 @@ export default function AdminMenu() {
   const handleDragEnd = (result: DropResult) => {
     if (!result.destination || !menuItems) return;
 
-    const items = Array.from(menuItems);
-    const [reorderedItem] = items.splice(result.source.index, 1);
-    items.splice(result.destination.index, 0, reorderedItem);
+    const sourceIndex = result.source.index;
+    const destinationIndex = result.destination.index;
 
-    // Only update items of the current menu type
-    const currentTypeItems = items
+    // Get only items of current type and sort by order
+    const currentTypeItems = [...menuItems]
       .filter(item => item.menuType === selectedMenuType)
-      .map((item, index) => ({
-        id: item.id,
-        order: index,
-      }));
+      .sort((a, b) => a.order - b.order);
 
-    reorderMutation.mutate(currentTypeItems);
+    // Move the item in the array
+    const [movedItem] = currentTypeItems.splice(sourceIndex, 1);
+    currentTypeItems.splice(destinationIndex, 0, movedItem);
+
+    // Update orders based on new positions
+    const updatedItems = currentTypeItems.map((item, index) => ({
+      id: item.id,
+      order: index,
+    }));
+
+    reorderMutation.mutate(updatedItems);
   };
 
   const renderForm = (form: any, menuType: "main" | "header" | "admin") => (
