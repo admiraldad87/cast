@@ -271,16 +271,17 @@ export default function AdminMenu() {
     const destinationIndex = result.destination.index;
 
     // Get only items of current type and sort by order
-    const currentTypeItems = [...menuItems]
-      .filter(item => item.menuType === selectedMenuType)
+    const currentTypeItems = menuItems
+      .filter(item => item.menuType === selectedMenuType && item.parentId === null)
       .sort((a, b) => a.order - b.order);
 
-    // Move the item in the array
-    const [movedItem] = currentTypeItems.splice(sourceIndex, 1);
-    currentTypeItems.splice(destinationIndex, 0, movedItem);
+    // Create a new array with the reordered items
+    const newItems = Array.from(currentTypeItems);
+    const [removed] = newItems.splice(sourceIndex, 1);
+    newItems.splice(destinationIndex, 0, removed);
 
     // Update orders based on new positions
-    const updatedItems = currentTypeItems.map((item, index) => ({
+    const updatedItems = newItems.map((item, index) => ({
       id: item.id,
       order: index,
     }));
