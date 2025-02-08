@@ -71,19 +71,54 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
     }
 
     if (!item.parentId) {
+      // Get child items for this parent
+      const childItems = menuItems?.filter(child => child.parentId === item.id);
+      const hasChildren = childItems && childItems.length > 0;
+      
+      if (!hasChildren) {
+        return (
+          <Link key={item.url} href={item.url}>
+            <Button
+              variant={pathname === item.url ? "secondary" : "ghost"}
+              className="w-full justify-start"
+            >
+              {Icon && <Icon className="mr-2 h-4 w-4" />}
+              {item.label}
+            </Button>
+          </Link>
+        );
+      }
+
       return (
-        <Link key={item.url} href={item.url}>
+        <div key={item.id}>
           <Button
-            variant={pathname === item.url ? "secondary" : "ghost"}
-            className="w-full justify-start"
+            variant={pathname.startsWith(item.url) ? "secondary" : "ghost"}
+            className="w-full justify-between"
+            onClick={() => toggleMenu(item.id.toString())}
           >
-            {Icon && <Icon className="mr-2 h-4 w-4" />}
-            {item.label}
+            <div className="flex items-center">
+              {Icon && <Icon className="mr-2 h-4 w-4" />}
+              {item.label}
+            </div>
+            <ChevronDown className={`h-4 w-4 transition-transform ${openStates[item.id.toString()] ? 'rotate-180' : ''}`} />
           </Button>
-        </Link>
+          {openStates[item.id.toString()] && childItems && (
+            <div className="ml-4 mt-1 space-y-1">
+              {childItems.map(child => (
+                <Link key={child.url} href={child.url}>
+                  <Button
+                    variant={pathname === child.url ? "secondary" : "ghost"}
+                    className="w-full justify-start"
+                  >
+                    {child.label}
+                  </Button>
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
       );
     }
-    
     return null;
   };
 
