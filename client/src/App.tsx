@@ -78,7 +78,7 @@ function Router() {
 
       {/* Admin routes - AdminLayout */}
       <Route 
-        path="/admin"
+        path="/admin/users"
         component={() => (
           <ProtectedRoute 
             component={AdminUsers} 
