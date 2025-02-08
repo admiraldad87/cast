@@ -271,6 +271,22 @@ export default function AdminMenu() {
     },
   });
 
+  const reorderMutation = useMutation({
+    mutationFn: async (items: { id: number; order: number }[]) => {
+      const response = await fetch('/api/admin/menu/reorder', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items }),
+      });
+      if (!response.ok) throw new Error('Failed to reorder menu items');
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/menu'] });
+      toast({ title: 'Menu order updated' });
+    },
+  });
+
   const handleDragEnd = (result: DropResult) => {
     if (!result.destination || !menuItems) return;
 
@@ -279,21 +295,14 @@ export default function AdminMenu() {
     items.splice(result.destination.index, 0, reorderedItem);
 
     // Only update items of the current menu type
-    const currentTypeItems = items.filter(item => item.menuType === selectedMenuType);
+    const currentTypeItems = items
+      .filter(item => item.menuType === selectedMenuType)
+      .map((item, index) => ({
+        id: item.id,
+        order: index,
+      }));
 
-    // Update the order of affected items
-    const updatedItems = currentTypeItems.map((item, index) => ({
-      ...item,
-      order: index,
-    }));
-
-    // Update all items that changed position
-    updatedItems.forEach((item) => {
-      const originalItem = menuItems.find(mi => mi.id === item.id);
-      if (originalItem && originalItem.order !== item.order) {
-        reorderMutation.mutate({ id: item.id, newOrder: item.order });
-      }
-    });
+    reorderMutation.mutate(currentTypeItems);
   };
 
   const renderForm = (form: any, menuType: "main" | "header" | "admin") => (
