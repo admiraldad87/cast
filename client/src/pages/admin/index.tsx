@@ -1,11 +1,6 @@
-
 import { useUser } from '@/hooks/use-user';
 import { useLocation } from 'wouter';
 import AdminLayout from '@/components/admin/layout';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import CastManagement from '@/components/admin/cast-management';
-import CreatorManagement from '@/components/admin/creator-management';
-import CreekManagement from '@/components/admin/creek-management';
 
 export default function AdminPage() {
   const { user, isLoading } = useUser();
@@ -29,26 +24,6 @@ export default function AdminPage() {
     <AdminLayout>
       <div className="p-6">
         <h1 className="text-2xl font-bold mb-6">Administration Panel</h1>
-
-        <Tabs defaultValue="casts" className="space-y-4">
-          <TabsList className="grid w-full grid-cols-3 h-auto">
-            <TabsTrigger value="casts">Casts</TabsTrigger>
-            <TabsTrigger value="creators">Creators</TabsTrigger>
-            <TabsTrigger value="creeks">Creeks</TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="casts" className="space-y-4">
-            <CastManagement />
-          </TabsContent>
-
-          <TabsContent value="creators" className="space-y-4">
-            <CreatorManagement />
-          </TabsContent>
-
-          <TabsContent value="creeks" className="space-y-4">
-            <CreekManagement />
-          </TabsContent>
-        </Tabs>
       </div>
     </AdminLayout>
   );
