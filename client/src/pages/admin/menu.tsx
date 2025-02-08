@@ -293,56 +293,42 @@ export default function AdminMenu() {
   const handleDragEnd = (result: DropResult) => {
     if (!result.destination || !menuItems) return;
 
-    const sourceIndex = result.source.index;
-    const destinationIndex = result.destination.index;
-    const sourceDroppableId = result.source.droppableId;
-    const destinationDroppableId = result.destination.droppableId;
+    const { source, destination } = result;
 
     try {
       let updates: { id: number; order: number }[] = [];
+      let itemsToReorder: MenuItem[] = [];
 
-      if (sourceDroppableId === destinationDroppableId) {
-        // Handle reordering within the same list (parent or child)
-        if (sourceDroppableId === `menu-items-${selectedMenuType}`) {
-          // Reordering parent items
-          const currentItems = menuItems
-            .filter(item => item.menuType === selectedMenuType && !item.parentId)
-            .sort((a, b) => a.order - b.order);
-
-          const reorderedItems = Array.from(currentItems);
-          const [removed] = reorderedItems.splice(sourceIndex, 1);
-          reorderedItems.splice(destinationIndex, 0, removed);
-
-          updates = reorderedItems.map((item, index) => ({
-            id: item.id,
-            order: (index + 1) * 1000
-          }));
-        } else {
-          // Reordering child items within a parent
-          const parentIdMatch = sourceDroppableId.match(/submenu-(\d+)-/);
-          if (!parentIdMatch) return;
-
+      // Get all items at the same level (either parent items or children of the same parent)
+      if (source.droppableId === `menu-items-${selectedMenuType}`) {
+        // Handle main menu items
+        itemsToReorder = menuItems
+          .filter(item => item.menuType === selectedMenuType && !item.parentId)
+          .sort((a, b) => a.order - b.order);
+      } else {
+        // Handle submenu items
+        const parentIdMatch = source.droppableId.match(/submenu-(\d+)-/);
+        if (parentIdMatch) {
           const parentId = parseInt(parentIdMatch[1]);
-          const childItems = getChildItems(parentId);
-
-          const reorderedChildren = Array.from(childItems);
-          const [removed] = reorderedChildren.splice(sourceIndex, 1);
-          reorderedChildren.splice(destinationIndex, 0, removed);
-
-          // Get parent's order to maintain relative positioning
-          const parent = menuItems.find(item => item.id === parentId);
-          if (!parent) return;
-
-          updates = reorderedChildren.map((item, index) => ({
-            id: item.id,
-            order: parent.order + ((index + 1) * 10)
-          }));
+          itemsToReorder = getChildItems(parentId);
         }
       }
 
-      if (updates.length > 0) {
-        console.log('Sending updates:', updates); // Debug log
-        reorderMutation.mutate(updates);
+      if (itemsToReorder.length > 0) {
+        const reordered = Array.from(itemsToReorder);
+        const [removed] = reordered.splice(source.index, 1);
+        reordered.splice(destination.index, 0, removed);
+
+        // Calculate new orders with bigger gaps to allow for future insertions
+        updates = reordered.map((item, index) => ({
+          id: item.id,
+          order: (index + 1) * 1000
+        }));
+
+        // Send the update
+        if (updates.length > 0) {
+          reorderMutation.mutate({ items: updates });
+        }
       }
     } catch (error) {
       console.error('Drag and drop error:', error);

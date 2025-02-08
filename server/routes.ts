@@ -1393,9 +1393,16 @@ app.put("/api/admin/menu/reorder", requireAdmin, async (req, res) => {
   try {
     const { items } = req.body;
     
+    if (!Array.isArray(items)) {
+      return res.status(400).send("Invalid items format");
+    }
+
     // Update each item's order in a transaction
     await db.transaction(async (tx) => {
       for (const item of items) {
+        if (!item.id || typeof item.order !== 'number') {
+          throw new Error("Invalid item format");
+        }
         await tx
           .update(menuItems)
           .set({ order: item.order })
@@ -1404,11 +1411,9 @@ app.put("/api/admin/menu/reorder", requireAdmin, async (req, res) => {
     });
 
     res.json({ success: true });
-
-    res.json(updatedMenuItem);
   } catch (error) {
-    console.error("Error updating menu item:", error);
-    res.status(500).send("Failed to update menu item");
+    console.error("Error updating menu items:", error);
+    res.status(500).send("Failed to update menu items");
   }
 });
 
