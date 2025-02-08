@@ -319,16 +319,23 @@ export default function AdminMenu() {
           }));
         } else {
           // Reordering child items within a parent
-          const parentId = parseInt(sourceDroppableId.split('-')[2]);
+          const parentIdMatch = sourceDroppableId.match(/submenu-(\d+)-/);
+          if (!parentIdMatch) return;
+
+          const parentId = parseInt(parentIdMatch[1]);
           const childItems = getChildItems(parentId);
 
           const reorderedChildren = Array.from(childItems);
           const [removed] = reorderedChildren.splice(sourceIndex, 1);
           reorderedChildren.splice(destinationIndex, 0, removed);
 
+          // Get parent's order to maintain relative positioning
+          const parent = menuItems.find(item => item.id === parentId);
+          const parentOrder = parent?.order || 0;
+
           updates = reorderedChildren.map((item, index) => ({
             id: item.id,
-            order: index * 10 + 1
+            order: parentOrder + ((index + 1) * 10)
           }));
         }
       }
