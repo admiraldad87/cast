@@ -272,21 +272,27 @@ export default function AdminMenu() {
 
     // Get only items of current type and sort by order
     const currentTypeItems = menuItems
-      .filter(item => item.menuType === selectedMenuType && item.parentId === null)
+      .filter(item => item.menuType === selectedMenuType)
       .sort((a, b) => a.order - b.order);
 
-    // Create a new array with the reordered items
-    const newItems = Array.from(currentTypeItems);
-    const [removed] = newItems.splice(sourceIndex, 1);
-    newItems.splice(destinationIndex, 0, removed);
+    if (currentTypeItems.length === 0) return;
 
-    // Update orders based on new positions
-    const updatedItems = newItems.map((item, index) => ({
-      id: item.id,
-      order: index,
-    }));
+    try {
+      // Create a new array with the reordered items
+      const newItems = Array.from(currentTypeItems);
+      const [removed] = newItems.splice(sourceIndex, 1);
+      newItems.splice(destinationIndex, 0, removed);
 
-    reorderMutation.mutate(updatedItems);
+      // Update orders based on new positions
+      const updatedItems = newItems.map((item, index) => ({
+        id: item.id,
+        order: index,
+      }));
+
+      reorderMutation.mutate(updatedItems);
+    } catch (error) {
+      console.error('Drag and drop error:', error);
+    }
   };
 
   const renderForm = (form: any, menuType: "main" | "header" | "admin") => (
