@@ -605,8 +605,10 @@ export default function AdminMenu() {
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody {...provided.droppableProps} ref={provided.innerRef}>
-              {filteredMenuItems.map((item, index) => (
+            <Droppable droppableId={`menu-items-${selectedMenuType}`}>
+              {(provided) => (
+                <TableBody {...provided.droppableProps} ref={provided.innerRef}>
+                  {filteredMenuItems.map((item, index) => (
                 <React.Fragment key={item.id}>
                         <Draggable
                           key={item.id}
@@ -742,8 +744,10 @@ export default function AdminMenu() {
                         </Droppable>
                       </React.Fragment>
                     ))}
-                    {provided.placeholder}
-            </TableBody>
+                  {provided.placeholder}
+                </TableBody>
+              )}
+            </Droppable>
           </Table>
         </div>
       </DragDropContext>
