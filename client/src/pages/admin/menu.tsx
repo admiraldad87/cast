@@ -539,26 +539,26 @@ export default function AdminMenu() {
       </div>
 
       <DragDropContext onDragEnd={handleDragEnd}>
-        <div className="rounded-md border">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-[40px]"></TableHead>
-                <TableHead>Label</TableHead>
-                <TableHead>URL</TableHead>
-                <TableHead>Permission Level</TableHead>
-                <TableHead>
-                  <div className="flex items-center space-x-1">
-                    <span>Order</span>
-                    <ArrowUpDown className="h-4 w-4" />
-                  </div>
-                </TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <Droppable droppableId="menu-items">
-              {(provided) => (
+        <Droppable droppableId="menu-items">
+          {(provided) => (
+            <div className="rounded-md border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-[40px]"></TableHead>
+                    <TableHead>Label</TableHead>
+                    <TableHead>URL</TableHead>
+                    <TableHead>Permission Level</TableHead>
+                    <TableHead>
+                      <div className="flex items-center space-x-1">
+                        <span>Order</span>
+                        <ArrowUpDown className="h-4 w-4" />
+                      </div>
+                    </TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
                 <TableBody ref={provided.innerRef} {...provided.droppableProps}>
                   {filteredMenuItems?.map((item, index) => (
                     <Draggable
@@ -625,9 +625,9 @@ export default function AdminMenu() {
                       )}
                     </Draggable>
                   ))}
-                  </TableBody>
+                  {provided.placeholder}
+                </TableBody>
               </Table>
-              {provided.placeholder}
             </div>
           )}
         </Droppable>
