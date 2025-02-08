@@ -75,33 +75,28 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
       const childItems = menuItems?.filter(child => child.parentId === item.id);
       const hasChildren = childItems && childItems.length > 0;
       
-      if (!hasChildren) {
-        return (
-          <Link key={item.url} href={item.url}>
-            <Button
-              variant={pathname === item.url ? "secondary" : "ghost"}
-              className="w-full justify-start"
-            >
-              {Icon && <Icon className="mr-2 h-4 w-4" />}
-              {item.label}
-            </Button>
-          </Link>
-        );
-      }
-
       return (
         <div key={item.id}>
-          <Button
-            variant={pathname.startsWith(item.url) ? "secondary" : "ghost"}
-            className="w-full justify-between"
-            onClick={() => toggleMenu(item.id.toString())}
-          >
-            <div className="flex items-center">
-              {Icon && <Icon className="mr-2 h-4 w-4" />}
-              {item.label}
-            </div>
-            <ChevronDown className={`h-4 w-4 transition-transform ${openStates[item.id.toString()] ? 'rotate-180' : ''}`} />
-          </Button>
+          <div className="flex w-full">
+            <Link href={item.url} className="flex-1">
+              <Button
+                variant={pathname === item.url ? "secondary" : "ghost"}
+                className="w-full justify-start rounded-r-none"
+              >
+                {Icon && <Icon className="mr-2 h-4 w-4" />}
+                {item.label}
+              </Button>
+            </Link>
+            {hasChildren && (
+              <Button
+                variant={pathname.startsWith(item.url) ? "secondary" : "ghost"}
+                className="px-2 rounded-l-none border-l"
+                onClick={() => toggleMenu(item.id.toString())}
+              >
+                <ChevronDown className={`h-4 w-4 transition-transform ${openStates[item.id.toString()] ? 'rotate-180' : ''}`} />
+              </Button>
+            )}
+          </div>
           {openStates[item.id.toString()] && childItems && (
             <div className="ml-4 mt-1 space-y-1">
               {childItems.map(child => (
