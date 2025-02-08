@@ -283,37 +283,45 @@ export default function AdminMenu() {
     const destinationIndex = result.destination.index;
 
     try {
-      // Filter items by type and level
+      // Filter items by type and only get top-level items (no parent)
       const currentItems = menuItems.filter(item => 
         item.menuType === selectedMenuType && !item.parentId
-      ).sort((a, b) => a.order - b.order);
+      );
 
-      const childItems = menuItems.filter(item => 
-        item.menuType === selectedMenuType && item.parentId
-      ).sort((a, b) => a.order - b.order);
+      if (!currentItems.length) return;
 
       // Create reordered array
       const reorderedItems = Array.from(currentItems);
       const [removed] = reorderedItems.splice(sourceIndex, 1);
       reorderedItems.splice(destinationIndex, 0, removed);
 
-      // Calculate new orders
-      const baseOrder = reorderedItems.map((item, index) => ({
+      // Calculate new orders with larger gaps
+      const orderUpdates = reorderedItems.map((item, index) => ({
         id: item.id,
-        order: index * 10 // Use larger gaps for better organization
+        order: index * 100 // Use even larger gaps for better organization
       }));
 
-      // Update child orders relative to parents
+      // Get all child items for the current menu type
+      const childItems = menuItems.filter(item => 
+        item.menuType === selectedMenuType && item.parentId
+      );
+
+      // Update child orders relative to their parents
       const childOrders = childItems.map(child => {
         const parentIndex = reorderedItems.findIndex(parent => parent.id === child.parentId);
+        if (parentIndex === -1) return null;
         return {
           id: child.id,
-          order: (parentIndex * 10) + 5 // Place between parents
+          order: (parentIndex * 100) + 50 // Place between parents
         };
-      });
+      }).filter((item): item is { id: number; order: number } => item !== null);
 
-      // Combine and mutate
-      reorderMutation.mutate([...baseOrder, ...childOrders]);
+      // Combine all updates and send to server
+      const allUpdates = [...orderUpdates, ...childOrders];
+
+      if (allUpdates.length > 0) {
+        reorderMutation.mutate(allUpdates);
+      }
     } catch (error) {
       console.error('Drag and drop error:', error);
       toast({
