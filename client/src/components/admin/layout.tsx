@@ -19,6 +19,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
   const { data: menuItems } = useMenu('admin');
   const pathname = location;
   const [openStates, setOpenStates] = useState<MenuItemState>({});
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const LucideIcons = {Users, Menu, Film, UserCheck, Anchor, ChevronDown};
 
@@ -129,13 +130,25 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
       </div>
 
       <div className="flex">
-        <aside className="fixed left-0 w-64 bg-white border-r h-[calc(100vh-4rem)] p-4 overflow-y-auto">
+        <Button
+          variant="ghost"
+          size="icon"
+          className="fixed left-4 top-20 lg:hidden z-50"
+          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+        >
+          <Menu className="h-6 w-6" />
+        </Button>
+
+        <aside className={cn(
+          "fixed left-0 w-64 bg-white border-r h-[calc(100vh-4rem)] p-4 overflow-y-auto z-40 transition-transform duration-200 ease-in-out lg:translate-x-0",
+          mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
+        )}>
           <nav className="space-y-2">
             {menuItems?.map(renderMenuItem)}
           </nav>
         </aside>
 
-        <main className="ml-64 flex-1 min-h-[calc(100vh-4rem)] p-6">
+        <main className="w-full lg:ml-64 flex-1 min-h-[calc(100vh-4rem)] p-6">
           <div className="max-w-[1200px] mx-auto">
             {children}
           </div>
