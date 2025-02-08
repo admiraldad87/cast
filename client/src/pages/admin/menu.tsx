@@ -307,7 +307,7 @@ export default function AdminMenu() {
           .sort((a, b) => a.order - b.order);
       } else {
         // Handle submenu items
-        const parentIdMatch = source.droppableId.match(/submenu-(\d+)-/);
+        const parentIdMatch = source.droppableId.match(/submenu-list-(\d+)-/);
         if (parentIdMatch) {
           const parentId = parseInt(parentIdMatch[1]);
           itemsToReorder = getChildItems(parentId);
@@ -610,8 +610,8 @@ export default function AdminMenu() {
                 <TableBody {...provided.droppableProps} ref={provided.innerRef}>
                   {filteredMenuItems.map((item, index) => (
                     <Draggable
-                      key={item.id}
-                      draggableId={item.id.toString()}
+                      key={`menu-item-${item.id}`}
+                      draggableId={`menu-item-${item.id}`}
                       index={index}
                     >
                       {(provided, snapshot) => {
@@ -673,7 +673,6 @@ export default function AdminMenu() {
                         );
                       }}
                     </Draggable>
-                    
                   ))}
                   {provided.placeholder}
                 </TableBody>
