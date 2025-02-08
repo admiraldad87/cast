@@ -539,30 +539,27 @@ export default function AdminMenu() {
       </div>
 
       <DragDropContext onDragEnd={handleDragEnd}>
-        <div className="rounded-md border">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-[40px]"></TableHead>
-                <TableHead>Label</TableHead>
-                <TableHead>URL</TableHead>
-                <TableHead>Permission Level</TableHead>
-                <TableHead>
-                  <div className="flex items-center space-x-1">
-                    <span>Order</span>
-                    <ArrowUpDown className="h-4 w-4" />
-                  </div>
-                </TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <Droppable droppableId="menu-items-table">
-              {(provided) => (
-                <TableBody
-                  {...provided.droppableProps}
-                  ref={provided.innerRef}
-                >
+        <Droppable droppableId="menu-items-table">
+          {(provided) => (
+            <div className="rounded-md border" {...provided.droppableProps} ref={provided.innerRef}>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-[40px]"></TableHead>
+                    <TableHead>Label</TableHead>
+                    <TableHead>URL</TableHead>
+                    <TableHead>Permission Level</TableHead>
+                    <TableHead>
+                      <div className="flex items-center space-x-1">
+                        <span>Order</span>
+                        <ArrowUpDown className="h-4 w-4" />
+                      </div>
+                    </TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {filteredMenuItems?.map((item, index) => (
                     <Draggable
                       key={item.id.toString()}
@@ -617,12 +614,12 @@ export default function AdminMenu() {
                       )}
                     </Draggable>
                   ))}
-                  {provided.placeholder}
-                </TableBody>
-              )}
-            </Droppable>
-          </Table>
-        </div>
+                  </TableBody>
+              </Table>
+              {provided.placeholder}
+            </div>
+          )}
+        </Droppable>
       </DragDropContext>
     </div>
   );
