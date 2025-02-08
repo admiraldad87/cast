@@ -255,12 +255,24 @@ export default function AdminMenu() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ items }),
       });
-      if (!response.ok) throw new Error('Failed to reorder menu items');
+
+      if (!response.ok) {
+        const error = await response.text();
+        throw new Error(error || 'Failed to reorder menu items');
+      }
+
       return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/admin/menu'] });
-      toast({ title: 'Menu order updated' });
+      toast({ title: 'Menu order updated successfully' });
+    },
+    onError: (error: Error) => {
+      toast({ 
+        title: 'Failed to update menu order',
+        description: error.message,
+        variant: "destructive"
+      });
     },
   });
 
@@ -270,38 +282,55 @@ export default function AdminMenu() {
     const sourceIndex = result.source.index;
     const destinationIndex = result.destination.index;
 
-    // Get only items of current type and sort by order
-    const currentTypeItems = menuItems
-      .filter(item => item.menuType === selectedMenuType)
-      .sort((a, b) => a.order - b.order);
-
-    if (currentTypeItems.length === 0) return;
-
     try {
-      // Create a new array with the reordered items
-      const newItems = Array.from(currentTypeItems);
-      const [removed] = newItems.splice(sourceIndex, 1);
-      newItems.splice(destinationIndex, 0, removed);
+      // Filter items by type and level
+      const currentItems = menuItems.filter(item => 
+        item.menuType === selectedMenuType && !item.parentId
+      ).sort((a, b) => a.order - b.order);
 
-      // Update orders based on new positions
-      const updatedItems = newItems.map((item, index) => ({
+      const childItems = menuItems.filter(item => 
+        item.menuType === selectedMenuType && item.parentId
+      ).sort((a, b) => a.order - b.order);
+
+      // Create reordered array
+      const reorderedItems = Array.from(currentItems);
+      const [removed] = reorderedItems.splice(sourceIndex, 1);
+      reorderedItems.splice(destinationIndex, 0, removed);
+
+      // Calculate new orders
+      const baseOrder = reorderedItems.map((item, index) => ({
         id: item.id,
-        order: index,
+        order: index * 10 // Use larger gaps for better organization
       }));
 
-      reorderMutation.mutate(updatedItems);
+      // Update child orders relative to parents
+      const childOrders = childItems.map(child => {
+        const parentIndex = reorderedItems.findIndex(parent => parent.id === child.parentId);
+        return {
+          id: child.id,
+          order: (parentIndex * 10) + 5 // Place between parents
+        };
+      });
+
+      // Combine and mutate
+      reorderMutation.mutate([...baseOrder, ...childOrders]);
     } catch (error) {
       console.error('Drag and drop error:', error);
+      toast({
+        title: 'Error reordering items',
+        description: 'Please try again',
+        variant: "destructive"
+      });
     }
   };
 
   const renderForm = (form: any, menuType: "main" | "header" | "admin") => (
     <Form {...form}>
       <form
-        onSubmit={form.handleSubmit((values) => {
+        onSubmit={form.handleSubmit((values: z.infer<typeof formSchema>) => {
           const formData = {
             ...values,
-            menuType: selectedMenuType,
+            menuType: selectedMenuType as "main" | "header" | "admin",
             order: values.order || 0,
             active: values.active ?? true,
             permissionLevel: values.permissionLevel || (selectedMenuType === 'admin' ? 'admin' : 'guest'),
@@ -546,27 +575,30 @@ export default function AdminMenu() {
       </div>
 
       <DragDropContext onDragEnd={handleDragEnd}>
-        <Droppable droppableId="menu-items">
-          {(provided) => (
-            <div className="rounded-md border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-[40px]"></TableHead>
-                    <TableHead>Label</TableHead>
-                    <TableHead>URL</TableHead>
-                    <TableHead>Permission Level</TableHead>
-                    <TableHead>
-                      <div className="flex items-center space-x-1">
-                        <span>Order</span>
-                        <ArrowUpDown className="h-4 w-4" />
-                      </div>
-                    </TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody ref={provided.innerRef} {...provided.droppableProps}>
+        <div className="rounded-md border">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-[40px]"></TableHead>
+                <TableHead>Label</TableHead>
+                <TableHead>URL</TableHead>
+                <TableHead>Permission Level</TableHead>
+                <TableHead>
+                  <div className="flex items-center space-x-1">
+                    <span>Order</span>
+                    <ArrowUpDown className="h-4 w-4" />
+                  </div>
+                </TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <Droppable droppableId={`menu-items-${selectedMenuType}`}>
+              {(provided) => (
+                <TableBody 
+                  {...provided.droppableProps} 
+                  ref={provided.innerRef}
+                >
                   {filteredMenuItems?.map((item, index) => (
                     <Draggable
                       key={item.id.toString()}
@@ -577,8 +609,8 @@ export default function AdminMenu() {
                         <TableRow
                           ref={provided.innerRef}
                           {...provided.draggableProps}
+                          data-state={snapshot.isDragging ? "dragging" : undefined}
                           style={provided.draggableProps.style}
-                          className={`${snapshot.isDragging ? "bg-muted" : ""}`}
                         >
                           <TableCell>
                             <div
@@ -634,10 +666,10 @@ export default function AdminMenu() {
                   ))}
                   {provided.placeholder}
                 </TableBody>
-              </Table>
-            </div>
-          )}
-        </Droppable>
+              )}
+            </Droppable>
+          </Table>
+        </div>
       </DragDropContext>
     </div>
   );
