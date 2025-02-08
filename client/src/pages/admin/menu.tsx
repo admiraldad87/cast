@@ -559,7 +559,7 @@ export default function AdminMenu() {
                     <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
-                <TableBody>
+                <TableBody {...provided.droppableProps}>
                   {filteredMenuItems?.map((item, index) => (
                     <Draggable
                       key={item.id.toString()}
@@ -570,6 +570,7 @@ export default function AdminMenu() {
                         <TableRow
                           ref={provided.innerRef}
                           {...provided.draggableProps}
+                          style={provided.draggableProps.style}
                           className={`${snapshot.isDragging ? "bg-muted" : ""}`}
                         >
                           <TableCell>
