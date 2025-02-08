@@ -331,16 +331,17 @@ export default function AdminMenu() {
 
           // Get parent's order to maintain relative positioning
           const parent = menuItems.find(item => item.id === parentId);
-          const parentOrder = parent?.order || 0;
+          if (!parent) return;
 
           updates = reorderedChildren.map((item, index) => ({
             id: item.id,
-            order: parentOrder + ((index + 1) * 10)
+            order: parent.order + ((index + 1) * 10)
           }));
         }
       }
 
       if (updates.length > 0) {
+        console.log('Sending updates:', updates); // Debug log
         reorderMutation.mutate(updates);
       }
     } catch (error) {
