@@ -539,27 +539,27 @@ export default function AdminMenu() {
       </div>
 
       <DragDropContext onDragEnd={handleDragEnd}>
-        <Droppable droppableId="menu-items-table">
-          {(provided) => (
-            <div className="rounded-md border" {...provided.droppableProps} ref={provided.innerRef}>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-[40px]"></TableHead>
-                    <TableHead>Label</TableHead>
-                    <TableHead>URL</TableHead>
-                    <TableHead>Permission Level</TableHead>
-                    <TableHead>
-                      <div className="flex items-center space-x-1">
-                        <span>Order</span>
-                        <ArrowUpDown className="h-4 w-4" />
-                      </div>
-                    </TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody {...provided.droppableProps}>
+        <div className="rounded-md border">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-[40px]"></TableHead>
+                <TableHead>Label</TableHead>
+                <TableHead>URL</TableHead>
+                <TableHead>Permission Level</TableHead>
+                <TableHead>
+                  <div className="flex items-center space-x-1">
+                    <span>Order</span>
+                    <ArrowUpDown className="h-4 w-4" />
+                  </div>
+                </TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <Droppable droppableId="menu-items">
+              {(provided) => (
+                <TableBody ref={provided.innerRef} {...provided.droppableProps}>
                   {filteredMenuItems?.map((item, index) => (
                     <Draggable
                       key={item.id.toString()}
@@ -594,7 +594,17 @@ export default function AdminMenu() {
                               size="icon"
                               onClick={() => {
                                 setEditingItem(item);
-                                setIsOpen(true);
+                                switch (item.menuType) {
+                                  case 'main':
+                                    setIsMainOpen(true);
+                                    break;
+                                  case 'header':
+                                    setIsHeaderOpen(true);
+                                    break;
+                                  case 'admin':
+                                    setIsAdminOpen(true);
+                                    break;
+                                }
                               }}
                             >
                               <Edit className="h-4 w-4" />
