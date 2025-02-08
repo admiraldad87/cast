@@ -249,29 +249,6 @@ export default function AdminMenu() {
   });
 
   const reorderMutation = useMutation({
-    mutationFn: async ({ id, newOrder }: { id: number; newOrder: number }) => {
-      const response = await fetch(`/api/admin/menu/${id}/reorder`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ order: newOrder }),
-      });
-      if (!response.ok) throw new Error("Failed to reorder menu items");
-      return response.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/admin/menu"] });
-      toast({ title: "Menu order updated successfully" });
-    },
-    onError: (error: any) => {
-      toast({
-        title: "Failed to update menu order",
-        description: error.message,
-        variant: "destructive",
-      });
-    },
-  });
-
-  const reorderMutation = useMutation({
     mutationFn: async (items: { id: number; order: number }[]) => {
       const response = await fetch('/api/admin/menu/reorder', {
         method: 'PUT',
