@@ -23,9 +23,16 @@ export default function AdminUsers() {
 
   return (
     <AdminLayout>
-      <div className="p-6">
-        <h1 className="text-2xl font-bold mb-6">User Management</h1>
-        <UserManagement />
+      <div className="p-6 space-y-6">
+        <div>
+          <h1 className="text-2xl font-bold mb-2">User Management</h1>
+          <p className="text-muted-foreground">
+            Manage user accounts, permissions, and access control.
+          </p>
+        </div>
+        <div className="bg-white rounded-lg border border-orange-200/40 p-6">
+          <UserManagement />
+        </div>
       </div>
     </AdminLayout>
   );
