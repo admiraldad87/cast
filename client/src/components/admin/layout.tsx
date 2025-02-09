@@ -65,8 +65,15 @@ export default function AdminLayout({ children, title, description }: AdminLayou
   };
 
   const renderMenuItem = (item: any) => {
-    const [family, iconName] = (item.icon || '').split('-');
-    const Icon = family && iconName ? (ICON_FAMILIES as any)[family]?.[iconName] : null;
+    let Icon = null;
+    if (item.icon) {
+      const [family, iconName] = (item.icon || '').split('-');
+      if (family === 'Lucide') {
+        Icon = (LucideIcons as any)[iconName];
+      } else {
+        Icon = (ICON_FAMILIES[family as keyof typeof ICON_FAMILIES] as any)?.[iconName];
+      }
+    }
 
     if (item.parentId === null && menuItems?.some(child => child.parentId === item.id)) {
       const children = menuItems.filter(child => child.parentId === item.id);
