@@ -161,11 +161,12 @@ export const menuItemsRelations = relations(menuItems, ({ one, many }) => ({
   children: many(menuItems),
 }));
 
-export const creatorRelations = relations(creators, ({ one }) => ({
+export const creatorRelations = relations(creators, ({ one, many }) => ({
   user: one(users, {
     fields: [creators.owner_id],
     references: [users.id],
   }),
+  casts: many(casts),
 }));
 
 export const castsRelations = relations(casts, ({ one, many }) => ({
