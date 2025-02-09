@@ -33,7 +33,7 @@ export default function Home() {
   return (
     <div className={cn(
       "space-y-6 relative",
-      !isMobile && "max-w-[1200px] mx-auto px-4"
+      !isMobile && "w-full max-w-[min(calc(100vw-32px-256px-256px),1200px)] mx-auto"
     )}>
       <div className="flex items-center justify-between">
         <div>
