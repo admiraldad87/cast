@@ -5,6 +5,7 @@ import { LayoutGrid, List, Clock, Shuffle } from 'lucide-react';
 import { useState } from 'react';
 import Masonry from 'react-masonry-css';
 import { cn } from '@/lib/utils';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 const breakpointColumns = {
   default: 3,
