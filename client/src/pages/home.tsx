@@ -16,7 +16,7 @@ const breakpointColumns = {
 };
 
 export default function Home() {
-  const [sortMode, setSortMode] = useState<'latest' | 'random'>('latest');
+  const [sortMode, setSortMode] = useState<'latest' | 'random'>('random');
   const { casts, isLoading } = useCasts({ sort: sortMode });
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
 
