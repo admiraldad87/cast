@@ -31,6 +31,11 @@ export default function Home() {
 
   return (
     <div className="space-y-6 relative w-full max-w-[min(calc(100vw-32px-256px-256px),1200px)] mx-auto">
+      <div className="bg-orange-100/50 p-4 rounded-lg">
+        <div className="text-orange-900">
+          Latest News: Welcome to the new Current Casts platform! Share your fishing experiences.
+        </div>
+      </div>
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold text-primary">Latest Site News</h1>
