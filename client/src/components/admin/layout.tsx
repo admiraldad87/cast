@@ -19,6 +19,7 @@ import * as Go from 'react-icons/go';
 import * as Di from 'react-icons/di';
 import { cn } from "@/lib/utils";
 import { useMenu } from "@/hooks/use-menu";
+import { ChevronDown } from "lucide-react";
 
 interface AdminLayoutProps {
   children: ReactNode;
