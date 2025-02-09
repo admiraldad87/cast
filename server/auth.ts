@@ -5,8 +5,8 @@ import session from "express-session";
 import createMemoryStore from "memorystore";
 import { scrypt, randomBytes, timingSafeEqual } from "crypto";
 import { promisify } from "util";
-import { users, sql } from "./db/schema";
-import { db } from "./db";
+import { users, type User, sql } from "@db/schema";
+import { db } from "@db";
 import { eq, and } from "drizzle-orm";
 
 const scryptAsync = promisify(scrypt);
