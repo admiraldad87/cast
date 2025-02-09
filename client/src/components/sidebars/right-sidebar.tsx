@@ -15,22 +15,32 @@ export default function RightSidebar() {
       <div className="space-y-5">
         {topCreators?.map((creator) => (
           <Link key={creator.id} href={`/creator/${creator.id}`}>
-            <Card className="p-3 mb-[5px] transition-colors hover:bg-orange-50/40 cursor-pointer border border-orange-200/40 rounded-xl shadow-sm bg-white">
-              <div className="flex items-center space-x-4">
-                <Avatar>
-                  <AvatarImage src={creator.avatarUrl || undefined} />
-                  <AvatarFallback>{creator.creator_channel_name[0]}</AvatarFallback>
-                </Avatar>
-                <div>
-                  <h3 className="font-medium">{creator.creator_channel_name}</h3>
-                  {creator.creator_channel_description && (
-                    <p className="text-sm text-muted-foreground line-clamp-1">
-                      {creator.creator_channel_description}
-                    </p>
-                  )}
+            <div className="flip-card">
+              <div className="flip-card-inner">
+                <div className="flip-card-front">
+                  <Card className="p-3 mb-[5px] transition-colors cursor-pointer border border-orange-200/40 rounded-xl shadow-sm bg-white">
+                    <div className="flex items-center space-x-4">
+                      <Avatar>
+                        <AvatarImage src={creator.avatarUrl || undefined} />
+                        <AvatarFallback>{creator.creator_channel_name[0]}</AvatarFallback>
+                      </Avatar>
+                      <div>
+                        <h3 className="font-medium">{creator.creator_channel_name}</h3>
+                        {creator.creator_channel_description && (
+                          <p className="text-sm text-muted-foreground line-clamp-1">
+                            {creator.creator_channel_description}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  </Card>
+                </div>
+                <div className="flip-card-back">
+                  <Card className="p-3 mb-[5px] h-full border border-orange-200/40 rounded-xl shadow-sm bg-white">
+                  </Card>
                 </div>
               </div>
-            </Card>
+            </div>
           </Link>
         ))}
       </div>
