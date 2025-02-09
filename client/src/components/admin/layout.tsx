@@ -95,7 +95,15 @@ export default function AdminLayout({ children, title, description }: AdminLayou
           <div className={cn("ml-4 space-y-1 overflow-hidden transition-all", 
             isOpen ? "max-h-screen" : "max-h-0")}>
             {children.map(child => {
-              const ChildIcon = (LucideIcons as any)[child.icon];
+              let ChildIcon = null;
+              if (child.icon) {
+                const [family, iconName] = (child.icon || '').split('-');
+                if (family === 'Lucide') {
+                  ChildIcon = (LucideIcons as any)[iconName];
+                } else {
+                  ChildIcon = (ICON_FAMILIES[family as keyof typeof ICON_FAMILIES] as any)?.[iconName];
+                }
+              }
               return (
                 <Link key={child.url} href={child.url}>
                   <Button
