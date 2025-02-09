@@ -11,6 +11,7 @@ export default {
         sm: "calc(var(--radius) - 4px)",
       },
       colors: {
+        'light-orange': '#4D9395',
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
         card: {

@@ -143,7 +143,7 @@ export default function AdminLayout({ children, title, description }: AdminLayou
         )}>
           <div className="mb-4">
             <Link href="/">
-              <Button variant="outline" className="w-full bg-orange-100 hover:bg-orange-200 border-orange-200">
+              <Button variant="outline" className="w-full bg-light-orange/20 hover:bg-light-orange/30 border-light-orange/30">
                 <LucideIcons.ArrowLeft className="mr-2 h-4 w-4" />
                 Back to Site
               </Button>
