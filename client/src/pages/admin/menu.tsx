@@ -63,6 +63,7 @@ export default function AdminMenu() {
   const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
   const [selectedMenuType, setSelectedMenuType] = useState<string>("main");
   const [isOpen, setIsOpen] = useState(false);
+  const [iconSearch, setIconSearch] = useState<string>("");
 
   const { data: menuItems, isLoading } = useQuery<MenuItem[]>({
     queryKey: ["/api/admin/menu"],
