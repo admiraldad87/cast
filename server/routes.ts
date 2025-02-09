@@ -1004,7 +1004,8 @@ export function registerRoutes(app: Express): void {
             })
             .returning();
 
-          results.success.push({ videoId, cast });        } catch (error) {
+          results.success.push({ videoId, cast });
+        } catch (error) {
           console.error(`Error processing video ${videoId}:`, error);
           results.failed.push({
             videoId,
