@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Edit, Trash2, ArrowUpDown, GripVertical } from "lucide-react";
+import { Plus, Edit, Trash2, ArrowUpDown, GripVertical, Search } from "lucide-react";
+import * as LucideIcons from "lucide-react";
 import { DragDropContext, Droppable, Draggable, DropResult } from "react-beautiful-dnd";
 import { Button } from "@/components/ui/button";
 import {
@@ -392,10 +393,46 @@ export default function AdminMenu() {
           name="icon"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Icon (Lucide icon name)</FormLabel>
+              <FormLabel>Icon</FormLabel>
               <FormControl>
-                <Input {...field} />
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                    <Search className="h-4 w-4 text-gray-400" />
+                  </div>
+                  <Input
+                    {...field}
+                    className="pl-10"
+                    placeholder="Search icons..."
+                    onChange={(e) => {
+                      field.onChange(e.target.value);
+                      setIconSearch(e.target.value.toLowerCase());
+                    }}
+                  />
+                </div>
               </FormControl>
+              {iconSearch && (
+                <div className="mt-2 p-2 border rounded-md bg-white max-h-40 overflow-y-auto">
+                  {Object.entries(LucideIcons)
+                    .filter(([name]) =>
+                      name.toLowerCase().includes(iconSearch.toLowerCase())
+                    )
+                    .slice(0, 5)
+                    .map(([name, Icon]) => (
+                      <div
+                        key={name}
+                        className="flex items-center gap-2 p-2 hover:bg-gray-100 cursor-pointer rounded-md"
+                        onClick={() => {
+                          field.onChange(name);
+                          setIconSearch('');
+                        }}
+                      >
+                        {/* @ts-ignore */}
+                        <Icon className="h-4 w-4" />
+                        <span>{name}</span>
+                      </div>
+                    ))}
+                </div>
+              )}
               <FormMessage />
             </FormItem>
           )}
