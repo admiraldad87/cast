@@ -51,28 +51,22 @@ export default function AdminPage() {
   ];
 
   return (
-    <AdminLayout>
-      <div className="p-6 space-y-6">
-        <div>
-          <h1 className="text-2xl font-bold mb-2">Administration Panel</h1>
-          <p className="text-muted-foreground">
-            Welcome to the admin dashboard. Select a module below to manage your site.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {adminModules.map((module) => (
-            <Link key={module.href} href={module.href}>
-              <Card className="p-6 hover:shadow-md transition-shadow cursor-pointer h-full bg-white border-orange-200/40">
-                <div className="flex flex-col h-full">
-                  <module.icon className="h-8 w-8 text-primary mb-4" />
-                  <h2 className="text-lg font-semibold mb-2">{module.title}</h2>
-                  <p className="text-muted-foreground text-sm">{module.description}</p>
-                </div>
-              </Card>
-            </Link>
-          ))}
-        </div>
+    <AdminLayout
+      title="Administration Panel"
+      description="Welcome to the admin dashboard. Select a module below to manage your site."
+    >
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {adminModules.map((module) => (
+          <Link key={module.href} href={module.href}>
+            <Card className="p-6 hover:shadow-md transition-shadow cursor-pointer h-full bg-white border-orange-200/40">
+              <div className="flex flex-col h-full">
+                <module.icon className="h-8 w-8 text-primary mb-4" />
+                <h2 className="text-lg font-semibold mb-2">{module.title}</h2>
+                <p className="text-muted-foreground text-sm">{module.description}</p>
+              </div>
+            </Card>
+          </Link>
+        ))}
       </div>
     </AdminLayout>
   );
