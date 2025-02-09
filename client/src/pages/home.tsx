@@ -17,10 +17,10 @@ const breakpointColumns = {
 };
 
 export default function Home() {
+  const isMobile = useIsMobile();
   const [sortMode, setSortMode] = useState<'latest' | 'random'>('random');
   const { casts, isLoading } = useCasts({ sort: sortMode });
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
-  const isMobile = useIsMobile();
 
   if (isLoading) {
     return (
