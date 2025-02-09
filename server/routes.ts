@@ -997,11 +997,13 @@ export function registerRoutes(app: Express): void {
 
       res.json(results);
     } catch (error) {
-      console.error("Error in bulk import:", error);      res.status(500).json({
+      console.error("Error in bulk import:", error);
+      res.status(500).json({
         error: "Failed to process bulk import",
         details: error instanceof Error ? error.message : "Unknown error occurred"
       });
-    }  });
+    }
+  });
 
   app.post("/api/admin/casts", requireAdmin, async (req, res) => {
     try {
@@ -1780,185 +1782,152 @@ export function registerRoutes(app: Express): void {
   // Admin Dashboard Statistics Routes
   app.get("/api/admin/statistics/current", requireAdmin, async (_req, res) => {
     try {
-      const today = new Date();
-      const sevenDaysAgo = subDays(today, 7);
-      const fourteenDaysAgo = subDays(today, 14);
+      const now = new Date();
+      const sevenDaysAgo = subDays(now, 7);
+      const fourteenDaysAgo = subDays(now, 14);
+      const startOfToday = startOfDay(now);
 
-      // Get current counts with proper COALESCE to handle nulls
-      const [{ count: totalUsers }] = await db
-        .select({ count: sql<number>`COALESCE(count(*)::integer, 0)` })
+      // Get current statistics
+      const [{ totalUsers }] = await db
+        .select({ totalUsers: sql<number>`count(*)` })
         .from(users);
 
-      const [{ count: totalCasts }] = await db
-        .select({ count: sql<number>`COALESCE(count(*)::integer, 0)` })
+      const [{ totalCasts }] = await db
+        .select({ totalCasts: sql<number>`count(*)` })
         .from(casts);
 
-      const [{ count: totalCreators }] = await db
-        .select({ count: sql<number>`COALESCE(count(*)::integer, 0)` })
-        .from(creators);
+      const [{ totalLikes }] = await db
+        .select({ totalLikes: sql<number>`sum(likes)` })
+        .from(casts);
 
-      const [{ count: totalCollections }] = await db
-        .select({ count: sql<number>`COALESCE(count(*)::integer, 0)` })
-        .from(collections);
-
-      const [{ count: totalComments }] = await db
-        .select({ count: sql<number>`COALESCE(count(*)::integer, 0)` })
+      const [{ totalComments }] = await db
+        .select({ totalComments: sql<number>`count(*)` })
         .from(comments);
 
-      // Get total likes with proper COALESCE
-      const [{ sum: totalLikes }] = await db
+      // Get active users today (users who commented or liked)
+      const [{ activeUsers }] = await db
         .select({
-          sum: sql<number>`COALESCE(sum(COALESCE(${casts.likes}, 0)), 0)::integer`
+          activeUsers: sql<number>`count(distinct user_id)`
         })
-        .from(casts);
+        .from(comments)
+        .where(sql`created_at >= ${startOfToday}`);
 
-      // Get active users from the last 7 days with proper date handling
-      const [{ count: activeUsers }] = await db
-        .select({
-          count: sql<number>`COALESCE(count(DISTINCT user_id)::integer, 0)`
-        })
-        .from(sql`(
-          SELECT user_id FROM ${comments} 
-          WHERE created_at > ${sevenDaysAgo}::timestamp
-          UNION
-          SELECT user_id FROM ${casts} 
-          WHERE created_at > ${sevenDaysAgo}::timestamp
-        ) as active`);
+      // Calculate engagement rate (active users / total users * 100)
+      const engagementRate = Number(((activeUsers / totalUsers) * 100).toFixed(1));
 
-      // Calculate engagement rate
-      const engagementRate = totalUsers > 0 
-        ? ((activeUsers / totalUsers) * 100).toFixed(1) 
-        : "0.0";
-
-      // Get 7-day historical data with proper date handling
-      const sevenDayData = await db
-        .select({
-          users: sql<number>`count(*)::integer`,
-          casts: sql<number>`count(DISTINCT ${casts.id})::integer`,
-          creators: sql<number>`count(DISTINCT ${creators.id})::integer`,
-        })
+      // Get 7-day growth
+      const [{ usersSevenDaysAgo }] = await db
+        .select({ usersSevenDaysAgo: sql<number>`count(*)` })
         .from(users)
-        .where(sql`${users.createdAt} < ${sevenDaysAgo}::timestamp`);
+        .where(sql`created_at < ${sevenDaysAgo}`);
 
-      // Get 14-day historical data with proper date handling
-      const fourteenDayData = await db
-        .select({
-          users: sql<number>`count(*)::integer`,
-          casts: sql<number>`count(DISTINCT ${casts.id})::integer`,
-          creators: sql<number>`count(DISTINCT ${creators.id})::integer`,
-        })
-        .from(users)
-        .where(sql`${users.createdAt} < ${fourteenDaysAgo}::timestamp`);
-
-      const sevenDayStats = sevenDayData[0] || { users: 0, casts: 0, creators: 0 };
-      const fourteenDayStats = fourteenDayData[0] || { users: 0, casts: 0, creators: 0 };
-
-      // Calculate growth with proper null handling
-      const sevenDayGrowth = {
-        users: totalUsers - sevenDayStats.users,
-        casts: totalCasts - sevenDayStats.casts,
-        creators: totalCreators - sevenDayStats.creators,
-      };
-
-      const fourteenDayGrowth = {
-        users: totalUsers - fourteenDayStats.users,
-        casts: totalCasts - fourteenDayStats.casts,
-        creators: totalCreators - fourteenDayStats.creators,
-      };
-
-      // Get top categories with proper null handling
-      const topCategoriesResult = await db
-        .select({
-          name: sql<string>`COALESCE(${categories.name}, 'Uncategorized')`,
-          count: sql<number>`count(*)::integer`
-        })
+      const [{ castsSevenDaysAgo }] = await db
+        .select({ castsSevenDaysAgo: sql<number>`count(*)` })
         .from(casts)
-        .leftJoin(categories, eq(casts.categoryId, categories.id))
-        .groupBy(categories.name)
-        .orderBy(sql`count(*) desc`)
-        .limit(5);
+        .where(sql`created_at < ${sevenDaysAgo}`);
 
-      const topCategories = topCategoriesResult.reduce((acc, { name, count }) => {
-        acc[name] = count;
+      // Get 14-day growth
+      const [{ usersFourteenDaysAgo }] = await db
+        .select({ usersFourteenDaysAgo: sql<number>`count(*)` })
+        .from(users)
+        .where(sql`created_at < ${fourteenDaysAgo}`);
+
+      const [{ castsFourteenDaysAgo }] = await db
+        .select({ castsFourteenDaysAgo: sql<number>`count(*)` })
+        .from(casts)
+        .where(sql`created_at < ${fourteenDaysAgo}`);
+
+      // Get top categories
+      const topCategories = await db.query.casts.findMany({
+        columns: {
+          categoryId: true,
+        },
+        with: {
+          category: {
+            columns: {
+              name: true,
+            }
+          }
+        }
+      });
+
+      // Count casts per category
+      const categoryStats = topCategories.reduce((acc: Record<string, number>, cast) => {
+        if (cast.category?.name) {
+          acc[cast.category.name] = (acc[cast.category.name] || 0) + 1;
+        }
         return acc;
-      }, {} as Record<string, number>);
+      }, {});
 
-      // Store current statistics with proper date handling
-      await db
-        .insert(statistics)
-        .values({
-          date: sql`${today}::date`,
-          totalUsers,
-          totalCasts,
-          totalCreators,
-          totalCollections,
-          totalComments,
-          totalLikes,
-          activeUsers,
-          topCategories,
-        })
-        .onConflictDoUpdate({
-          target: [statistics.date],
-          set: {
-            totalUsers,
-            totalCasts,
-            totalCreators,
-            totalCollections,
-            totalComments,
-            totalLikes,
-            activeUsers,
-            topCategories,
-            createdAt: sql`CURRENT_TIMESTAMP`,
-          },
+      // Get historical data (last 30 days)
+      const historicalData = [];
+      for (let i = 0; i < 30; i++) {
+        const date = subDays(now, i);
+        const nextDate = subDays(now, i - 1);
+        const dateStr = format(date, 'yyyy-MM-dd');
+
+        const [{ dayUsers }] = await db
+          .select({ dayUsers: sql<number>`count(*)` })
+          .from(users)
+          .where(sql`created_at < ${nextDate}`);
+
+        const [{ dayCasts }] = await db
+          .select({ dayCasts: sql<number>`count(*)` })
+          .from(casts)
+          .where(sql`created_at < ${nextDate}`);
+
+        const [{ dayComments }] = await db
+          .select({ dayComments: sql<number>`count(*)` })
+          .from(comments)
+          .where(sql`created_at < ${nextDate}`);
+
+        const [{ dayLikes }] = await db
+          .select({ dayLikes: sql<number>`sum(likes)` })
+          .from(casts)
+          .where(sql`created_at < ${nextDate}`);
+
+        const [{ dayActiveUsers }] = await db
+          .select({
+            dayActiveUsers: sql<number>`count(distinct user_id)`
+          })
+          .from(comments)
+          .where(sql`created_at >= ${date} and created_at < ${nextDate}`);
+
+        historicalData.push({
+          date: dateStr,
+          totalUsers: Number(dayUsers) || 0,
+          totalCasts: Number(dayCasts) || 0,
+          totalLikes: Number(dayLikes) || 0,
+          totalComments: Number(dayComments) || 0,
+          activeUsers: Number(dayActiveUsers) || 0,
+          engagementRate: Number(((dayActiveUsers / dayUsers) * 100).toFixed(1)) || 0,
+          totalCreators: 0, // Add creator tracking later
         });
-
-      // Get historical data with proper date handling
-      const historicalStats = await db
-        .select({
-          date: sql<string>`to_char(${statistics.date}, 'YYYY-MM-DD')`,
-          totalUsers: statistics.totalUsers,
-          totalCasts: statistics.totalCasts,
-          totalCreators: statistics.totalCreators,
-          totalCollections: statistics.totalCollections,
-          totalComments: statistics.totalComments,
-          totalLikes: statistics.totalLikes,
-          activeUsers: statistics.activeUsers,
-        })
-        .from(statistics)
-        .where(sql`${statistics.date} > ${fourteenDaysAgo}::date`)
-        .orderBy(statistics.date);
+      }
 
       res.json({
         current: {
-          totalUsers,
-          totalCasts,
-          totalCreators,
-          totalCollections,
-          totalComments,
-          totalLikes,
-          activeUsers,
+          totalUsers: Number(totalUsers) || 0,
+          totalCasts: Number(totalCasts) || 0,
+          totalLikes: Number(totalLikes) || 0,
+          totalComments: Number(totalComments) || 0,
+          activeUsers: Number(activeUsers) || 0,
           engagementRate,
-          topCategories,
-          sevenDayGrowth,
-          fourteenDayGrowth,
+          topCategories: categoryStats,
+          sevenDayGrowth: {
+            users: Number(totalUsers) - Number(usersSevenDaysAgo),
+            casts: Number(totalCasts) - Number(castsSevenDaysAgo),
+          },
+          fourteenDayGrowth: {
+            users: Number(totalUsers) - Number(usersFourteenAgo),
+            casts: Number(totalCasts) - Number(castsFourteenDaysAgo),
+          },
         },
-        historical: historicalStats.length > 0 ? historicalStats : [{
-          date: format(today, 'yyyy-MM-dd'),
-          totalUsers,
-          totalCasts,
-          totalCreators,
-          totalCollections,
-          totalComments,
-          totalLikes,
-          activeUsers,
-        }],
+        historical: historicalData.reverse(), // Most recent first
       });
     } catch (error) {
-      console.error("Error fetching admin statistics:", error);
-      res.status(500).json({
-        error: "Failed to fetch statistics",
-        details: error instanceof Error ? error.message : "Unknown error"
-      });
+      console.error('Error fetching admin statistics:', error);
+      res.status(500).send('Failed to fetch admin statistics');
     }
   });
 
@@ -2284,188 +2253,152 @@ export function registerRoutes(app: Express): void {
   // Admin Dashboard Statistics Routes
   app.get("/api/admin/statistics/current", requireAdmin, async (_req, res) => {
     try {
-      const today = new Date();
-      const sevenDaysAgo = subDays(today, 7);
-      const fourteenDaysAgo = subDays(today, 14);
+      const now = new Date();
+      const sevenDaysAgo = subDays(now, 7);
+      const fourteenDaysAgo = subDays(now, 14);
+      const startOfToday = startOfDay(now);
 
-      // Get current counts with proper COALESCE to handle nulls
-      const [{ count: totalUsers }] = await db
-        .select({ count: sql<number>`COALESCE(count(*)::integer, 0)` })
+      // Get current statistics
+      const [{ totalUsers }] = await db
+        .select({ totalUsers: sql<number>`count(*)` })
         .from(users);
 
-      const [{ count: totalCasts }] = await db
-        .select({ count: sql<number>`COALESCE(count(*)::integer, 0)` })
+      const [{ totalCasts }] = await db
+        .select({ totalCasts: sql<number>`count(*)` })
         .from(casts);
 
-      const [{ count: totalCreators }] = await db
-        .select({ count: sql<number>`COALESCE(count(*)::integer, 0)` })
-        .from(creators);
+      const [{ totalLikes }] = await db
+        .select({ totalLikes: sql<number>`sum(likes)` })
+        .from(casts);
 
-      const [{ count: totalCollections }] = await db
-        .select({ count: sql<number>`COALESCE(count(*)::integer, 0)` })
-        .from(collections);
-
-      const [{ count: totalComments }] = await db
-        .select({ count: sql<number>`COALESCE(count(*)::integer, 0)` })
+      const [{ totalComments }] = await db
+        .select({ totalComments: sql<number>`count(*)` })
         .from(comments);
 
-      // Get total likes with proper COALESCE
-      const [{ sum: totalLikes }] = await db
+      // Get active users today (users who commented or liked)
+      const [{ activeUsers }] = await db
         .select({
-          sum: sql<number>`COALESCE(sum(COALESCE(${casts.likes}, 0)), 0)::integer`
+          activeUsers: sql<number>`count(distinct user_id)`
         })
-        .from(casts);
+        .from(comments)
+        .where(sql`created_at >= ${startOfToday}`);
 
-      // Get active users from the last 7 days with proper date handling
-      const [{ count: activeUsers }] = await db
-        .select({
-          count: sql<number>`COALESCE(count(DISTINCT user_id)::integer, 0)`
-        })
-        .from(sql`(
-          SELECT user_id FROM ${comments} 
-          WHERE created_at > ${sevenDaysAgo}::timestamp
-          UNION
-          SELECT user_id FROM ${casts} 
-          WHERE created_at > ${sevenDaysAgo}::timestamp
-        ) as active`);
+      // Calculate engagement rate (active users / total users * 100)
+      const engagementRate = Number(((activeUsers / totalUsers) * 100).toFixed(1));
 
-      // Calculate engagement rate
-      const engagementRate = totalUsers > 0 
-        ? ((activeUsers / totalUsers) * 100).toFixed(1) 
-        : "0.0";
-
-      // Get 7-day historical data with proper date handling
-      const sevenDayData = await db
-        .select({
-          users: sql<number>`count(*)::integer`,
-          casts: sql<number>`count(DISTINCT ${casts.id})::integer`,
-          creators: sql<number>`count(DISTINCT ${creators.id})::integer`,
-        })
+      // Get 7-day growth
+      const [{ usersSevenDaysAgo }] = await db
+        .select({ usersSevenDaysAgo: sql<number>`count(*)` })
         .from(users)
-        .where(sql`${users.createdAt} < ${sevenDaysAgo}::timestamp`);
+        .where(sql`created_at < ${sevenDaysAgo}`);
 
-      // Get 14-day historical data with proper date handling
-      const fourteenDayData = await db
-        .select({
-          users: sql<number>`count(*)::integer`,
-          casts: sql<number>`count(DISTINCT ${casts.id})::integer`,
-          creators: sql<number>`count(DISTINCT ${creators.id})::integer`,
-        })
-        .from(users)
-        .where(sql`${users.createdAt} < ${fourteenDaysAgo}::timestamp`);
-
-      const sevenDayStats = sevenDayData[0] || { users: 0, casts: 0, creators: 0 };
-      const fourteenDayStats = fourteenDayData[0] || { users: 0, casts: 0, creators: 0 };
-
-      // Calculate growth with proper null handling
-      const sevenDayGrowth = {
-        users: totalUsers - sevenDayStats.users,
-        casts: totalCasts - sevenDayStats.casts,
-        creators: totalCreators - sevenDayStats.creators,
-      };
-
-      const fourteenDayGrowth = {
-        users: totalUsers - fourteenDayStats.users,
-        casts: totalCasts - fourteenDayStats.casts,
-        creators: totalCreators - fourteenDayStats.creators,
-      };
-
-      // Get top categories with proper null handling
-      const topCategoriesResult = await db
-        .select({
-          name: sql<string>`COALESCE(${categories.name}, 'Uncategorized')`,
-          count: sql<number>`count(*)::integer`
-        })
+      const [{ castsSevenDaysAgo }] = await db
+        .select({ castsSevenDaysAgo: sql<number>`count(*)` })
         .from(casts)
-        .leftJoin(categories, eq(casts.categoryId, categories.id))
-        .groupBy(categories.name)
-        .orderBy(sql`count(*) desc`)
-        .limit(5);
+        .where(sql`created_at < ${sevenDaysAgo}`);
 
-      const topCategories = topCategoriesResult.reduce((acc, { name, count }) => {
-        acc[name] = count;
+      // Get 14-day growth
+      const [{ usersFourteenDaysAgo }] = await db
+        .select({ usersFourteenDaysAgo: sql<number>`count(*)` })
+        .from(users)
+        .where(sql`created_at < ${fourteenDaysAgo}`);
+
+      const [{ castsFourteenDaysAgo }] = await db
+        .select({ castsFourteenDaysAgo: sql<number>`count(*)` })
+        .from(casts)
+        .where(sql`created_at < ${fourteenDaysAgo}`);
+
+      // Get top categories
+      const topCategories = await db.query.casts.findMany({
+        columns: {
+          categoryId: true,
+        },
+        with: {
+          category: {
+            columns: {
+              name: true,
+            }
+          }
+        }
+      });
+
+      // Count casts per category
+      const categoryStats = topCategories.reduce((acc: Record<string, number>, cast) => {
+        if (cast.category?.name) {
+          acc[cast.category.name] = (acc[cast.category.name] || 0) + 1;
+        }
         return acc;
-      }, {} as Record<string, number>);
+      }, {});
 
-      // Store current statistics with proper date handling
-      await db
-        .insert(statistics)
-        .values({
-          date: sql`${today}::date`,
-          totalUsers,
-          totalCasts,
-          totalCreators,
-          totalCollections,
-          totalComments,
-          totalLikes,
-          activeUsers,
-          topCategories,
-        })
-        .onConflictDoUpdate({
-          target: [statistics.date],
-          set: {
-            totalUsers,
-            totalCasts,
-            totalCreators,
-            totalCollections,
-            totalComments,
-            totalLikes,
-            activeUsers,
-            topCategories,
-            createdAt: sql`CURRENT_TIMESTAMP`,
-          },
+      // Get historical data (last 30 days)
+      const historicalData = [];
+      for (let i = 0; i < 30; i++) {
+        const date = subDays(now, i);
+        const nextDate = subDays(now, i - 1);
+        const dateStr = format(date, 'yyyy-MM-dd');
+
+        const [{ dayUsers }] = await db
+          .select({ dayUsers: sql<number>`count(*)` })
+          .from(users)
+          .where(sql`created_at < ${nextDate}`);
+
+        const [{ dayCasts }] = await db
+          .select({ dayCasts: sql<number>`count(*)` })
+          .from(casts)
+          .where(sql`created_at < ${nextDate}`);
+
+        const [{ dayComments }] = await db
+          .select({ dayComments: sql<number>`count(*)` })
+          .from(comments)
+          .where(sql`created_at < ${nextDate}`);
+
+        const [{ dayLikes }] = await db
+          .select({ dayLikes: sql<number>`sum(likes)` })
+          .from(casts)
+          .where(sql`created_at < ${nextDate}`);
+
+        const [{ dayActiveUsers }] = await db
+          .select({
+            dayActiveUsers: sql<number>`count(distinct user_id)`
+          })
+          .from(comments)
+          .where(sql`created_at >= ${date} and created_at < ${nextDate}`);
+
+        historicalData.push({
+          date: dateStr,
+          totalUsers: Number(dayUsers) || 0,
+          totalCasts: Number(dayCasts) || 0,
+          totalLikes: Number(dayLikes) || 0,
+          totalComments: Number(dayComments) || 0,
+          activeUsers: Number(dayActiveUsers) || 0,
+          engagementRate: Number(((dayActiveUsers / dayUsers) * 100).toFixed(1)) || 0,
+          totalCreators: 0, // Add creator tracking later
         });
-
-      // Get historical data with proper date handling
-      const historicalStats = await db
-        .select({
-          date: sql<string>`to_char(${statistics.date}, 'YYYY-MM-DD')`,
-          totalUsers: statistics.totalUsers,
-          totalCasts: statistics.totalCasts,
-          totalCreators: statistics.totalCreators,
-          totalCollections: statistics.totalCollections,
-          totalComments: statistics.totalComments,
-          totalLikes: statistics.totalLikes,
-          activeUsers: statistics.activeUsers,
-        })
-        .from(statistics)
-        .where(sql`${statistics.date} > ${fourteenDaysAgo}::date`)
-        .orderBy(statistics.date);
+      }
 
       res.json({
         current: {
-          totalUsers,
-          totalCasts,
-          totalCreators,
-          totalCollections,
-          totalComments,
-          totalLikes,
-          activeUsers,
+          totalUsers: Number(totalUsers) || 0,
+          totalCasts: Number(totalCasts) || 0,
+          totalLikes: Number(totalLikes) || 0,
+          totalComments: Number(totalComments) || 0,
+          activeUsers: Number(activeUsers) || 0,
           engagementRate,
-          topCategories,
-          sevenDayGrowth,
-          fourteenDayGrowth,
+          topCategories: categoryStats,
+          sevenDayGrowth: {
+            users: Number(totalUsers) - Number(usersSevenDaysAgo),
+            casts: Number(totalCasts) - Number(castsSevenDaysAgo),
+          },
+          fourteenDayGrowth: {
+            users: Number(totalUsers) - Number(usersFourteenDaysAgo),
+            casts: Number(totalCasts) - Number(castsFourteenDaysAgo),
+          },
         },
-        historical: historicalStats.length > 0 ? historicalStats : [{
-          date: format(today, 'yyyy-MM-dd'),
-          totalUsers,
-          totalCasts,
-          totalCreators,
-          totalCollections,
-          totalComments,
-          totalLikes,
-          activeUsers,
-        }],
+        historical: historicalData.reverse(), // Most recent first
       });
     } catch (error) {
-      console.error("Error fetching admin statistics:", error);
-      res.status(500).json({
-        error: "Failed to fetch statistics",
-        details: error instanceof Error ? error.message : "Unknown error"
-      });
+      console.error('Error fetching admin statistics:', error);
+      res.status(500).send('Failed to fetch admin statistics');
     }
   });
-
-  // Rest of the code remains unchanged
-
 }

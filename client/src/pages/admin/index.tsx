@@ -16,11 +16,50 @@ import {
 import { format } from 'date-fns';
 import { Users, Cast, ThumbsUp, Activity } from 'lucide-react';
 
+// Define types for our statistics
+interface StatisticEntry {
+  date: string;
+  totalUsers: number;
+  activeUsers: number;
+  totalCasts: number;
+  totalCreators: number;
+  totalLikes: number;
+  totalComments: number;
+  engagementRate: number;
+}
+
+interface TopCategories {
+  [key: string]: number;
+}
+
+interface CurrentStats {
+  totalUsers: number;
+  totalCasts: number;
+  totalLikes: number;
+  totalComments: number;
+  activeUsers: number;
+  engagementRate: number;
+  topCategories: TopCategories;
+  sevenDayGrowth: {
+    users: number;
+    casts: number;
+  };
+  fourteenDayGrowth: {
+    users: number;
+    casts: number;
+  };
+}
+
+interface Statistics {
+  current: CurrentStats;
+  historical: StatisticEntry[];
+}
+
 export default function AdminPage() {
   const { user, isLoading: userLoading } = useUser();
   const [, setLocation] = useLocation();
 
-  const { data: stats, isLoading: statsLoading } = useQuery({
+  const { data: stats, isLoading: statsLoading } = useQuery<Statistics>({
     queryKey: ['/api/admin/statistics/current'],
     refetchInterval: 300000, // Refresh every 5 minutes
   });
@@ -39,10 +78,25 @@ export default function AdminPage() {
     );
   }
 
-  const { current, historical } = stats || { current: {}, historical: [] };
+  const defaultStats: Statistics = {
+    current: {
+      totalUsers: 0,
+      totalCasts: 0,
+      totalLikes: 0,
+      totalComments: 0,
+      activeUsers: 0,
+      engagementRate: 0,
+      topCategories: {},
+      sevenDayGrowth: { users: 0, casts: 0 },
+      fourteenDayGrowth: { users: 0, casts: 0 }
+    },
+    historical: []
+  };
+
+  const { current, historical } = stats || defaultStats;
 
   // Format historical data for charts
-  const formattedHistorical = historical.map((entry: any) => ({
+  const formattedHistorical = historical.map((entry: StatisticEntry) => ({
     ...entry,
     date: format(new Date(entry.date), 'MMM dd'),
   }));
@@ -53,8 +107,8 @@ export default function AdminPage() {
     return ((current - historical) / historical * 100).toFixed(1);
   };
 
-  const sevenDayGrowth = current.sevenDayGrowth || {};
-  const fourteenDayGrowth = current.fourteenDayGrowth || {};
+  const sevenDayGrowth = current.sevenDayGrowth;
+  const fourteenDayGrowth = current.fourteenDayGrowth;
 
   return (
     <div className="space-y-6 p-6">
@@ -66,15 +120,15 @@ export default function AdminPage() {
             <Users className="h-4 w-4 text-muted-foreground" />
           </div>
           <div className="mt-2">
-            <p className="text-2xl font-semibold">{current.totalUsers || 0}</p>
+            <p className="text-2xl font-semibold">{current.totalUsers}</p>
             <div className="flex items-center mt-2 space-x-2">
               <span className="text-sm text-muted-foreground">7d:</span>
               <span className={`text-sm ${Number(sevenDayGrowth.users) > 0 ? 'text-green-600' : 'text-red-600'}`}>
-                {sevenDayGrowth.users || 0} new
+                {sevenDayGrowth.users} new
               </span>
               <span className="text-sm text-muted-foreground">14d:</span>
               <span className={`text-sm ${Number(fourteenDayGrowth.users) > 0 ? 'text-green-600' : 'text-red-600'}`}>
-                {fourteenDayGrowth.users || 0} new
+                {fourteenDayGrowth.users} new
               </span>
             </div>
           </div>
@@ -86,15 +140,15 @@ export default function AdminPage() {
             <Cast className="h-4 w-4 text-muted-foreground" />
           </div>
           <div className="mt-2">
-            <p className="text-2xl font-semibold">{current.totalCasts || 0}</p>
+            <p className="text-2xl font-semibold">{current.totalCasts}</p>
             <div className="flex items-center mt-2 space-x-2">
               <span className="text-sm text-muted-foreground">7d:</span>
               <span className={`text-sm ${Number(sevenDayGrowth.casts) > 0 ? 'text-green-600' : 'text-red-600'}`}>
-                {sevenDayGrowth.casts || 0} new
+                {sevenDayGrowth.casts} new
               </span>
               <span className="text-sm text-muted-foreground">14d:</span>
               <span className={`text-sm ${Number(fourteenDayGrowth.casts) > 0 ? 'text-green-600' : 'text-red-600'}`}>
-                {fourteenDayGrowth.casts || 0} new
+                {fourteenDayGrowth.casts} new
               </span>
             </div>
           </div>
@@ -106,9 +160,9 @@ export default function AdminPage() {
             <Activity className="h-4 w-4 text-muted-foreground" />
           </div>
           <div className="mt-2">
-            <p className="text-2xl font-semibold">{current.engagementRate || 0}%</p>
+            <p className="text-2xl font-semibold">{current.engagementRate}%</p>
             <p className="text-sm text-muted-foreground mt-2">
-              {current.activeUsers || 0} active users today
+              {current.activeUsers} active users today
             </p>
           </div>
         </Card>
@@ -119,9 +173,9 @@ export default function AdminPage() {
             <ThumbsUp className="h-4 w-4 text-muted-foreground" />
           </div>
           <div className="mt-2">
-            <p className="text-2xl font-semibold">{current.totalLikes || 0}</p>
+            <p className="text-2xl font-semibold">{current.totalLikes}</p>
             <p className="text-sm text-muted-foreground mt-2">
-              {current.totalComments || 0} total comments
+              {current.totalComments} total comments
             </p>
           </div>
         </Card>
@@ -218,7 +272,7 @@ export default function AdminPage() {
           <div className="h-[300px]">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart 
-                data={Object.entries(current.topCategories || {}).map(([name, count]) => ({
+                data={Object.entries(current.topCategories).map(([name, count]) => ({
                   name,
                   count,
                 }))}
