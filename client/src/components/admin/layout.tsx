@@ -1,7 +1,7 @@
 import React, { ReactNode, useState } from 'react';
 import { Link, useLocation } from 'wouter';
 import { Button } from '@/components/ui/button';
-import { Users, Film, UserCheck, Home, Menu, Anchor, ChevronDown } from 'lucide-react';
+import { Users, Film, UserCheck, Home, Menu, Anchor, ChevronDown, Gauge } from 'lucide-react';
 import { cn } from "@/lib/utils";
 import { useMenu } from "@/hooks/use-menu";
 
@@ -22,7 +22,7 @@ export default function AdminLayout({ children, title, description }: AdminLayou
   const [openStates, setOpenStates] = useState<MenuItemState>({});
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const LucideIcons = {Users, Menu, Film, UserCheck, Anchor, ChevronDown};
+  const LucideIcons = {Users, Menu, Film, UserCheck, Anchor, ChevronDown, Gauge};
 
   const toggleMenu = (itemId: string) => {
     setOpenStates(prev => ({
