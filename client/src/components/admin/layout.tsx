@@ -1,7 +1,22 @@
 import React, { ReactNode, useState } from 'react';
 import { Link, useLocation } from 'wouter';
 import { Button } from '@/components/ui/button';
-import { Users, Film, UserCheck, Home, Menu, Anchor, ChevronDown, Gauge } from 'lucide-react';
+import * as LucideIcons from 'lucide-react';
+import * as Fa from 'react-icons/fa';
+import * as Bi from 'react-icons/bi';
+import * as Md from 'react-icons/md';
+import * as Gi from 'react-icons/gi';
+import * as Im from 'react-icons/im';
+import * as Wi from 'react-icons/wi';
+import * as Si from 'react-icons/si';
+import * as Fi from 'react-icons/fi';
+import * as Hi from 'react-icons/hi';
+import * as Ai from 'react-icons/ai';
+import * as Bs from 'react-icons/bs';
+import * as Ri from 'react-icons/ri';
+import * as Ti from 'react-icons/ti';
+import * as Go from 'react-icons/go';
+import * as Di from 'react-icons/di';
 import { cn } from "@/lib/utils";
 import { useMenu } from "@/hooks/use-menu";
 
@@ -22,7 +37,24 @@ export default function AdminLayout({ children, title, description }: AdminLayou
   const [openStates, setOpenStates] = useState<MenuItemState>({});
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const LucideIcons = {Users, Menu, Film, UserCheck, Anchor, ChevronDown, Gauge};
+  const ICON_FAMILIES = {
+    Lucide: LucideIcons,
+    FontAwesome: Fa,
+    Bootstrap: Bi,
+    Material: Md,
+    Game: Gi,
+    IcoMoon: Im,
+    Weather: Wi,
+    Simple: Si,
+    Feather: Fi,
+    Heroicons: Hi,
+    Ant: Ai,
+    BoxIcons: Bs,
+    Remix: Ri,
+    TypeIcons: Ti,
+    Github: Go,
+    Devicons: Di
+  };
 
   const toggleMenu = (itemId: string) => {
     setOpenStates(prev => ({
@@ -32,7 +64,8 @@ export default function AdminLayout({ children, title, description }: AdminLayou
   };
 
   const renderMenuItem = (item: any) => {
-    const Icon = (LucideIcons as any)[item.icon];
+    const [family, iconName] = (item.icon || '').split('-');
+    const Icon = family && iconName ? (ICON_FAMILIES as any)[family]?.[iconName] : null;
 
     if (item.parentId === null && menuItems?.some(child => child.parentId === item.id)) {
       const children = menuItems.filter(child => child.parentId === item.id);
