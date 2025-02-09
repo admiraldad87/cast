@@ -19,17 +19,38 @@ export default function RightSidebar() {
               <div className="flip-card-inner">
                 <div className="flip-card-front">
                   <Card className="p-3 mb-[5px] transition-colors cursor-pointer border border-orange-200/40 rounded-xl shadow-sm bg-white">
-                    <div className="flex items-center space-x-4">
-                      <Avatar>
-                        <AvatarImage src={creator.avatarUrl || undefined} />
-                        <AvatarFallback>{creator.creator_channel_name[0]}</AvatarFallback>
-                      </Avatar>
-                      <div>
-                        <h3 className="font-medium">{creator.creator_channel_name}</h3>
-                        {creator.creator_channel_description && (
-                          <p className="text-sm text-muted-foreground line-clamp-1">
-                            {creator.creator_channel_description}
-                          </p>
+                    <div className="flex flex-col space-y-3">
+                      <div className="flex items-center space-x-4">
+                        <Avatar>
+                          <AvatarImage src={creator.avatarUrl || undefined} />
+                          <AvatarFallback>{creator.creator_channel_name[0]}</AvatarFallback>
+                        </Avatar>
+                        <div>
+                          <h3 className="font-medium">{creator.creator_channel_name}</h3>
+                          {creator.creator_channel_description && (
+                            <p className="text-sm text-muted-foreground line-clamp-1">
+                              {creator.creator_channel_description}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                      <div className="latest-cast">
+                        {creator.latestCast && (
+                          <>
+                            {creator.latestCast.thumbnailUrl && (
+                              <img 
+                                src={creator.latestCast.thumbnailUrl} 
+                                alt="Latest cast thumbnail" 
+                                className="w-full h-24 object-cover rounded-md mb-2"
+                              />
+                            )}
+                            <h4 className="text-sm font-medium line-clamp-1">{creator.latestCast.title}</h4>
+                            {creator.latestCast.description && (
+                              <p className="text-xs text-muted-foreground line-clamp-2">
+                                {creator.latestCast.description}
+                              </p>
+                            )}
+                          </>
                         )}
                       </div>
                     </div>
