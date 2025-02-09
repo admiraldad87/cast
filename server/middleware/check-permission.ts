@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { db } from '../db';
-import { permissions } from '@shared/schema';
+import { permissions } from '@db/schema';
 import { and, eq } from 'drizzle-orm';
 
 export async function checkPermission(type: string, resourceType?: string, resourceId?: number) {

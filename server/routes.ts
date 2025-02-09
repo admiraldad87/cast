@@ -12,7 +12,11 @@ import {
   users,
   menuItems,
   creeks,
-  counties
+  counties,
+  blogCategories,
+  blogs,
+  blogPermissions,
+  featurePermissions
 } from "@db/schema";
 import { eq, and, ne, like, sql, or } from "drizzle-orm";
 import { setupAuth } from "./auth";
@@ -25,6 +29,7 @@ import crypto from "crypto";
 import { statistics } from "@db/schema";
 import { startOfDay, subDays } from "date-fns";
 import { format } from 'date-fns'
+import { checkPermission } from './middleware/check-permission';
 
 // Add type for req.user
 declare global {
@@ -1480,54 +1485,81 @@ export function registerRoutes(app: Express): void {
   // Add these routes inside the registerRoutes function before the last closing brace
 
   // Blog Category Routes
-  app.get("/api/admin/blog-categories", requireAdmin, async (_req, res) => {
-    try {
-      const allCategories = await db.query.blogCategories.findMany({
-        orderBy: (categories, { asc }) => [asc(categories.name)],
-      });
-      res.json(allCategories);
-    } catch (error) {
-      console.error("Error fetching blog categories:", error);
-      res.status(500).send("Internal server error");
-    }
-  });
-
-  app.post("/api/admin/blog-categories", requireAdmin, async (req, res) => {
-    try {
-      const [category] = await db
-        .insert(blogCategories)
-        .values(req.body)
-        .returning();
-      res.json(category);
-    } catch (error) {
-      console.error("Error creating blog category:", error);
-      res.status(500).send("Failed to create blog category");
-    }
-  });
-
-  app.put("/api/admin/blog-categories/:id", requireAdmin, async (req, res) => {
-    try {
-      const categoryId = parseInt(req.params.id);
-      if (isNaN(categoryId)) {
-        return res.status(400).send("Invalid category ID");
+  app.get("/api/admin/blog-categories",
+    requireAdmin,
+    checkPermission('page', 'admin', undefined),
+    async (req, res) => {
+      try {
+        const [categories] = await db.query.blogCategories.findMany({
+          orderBy: (blogCategories, { desc }) => [desc(blogCategories.createdAt)],
+        });
+        res.json(categories);
+      } catch (error) {
+        console.error("Error fetching blog categories:", error);
+        res.status(500).send("Failed to fetch blog categories");
       }
+    });
 
-      const [category] = await db
-        .update(blogCategories)
-        .set(req.body)
-        .where(eq(blogCategories.id, categoryId))
-        .returning();
-
-      if (!category) {
-        return res.status(404).send("Category not found");
+  app.post("/api/admin/blog-categories",
+    requireAdmin,
+    checkPermission('page', 'admin', undefined),
+    async (req, res) => {
+      try {
+        const [category] = await db
+          .insert(blogCategories)
+          .values(req.body)
+          .returning();
+        res.json(category);
+      } catch (error) {
+        console.error("Error creating blog category:", error);
+        res.status(500).send("Failed to create blog category");
       }
+    });
 
-      res.json(category);
-    } catch (error) {
-      console.error("Error updating blog category:", error);
-      res.status(500).send("Failed to update blog category");
-    }
-  });
+  app.put("/api/admin/blog-categories/:id",
+    requireAdmin,
+    checkPermission('page', 'admin', undefined),
+    async (req, res) => {
+      try {
+        const categoryId = parseInt(req.params.id);
+        if (isNaN(categoryId)) {
+          return res.status(400).send("Invalid category ID");
+        }
+
+        const [category] = await db
+          .update(blogCategories)
+          .set(req.body)
+          .where(eq(blogCategories.id, categoryId))
+          .returning();
+
+        if (!category) {
+          return res.status(404).send("Category not found");
+        }
+
+        res.json(category);
+      } catch (error) {
+        console.error("Error updating blog category:", error);
+        res.status(500).send("Failed to update blog category");
+      }
+    });
+
+  app.delete("/api/admin/blog-categories/:id",
+    requireAdmin,
+    checkPermission('page', 'admin', undefined),
+    async (req, res) => {
+      try {
+        const categoryId = parseInt(req.params.id);
+        if (isNaN(categoryId)) {
+          return res.status(400).send("Invalid category ID");
+        }
+
+        await db.delete(blogCategories).where(eq(blogCategories.id, categoryId));
+        res.json({ message: "Category deleted successfully" });
+      } catch (error) {
+        console.error("Error deleting blog category:", error);
+        res.status(500).send("Failed to delete blog category");
+      }
+    });
 
   // Blog Management Routes
   app.get("/api/admin/blogs", requireAdmin, async (req, res) => {
@@ -1736,6 +1768,948 @@ export function registerRoutes(app: Express): void {
     } catch (error) {
       console.error("Error updating feature permission:", error);
       res.status(500).send("Failed to update feature permission");
+    }
+  });
+
+  // Creek Management Routes
+  app.get("/api/admin/creeks", requireAdmin, async (req, res) => {
+    try {
+      const page = parseInt(req.query.page as string) || 1;
+      const perPage = parseInt(req.query.perPage as string) || 50;
+      const search = (req.query.search as string) || '';
+      const offset = (page - 1) * perPage;
+
+      const searchCondition = search ?
+        or(
+          sql`LOWER(${creeks.name}) LIKE ${'%' + search.toLowerCase() + '%'}`,
+          sql`${creeks.usgsId} LIKE ${'%' + search + '%'}`
+        ) :
+        sql`1=1`;
+
+      const [{ count }] = await db
+        .select({ count: sql<number>`count(*)` })
+        .from(creeks)
+        .where(searchCondition);
+
+      const paginatedCreeks = await db.query.creeks.findMany({
+        where: searchCondition,
+        with: {
+          county: true,
+        },
+        orderBy: (creeks, { desc }) => [desc(creeks.createdAt)],
+        limit: perPage,
+        offset: offset
+      });
+
+      res.json({
+        creeks: paginatedCreeks,
+        total: Number(count),
+        currentPage: page,
+        totalPages: Math.ceil(Number(count) / perPage)
+      });
+    } catch (error) {
+      console.error("Error fetching creeks:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  app.post("/api/admin/creeks", requireAdmin, async (req, res) => {
+    try {
+      const { usgsUrl } = req.body;
+      const usgsId = usgsUrl.match(/monitoring-location\/(\d+)/)?.[1];
+
+      if (!usgsId) {
+        return res.status(400).send("Invalid USGS URL");
+      }
+
+      // Fetch USGS data
+      const usgsResponse = await fetch(`https://waterservices.usgs.gov/nwis/iv/?format=json&sites=${usgsId}&parameterCd=00065,00060`);
+      const usgsData = await usgsResponse.json();
+
+      const timeSeries = usgsData.value.timeSeries;
+      const siteInfo = timeSeries[0]?.sourceInfo;
+
+      if (!siteInfo) {
+        return res.status(404).send("USGS site data not found");
+      }
+
+      // Extract values
+      const gaugeHeight = timeSeries.find(ts => ts.variable.variableCode[0].value === "00065")
+        ?.values[0]?.value[0]?.value;
+      const discharge = timeSeries.find(ts => ts.variable.variableCode[0].value === "00060")
+        ?.values[0]?.value[0]?.value;
+
+      // Debug information
+      const debugInfo = {
+        usgsId,
+        siteName: siteInfo.siteName,
+        countyCode: siteInfo.siteProperty.find(p => p.name === "countyCd")?.value,
+        timestamp: new Date(),
+        gaugeHeight,
+        discharge,
+        coordinates: {
+          latitude: siteInfo.geoLocation.geogLocation.latitude,
+          longitude: siteInfo.geoLocation.geogLocation.longitude
+        },
+        rawTimeSeries: timeSeries,
+      };
+
+      console.log('USGS Debug Data:', JSON.stringify(debugInfo, null, 2));
+
+      const [creek] = await db
+        .insert(creeks)
+        .values({
+          usgsId,
+          name: siteInfo.siteName,
+          countyCode: siteInfo.siteProperty.find(p => p.name === "countyCd")?.value,
+          lastReadTime: new Date(),
+          lastReadHeight: gaugeHeight,
+          lastReadDischarge: discharge,
+          latitude: siteInfo.geoLocation.geogLocation.latitude,
+          longitude: siteInfo.geoLocation.geogLocation.longitude,
+          active: true,
+        })
+        .returning();
+
+      res.json({ creek, debug: debugInfo });
+    } catch (error) {
+      console.error("Error creating creek:", error);
+      res.status(500).send("Failed to create creek");
+    }
+  });
+
+  app.put("/api/admin/creeks/:id", requireAdmin, async (req, res) => {
+    try {
+      const creekId = parseInt(req.params.id);
+      if (isNaN(creekId)) {
+        return res.status(400).send("Invalid creek ID");
+      }
+
+      const [updatedCreek] = await db
+        .update(creeks)
+        .set({
+          ...req.body,
+          countyId: req.body.countyId ? parseInt(req.body.countyId) : null,
+          lastUpdated: new Date(),
+        })
+        .where(eq(creeks.id, creekId))
+        .returning();
+
+      if (!updatedCreek) {
+        return res.status(404).send("Creek not found");
+      }
+
+      res.json(updatedCreek);
+    } catch (error) {
+      console.error("Error updating creek:", error);
+      res.status(500).send("Failed to update creek");
+    }
+  });
+
+  app.delete("/api/admin/creeks/:id", requireAdmin, async (req, res) => {
+    try {
+      const creekId = parseInt(req.params.id);
+      if (isNaN(creekId)) {
+        return res.status(400).send("Invalid creek ID");
+      }
+
+      await db.delete(creeks).where(eq(creeks.id, creekId));
+      res.json({ message: "Creek deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting creek:", error);
+      res.status(500).send("Failed to delete creek");
+    }
+  });
+
+  // Add this route to fetch counties for the dropdown
+  app.get("/api/counties", async (_req, res) => {
+    try {
+      const allCounties = await db.query.counties.findMany({
+        orderBy: (counties, { asc }) => [
+          asc(counties.stateName),
+          asc(counties.countyName)
+        ],
+      });
+      res.json(allCounties);
+    } catch (error) {
+      console.error("Error fetching counties:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  async function fetchYouTubeMetadata(videoId: string) {
+    const API_KEY = process.env.YOUTUBE_API_KEY;
+    const response = await fetch(
+      `https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${videoId}&key=${API_KEY}`,
+    );
+
+    if (!response.ok) throw new Error("Failed to fetch YouTube data");
+
+    const data = await response.json();
+    if (!data.items?.[0]) throw new Error("Video not found");
+
+    const snippet = data.items[0].snippet;
+    return {
+      title: snippet.title,
+      description: snippet.description,
+      thumbnailUrl:
+        snippet.thumbnails.high?.url || snippet.thumbnails.default?.url,
+    };
+  }
+
+  async function fetchTikTokMetadata(videoId: string) {
+    try {
+      // Fetch the TikTok video page
+      const response = await fetch(
+        `https://www.tiktok.com/oembed?url=https://www.tiktok.com/video/${videoId}`,
+        {
+          headers: {
+            "User-Agent":
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36",
+          },
+        },
+      );
+
+      if (!response.ok) throw new Error("Failed to fetch TikTok data");
+
+      const data = await response.json();
+      return {
+        title: data.title || "TikTok Video",
+        description: data.author_name ? `Video by ${data.author_name}` : "",
+        thumbnailUrl:
+          data.thumbnail_url ||
+          `https://www.tiktok.com/api/img/?itemId=${videoId}`,
+      };
+    } catch (error) {
+      console.error("Error fetching TikTok metadata:", error);
+      // Fallback to basic metadata if scraping fails
+      return {
+        title: "TikTok Video",
+        description: "Video from TikTok",
+        thumbnailUrl: `https://www.tiktok.com/api/img/?itemId=${videoId}`,
+      };
+    }
+  }
+  // Update the bulk import endpoint with better session handling and debugging
+  app.post("/api/admin/creeks/bulk", requireAdmin, async (req, res) => {
+    console.log("Bulk import request received with body:", req.body);
+
+    try {
+      const { sites } = req.body;
+
+      if (!Array.isArray(sites)) {
+        return res.status(400).json({
+          error: "Invalid request format. Expected array of site IDs",
+          received: sites
+        });
+      }
+
+      console.log(`Starting import of ${sites.length} creeks:`, sites);
+
+      const results = {
+        success: [],
+        failed: []
+      };
+
+      for (const siteId of sites) {
+        try {
+          console.log(`Processing site ${siteId}...`);
+
+          // Check if creek already exists
+          const [existingCreek] = await db
+            .select()
+            .from(creeks)
+            .where(eq(creeks.usgsId, siteId))
+            .limit(1);
+
+          if (existingCreek) {
+            console.log(`Creek ${siteId} already exists, skipping...`);
+            results.failed.push({
+              siteId,
+              error: "Creek already exists"
+            });
+            continue;
+          }
+
+          // Fetch site info from USGS
+          console.log(`Fetching USGS data for site ${siteId}...`);
+          const response = await fetch(
+            `https://waterservices.usgs.gov/nwis/iv/?format=json&sites=${siteId}&parameterCd=00065,00060`
+          );
+
+          if (!response.ok) {
+            throw new Error(`USGS API error: ${response.statusText}`);
+          }
+
+          const data = await response.json();
+          const timeSeries = data.value.timeSeries;
+
+          if (!timeSeries || timeSeries.length === 0) {
+            throw new Error("No data available for site");
+          }
+
+          const siteInfo = timeSeries[0].sourceInfo;
+          console.log(`Got USGS data for ${siteId}:`, siteInfo.siteName);
+
+          // Create creek record
+          const [creek] = await db.insert(creeks).values({
+            usgsId: siteId,
+            name: siteInfo.siteName,
+            description: `USGS monitoring location ${siteId}`,
+            latitude: String(siteInfo.geoLocation.geogLocation.latitude),
+            longitude: String(siteInfo.geoLocation.geogLocation.longitude),
+            lastUpdated: new Date(),
+            metadata: data,
+            active: true
+          }).returning();
+
+          console.log(`Successfully imported creek ${siteId}: ${creek.name}`);
+          results.success.push({
+            siteId,
+            creekId: creek.id,
+            name: creek.name
+          });
+
+        } catch (error) {
+          console.error(`Error importing site ${siteId}:`, error);
+          results.failed.push({
+            siteId,
+            error: error instanceof Error ? error.message : String(error)
+          });
+        }
+      }
+
+      console.log("Import complete. Results:", results);
+      res.json(results);
+
+    } catch (error) {
+      console.error("Bulk import error:", error);
+      res.status(500).json({
+        error: "Failed to process bulk import",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+  // Admin Dashboard Statistics Routes
+  app.get("/api/admin/statistics/current", requireAdmin, async (_req, res) => {
+    try {
+      const now = new Date();
+      const sevenDaysAgo = subDays(now, 7);
+      const fourteenDaysAgo = subDays(now, 14);
+      const startOfToday = startOfDay(now);
+
+      // Get current statistics
+      const [{ totalUsers }] = await db
+        .select({ totalUsers: sql<number>`count(*)` })
+        .from(users);
+
+      const [{ totalCasts }] = await db
+        .select({ totalCasts: sql<number>`count(*)` })
+        .from(casts);
+
+      const [{ totalLikes }] = await db
+        .select({ totalLikes: sql<number>`sum(likes)` })
+        .from(casts);
+
+      const [{ totalComments }] = await db
+        .select({ totalComments: sql<number>`count(*)` })
+        .from(comments);
+
+      // Get active users today (users who commented or liked)
+      const [{ activeUsers }] = await db
+        .select({
+          activeUsers: sql<number>`count(distinct user_id)`
+        })
+        .from(comments)
+        .where(sql`created_at >= ${startOfToday}`);
+
+      // Calculate engagement rate (active users / total users * 100)
+      const engagementRate = Number(((activeUsers / totalUsers) * 100).toFixed(1));
+
+      // Get 7-day growth
+      const [{ usersSevenDaysAgo }] = await db
+        .select({ usersSevenDaysAgo: sql<number>`count(*)` })
+        .from(users)
+        .where(sql`created_at < ${sevenDaysAgo}`);
+
+      const [{ castsSevenDaysAgo }] = await db
+        .select({ castsSevenDaysAgo: sql<number>`count(*)` })
+        .from(casts)
+        .where(sql`created_at < ${sevenDaysAgo}`);
+
+      // Get 14-day growth
+      const [{ usersFourteenDaysAgo }] = await db
+        .select({ usersFourteenDaysAgo: sql<number>`count(*)` })
+        .from(users)
+        .where(sql`created_at < ${fourteenDaysAgo}`);
+
+      const [{ castsFourteenDaysAgo }] = await db
+        .select({ castsFourteenDaysAgo: sql<number>`count(*)` })
+        .from(casts)
+        .where(sql`created_at < ${fourteenDaysAgo}`);
+
+      // Get top categories
+      const topCategories = await db.query.casts.findMany({
+        columns: {
+          categoryId: true,
+        },
+        with: {
+          category: {
+            columns: {
+              name: true,
+            }
+          }
+        }
+      });
+
+      // Count casts per category
+      const categoryStats = topCategories.reduce((acc: Record<string, number>, cast) => {
+        if (cast.category?.name) {
+          acc[cast.category.name] = (acc[cast.category.name] || 0) + 1;
+        }
+        return acc;
+      }, {});
+
+      // Get historical data (last 30 days)
+      const historicalData = [];
+      for (let i = 0; i < 30; i++) {
+        const date = subDays(now, i);
+        const nextDate = subDays(now, i - 1);
+        const dateStr = format(date, 'yyyy-MM-dd');
+
+        const [{ dayUsers }] = await db
+          .select({ dayUsers: sql<number>`count(*)` })
+          .from(users)
+          .where(sql`created_at < ${nextDate}`);
+
+        const [{ dayCasts }] = await db
+          .select({ dayCasts: sql<number>`count(*)` })
+          .from(casts)
+          .where(sql`created_at < ${nextDate}`);
+
+        const [{ dayComments }] = await db
+          .select({ dayComments: sql<number>`count(*)` })
+          .from(comments)
+          .where(sql`created_at < ${nextDate}`);
+
+        const [{ dayLikes }] = await db
+          .select({ dayLikes: sql<number>`sum(likes)` })
+          .from(casts)
+          .where(sql`created_at < ${nextDate}`);
+
+        const [{ dayActiveUsers }] = await db
+          .select({
+            dayActiveUsers: sql<number>`count(distinct user_id)`
+          })
+          .from(comments)
+          .where(sql`created_at >= ${date} and created_at < ${nextDate}`);
+
+        historicalData.push({
+          date: dateStr,
+          totalUsers: Number(dayUsers) || 0,
+          totalCasts: Number(dayCasts) || 0,
+          totalLikes: Number(dayLikes) || 0,
+          totalComments: Number(dayComments) || 0,
+          activeUsers: Number(dayActiveUsers) || 0,
+          engagementRate: Number(((dayActiveUsers / dayUsers) * 100).toFixed(1)) || 0,
+          totalCreators: 0, // Add creator tracking later
+        });
+      }
+
+      res.json({
+        current: {
+          totalUsers: Number(totalUsers) || 0,
+          totalCasts: Number(totalCasts) || 0,
+          totalLikes: Number(totalLikes) || 0,
+          totalComments: Number(totalComments) || 0,
+          activeUsers: Number(activeUsers) || 0,
+          engagementRate,
+          topCategories: categoryStats,
+          sevenDayGrowth: {
+            users: Number(totalUsers) - Number(usersSevenDaysAgo),
+            casts: Number(totalCasts) - Number(castsSevenDaysAgo),
+          },
+          fourteenDayGrowth: {
+            users: Number(totalUsers) - Number(usersFourteenDaysAgo),
+            casts: Number(totalCasts) - Number(castsFourteenDaysAgo),
+          },
+        },
+        historical: historicalData.reverse(), // Most recent first
+      });
+    } catch (error) {
+      console.error('Error fetching admin statistics:', error);
+      res.status(500).send('Failed to fetch admin statistics');
+    }
+  });
+
+  // Creek Management Routes
+  app.get("/api/admin/creeks", requireAdmin, async (req, res) => {
+    try {
+      const page = parseInt(req.query.page as string) || 1;
+      const perPage = parseInt(req.query.perPage as string) || 50;
+      const search = (req.query.search as string) || '';
+      const offset = (page - 1) * perPage;
+
+      const searchCondition = search ?
+        or(
+          sql`LOWER(${creeks.name}) LIKE ${'%' + search.toLowerCase() + '%'}`,
+          sql`${creeks.usgsId} LIKE ${'%' + search + '%'}`
+        ) :
+        sql`1=1`;
+
+      const [{ count }] = await db
+        .select({ count: sql<number>`count(*)` })
+        .from(creeks)
+        .where(searchCondition);
+
+      const paginatedCreeks = await db.query.creeks.findMany({
+        where: searchCondition,
+        with: {
+          county: true,
+        },
+        orderBy: (creeks, { desc }) => [desc(creeks.createdAt)],
+        limit: perPage,
+        offset: offset
+      });
+
+      res.json({
+        creeks: paginatedCreeks,
+        total: Number(count),
+        currentPage: page,
+        totalPages: Math.ceil(Number(count) / perPage)
+      });
+    } catch (error) {
+      console.error("Error fetching creeks:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  app.post("/api/admin/creeks", requireAdmin, async (req, res) => {
+    try {
+      const { usgsUrl } = req.body;
+      const usgsId = usgsUrl.match(/monitoring-location\/(\d+)/)?.[1];
+
+      if (!usgsId) {
+        return res.status(400).send("Invalid USGS URL");
+      }
+
+      // Fetch USGS data
+      const usgsResponse = await fetch(`https://waterservices.usgs.gov/nwis/iv/?format=json&sites=${usgsId}&parameterCd=00065,00060`);
+      const usgsData = await usgsResponse.json();
+
+      const timeSeries = usgsData.value.timeSeries;
+      const siteInfo = timeSeries[0]?.sourceInfo;
+
+      if (!siteInfo) {
+        return res.status(404).send("USGS site data not found");
+      }
+
+      // Extract values
+      const gaugeHeight = timeSeries.find(ts => ts.variable.variableCode[0].value === "00065")
+        ?.values[0]?.value[0]?.value;
+      const discharge = timeSeries.find(ts => ts.variable.variableCode[0].value === "00060")
+        ?.values[0]?.value[0]?.value;
+
+      // Debug information
+      const debugInfo = {
+        usgsId,
+        siteName: siteInfo.siteName,
+        countyCode: siteInfo.siteProperty.find(p => p.name === "countyCd")?.value,
+        timestamp: new Date(),
+        gaugeHeight,
+        discharge,
+        coordinates: {
+          latitude: siteInfo.geoLocation.geogLocation.latitude,
+          longitude: siteInfo.geoLocation.geogLocation.longitude
+        },
+        rawTimeSeries: timeSeries,
+      };
+
+      console.log('USGS Debug Data:', JSON.stringify(debugInfo, null, 2));
+
+      const [creek] = await db
+        .insert(creeks)
+        .values({
+          usgsId,
+          name: siteInfo.siteName,
+          countyCode: siteInfo.siteProperty.find(p => p.name === "countyCd")?.value,
+          lastReadTime: new Date(),
+          lastReadHeight: gaugeHeight,
+          lastReadDischarge: discharge,
+          latitude: siteInfo.geoLocation.geogLocation.latitude,
+          longitude: siteInfo.geoLocation.geogLocation.longitude,
+          active: true,
+        })
+        .returning();
+
+      res.json({ creek, debug: debugInfo });
+    } catch (error) {
+      console.error("Error creating creek:", error);
+      res.status(500).send("Failed to create creek");
+    }
+  });
+
+  app.put("/api/admin/creeks/:id", requireAdmin, async (req, res) => {
+    try {
+      const creekId = parseInt(req.params.id);
+      if (isNaN(creekId)) {
+        return res.status(400).send("Invalid creek ID");
+      }
+
+      const [updatedCreek] = await db
+        .update(creeks)
+        .set({
+          ...req.body,
+          countyId: req.body.countyId ? parseInt(req.body.countyId) : null,
+          lastUpdated: new Date(),
+        })
+        .where(eq(creeks.id, creekId))
+        .returning();
+
+      if (!updatedCreek) {
+        return res.status(404).send("Creek not found");
+      }
+
+      res.json(updatedCreek);
+    } catch (error) {
+      console.error("Error updating creek:", error);
+      res.status(500).send("Failed to update creek");
+    }
+  });
+
+  app.delete("/api/admin/creeks/:id", requireAdmin, async (req, res) => {
+    try {
+      const creekId = parseInt(req.params.id);
+      if (isNaN(creekId)) {
+        return res.status(400).send("Invalid creek ID");
+      }
+
+      await db.delete(creeks).where(eq(creeks.id, creekId));
+      res.json({ message: "Creek deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting creek:", error);
+      res.status(500).send("Failed to delete creek");
+    }
+  });
+
+  // Add this route to fetch counties for the dropdown
+  app.get("/api/counties", async (_req, res) => {
+    try {
+      const allCounties = await db.query.counties.findMany({
+        orderBy: (counties, { asc }) => [
+          asc(counties.stateName),
+          asc(counties.countyName)
+        ],
+      });
+      res.json(allCounties);
+    } catch (error) {
+      console.error("Error fetching counties:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  async function fetchYouTubeMetadata(videoId: string) {
+    const API_KEY = process.env.YOUTUBE_API_KEY;
+    const response = await fetch(
+      `https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${videoId}&key=${API_KEY}`,
+    );
+
+    if (!response.ok) throw new Error("Failed to fetch YouTube data");
+
+    const data = await response.json();
+    if (!data.items?.[0]) throw new Error("Video not found");
+
+    const snippet = data.items[0].snippet;
+    return {
+      title: snippet.title,
+      description: snippet.description,
+      thumbnailUrl:
+        snippet.thumbnails.high?.url || snippet.thumbnails.default?.url,
+    };
+  }
+
+  async function fetchTikTokMetadata(videoId: string) {
+    try {
+      // Fetch the TikTok video page
+      const response = await fetch(
+        `https://www.tiktok.com/oembed?url=https://www.tiktok.com/video/${videoId}`,
+        {
+          headers: {
+            "User-Agent":
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36",
+          },
+        },
+      );
+
+      if (!response.ok) throw new Error("Failed to fetch TikTok data");
+
+      const data = await response.json();
+      return {
+        title: data.title || "TikTok Video",
+        description: data.author_name ? `Video by ${data.author_name}` : "",
+        thumbnailUrl:
+          data.thumbnail_url ||
+          `https://www.tiktok.com/api/img/?itemId=${videoId}`,
+      };
+    } catch (error) {
+      console.error("Error fetching TikTok metadata:", error);
+      // Fallback to basic metadata if scraping fails
+      return {
+        title: "TikTok Video",
+        description: "Video from TikTok",
+        thumbnailUrl: `https://www.tiktok.com/api/img/?itemId=${videoId}`,
+      };
+    }
+  }
+  // Update the bulk import endpoint with better session handling and debugging
+  app.post("/api/admin/creeks/bulk", requireAdmin, async (req, res) => {
+    console.log("Bulk import request received with body:", req.body);
+
+    try {
+      const { sites } = req.body;
+
+      if (!Array.isArray(sites)) {
+        return res.status(400).json({
+          error: "Invalid request format. Expected array of site IDs",
+          received: sites
+        });
+      }
+
+      console.log(`Starting import of ${sites.length} creeks:`, sites);
+
+      const results = {
+        success: [],
+        failed: []
+      };
+
+      for (const siteId of sites) {
+        try {
+          console.log(`Processing site ${siteId}...`);
+
+          // Check if creek already exists
+          const [existingCreek] = await db
+            .select()
+            .from(creeks)
+            .where(eq(creeks.usgsId, siteId))
+            .limit(1);
+
+          if (existingCreek) {
+            console.log(`Creek ${siteId} already exists, skipping...`);
+            results.failed.push({
+              siteId,
+              error: "Creek already exists"
+            });
+            continue;
+          }
+
+          // Fetch site info from USGS
+          console.log(`Fetching USGS data for site ${siteId}...`);
+          const response = await fetch(
+            `https://waterservices.usgs.gov/nwis/iv/?format=json&sites=${siteId}&parameterCd=00065,00060`
+          );
+
+          if (!response.ok) {
+            throw new Error(`USGS API error: ${response.statusText}`);
+          }
+
+          const data = await response.json();
+          const timeSeries = data.value.timeSeries;
+
+          if (!timeSeries || timeSeries.length === 0) {
+            throw new Error("No data available for site");
+          }
+
+          const siteInfo = timeSeries[0].sourceInfo;
+          console.log(`Got USGS data for ${siteId}:`, siteInfo.siteName);
+
+          // Create creek record
+          const [creek] = await db.insert(creeks).values({
+            usgsId: siteId,
+            name: siteInfo.siteName,
+            description: `USGS monitoring location ${siteId}`,
+            latitude: String(siteInfo.geoLocation.geogLocation.latitude),
+            longitude: String(siteInfo.geoLocation.geogLocation.longitude),
+            lastUpdated: new Date(),
+            metadata: data,
+            active: true
+          }).returning();
+
+          console.log(`Successfully imported creek ${siteId}: ${creek.name}`);
+          results.success.push({
+            siteId,
+            creekId: creek.id,
+            name: creek.name
+          });
+
+        } catch (error) {
+          console.error(`Error importing site ${siteId}:`, error);
+          results.failed.push({
+            siteId,
+            error: error instanceof Error ? error.message : String(error)
+          });
+        }
+      }
+
+      console.log("Import complete. Results:", results);
+      res.json(results);
+
+    } catch (error) {
+      console.error("Bulk import error:", error);
+      res.status(500).json({
+        error: "Failed to process bulk import",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+  // Admin Dashboard Statistics Routes
+  app.get("/api/admin/statistics/current", requireAdmin, async (_req, res) => {
+    try {
+      const now = new Date();
+      const sevenDaysAgo = subDays(now, 7);
+      const fourteenDaysAgo = subDays(now, 14);
+      const startOfToday = startOfDay(now);
+
+      // Get current statistics
+      const [{ totalUsers }] = await db
+        .select({ totalUsers: sql<number>`count(*)` })
+        .from(users);
+
+      const [{ totalCasts }] = await db
+        .select({ totalCasts: sql<number>`count(*)` })
+        .from(casts);
+
+      const [{ totalLikes }] = await db
+        .select({ totalLikes: sql<number>`sum(likes)` })
+        .from(casts);
+
+      const [{ totalComments }] = await db
+        .select({ totalComments: sql<number>`count(*)` })
+        .from(comments);
+
+      // Get active users today (users who commented or liked)
+      const [{ activeUsers }] = await db
+        .select({
+          activeUsers: sql<number>`count(distinct user_id)`
+        })
+        .from(comments)
+        .where(sql`created_at >= ${startOfToday}`);
+
+      // Calculate engagement rate (active users / total users * 100)
+      const engagementRate = Number(((activeUsers / totalUsers) * 100).toFixed(1));
+
+      // Get 7-day growth
+      const [{ usersSevenDaysAgo }] = await db
+        .select({ usersSevenDaysAgo: sql<number>`count(*)` })
+        .from(users)
+        .where(sql`created_at < ${sevenDaysAgo}`);
+
+      const [{ castsSevenDaysAgo }] = await db
+        .select({ castsSevenDaysAgo: sql<number>`count(*)` })
+        .from(casts)
+        .where(sql`created_at < ${sevenDaysAgo}`);
+
+      // Get 14-day growth
+      const [{ usersFourteenDaysAgo }] = await db
+        .select({ usersFourteenDaysAgo: sql<number>`count(*)` })
+        .from(users)
+        .where(sql`created_at < ${fourteenDaysAgo}`);
+
+      const [{ castsFourteenDaysAgo }] = await db
+        .select({ castsFourteenDaysAgo: sql<number>`count(*)` })
+        .from(casts)
+        .where(sql`created_at < ${fourteenDaysAgo}`);
+
+      // Get top categories
+      const topCategories = await db.query.casts.findMany({
+        columns: {
+          categoryId: true,
+        },
+        with: {
+          category: {
+            columns: {
+              name: true,
+            }
+          }
+        }
+      });
+
+      // Count casts per category
+      const categoryStats = topCategories.reduce((acc: Record<string, number>, cast) => {
+        if (cast.category?.name) {
+          acc[cast.category.name] = (acc[cast.category.name] || 0) + 1;
+        }
+        return acc;
+      }, {});
+
+      // Get historical data (last 30 days)
+      const historicalData = [];
+      for (let i = 0; i < 30; i++) {
+        const date = subDays(now, i);
+        const nextDate = subDays(now, i - 1);
+        const dateStr = format(date, 'yyyy-MM-dd');
+
+        const [{ dayUsers }] = await db
+          .select({ dayUsers: sql<number>`count(*)` })
+          .from(users)
+          .where(sql`created_at < ${nextDate}`);
+
+        const [{ dayCasts }] = await db
+          .select({ dayCasts: sql<number>`count(*)` })
+          .from(casts)
+          .where(sql`created_at < ${nextDate}`);
+
+        const [{ dayComments }] = await db
+          .select({ dayComments: sql<number>`count(*)` })
+          .from(comments)
+          .where(sql`created_at < ${nextDate}`);
+
+        const [{ dayLikes }] = await db
+          .select({ dayLikes: sql<number>`sum(likes)` })
+          .from(casts)
+          .where(sql`created_at < ${nextDate}`);
+
+        const [{ dayActiveUsers }] = await db
+          .select({
+            dayActiveUsers: sql<number>`count(distinct user_id)`
+          })
+          .from(comments)
+          .where(sql`created_at >= ${date} and created_at < ${nextDate}`);
+
+        historicalData.push({
+          date: dateStr,
+          totalUsers: Number(dayUsers) || 0,
+          totalCasts: Number(dayCasts) || 0,
+          totalLikes: Number(dayLikes) || 0,
+          totalComments: Number(dayComments) || 0,
+          activeUsers: Number(dayActiveUsers) || 0,
+          engagementRate: Number(((dayActiveUsers / dayUsers) * 100).toFixed(1)) || 0,
+          totalCreators: 0, // Add creator tracking later
+        });
+      }
+
+      res.json({
+        current: {
+          totalUsers: Number(totalUsers) || 0,
+          totalCasts: Number(totalCasts) || 0,
+          totalLikes: Number(totalLikes) || 0,
+          totalComments: Number(totalComments) || 0,
+          activeUsers: Number(activeUsers) || 0,
+          engagementRate,
+          topCategories: categoryStats,
+          sevenDayGrowth: {
+            users: Number(totalUsers) - Number(usersSevenDaysAgo),
+            casts: Number(totalCasts) - Number(castsSevenDaysAgo),
+          },
+          fourteenDayGrowth: {
+            users: Number(totalUsers) - Number(usersFourteenDaysAgo),
+            casts: Number(totalCasts) - Number(castsFourteenDaysAgo),
+          },
+        },
+        historical: historicalData.reverse(), // Most recent first
+      });
+    } catch (error) {
+      console.error('Error fetching admin statistics:', error);
+      res.status(500).send('Failed to fetch admin statistics');
     }
   });
 
