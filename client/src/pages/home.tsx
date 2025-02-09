@@ -29,7 +29,7 @@ export default function Home() {
       </div>
     );
   }
-  
+
   return (
     <div className={cn(
       "space-y-6 relative",
