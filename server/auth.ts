@@ -5,9 +5,9 @@ import session from "express-session";
 import createMemoryStore from "memorystore";
 import { scrypt, randomBytes, timingSafeEqual } from "crypto";
 import { promisify } from "util";
-import { users, type User } from "@db/schema";
+import { users, type User, sql } from "@db/schema";
 import { db } from "@db";
-import { eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 
 const scryptAsync = promisify(scrypt);
 
@@ -58,12 +58,42 @@ declare global {
       username: string;
       email: string;
       isAdmin: boolean;
+      isCreator: boolean; // Added for creator role
       avatarUrl?: string | null;
       emailVerified: boolean;
       verificationToken?: string | null;
     }
   }
 }
+
+async function checkPermission(permission: string) {
+  return async (req: Express.Request, res: Express.Response, next: Express.NextFunction) => {
+    if (!req.user) {
+      return res.status(403).send("Forbidden - Not authenticated");
+    }
+
+    const role = req.user.isAdmin ? 'admin' : req.user.isCreator ? 'creator' : 'registered'; // Assuming 'registered' as default
+
+    const hasPermission = await db.query.rolePermissions.findFirst({
+      where: and(
+        eq(rolePermissions.role, role),
+        eq(rolePermissions.permissionId, sql`SELECT id FROM permissions WHERE name = ${permission}`)
+      ),
+      with: {
+        permission: true
+      }
+    });
+
+    if (!hasPermission) {
+      return res.status(403).send("Forbidden - Not authorized");
+    }
+
+    next();
+  };
+}
+
+const requireAdmin = checkPermission('admin.access');
+
 
 export function setupAuth(app: Express) {
   const MemoryStore = createMemoryStore(session);
@@ -123,6 +153,7 @@ export function setupAuth(app: Express) {
             username: user.username,
             email: user.email,
             isAdmin: user.isAdmin || false,
+            isCreator: user.isCreator || false, // Added for creator role
             avatarUrl: user.avatarUrl,
             emailVerified: user.emailVerified,
             verificationToken: user.verificationToken
@@ -159,6 +190,7 @@ export function setupAuth(app: Express) {
         username: user.username,
         email: user.email,
         isAdmin: user.isAdmin || false,
+        isCreator: user.isCreator || false, // Added for creator role
         avatarUrl: user.avatarUrl,
         emailVerified: user.emailVerified,
         verificationToken: user.verificationToken
@@ -170,7 +202,7 @@ export function setupAuth(app: Express) {
 
   app.post("/api/register", async (req, res, next) => {
     try {
-      const { username, password, email } = req.body;
+      const { username, password, email, isCreator } = req.body; // Added isCreator
 
       if (!username || !password || !email) {
         return res.status(400).send("Missing required fields");
@@ -196,7 +228,8 @@ export function setupAuth(app: Express) {
           password: hashedPassword,
           email,
           emailVerified: false,
-          verificationToken: randomBytes(32).toString('hex')
+          verificationToken: randomBytes(32).toString('hex'),
+          isCreator: isCreator || false // Added isCreator
         })
         .returning();
 
@@ -245,7 +278,7 @@ export function setupAuth(app: Express) {
     });
   });
 
-  app.get("/api/user", (req, res) => {
+  app.get("/api/user", requireAdmin, (req, res) => { // Added permission middleware
     if (req.isAuthenticated()) {
       return res.json(req.user);
     }

@@ -99,6 +99,24 @@ export const comments = pgTable("comments", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+export const permissions = pgTable("permissions", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull().unique(),
+  description: text("description"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const rolePermissions = pgTable("role_permissions", {
+  id: serial("id").primaryKey(),
+  role: text("role", { enum: ['guest', 'user', 'creator', 'admin'] }).notNull(),
+  permissionId: integer("permission_id").references(() => permissions.id).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => {
+  return {
+    rolePermissionUnique: unique().on(table.role, table.permissionId),
+  };
+});
+
 export const menuItems = pgTable("menu_items", {
   id: serial("id").primaryKey(),
   label: text("label").notNull(),

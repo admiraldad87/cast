@@ -198,7 +198,7 @@ export function registerRoutes(app: Express): void {
     res.json(allCategories);
   });
 
-  app.post("/api/admin/categories", requireAdmin, async (req, res) => {
+  app.post("/api/admin/categories", checkPermission('categories.create'), async (req, res) => {
     try {
       const [category] = await db
         .insert(categories)
