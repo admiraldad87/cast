@@ -17,6 +17,8 @@ import AdminCasts from "@/pages/admin/casts";
 import AdminCreators from "@/pages/admin/creators";
 import CreekManagement from "@/components/admin/creek-management";
 import AdminCategories from "@/pages/admin/categories";
+import BlogCategories from "@/pages/admin/blog-categories";
+import PermissionsMatrix from "@/pages/admin/permissions";
 import MainLayout from "@/components/layout/main-layout";
 import { useUser } from "@/hooks/use-user";
 import AdminMenu from "@/pages/admin/menu";
@@ -128,7 +130,6 @@ function Router() {
           />
         )} 
       />
-      {/* Add the dedicated creek management route */}
       <Route 
         path="/admin/creeks"
         component={() => (
@@ -144,6 +145,27 @@ function Router() {
         component={() => (
           <ProtectedRoute 
             component={AdminCategories} 
+            requireAdmin 
+            layout={AdminLayout}
+          />
+        )} 
+      />
+      {/* New Blog Management Routes */}
+      <Route 
+        path="/admin/blog-categories"
+        component={() => (
+          <ProtectedRoute 
+            component={BlogCategories} 
+            requireAdmin 
+            layout={AdminLayout}
+          />
+        )} 
+      />
+      <Route 
+        path="/admin/permissions"
+        component={() => (
+          <ProtectedRoute 
+            component={PermissionsMatrix} 
             requireAdmin 
             layout={AdminLayout}
           />

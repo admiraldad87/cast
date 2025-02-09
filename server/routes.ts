@@ -258,7 +258,7 @@ export function registerRoutes(app: Express): void {
         category: true,
       },
       orderBy: (casts, { desc }) => [
-        sort === 'random' 
+        sort === 'random'
           ? sql`RANDOM()`
           : desc(casts.createdAt)
       ],
@@ -1478,6 +1478,266 @@ export function registerRoutes(app: Express): void {
     }
   });
   // Add these routes inside the registerRoutes function before the last closing brace
+
+  // Blog Category Routes
+  app.get("/api/admin/blog-categories", requireAdmin, async (_req, res) => {
+    try {
+      const allCategories = await db.query.blogCategories.findMany({
+        orderBy: (categories, { asc }) => [asc(categories.name)],
+      });
+      res.json(allCategories);
+    } catch (error) {
+      console.error("Error fetching blog categories:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  app.post("/api/admin/blog-categories", requireAdmin, async (req, res) => {
+    try {
+      const [category] = await db
+        .insert(blogCategories)
+        .values(req.body)
+        .returning();
+      res.json(category);
+    } catch (error) {
+      console.error("Error creating blog category:", error);
+      res.status(500).send("Failed to create blog category");
+    }
+  });
+
+  app.put("/api/admin/blog-categories/:id", requireAdmin, async (req, res) => {
+    try {
+      const categoryId = parseInt(req.params.id);
+      if (isNaN(categoryId)) {
+        return res.status(400).send("Invalid category ID");
+      }
+
+      const [category] = await db
+        .update(blogCategories)
+        .set(req.body)
+        .where(eq(blogCategories.id, categoryId))
+        .returning();
+
+      if (!category) {
+        return res.status(404).send("Category not found");
+      }
+
+      res.json(category);
+    } catch (error) {
+      console.error("Error updating blog category:", error);
+      res.status(500).send("Failed to update blog category");
+    }
+  });
+
+  // Blog Management Routes
+  app.get("/api/admin/blogs", requireAdmin, async (req, res) => {
+    try {
+      const search = (req.query.search as string) || "";
+      const status = (req.query.status as string) || undefined;
+      const categoryId = req.query.categoryId ? parseInt(req.query.categoryId as string) : undefined;
+      const page = parseInt(req.query.page as string) || 1;
+      const perPage = parseInt(req.query.perPage as string) || 10;
+      const offset = (page - 1) * perPage;
+
+      let whereConditions = [];
+      if (search) {
+        whereConditions.push(or(
+          like(blogs.title, `%${search}%`),
+          like(blogs.content, `%${search}%`)
+        ));
+      }
+      if (status) {
+        whereConditions.push(eq(blogs.status, status));
+      }
+      if (categoryId) {
+        whereConditions.push(eq(blogs.categoryId, categoryId));
+      }
+
+      const whereClause = whereConditions.length > 0 ? and(...whereConditions) : undefined;
+
+      const allBlogs = await db.query.blogs.findMany({
+        where: whereClause,
+        with: {
+          category: true,
+          author: true,
+        },
+        limit: perPage,
+        offset,
+        orderBy: (blogs, { desc }) => [desc(blogs.createdAt)],
+      });
+
+      // Get total count for pagination
+      const [{ count }] = await db
+        .select({ count: sql<number>`count(*)` })
+        .from(blogs)
+        .where(whereClause);
+
+      res.json({
+        blogs: allBlogs,
+        total: Number(count),
+      });
+    } catch (error) {
+      console.error("Error fetching blogs:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  app.post("/api/admin/blogs", requireAdmin, async (req, res) => {
+    if (!req.user) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    try {
+      // Create the blog post
+      const [blog] = await db
+        .insert(blogs)
+        .values({
+          ...req.body,
+          authorId: req.user.id,
+        })
+        .returning();
+
+      // Create default permissions for the blog
+      await db.insert(blogPermissions).values({
+        blogId: blog.id,
+        adminAccess: true,
+        creatorAccess: false,
+        userAccess: false,
+        guestAccess: false,
+      });
+
+      res.json(blog);
+    } catch (error) {
+      console.error("Error creating blog:", error);
+      res.status(500).send("Failed to create blog");
+    }
+  });
+
+  app.put("/api/admin/blogs/:id", requireAdmin, async (req, res) => {
+    try {
+      const blogId = parseInt(req.params.id);
+      if (isNaN(blogId)) {
+        return res.status(400).send("Invalid blog ID");
+      }
+
+      const [blog] = await db
+        .update(blogs)
+        .set(req.body)
+        .where(eq(blogs.id, blogId))
+        .returning();
+
+      if (!blog) {
+        return res.status(404).send("Blog not found");
+      }
+
+      res.json(blog);
+    } catch (error) {
+      console.error("Error updating blog:", error);
+      res.status(500).send("Failed to update blog");
+    }
+  });
+
+  // Blog Permissions Routes
+  app.get("/api/admin/blog-permissions/:blogId", requireAdmin, async (req, res) => {
+    try {
+      const blogId = parseInt(req.params.blogId);
+      if (isNaN(blogId)) {
+        return res.status(400).send("Invalid blog ID");
+      }
+
+      const [permissions] = await db
+        .select()
+        .from(blogPermissions)
+        .where(eq(blogPermissions.blogId, blogId))
+        .limit(1);
+
+      if (!permissions) {
+        return res.status(404).send("Blog permissions not found");
+      }
+
+      res.json(permissions);
+    } catch (error) {
+      console.error("Error fetching blog permissions:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  app.put("/api/admin/blog-permissions/:blogId", requireAdmin, async (req, res) => {
+    try {
+      const blogId = parseInt(req.params.blogId);
+      if (isNaN(blogId)) {
+        return res.status(400).send("Invalid blog ID");
+      }
+
+      const [permissions] = await db
+        .update(blogPermissions)
+        .set(req.body)
+        .where(eq(blogPermissions.blogId, blogId))
+        .returning();
+
+      if (!permissions) {
+        return res.status(404).send("Blog permissions not found");
+      }
+
+      res.json(permissions);
+    } catch (error) {
+      console.error("Error updating blog permissions:", error);
+      res.status(500).send("Failed to update blog permissions");
+    }
+  });
+
+  // Feature Permissions Routes
+  app.get("/api/admin/feature-permissions", requireAdmin, async (_req, res) => {
+    try {
+      const allPermissions = await db
+        .select()
+        .from(featurePermissions)
+        .orderBy(featurePermissions.featureName);
+
+      res.json(allPermissions);
+    } catch (error) {
+      console.error("Error fetching feature permissions:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  app.post("/api/admin/feature-permissions", requireAdmin, async (req, res) => {
+    try {
+      const [permission] = await db
+        .insert(featurePermissions)
+        .values(req.body)
+        .returning();
+
+      res.json(permission);
+    } catch (error) {
+      console.error("Error creating feature permission:", error);
+      res.status(500).send("Failed to create feature permission");
+    }
+  });
+
+  app.put("/api/admin/feature-permissions/:id", requireAdmin, async (req, res) => {
+    try {
+      const permissionId = parseInt(req.params.id);
+      if (isNaN(permissionId)) {
+        return res.status(400).send("Invalid permission ID");
+      }
+
+      const [permission] = await db
+        .update(featurePermissions)
+        .set(req.body)
+        .where(eq(featurePermissions.id, permissionId))
+        .returning();
+
+      if (!permission) {
+        return res.status(404).send("Permission not found");
+      }
+
+      res.json(permission);
+    } catch (error) {
+      console.error("Error updating feature permission:", error);
+      res.status(500).send("Failed to update feature permission");
+    }
+  });
 
   // Creek Management Routes
   app.get("/api/admin/creeks", requireAdmin, async (req, res) => {

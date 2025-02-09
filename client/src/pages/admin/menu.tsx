@@ -54,6 +54,39 @@ const formSchema = z.object({
 
 type MenuItem = z.infer<typeof formSchema> & { id: number };
 
+const defaultAdminMenuItems: Omit<MenuItem, 'id'>[] = [
+  {
+    label: "Content Management",
+    url: "#",
+    icon: "Layout",
+    menuType: "admin" as const,
+    permissionLevel: "admin" as const,
+    order: 1000,
+    active: true,
+    parentId: null,
+  },
+  {
+    label: "Blog Categories",
+    url: "/admin/blog-categories",
+    icon: "Folders",
+    menuType: "admin" as const,
+    permissionLevel: "admin" as const,
+    order: 1100,
+    active: true,
+    parentId: null,
+  },
+  {
+    label: "Permissions",
+    url: "/admin/permissions",
+    icon: "Lock",
+    menuType: "admin" as const,
+    permissionLevel: "admin" as const,
+    order: 2000,
+    active: true,
+    parentId: null,
+  },
+];
+
 export default function AdminMenu() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -73,6 +106,30 @@ export default function AdminMenu() {
       return response.json();
     },
   });
+
+  const augmentedMenuItems = React.useMemo(() => {
+    if (!menuItems) return defaultAdminMenuItems.map((item, index) => ({ ...item, id: -(index + 1) }));
+    const adminItems = menuItems.filter(item => item.menuType === 'admin');
+    const contentManagementIndex = adminItems.findIndex(item => item.label === 'Content Management');
+    const updatedAdminItems = [...defaultAdminMenuItems];
+
+    if (contentManagementIndex > -1) {
+      const contentManagementId = adminItems[contentManagementIndex].id;
+      updatedAdminItems[1] = {
+        ...updatedAdminItems[1],
+        parentId: contentManagementId
+      };
+    }
+
+    return [
+      ...menuItems.filter(item => item.menuType !== 'admin'),
+      ...updatedAdminItems.map((item, index) => ({
+        ...item,
+        id: menuItems.length + index + 1
+      }))
+    ] as MenuItem[];
+  }, [menuItems]);
+
 
   const mainForm = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -279,21 +336,20 @@ export default function AdminMenu() {
   });
 
   const filteredMenuItems = React.useMemo(() => {
-    if (!menuItems) return [];
-    // Get only top-level items for the current menu type
-    return menuItems
+    if (!augmentedMenuItems) return []; 
+    return augmentedMenuItems
       .filter((item) => item.menuType === selectedMenuType && !item.parentId)
       .sort((a, b) => a.order - b.order);
-  }, [menuItems, selectedMenuType]);
+  }, [augmentedMenuItems, selectedMenuType]);
 
   const getChildItems = (parentId: number) => {
-    return menuItems
+    return augmentedMenuItems
       ?.filter((item) => item.parentId === parentId)
       .sort((a, b) => a.order - b.order) || [];
   };
 
   const handleDragEnd = (result: DropResult) => {
-    if (!result.destination || !menuItems) return;
+    if (!result.destination || !augmentedMenuItems) return;
 
     const { source, destination } = result;
 
@@ -301,14 +357,11 @@ export default function AdminMenu() {
       let updates: { id: number; order: number }[] = [];
       let itemsToReorder: MenuItem[] = [];
 
-      // Get all items at the same level (either parent items or children of the same parent)
       if (source.droppableId === `menu-items-${selectedMenuType}`) {
-        // Handle main menu items
-        itemsToReorder = menuItems
+        itemsToReorder = augmentedMenuItems
           .filter(item => item.menuType === selectedMenuType && !item.parentId)
           .sort((a, b) => a.order - b.order);
       } else {
-        // Handle submenu items
         const parentIdMatch = source.droppableId.match(/submenu-list-(\d+)-/);
         if (parentIdMatch) {
           const parentId = parseInt(parentIdMatch[1]);
@@ -321,13 +374,11 @@ export default function AdminMenu() {
         const [removed] = reordered.splice(source.index, 1);
         reordered.splice(destination.index, 0, removed);
 
-        // Calculate new orders with bigger gaps to allow for future insertions
         updates = reordered.map((item, index) => ({
           id: item.id,
           order: (index + 1) * 1000
         }));
 
-        // Send the update
         if (updates.length > 0) {
           reorderMutation.mutate({ items: updates });
         }
@@ -419,7 +470,6 @@ export default function AdminMenu() {
                     )
                     .slice(0, 5)
                     .map(([name, Icon]) => {
-                      // Skip non-icon exports
                       if (name === 'createLucideIcon' || typeof Icon !== 'function') {
                         return null;
                       }
@@ -505,7 +555,7 @@ export default function AdminMenu() {
                 </FormControl>
                 <SelectContent>
                   <SelectItem value="null">None</SelectItem>
-                  {menuItems?.filter((item) =>
+                  {augmentedMenuItems?.filter((item) =>
                     item.menuType === selectedMenuType && !item.parentId
                   ).map((item) => (
                     <SelectItem key={item.id} value={item.id.toString()}>
@@ -675,15 +725,11 @@ export default function AdminMenu() {
                             </TableCell>
                             <TableCell>{item.label}</TableCell>
                             <TableCell>
-                              {item.icon && (
-                                <div className="flex items-center gap-2">
-                                  {(() => {
-                                    const Icon = (LucideIcons as any)[item.icon];
-                                    return Icon ? <Icon className="h-4 w-4" /> : null;
-                                  })()}
-                                  <span className="text-sm text-muted-foreground">{item.icon}</span>
-                                </div>
-                              )}
+                              {(() => {
+                                if (!item.icon) return null;
+                                const Icon = (LucideIcons as Record<string, React.ComponentType<{ className?: string }>>)[item.icon];
+                                return Icon ? <Icon className="h-4 w-4" /> : null;
+                              })()}
                             </TableCell>
                             <TableCell>{item.url}</TableCell>
                             <TableCell className="capitalize">

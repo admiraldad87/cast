@@ -153,6 +153,52 @@ export const statistics = pgTable("statistics", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const blogCategories = pgTable("blog_categories", {
+  id: serial("id").primaryKey(),
+  name: text("name").unique().notNull(),
+  description: text("description"),
+  slug: text("slug").unique().notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const blogs = pgTable("blogs", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(),
+  content: text("content").notNull(),
+  slug: text("slug").unique().notNull(),
+  excerpt: text("excerpt"),
+  featuredImage: text("featured_image"),
+  categoryId: integer("category_id").references(() => blogCategories.id),
+  authorId: integer("author_id").references(() => users.id),
+  status: text("status", { enum: ['draft', 'published', 'archived'] }).default('draft').notNull(),
+  publishedAt: timestamp("published_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const featurePermissions = pgTable("feature_permissions", {
+  id: serial("id").primaryKey(),
+  featureName: text("feature_name").notNull(),
+  description: text("description"),
+  adminAccess: boolean("admin_access").default(true).notNull(),
+  creatorAccess: boolean("creator_access").default(false).notNull(),
+  userAccess: boolean("user_access").default(false).notNull(),
+  guestAccess: boolean("guest_access").default(false).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const blogPermissions = pgTable("blog_permissions", {
+  id: serial("id").primaryKey(),
+  blogId: integer("blog_id").references(() => blogs.id).notNull(),
+  adminAccess: boolean("admin_access").default(true).notNull(),
+  creatorAccess: boolean("creator_access").default(false).notNull(),
+  userAccess: boolean("user_access").default(false).notNull(),
+  guestAccess: boolean("guest_access").default(false).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 export const menuItemsRelations = relations(menuItems, ({ one, many }) => ({
   parent: one(menuItems, {
     fields: [menuItems.parentId],
@@ -226,6 +272,29 @@ export const creeksRelations = relations(creeks, ({ one }) => ({
   }),
 }));
 
+export const blogCategoriesRelations = relations(blogCategories, ({ many }) => ({
+  blogs: many(blogs),
+}));
+
+export const blogsRelations = relations(blogs, ({ one, many }) => ({
+  category: one(blogCategories, {
+    fields: [blogs.categoryId],
+    references: [blogCategories.id],
+  }),
+  author: one(users, {
+    fields: [blogs.authorId],
+    references: [users.id],
+  }),
+  permissions: many(blogPermissions),
+}));
+
+export const blogPermissionsRelations = relations(blogPermissions, ({ one }) => ({
+  blog: one(blogs, {
+    fields: [blogPermissions.blogId],
+    references: [blogs.id],
+  }),
+}));
+
 export const insertUserSchema = createInsertSchema(users);
 export const selectUserSchema = createSelectSchema(users);
 export const insertCastSchema = createInsertSchema(casts);
@@ -248,6 +317,14 @@ export const insertCreekSchema = createInsertSchema(creeks);
 export const selectCreekSchema = createSelectSchema(creeks);
 export const insertStatisticsSchema = createInsertSchema(statistics);
 export const selectStatisticsSchema = createSelectSchema(statistics);
+export const insertBlogCategorySchema = createInsertSchema(blogCategories);
+export const selectBlogCategorySchema = createSelectSchema(blogCategories);
+export const insertBlogSchema = createInsertSchema(blogs);
+export const selectBlogSchema = createSelectSchema(blogs);
+export const insertFeaturePermissionSchema = createInsertSchema(featurePermissions);
+export const selectFeaturePermissionSchema = createSelectSchema(featurePermissions);
+export const insertBlogPermissionSchema = createInsertSchema(blogPermissions);
+export const selectBlogPermissionSchema = createSelectSchema(blogPermissions);
 
 export type User = typeof users.$inferSelect;
 export type Cast = typeof casts.$inferSelect;
@@ -260,3 +337,7 @@ export type MenuItem = typeof menuItems.$inferSelect;
 export type County = typeof counties.$inferSelect;
 export type Creek = typeof creeks.$inferSelect;
 export type Statistics = typeof statistics.$inferSelect;
+export type BlogCategory = typeof blogCategories.$inferSelect;
+export type Blog = typeof blogs.$inferSelect;
+export type FeaturePermission = typeof featurePermissions.$inferSelect;
+export type BlogPermission = typeof blogPermissions.$inferSelect;
