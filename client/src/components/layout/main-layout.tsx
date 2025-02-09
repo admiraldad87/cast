@@ -2,10 +2,7 @@ import { ReactNode } from 'react';
 import LeftSidebar from '../sidebars/left-sidebar';
 import RightSidebar from '../sidebars/right-sidebar';
 import MainHeader from './main-header';
-import Clock from '../svg/Clock';
-import LayoutGrid from '../svg/LayoutGrid';
-import List from '../svg/List';
-import Shuffle from '../svg/Shuffle';
+import { Clock, LayoutGrid, List, Shuffle } from "lucide-react";
 
 interface MainLayoutProps {
   children: ReactNode;
