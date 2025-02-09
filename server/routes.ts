@@ -250,13 +250,18 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-  app.get("/api/casts", async (_req, res) => {
+  app.get("/api/casts", async (req, res) => {
+    const sort = req.query.sort as string || 'random';
     const allCasts = await db.query.casts.findMany({
       with: {
         creator: true,
         category: true,
       },
-      orderBy: (casts, { desc }) => [desc(casts.createdAt)],
+      orderBy: (casts, { desc }) => [
+        sort === 'random' 
+          ? sql`RANDOM()`
+          : desc(casts.createdAt)
+      ],
     });
     res.json(allCasts);
   });
