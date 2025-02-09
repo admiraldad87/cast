@@ -371,10 +371,24 @@ export function registerRoutes(app: Express): void {
   app.get("/api/creators/top", async (_req, res) => {
     const topCreators = await db.query.creators.findMany({
       where: (creators, { ne }) => ne(creators.creator_channel_name, "admin"), // Exclude admin user
+      with: {
+        casts: {
+          orderBy: (casts, { desc }) => [desc(casts.createdAt)],
+          limit: 1,
+        },
+      },
       orderBy: (creators, { desc }) => [desc(creators.createdAt)],
       limit: 5,
     });
-    res.json(topCreators);
+
+    // Transform the response to include latestCast
+    const transformedCreators = topCreators.map(creator => ({
+      ...creator,
+      latestCast: creator.casts[0] || null,
+      casts: undefined // Remove the casts array from the response
+    }));
+
+    res.json(transformedCreators);
   });
 
   app.get("/api/creators/:id", async (req, res) => {
