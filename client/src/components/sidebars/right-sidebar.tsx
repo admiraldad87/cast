@@ -37,22 +37,26 @@ export default function RightSidebar() {
                 </div>
                 <div className="flip-card-back">
                   <Card className="p-3 mb-[5px] h-full border border-orange-200/40 rounded-xl shadow-sm bg-white">
-                    <div className="latest-cast">
+                    <div className="latest-cast flex gap-4">
                       {creator.latestCast && (
                         <>
                           {creator.latestCast.thumbnailUrl && (
-                            <img 
-                              src={creator.latestCast.thumbnailUrl} 
-                              alt="Latest cast thumbnail" 
-                              className="w-full h-24 object-cover rounded-md mb-2"
-                            />
+                            <div className="flex-shrink-0">
+                              <img 
+                                src={creator.latestCast.thumbnailUrl} 
+                                alt="Latest cast thumbnail" 
+                                className="w-16 h-16 object-cover rounded-md"
+                              />
+                            </div>
                           )}
-                          <h4 className="text-sm font-medium line-clamp-1">{creator.latestCast.title}</h4>
-                          {creator.latestCast.description && (
-                            <p className="text-xs text-muted-foreground line-clamp-2">
-                              {creator.latestCast.description}
-                            </p>
-                          )}
+                          <div className="flex-1 min-w-0">
+                            <h4 className="text-sm font-medium line-clamp-1">{creator.latestCast.title}</h4>
+                            {creator.latestCast.description && (
+                              <p className="text-xs text-muted-foreground line-clamp-2">
+                                {creator.latestCast.description}
+                              </p>
+                            )}
+                          </div>
                         </>
                       )}
                     </div>
