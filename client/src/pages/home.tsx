@@ -29,7 +29,34 @@ export default function Home() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 relative">
+      {/* Nature-themed animated background */}
+      <div className="fixed inset-0 pointer-events-none select-none text-[#4D9395]/20 overflow-hidden -z-10">
+        {Array.from({ length: 25 }, (_, i) => ({
+          id: i,
+          Element: [Clock, LayoutGrid, List, Shuffle][Math.floor(Math.random() * 4)],
+          position: {
+            top: `${Math.random() * 100}%`,
+            left: `${Math.random() * 100}%`,
+          },
+          size: 16 + Math.random() * 64,
+          delay: Math.random() * 2,
+          duration: 0.3 + Math.random() * 0.7,
+        })).map(({ id, Element, position, size, delay, duration }) => (
+          <div
+            key={id}
+            className="motion-safe:animate-fade-in"
+            style={{
+              position: 'absolute',
+              ...position,
+              opacity: 0,
+              animation: `fadeIn ${duration}s ease-out ${delay}s forwards`,
+            }}
+          >
+            <Element style={{ width: size, height: size }} />
+          </div>
+        ))}
+      </div>
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold text-primary">Casts</h1>
