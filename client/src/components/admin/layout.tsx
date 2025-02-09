@@ -141,6 +141,14 @@ export default function AdminLayout({ children, title, description }: AdminLayou
           "fixed left-0 w-64 bg-white border-r h-[calc(100vh-4rem)] p-4 overflow-y-auto z-40 transition-transform duration-200 ease-in-out lg:translate-x-0",
           mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
         )}>
+          <div className="mb-4">
+            <Link href="/">
+              <Button variant="outline" className="w-full">
+                <LucideIcons.ArrowLeft className="mr-2 h-4 w-4" />
+                Back to Site
+              </Button>
+            </Link>
+          </div>
           <nav className="space-y-2">
             {menuItems?.map(renderMenuItem)}
           </nav>
