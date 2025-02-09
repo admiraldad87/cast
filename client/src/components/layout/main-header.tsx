@@ -29,7 +29,7 @@ export default function MainHeader() {
   };
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b shadow-sm bg-white">
+    <header className="sticky top-0 z-50 w-full shadow-sm bg-white">
       <div className="container flex h-16 items-center px-4">
         {/* Mobile menu button */}
         <Sheet>
