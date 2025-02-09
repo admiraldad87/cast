@@ -418,20 +418,25 @@ export default function AdminMenu() {
                       name.toLowerCase().includes(iconSearch.toLowerCase())
                     )
                     .slice(0, 5)
-                    .map(([name, Icon]) => (
-                      <div
-                        key={name}
-                        className="flex items-center gap-2 p-2 hover:bg-gray-100 cursor-pointer rounded-md"
-                        onClick={() => {
-                          field.onChange(name);
-                          setIconSearch('');
-                        }}
-                      >
-                        {/* @ts-ignore */}
-                        <Icon className="h-4 w-4" />
-                        <span>{name}</span>
-                      </div>
-                    ))}
+                    .map(([name, Icon]) => {
+                      // Skip non-icon exports
+                      if (name === 'createLucideIcon' || typeof Icon !== 'function') {
+                        return null;
+                      }
+                      return (
+                        <div
+                          key={name}
+                          className="flex items-center gap-2 p-2 hover:bg-gray-100 cursor-pointer rounded-md"
+                          onClick={() => {
+                            field.onChange(name);
+                            setIconSearch('');
+                          }}
+                        >
+                          <Icon className="h-4 w-4" />
+                          <span>{name}</span>
+                        </div>
+                      );
+                    })}
                 </div>
               )}
               <FormMessage />
