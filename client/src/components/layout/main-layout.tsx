@@ -12,13 +12,14 @@ export default function MainLayout({ children }: MainLayoutProps) {
   return (
     <div className="min-h-screen relative">
       {/* Nature-themed animated background */}
-      <div className="fixed inset-0 pointer-events-none select-none text-[#4D9395]/20 overflow-hidden -z-10">
+      <div className="fixed inset-0 pointer-events-none select-none text-[#4D9395] overflow-hidden -z-10">
         {Array.from({ length: 25 }, (_, i) => ({
           id: i,
           Element: [Clock, LayoutGrid, List, Shuffle][Math.floor(Math.random() * 4)],
           position: {
             top: `${Math.random() * 100}%`,
             left: `${Math.random() * 100}%`,
+            transform: `rotate(${Math.random() * 360}deg)`,
           },
           size: 16 + Math.random() * 64,
           delay: Math.random() * 2,
