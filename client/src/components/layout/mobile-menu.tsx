@@ -41,7 +41,9 @@ export default function MobileMenu() {
       <div className="flex-1 p-4">
         <nav className="space-y-2">
           {menuItems.map((item: MenuItem) => {
-            const Icon = item.icon ? (LucideIcons as any)[item.icon] : null;
+            const Icon = item.icon && (LucideIcons as Record<string, any>)[item.icon] ? 
+              (LucideIcons as Record<string, any>)[item.icon] : 
+              null;
 
             return (
               <Link key={item.id} href={item.url}>
