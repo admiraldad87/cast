@@ -41,8 +41,8 @@ export default function Home() {
             onClick={() => setSortMode(sortMode === 'latest' ? 'random' : 'latest')}
           >
             {sortMode === 'latest' ? 
-              <Clock className="h-4 w-4" /> : 
-              <Shuffle className="h-4 w-4" />
+              <Shuffle className="h-4 w-4" /> : 
+              <Clock className="h-4 w-4" />
             }
           </Button>
           <Button
