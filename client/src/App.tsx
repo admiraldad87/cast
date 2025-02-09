@@ -140,16 +140,6 @@ function Router() {
         )} 
       />
       <Route 
-        path="/admin/news"
-        component={() => (
-          <ProtectedRoute 
-            component={AdminNews} 
-            requireAdmin 
-            layout={AdminLayout}
-          />
-        )} 
-      />
-      <Route 
         path="/admin/categories"
         component={() => (
           <ProtectedRoute 

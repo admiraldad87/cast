@@ -74,37 +74,6 @@ fs.mkdir("uploads", { recursive: true }).catch((err) => {
 export function registerRoutes(app: Express): void {
   setupAuth(app);
 
-  // News Management Routes
-  app.get("/api/news/latest", async (_req, res) => {
-    try {
-      const [latestNews] = await db.query.news.findMany({
-        orderBy: (news, { desc }) => [desc(news.createdAt)],
-        limit: 1,
-      });
-      res.json(latestNews);
-    } catch (error) {
-      console.error("Error fetching latest news:", error);
-      res.status(500).send("Failed to fetch latest news");
-    }
-  });
-
-  app.post("/api/admin/news", requireAdmin, async (req, res) => {
-    try {
-      const [news] = await db
-        .insert(news)
-        .values({
-          title: req.body.title,
-          content: req.body.content,
-          userId: req.user.id,
-        })
-        .returning();
-      res.json(news);
-    } catch (error) {
-      console.error("Error creating news:", error);
-      res.status(500).send("Failed to create news");
-    }
-  });
-
   // Collection routes
   app.get("/api/collections", async (req, res) => {
     if (!req.user?.id) {
@@ -229,7 +198,7 @@ export function registerRoutes(app: Express): void {
     res.json(allCategories);
   });
 
-  app.post("/api/admin/categories", checkPermission('categories.create'), async (req, res) => {
+  app.post("/api/admin/categories", requireAdmin, async (req, res) => {
     try {
       const [category] = await db
         .insert(categories)
