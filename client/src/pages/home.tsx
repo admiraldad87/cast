@@ -17,7 +17,6 @@ const breakpointColumns = {
 };
 
 export default function Home() {
-  const isMobile = useIsMobile();
   const [sortMode, setSortMode] = useState<'latest' | 'random'>('random');
   const { casts, isLoading } = useCasts({ sort: sortMode });
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
@@ -31,10 +30,7 @@ export default function Home() {
   }
 
   return (
-    <div className={cn(
-      "space-y-6 relative",
-      !isMobile && "w-full max-w-[min(calc(100vw-32px-256px-256px),1200px)] mx-auto"
-    )}>
+    <div className="space-y-6 relative w-full max-w-[min(calc(100vw-32px-256px-256px),1200px)] mx-auto">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold text-primary">Casts</h1>
