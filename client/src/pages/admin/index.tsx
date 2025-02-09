@@ -1,3 +1,4 @@
+
 import { useUser } from '@/hooks/use-user';
 import { useLocation } from 'wouter';
 import AdminLayout from '@/components/admin/layout';
@@ -51,10 +52,7 @@ export default function AdminPage() {
   ];
 
   return (
-    <AdminLayout
-      title="Administration Panel"
-      description="Welcome to the admin dashboard. Select a module below to manage your site."
-    >
+    <div className="space-y-4">
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {adminModules.map((module) => (
           <Link key={module.href} href={module.href}>
@@ -68,6 +66,6 @@ export default function AdminPage() {
           </Link>
         ))}
       </div>
-    </AdminLayout>
+    </div>
   );
 }

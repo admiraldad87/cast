@@ -1,3 +1,4 @@
+
 import { useUser } from '@/hooks/use-user';
 import { useLocation } from 'wouter';
 import AdminLayout from '@/components/admin/layout';
@@ -22,15 +23,12 @@ export default function AdminUsers() {
   }
 
   return (
-    <AdminLayout
-      title="User Management"
-      description="Manage user accounts, permissions, and access control."
-    >
+    <div className="space-y-4">
       <div className="bg-white rounded-lg border border-orange-200/40">
         <div className="p-6">
           <UserManagement />
         </div>
       </div>
-    </AdminLayout>
+    </div>
   );
 }
