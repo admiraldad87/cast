@@ -101,7 +101,7 @@ export default function AuthPage() {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-background relative overflow-hidden">
       {/* Nature-themed animated background */}
-      <div className="absolute inset-0 pointer-events-none select-none text-green-100/20 overflow-hidden">
+      <div className="absolute inset-0 pointer-events-none select-none text-[#4D9395]/20 overflow-hidden">
         {natureElements.map(({ id, Element, position, size, delay, duration }) => (
           <motion.div
             key={id}
