@@ -92,23 +92,6 @@ export default function AdminLayout({ children, title, description }: AdminLayou
 
   return (
     <div className="min-h-screen bg-gray-100/40">
-      <div className="h-16 bg-white border-b flex items-center justify-between px-6">
-        <Link href="/">
-          <Button variant="ghost" size="sm" className="gap-2">
-            <Home className="h-4 w-4" />
-            Back to Site
-          </Button>
-        </Link>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="lg:hidden"
-          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-        >
-          <Menu className="h-6 w-6" />
-        </Button>
-      </div>
-
       <div className="flex">
         <aside className={cn(
           "fixed left-0 w-64 bg-white border-r h-[calc(100vh-4rem)] p-4 overflow-y-auto z-40 transition-transform duration-200 ease-in-out lg:translate-x-0",

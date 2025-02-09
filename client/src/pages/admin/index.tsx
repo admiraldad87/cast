@@ -25,28 +25,28 @@ export default function AdminPage() {
 
   const adminModules = [
     {
-      title: 'User Management',
-      description: 'Manage user accounts and permissions',
-      icon: Users,
-      href: '/admin/users'
+      title: 'Menu Management',
+      description: 'Manage navigation and site menus',
+      icon: Menu,
+      href: '/admin/menu'
     },
     {
-      title: 'Creator Management',
-      description: 'Manage content creators and their profiles',
+      title: 'Creek Management',
+      description: 'Manage creek locations and details',
       icon: Video,
-      href: '/admin/creators'
+      href: '/admin/creeks'
+    },
+    {
+      title: 'Cast Management',
+      description: 'Manage fishing cast entries',
+      icon: Tag,
+      href: '/admin/casts'
     },
     {
       title: 'Category Management',
       description: 'Manage content categories',
-      icon: Tag,
-      href: '/admin/categories'
-    },
-    {
-      title: 'Menu Management',
-      description: 'Manage navigation menus',
       icon: Menu,
-      href: '/admin/menu'
+      href: '/admin/categories'
     }
   ];
 
