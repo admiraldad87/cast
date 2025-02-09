@@ -2,7 +2,8 @@ import { ReactNode } from 'react';
 import LeftSidebar from '../sidebars/left-sidebar';
 import RightSidebar from '../sidebars/right-sidebar';
 import MainHeader from './main-header';
-import { Clock, LayoutGrid, List, Shuffle } from "lucide-react";
+import { Trees, Mountain, Fish, SunMedium, Waves, Cloud, Bird, Wind } from 'lucide-react';
+import { motion } from 'framer-motion';
 
 interface MainLayoutProps {
   children: ReactNode;
@@ -12,30 +13,34 @@ export default function MainLayout({ children }: MainLayoutProps) {
   return (
     <div className="min-h-screen relative">
       {/* Nature-themed animated background */}
-      <div className="fixed inset-0 pointer-events-none select-none text-[#4D9395] overflow-hidden -z-10">
+      <div className="fixed inset-0 pointer-events-none select-none text-[#4D9395]/20 overflow-hidden -z-10">
         {Array.from({ length: 25 }, (_, i) => ({
           id: i,
-          Element: [Clock, LayoutGrid, List, Shuffle][Math.floor(Math.random() * 4)],
+          Element: [Trees, Mountain, Fish, SunMedium, Waves, Cloud, Bird, Wind][Math.floor(Math.random() * 8)],
           position: {
             top: `${Math.random() * 100}%`,
             left: `${Math.random() * 100}%`,
-            transform: `rotate(${Math.random() * 360}deg)`,
           },
           size: 16 + Math.random() * 64,
           delay: Math.random() * 2,
           duration: 0.3 + Math.random() * 0.7,
-        })).map(({ id, Element, position, size }) => (
-          <div
+        })).map(({ id, Element, position, size, delay, duration }) => (
+          <motion.div
             key={id}
+            initial={{ opacity: 0, scale: 0.5 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{
+              delay,
+              duration,
+              ease: "easeOut"
+            }}
             style={{
               position: 'absolute',
               ...position,
-              opacity: 0,
             }}
-            className="motion-safe:animate-fade-in transition-all duration-500 transform-gpu"
           >
             <Element style={{ width: size, height: size }} />
-          </div>
+          </motion.div>
         ))}
       </div>
       <MainHeader />
