@@ -42,12 +42,11 @@ import { useToast } from "@/hooks/use-toast";
 
 import { useQueryClient } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
-import { Link, useLocation } from "wouter";
+import { Link } from "wouter";
 import { format } from "date-fns";
 import type { Creator } from "@db/schema";
 import { SiYoutube, SiTiktok, SiInstagram, SiFacebook } from "react-icons/si";
 import { BsTwitterX } from "react-icons/bs";
-import { Badge } from "@/components/ui/badge";
 import {
   Command,
   CommandEmpty,
@@ -201,8 +200,6 @@ export default function CreatorManagement() {
   const [perPage, setPerPage] = useState("10");
 
   const [selectedCreator, setSelectedCreator] = useState<Creator | null>(null);
-  const location = useLocation();
-
   const [transferDialogOpen, setTransferDialogOpen] = useState(false);
   const [selectedCreatorForTransfer, setSelectedCreatorForTransfer] = useState<Creator | null>(null);
 
