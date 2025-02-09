@@ -12,7 +12,7 @@ export default function RightSidebar() {
   return (
     <div className="w-[243px] p-4 hidden lg:block">
       <h2 className="text-lg font-semibold mb-4">Top  Creators</h2>
-      <div className="space-y-[5px]">
+      <div className="space-y-[2px]">
         {topCreators?.map((creator) => (
           <Link key={creator.id} href={`/creator/${creator.id}`}>
             <div className="flip-card">
