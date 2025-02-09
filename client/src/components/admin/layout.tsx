@@ -67,12 +67,7 @@ export default function AdminLayout({ children, title, description }: AdminLayou
   const renderMenuItem = (item: any) => {
     let Icon = null;
     if (item.icon) {
-      const [family, iconName] = (item.icon || '').split('-');
-      if (family === 'Lucide') {
-        Icon = (LucideIcons as any)[iconName];
-      } else {
-        Icon = (ICON_FAMILIES[family as keyof typeof ICON_FAMILIES] as any)?.[iconName];
-      }
+      Icon = (LucideIcons as any)[item.icon];
     }
 
     if (item.parentId === null && menuItems?.some(child => child.parentId === item.id)) {

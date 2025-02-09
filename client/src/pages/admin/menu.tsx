@@ -636,6 +636,7 @@ export default function AdminMenu() {
               <TableRow>
                 <TableHead className="w-[40px]"></TableHead>
                 <TableHead>Label</TableHead>
+                <TableHead>Icon</TableHead>
                 <TableHead>URL</TableHead>
                 <TableHead>Permission Level</TableHead>
                 <TableHead>
@@ -673,6 +674,17 @@ export default function AdminMenu() {
                               </div>
                             </TableCell>
                             <TableCell>{item.label}</TableCell>
+                            <TableCell>
+                              {item.icon && (
+                                <div className="flex items-center gap-2">
+                                  {(() => {
+                                    const Icon = (LucideIcons as any)[item.icon];
+                                    return Icon ? <Icon className="h-4 w-4" /> : null;
+                                  })()}
+                                  <span className="text-sm text-muted-foreground">{item.icon}</span>
+                                </div>
+                              )}
+                            </TableCell>
                             <TableCell>{item.url}</TableCell>
                             <TableCell className="capitalize">
                               {item.permissionLevel}
