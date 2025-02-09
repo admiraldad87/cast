@@ -1919,7 +1919,7 @@ export function registerRoutes(app: Express): void {
             casts: Number(totalCasts) - Number(castsSevenDaysAgo),
           },
           fourteenDayGrowth: {
-            users: Number(totalUsers) - Number(usersFourteenAgo),
+            users: Number(totalUsers) - Number(usersFourteenDaysAgo),
             casts: Number(totalCasts) - Number(castsFourteenDaysAgo),
           },
         },
