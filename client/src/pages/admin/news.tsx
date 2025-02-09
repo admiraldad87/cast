@@ -30,11 +30,33 @@ export default function AdminNews() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // TODO: Implement news post creation
-    toast({
-      title: "Success",
-      description: "News post created successfully",
-    });
+    try {
+      const response = await fetch('/api/admin/news', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ title, content }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to create news post');
+      }
+
+      setTitle('');
+      setContent('');
+      
+      toast({
+        title: "Success",
+        description: "News post created successfully",
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to create news post",
+        variant: "destructive",
+      });
+    }
   };
 
   return (

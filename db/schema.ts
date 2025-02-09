@@ -157,6 +157,15 @@ export const creeks = pgTable("creeks", {
   active: boolean("active").default(true),
 });
 
+export const news = pgTable("news", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(),
+  content: text("content").notNull(),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 export const statistics = pgTable("statistics", {
   id: serial("id").primaryKey(),
   date: date("date").notNull(),
