@@ -11,7 +11,8 @@ import {
   collectionItems,
   users,
   menuItems,
-  creeks
+  creeks,
+  counties
 } from "@db/schema";
 import { eq, and, ne, like, sql, or } from "drizzle-orm";
 import { setupAuth } from "./auth";
@@ -21,6 +22,8 @@ import path from "path";
 import fs from "fs/promises";
 import express from "express";
 import crypto from "crypto";
+import { statistics } from "@db/schema";
+import { startOfDay, subDays } from "date-fns";
 
 // Add type for req.user
 declare global {
@@ -643,21 +646,21 @@ export function registerRoutes(app: Express): void {
 
   // Admin routes
   // Update the requireAdmin middleware with comprehensive session debugging
-function requireAdmin(
-  req: Express.Request,
-  res: Express.Response,
-  next: Express.NextFunction,
-) {
-  if (!req.user) {
-    return res.status(403).send("Forbidden - Not authenticated");
-  }
+  function requireAdmin(
+    req: Express.Request,
+    res: Express.Response,
+    next: Express.NextFunction,
+  ) {
+    if (!req.user) {
+      return res.status(403).send("Forbidden - Not authenticated");
+    }
 
-  if (!req.user.isAdmin) {
-    return res.status(403).send("Forbidden - Not authorized");
-  }
+    if (!req.user.isAdmin) {
+      return res.status(403).send("Forbidden - Not authorized");
+    }
 
-  next();
-}
+    next();
+  }
 
   // Admin: User Management
   app.get("/api/admin/users", requireAdmin, async (req, res) => {
@@ -864,7 +867,7 @@ function requireAdmin(
         limit: perPage,
         offset,
         orderBy: (casts, { asc, desc }) => [
-          sort === 'random' 
+          sort === 'random'
             ? sql`RANDOM()`
             : sortOrder === "asc"
               ? asc(casts[sortBy as keyof typeof casts])
@@ -938,7 +941,7 @@ function requireAdmin(
   app.post("/api/admin/casts/bulk", requireAdmin, async (req, res) => {
     try {
       const { videos, creatorId } = req.body;
-      
+
       if (!videos) {
         return res.status(400).json({ error: "Videos array is required" });
       }
@@ -952,9 +955,9 @@ function requireAdmin(
       if (!Array.isArray(videos)) {
         throw new Error("Videos must be an array");
       }
-      
+
       const videoIds = Array.isArray(videos[0]) ? videos[0] : videos;
-      
+
       if (!Array.isArray(videoIds) || !videoIds.every(id => typeof id === 'string')) {
         throw new Error("Invalid video IDs format - expected array of strings");
       }
@@ -984,9 +987,9 @@ function requireAdmin(
           results.success.push({ videoId, cast });
         } catch (error) {
           console.error(`Error processing video ${videoId}:`, error);
-          results.failed.push({ 
-            videoId, 
-            error: error instanceof Error ? error.message : "Unknown error occurred" 
+          results.failed.push({
+            videoId,
+            error: error instanceof Error ? error.message : "Unknown error occurred"
           });
         }
       }
@@ -994,7 +997,7 @@ function requireAdmin(
       res.json(results);
     } catch (error) {
       console.error("Error in bulk import:", error);
-      res.status(500).json({ 
+      res.status(500).json({
         error: "Failed to process bulk import",
         details: error instanceof Error ? error.message : "Unknown error occurred"
       });
@@ -1116,7 +1119,8 @@ function requireAdmin(
       const creatorId = parseInt(req.params.id);
       if (isNaN(creatorId)) {
         return res.status(400).send("Invalid creator ID");
-      }      const [updatedCreator] = await db
+      }
+      const [updatedCreator] = await db
         .update(creators)
         .set(req.body)
         .where(eq(creators.id, creatorId))
@@ -1133,12 +1137,14 @@ function requireAdmin(
     }
   });
 
-    app.delete("/api/admin/creators/:id", requireAdmin, async (req, res) => {
+  app.delete("/api/admin/creators/:id", requireAdmin, async (req, res) => {
     const creatorId = parseInt(req.params.id);
-if(isNaN(creatorId)) {      return res.status(400).send("Invalid creator ID");
+    if (isNaN(creatorId)) {
+      return res.status(400).send("Invalid creator ID");
     }
 
-    try {            const result = await db.transaction(async (tx) =>{
+    try {
+      const result = await db.transaction(async (tx) => {
         // First check if creator exists
         const [creator] = await tx
           .select()
@@ -1158,7 +1164,8 @@ if(isNaN(creatorId)) {      return res.status(400).send("Invalid creator ID");
 
         for (const cast of creatorCasts) {
           await tx.delete(comments).where(eq(comments.castId, cast.id));
-          await tx            .delete(collectionItems)
+          await tx
+            .delete(collectionItems)
             .where(eq(collectionItems.castId, cast.id));
         }
 
@@ -1307,150 +1314,150 @@ if(isNaN(creatorId)) {      return res.status(400).send("Invalid creator ID");
     }
   });
 
-app.post("/api/admin/menu", requireAdmin, async (req, res) => {
-  try {
-    const menuData = {
-      label: req.body.label,
-      url: req.body.url,
-      icon: req.body.icon || null,
-      menuType: req.body.menuType || 'admin',
-      permissionLevel: req.body.permissionLevel || 'admin',
-      order: req.body.order || 0,
-      active: req.body.active !== undefined ? req.body.active : true,
-      parentId: req.body.parentId || null,
-    };
+  app.post("/api/admin/menu", requireAdmin, async (req, res) => {
+    try {
+      const menuData = {
+        label: req.body.label,
+        url: req.body.url,
+        icon: req.body.icon || null,
+        menuType: req.body.menuType || 'admin',
+        permissionLevel: req.body.permissionLevel || 'admin',
+        order: req.body.order || 0,
+        active: req.body.active !== undefined ? req.body.active : true,
+        parentId: req.body.parentId || null,
+      };
 
-    // Ensure unique label for the menu type
-    const existingItem = await db.query.menuItems.findFirst({
-      where: (items, { and, eq }) => 
-        and(eq(items.label, menuData.label), eq(items.menuType, menuData.menuType))
-    });
+      // Ensure unique label for the menu type
+      const existingItem = await db.query.menuItems.findFirst({
+        where: (items, { and, eq }) =>
+          and(eq(items.label, menuData.label), eq(items.menuType, menuData.menuType))
+      });
 
-    if (existingItem) {
-      return res.status(400).json({ error: "Menu item with this label already exists in this menu" });
-    }
-
-    const [menuItem] = await db
-      .insert(menuItems)
-      .values(menuData)
-      .returning();
-
-    res.json(menuItem);
-  } catch (error) {
-    console.error("Error creating menu item:", error);
-    res.status(500).send("Failed to create menu item");
-  }
-});
-
-app.get("/api/admin/menu", requireAdmin, async (_req, res) => {
-  try {
-    const allMenuItems = await db.query.menuItems.findMany({
-      orderBy: (menuItems, { asc }) => [asc(menuItems.order)],
-    });
-    res.json(allMenuItems);
-  } catch (error) {
-    console.error("Error fetching menu items:", error);
-    res.status(500).send("Failed to fetch menu items");
-  }
-});
-
-app.put("/api/admin/menu/:id", requireAdmin, async (req, res) => {
-  const menuItemId = parseInt(req.params.id);
-  if (isNaN(menuItemId)) {
-    return res.status(400).send("Invalid menu item ID");
-  }
-
-  try {
-    const menuData = {
-      label: req.body.label,
-      url: req.body.url,
-      icon: req.body.icon || null,
-      menuType: req.body.menuType,
-      permissionLevel: req.body.permissionLevel || 'admin',
-      order: req.body.order || 0,
-      active: req.body.active !== undefined ? req.body.active : true,
-      parentId: req.body.parentId || null,
-    };
-    console.log("Updating menu item with data:", menuData);
-    const [updatedMenuItem] = await db
-      .update(menuItems)
-      .set(menuData)
-      .where(eq(menuItems.id, menuItemId))
-      .returning();
-
-    if (!updatedMenuItem) {
-      return res.status(404).send("Menu item not found");
-    }
-
-    res.json(updatedMenuItem);
-  } catch (error) {
-    console.error("Error updating menu item:", error);
-    res.status(500).send("Failed to update menu item");
-  }
-});
-
-app.put("/api/admin/menu/reorder", requireAdmin, async (req, res) => {
-  try {
-    const { items } = req.body;
-    
-    if (!Array.isArray(items)) {
-      return res.status(400).send("Invalid items format");
-    }
-
-    // Update each item's order in a transaction
-    await db.transaction(async (tx) => {
-      for (const item of items) {
-        if (!item.id || typeof item.order !== 'number') {
-          throw new Error("Invalid item format");
-        }
-        await tx
-          .update(menuItems)
-          .set({ order: item.order })
-          .where(eq(menuItems.id, item.id));
+      if (existingItem) {
+        return res.status(400).json({ error: "Menu item with this label already exists in this menu" });
       }
-    });
 
-    res.json({ success: true });
-  } catch (error) {
-    console.error("Error updating menu items:", error);
-    res.status(500).send("Failed to update menu items");
-  }
-});
+      const [menuItem] = await db
+        .insert(menuItems)
+        .values(menuData)
+        .returning();
 
-app.delete("/api/admin/menu/:id", requireAdmin, async (req, res) => {
-  const menuItemId = parseInt(req.params.id);
-  if (isNaN(menuItemId)) {
-    return res.status(400).send("Invalid menu item ID");
-  }
+      res.json(menuItem);
+    } catch (error) {
+      console.error("Error creating menu item:", error);
+      res.status(500).send("Failed to create menu item");
+    }
+  });
 
-  try {
-    await db.delete(menuItems).where(eq(menuItems.id, menuItemId));
-    res.json({ message: "Menu item deleted successfully" });
-  } catch (error) {
-    console.error("Error deleting menu item:", error);
-    res.status(500).send("Failed to delete menu item");
-  }
-});
-    app.get("/api/menu", async (req, res) => {
-  try {
-    const menuType = req.query.type as string || "main";
+  app.get("/api/admin/menu", requireAdmin, async (_req, res) => {
+    try {
+      const allMenuItems = await db.query.menuItems.findMany({
+        orderBy: (menuItems, { asc }) => [asc(menuItems.order)],
+      });
+      res.json(allMenuItems);
+    } catch (error) {
+      console.error("Error fetching menu items:", error);
+      res.status(500).send("Failed to fetch menu items");
+    }
+  });
 
-    const menuItemsList = await db.query.menuItems.findMany({
-      where: eq(menuItems.menuType, menuType),
-      orderBy: (menuItems, { asc }) => [asc(menuItems.order)],
-    });
-
-    if (!menuItemsList) {
-      return res.status(404).json({ error: "No menu items found" });
+  app.put("/api/admin/menu/:id", requireAdmin, async (req, res) => {
+    const menuItemId = parseInt(req.params.id);
+    if (isNaN(menuItemId)) {
+      return res.status(400).send("Invalid menu item ID");
     }
 
-    res.json(menuItemsList);
-  } catch (error) {
-    console.error("Error fetching menu items:", error);
-    res.status(500).json({ error: "Failed to fetch menu items" });
-  }
-});
-// Add these routes inside the registerRoutes function before the last closing brace
+    try {
+      const menuData = {
+        label: req.body.label,
+        url: req.body.url,
+        icon: req.body.icon || null,
+        menuType: req.body.menuType,
+        permissionLevel: req.body.permissionLevel || 'admin',
+        order: req.body.order || 0,
+        active: req.body.active !== undefined ? req.body.active : true,
+        parentId: req.body.parentId || null,
+      };
+      console.log("Updating menu item with data:", menuData);
+      const [updatedMenuItem] = await db
+        .update(menuItems)
+        .set(menuData)
+        .where(eq(menuItems.id, menuItemId))
+        .returning();
+
+      if (!updatedMenuItem) {
+        return res.status(404).send("Menu item not found");
+      }
+
+      res.json(updatedMenuItem);
+    } catch (error) {
+      console.error("Error updating menu item:", error);
+      res.status(500).send("Failed to update menu item");
+    }
+  });
+
+  app.put("/api/admin/menu/reorder", requireAdmin, async (req, res) => {
+    try {
+      const { items } = req.body;
+
+      if (!Array.isArray(items)) {
+        return res.status(400).send("Invalid items format");
+      }
+
+      // Update each item's order in a transaction
+      await db.transaction(async (tx) => {
+        for (const item of items) {
+          if (!item.id || typeof item.order !== 'number') {
+            throw new Error("Invalid item format");
+          }
+          await tx
+            .update(menuItems)
+            .set({ order: item.order })
+            .where(eq(menuItems.id, item.id));
+        }
+      });
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error updating menu items:", error);
+      res.status(500).send("Failed to update menu items");
+    }
+  });
+
+  app.delete("/api/admin/menu/:id", requireAdmin, async (req, res) => {
+    const menuItemId = parseInt(req.params.id);
+    if (isNaN(menuItemId)) {
+      return res.status(400).send("Invalid menu item ID");
+    }
+
+    try {
+      await db.delete(menuItems).where(eq(menuItems.id, menuItemId));
+      res.json({ message: "Menu item deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting menu item:", error);
+      res.status(500).send("Failed to delete menu item");
+    }
+  });
+  app.get("/api/menu", async (req, res) => {
+    try {
+      const menuType = req.query.type as string || "main";
+
+      const menuItemsList = await db.query.menuItems.findMany({
+        where: eq(menuItems.menuType, menuType),
+        orderBy: (menuItems, { asc }) => [asc(menuItems.order)],
+      });
+
+      if (!menuItemsList) {
+        return res.status(404).json({ error: "No menu items found" });
+      }
+
+      res.json(menuItemsList);
+    } catch (error) {
+      console.error("Error fetching menu items:", error);
+      res.status(500).json({ error: "Failed to fetch menu items" });
+    }
+  });
+  // Add these routes inside the registerRoutes function before the last closing brace
 
   // Creek Management Routes
   app.get("/api/admin/creeks", requireAdmin, async (req, res) => {
@@ -1460,11 +1467,11 @@ app.delete("/api/admin/menu/:id", requireAdmin, async (req, res) => {
       const search = (req.query.search as string) || '';
       const offset = (page - 1) * perPage;
 
-      const searchCondition = search ? 
+      const searchCondition = search ?
         or(
           sql`LOWER(${creeks.name}) LIKE ${'%' + search.toLowerCase() + '%'}`,
           sql`${creeks.usgsId} LIKE ${'%' + search + '%'}`
-        ) : 
+        ) :
         sql`1=1`;
 
       const [{ count }] = await db
@@ -1671,104 +1678,217 @@ app.delete("/api/admin/menu/:id", requireAdmin, async (req, res) => {
       };
     }
   }
-// Update the bulk import endpoint with better session handling and debugging
-app.post("/api/admin/creeks/bulk", requireAdmin, async (req, res) => {
-  console.log("Bulk import request received with body:", req.body);
+  // Update the bulk import endpoint with better session handling and debugging
+  app.post("/api/admin/creeks/bulk", requireAdmin, async (req, res) => {
+    console.log("Bulk import request received with body:", req.body);
 
-  try {
-    const { sites } = req.body;
+    try {
+      const { sites } = req.body;
 
-    if (!Array.isArray(sites)) {
-      return res.status(400).json({
-        error: "Invalid request format. Expected array of site IDs",
-        received: sites
-      });
-    }
-
-    console.log(`Starting import of ${sites.length} creeks:`, sites);
-
-    const results = {
-      success: [],
-      failed: []
-    };
-
-    for (const siteId of sites) {
-      try {
-        console.log(`Processing site ${siteId}...`);
-
-        // Check if creek already exists
-        const [existingCreek] = await db
-          .select()
-          .from(creeks)
-          .where(eq(creeks.usgsId, siteId))
-          .limit(1);
-
-        if (existingCreek) {
-          console.log(`Creek ${siteId} already exists, skipping...`);
-          results.failed.push({
-            siteId,
-            error: "Creek already exists"
-          });
-          continue;
-        }
-
-        // Fetch site info from USGS
-        console.log(`Fetching USGS data for site ${siteId}...`);
-        const response = await fetch(
-          `https://waterservices.usgs.gov/nwis/iv/?format=json&sites=${siteId}&parameterCd=00065,00060`
-        );
-
-        if (!response.ok) {
-          throw new Error(`USGS API error: ${response.statusText}`);
-        }
-
-        const data = await response.json();
-        const timeSeries = data.value.timeSeries;
-
-        if (!timeSeries || timeSeries.length === 0) {
-          throw new Error("No data available for site");
-        }
-
-        const siteInfo = timeSeries[0].sourceInfo;
-        console.log(`Got USGS data for ${siteId}:`, siteInfo.siteName);
-
-        // Create creek record
-        const [creek] = await db.insert(creeks).values({
-          usgsId: siteId,
-          name: siteInfo.siteName,
-          description: `USGS monitoring location ${siteId}`,
-          latitude: String(siteInfo.geoLocation.geogLocation.latitude),
-          longitude: String(siteInfo.geoLocation.geogLocation.longitude),
-          lastUpdated: new Date(),
-          metadata: data,
-          active: true
-        }).returning();
-
-        console.log(`Successfully imported creek ${siteId}: ${creek.name}`);
-        results.success.push({
-          siteId,
-          creekId: creek.id,
-          name: creek.name
-        });
-
-      } catch (error) {
-        console.error(`Error importing site ${siteId}:`, error);
-        results.failed.push({
-          siteId,
-          error: error instanceof Error ? error.message : String(error)
+      if (!Array.isArray(sites)) {
+        return res.status(400).json({
+          error: "Invalid request format. Expected array of site IDs",
+          received: sites
         });
       }
+
+      console.log(`Starting import of ${sites.length} creeks:`, sites);
+
+      const results = {
+        success: [],
+        failed: []
+      };
+
+      for (const siteId of sites) {
+        try {
+          console.log(`Processing site ${siteId}...`);
+
+          // Check if creek already exists
+          const [existingCreek] = await db
+            .select()
+            .from(creeks)
+            .where(eq(creeks.usgsId, siteId))
+            .limit(1);
+
+          if (existingCreek) {
+            console.log(`Creek ${siteId} already exists, skipping...`);
+            results.failed.push({
+              siteId,
+              error: "Creek already exists"
+            });
+            continue;
+          }
+
+          // Fetch site info from USGS
+          console.log(`Fetching USGS data for site ${siteId}...`);
+          const response = await fetch(
+            `https://waterservices.usgs.gov/nwis/iv/?format=json&sites=${siteId}&parameterCd=00065,00060`
+          );
+
+          if (!response.ok) {
+            throw new Error(`USGS API error: ${response.statusText}`);
+          }
+
+          const data = await response.json();
+          const timeSeries = data.value.timeSeries;
+
+          if (!timeSeries || timeSeries.length === 0) {
+            throw new Error("No data available for site");
+          }
+
+          const siteInfo = timeSeries[0].sourceInfo;
+          console.log(`Got USGS data for ${siteId}:`, siteInfo.siteName);
+
+          // Create creek record
+          const [creek] = await db.insert(creeks).values({
+            usgsId: siteId,
+            name: siteInfo.siteName,
+            description: `USGS monitoring location ${siteId}`,
+            latitude: String(siteInfo.geoLocation.geogLocation.latitude),
+            longitude: String(siteInfo.geoLocation.geogLocation.longitude),
+            lastUpdated: new Date(),
+            metadata: data,
+            active: true
+          }).returning();
+
+          console.log(`Successfully imported creek ${siteId}: ${creek.name}`);
+          results.success.push({
+            siteId,
+            creekId: creek.id,
+            name: creek.name
+          });
+
+        } catch (error) {
+          console.error(`Error importing site ${siteId}:`, error);
+          results.failed.push({
+            siteId,
+            error: error instanceof Error ? error.message : String(error)
+          });
+        }
+      }
+
+      console.log("Import complete. Results:", results);
+      res.json(results);
+
+    } catch (error) {
+      console.error("Bulk import error:", error);
+      res.status(500).json({
+        error: "Failed to process bulk import",
+        details: error instanceof Error ? error.message : String(error)
+      });
     }
+  });
+  // Admin Dashboard Statistics Routes
+  app.get("/api/admin/statistics/current", requireAdmin, async (req, res) => {
+    try {
+      // Get current statistics
+      const [totalCasts] = await db
+        .select({ count: sql<number>`count(*)::integer` })
+        .from(casts);
 
-    console.log("Import complete. Results:", results);
-    res.json(results);
+      const [totalCreators] = await db
+        .select({ count: sql<number>`count(*)::integer` })
+        .from(creators);
 
-  } catch (error) {
-    console.error("Bulk import error:", error);
-    res.status(500).json({
-      error: "Failed to process bulk import",
-      details: error instanceof Error ? error.message : String(error)
-    });
-  }
-});
+      const [totalCollections] = await db
+        .select({ count: sql<number>`count(*)::integer` })
+        .from(collections);
+
+      const [totalUsers] = await db
+        .select({ count: sql<number>`count(*)::integer` })
+        .from(users);
+
+      const [totalComments] = await db
+        .select({ count: sql<number>`count(*)::integer` })
+        .from(comments);
+
+      const [totalLikes] = await db
+        .select({
+          sum: sql<number>`COALESCE(sum(likes), 0)::integer`
+        })
+        .from(casts);
+
+      // Get active users (users who commented or created casts in last 24h)
+      const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000);
+      const [activeUsers] = await db
+        .select({
+          count: sql<number>`count(DISTINCT user_id)::integer`
+        })
+        .from(sql`(
+        SELECT user_id FROM comments WHERE created_at > ${yesterday}
+        UNION
+        SELECT user_id FROM casts WHERE created_at > ${yesterday}
+      ) as active`);
+
+      // Get top categories
+      const topCategories = await db.query.casts.findMany({
+        columns: {
+          categoryId: true,
+        },
+        with: {
+          category: true,
+        },
+        where: casts.categoryId.isNotNull(),
+      });
+
+      const categoryStats = topCategories.reduce((acc, cast) => {
+        if (cast.category) {
+          acc[cast.category.name] = (acc[cast.category.name] || 0) + 1;
+        }
+        return acc;
+      }, {} as Record<string, number>);
+
+      const sortedCategories = Object.entries(categoryStats)
+        .sort(([, a], [, b]) => b - a)
+        .slice(0, 5)
+        .reduce((obj, [key, value]) => ({ ...obj, [key]: value }), {});
+
+      // Store daily statistics
+      const today = startOfDay(new Date());
+      const [existingStats] = await db
+        .select()
+        .from(statistics)
+        .where(eq(statistics.date, today));
+
+      if (!existingStats) {
+        await db.insert(statistics).values({
+          date: today,
+          totalCasts: totalCasts.count,
+          totalCreators: totalCreators.count,
+          totalCollections: totalCollections.count,
+          totalUsers: totalUsers.count,
+          totalComments: totalComments.count,
+          totalLikes: totalLikes.sum,
+          activeUsers: activeUsers.count,
+          topCategories: sortedCategories,
+        });
+      }
+
+      // Return current statistics along with historical data
+      const historicalStats = await db
+        .select()
+        .from(statistics)
+        .where(
+          sql`date > ${subDays(new Date(), 14)}`
+        )
+        .orderBy(sql`date`);
+
+      res.json({
+        current: {
+          totalCasts: totalCasts.count,
+          totalCreators: totalCreators.count,
+          totalCollections: totalCollections.count,
+          totalUsers: totalUsers.count,
+          totalComments: totalComments.count,
+          totalLikes: totalLikes.sum,
+          activeUsers: activeUsers.count,
+          topCategories: sortedCategories,
+        },
+        historical: historicalStats,
+      });
+    } catch (error) {
+      console.error("Error fetching admin statistics:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
 }

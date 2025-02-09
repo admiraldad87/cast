@@ -7,6 +7,7 @@ import {
   integer,
   jsonb,
   unique,
+  date,
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
@@ -138,6 +139,19 @@ export const creeks = pgTable("creeks", {
   active: boolean("active").default(true),
 });
 
+export const statistics = pgTable("statistics", {
+  id: serial("id").primaryKey(),
+  date: date("date").notNull(),
+  totalCasts: integer("total_casts").notNull(),
+  totalCreators: integer("total_creators").notNull(),
+  totalCollections: integer("total_collections").notNull(),
+  totalUsers: integer("total_users").notNull(),
+  totalComments: integer("total_comments").notNull(),
+  totalLikes: integer("total_likes").notNull(),
+  activeUsers: integer("active_users").notNull(),
+  topCategories: jsonb("top_categories").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
 
 export const menuItemsRelations = relations(menuItems, ({ one, many }) => ({
   parent: one(menuItems, {
@@ -204,14 +218,12 @@ export const commentsRelations = relations(comments, ({ one }) => ({
   }),
 }));
 
-
 export const creeksRelations = relations(creeks, ({ one }) => ({
   county: one(counties, {
     fields: [creeks.countyId],
     references: [counties.id],
   }),
 }));
-
 
 export const insertUserSchema = createInsertSchema(users);
 export const selectUserSchema = createSelectSchema(users);
@@ -233,7 +245,8 @@ export const insertCountySchema = createInsertSchema(counties);
 export const selectCountySchema = createSelectSchema(counties);
 export const insertCreekSchema = createInsertSchema(creeks);
 export const selectCreekSchema = createSelectSchema(creeks);
-
+export const insertStatisticsSchema = createInsertSchema(statistics);
+export const selectStatisticsSchema = createSelectSchema(statistics);
 
 export type User = typeof users.$inferSelect;
 export type Cast = typeof casts.$inferSelect;
@@ -245,3 +258,4 @@ export type CollectionItem = typeof collectionItems.$inferSelect;
 export type MenuItem = typeof menuItems.$inferSelect;
 export type County = typeof counties.$inferSelect;
 export type Creek = typeof creeks.$inferSelect;
+export type Statistics = typeof statistics.$inferSelect;
