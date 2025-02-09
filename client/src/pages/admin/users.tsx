@@ -22,8 +22,11 @@ export default function AdminUsers() {
   }
 
   return (
-    <AdminLayout>
-      <div className="bg-white rounded-lg border border-orange-200/40 m-6">
+    <AdminLayout
+      title="User Management"
+      description="Manage user accounts, permissions, and access control."
+    >
+      <div className="bg-white rounded-lg border border-orange-200/40">
         <div className="p-6">
           <UserManagement />
         </div>

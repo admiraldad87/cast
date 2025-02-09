@@ -22,8 +22,11 @@ export default function AdminCreators() {
   }
 
   return (
-    <AdminLayout>
-      <div className="bg-white rounded-lg border border-orange-200/40 m-6">
+    <AdminLayout
+      title="Creator Management"
+      description="Manage content creator profiles and their associated content."
+    >
+      <div className="bg-white rounded-lg border border-orange-200/40">
         <div className="p-6">
           <CreatorManagement />
         </div>

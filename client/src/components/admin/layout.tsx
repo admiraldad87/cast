@@ -7,13 +7,15 @@ import { useMenu } from "@/hooks/use-menu";
 
 interface AdminLayoutProps {
   children: ReactNode;
+  title?: string;
+  description?: string;
 }
 
 interface MenuItemState {
   [key: string]: boolean;
 }
 
-export default function AdminLayout({ children }: AdminLayoutProps) {
+export default function AdminLayout({ children, title, description }: AdminLayoutProps) {
   const [location] = useLocation();
   const { data: menuItems } = useMenu('admin');
   const pathname = location;
@@ -117,8 +119,16 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
           </nav>
         </aside>
 
-        <main className="w-full lg:ml-64 min-h-[calc(100vh-4rem)]">
-          {children}
+        <main className="w-full lg:ml-64">
+          <div className="p-6 space-y-6">
+            {(title || description) && (
+              <div>
+                {title && <h1 className="text-2xl font-bold mb-2">{title}</h1>}
+                {description && <p className="text-muted-foreground">{description}</p>}
+              </div>
+            )}
+            {children}
+          </div>
         </main>
       </div>
     </div>
