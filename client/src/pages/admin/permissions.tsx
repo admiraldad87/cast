@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -39,7 +40,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
 import { Plus, Lock, Filter } from 'lucide-react';
-import AdminLayout from '@/components/admin/layout';
 
 const formSchema = z.object({
   name: z.string().min(1, 'Permission name is required'),
@@ -142,122 +142,118 @@ export default function PermissionsMatrix() {
     });
   };
 
-  if (isLoading) {
-    return (
-      <AdminLayout>
-        <div className="flex items-center justify-center h-96">
-          <div className="animate-spin h-8 w-8 border-4 border-primary rounded-full border-t-transparent" />
-        </div>
-      </AdminLayout>
-    );
-  }
-
   return (
-    <AdminLayout>
-      <div>
-        <div className="flex justify-between items-center mb-6">
-          <div>
-            <h2 className="text-3xl font-bold tracking-tight">Permissions Matrix</h2>
-            <p className="text-muted-foreground mt-2">
-              Manage access permissions across different user roles
-            </p>
-          </div>
-          <div className="flex gap-4">
-            <Select
-              value={selectedType}
-              onValueChange={(value) => setSelectedType(value as typeof selectedType)}
-            >
-              <SelectTrigger className="w-[180px]">
-                <SelectValue placeholder="Select type" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="page">Page Permissions</SelectItem>
-                <SelectItem value="feature">Feature Permissions</SelectItem>
-                <SelectItem value="resource">Resource Permissions</SelectItem>
-              </SelectContent>
-            </Select>
-            <Dialog open={isOpen} onOpenChange={setIsOpen}>
-              <DialogTrigger asChild>
-                <Button>
-                  <Plus className="mr-2 h-4 w-4" />
-                  Add Permission
-                </Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Add Permission</DialogTitle>
-                </DialogHeader>
-                <Form {...form}>
-                  <form onSubmit={form.handleSubmit((values) => createMutation.mutate(values))} className="space-y-4">
-                    <FormField
-                      control={form.control}
-                      name="name"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Name</FormLabel>
-                          <FormControl>
-                            <Input {...field} placeholder="Enter permission name" />
-                          </FormControl>
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="type"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Type</FormLabel>
-                          <Select
-                            value={field.value}
-                            onValueChange={field.onChange}
-                          >
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select type" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="page">Page</SelectItem>
-                              <SelectItem value="feature">Feature</SelectItem>
-                              <SelectItem value="resource">Resource</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="description"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Description</FormLabel>
-                          <FormControl>
-                            <Input {...field} placeholder="Permission description" />
-                          </FormControl>
-                        </FormItem>
-                      )}
-                    />
-                    <div className="flex justify-end">
-                      <Button type="submit">Create</Button>
-                    </div>
-                  </form>
-                </Form>
-              </DialogContent>
-            </Dialog>
-          </div>
+    <div>
+      <div className="flex justify-between items-center mb-6">
+        <div>
+          <h2 className="text-3xl font-bold tracking-tight">Permissions Matrix</h2>
+          <p className="text-muted-foreground mt-2">
+            Manage access permissions across different user roles
+          </p>
         </div>
+        <div className="flex gap-4">
+          <Select
+            value={selectedType}
+            onValueChange={(value) => setSelectedType(value as typeof selectedType)}
+          >
+            <SelectTrigger className="w-[180px]">
+              <SelectValue placeholder="Select type" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="page">Page Permissions</SelectItem>
+              <SelectItem value="feature">Feature Permissions</SelectItem>
+              <SelectItem value="resource">Resource Permissions</SelectItem>
+            </SelectContent>
+          </Select>
+          <Dialog open={isOpen} onOpenChange={setIsOpen}>
+            <DialogTrigger asChild>
+              <Button>
+                <Plus className="mr-2 h-4 w-4" />
+                Add Permission
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Add Permission</DialogTitle>
+              </DialogHeader>
+              <Form {...form}>
+                <form onSubmit={form.handleSubmit((values) => createMutation.mutate(values))} className="space-y-4">
+                  <FormField
+                    control={form.control}
+                    name="name"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Name</FormLabel>
+                        <FormControl>
+                          <Input {...field} placeholder="Enter permission name" />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="type"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Type</FormLabel>
+                        <Select
+                          value={field.value}
+                          onValueChange={field.onChange}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select type" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="page">Page</SelectItem>
+                            <SelectItem value="feature">Feature</SelectItem>
+                            <SelectItem value="resource">Resource</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="description"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Description</FormLabel>
+                        <FormControl>
+                          <Input {...field} placeholder="Permission description" />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                  <div className="flex justify-end">
+                    <Button type="submit">Create</Button>
+                  </div>
+                </form>
+              </Form>
+            </DialogContent>
+          </Dialog>
+        </div>
+      </div>
 
-        <div className="rounded-md border">
-          <Table>
-            <TableHeader>
+      <div className="rounded-md border">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-[300px]">Name</TableHead>
+              <TableHead className="text-center">Admin</TableHead>
+              <TableHead className="text-center">Creator</TableHead>
+              <TableHead className="text-center">User</TableHead>
+              <TableHead className="text-center">Guest</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {isLoading ? (
               <TableRow>
-                <TableHead className="w-[300px]">Name</TableHead>
-                <TableHead className="text-center">Admin</TableHead>
-                <TableHead className="text-center">Creator</TableHead>
-                <TableHead className="text-center">User</TableHead>
-                <TableHead className="text-center">Guest</TableHead>
+                <TableCell colSpan={5} className="h-24 text-center">
+                  Loading...
+                </TableCell>
               </TableRow>
-            </TableHeader>
-            <TableBody>
-              {permissions?.map((permission: Permission) => (
+            ) : (
+              permissions?.map((permission: Permission) => (
                 <TableRow key={permission.id}>
                   <TableCell>
                     <div className="flex flex-col">
@@ -312,11 +308,11 @@ export default function PermissionsMatrix() {
                     </div>
                   </TableCell>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+              ))
+            )}
+          </TableBody>
+        </Table>
       </div>
-    </AdminLayout>
+    </div>
   );
 }
