@@ -1001,8 +1001,7 @@ export function registerRoutes(app: Express): void {
         error: "Failed to process bulk import",
         details: error instanceof Error ? error.message : "Unknown error occurred"
       });
-    }
-  });
+    }  });
 
   app.post("/api/admin/casts", requireAdmin, async (req, res) => {
     try {
@@ -1804,7 +1803,7 @@ export function registerRoutes(app: Express): void {
 
       const [totalLikes] = await db
         .select({
-          sum: sql<number>`COALESCE(sum(likes), 0)::integer`
+          sum: sql<number>`COALESCE(sum(${casts.likes}), 0)::integer`
         })
         .from(casts);
 
@@ -1815,40 +1814,37 @@ export function registerRoutes(app: Express): void {
           count: sql<number>`count(DISTINCT user_id)::integer`
         })
         .from(sql`(
-        SELECT user_id FROM comments WHERE created_at > ${yesterday}
-        UNION
-        SELECT user_id FROM casts WHERE created_at > ${yesterday}
-      ) as active`);
+          SELECT user_id FROM ${comments} WHERE created_at > ${yesterday}
+          UNION
+          SELECT user_id FROM ${casts} WHERE created_at > ${yesterday}
+        ) as active`);
 
-      // Get top categories
-      const topCategories = await db.query.casts.findMany({
-        columns: {
-          categoryId: true,
-        },
-        with: {
-          category: true,
-        },
-        where: casts.categoryId.isNotNull(),
-      });
+      // Get top categories with proper error handling
+      const topCategoriesResult = await db
+        .select({
+          name: categories.name,
+          count: sql<number>`count(*)::integer`
+        })
+        .from(casts)
+        .leftJoin(categories, eq(casts.categoryId, categories.id))
+        .where(sql`${categories.id} is not null`)
+        .groupBy(categories.name)
+        .orderBy(sql`count(*) desc`)
+        .limit(5);
 
-      const categoryStats = topCategories.reduce((acc, cast) => {
-        if (cast.category) {
-          acc[cast.category.name] = (acc[cast.category.name] || 0) + 1;
+      const topCategories = topCategoriesResult.reduce((acc, { name, count }) => {
+        if (name) {
+          acc[name] = count;
         }
         return acc;
       }, {} as Record<string, number>);
-
-      const sortedCategories = Object.entries(categoryStats)
-        .sort(([, a], [, b]) => b - a)
-        .slice(0, 5)
-        .reduce((obj, [key, value]) => ({ ...obj, [key]: value }), {});
 
       // Store daily statistics
       const today = startOfDay(new Date());
       const [existingStats] = await db
         .select()
         .from(statistics)
-        .where(eq(statistics.date, today));
+        .where(eq(statistics.date, sql`${today}::date`));
 
       if (!existingStats) {
         await db.insert(statistics).values({
@@ -1860,18 +1856,16 @@ export function registerRoutes(app: Express): void {
           totalComments: totalComments.count,
           totalLikes: totalLikes.sum,
           activeUsers: activeUsers.count,
-          topCategories: sortedCategories,
+          topCategories,
         });
       }
 
-      // Return current statistics along with historical data
+      // Get historical data
       const historicalStats = await db
         .select()
         .from(statistics)
-        .where(
-          sql`date > ${subDays(new Date(), 14)}`
-        )
-        .orderBy(sql`date`);
+        .where(sql`date > ${subDays(today, 14)}::date`)
+        .orderBy(statistics.date);
 
       res.json({
         current: {
@@ -1882,13 +1876,17 @@ export function registerRoutes(app: Express): void {
           totalComments: totalComments.count,
           totalLikes: totalLikes.sum,
           activeUsers: activeUsers.count,
-          topCategories: sortedCategories,
+          topCategories,
         },
         historical: historicalStats,
       });
     } catch (error) {
       console.error("Error fetching admin statistics:", error);
-      res.status(500).send("Internal server error");
+      res.status(500).json({
+        error: "Failed to fetch statistics",
+        details: error instanceof Error ? error.message : "Unknown error"
+      });
     }
   });
+
 }
