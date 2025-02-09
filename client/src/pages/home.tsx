@@ -45,13 +45,16 @@ export default function Home() {
         })).map(({ id, Element, position, size, delay, duration }) => (
           <div
             key={id}
-            className="motion-safe:animate-fade-in"
             style={{
               position: 'absolute',
               ...position,
               opacity: 0,
-              animation: `fadeIn ${duration}s ease-out ${delay}s forwards`,
             }}
+            className={cn(
+              "motion-safe:animate-fade-in",
+              "transition-all duration-500",
+              "transform-gpu"
+            )}
           >
             <Element style={{ width: size, height: size }} />
           </div>
