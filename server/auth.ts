@@ -5,7 +5,7 @@ import session from "express-session";
 import createMemoryStore from "memorystore";
 import { scrypt, randomBytes, timingSafeEqual } from "crypto";
 import { promisify } from "util";
-import { users, sql, rolePermissions } from "../db/schema";
+import { users, sql, rolePermissions } from "@shared/schema";
 import { db } from "./db";
 import { eq, and } from "drizzle-orm";
 
