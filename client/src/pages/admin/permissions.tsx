@@ -22,78 +22,86 @@ import {
   FormField,
   FormItem,
   FormLabel,
+  FormDescription,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { 
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Checkbox } from '@/components/ui/checkbox';
 import { useToast } from '@/hooks/use-toast';
 import { useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
-import { Plus, Lock } from 'lucide-react';
+import { Plus, Lock, Filter } from 'lucide-react';
+import AdminLayout from '@/components/admin/layout';
 
 const formSchema = z.object({
-  featureName: z.string().min(1, 'Feature name is required'),
+  name: z.string().min(1, 'Permission name is required'),
   description: z.string().optional(),
+  type: z.enum(['page', 'feature', 'resource']),
+  resourceId: z.number().optional(),
+  resourceType: z.string().optional(),
+  adminAccess: z.boolean().default(true),
+  creatorAccess: z.boolean().default(false),
+  userAccess: z.boolean().default(false),
+  guestAccess: z.boolean().default(false),
 });
 
-type FeaturePermission = {
-  id: number;
-  featureName: string;
-  description?: string;
-  adminAccess: boolean;
-  creatorAccess: boolean;
-  userAccess: boolean;
-  guestAccess: boolean;
-};
+type Permission = z.infer<typeof formSchema> & { id: number };
 
 export default function PermissionsMatrix() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [isOpen, setIsOpen] = useState(false);
+  const [selectedType, setSelectedType] = useState<'page' | 'feature' | 'resource'>('page');
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      featureName: '',
+      name: '',
       description: '',
+      type: 'page',
+      adminAccess: true,
+      creatorAccess: false,
+      userAccess: false,
+      guestAccess: false,
     },
   });
 
   const { data: permissions, isLoading } = useQuery({
-    queryKey: ['/api/admin/feature-permissions'],
+    queryKey: ['/api/admin/permissions', selectedType],
     queryFn: async () => {
-      const response = await fetch('/api/admin/feature-permissions');
-      if (!response.ok) throw new Error('Failed to fetch feature permissions');
+      const response = await fetch(`/api/admin/permissions?type=${selectedType}`);
+      if (!response.ok) throw new Error('Failed to fetch permissions');
       return response.json();
     },
   });
 
   const createMutation = useMutation({
     mutationFn: async (values: z.infer<typeof formSchema>) => {
-      const response = await fetch('/api/admin/feature-permissions', {
+      const response = await fetch('/api/admin/permissions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...values,
-          adminAccess: true,
-          creatorAccess: false,
-          userAccess: false,
-          guestAccess: false,
-        }),
+        body: JSON.stringify(values),
       });
-      if (!response.ok) throw new Error('Failed to create feature permission');
+      if (!response.ok) throw new Error('Failed to create permission');
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/admin/feature-permissions'] });
-      toast({ title: 'Feature permission created successfully' });
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/permissions'] });
+      toast({ title: 'Permission created successfully' });
       setIsOpen(false);
       form.reset();
     },
     onError: (error: any) => {
       toast({
-        title: 'Failed to create feature permission',
+        title: 'Failed to create permission',
         description: error.message,
         variant: 'destructive',
       });
@@ -101,17 +109,17 @@ export default function PermissionsMatrix() {
   });
 
   const updatePermissionMutation = useMutation({
-    mutationFn: async ({ id, ...values }: FeaturePermission) => {
-      const response = await fetch(`/api/admin/feature-permissions/${id}`, {
+    mutationFn: async ({ id, ...values }: Permission) => {
+      const response = await fetch(`/api/admin/permissions/${id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(values),
       });
-      if (!response.ok) throw new Error('Failed to update feature permission');
+      if (!response.ok) throw new Error('Failed to update permission');
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/admin/feature-permissions'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/permissions'] });
       toast({ title: 'Permissions updated successfully' });
     },
     onError: (error: any) => {
@@ -124,8 +132,8 @@ export default function PermissionsMatrix() {
   });
 
   const handlePermissionChange = (
-    permission: FeaturePermission,
-    role: keyof Pick<FeaturePermission, 'adminAccess' | 'creatorAccess' | 'userAccess' | 'guestAccess'>,
+    permission: Permission,
+    role: keyof Pick<Permission, 'adminAccess' | 'creatorAccess' | 'userAccess' | 'guestAccess'>,
     value: boolean,
   ) => {
     updatePermissionMutation.mutate({
@@ -136,138 +144,179 @@ export default function PermissionsMatrix() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center h-96">
-        <div className="animate-spin h-8 w-8 border-4 border-primary rounded-full border-t-transparent" />
-      </div>
+      <AdminLayout>
+        <div className="flex items-center justify-center h-96">
+          <div className="animate-spin h-8 w-8 border-4 border-primary rounded-full border-t-transparent" />
+        </div>
+      </AdminLayout>
     );
   }
 
   return (
-    <div>
-      <div className="flex justify-between items-center mb-6">
-        <div>
-          <h2 className="text-3xl font-bold tracking-tight">Permissions Matrix</h2>
-          <p className="text-muted-foreground mt-2">
-            Manage access permissions for features across different user roles
-          </p>
+    <AdminLayout>
+      <div>
+        <div className="flex justify-between items-center mb-6">
+          <div>
+            <h2 className="text-3xl font-bold tracking-tight">Permissions Matrix</h2>
+            <p className="text-muted-foreground mt-2">
+              Manage access permissions across different user roles
+            </p>
+          </div>
+          <div className="flex gap-4">
+            <Select
+              value={selectedType}
+              onValueChange={(value) => setSelectedType(value as typeof selectedType)}
+            >
+              <SelectTrigger className="w-[180px]">
+                <SelectValue placeholder="Select type" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="page">Page Permissions</SelectItem>
+                <SelectItem value="feature">Feature Permissions</SelectItem>
+                <SelectItem value="resource">Resource Permissions</SelectItem>
+              </SelectContent>
+            </Select>
+            <Dialog open={isOpen} onOpenChange={setIsOpen}>
+              <DialogTrigger asChild>
+                <Button>
+                  <Plus className="mr-2 h-4 w-4" />
+                  Add Permission
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Add Permission</DialogTitle>
+                </DialogHeader>
+                <Form {...form}>
+                  <form onSubmit={form.handleSubmit((values) => createMutation.mutate(values))} className="space-y-4">
+                    <FormField
+                      control={form.control}
+                      name="name"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Name</FormLabel>
+                          <FormControl>
+                            <Input {...field} placeholder="Enter permission name" />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="type"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Type</FormLabel>
+                          <Select
+                            value={field.value}
+                            onValueChange={field.onChange}
+                          >
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select type" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="page">Page</SelectItem>
+                              <SelectItem value="feature">Feature</SelectItem>
+                              <SelectItem value="resource">Resource</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="description"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Description</FormLabel>
+                          <FormControl>
+                            <Input {...field} placeholder="Permission description" />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                    <div className="flex justify-end">
+                      <Button type="submit">Create</Button>
+                    </div>
+                  </form>
+                </Form>
+              </DialogContent>
+            </Dialog>
+          </div>
         </div>
-        <Dialog open={isOpen} onOpenChange={setIsOpen}>
-          <DialogTrigger asChild>
-            <Button>
-              <Plus className="mr-2 h-4 w-4" />
-              Add Feature
-            </Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Add Feature Permission</DialogTitle>
-            </DialogHeader>
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit((values) => createMutation.mutate(values))} className="space-y-4">
-                <FormField
-                  control={form.control}
-                  name="featureName"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Feature Name</FormLabel>
-                      <FormControl>
-                        <Input {...field} placeholder="Enter feature name" />
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="description"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Description</FormLabel>
-                      <FormControl>
-                        <Input {...field} placeholder="Feature description" />
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
-                <div className="flex justify-end">
-                  <Button type="submit">Create</Button>
-                </div>
-              </form>
-            </Form>
-          </DialogContent>
-        </Dialog>
-      </div>
 
-      <div className="rounded-md border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-[300px]">Feature</TableHead>
-              <TableHead className="text-center">Admin</TableHead>
-              <TableHead className="text-center">Creator</TableHead>
-              <TableHead className="text-center">User</TableHead>
-              <TableHead className="text-center">Guest</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {permissions?.map((permission: FeaturePermission) => (
-              <TableRow key={permission.id}>
-                <TableCell>
-                  <div className="flex flex-col">
-                    <span className="font-medium">{permission.featureName}</span>
-                    {permission.description && (
-                      <span className="text-sm text-muted-foreground">
-                        {permission.description}
-                      </span>
-                    )}
-                  </div>
-                </TableCell>
-                <TableCell className="text-center">
-                  <div className="flex justify-center">
-                    <Checkbox
-                      checked={permission.adminAccess}
-                      disabled
-                      className="data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground"
-                    />
-                  </div>
-                </TableCell>
-                <TableCell className="text-center">
-                  <div className="flex justify-center">
-                    <Checkbox
-                      checked={permission.creatorAccess}
-                      onCheckedChange={(checked) =>
-                        handlePermissionChange(permission, 'creatorAccess', checked === true)
-                      }
-                      className="data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground"
-                    />
-                  </div>
-                </TableCell>
-                <TableCell className="text-center">
-                  <div className="flex justify-center">
-                    <Checkbox
-                      checked={permission.userAccess}
-                      onCheckedChange={(checked) =>
-                        handlePermissionChange(permission, 'userAccess', checked === true)
-                      }
-                      className="data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground"
-                    />
-                  </div>
-                </TableCell>
-                <TableCell className="text-center">
-                  <div className="flex justify-center">
-                    <Checkbox
-                      checked={permission.guestAccess}
-                      onCheckedChange={(checked) =>
-                        handlePermissionChange(permission, 'guestAccess', checked === true)
-                      }
-                      className="data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground"
-                    />
-                  </div>
-                </TableCell>
+        <div className="rounded-md border">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-[300px]">Name</TableHead>
+                <TableHead className="text-center">Admin</TableHead>
+                <TableHead className="text-center">Creator</TableHead>
+                <TableHead className="text-center">User</TableHead>
+                <TableHead className="text-center">Guest</TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHeader>
+            <TableBody>
+              {permissions?.map((permission: Permission) => (
+                <TableRow key={permission.id}>
+                  <TableCell>
+                    <div className="flex flex-col">
+                      <span className="font-medium">{permission.name}</span>
+                      {permission.description && (
+                        <span className="text-sm text-muted-foreground">
+                          {permission.description}
+                        </span>
+                      )}
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-center">
+                    <div className="flex justify-center">
+                      <Checkbox
+                        checked={permission.adminAccess}
+                        disabled
+                        className="data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground"
+                      />
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-center">
+                    <div className="flex justify-center">
+                      <Checkbox
+                        checked={permission.creatorAccess}
+                        onCheckedChange={(checked) =>
+                          handlePermissionChange(permission, 'creatorAccess', checked === true)
+                        }
+                        className="data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground"
+                      />
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-center">
+                    <div className="flex justify-center">
+                      <Checkbox
+                        checked={permission.userAccess}
+                        onCheckedChange={(checked) =>
+                          handlePermissionChange(permission, 'userAccess', checked === true)
+                        }
+                        className="data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground"
+                      />
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-center">
+                    <div className="flex justify-center">
+                      <Checkbox
+                        checked={permission.guestAccess}
+                        onCheckedChange={(checked) =>
+                          handlePermissionChange(permission, 'guestAccess', checked === true)
+                        }
+                        className="data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground"
+                      />
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
       </div>
-    </div>
+    </AdminLayout>
   );
 }
