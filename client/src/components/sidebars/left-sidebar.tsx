@@ -9,7 +9,7 @@ export default function LeftSidebar() {
   if (!menuItems) return null;
 
   return (
-    <div className="w-[243px] bg-white border-r border-border p-4 hidden md:block">
+    <div className="w-[243px] bg-white p-4 hidden md:block">
       <div className="space-y-4">
         <h1 className="text-2xl font-bold text-primary">Creek & River</h1>
 
