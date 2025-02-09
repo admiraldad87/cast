@@ -28,8 +28,13 @@ export default function Home() {
     );
   }
 
+  const isMobile = useIsMobile();
+  
   return (
-    <div className="space-y-6 relative">
+    <div className={cn(
+      "space-y-6 relative",
+      !isMobile && "max-w-[1200px] mx-auto px-4"
+    )}>
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold text-primary">Casts</h1>
