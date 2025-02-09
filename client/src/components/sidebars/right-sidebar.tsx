@@ -37,7 +37,7 @@ export default function RightSidebar() {
                 </div>
                 <div className="flip-card-back">
                   <Card className="p-3 mb-[5px] h-full border border-orange-200/40 rounded-xl shadow-sm bg-white">
-                    <div className="latest-cast flex gap-4">
+                    <div className="latest-cast flex gap-2">
                       {creator.latestCast && (
                         <>
                           {creator.latestCast.thumbnailUrl && (
@@ -50,9 +50,9 @@ export default function RightSidebar() {
                             </div>
                           )}
                           <div className="flex-1 min-w-0">
-                            <h4 className="text-sm font-medium line-clamp-1">{creator.latestCast.title}</h4>
+                            <h4 className="text-xs font-medium line-clamp-1">{creator.latestCast.title}</h4>
                             {creator.latestCast.description && (
-                              <p className="text-xs text-muted-foreground line-clamp-2">
+                              <p className="text-[11px] text-muted-foreground line-clamp-2">
                                 {creator.latestCast.description}
                               </p>
                             )}
