@@ -103,9 +103,9 @@ export default function AdminLayout({ children, title, description }: AdminLayou
         </aside>
 
         <main className="w-full lg:ml-64">
-          <div className="p-6 space-y-6">
+          <div className="container mx-auto py-10 px-4">
             {(title || description) && (
-              <div>
+              <div className="mb-6">
                 {title && <h1 className="text-2xl font-bold mb-2">{title}</h1>}
                 {description && <p className="text-muted-foreground">{description}</p>}
               </div>

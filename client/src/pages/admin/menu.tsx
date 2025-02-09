@@ -510,7 +510,7 @@ export default function AdminMenu() {
   }
 
   return (
-    <div className="container mx-auto py-10">
+    <div>
       <div className="flex justify-between items-center mb-8">
         <div>
           <h2 className="text-3xl font-bold tracking-tight">Menu Management</h2>

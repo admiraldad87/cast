@@ -178,7 +178,7 @@ export default function Categories() {
   }
 
   return (
-    <div className="container mx-auto py-10">
+    <div>
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-3xl font-bold tracking-tight">Categories</h2>
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
