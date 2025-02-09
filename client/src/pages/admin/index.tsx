@@ -1,6 +1,5 @@
 import { useUser } from '@/hooks/use-user';
 import { useLocation } from 'wouter';
-import AdminLayout from '@/components/admin/layout';
 import { Card } from '@/components/ui/card';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -15,6 +14,7 @@ import {
   Bar,
 } from 'recharts';
 import { format } from 'date-fns';
+import { Users, Cast, ThumbsUp, Activity } from 'lucide-react';
 
 export default function AdminPage() {
   const { user, isLoading: userLoading } = useUser();
@@ -47,57 +47,81 @@ export default function AdminPage() {
     date: format(new Date(entry.date), 'MMM dd'),
   }));
 
-  // Calculate percentage changes
-  const getPercentageChange = (current: number, previous: number) => {
-    if (!previous) return 0;
-    return ((current - previous) / previous * 100).toFixed(1);
+  // Calculate growth rates
+  const getGrowthRate = (current: number, historical: number) => {
+    if (!historical) return 0;
+    return ((current - historical) / historical * 100).toFixed(1);
   };
 
-  const previousDay = historical[historical.length - 2] || {};
-  const changes = {
-    users: getPercentageChange(current.totalUsers, previousDay.totalUsers),
-    casts: getPercentageChange(current.totalCasts, previousDay.totalCasts),
-    creators: getPercentageChange(current.totalCreators, previousDay.totalCreators),
-    likes: getPercentageChange(current.totalLikes, previousDay.totalLikes),
-  };
+  const sevenDayGrowth = current.sevenDayGrowth || {};
+  const fourteenDayGrowth = current.fourteenDayGrowth || {};
 
   return (
     <div className="space-y-6 p-6">
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <Card className="p-6">
-          <h3 className="text-sm font-medium text-muted-foreground">Total Users</h3>
-          <div className="mt-2 flex items-baseline">
-            <p className="text-2xl font-semibold">{current.totalUsers}</p>
-            <p className={`ml-2 text-sm ${Number(changes.users) >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-              {changes.users}%
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-medium text-muted-foreground">Total Users</h3>
+            <Users className="h-4 w-4 text-muted-foreground" />
+          </div>
+          <div className="mt-2">
+            <p className="text-2xl font-semibold">{current.totalUsers || 0}</p>
+            <div className="flex items-center mt-2 space-x-2">
+              <span className="text-sm text-muted-foreground">7d:</span>
+              <span className={`text-sm ${Number(sevenDayGrowth.users) > 0 ? 'text-green-600' : 'text-red-600'}`}>
+                {sevenDayGrowth.users || 0} new
+              </span>
+              <span className="text-sm text-muted-foreground">14d:</span>
+              <span className={`text-sm ${Number(fourteenDayGrowth.users) > 0 ? 'text-green-600' : 'text-red-600'}`}>
+                {fourteenDayGrowth.users || 0} new
+              </span>
+            </div>
+          </div>
+        </Card>
+
+        <Card className="p-6">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-medium text-muted-foreground">Total Casts</h3>
+            <Cast className="h-4 w-4 text-muted-foreground" />
+          </div>
+          <div className="mt-2">
+            <p className="text-2xl font-semibold">{current.totalCasts || 0}</p>
+            <div className="flex items-center mt-2 space-x-2">
+              <span className="text-sm text-muted-foreground">7d:</span>
+              <span className={`text-sm ${Number(sevenDayGrowth.casts) > 0 ? 'text-green-600' : 'text-red-600'}`}>
+                {sevenDayGrowth.casts || 0} new
+              </span>
+              <span className="text-sm text-muted-foreground">14d:</span>
+              <span className={`text-sm ${Number(fourteenDayGrowth.casts) > 0 ? 'text-green-600' : 'text-red-600'}`}>
+                {fourteenDayGrowth.casts || 0} new
+              </span>
+            </div>
+          </div>
+        </Card>
+
+        <Card className="p-6">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-medium text-muted-foreground">Engagement Rate</h3>
+            <Activity className="h-4 w-4 text-muted-foreground" />
+          </div>
+          <div className="mt-2">
+            <p className="text-2xl font-semibold">{current.engagementRate || 0}%</p>
+            <p className="text-sm text-muted-foreground mt-2">
+              {current.activeUsers || 0} active users today
             </p>
           </div>
         </Card>
+
         <Card className="p-6">
-          <h3 className="text-sm font-medium text-muted-foreground">Total Casts</h3>
-          <div className="mt-2 flex items-baseline">
-            <p className="text-2xl font-semibold">{current.totalCasts}</p>
-            <p className={`ml-2 text-sm ${Number(changes.casts) >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-              {changes.casts}%
-            </p>
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-medium text-muted-foreground">Total Likes</h3>
+            <ThumbsUp className="h-4 w-4 text-muted-foreground" />
           </div>
-        </Card>
-        <Card className="p-6">
-          <h3 className="text-sm font-medium text-muted-foreground">Total Creators</h3>
-          <div className="mt-2 flex items-baseline">
-            <p className="text-2xl font-semibold">{current.totalCreators}</p>
-            <p className={`ml-2 text-sm ${Number(changes.creators) >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-              {changes.creators}%
-            </p>
-          </div>
-        </Card>
-        <Card className="p-6">
-          <h3 className="text-sm font-medium text-muted-foreground">Total Likes</h3>
-          <div className="mt-2 flex items-baseline">
-            <p className="text-2xl font-semibold">{current.totalLikes}</p>
-            <p className={`ml-2 text-sm ${Number(changes.likes) >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-              {changes.likes}%
+          <div className="mt-2">
+            <p className="text-2xl font-semibold">{current.totalLikes || 0}</p>
+            <p className="text-sm text-muted-foreground mt-2">
+              {current.totalComments || 0} total comments
             </p>
           </div>
         </Card>
@@ -119,26 +143,14 @@ export default function AdminPage() {
                   dataKey="totalUsers" 
                   stroke="#2563eb" 
                   strokeWidth={2}
+                  name="Total Users"
                 />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-        </Card>
-
-        <Card className="p-6">
-          <h3 className="text-lg font-medium mb-4">Daily Active Users</h3>
-          <div className="h-[300px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={formattedHistorical}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="date" />
-                <YAxis />
-                <Tooltip />
                 <Line 
                   type="monotone" 
                   dataKey="activeUsers" 
                   stroke="#16a34a" 
                   strokeWidth={2}
+                  name="Active Users"
                 />
               </LineChart>
             </ResponsiveContainer>
@@ -159,12 +171,42 @@ export default function AdminPage() {
                   dataKey="totalCasts" 
                   stroke="#dc2626" 
                   strokeWidth={2}
+                  name="Total Casts"
                 />
                 <Line 
                   type="monotone" 
-                  dataKey="totalCollections" 
+                  dataKey="totalCreators" 
                   stroke="#9333ea" 
                   strokeWidth={2}
+                  name="Total Creators"
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        </Card>
+
+        <Card className="p-6">
+          <h3 className="text-lg font-medium mb-4">Engagement Metrics</h3>
+          <div className="h-[300px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={formattedHistorical}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="date" />
+                <YAxis />
+                <Tooltip />
+                <Line 
+                  type="monotone" 
+                  dataKey="totalLikes" 
+                  stroke="#f59e0b" 
+                  strokeWidth={2}
+                  name="Total Likes"
+                />
+                <Line 
+                  type="monotone" 
+                  dataKey="totalComments" 
+                  stroke="#0891b2" 
+                  strokeWidth={2}
+                  name="Total Comments"
                 />
               </LineChart>
             </ResponsiveContainer>
@@ -185,7 +227,7 @@ export default function AdminPage() {
                 <XAxis dataKey="name" />
                 <YAxis />
                 <Tooltip />
-                <Bar dataKey="count" fill="#2563eb" />
+                <Bar dataKey="count" fill="#2563eb" name="Content Count" />
               </BarChart>
             </ResponsiveContainer>
           </div>
