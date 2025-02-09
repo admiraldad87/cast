@@ -45,7 +45,7 @@ export default function MainLayout({ children }: MainLayoutProps) {
       </div>
       <MainHeader />
       <div className="flex flex-col lg:flex-row">
-        <div className="hidden lg:block lg:w-64 lg:flex-shrink-0">
+        <div className="hidden lg:block lg:w-[243px] lg:flex-shrink-0">
           <div className="sticky top-0 h-[calc(100vh-4rem)] overflow-y-auto">
             <LeftSidebar />
           </div>
@@ -57,7 +57,7 @@ export default function MainLayout({ children }: MainLayoutProps) {
           </div>
         </main>
 
-        <div className="hidden lg:block lg:w-64 lg:flex-shrink-0">
+        <div className="hidden lg:block lg:w-[243px] lg:flex-shrink-0">
           <div className="sticky top-0 h-[calc(100vh-4rem)] overflow-y-auto">
             <RightSidebar />
           </div>
