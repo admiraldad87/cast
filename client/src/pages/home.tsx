@@ -33,7 +33,7 @@ export default function Home() {
     <div className="space-y-6 relative w-full max-w-[min(calc(100vw-32px-256px-256px),1200px)] mx-auto">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-primary">Casts</h1>
+          <h1 className="text-3xl font-bold text-primary">Latest Site News</h1>
         </div>
         <div className="hidden md:flex gap-2">
           <Button
