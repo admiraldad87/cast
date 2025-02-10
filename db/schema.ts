@@ -149,6 +149,10 @@ export const statistics = pgTable("statistics", {
   totalUsers: integer("total_users").notNull(),
   totalComments: integer("total_comments").notNull(),
   totalLikes: integer("total_likes").notNull(),
+  activeUsers: integer("active_users").notNull(),
+  topCategories: jsonb("top_categories").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
 
 export const blogPermissions = pgTable("blog_permissions", {
   id: serial("id").primaryKey(),
