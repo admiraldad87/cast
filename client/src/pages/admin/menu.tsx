@@ -401,11 +401,12 @@ export default function AdminMenu() {
                     <Search className="h-4 w-4 text-gray-400" />
                   </div>
                   <Input
-                    value={iconSearch}
+                    {...field}
                     className="pl-10"
                     placeholder="Search icons..."
                     onChange={(e) => {
-                      setIconSearch(e.target.value);
+                      field.onChange(e.target.value);
+                      setIconSearch(e.target.value.toLowerCase());
                     }}
                   />
                   <div className="absolute inset-y-0 right-0 pr-3 flex items-center">
@@ -417,7 +418,7 @@ export default function AdminMenu() {
                 {Object.entries(LucideIcons)
                   .filter(([name]) => {
                     if (name === 'createLucideIcon') return false;
-                    return !iconSearch || name.toLowerCase().includes(iconSearch.toLowerCase());
+                    return !iconSearch || name.toLowerCase().includes(iconSearch);
                   })
                   .slice(0, 10)
                   .map(([name, Icon]) => {
