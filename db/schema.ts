@@ -358,4 +358,36 @@ export type Creek = typeof creeks.$inferSelect;
 export type Statistics = typeof statistics.$inferSelect;
 export type BlogCategory = typeof blogCategories.$inferSelect;
 export type Blog = typeof blogs.$inferSelect;
+export const featurePermissions = pgTable("feature_permissions", {
+  id: serial("id").primaryKey(),
+  featureName: text("feature_name").notNull(),
+  description: text("description"),
+  adminAccess: boolean("admin_access").default(true).notNull(),
+  creatorAccess: boolean("creator_access").default(false).notNull(),
+  userAccess: boolean("user_access").default(false).notNull(),
+  guestAccess: boolean("guest_access").default(false).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const pagePermissions = pgTable("page_permissions", {
+  id: serial("id").primaryKey(),
+  pagePath: text("page_path").notNull(),
+  description: text("description"),
+  adminAccess: boolean("admin_access").default(true).notNull(),
+  creatorAccess: boolean("creator_access").default(false).notNull(),
+  userAccess: boolean("user_access").default(false).notNull(),
+  guestAccess: boolean("guest_access").default(false).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 export type Permission = typeof permissions.$inferSelect;
+export type FeaturePermission = typeof featurePermissions.$inferSelect;
+export type PagePermission = typeof pagePermissions.$inferSelect;
+
+export const insertFeaturePermissionSchema = createInsertSchema(featurePermissions);
+export const selectFeaturePermissionSchema = createSelectSchema(featurePermissions);
+
+export const insertPagePermissionSchema = createInsertSchema(pagePermissions);
+export const selectPagePermissionSchema = createSelectSchema(pagePermissions);
