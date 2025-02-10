@@ -444,16 +444,17 @@ export default function AdminMenu() {
               </FormControl>
               {iconSearch && (
                 <div className="mt-2 p-2 border rounded-md bg-white max-h-40 overflow-y-auto">
-                  {Object.entries(LucideIcons)
-                    .filter(([name]) => {
-                      if (name === 'createLucideIcon' || typeof LucideIcons[name as keyof typeof LucideIcons] !== 'function') {
+                  {Object.keys(LucideIcons)
+                    .filter((name) => {
+                      if (name === 'createLucideIcon' || !LucideIcons[name as keyof typeof LucideIcons]) {
                         return false;
                       }
                       return name.toLowerCase().includes(iconSearch.toLowerCase());
                     })
                     .slice(0, 5)
-                    .map(([name]) => {
-                      const Icon = LucideIcons[name as keyof typeof LucideIcons] as React.ComponentType<{ className?: string }>;
+                    .map((name) => {
+                      const Icon = LucideIcons[name as keyof typeof LucideIcons];
+                      if (!Icon || typeof Icon !== 'function') return null;
                       return (
                         <div
                           key={name}
