@@ -154,6 +154,21 @@ export const statistics = pgTable("statistics", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const blogs = pgTable("blogs", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(),
+  content: text("content").notNull(),
+  slug: text("slug").unique().notNull(),
+  excerpt: text("excerpt"),
+  featuredImage: text("featured_image"),
+  categoryId: integer("category_id").references(() => blogCategories.id),
+  authorId: integer("author_id").references(() => users.id),
+  status: text("status", { enum: ['draft', 'published', 'archived'] }).default('draft').notNull(),
+  publishedAt: timestamp("published_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 export const blogPermissions = pgTable("blog_permissions", {
   id: serial("id").primaryKey(),
   blogId: integer("blog_id").references(() => blogs.id).notNull(),
@@ -174,13 +189,6 @@ export const blogPermissionsRelations = relations(blogPermissions, ({ one }) => 
 
 export const insertBlogPermissionSchema = createInsertSchema(blogPermissions);
 export const selectBlogPermissionSchema = createSelectSchema(blogPermissions);
-
-
-  activeUsers: integer("active_users").notNull(),
-  topCategories: jsonb("top_categories").notNull(),
-  createdAt: timestamp("created_at").defaultNow(),
-});
-});
 
 export const blogCategories = pgTable("blog_categories", {
   id: serial("id").primaryKey(),
