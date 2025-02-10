@@ -657,11 +657,12 @@ export default function AdminMenu() {
               {(provided) => (
                 <TableBody {...provided.droppableProps} ref={provided.innerRef}>
                   {filteredMenuItems.map((item, index) => (
-                    <Draggable
-                      key={`menu-item-${item.id}`}
-                      draggableId={`menu-item-${item.id}`}
-                      index={index}
-                    >
+                    <React.Fragment key={`menu-group-${item.id}`}>
+                      <Draggable
+                        key={`menu-item-${item.id}`}
+                        draggableId={`menu-item-${item.id}`}
+                        index={index}
+                      >
                       {(provided, snapshot) => {
                         return (
                           <TableRow
@@ -724,6 +725,57 @@ export default function AdminMenu() {
                         );
                       }}
                     </Draggable>
+                    {getChildItems(item.id).map((child) => (
+                      <TableRow key={`child-${child.id}`} className="bg-muted/50">
+                        <TableCell>
+                          <div className="pl-6">↳</div>
+                        </TableCell>
+                        <TableCell>{child.label}</TableCell>
+                        <TableCell>
+                          {renderIcon(child.icon)}
+                        </TableCell>
+                        <TableCell>{child.url}</TableCell>
+                        <TableCell className="capitalize">
+                          {child.permissionLevel}
+                        </TableCell>
+                        <TableCell>{child.order}</TableCell>
+                        <TableCell>{child.active ? "Active" : "Inactive"}</TableCell>
+                        <TableCell className="text-right space-x-2">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => {
+                              setEditingItem(child);
+                              switch (child.menuType) {
+                                case 'main':
+                                  setIsMainOpen(true);
+                                  break;
+                                case 'header':
+                                  setIsHeaderOpen(true);
+                                  break;
+                                case 'admin':
+                                  setIsAdminOpen(true);
+                                  break;
+                              }
+                            }}
+                          >
+                            <Edit className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => {
+                              if (window.confirm("Are you sure you want to delete this menu item?")) {
+                                deleteMutation.mutate(child.id);
+                              }
+                            }}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                    </React.Fragment>
                   ))}
                   {provided.placeholder}
                 </TableBody>
