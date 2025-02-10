@@ -224,6 +224,34 @@ export default function PermissionsMatrix() {
                       </FormItem>
                     )}
                   />
+                  {form.watch('type') === 'resource' && (
+                    <>
+                      <FormField
+                        control={form.control}
+                        name="resourceId"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Resource ID</FormLabel>
+                            <FormControl>
+                              <Input type="number" {...field} placeholder="Resource ID" />
+                            </FormControl>
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="resourceType"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Resource Type</FormLabel>
+                            <FormControl>
+                              <Input {...field} placeholder="Resource type" />
+                            </FormControl>
+                          </FormItem>
+                        )}
+                      />
+                    </>
+                  )}
                   <div className="flex justify-end">
                     <Button type="submit">Create</Button>
                   </div>
