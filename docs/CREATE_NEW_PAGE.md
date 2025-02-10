@@ -1,8 +1,6 @@
 
 # Guide: Creating a New Page in the Application
 
-This guide will walk you through the complete process of adding a new page to the application.
-
 ## 1. Create the Page Component
 
 First, create a new TypeScript file in `client/src/pages/`. For example, to create a "Reports" page:
@@ -11,13 +9,20 @@ First, create a new TypeScript file in `client/src/pages/`. For example, to crea
 // client/src/pages/reports.tsx
 import { useQuery } from '@tanstack/react-query';
 import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { useState } from 'react';
+import { useToast } from '@/hooks/use-toast';
 
 export default function ReportsPage() {
-  const { data, isLoading } = useQuery({
+  const { toast } = useToast();
+  const [isLoading, setIsLoading] = useState(false);
+
+  // Example query
+  const { data, isLoading: dataLoading } = useQuery({
     queryKey: ['/api/reports'],
   });
 
-  if (isLoading) {
+  if (dataLoading) {
     return (
       <div className="flex items-center justify-center min-h-[50vh]">
         <div className="animate-spin h-8 w-8 border-4 border-primary rounded-full border-t-transparent" />
@@ -34,7 +39,13 @@ export default function ReportsPage() {
         </p>
       </div>
       <div className="grid gap-4">
-        {/* Your page content here */}
+        <Card className="p-6">
+          <h2 className="text-2xl font-semibold mb-4">Section Title</h2>
+          <p className="text-muted-foreground mb-4">
+            Section description or content goes here
+          </p>
+          <Button>Action Button</Button>
+        </Card>
       </div>
     </div>
   );
@@ -52,12 +63,11 @@ Add your new route to `client/src/App.tsx`:
 />
 ```
 
-## 3. Update Database Schema
+## 3. Update Database Schema (if needed)
 
 If your page needs new database tables, update `db/schema.ts`:
 
 ```typescript
-// Example new table
 export const reports = pgTable("reports", {
   id: serial("id").primaryKey(),
   title: text("title").notNull(),
@@ -89,7 +99,7 @@ Add your API routes in `server/routes.ts`:
 
 ```typescript
 // GET reports
-app.get("/api/reports", async (req, res) => {
+app.get("/api/reports", checkPermission('reports'), async (req, res) => {
   if (!req.user) {
     return res.status(401).send("Unauthorized");
   }
@@ -110,7 +120,7 @@ app.get("/api/reports", async (req, res) => {
 });
 
 // POST new report
-app.post("/api/reports", async (req, res) => {
+app.post("/api/reports", checkPermission('reports'), async (req, res) => {
   if (!req.user) {
     return res.status(401).send("Unauthorized");
   }
@@ -134,16 +144,16 @@ app.post("/api/reports", async (req, res) => {
 
 ## 5. Add Navigation Menu Item
 
-Add your page to the navigation menu by inserting a record in the `menu_items` table:
+Add a database record in the `menu_items` table:
 
 ```sql
 INSERT INTO menu_items (label, url, icon, menu_type, permission_level, "order", active)
 VALUES ('Reports', '/reports', 'FileText', 'main', 'user', 5, true);
 ```
 
-## 6. Add Permissions (if needed)
+## 6. Add Permissions
 
-If you need specific permissions, add them to the `permissions` table:
+Add necessary permissions in the `permissions` table:
 
 ```sql
 INSERT INTO permissions (name, description, type, admin_access, creator_access, user_access, guest_access)
@@ -152,15 +162,13 @@ VALUES ('reports', 'Access to reports page', 'page', true, true, false, false);
 
 ## 7. Add Client-Side Query Hook (Optional)
 
-Create a custom hook in `client/src/hooks/` for data fetching:
+Create a custom hook in `client/src/hooks/use-reports.ts`:
 
 ```typescript
-// client/src/hooks/use-reports.ts
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import type { Report } from '@db/schema';
 
 export function useReports() {
-  return useQuery<Report[]>({
+  return useQuery({
     queryKey: ['/api/reports'],
   });
 }
@@ -169,7 +177,7 @@ export function useCreateReport() {
   const queryClient = useQueryClient();
   
   return useMutation({
-    mutationFn: async (data: Partial<Report>) => {
+    mutationFn: async (data) => {
       const response = await fetch('/api/reports', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -187,20 +195,32 @@ export function useCreateReport() {
 
 ## Testing Your New Page
 
-1. Make sure all files are saved
-2. Run any necessary database migrations
-3. Start the development server
-4. Navigate to your new page URL
-5. Test all functionality
-6. Check console for errors
-7. Verify permissions work as expected
+1. Save all files
+2. Ensure the development server is running
+3. Navigate to your new page URL
+4. Test all functionality:
+   - Data loading
+   - Form submissions
+   - Error states
+   - Loading states
+5. Check browser console for errors
+6. Verify permissions work as expected
 
 ## Common Issues & Solutions
 
 1. **404 Error**: Check if the route is properly added to App.tsx
 2. **Database Errors**: Verify schema changes and run migrations
-3. **Permission Issues**: Check permission configuration
+3. **Permission Issues**: Check permission configuration in the database
 4. **API Errors**: Verify route handlers and database queries
-5. **TypeScript Errors**: Ensure all types are properly defined
+5. **TypeScript Errors**: Ensure all types are properly defined and imported
 
-Remember to follow the existing patterns in the codebase for consistency.
+## Best Practices
+
+1. Follow existing naming conventions
+2. Reuse common components from `components/ui`
+3. Implement proper loading and error states
+4. Add type definitions for all data structures
+5. Include proper permission checks
+6. Use existing hooks and utilities
+7. Follow the established folder structure
+8. Use consistent styling patterns
