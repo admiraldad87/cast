@@ -445,14 +445,15 @@ export default function AdminMenu() {
               {iconSearch && (
                 <div className="mt-2 p-2 border rounded-md bg-white max-h-40 overflow-y-auto">
                   {Object.entries(LucideIcons)
-                    .filter(([name]) =>
-                      name.toLowerCase().includes(iconSearch.toLowerCase())
-                    )
-                    .slice(0, 5)
-                    .map(([name, Icon]) => {
-                      if (name === 'createLucideIcon' || typeof Icon !== 'function') {
-                        return null;
+                    .filter(([name]) => {
+                      if (name === 'createLucideIcon' || typeof LucideIcons[name as keyof typeof LucideIcons] !== 'function') {
+                        return false;
                       }
+                      return name.toLowerCase().includes(iconSearch.toLowerCase());
+                    })
+                    .slice(0, 5)
+                    .map(([name]) => {
+                      const Icon = LucideIcons[name as keyof typeof LucideIcons] as React.ComponentType<{ className?: string }>;
                       return (
                         <div
                           key={name}
