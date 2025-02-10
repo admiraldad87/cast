@@ -37,7 +37,9 @@ export const creators = pgTable("creators", {
   creator_channel_facebook: text("creator_channel_facebook"),
   creator_channel_x: text("creator_channel_x"),
   avatarUrl: text("avatar_url"),
-  owner_id: integer("owner_id").references(() => users.id, { onDelete: 'set null' }),
+  owner_id: integer("owner_id").references(() => users.id, {
+    onDelete: "set null",
+  }),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -105,26 +107,36 @@ export const menuItems = pgTable("menu_items", {
   label: text("label").notNull(),
   url: text("url").notNull(),
   icon: text("icon"),
-  menuType: text("menu_type").notNull().default('main'),
-  permissionLevel: text("permission_level", { enum: ['guest', 'user', 'creator', 'admin'] }).notNull().default('guest'),
+  menuType: text("menu_type").notNull().default("main"),
+  permissionLevel: text("permission_level", {
+    enum: ["guest", "user", "creator", "admin"],
+  })
+    .notNull()
+    .default("guest"),
   order: integer("order").notNull().default(0),
   active: boolean("active").notNull().default(true),
-  parentId: integer("parent_id").references(() => menuItems.id, { onDelete: 'cascade' }),
+  parentId: integer("parent_id").references(() => menuItems.id, {
+    onDelete: "cascade",
+  }),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-export const counties = pgTable("counties", {
-  id: serial("id").primaryKey(),
-  stateCode: text("state_code").notNull(),
-  stateName: text("state_name").notNull(),
-  countyCode: text("county_code").notNull(),
-  countyName: text("county_name").notNull(),
-}, (table) => {
-  return {
-    stateCountyUnique: unique().on(table.stateCode, table.countyCode),
-  };
-});
+export const counties = pgTable(
+  "counties",
+  {
+    id: serial("id").primaryKey(),
+    stateCode: text("state_code").notNull(),
+    stateName: text("state_name").notNull(),
+    countyCode: text("county_code").notNull(),
+    countyName: text("county_name").notNull(),
+  },
+  (table) => {
+    return {
+      stateCountyUnique: unique().on(table.stateCode, table.countyCode),
+    };
+  },
+);
 
 export const creeks = pgTable("creeks", {
   id: serial("id").primaryKey(),
@@ -163,7 +175,9 @@ export const blogs = pgTable("blogs", {
   featuredImage: text("featured_image"),
   categoryId: integer("category_id").references(() => blogCategories.id),
   authorId: integer("author_id").references(() => users.id),
-  status: text("status", { enum: ['draft', 'published', 'archived'] }).default('draft').notNull(),
+  status: text("status", { enum: ["draft", "published", "archived"] })
+    .default("draft")
+    .notNull(),
   publishedAt: timestamp("published_at"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
@@ -171,7 +185,9 @@ export const blogs = pgTable("blogs", {
 
 export const blogPermissions = pgTable("blog_permissions", {
   id: serial("id").primaryKey(),
-  blogId: integer("blog_id").references(() => blogs.id).notNull(),
+  blogId: integer("blog_id")
+    .references(() => blogs.id)
+    .notNull(),
   adminAccess: boolean("admin_access").default(true).notNull(),
   creatorAccess: boolean("creator_access").default(false).notNull(),
   userAccess: boolean("user_access").default(false).notNull(),
@@ -180,12 +196,15 @@ export const blogPermissions = pgTable("blog_permissions", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-export const blogPermissionsRelations = relations(blogPermissions, ({ one }) => ({
-  blog: one(blogs, {
-    fields: [blogPermissions.blogId],
-    references: [blogs.id],
+export const blogPermissionsRelations = relations(
+  blogPermissions,
+  ({ one }) => ({
+    blog: one(blogs, {
+      fields: [blogPermissions.blogId],
+      references: [blogs.id],
+    }),
   }),
-}));
+);
 
 export const insertBlogPermissionSchema = createInsertSchema(blogPermissions);
 export const selectBlogPermissionSchema = createSelectSchema(blogPermissions);
@@ -203,7 +222,7 @@ export const permissions = pgTable("permissions", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
   description: text("description"),
-  type: text("type", { enum: ['page', 'feature', 'resource'] }).notNull(),
+  type: text("type", { enum: ["page", "feature", "resource"] }).notNull(),
   resourceId: integer("resource_id"),
   resourceType: text("resource_type"),
   adminAccess: boolean("admin_access").default(true).notNull(),
@@ -213,7 +232,6 @@ export const permissions = pgTable("permissions", {
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
-
 
 export const menuItemsRelations = relations(menuItems, ({ one, many }) => ({
   parent: one(menuItems, {
@@ -288,9 +306,12 @@ export const creeksRelations = relations(creeks, ({ one }) => ({
   }),
 }));
 
-export const blogCategoriesRelations = relations(blogCategories, ({ many }) => ({
-  blogs: many(blogs),
-}));
+export const blogCategoriesRelations = relations(
+  blogCategories,
+  ({ many }) => ({
+    blogs: many(blogs),
+  }),
+);
 
 export const blogsRelations = relations(blogs, ({ one }) => ({
   category: one(blogCategories, {
@@ -336,7 +357,7 @@ export const selectPermissionSchema = createSelectSchema(permissions);
 export const permissionsSchema = z.object({
   name: z.string().min(1, "Name is required"),
   description: z.string().optional(),
-  type: z.enum(['page', 'feature', 'resource']),
+  type: z.enum(["page", "feature", "resource"]),
   resourceId: z.number().optional(),
   resourceType: z.string().optional(),
   adminAccess: z.boolean(),
@@ -386,8 +407,10 @@ export type Permission = typeof permissions.$inferSelect;
 export type FeaturePermission = typeof featurePermissions.$inferSelect;
 export type PagePermission = typeof pagePermissions.$inferSelect;
 
-export const insertFeaturePermissionSchema = createInsertSchema(featurePermissions);
-export const selectFeaturePermissionSchema = createSelectSchema(featurePermissions);
+export const insertFeaturePermissionSchema =
+  createInsertSchema(featurePermissions);
+export const selectFeaturePermissionSchema =
+  createSelectSchema(featurePermissions);
 
 export const insertPagePermissionSchema = createInsertSchema(pagePermissions);
 export const selectPagePermissionSchema = createSelectSchema(pagePermissions);

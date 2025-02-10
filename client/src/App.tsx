@@ -23,6 +23,7 @@ import MainLayout from "@/components/layout/main-layout";
 import { useUser } from "@/hooks/use-user";
 import AdminMenu from "@/pages/admin/menu";
 import AdminPage from "@/pages/admin";
+import CreeksPage from "./pages/creeks";
 
 // Protected route wrapper component
 function ProtectedRoute({ 
@@ -180,6 +181,10 @@ function Router() {
       <Route 
         path="/add-cast" 
         component={() => <ProtectedRoute component={AddCast} />} 
+      />
+      <Route 
+        path="/creeks" 
+        component={() => <ProtectedRoute component={CreeksPage} />} 
       />
       <Route 
         path="/profile" 
