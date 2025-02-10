@@ -199,21 +199,6 @@ export const blogCategories = pgTable("blog_categories", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-export const blogs = pgTable("blogs", {
-  id: serial("id").primaryKey(),
-  title: text("title").notNull(),
-  content: text("content").notNull(),
-  slug: text("slug").unique().notNull(),
-  excerpt: text("excerpt"),
-  featuredImage: text("featured_image"),
-  categoryId: integer("category_id").references(() => blogCategories.id),
-  authorId: integer("author_id").references(() => users.id),
-  status: text("status", { enum: ['draft', 'published', 'archived'] }).default('draft').notNull(),
-  publishedAt: timestamp("published_at"),
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
-});
-
 export const permissions = pgTable("permissions", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
