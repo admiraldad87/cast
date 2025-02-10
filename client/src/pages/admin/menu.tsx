@@ -54,19 +54,6 @@ const formSchema = z.object({
 
 type MenuItem = z.infer<typeof formSchema> & { id: number };
 
-const defaultAdminMenuItems: Omit<MenuItem, 'id'>[] = [
-  {
-    label: "Dashboard",
-    url: "/admin",
-    icon: "LayoutDashboard",
-    menuType: "admin" as const,
-    permissionLevel: "admin" as const,
-    order: 1000,
-    active: true,
-    parentId: null,
-  },
-];
-
 export default function AdminMenu() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -88,26 +75,8 @@ export default function AdminMenu() {
   });
 
   const augmentedMenuItems = React.useMemo(() => {
-    if (!menuItems) return defaultAdminMenuItems.map((item, index) => ({ ...item, id: -(index + 1) }));
-    const adminItems = menuItems.filter(item => item.menuType === 'admin');
-    const contentManagementIndex = adminItems.findIndex(item => item.label === 'Content Management');
-    const updatedAdminItems = [...defaultAdminMenuItems];
-
-    if (contentManagementIndex > -1) {
-      const contentManagementId = adminItems[contentManagementIndex].id;
-      updatedAdminItems[1] = {
-        ...updatedAdminItems[1],
-        parentId: contentManagementId
-      };
-    }
-
-    return [
-      ...menuItems.filter(item => item.menuType !== 'admin'),
-      ...updatedAdminItems.map((item, index) => ({
-        ...item,
-        id: menuItems.length + index + 1
-      }))
-    ] as MenuItem[];
+    if (!menuItems) return [];
+    return menuItems;
   }, [menuItems]);
 
 
@@ -444,17 +413,14 @@ export default function AdminMenu() {
               </FormControl>
               {iconSearch && (
                 <div className="mt-2 p-2 border rounded-md bg-white max-h-40 overflow-y-auto">
-                  {Object.keys(LucideIcons)
-                    .filter((name) => {
-                      if (name === 'createLucideIcon' || !LucideIcons[name as keyof typeof LucideIcons]) {
-                        return false;
-                      }
+                  {Object.entries(LucideIcons)
+                    .filter(([name]) => {
+                      if (name === 'createLucideIcon') return false;
                       return name.toLowerCase().includes(iconSearch.toLowerCase());
                     })
                     .slice(0, 5)
-                    .map((name) => {
-                      const Icon = LucideIcons[name as keyof typeof LucideIcons];
-                      if (!Icon || typeof Icon !== 'function') return null;
+                    .map(([name, Icon]) => {
+                      if (typeof Icon !== 'function') return null;
                       return (
                         <div
                           key={name}
@@ -464,7 +430,7 @@ export default function AdminMenu() {
                             setIconSearch('');
                           }}
                         >
-                          <Icon className="h-4 w-4" />
+                          {React.createElement(Icon as React.ComponentType<{ className: string }>, { className: "h-4 w-4" })}
                           <span>{name}</span>
                         </div>
                       );
@@ -575,6 +541,12 @@ export default function AdminMenu() {
       </form>
     </Form>
   );
+
+  const renderIcon = (iconName: string) => {
+    if (!iconName) return null;
+    const Icon = (LucideIcons as Record<string, React.ComponentType<{ className: string }>>)[iconName];
+    return Icon ? React.createElement(Icon, { className: "h-4 w-4" }) : null;
+  };
 
   if (isLoading) {
     return (
@@ -707,11 +679,7 @@ export default function AdminMenu() {
                             </TableCell>
                             <TableCell>{item.label}</TableCell>
                             <TableCell>
-                              {(() => {
-                                if (!item.icon) return null;
-                                const Icon = (LucideIcons as Record<string, React.ComponentType<{ className?: string }>>)[item.icon];
-                                return Icon ? <Icon className="h-4 w-4" /> : null;
-                              })()}
+                              {renderIcon(item.icon)}
                             </TableCell>
                             <TableCell>{item.url}</TableCell>
                             <TableCell className="capitalize">
