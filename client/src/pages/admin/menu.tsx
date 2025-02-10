@@ -401,42 +401,44 @@ export default function AdminMenu() {
                     <Search className="h-4 w-4 text-gray-400" />
                   </div>
                   <Input
-                    {...field}
+                    value={iconSearch}
                     className="pl-10"
                     placeholder="Search icons..."
                     onChange={(e) => {
-                      field.onChange(e.target.value);
-                      setIconSearch(e.target.value.toLowerCase());
+                      setIconSearch(e.target.value);
                     }}
                   />
+                  <div className="absolute inset-y-0 right-0 pr-3 flex items-center">
+                    {field.value && renderIcon(field.value)}
+                  </div>
                 </div>
               </FormControl>
-              {iconSearch && (
-                <div className="mt-2 p-2 border rounded-md bg-white max-h-40 overflow-y-auto">
-                  {Object.entries(LucideIcons)
-                    .filter(([name]) => {
-                      if (name === 'createLucideIcon') return false;
-                      return name.toLowerCase().includes(iconSearch.toLowerCase());
-                    })
-                    .slice(0, 5)
-                    .map(([name, Icon]) => {
-                      if (typeof Icon !== 'function') return null;
-                      return (
-                        <div
-                          key={name}
-                          className="flex items-center gap-2 p-2 hover:bg-gray-100 cursor-pointer rounded-md"
-                          onClick={() => {
-                            field.onChange(name);
-                            setIconSearch('');
-                          }}
-                        >
-                          {React.createElement(Icon as React.ComponentType<{ className: string }>, { className: "h-4 w-4" })}
-                          <span>{name}</span>
-                        </div>
-                      );
-                    })}
-                </div>
-              )}
+              <div className="mt-2 p-2 border rounded-md bg-white max-h-40 overflow-y-auto">
+                {Object.entries(LucideIcons)
+                  .filter(([name]) => {
+                    if (name === 'createLucideIcon') return false;
+                    return !iconSearch || name.toLowerCase().includes(iconSearch.toLowerCase());
+                  })
+                  .slice(0, 10)
+                  .map(([name, Icon]) => {
+                    if (typeof Icon !== 'function') return null;
+                    return (
+                      <div
+                        key={name}
+                        className={cn(
+                          "flex items-center gap-2 p-2 hover:bg-gray-100 cursor-pointer rounded-md",
+                          field.value === name && "bg-gray-100"
+                        )}
+                        onClick={() => {
+                          field.onChange(name);
+                        }}
+                      >
+                        {React.createElement(Icon as React.ComponentType<{ className: string }>, { className: "h-4 w-4" })}
+                        <span>{name}</span>
+                      </div>
+                    );
+                  })}
+              </div>
               <FormMessage />
             </FormItem>
           )}
