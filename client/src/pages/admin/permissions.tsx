@@ -79,7 +79,8 @@ export default function PermissionsMatrix() {
     queryFn: async () => {
       const response = await fetch(`/api/admin/permissions?type=${selectedType}`);
       if (!response.ok) throw new Error('Failed to fetch permissions');
-      return response.json();
+      const data = await response.json();
+      return Array.isArray(data) ? data : [];
     },
   });
 

@@ -12,7 +12,12 @@ import {
   users,
   menuItems,
   creeks,
-  counties
+  counties,
+  permissions,
+  blogCategories,
+  blogs,
+  blogPermissions,
+  featurePermissions
 } from "@db/schema";
 import { eq, and, ne, like, sql, or } from "drizzle-orm";
 import { setupAuth } from "./auth";
@@ -1905,6 +1910,20 @@ export function registerRoutes(app: Express): void {
     }
   });
 
+  app.get("/api/admin/permissions", requireAdmin, async (req, res) => {
+    try {
+      const type = req.query.type || 'page';
+      const perms = await db
+        .select()
+        .from(permissions)
+        .where(eq(permissions.type, type as string));
+      res.json(perms);
+    } catch (error) {
+      console.error('Error fetching permissions:', error);
+      res.status(500).send('Failed to fetch permissions');
+    }
+  });
+
   async function fetchYouTubeMetadata(videoId: string) {
     const API_KEY = process.env.YOUTUBE_API_KEY;
     const response = await fetch(
@@ -1933,7 +1952,7 @@ export function registerRoutes(app: Express): void {
         {
           headers: {
             "User-Agent":
-              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, likeGecko) Chrome/91.0.4472.124 Safari/537.36",
           },
         },
       );
@@ -2680,4 +2699,5 @@ export function registerRoutes(app: Express): void {
       res.status(500).send('Failed to fetch admin statistics');
     }
   });
+
 }
