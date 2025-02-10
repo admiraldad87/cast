@@ -11,6 +11,7 @@ export default {
         sm: "calc(var(--radius) - 4px)",
       },
       colors: {
+        'light-green': '#b6f6f8',
         'light-orange': '#D6814C',
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",

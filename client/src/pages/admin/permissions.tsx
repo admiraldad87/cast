@@ -172,7 +172,7 @@ export default function PermissionsMatrix() {
                 Add Permission
               </Button>
             </DialogTrigger>
-            <DialogContent className="bg-primary/5">
+            <DialogContent className="bg-light-green">
               <DialogHeader>
                 <DialogTitle>Add Permission</DialogTitle>
               </DialogHeader>
