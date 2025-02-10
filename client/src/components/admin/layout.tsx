@@ -136,9 +136,23 @@ export default function AdminLayout({ children, title, description }: AdminLayou
 
   return (
     <div className="min-h-screen bg-gray-100/40">
+      <div className="lg:hidden fixed top-4 left-4 z-50">
+        <Button
+          variant="outline"
+          size="icon"
+          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+          className="bg-white"
+        >
+          {mobileMenuOpen ? (
+            <LucideIcons.X className="h-4 w-4" />
+          ) : (
+            <LucideIcons.Menu className="h-4 w-4" />
+          )}
+        </Button>
+      </div>
       <div className="flex">
         <aside className={cn(
-          "fixed left-0 w-64 bg-white border-r h-[calc(100vh-4rem)] p-4 overflow-y-auto z-40 transition-transform duration-200 ease-in-out lg:translate-x-0",
+          "fixed left-0 w-64 bg-white border-r h-screen p-4 overflow-y-auto z-40 transition-transform duration-200 ease-in-out lg:translate-x-0",
           mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
         )}>
           <div className="mb-4">
@@ -153,6 +167,14 @@ export default function AdminLayout({ children, title, description }: AdminLayou
             {menuItems?.map(renderMenuItem)}
           </nav>
         </aside>
+
+        {/* Overlay */}
+        {mobileMenuOpen && (
+          <div 
+            className="fixed inset-0 bg-black/20 z-30 lg:hidden"
+            onClick={() => setMobileMenuOpen(false)}
+          />
+        )}
 
         <main className="w-full lg:ml-64">
           <div className="container mx-auto py-10 px-4">
