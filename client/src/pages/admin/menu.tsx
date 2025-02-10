@@ -54,38 +54,7 @@ const formSchema = z.object({
 
 type MenuItem = z.infer<typeof formSchema> & { id: number };
 
-const defaultAdminMenuItems: Omit<MenuItem, 'id'>[] = [
-  {
-    label: "Content Management",
-    url: "#",
-    icon: "Layout",
-    menuType: "admin" as const,
-    permissionLevel: "admin" as const,
-    order: 1000,
-    active: true,
-    parentId: null,
-  },
-  {
-    label: "Blog Categories",
-    url: "/admin/blog-categories",
-    icon: "Folders",
-    menuType: "admin" as const,
-    permissionLevel: "admin" as const,
-    order: 1100,
-    active: true,
-    parentId: null,
-  },
-  {
-    label: "Permissions",
-    url: "/admin/permissions",
-    icon: "Lock",
-    menuType: "admin" as const,
-    permissionLevel: "admin" as const,
-    order: 2000,
-    active: true,
-    parentId: null,
-  },
-];
+const defaultAdminMenuItems: Omit<MenuItem, 'id'>[] = [];
 
 export default function AdminMenu() {
   const { toast } = useToast();
