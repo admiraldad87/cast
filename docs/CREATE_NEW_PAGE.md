@@ -1,6 +1,41 @@
 
 # Guide: Creating a New Page in the Application
 
+## Initial Setup
+
+### 1. Database Setup
+
+First, ensure your database schema is up to date:
+
+```bash
+npm run db:push
+```
+
+This command will apply any pending schema changes to your database.
+
+### 2. Starting the Development Server
+
+The development server runs both the backend and frontend:
+
+```bash
+npm run dev
+```
+
+This will start:
+- Backend server on port 5000
+- Frontend dev server with hot reloading
+- Database connection
+- WebSocket server for live updates
+
+### 3. Environment Variables
+
+Ensure your database connection is configured in the environment variables:
+- `DATABASE_URL`: Your PostgreSQL connection string
+
+You can set these in the Secrets tab in your Repl.
+
+## Creating a New Page
+
 ## 1. Create the Page Component
 
 First, create a new TypeScript file in `client/src/pages/`. For example, to create a "Reports" page:
