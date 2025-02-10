@@ -247,6 +247,40 @@ export default function PermissionsMatrix() {
                       </FormItem>
                     )}
                   />
+                  {form.watch('type') === 'resource' && (
+                    <>
+                      <FormField
+                        control={form.control}
+                        name="resourceId"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Resource ID (Optional)</FormLabel>
+                            <FormControl>
+                              <Input type="number" {...field} placeholder="Resource ID" />
+                            </FormControl>
+                            <FormDescription>
+                              Enter a specific resource ID if this permission applies to a single item
+                            </FormDescription>
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="resourceType"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Resource Type (Optional)</FormLabel>
+                            <FormControl>
+                              <Input {...field} placeholder="e.g., cast, creek, collection" />
+                            </FormControl>
+                            <FormDescription>
+                              Specify the type of resource (cast, creek, collection, etc.)
+                            </FormDescription>
+                          </FormItem>
+                        )}
+                      />
+                    </>
+                  )}
                   <FormField
                     control={form.control}
                     name="description"
