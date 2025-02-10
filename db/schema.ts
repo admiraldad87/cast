@@ -176,6 +176,7 @@ export const selectBlogPermissionSchema = createSelectSchema(blogPermissions);
   topCategories: jsonb("top_categories").notNull(),
   createdAt: timestamp("created_at").defaultNow(),
 });
+});
 
 export const blogCategories = pgTable("blog_categories", {
   id: serial("id").primaryKey(),

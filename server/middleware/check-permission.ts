@@ -1,7 +1,8 @@
+
 import { Request, Response, NextFunction } from 'express';
 import { db } from '../db';
-import { permissions } from '@shared/schema';
-import { and, eq } from 'drizzle-orm';
+import { permissions } from '@db/schema';
+import { and, eq, or } from 'drizzle-orm';
 
 export async function checkPermission(type: string, resourceType?: string, resourceId?: number) {
   return async (req: Request, res: Response, next: NextFunction) => {
@@ -11,19 +12,21 @@ export async function checkPermission(type: string, resourceType?: string, resou
                       req.user ? 'user' : 'guest';
 
       // Build permission query
-      const whereClause = resourceId && resourceType 
-        ? and(
-            eq(permissions.type, type),
-            eq(permissions.resourceType, resourceType),
-            eq(permissions.resourceId, resourceId)
-          )
-        : eq(permissions.type, type);
+      const whereConditions = [eq(permissions.type, type)];
+      
+      if (resourceType) {
+        whereConditions.push(eq(permissions.resourceType, resourceType));
+      }
+      
+      if (resourceId) {
+        whereConditions.push(eq(permissions.resourceId, resourceId));
+      }
 
       // Find matching permission
       const [permission] = await db
         .select()
         .from(permissions)
-        .where(whereClause)
+        .where(and(...whereConditions))
         .limit(1);
 
       if (!permission) {
