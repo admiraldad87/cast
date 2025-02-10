@@ -149,6 +149,29 @@ export const statistics = pgTable("statistics", {
   totalUsers: integer("total_users").notNull(),
   totalComments: integer("total_comments").notNull(),
   totalLikes: integer("total_likes").notNull(),
+
+export const blogPermissions = pgTable("blog_permissions", {
+  id: serial("id").primaryKey(),
+  blogId: integer("blog_id").references(() => blogs.id).notNull(),
+  adminAccess: boolean("admin_access").default(true).notNull(),
+  creatorAccess: boolean("creator_access").default(false).notNull(),
+  userAccess: boolean("user_access").default(false).notNull(),
+  guestAccess: boolean("guest_access").default(false).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const blogPermissionsRelations = relations(blogPermissions, ({ one }) => ({
+  blog: one(blogs, {
+    fields: [blogPermissions.blogId],
+    references: [blogs.id],
+  }),
+}));
+
+export const insertBlogPermissionSchema = createInsertSchema(blogPermissions);
+export const selectBlogPermissionSchema = createSelectSchema(blogPermissions);
+
+
   activeUsers: integer("active_users").notNull(),
   topCategories: jsonb("top_categories").notNull(),
   createdAt: timestamp("created_at").defaultNow(),
