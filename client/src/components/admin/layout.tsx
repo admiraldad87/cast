@@ -136,7 +136,7 @@ export default function AdminLayout({ children, title, description }: AdminLayou
 
   return (
     <div className="min-h-screen bg-gray-100/40">
-      <div className="lg:hidden fixed top-4 left-4 z-50">
+      <div className="lg:hidden fixed top-4 right-4 z-50">
         <Button
           variant="outline"
           size="icon"
