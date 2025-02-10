@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -161,9 +160,9 @@ export default function PermissionsMatrix() {
               <SelectValue placeholder="Select type" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="page">Page Permissions</SelectItem>
-              <SelectItem value="feature">Feature Permissions</SelectItem>
-              <SelectItem value="resource">Resource Permissions</SelectItem>
+              <SelectItem value="page">Page Access</SelectItem>
+              <SelectItem value="feature">Feature Access</SelectItem>
+              <SelectItem value="resource">Resource Access</SelectItem>
             </SelectContent>
           </Select>
           <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -205,9 +204,9 @@ export default function PermissionsMatrix() {
                             <SelectValue placeholder="Select type" />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="page">Page</SelectItem>
-                            <SelectItem value="feature">Feature</SelectItem>
-                            <SelectItem value="resource">Resource</SelectItem>
+                            <SelectItem value="page">Page Access</SelectItem>
+                            <SelectItem value="feature">Feature Access</SelectItem>
+                            <SelectItem value="resource">Resource Access</SelectItem>
                           </SelectContent>
                         </Select>
                       </FormItem>
