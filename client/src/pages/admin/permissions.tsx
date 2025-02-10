@@ -180,13 +180,70 @@ export default function PermissionsMatrix() {
                 <form onSubmit={form.handleSubmit((values) => createMutation.mutate(values))} className="space-y-4">
                   <FormField
                     control={form.control}
+                    name="type"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Permission Type</FormLabel>
+                        <Select
+                          value={field.value}
+                          onValueChange={(value) => {
+                            field.onChange(value);
+                            // Reset name when type changes
+                            form.setValue('name', '');
+                          }}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select type" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="page">Page Access</SelectItem>
+                            <SelectItem value="feature">Feature Access</SelectItem>
+                            <SelectItem value="resource">Resource Access</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
                     name="name"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Name</FormLabel>
-                        <FormControl>
-                          <Input {...field} placeholder="Enter permission name" />
-                        </FormControl>
+                        <FormLabel>Target {form.watch('type')}</FormLabel>
+                        <Select
+                          value={field.value}
+                          onValueChange={field.onChange}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder={`Select ${form.watch('type')}`} />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {form.watch('type') === 'page' && [
+                              <SelectItem key="home" value="home">Home Page</SelectItem>,
+                              <SelectItem key="creeks" value="creeks">Creeks Page</SelectItem>,
+                              <SelectItem key="creators" value="creators">Creators Page</SelectItem>,
+                              <SelectItem key="collections" value="collections">Collections Page</SelectItem>,
+                              <SelectItem key="profile" value="profile">Profile Page</SelectItem>
+                            ]}
+                            {form.watch('type') === 'feature' && [
+                              <SelectItem key="create_cast" value="create_cast">Create Cast</SelectItem>,
+                              <SelectItem key="edit_cast" value="edit_cast">Edit Cast</SelectItem>,
+                              <SelectItem key="delete_cast" value="delete_cast">Delete Cast</SelectItem>,
+                              <SelectItem key="manage_creeks" value="manage_creeks">Manage Creeks</SelectItem>,
+                              <SelectItem key="manage_collections" value="manage_collections">Manage Collections</SelectItem>
+                            ]}
+                            {form.watch('type') === 'resource' && [
+                              <SelectItem key="cast" value="cast">Cast</SelectItem>,
+                              <SelectItem key="creek" value="creek">Creek</SelectItem>,
+                              <SelectItem key="collection" value="collection">Collection</SelectItem>,
+                              <SelectItem key="creator" value="creator">Creator</SelectItem>
+                            ]}
+                          </SelectContent>
+                        </Select>
+                        <FormDescription>
+                          Select the specific {form.watch('type')} to control access to
+                        </FormDescription>
                       </FormItem>
                     )}
                   />
