@@ -40,6 +40,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { cn } from "@/lib/utils";
 
 const formSchema = z.object({
   label: z.string().min(1, "Label is required"),
@@ -329,7 +330,7 @@ export default function AdminMenu() {
         }));
 
         if (updates.length > 0) {
-          reorderMutation.mutate({ items: updates });
+          reorderMutation.mutate(updates);
         }
       }
     } catch (error) {
@@ -408,6 +409,7 @@ export default function AdminMenu() {
                       field.onChange(e.target.value);
                       setIconSearch(e.target.value.toLowerCase());
                     }}
+                    value={field.value || ''}
                   />
                   <div className="absolute inset-y-0 right-0 pr-3 flex items-center">
                     {field.value && renderIcon(field.value)}
@@ -418,27 +420,26 @@ export default function AdminMenu() {
                 {Object.entries(LucideIcons)
                   .filter(([name]) => {
                     if (name === 'createLucideIcon') return false;
+                    if (typeof (LucideIcons as any)[name] !== 'function') return false;
                     return !iconSearch || name.toLowerCase().includes(iconSearch);
                   })
                   .slice(0, 10)
-                  .map(([name, Icon]) => {
-                    if (typeof Icon !== 'function') return null;
-                    return (
-                      <div
-                        key={name}
-                        className={cn(
-                          "flex items-center gap-2 p-2 hover:bg-gray-100 cursor-pointer rounded-md",
-                          field.value === name && "bg-gray-100"
-                        )}
-                        onClick={() => {
-                          field.onChange(name);
-                        }}
-                      >
-                        {React.createElement(Icon as React.ComponentType<{ className: string }>, { className: "h-4 w-4" })}
-                        <span>{name}</span>
-                      </div>
-                    );
-                  })}
+                  .map(([name]) => (
+                    <div
+                      key={name}
+                      className={cn(
+                        "flex items-center gap-2 p-2 hover:bg-gray-100 cursor-pointer rounded-md",
+                        field.value === name && "bg-gray-100"
+                      )}
+                      onClick={() => {
+                        field.onChange(name);
+                        setIconSearch('');
+                      }}
+                    >
+                      {renderIcon(name)}
+                      <span>{name}</span>
+                    </div>
+                  ))}
               </div>
               <FormMessage />
             </FormItem>
@@ -545,10 +546,11 @@ export default function AdminMenu() {
     </Form>
   );
 
-  const renderIcon = (iconName: string) => {
+  const renderIcon = (iconName: string | undefined) => {
     if (!iconName) return null;
-    const Icon = (LucideIcons as Record<string, React.ComponentType<{ className: string }>>)[iconName];
-    return Icon ? React.createElement(Icon, { className: "h-4 w-4" }) : null;
+    // Safely cast LucideIcons to any to avoid TypeScript errors
+    const Icon = (LucideIcons as any)[iconName];
+    return Icon ? <Icon className="h-4 w-4" /> : null;
   };
 
   if (isLoading) {
@@ -666,118 +668,118 @@ export default function AdminMenu() {
                         draggableId={`menu-item-${item.id}`}
                         index={index}
                       >
-                      {(provided, snapshot) => {
-                        return (
-                          <TableRow
-                            ref={provided.innerRef}
-                            {...provided.draggableProps}
-                            data-state={snapshot.isDragging ? "dragging" : undefined}
-                          >
-                            <TableCell>
-                              <div
-                                {...provided.dragHandleProps}
-                                className="cursor-move flex items-center justify-center"
-                              >
-                                <GripVertical className="h-4 w-4 text-muted-foreground" />
-                              </div>
-                            </TableCell>
-                            <TableCell>{item.label}</TableCell>
-                            <TableCell>
-                              {renderIcon(item.icon)}
-                            </TableCell>
-                            <TableCell>{item.url}</TableCell>
-                            <TableCell className="capitalize">
-                              {item.permissionLevel}
-                            </TableCell>
-                            <TableCell>{item.order}</TableCell>
-                            <TableCell>{item.active ? "Active" : "Inactive"}</TableCell>
-                            <TableCell className="text-right space-x-2">
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                onClick={() => {
-                                  setEditingItem(item);
-                                  switch (item.menuType) {
-                                    case 'main':
-                                      setIsMainOpen(true);
-                                      break;
-                                    case 'header':
-                                      setIsHeaderOpen(true);
-                                      break;
-                                    case 'admin':
-                                      setIsAdminOpen(true);
-                                      break;
-                                  }
-                                }}
-                              >
-                                <Edit className="h-4 w-4" />
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                onClick={() => {
-                                  if (window.confirm("Are you sure you want to delete this menu item?")) {
-                                    deleteMutation.mutate(item.id);
-                                  }
-                                }}
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
-                            </TableCell>
-                          </TableRow>
-                        );
-                      }}
-                    </Draggable>
-                    {getChildItems(item.id).map((child) => (
-                      <TableRow key={`child-${child.id}`} className="bg-muted/50">
-                        <TableCell>
-                          <div className="pl-6">↳</div>
-                        </TableCell>
-                        <TableCell>{child.label}</TableCell>
-                        <TableCell>
-                          {renderIcon(child.icon)}
-                        </TableCell>
-                        <TableCell>{child.url}</TableCell>
-                        <TableCell className="capitalize">
-                          {child.permissionLevel}
-                        </TableCell>
-                        <TableCell>{child.order}</TableCell>
-                        <TableCell>{child.active ? "Active" : "Inactive"}</TableCell>
-                        <TableCell className="text-right space-x-2">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => {
-                              setEditingItem(child);
-                              switch (child.menuType) {
-                                case 'main':
-                                  setIsMainOpen(true);
-                                  break;
-                                case 'header':
-                                  setIsHeaderOpen(true);
-                                  break;
-                                case 'admin':
-                                  setIsAdminOpen(true);
-                                  break;
-                              }
-                            }}
-                          >
-                            <Edit className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => {
-                              if (window.confirm("Are you sure you want to delete this menu item?")) {
-                                deleteMutation.mutate(child.id);
-                              }
-                            }}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    ))}
+                        {(provided, snapshot) => {
+                          return (
+                            <TableRow
+                              ref={provided.innerRef}
+                              {...provided.draggableProps}
+                              data-state={snapshot.isDragging ? "dragging" : undefined}
+                            >
+                              <TableCell>
+                                <div
+                                  {...provided.dragHandleProps}
+                                  className="cursor-move flex items-center justify-center"
+                                >
+                                  <GripVertical className="h-4 w-4 text-muted-foreground" />
+                                </div>
+                              </TableCell>
+                              <TableCell>{item.label}</TableCell>
+                              <TableCell>
+                                {renderIcon(item.icon)}
+                              </TableCell>
+                              <TableCell>{item.url}</TableCell>
+                              <TableCell className="capitalize">
+                                {item.permissionLevel}
+                              </TableCell>
+                              <TableCell>{item.order}</TableCell>
+                              <TableCell>{item.active ? "Active" : "Inactive"}</TableCell>
+                              <TableCell className="text-right space-x-2">
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  onClick={() => {
+                                    setEditingItem(item);
+                                    switch (item.menuType) {
+                                      case 'main':
+                                        setIsMainOpen(true);
+                                        break;
+                                      case 'header':
+                                        setIsHeaderOpen(true);
+                                        break;
+                                      case 'admin':
+                                        setIsAdminOpen(true);
+                                        break;
+                                    }
+                                  }}
+                                >
+                                  <Edit className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  onClick={() => {
+                                    if (window.confirm("Are you sure you want to delete this menu item?")) {
+                                      deleteMutation.mutate(item.id);
+                                    }
+                                  }}
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              </TableCell>
+                            </TableRow>
+                          );
+                        }}
+                      </Draggable>
+                      {getChildItems(item.id).map((child) => (
+                        <TableRow key={`child-${child.id}`} className="bg-muted/50">
+                          <TableCell>
+                            <div className="pl-6">↳</div>
+                          </TableCell>
+                          <TableCell>{child.label}</TableCell>
+                          <TableCell>
+                            {renderIcon(child.icon)}
+                          </TableCell>
+                          <TableCell>{child.url}</TableCell>
+                          <TableCell className="capitalize">
+                            {child.permissionLevel}
+                          </TableCell>
+                          <TableCell>{child.order}</TableCell>
+                          <TableCell>{child.active ? "Active" : "Inactive"}</TableCell>
+                          <TableCell className="text-right space-x-2">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => {
+                                setEditingItem(child);
+                                switch (child.menuType) {
+                                  case 'main':
+                                    setIsMainOpen(true);
+                                    break;
+                                  case 'header':
+                                    setIsHeaderOpen(true);
+                                    break;
+                                  case 'admin':
+                                    setIsAdminOpen(true);
+                                    break;
+                                }
+                              }}
+                            >
+                              <Edit className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => {
+                                if (window.confirm("Are you sure you want to delete this menu item?")) {
+                                  deleteMutation.mutate(child.id);
+                                }
+                              }}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      ))}
                     </React.Fragment>
                   ))}
                   {provided.placeholder}
