@@ -2701,3 +2701,19 @@ export function registerRoutes(app: Express): void {
   });
 
 }
+// Creek routes
+app.get("/api/creeks", checkPermission('creeks'), async (req, res) => {
+  try {
+    const allCreeks = await db.query.creeks.findMany({
+      where: eq(creeks.active, true),
+      with: {
+        county: true,
+      },
+      orderBy: (creeks, { desc }) => [desc(creeks.lastUpdated)],
+    });
+    res.json(allCreeks);
+  } catch (error) {
+    console.error("Error fetching creeks:", error);
+    res.status(500).send("Internal server error");
+  }
+});
