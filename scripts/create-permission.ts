@@ -1,6 +1,5 @@
-
 import { db } from "../db";
-import { permissions } from "../db/schema";
+import { permissions, bassCoinsFeatureRewards, bassCoinsSettings } from "../db/schema";
 import { eq } from "drizzle-orm";
 
 interface CreatePermissionParams {
@@ -51,6 +50,29 @@ async function createPermission({
     }).returning();
 
     console.log(`Created permission: ${name}`);
+
+    // If it's a feature permission, create corresponding Bass Coins reward
+    if (type === 'feature') {
+      try {
+        // Get default reward amount from settings
+        const settings = await db.query.bassCoinsSettings.findFirst();
+        const defaultReward = settings?.defaultFeatureReward ?? "1.00";
+
+        // Create Bass Coins feature reward
+        await db.insert(bassCoinsFeatureRewards).values({
+          featureId: newPermission.id,
+          rewardAmount: defaultReward,
+          isActive: true,
+          cooldownMinutes: 0,
+        });
+
+        console.log(`Created Bass Coins reward for feature: ${name}`);
+      } catch (error) {
+        console.error(`Error creating Bass Coins reward:`, error);
+        // Don't throw here - we want to keep the permission even if reward creation fails
+      }
+    }
+
     return newPermission;
   } catch (error) {
     console.error(`Error creating permission:`, error);

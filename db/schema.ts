@@ -8,6 +8,7 @@ import {
   jsonb,
   unique,
   date,
+  decimal,
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
@@ -414,3 +415,99 @@ export const selectFeaturePermissionSchema =
 
 export const insertPagePermissionSchema = createInsertSchema(pagePermissions);
 export const selectPagePermissionSchema = createSelectSchema(pagePermissions);
+
+export const bassCoinsBalance = pgTable("bass_coins_balance", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id")
+    .references(() => users.id)
+    .notNull(),
+  balance: decimal("balance", { precision: 10, scale: 2 }).default("0").notNull(),
+  lastEarnedAt: timestamp("last_earned_at").defaultNow(),
+  todayEarned: decimal("today_earned", { precision: 10, scale: 2 }).default("0"),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const bassCoinsTransactions = pgTable("bass_coins_transactions", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id")
+    .references(() => users.id)
+    .notNull(),
+  amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
+  featureId: integer("feature_id")
+    .references(() => permissions.id),
+  description: text("description").notNull(),
+  transactionType: text("transaction_type", {
+    enum: ["earned", "spent", "awarded", "deducted"],
+  }).notNull(),
+  grantedBy: integer("granted_by")
+    .references(() => users.id),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const bassCoinsSettings = pgTable("bass_coins_settings", {
+  id: serial("id").primaryKey(),
+  maxDailyEarnings: decimal("max_daily_earnings", { precision: 10, scale: 2 }).notNull(),
+  defaultFeatureReward: decimal("default_feature_reward", { precision: 10, scale: 2 }).default("1.00"),
+  rewardMultiplier: decimal("reward_multiplier", { precision: 10, scale: 2 }).default("1.00"),
+  updatedAt: timestamp("updated_at").defaultNow(),
+  updatedBy: integer("updated_by")
+    .references(() => users.id)
+    .notNull(),
+});
+
+export const bassCoinsFeatureRewards = pgTable("bass_coins_feature_rewards", {
+  id: serial("id").primaryKey(),
+  featureId: integer("feature_id")
+    .references(() => permissions.id)
+    .notNull(),
+  rewardAmount: decimal("reward_amount", { precision: 10, scale: 2 }).notNull(),
+  isActive: boolean("is_active").default(true),
+  cooldownMinutes: integer("cooldown_minutes").default(0),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Add relations
+export const bassCoinsBalanceRelations = relations(bassCoinsBalance, ({ one }) => ({
+  user: one(users, {
+    fields: [bassCoinsBalance.userId],
+    references: [users.id],
+  }),
+}));
+
+export const bassCoinsTransactionsRelations = relations(bassCoinsTransactions, ({ one }) => ({
+  user: one(users, {
+    fields: [bassCoinsTransactions.userId],
+    references: [users.id],
+  }),
+  feature: one(permissions, {
+    fields: [bassCoinsTransactions.featureId],
+    references: [permissions.id],
+  }),
+  grantedByUser: one(users, {
+    fields: [bassCoinsTransactions.grantedBy],
+    references: [users.id],
+  }),
+}));
+
+export const bassCoinsFeatureRewardsRelations = relations(bassCoinsFeatureRewards, ({ one }) => ({
+  feature: one(permissions, {
+    fields: [bassCoinsFeatureRewards.featureId],
+    references: [permissions.id],
+  }),
+}));
+
+// Add Zod schemas for the new tables
+export const insertBassCoinsBalanceSchema = createInsertSchema(bassCoinsBalance);
+export const selectBassCoinsBalanceSchema = createSelectSchema(bassCoinsBalance);
+export const insertBassCoinsTransactionSchema = createInsertSchema(bassCoinsTransactions);
+export const selectBassCoinsTransactionSchema = createSelectSchema(bassCoinsTransactions);
+export const insertBassCoinsSettingsSchema = createInsertSchema(bassCoinsSettings);
+export const selectBassCoinsSettingsSchema = createSelectSchema(bassCoinsSettings);
+export const insertBassCoinsFeatureRewardSchema = createInsertSchema(bassCoinsFeatureRewards);
+export const selectBassCoinsFeatureRewardSchema = createSelectSchema(bassCoinsFeatureRewards);
+
+// Add types for the new tables
+export type BassCoinsBalance = typeof bassCoinsBalance.$inferSelect;
+export type BassCoinsTransaction = typeof bassCoinsTransactions.$inferSelect;
+export type BassCoinsSettings = typeof bassCoinsSettings.$inferSelect;
+export type BassCoinsFeatureReward = typeof bassCoinsFeatureRewards.$inferSelect;

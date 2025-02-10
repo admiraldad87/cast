@@ -38,7 +38,7 @@ import { useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
-import { Plus, Lock, Filter } from 'lucide-react';
+import { Plus, Lock, Filter, Coins } from 'lucide-react';
 
 const formSchema = z.object({
   name: z.string().min(1, 'Permission name is required'),
@@ -50,15 +50,27 @@ const formSchema = z.object({
   creatorAccess: z.boolean().default(false),
   userAccess: z.boolean().default(false),
   guestAccess: z.boolean().default(false),
+  // Add Bass Coins fields for feature type
+  rewardAmount: z.number().min(0).optional(),
+  isActive: z.boolean().default(true).optional(),
+  cooldownMinutes: z.number().min(0).optional(),
 });
 
-type Permission = z.infer<typeof formSchema> & { id: number };
+type Permission = z.infer<typeof formSchema> & { 
+  id: number;
+  bassCoinsReward?: {
+    rewardAmount: number;
+    isActive: boolean;
+    cooldownMinutes: number;
+  };
+};
 
 export default function PermissionsMatrix() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [isOpen, setIsOpen] = useState(false);
   const [selectedType, setSelectedType] = useState<'page' | 'feature' | 'resource'>('page');
+  const [editingReward, setEditingReward] = useState<{id: number, reward: number} | null>(null);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -70,6 +82,9 @@ export default function PermissionsMatrix() {
       creatorAccess: false,
       userAccess: false,
       guestAccess: false,
+      rewardAmount: 1,
+      isActive: true,
+      cooldownMinutes: 0,
     },
   });
 
@@ -131,6 +146,30 @@ export default function PermissionsMatrix() {
     },
   });
 
+  const updateRewardMutation = useMutation({
+    mutationFn: async ({ id, reward }: { id: number; reward: number }) => {
+      const response = await fetch(`/api/admin/permissions/${id}/reward`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rewardAmount: reward }),
+      });
+      if (!response.ok) throw new Error('Failed to update reward');
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/permissions'] });
+      toast({ title: 'Reward updated successfully' });
+      setEditingReward(null);
+    },
+    onError: (error: any) => {
+      toast({
+        title: 'Failed to update reward',
+        description: error.message,
+        variant: 'destructive',
+      });
+    },
+  });
+
   const handlePermissionChange = (
     permission: Permission,
     role: keyof Pick<Permission, 'adminAccess' | 'creatorAccess' | 'userAccess' | 'guestAccess'>,
@@ -148,7 +187,7 @@ export default function PermissionsMatrix() {
         <div>
           <h2 className="text-3xl font-bold tracking-tight">Permissions Matrix</h2>
           <p className="text-muted-foreground mt-2">
-            Manage access permissions across different user roles
+            Manage access permissions and Bass Coin rewards across different user roles
           </p>
         </div>
         <div className="flex gap-4">
@@ -188,7 +227,6 @@ export default function PermissionsMatrix() {
                           value={field.value}
                           onValueChange={(value) => {
                             field.onChange(value);
-                            // Reset name when type changes
                             form.setValue('name', '');
                           }}
                         >
@@ -247,6 +285,55 @@ export default function PermissionsMatrix() {
                       </FormItem>
                     )}
                   />
+
+                  {form.watch('type') === 'feature' && (
+                    <>
+                      <FormField
+                        control={form.control}
+                        name="rewardAmount"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Bass Coins Reward</FormLabel>
+                            <FormControl>
+                              <Input
+                                type="number"
+                                min="0"
+                                step="0.01"
+                                {...field}
+                                onChange={(e) => field.onChange(parseFloat(e.target.value))}
+                                placeholder="1.00"
+                              />
+                            </FormControl>
+                            <FormDescription>
+                              Amount of Bass Coins earned for this feature
+                            </FormDescription>
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="cooldownMinutes"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Cooldown Period (minutes)</FormLabel>
+                            <FormControl>
+                              <Input
+                                type="number"
+                                min="0"
+                                {...field}
+                                onChange={(e) => field.onChange(parseInt(e.target.value))}
+                                placeholder="0"
+                              />
+                            </FormControl>
+                            <FormDescription>
+                              Time before user can earn coins again (0 for no cooldown)
+                            </FormDescription>
+                          </FormItem>
+                        )}
+                      />
+                    </>
+                  )}
+
                   {form.watch('type') === 'resource' && (
                     <>
                       <FormField
@@ -312,12 +399,15 @@ export default function PermissionsMatrix() {
               <TableHead className="text-center">Creator</TableHead>
               <TableHead className="text-center">User</TableHead>
               <TableHead className="text-center">Guest</TableHead>
+              {selectedType === 'feature' && (
+                <TableHead className="text-center">Bass Coins</TableHead>
+              )}
             </TableRow>
           </TableHeader>
           <TableBody>
             {isLoading ? (
               <TableRow>
-                <TableCell colSpan={5} className="h-24 text-center">
+                <TableCell colSpan={selectedType === 'feature' ? 6 : 5} className="h-24 text-center">
                   Loading...
                 </TableCell>
               </TableRow>
@@ -376,6 +466,47 @@ export default function PermissionsMatrix() {
                       />
                     </div>
                   </TableCell>
+                  {selectedType === 'feature' && (
+                    <TableCell className="text-center">
+                      <div className="flex items-center justify-center gap-2">
+                        {editingReward?.id === permission.id ? (
+                          <div className="flex items-center gap-2">
+                            <Input
+                              type="number"
+                              min="0"
+                              step="0.01"
+                              className="w-20"
+                              value={editingReward.reward}
+                              onChange={(e) => setEditingReward({
+                                id: permission.id,
+                                reward: parseFloat(e.target.value)
+                              })}
+                            />
+                            <Button
+                              size="sm"
+                              onClick={() => updateRewardMutation.mutate({
+                                id: permission.id,
+                                reward: editingReward.reward
+                              })}
+                            >
+                              Save
+                            </Button>
+                          </div>
+                        ) : (
+                          <div 
+                            className="flex items-center gap-2 cursor-pointer"
+                            onClick={() => setEditingReward({
+                              id: permission.id,
+                              reward: permission.bassCoinsReward?.rewardAmount ?? 0
+                            })}
+                          >
+                            <Coins className="h-4 w-4" />
+                            <span>{permission.bassCoinsReward?.rewardAmount ?? 0}</span>
+                          </div>
+                        )}
+                      </div>
+                    </TableCell>
+                  )}
                 </TableRow>
               ))
             )}
