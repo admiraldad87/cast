@@ -38,7 +38,26 @@ You can set these in the Secrets tab in your Repl.
 
 ## 1. Create the Page Component
 
-First, create a new TypeScript file in `client/src/pages/`. For example, to create a "Reports" page:
+First, copy the template files from `client/src/pages/templates/` to create your new page:
+
+1. Copy `TEMPLATE.tsx` for your page component:
+   ```bash
+   cp client/src/pages/templates/TEMPLATE.tsx client/src/pages/your-page.tsx
+   ```
+
+2. If you need an API route, copy `api-template.ts`:
+   ```bash
+   cp client/src/pages/templates/api-template.ts server/routes/your-route.ts
+   ```
+
+The templates provide a starting point with:
+- Basic page structure
+- Loading states
+- Error handling
+- Toast notifications
+- API route setup with permissions
+
+For example, to create a "Reports" page:
 
 ```tsx
 // client/src/pages/reports.tsx
