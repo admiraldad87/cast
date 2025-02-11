@@ -2012,23 +2012,41 @@ export function registerRoutes(app: Express): void {
         .orderBy(sql`count(*) desc`)
         .limit(10);
 
+      // Calculate growth rates from historical data
+      const sevenDaysAgo = subDays(new Date(), 7);
+      const fourteenDaysAgo = subDays(new Date(), 14);
+
+      const [sevenDayStats] = await db
+        .select({
+          users: sql<number>`count(*)`
+        })
+        .from(users)
+        .where(sql`created_at > ${sevenDaysAgo}`);
+
+      const [fourteenDayStats] = await db
+        .select({
+          users: sql<number>`count(*)`
+        })
+        .from(users)
+        .where(sql`created_at > ${fourteenDaysAgo}`);
+
       const stats = {
         current: {
-          totalUsers: totalUsers.count,
-          totalCasts: totalCasts.count,
-          totalLikes: totalLikes.sum || 0,
-          totalComments: totalComments.count,
+          totalUsers: Number(totalUsers.count) || 0,
+          totalCasts: Number(totalCasts.count) || 0,
+          totalLikes: Number(totalLikes.sum) || 0,
+          totalComments: Number(totalComments.count) || 0,
           activeUsers: activeUsers.length,
           engagementRate: Number(engagementRate),
           topCategories: Object.fromEntries(
             topCategories.map(c => [c.name || 'Uncategorized', Number(c.count)])
           ),
           sevenDayGrowth: {
-            users: 0, // TODO: Calculate from historical data
+            users: Number(sevenDayStats.users) || 0,
             casts: 0
           },
           fourteenDayGrowth: {
-            users: 0, // TODO: Calculate from historical data
+            users: Number(fourteenDayStats.users) || 0,
             casts: 0
           }
         },
