@@ -2354,56 +2354,88 @@ res.status(500).send("Failed to update creek");
   });
 
   // Site Settings Routes
-  let siteSettings = {
-    maintenanceMode: false,
-    maintenanceMessage: '',
-    registrationEnabled: true,
-    cacheEnabled: false
-  };
-
-  // Load settings from file if exists
-  try {
-    const savedSettings = require('../site-settings.json');
-    siteSettings = { ...siteSettings, ...savedSettings };
-  } catch (error) {
-    console.log('No saved settings found, using defaults');
-  }
-
-  // Save settings to file
-  const saveSettings = () => {
-    require('fs').writeFileSync(
-      require('path').join(__dirname, '../site-settings.json'),
-      JSON.stringify(siteSettings, null, 2)
-    );
-  };
-
   app.get("/api/admin/site-settings", requireAdmin, async (req, res) => {
-    if (!req.user?.isAdmin) {
-      return res.status(403).send("Access denied - Admin privileges required");
+    try {
+      const [settings] = await db
+        .select()
+        .from(siteSettings)
+        .limit(1)
+        .orderBy(sql`created_at DESC`);
+
+      // Return default settings if none exist
+      if (!settings) {
+        return res.json({
+          maintenanceMode: false,
+          maintenanceMessage: '',
+          registrationEnabled: true,
+          cacheEnabled: false
+        });
+      }
+
+      res.json(settings);
+    } catch (error) {
+      console.error("Error fetching site settings:", error);
+      res.status(500).json({ error: "Failed to fetch site settings" });
     }
-    res.json(siteSettings);
   });
 
   app.put("/api/admin/site-settings", requireAdmin, async (req, res) => {
     try {
-      const newSettings = {
-        ...siteSettings,
-        ...req.body,
-        updatedAt: new Date()
-      };
+      const {
+        maintenanceMode,
+        maintenanceMessage,
+        registrationEnabled,
+        cacheEnabled
+      } = req.body;
 
-      // Validate required fields
-      if (typeof newSettings.maintenanceMode !== 'boolean') {
-        newSettings.maintenanceMode = false;
+      // Validate inputs
+      if (typeof maintenanceMode !== 'boolean' ||
+          typeof registrationEnabled !== 'boolean' ||
+          typeof cacheEnabled !== 'boolean') {
+        return res.status(400).json({ error: "Invalid settings format" });
       }
 
-      siteSettings = newSettings;
-      saveSettings();
-      
-      return res.json(siteSettings);
+      // Update settings
+      const [settings] = await db
+        .insert(siteSettings)
+        .values({
+          maintenanceMode,
+          maintenanceMessage: maintenanceMessage || '',
+          registrationEnabled,
+          cacheEnabled,
+          updatedAt: new Date(),
+          updatedBy: req.user.id
+        })
+        .returning();
+
+      res.json(settings);
     } catch (error) {
       console.error("Error updating site settings:", error);
-      return res.status(500).json({ error: "Failed to update site settings" });
+      res.status(500).json({ error: "Failed to update site settings" });
+    }
+  });
+
+  // Public site settings endpoint
+  app.get("/api/site-settings", async (_req, res) => {
+    try {
+      const [settings] = await db
+        .select()
+        .from(siteSettings)
+        .limit(1)
+        .orderBy(sql`created_at DESC`);
+
+      // Return default settings if none exist
+      const publicSettings = settings || {
+        maintenanceMode: false,
+        maintenanceMessage: '',
+        registrationEnabled: true,
+        cacheEnabled: false
+      };
+
+      res.json(publicSettings);
+    } catch (error) {
+      console.error("Error fetching public site settings:", error);
+      res.status(500).json({ error: "Failed to fetch site settings" });
     }
   });
   app.get("/api/admin/statistics/current", async (_req, res) => {

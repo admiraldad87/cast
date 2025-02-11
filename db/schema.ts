@@ -515,3 +515,13 @@ export type BassCoinsFeatureReward = typeof bassCoinsFeatureRewards.$inferSelect
 
 
 
+export const siteSettings = pgTable('site_settings', {
+  id: serial('id').primaryKey(),
+  maintenanceMode: boolean('maintenance_mode').notNull().default(false),
+  maintenanceMessage: text('maintenance_message'),
+  registrationEnabled: boolean('registration_enabled').notNull().default(true),
+  cacheEnabled: boolean('cache_enabled').notNull().default(false),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+  updatedAt: timestamp('updated_at'),
+  updatedBy: integer('updated_by').references(() => users.id)
+});
