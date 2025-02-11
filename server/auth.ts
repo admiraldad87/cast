@@ -58,9 +58,9 @@ declare global {
       username: string;
       email: string;
       isAdmin: boolean;
-      avatarUrl?: string | null;
+      avatarUrl: string | null;
       emailVerified: boolean;
-      verificationToken?: string | null;
+      verificationToken: string | null;
     }
   }
 }

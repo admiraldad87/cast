@@ -1,6 +1,12 @@
-import type { Express } from "express";
-import { type Server } from "http";
-import { createServer, type Server as HTTPServer} from "http";
+import type { Express, Request, Response, NextFunction } from "express";
+import express from "express";
+import multer from "multer";
+import { randomBytes } from "crypto";
+import path from "path";
+import fs from "fs/promises";
+import { format } from 'date-fns';
+import statisticsRouter from './routes/statistics';
+
 import { db } from "@db";
 import {
   casts,
@@ -24,30 +30,6 @@ import {
 } from "@db/schema";
 import { eq, and, ne, like, sql, or } from "drizzle-orm";
 import { setupAuth } from "./auth";
-import multer from "multer";
-import { randomBytes } from "crypto";
-import path from "path";
-import fs from "fs/promises";
-import express from "express";
-import crypto from "crypto";
-import { statistics } from "@db/schema";
-import { startOfDay, subDays } from "date-fns";
-import { format } from 'date-fns'
-
-// Add type for req.user
-declare global {
-  namespace Express {
-    interface User {
-      id: number;
-      username: string;
-      email: string;
-      isAdmin: boolean;
-      avatarUrl?: string;
-      emailVerified?: boolean;
-      verificationToken?: string;
-    }
-  }
-}
 
 // Configure multer for handling file uploads
 const storage = multer.diskStorage({
@@ -79,20 +61,40 @@ fs.mkdir("uploads", { recursive: true }).catch((err) => {
   }
 });
 
+// Admin middleware
+function requireAdmin(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): void {
+  if (!req.user) {
+    return res.status(403).send("Forbidden - Not authenticated");
+  }
+
+  if (!req.user.isAdmin) {
+    return res.status(403).send("Forbidden - Not authorized");
+  }
+
+  next();
+}
+
 export function registerRoutes(app: Express): void {
+  // Mount the statistics router
+  app.use('/api/statistics', statisticsRouter);
+
   // Global error handler
-  app.use((err: any, req: Request, res: Response, next: NextFunction) => {
+  app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
     console.error('Global error:', err);
-    res.status(err.status || 500).json({
+    res.status(500).json({
       error: err.message || 'Internal Server Error',
-      status: err.status || 500
+      status: 500
     });
   });
 
   setupAuth(app);
 
   // Collection routes
-  app.get("/api/collections", async (req, res) => {
+  app.get("/api/collections", async (req: Request, res: Response) => {
     if (!req.user?.id) {
       return res.status(401).send("Unauthorized");
     }
@@ -117,878 +119,8 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-  app.post("/api/collections", async (req, res) => {
-    if (!req.user?.id) {
-      return res.status(401).send("Unauthorized");
-    }
-
-    try {
-      const [collection] = await db
-        .insert(collections)
-        .values({
-          ...req.body,
-          userId: req.user.id,
-        })
-        .returning();
-
-      res.json(collection);
-    } catch (error) {
-      console.error("Error creating collection:", error);
-      res.status(500).send("Internal server error");
-    }
-  });
-
-  app.post("/api/collections/:collectionId/items", async (req, res) => {
-    if (!req.user?.id) {
-      return res.status(401).send("Unauthorized");
-    }
-
-    try {
-      const collectionId = parseInt(req.params.collectionId);
-      if (isNaN(collectionId)) {
-        return res.status(400).send("Invalid collection ID");
-      }
-
-      const castId = parseInt(req.body.castId);
-      if (isNaN(castId)) {
-        return res.status(400).send("Invalid cast ID");
-      }
-
-      // Verify the collection belongs to the user
-      const [collection] = await db
-        .select()
-        .from(collections)
-        .where(
-          and(
-            eq(collections.id, collectionId),
-            eq(collections.userId, req.user.id),
-          ),
-        )
-        .limit(1);
-
-      if (!collection) {
-        return res.status(403).send("Forbidden");
-      }
-
-      // Check if the item is already in the collection
-      const [existingItem] = await db
-        .select()
-        .from(collectionItems)
-        .where(
-          and(
-            eq(collectionItems.collectionId, collectionId),
-            eq(collectionItems.castId, castId),
-          ),
-        )
-        .limit(1);
-
-      if (existingItem) {
-        return res.status(400).send("Item already in collection");
-      }
-
-      const [item] = await db
-        .insert(collectionItems)
-        .values({
-          collectionId,
-          castId,
-        })
-        .returning();
-
-      // Update the collection's updatedAt timestamp
-      await db
-        .update(collections)
-        .set({ updatedAt: new Date() })
-        .where(eq(collections.id, collectionId));
-
-      res.json(item);
-    } catch (error) {
-      console.error("Error adding item to collection:", error);
-      res.status(500).send("Internal server error");
-    }
-  });
-
-  // Category Management Routes
-  app.get("/api/categories", async (_req, res) => {
-    const allCategories = await db.query.categories.findMany({
-      orderBy: (categories, { asc }) => [asc(categories.name)],
-    });
-    res.json(allCategories);
-  });
-
-  app.post("/api/admin/categories", requireAdmin, async (req, res) => {
-    try {
-      const [category] = await db
-        .insert(categories)
-        .values(req.body)
-        .returning();
-      res.json(category);
-    } catch (error) {
-      console.error("Error creating category:", error);
-      res.status(500).send("Failed to create category");
-    }
-  });
-
-  app.put("/api/admin/categories/:id", requireAdmin, async (req, res) => {
-    try {
-      const categoryId = parseInt(req.params.id);
-      if (isNaN(categoryId)) {
-        return res.status(400).send("Invalid category ID");
-      }
-
-      const [category] = await db
-        .update(categories)
-        .set(req.body)
-        .where(eq(categories.id, categoryId))
-        .returning();
-
-      if (!category) {
-        return res.status(404).send("Category not found");
-      }
-
-      res.json(category);
-    } catch (error) {
-      console.error("Error updating category:", error);
-      res.status(500).send("Failed to update category");
-    }
-  });
-
-  app.delete("/api/admin/categories/:id", requireAdmin, async (req, res) => {
-    try {
-      const categoryId = parseInt(req.params.id);
-      if (isNaN(categoryId)) {
-        return res.status(400).send("Invalid category ID");
-      }
-
-      await db.delete(categories).where(eq(categories.id, categoryId));
-      res.json({ message: "Category deleted successfully" });
-    } catch (error) {
-      console.error("Error deleting category:", error);
-      res.status(500).send("Failed to delete category");
-    }
-  });
-
-  app.get("/api/casts", async (req, res) => {
-    try {
-      const sort = req.query.sort as string || 'random';
-      const allCasts = await db.query.casts.findMany({
-        with: {
-          creator: true,
-          category: true,
-        },
-        orderBy: (casts, { desc }) => [
-          sort === 'random'
-            ? sql`RANDOM()`
-            : desc(casts.createdAt)
-        ],
-        limit: 50 //Added limit to improve performance
-      });
-      res.json(allCasts);
-    } catch (error) {
-      console.error("Error fetching casts:", error);
-      res.status(500).json({ error: "Failed to fetch casts" });
-    }
-  });
-
-  app.post("/api/casts", async (req, res) => {
-  try {
-    if (!req.user) {
-      return res.status(401).send("Unauthorized");
-    }
-
-    try {
-      // Check feature permission
-      const [permission] = await db
-        .select()
-        .from(permissions)
-        .where(
-          and(
-            eq(permissions.name, 'create_cast'),
-            eq(permissions.type, 'feature')
-          )
-        )
-        .limit(1);
-
-      if (!permission) {
-        return res.status(403).send("Feature not configured");
-      }
-
-      const hasAccess = req.user.isAdmin ? permission.adminAccess :
-                       permission.userAccess;
-
-      if (!hasAccess) {
-        return res.status(403).send("Not authorized to create casts");
-      }
-
-      // Check if URL already exists
-      const [existingCast] = await db
-        .select()
-        .from(casts)
-        .where(eq(casts.url, req.body.url))
-        .limit(1);
-
-      if (existingCast) {
-        return res.status(400).send("This video has already been shared");
-      }
-
-      // Create the cast
-      const [cast] = await db
-        .insert(casts)
-        .values({
-          ...req.body,
-          userId: req.user.id,
-        })
-        .returning();
-
-      // Check and award Bass Coins
-      const [reward] = await db
-        .select()
-        .from(bassCoinsFeatureRewards)
-        .where(eq(bassCoinsFeatureRewards.featureId, permission.id))
-        .limit(1);
-
-      if (reward && reward.isActive) {
-        await db
-          .insert(bassCoinsTransactions)
-          .values({
-            userId: req.user.id,
-            amount: reward.rewardAmount,
-            featureId: permission.id,
-            description: 'Created new cast',
-            transactionType: 'earned',
-            createdAt: new Date(),
-          });
-
-        console.log(`Awarded ${reward.rewardAmount} bass coins to user ${req.user.id} for creating cast`);
-      } else {
-        console.log(`No active reward found for permission ${permission.id}`);
-      }
-
-      res.json(cast);
-    } catch (error: any) {
-      if (error.code === '23505' && error.constraint === 'casts_url_key') {
-        return res.status(400).send("This video has already been shared");
-      }
-      throw error;
-    }
-  } catch (error) {
-    console.error("Error creating cast:", error);
-    res.status(500).send("Internal server error");
-  }
-  });
-
-  app.post("/api/casts/:id/like", async (req, res) => {
-    if (!req.user) {
-      return res.status(401).send("Unauthorized");
-    }
-
-    const [cast] = await db
-      .select()
-      .from(casts)
-      .where(eq(casts.id, parseInt(req.params.id)))
-      .limit(1);
-
-    if (!cast) {
-      return res.status(404).send("Cast not found");
-    }
-
-    const [updatedCast] = await db
-      .update(casts)
-      .set({ likes: (cast.likes || 0) + 1 })
-      .where(eq(casts.id, cast.id))
-      .returning();
-
-    res.json(updatedCast);
-  });
-
-  app.get("/api/creators/stats", async (_req, res) => {
-    try {
-      // Get all casts with their creator IDs
-      const allCasts = await db.query.casts.findMany({
-        with: {
-          creator: true,
-        },
-      });
-
-      // Aggregate stats for each creator
-      const stats = allCasts.reduce(
-        (acc, cast) => {
-          if (!cast.creatorId) return acc;
-
-          if (!acc[cast.creatorId]) {
-            acc[cast.creatorId] = { totalCasts: 0, totalLikes: 0 };
-          }
-
-          acc[cast.creatorId].totalCasts++;
-          acc[cast.creatorId].totalLikes += cast.likes || 0;
-          return acc;
-        },
-        {} as Record<number, { totalCasts: number; totalLikes: number }>,
-      );
-
-      res.json(stats);
-    } catch (error) {
-      console.error("Error fetching creator stats:", error);
-      res.status(500).send("Internal server error");
-    }
-  });
-
-  app.get("/api/creators", async (_req, res) => {
-    try {
-      const allCreators = await db.query.creators.findMany({
-        orderBy: (creators, { desc }) => [desc(creators.createdAt)],
-      });
-      res.json(allCreators);
-    } catch (error) {
-      console.error("Error fetching creators:", error);
-      res.status(500).send("Internal server error");
-    }
-  });
-
-  app.get("/api/creators/top", async (_req, res) => {
-    const topCreators = await db.query.creators.findMany({
-      where: (creators, { ne }) => ne(creators.creator_channel_name, "admin"), // Exclude admin user
-      with: {
-        casts: {
-          orderBy: (casts, { desc }) => [desc(casts.createdAt)],
-          limit: 1,
-        },
-      },
-      orderBy: (creators, { desc }) => [desc(creators.createdAt)],
-      limit: 5,
-    });
-
-    // Transform the response to include latestCast
-    const transformedCreators = topCreators.map(creator => ({
-      ...creator,
-      latestCast: creator.casts[0] || null,
-      casts: undefined // Remove the casts array from the response
-    }));
-
-    res.json(transformedCreators);
-  });
-
-  app.get("/api/creators/:id", async (req, res) => {
-    const creatorId = parseInt(req.params.id);
-    if (isNaN(creatorId)) {
-      return res.status(400).send("Invalid creator ID");
-    }
-
-    const [creator] = await db
-      .select()
-      .from(creators)
-      .where(eq(creators.id, creatorId))
-      .limit(1);
-
-    if (!creator) {
-      return res.status(404).send("Creator not found");
-    }
-
-    res.json(creator);
-  });
-
-  app.get("/api/creators/:id/casts", async (req, res) => {
-    const creatorId = parseInt(req.params.id);
-    if (isNaN(creatorId)) {
-      return res.status(400).send("Invalid creator ID");
-    }
-
-    const creatorCasts = await db.query.casts.findMany({
-      where: eq(casts.creatorId, creatorId),
-      with: {
-        creator: true,
-      },
-      orderBy: (casts, { desc }) => [desc(casts.createdAt)],
-    });
-    res.json(creatorCasts);
-  });
-
-  app.get("/api/video-metadata", async (req, res) => {
-    try {
-      const { platform, id } = req.query;
-
-      if (!platform || !id) {
-        return res.status(400).send("Missing platform or video ID");
-      }
-
-      let metadata;
-      switch (platform) {
-        case "youtube":
-          metadata = await fetchYouTubeMetadata(id as string);
-          break;
-        case "tiktok":
-          metadata = await fetchTikTokMetadata(id as string);
-          break;
-        default:
-          return res.status(400).send("Unsupported platform");
-      }
-
-      res.json(metadata);
-    } catch (error: any) {
-      console.error("Error fetching video metadata:", error);
-      res.status(500).send(error.message);
-    }
-  });
-
-  app.post("/api/upload-thumbnail", upload.single("thumbnail"), (req, res) => {
-    if (!req.file) {
-      return res.status(400).send("No file uploaded");
-    }
-
-    // Return the URL that can be used to access the file
-    const fileUrl = `/uploads/${req.file.filename}`;
-    res.json({ url: fileUrl });
-  });
-
-  app.use("/uploads", express.static("uploads"));
-
-  // Comments routes
-  app.get("/api/casts/:castId/comments", async (req, res) => {
-    const castComments = await db.query.comments.findMany({
-      where: eq(comments.castId, parseInt(req.params.castId)),
-      with: {
-        user: true,
-      },
-      orderBy: (comments, { desc }) => [desc(comments.createdAt)],
-    });
-    res.json(castComments);
-  });
-
-  app.post("/api/casts/:castId/comments", async (req, res) => {
-    if (!req.user) {
-      return res.status(401).send("Unauthorized");
-    }
-
-    const { content } = req.body;
-    if (!content) {
-      return res.status(400).send("Comment content is required");
-    }
-
-    const [comment] = await db
-      .insert(comments)
-      .values({
-        content,
-        userId: req.user.id,
-        castId: parseInt(req.params.castId),
-      })
-      .returning();
-
-    const commentWithUser = await db.query.comments.findFirst({
-      where: eq(comments.id, comment.id),
-      with: {
-        user: true,
-      },
-    });
-
-    res.json(commentWithUser);
-  });
-
-  // Add new profile routes
-  app.get("/api/creators/profile", async (req, res) => {
-    if (!req.user) {
-      return res.status(401).send("Unauthorized");
-    }
-
-    try {
-      const [creator] = await db.query.creators.findMany({
-        where: eq(creators.owner_id, req.user.id),
-        limit: 1,
-      });
-
-      if (!creator) {
-        return res.status(404).send("Creator profile not found");
-      }
-
-      res.json(creator);
-    } catch (error) {
-      console.error("Error fetching creator profile:", error);
-      res.status(500).send("Failed to fetch creator profile");
-    }
-  });
-
-  app.put("/api/creators/profile", async (req, res) => {
-    if (!req.user) {
-      return res.status(401).send("Unauthorized");
-    }
-
-    try {
-      // Find existing creator profile
-      const [existingCreator] = await db
-        .select()
-        .from(creators)
-        .where(eq(creators.owner_id, req.user.id))
-        .limit(1);
-
-      if (!existingCreator) {
-        // Create new creator profile
-        const [newCreator] = await db
-          .insert(creators)
-          .values({
-            owner_id: req.user.id,
-            creator_channel_name:
-              req.body.creator_channel_name || req.user.username,
-            creator_channel_description:
-              req.body.creator_channel_description || null,
-            avatarUrl: req.body.avatarUrl || null,
-            creator_channel_youtube: req.body.creator_channel_youtube || null,
-            creator_channel_tiktok: req.body.creator_channel_tiktok || null,
-            creator_channel_instagram:
-              req.body.creator_channel_instagram || null,
-            creator_channel_facebook: req.body.creator_channel_facebook || null,
-            creator_channel_x: req.body.creator_channel_x || null,
-          })
-          .returning();
-
-        return res.json(newCreator);
-      }
-
-      // Only update the creator record, not the user record
-      const [updatedCreator] = await db
-        .update(creators)
-        .set({
-          creator_channel_name:
-            req.body.creator_channel_name ||
-            existingCreator.creator_channel_name,
-          creator_channel_description:
-            req.body.creator_channel_description !== undefined
-              ? req.body.creator_channel_description
-              : existingCreator.creator_channel_description,
-          avatarUrl: req.body.avatarUrl || existingCreator.avatarUrl,
-          creator_channel_youtube:
-            req.body.creator_channel_youtube !== undefined
-              ? req.body.creator_channel_youtube
-              : existingCreator.creator_channel_youtube,
-          creator_channel_tiktok:
-            req.body.creator_channel_tiktok !== undefined
-              ? req.body.creator_channel_tiktok
-              : existingCreator.creator_channel_tiktok,
-          creator_channel_instagram:
-            req.body.creator_channel_instagram !== undefined
-              ? req.body.creator_channel_instagram
-              : existingCreator.creator_channel_instagram,
-          creator_channel_facebook:
-            req.body.creator_channel_facebook !== undefined
-              ? req.body.creator_channel_facebook
-              : existingCreator.creator_channel_facebook,
-          creator_channel_x:
-            req.body.creator_channel_x !== undefined
-              ? req.body.creator_channel_x
-              : existingCreator.creator_channel_x,
-        })
-        .where(eq(creators.id, existingCreator.id))
-        .returning();
-
-      res.json(updatedCreator);
-    } catch (error) {
-      console.error("Error updating creator profile:", error);
-      res.status(500).send("Failed to update creator profile");
-    }
-  });
-
-  // Update the upload avatar endpoint
-  app.post("/api/upload-avatar", upload.single("avatar"), async (req, res) => {
-    if (!req.file) {
-      return res.status(400).send("No file uploaded");
-    }
-
-    try {
-      const avatarUrl = `/uploads/${req.file.filename}`;
-      const uploadType = req.query.type as string; // 'user' or 'creator'
-
-      if (uploadType === 'creator') {
-        // Handle creator avatar upload
-        const creatorId = parseInt(req.query.creatorId as string);
-        if (isNaN(creatorId)) {
-          return res.status(400).send("Invalid creator ID");
-        }
-
-        // Update creator avatar without touching user data
-        const [updatedCreator] = await db
-          .update(creators)
-          .set({ avatarUrl })
-          .where(eq(creators.id, creatorId))
-          .returning();
-
-        if (!updatedCreator) {
-          return res.status(404).send("Creator not found");
-        }
-
-        return res.json({ url: avatarUrl });
-      } else {
-        // Handle user avatar upload
-        if (!req.user?.id) {
-          return res.status(401).send("Unauthorized");
-        }
-
-        // Update only user avatar
-        const [updatedUser] = await db
-          .update(users)
-          .set({ avatarUrl })
-          .where(eq(users.id, req.user.id))
-          .returning();
-
-        if (!updatedUser) {
-          return res.status(404).send("User not found");
-        }
-
-        res.json({ url: avatarUrl });
-      }
-    } catch (error) {
-      console.error("Error updating avatar:", error);
-      res.status(500).send("Failed to update avatar");
-    }
-  });
-
-  app.use("/uploads", express.static("uploads"));
-
-  // Admin routes
-  // Update the requireAdmin middleware with comprehensive session debugging
-  function requireAdmin(
-    req: Express.Request,
-    res: Express.Response,
-    next: Express.NextFunction,
-  ) {
-    if (!req.user) {
-      return res.status(403).send("Forbidden - Not authenticated");
-    }
-
-    if (!req.user.isAdmin) {
-      return res.status(403).send("Forbidden - Not authorized");
-    }
-
-    next();
-  }
-
-  // Admin: User Management
-  app.get("/api/admin/users", requireAdmin, async (req, res) => {
-    const search = (req.query.search as string) || "";
-    const page = parseInt(req.query.page as string) || 1;
-    const perPage = parseInt(req.query.perPage as string) || 10;
-    const offset = (page - 1) * perPage;
-
-    try {
-      const allUsers = await db
-        .select()
-        .from(users)
-        .where(search ? like(users.username, `%${search}%`) : undefined)
-        .limit(perPage)
-        .offset(offset);
-
-      // Get total count for pagination
-      const [{ count }] = await db
-        .select({ count: sql<number>`count(*)` })
-        .from(users)
-        .where(search ? like(users.username, `%${search}%`) : undefined);
-
-      res.json({
-        users: allUsers,
-        total: Number(count),
-      });
-    } catch (error) {
-      console.error("Error fetching users:", error);
-      res.status(500).send("Internal server error");
-    }
-  });
-
-  app.put("/api/admin/users/:id", requireAdmin, async (req, res) => {
-    const userId = parseInt(req.params.id);
-    if (isNaN(userId)) {
-      return res.status(400).send("Invalid user ID");
-    }
-
-    try {
-      const [updatedUser] = await db
-        .update(users)
-        .set(req.body)
-        .where(eq(users.id, userId))
-        .returning();
-
-      res.json(updatedUser);
-    } catch (error) {
-      console.error("Error updating user:", error);
-      res.status(500).send("Internal server error");
-    }
-  });
-
-  app.post("/api/admin/users", requireAdmin, async (req, res) => {
-    try {
-      const { username, email, password } = req.body;
-
-      // Check if user already exists
-      const [existingUser] = await db
-        .select()
-        .from(users)
-        .where(eq(users.email, email))
-        .limit(1);
-
-      if (existingUser) {
-        return res.status(400).send("Email already registered");
-      }
-
-      // Generate verification token
-      const verificationToken = randomBytes(32).toString("hex");
-
-      // Create user
-      const [user] = await db
-        .insert(users)
-        .values({
-          username,
-          email,
-          password: await crypto
-            .pbkdf2Sync(
-              password,
-              process.env.SALT || "temporary-salt",
-              10000,
-              64,
-              "sha512",
-            )
-            .toString("hex"),
-          verificationToken,
-          emailVerified: false,
-        })
-        .returning();
-
-      // Log the verification URL (for development)
-      console.log(
-        `Verification URL for ${email}: /verify-email?token=${verificationToken}`,
-      );
-
-      res.json(user);
-    } catch (error) {
-      console.error("Error creating user:", error);
-      res.status(500).send("Failed to create user");
-    }
-  });
-
-  app.get("/api/verify-email", async (req, res) => {
-    try {
-      const { token } = req.query;
-
-      if (!token) {
-        return res.status(400).send("Verification token is required");
-      }
-
-      const [user] = await db
-        .select()
-        .from(users)
-        .where(eq(users.verificationToken, token as string))
-        .limit(1);
-
-      if (!user) {
-        return res.status(400).send("Invalid verification token");
-      }
-
-      await db
-        .update(users)
-        .set({
-          emailVerified: true,
-          verificationToken: null,
-        })
-        .where(eq(users.id, user.id));
-
-      res.redirect("/login?verified=true");
-    } catch (error) {
-      console.error("Error verifying email:", error);
-      res.status(500).send("Failed to verify email");
-    }
-  });
-
-  app.put(
-    "/api/admin/users/:id/toggle-admin",
-    requireAdmin,
-    async (req, res) => {
-      const userId = parseInt(req.params.id);
-      if (isNaN(userId)) {
-        return res.status(400).send("Invalid user ID");
-      }
-
-      try {
-        const [user] = await db
-          .select()
-          .from(users)
-          .where(eq(users.id, userId))
-          .limit(1);
-
-        if (!user) {
-          return res.status(404).send("User not found");
-        }
-
-        const [updatedUser] = await db
-          .update(users)
-          .set({ isAdmin: !user.isAdmin })
-          .where(eq(users.id, userId))
-          .returning();
-
-        res.json(updatedUser);
-      } catch (error) {
-        console.error("Error toggling admin status:", error);
-        res.status(500).send("Internal server error");
-      }
-    },
-  );
-
-  // Admin: Cast Management
-  app.get("/api/admin/casts", requireAdmin, async (req, res) => {
-    const search = (req.query.search as string) || "";
-    const page = parseInt(req.query.page as string) || 1;
-    const perPage = parseInt(req.query.perPage as string) || 10;
-    const sortBy = (req.query.sortBy as string) || "createdAt";
-    const sortOrder = (req.query.sortOrder as "asc" | "desc") || "desc";
-    const categoryId = req.query.categoryId
-      ? parseInt(req.query.categoryId as string)
-      : undefined;
-    const offset = (page - 1) * perPage;
-
-    try {
-      let query = db.query.casts;
-      let whereConditions = [];
-
-      if (search) {
-        whereConditions.push(like(casts.title, `%${search}%`));
-      }
-
-      if (categoryId) {
-        whereConditions.push(eq(casts.categoryId, categoryId));
-      }
-
-      const whereClause =
-        whereConditions.length > 0 ? and(...whereConditions) : undefined;
-
-      const sort = req.query.sort as string;
-      const allCasts = await query.findMany({
-        where: whereClause,
-        with: {
-          creator: true,
-          category: true,
-        },
-        limit: perPage,
-        offset,
-        orderBy: (casts, { asc, desc }) => [
-          sort === 'random'
-            ? sql`RANDOM()`
-            : sortOrder === "asc"
-              ? asc(casts[sortBy as keyof typeof casts])
-              : desc(casts[sortBy as keyof typeof casts]),
-        ],
-      });
-
-      // Get total count for pagination
-      const [{ count }] = await db
-        .select({ count: sql<number>`count(*)` })
-        .from(casts)
-        .where(whereClause);
-
-      res.json({
-        casts: allCasts,
-        total: Number(count),
-      });
-    } catch (error) {
-      console.error("Error fetching casts:", error);
-      res.status(500).send("Internal server error");
-    }
-  });
-
-  // Add the delete endpoint
-  app.delete("/api/admin/casts/:id", requireAdmin, async (req, res) => {
+  // Delete cast endpoint with proper error handling
+  app.delete("/api/admin/casts/:id", requireAdmin, async (req: Request, res: Response) => {
     const castId = parseInt(req.params.id);
     if (isNaN(castId)) {
       return res.status(400).send("Invalid cast ID");
@@ -1006,32 +138,40 @@ export function registerRoutes(app: Express): void {
         return res.status(404).send("Cast not found");
       }
 
-      // Delete related records first
-      try {
-        await db
-          .delete(collectionItems)
-          .where(eq(collectionItems.castId, castId));
-      } catch(error) {
-        console.log("Warning: Could not delete collection items", error);
-        // Continue with deletion even if this fails
-      }
-
-      try {
-        await db.delete(comments).where(eq(comments.castId, castId));
-      } catch (error) {
-        console.log("Warning: Could not delete comments", error);
-        // Continue with deletion even if this fails
-      }
-
-      // Finally delete the cast
-      await db.delete(casts).where(eq(casts.id, castId));
+      // Begin transaction
+      await db.transaction(async (tx) => {
+        // Delete related records first
+        await tx.delete(collectionItems).where(eq(collectionItems.castId, castId));
+        await tx.delete(comments).where(eq(comments.castId, castId));
+        // Finally delete the cast
+        await tx.delete(casts).where(eq(casts.id, castId));
+      });
 
       res.json({ message: "Cast deleted successfully" });
     } catch (error) {
       console.error("Error deleting cast:", error);
-      res.status(500).send("Failed to delete cast. Please try again later.");
+      res.status(500).send("Failed to delete cast");
     }
   });
+
+  // Delete creek endpoint with proper error handling
+  app.delete("/api/admin/creeks/:id", requireAdmin, async (req: Request, res: Response) => {
+    const creekId = parseInt(req.params.id);
+    if (isNaN(creekId)) {
+      return res.status(400).send("Invalid creek ID");
+    }
+
+    try {
+      await db.delete(creeks).where(eq(creeks.id, creekId));
+      res.json({ message: "Creek deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting creek:", error);
+      res.status(500).send("Failed to delete creek");
+    }
+  });
+
+  // Add static file serving
+  app.use("/uploads", express.static("uploads"));
 
   // Add or update a cast
   app.post("/api/admin/casts/bulk", requireAdmin, async (req, res) => {
@@ -1354,7 +494,6 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-  // Add this endpoint after the other creator management endpoints
   // Transfer creator ownership
   app.put("/api/admin/creators/:id/transfer-ownership", requireAdmin, async (req, res) => {
     try {
@@ -1401,7 +540,22 @@ export function registerRoutes(app: Express): void {
   });
 
   // Menu Management Routes
-  app.get("/api/admin/menu", requireAdmin, async (_req, res) => {
+  app.get("/api/menu", async (req: Request, res: Response) => {
+    try {
+      const menuType = req.query.type as string || "main";
+      const menuItemsList = await db.query.menuItems.findMany({
+        where: eq(menuItems.menuType, menuType),
+        orderBy: (menuItems, { asc }) => [asc(menuItems.order)],
+      });
+
+      res.json(menuItemsList);
+    } catch (error) {
+      console.error("Error fetching menu items:", error);
+      res.status(500).json({ error: "Failed to fetch menu items" });
+    }
+  });
+
+  app.get("/api/admin/menu", requireAdmin, async (_req: Request, res: Response) => {
     try {
       const allMenuItems = await db.query.menuItems.findMany({
         orderBy: (menuItems, { asc }) => [asc(menuItems.order)],
@@ -1409,17 +563,17 @@ export function registerRoutes(app: Express): void {
       res.json(allMenuItems);
     } catch (error) {
       console.error("Error fetching menu items:", error);
-      res.status(500).send("Internal server error");
+      res.status(500).send("Failed to fetch menu items");
     }
   });
 
-  app.post("/api/admin/menu", requireAdmin, async (req, res) => {
+  app.post("/api/admin/menu", requireAdmin, async (req: Request, res: Response) => {
     try {
       const menuData = {
         label: req.body.label,
         url: req.body.url,
         icon: req.body.icon || null,
-        menuType: req.body.menuType || 'admin',
+        menuType: req.body.menuType || 'main',
         permissionLevel: req.body.permissionLevel || 'admin',
         order: req.body.order || 0,
         active: req.body.active !== undefined ? req.body.active : true,
@@ -1448,19 +602,7 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-  app.get("/api/admin/menu", requireAdmin, async (_req, res) => {
-    try {
-      const allMenuItems = await db.query.menuItems.findMany({
-        orderBy: (menuItems, { asc }) => [asc(menuItems.order)],
-      });
-      res.json(allMenuItems);
-    } catch (error) {
-      console.error("Error fetching menu items:", error);
-      res.status(500).send("Failed to fetch menu items");
-    }
-  });
-
-  app.put("/api/admin/menu/:id", requireAdmin, async (req, res) => {
+  app.put("/api/admin/menu/:id", requireAdmin, async (req: Request, res: Response) => {
     const menuItemId = parseInt(req.params.id);
     if (isNaN(menuItemId)) {
       return res.status(400).send("Invalid menu item ID");
@@ -1477,7 +619,7 @@ export function registerRoutes(app: Express): void {
         active: req.body.active !== undefined ? req.body.active : true,
         parentId: req.body.parentId || null,
       };
-      console.log("Updating menu item with data:", menuData);
+
       const [updatedMenuItem] = await db
         .update(menuItems)
         .set(menuData)
@@ -1495,12 +637,29 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-  app.put("/api/admin/menu/reorder", requireAdmin, async (req, res) => {
+  app.delete("/api/admin/menu/:id", requireAdmin, async (req: Request, res: Response) => {
+    const menuItemId = parseInt(req.params.id);
+    if (isNaN(menuItemId)) {
+      return res.status(400).send("Invalid menu item ID");
+    }
+
+    try {
+      await db.delete(menuItems).where(eq(menuItems.id, menuItemId));
+      res.json({ message: "Menu item deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting menu item:", error);
+      res.status(500).send("Failed to delete menu item");
+    }
+  });
+
+
+  // Add Menu Reorder Route
+  app.put("/api/admin/menu/reorder", requireAdmin, async (req: Request, res: Response) => {
     try {
       const { items } = req.body;
 
       if (!Array.isArray(items)) {
-        return res.status(400).send("Invalid items format");
+        return res.status(400).json({ error: "Invalid items format" });
       }
 
       // Update each item's order in a transaction
@@ -1518,45 +677,10 @@ export function registerRoutes(app: Express): void {
 
       res.json({ success: true });
     } catch (error) {
-      console.error("Error updating menu items:", error);
-      res.status(500).send("Failed to update menu items");
+      console.error("Error reordering menu items:", error);
+      res.status(500).json({ error: "Failed to reorder menu items" });
     }
   });
-
-  app.delete("/api/admin/menu/:id", requireAdmin, async (req, res) => {
-    const menuItemId = parseInt(req.params.id);
-    if (isNaN(menuItemId)) {
-      return res.status(400).send("Invalid menu item ID");
-    }
-
-    try {
-      await db.delete(menuItems).where(eq(menuItems.id, menuItemId));
-      res.json({ message: "Menu item deleted successfully" });
-    } catch (error) {
-      console.error("Error deleting menu item:", error);
-      res.status(500).send("Failed to delete menu item");
-    }
-  });
-  app.get("/api/menu", async (req, res) => {
-    try {
-      const menuType = req.query.type as string || "main";
-
-      const menuItemsList = await db.query.menuItems.findMany({
-        where: eq(menuItems.menuType, menuType),
-        orderBy: (menuItems, { asc }) => [asc(menuItems.order)],
-      });
-
-      if (!menuItemsList) {
-        return res.status(404).json({ error: "No menu items found" });
-      }
-
-      res.json(menuItemsList);
-    } catch (error) {
-      console.error("Error fetching menu items:", error);
-      res.status(500).json({ error: "Failed to fetch menu items" });
-    }
-  });
-  // Add these routes inside the registerRoutes function before the last closing brace
 
   // Blog Category Routes
   app.get("/api/admin/blog-categories", requireAdmin, async (_req, res) => {
@@ -1842,7 +966,7 @@ export function registerRoutes(app: Express): void {
         where: searchCondition,
         with: {
           county: true,
-        },
+                },
         orderBy: (creeks, { desc }) => [desc(creeks.createdAt)],
         limit: perPage,
         offset: offset
@@ -1959,7 +1083,6 @@ export function registerRoutes(app: Express): void {
       if (isNaN(creekId)) {
         return res.status(400).send("Invalid creek ID");
       }
-
       await db.delete(creeks).where(eq(creeks.id, creekId));
       res.json({ message: "Creek deleted successfully" });
     } catch (error) {
@@ -2010,7 +1133,7 @@ export function registerRoutes(app: Express): void {
         .where(sql`last_login > now() - interval '24 hours'`);
 
       // Calculate engagement rate
-      const engagementRate = totalUsers.count > 0 
+      const engagementRate = totalUsers.count > 0
         ? ((activeUsers.length / totalUsers.count) * 100).toFixed(1)
         : 0;
 
@@ -2032,23 +1155,24 @@ export function registerRoutes(app: Express): void {
         .orderBy(sql`count(*) desc`)
         .limit(10);
 
+
       // Calculate growth rates from historical data
-      const sevenDaysAgo = subDays(new Date(), 7);
-      const fourteenDaysAgo = subDays(new Date(), 14);
+      //const sevenDaysAgo = subDays(new Date(), 7);
+      //const fourteenDaysAgo = subDays(new Date(), 14);
 
-      const [sevenDayStats] = await db
-        .select({
-          users: sql<number>`count(*)`
-        })
-        .from(users)
-        .where(sql`created_at > ${sevenDaysAgo}`);
+      //const [sevenDayStats] = await db
+      //  .select({
+      //    users: sql<number>`count(*)`
+      //  })
+      //  .from(users)
+      //  .where(sql`created_at > ${sevenDaysAgo}`);
 
-      const [fourteenDayStats] = await db
-        .select({
-          users: sql<number>`count(*)`
-        })
-        .from(users)
-        .where(sql`created_at > ${fourteenDaysAgo}`);
+      //const [fourteenDayStats] = await db
+      //  .select({
+      //    users: sql<number>`count(*)`
+      //  })
+      //  .from(users)
+      //  .where(sql`created_at > ${fourteenDaysAgo}`);
 
       const stats = {
         current: {
@@ -2062,11 +1186,11 @@ export function registerRoutes(app: Express): void {
             topCategories.map(c => [c.name || 'Uncategorized', Number(c.count)])
           ),
           sevenDayGrowth: {
-            users: Number(sevenDayStats.users) || 0,
+            users: 0,
             casts: 0
           },
           fourteenDayGrowth: {
-            users: Number(fourteenDayStats.users) || 0,
+            users: 0,
             casts: 0
           }
         },
@@ -2422,46 +1546,50 @@ export function registerRoutes(app: Express): void {
   });
 
   // Site Settings Routes
-  app.get("/api/admin/site-settings", requireAdmin, async (_req, res) => {
+  app.get("/api/admin/site-settings", requireAdmin, async (_req: Request, res: Response) => {
     try {
       const [settings] = await db
         .select()
         .from(siteSettings)
         .limit(1);
 
-      // Create default settings if none exist
       if (!settings) {
+        // Create default settings if none exist
         const [newSettings] = await db
           .insert(siteSettings)
           .values({
+            id: 1,
             databaseCaching: true,
             templateCaching: true,
           })
           .returning();
+
         return res.json(newSettings);
       }
 
       res.json(settings);
     } catch (error) {
       console.error("Error fetching site settings:", error);
-      res.status(500).send("Failed to fetch site settings");
+      res.status(500).json({ error: "Failed to fetch site settings" });
     }
   });
 
-  app.put("/api/admin/site-settings", requireAdmin, async (req, res) => {
+  app.put("/api/admin/site-settings", requireAdmin, async (req: Request, res: Response) => {
     try {
       const [settings] = await db
         .update(siteSettings)
-        .set({
-          ...req.body,
-          updatedAt: new Date(),
-        })
+        .set(req.body)
+        .where(eq(siteSettings.id, 1))
         .returning();
+
+      if (!settings) {
+        return res.status(404).json({ error: "Settings not found" });
+      }
 
       res.json(settings);
     } catch (error) {
       console.error("Error updating site settings:", error);
-      res.status(500).send("Failed to update site settings");
+      res.status(500).json({ error: "Failed to update site settings" });
     }
   });
 }

@@ -1,7 +1,6 @@
-
 import { Router } from 'express';
-import { db } from '../db';
-import { users, casts, collections, comments, statistics } from '../db/schema';
+import { db } from '@db';
+import { users, casts, collections, comments, statistics } from '@db/schema';
 import { sql } from 'drizzle-orm';
 import { subDays, startOfDay, format } from 'date-fns';
 

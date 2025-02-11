@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { Heart, ExternalLink } from 'lucide-react';
+import { Heart, ExternalLink, Bookmark } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Cast } from '@db/schema';
 import { useCasts } from '@/hooks/use-casts';
@@ -39,8 +39,6 @@ export default function CastCard({ cast, className }: CastCardProps) {
   const { likeCast } = useCasts();
   const { isCastInCollection } = useCollections();
   const isInCollection = isCastInCollection(cast.id);
-
-  const isYoutubeUrl = cast.url?.includes('youtube.com') || cast.url?.includes('youtu.be');
 
   return (
     <>
@@ -113,43 +111,11 @@ export default function CastCard({ cast, className }: CastCardProps) {
             onClick={() => isInCollection ? setIsUnlikeDialogOpen(true) : setIsCollectionModalOpen(true)}
             className={`ml-auto gap-2 ${isInCollection ? 'text-red-500 hover:text-red-600' : ''}`}
           >
-            <Heart 
+            <Bookmark 
               className={`h-4 w-4 ${isInCollection ? 'fill-current' : ''}`} 
             />
             <span>{isInCollection ? (cast.likes || 0) + 1 : cast.likes || 0}</span>
           </Button>
-
-          <AlertDialog open={isUnlikeDialogOpen} onOpenChange={setIsUnlikeDialogOpen}>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Collection Options</AlertDialogTitle>
-                <AlertDialogDescription>
-                  Would you like to remove this cast from your collection or add it to a different one?
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter className="gap-2">
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    setIsCollectionModalOpen(true);
-                    setIsUnlikeDialogOpen(false);
-                  }}
-                >
-                  Add to Different Collection
-                </Button>
-                <AlertDialogAction
-                  onClick={() => {
-                    // TODO: Implement remove from collection
-                    setIsUnlikeDialogOpen(false);
-                  }}
-                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                >
-                  Remove
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
         </CardFooter>
       </Card>
 
@@ -158,6 +124,38 @@ export default function CastCard({ cast, className }: CastCardProps) {
         onClose={() => setIsCollectionModalOpen(false)}
         cast={cast}
       />
+
+      <AlertDialog open={isUnlikeDialogOpen} onOpenChange={setIsUnlikeDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Collection Options</AlertDialogTitle>
+            <AlertDialogDescription>
+              Would you like to remove this cast from your collection or add it to a different one?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2">
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setIsCollectionModalOpen(true);
+                setIsUnlikeDialogOpen(false);
+              }}
+            >
+              Add to Different Collection
+            </Button>
+            <AlertDialogAction
+              onClick={() => {
+                // TODO: Implement remove from collection
+                setIsUnlikeDialogOpen(false);
+              }}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Remove
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }

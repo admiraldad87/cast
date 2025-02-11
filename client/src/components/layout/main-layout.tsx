@@ -2,7 +2,16 @@ import { ReactNode } from 'react';
 import LeftSidebar from '../sidebars/left-sidebar';
 import RightSidebar from '../sidebars/right-sidebar';
 import MainHeader from './main-header';
-import { Trees, Mountain, Fish, SunMedium, Waves, Cloud, Bird, Wind } from 'lucide-react';
+import { 
+  PalmTree, 
+  Mountain, 
+  Fish, 
+  Sun, 
+  Waves, 
+  Cloud, 
+  Bird, 
+  Wind 
+} from 'lucide-react';
 import { motion } from 'framer-motion';
 
 interface MainLayoutProps {
@@ -16,7 +25,7 @@ export default function MainLayout({ children }: MainLayoutProps) {
       <div className="fixed inset-0 pointer-events-none select-none text-[#4D9395]/20 overflow-hidden -z-10">
         {Array.from({ length: 25 }, (_, i) => ({
           id: i,
-          Element: [Trees, Mountain, Fish, SunMedium, Waves, Cloud, Bird, Wind][Math.floor(Math.random() * 8)],
+          Element: [PalmTree, Mountain, Fish, Sun, Waves, Cloud, Bird, Wind][Math.floor(Math.random() * 8)],
           position: {
             top: `${Math.random() * 100}%`,
             left: `${Math.random() * 100}%`,
