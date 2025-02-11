@@ -207,6 +207,30 @@ export default function EditCreatorPage() {
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
               <FormField
                 control={form.control}
+                name="creatorType"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Creator Type</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value || "mixed"}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select creator type" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="bass">Bass Fishing</SelectItem>
+                        <SelectItem value="cat">Cat Fishing</SelectItem>
+                        <SelectItem value="pan">Pan Fishing</SelectItem>
+                        <SelectItem value="mixed">Mixed Fishing</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
                 name="creator_channel_name"
                 render={({ field }) => (
                   <FormItem>

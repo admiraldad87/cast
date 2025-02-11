@@ -37,6 +37,7 @@ export const creators = pgTable("creators", {
   creator_channel_instagram: text("creator_channel_instagram"),
   creator_channel_facebook: text("creator_channel_facebook"),
   creator_channel_x: text("creator_channel_x"),
+  creatorType: text("creator_type", { enum: ["bass", "cat", "pan", "mixed"] }).default("mixed"),
   avatarUrl: text("avatar_url"),
   owner_id: integer("owner_id").references(() => users.id, {
     onDelete: "set null",
