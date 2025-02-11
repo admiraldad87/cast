@@ -39,8 +39,9 @@ export default function AuthPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [redirectUrl] = useState(() => {
     const params = new URLSearchParams(window.location.search);
-    const ref = params.get('ref');
-    return ref ? decodeURIComponent(ref) : '/';
+    const ref = params.get('ref') || sessionStorage.getItem('redirectUrl') || '/';
+    sessionStorage.removeItem('redirectUrl');
+    return decodeURIComponent(ref);
   });
   const { login, register } = useUser();
   const { toast } = useToast();
