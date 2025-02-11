@@ -59,7 +59,7 @@ export default function AdminPage() {
   const { user, isLoading: userLoading } = useUser();
   const [, setLocation] = useLocation();
 
-  const { data: stats, isLoading: statsLoading } = useQuery<Statistics>({
+  const { data: stats, isLoading: statsLoading } = useQuery<{ todayStats: Statistics, yesterdayStats: Statistics }>({
     queryKey: ['/api/admin/statistics/current'],
     refetchInterval: 300000, // Refresh every 5 minutes
   });
@@ -68,6 +68,19 @@ export default function AdminPage() {
     queryKey: ['/api/admin/bass-coins/stats'],
     refetchInterval: 300000,
   });
+
+  // Use today's stats or fallback to default values
+  const currentStats = stats?.todayStats || {
+    totalUsers: 0,
+    totalCasts: 0,
+    totalLikes: 0,
+    totalComments: 0,
+    activeUsers: 0,
+    engagementRate: 0,
+    topCategories: {},
+    sevenDayGrowth: { users: 0, casts: 0 },
+    fourteenDayGrowth: { users: 0, casts: 0 }
+  };
 
   const formattedEarnings = bassCoinsStats?.dailyEarnings?.map(entry => ({
     date: format(new Date(entry.date), 'MMM dd'),
@@ -108,13 +121,11 @@ export default function AdminPage() {
     historical: []
   };
 
-  const { current, historical } = stats || defaultStats;
-
-  // Format historical data for charts
-  const formattedHistorical = (historical || []).map((entry: StatisticEntry) => ({
+  // Format historical data for charts if available
+  const formattedHistorical = stats?.historicalStats ? stats.historicalStats.map((entry: StatisticEntry) => ({
     ...entry,
     date: format(new Date(entry.date), 'MMM dd'),
-  }));
+  })) : [];
 
   // Calculate growth rates
   const getGrowthRate = (current: number, historical: number) => {
