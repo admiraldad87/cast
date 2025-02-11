@@ -61,6 +61,13 @@ export default function AdminPage() {
 
   const { data: stats, isLoading: statsLoading } = useQuery<Statistics>({
     queryKey: ['/api/admin/statistics/current'],
+    queryFn: async () => {
+      const response = await fetch('/api/admin/statistics/current');
+      if (!response.ok) {
+        throw new Error('Failed to fetch statistics');
+      }
+      return response.json();
+    },
     refetchInterval: 300000, // Refresh every 5 minutes
   });
 
