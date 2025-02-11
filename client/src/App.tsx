@@ -238,6 +238,15 @@ function Router() {
 }
 
 function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <AppContent />
+      <Toaster />
+    </QueryClientProvider>
+  );
+}
+
+function AppContent() {
   const { data: settings } = useQuery({
     queryKey: ['site-settings'],
     queryFn: async () => {
@@ -247,23 +256,12 @@ function App() {
     },
   });
 
-  // Show maintenance page for non-admin users when maintenance mode is enabled
   const { user } = useUser();
   if (settings?.maintenanceMode && !user?.isAdmin) {
-    return (
-      <QueryClientProvider client={queryClient}>
-        {/* MaintenancePage component needs to be defined elsewhere */}
-        <div>Maintenance Page Placeholder</div> 
-      </QueryClientProvider>
-    );
+    return <div>Maintenance Page Placeholder</div>;
   }
 
-  return (
-    <QueryClientProvider client={queryClient}>
-      <Router />
-      <Toaster />
-    </QueryClientProvider>
-  );
+  return <Router />;
 }
 
 export default App;
