@@ -245,101 +245,101 @@ export default function EditCreatorPage() {
               />
 
               <FormField
-                control={form.control}
-                name="avatarUrl"
-                rules={{
-                  validate: (value) => {
-                    // Always allow empty values and /uploads/ paths
-                    if (!value || value.startsWith('/uploads/')) return true;
-                    // Only validate external URLs
-                    return /^https?:\/\//.test(value) || "Please enter a valid URL or upload an image";
-                  }
-                }}
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Logo</FormLabel>
-                    <div className="space-y-4">
-                      <div className="flex items-center gap-4">
-                        {field.value && (
-                          <div className="relative w-24 h-24">
-                            <img
-                              src={field.value}
-                              alt="Logo preview"
-                              className="w-full h-full object-cover rounded-lg"
-                              onError={(e) => {
-                                e.currentTarget.src =
-                                  "https://via.placeholder.com/150?text=Invalid+URL";
-                              }}
-                            />
-                          </div>
-                        )}
+                  control={form.control}
+                  name="avatarUrl"
+                  rules={{
+                    validate: (value) => {
+                      if (!value) return true; // Allow empty values
+                      if (value.startsWith('/uploads/')) return true; // Allow upload paths
+                      if (value.startsWith('http://') || value.startsWith('https://')) return true; // Allow URLs
+                      return "Please enter a valid URL or upload an image";
+                    }
+                  }}
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Logo</FormLabel>
+                      <div className="space-y-4">
+                        <div className="flex items-center gap-4">
+                          {field.value && (
+                            <div className="relative w-24 h-24">
+                              <img
+                                src={field.value}
+                                alt="Logo preview"
+                                className="w-full h-full object-cover rounded-lg"
+                                onError={(e) => {
+                                  e.currentTarget.src =
+                                    "https://via.placeholder.com/150?text=Invalid+URL";
+                                }}
+                              />
+                            </div>
+                          )}
+                        </div>
+                        <Tabs defaultValue="url" className="w-full">
+                          <TabsList className="grid w-full grid-cols-2">
+                            <TabsTrigger
+                              value="url"
+                              className="flex items-center gap-2"
+                            >
+                              <Link className="h-4 w-4" />
+                              URL
+                            </TabsTrigger>
+                            <TabsTrigger
+                              value="upload"
+                              className="flex items-center gap-2"
+                            >
+                              <Upload className="h-4 w-4" />
+                              Upload
+                            </TabsTrigger>
+                          </TabsList>
+                          <TabsContent value="url">
+                            <FormControl>
+                              <Input
+                                {...field}
+                                type="url"
+                                placeholder="Paste logo URL..."
+                                value={field.value || ""}
+                              />
+                            </FormControl>
+                          </TabsContent>
+                          <TabsContent value="upload">
+                            <div>
+                              <Input
+                                type="file"
+                                accept="image/*"
+                                onChange={async (e) => {
+                                  const file = e.target.files?.[0];
+                                  if (!file) return;
+                                  const formData = new FormData();
+                                  formData.append("avatar", file);
+                                  try {
+                                    const response = await fetch(
+                                      `/api/upload-avatar${creatorId ? `?creatorId=${creatorId}` : ''}`,
+                                      {
+                                        method: "POST",
+                                        body: formData,
+                                      },
+                                    );
+                                    if (!response.ok)
+                                      throw new Error("Upload failed");
+                                    const { url } = await response.json();
+                                    field.onChange(url);
+                                  } catch (error: any) {
+                                    toast({
+                                      title: "Error",
+                                      description: error.message,
+                                      variant: "destructive",
+                                    });
+                                  }
+                                }}
+                              />
+                            </div>
+                          </TabsContent>
+                        </Tabs>
                       </div>
-                      <Tabs defaultValue="url" className="w-full">
-                        <TabsList className="grid w-full grid-cols-2">
-                          <TabsTrigger
-                            value="url"
-                            className="flex items-center gap-2"
-                          >
-                            <Link className="h-4 w-4" />
-                            URL
-                          </TabsTrigger>
-                          <TabsTrigger
-                            value="upload"
-                            className="flex items-center gap-2"
-                          >
-                            <Upload className="h-4 w-4" />
-                            Upload
-                          </TabsTrigger>
-                        </TabsList>
-                        <TabsContent value="url">
-                          <FormControl>
-                            <Input
-                              {...field}
-                              type="url"
-                              placeholder="Paste logo URL..."
-                              value={field.value || ""}
-                            />
-                          </FormControl>
-                        </TabsContent>
-                        <TabsContent value="upload">
-                          <div>
-                            <Input
-                              type="file"
-                              accept="image/*"
-                              onChange={async (e) => {
-                                const file = e.target.files?.[0];
-                                if (!file) return;
-                                const formData = new FormData();
-                                formData.append("avatar", file);
-                                try {
-                                  const response = await fetch(
-                                    `/api/upload-avatar${creatorId ? `?creatorId=${creatorId}` : ''}`,
-                                    {
-                                      method: "POST",
-                                      body: formData,
-                                    },
-                                  );
-                                  if (!response.ok)
-                                    throw new Error("Upload failed");
-                                  const { url } = await response.json();
-                                  field.onChange(url);
-                                } catch (error: any) {
-                                  toast({
-                                    title: "Error",
-                                    description: error.message,
-                                    variant: "destructive",
-                                  });
-                                }
-                              }}
-                            />
-                          </div>
-                        </TabsContent>
-                      </Tabs>
-                    </div>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
               <FormField
                 control={form.control}
