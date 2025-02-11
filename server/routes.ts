@@ -2348,4 +2348,60 @@ export function registerRoutes(app: Express): void {
       res.status(500).send("Failed to update site settings");
     }
   });
+  // Add Bass Coins stats endpoints
+  app.get("/api/admin/bass-coins/stats", requireAdmin, async (req, res) => {
+    try {
+      // Get top earners
+      const topEarners = await db
+        .select({
+          userId: bassCoinsTransactions.userId,
+          username: users.username,
+          total: sql<number>`sum(amount)`.as('total')
+        })
+        .from(bassCoinsTransactions)
+        .innerJoin(users, eq(users.id, bassCoinsTransactions.userId))
+        .groupBy(bassCoinsTransactions.userId, users.username)
+        .orderBy(sql`total DESC`)
+        .limit(10);
+
+      // Get daily earnings for the last 30 days
+      const thirtyDaysAgo = new Date();
+      thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+
+      const dailyEarnings = await db
+        .select({
+          date: sql`date(created_at)`.as('date'),
+          total: sql<number>`sum(amount)`.as('total')
+        })
+        .from(bassCoinsTransactions)
+        .where(sql`created_at >= ${thirtyDaysAgo}`)
+        .groupBy(sql`date(created_at)`)
+        .orderBy(sql`date(created_at)`);
+
+      res.json({ topEarners, dailyEarnings });
+    } catch (error) {
+      console.error("Error fetching Bass Coins stats:", error);
+      res.status(500).send("Failed to fetch Bass Coins stats");
+    }
+  });
+
+  app.get("/api/admin/statistics/current", async (req, res) => {
+    try {
+      const today = startOfDay(new Date());
+      const yesterday = subDays(today, 1);
+
+      const todayStats = await db.query.statistics.findFirst({
+        where: eq(statistics.date, today),
+      });
+
+      const yesterdayStats = await db.query.statistics.findFirst({
+        where: eq(statistics.date, yesterday),
+      });
+
+      res.json({ todayStats, yesterdayStats });
+    } catch (error) {
+      console.error("Error fetching statistics:", error);
+      res.status(500).send("Failed to fetch statistics");
+    }
+  });
 }

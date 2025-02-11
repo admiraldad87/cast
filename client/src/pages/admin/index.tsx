@@ -64,6 +64,16 @@ export default function AdminPage() {
     refetchInterval: 300000, // Refresh every 5 minutes
   });
 
+  const { data: bassCoinsStats, isLoading: bassCoinsLoading } = useQuery({
+    queryKey: ['/api/admin/bass-coins/stats'],
+    refetchInterval: 300000,
+  });
+
+  const formattedEarnings = bassCoinsStats?.dailyEarnings.map(entry => ({
+    date: format(new Date(entry.date), 'MMM dd'),
+    total: Number(entry.total)
+  })) || [];
+
   // Redirect non-admin users
   if (!userLoading && (!user || !user.isAdmin)) {
     setLocation(`/login?ref=${encodeURIComponent('/admin')}`);
@@ -283,6 +293,48 @@ export default function AdminPage() {
                 <Tooltip />
                 <Bar dataKey="count" fill="#2563eb" name="Content Count" />
               </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </Card>
+      </div>
+
+      {/* Bass Coins Stats */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <Card className="p-6">
+          <h3 className="text-lg font-medium mb-4">Bass Coins Leaderboard</h3>
+          <div className="space-y-4">
+            {bassCoinsStats?.topEarners.map((user, index) => (
+              <div key={user.userId} className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="text-muted-foreground w-6">{index + 1}.</span>
+                  <span>{user.username}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Coins className="h-4 w-4" />
+                  <span>{Number(user.total).toFixed(2)}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
+
+        <Card className="p-6">
+          <h3 className="text-lg font-medium mb-4">Bass Coins Earnings (30 Days)</h3>
+          <div className="h-[300px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={formattedEarnings}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="date" />
+                <YAxis />
+                <Tooltip />
+                <Line
+                  type="monotone"
+                  dataKey="total"
+                  stroke="#2563eb"
+                  strokeWidth={2}
+                  name="Total Earnings"
+                />
+              </LineChart>
             </ResponsiveContainer>
           </div>
         </Card>
