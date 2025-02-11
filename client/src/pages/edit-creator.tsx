@@ -163,10 +163,7 @@ export default function EditCreatorPage() {
         const response = await fetch(`/api/admin/creators/${creatorId}`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            ...data,
-            creator_type: data.creatorType
-          }),
+          body: JSON.stringify(data),
         });
 
         if (!response.ok) throw new Error(await response.text());
@@ -212,10 +209,11 @@ export default function EditCreatorPage() {
               <FormField
                 control={form.control}
                 name="creator_type"
+                defaultValue="mixed"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Creator Type</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value || "mixed"}>
+                    <Select onValueChange={field.onChange} defaultValue={field.value || "mixed"}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Select creator type" />
