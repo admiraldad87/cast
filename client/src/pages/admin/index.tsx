@@ -111,7 +111,7 @@ export default function AdminPage() {
   const { current, historical } = stats || defaultStats;
 
   // Format historical data for charts
-  const formattedHistorical = historical.map((entry: StatisticEntry) => ({
+  const formattedHistorical = (historical || []).map((entry: StatisticEntry) => ({
     ...entry,
     date: format(new Date(entry.date), 'MMM dd'),
   }));
