@@ -219,13 +219,14 @@ export default function CastForm() {
                   title: "Duplicate Cast",
                   description: (
                     <div className="flex flex-col gap-2">
-                      <span>{errorData.message}</span>
-                      <a 
-                        href={`/cast/${errorData.existingCastId}`} 
-                        className="text-blue-500 hover:underline"
+                      <span>This video has already been shared</span>
+                      <Button
+                        variant="link"
+                        className="p-0 h-auto font-normal text-blue-500 hover:text-blue-600"
+                        onClick={() => window.location.href = `/casts/${errorData.existingCastId}`}
                       >
-                        View existing cast
-                      </a>
+                        Click here to view the existing cast
+                      </Button>
                     </div>
                   ),
                   variant: "destructive",
