@@ -1,5 +1,6 @@
 
 import * as LucideIcons from 'lucide-react';
+import { createElement } from 'react';
 
 // Export all icons
 export const Icons = {
@@ -10,5 +11,5 @@ export const Icons = {
 export const renderIcon = (iconName: string | undefined, className: string = "h-4 w-4") => {
   if (!iconName) return null;
   const Icon = (Icons as any)[iconName];
-  return Icon ? <Icon className={className} /> : null;
+  return Icon ? createElement(Icon, { className }) : null;
 };
