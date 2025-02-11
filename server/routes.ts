@@ -340,7 +340,7 @@ export function registerRoutes(app: Express): void {
             transactionType: 'earned',
             createdAt: new Date(),
           });
-        
+
         console.log(`Awarded ${reward.rewardAmount} bass coins to user ${req.user.id} for creating cast`);
       } else {
         console.log(`No active reward found for permission ${permission.id}`);
@@ -2253,22 +2253,35 @@ export function registerRoutes(app: Express): void {
         return res.status(404).send("Feature permission not found");
       }
 
-      // Upsert the reward
-      const [updatedReward] = await db
-        .insert(bassCoinsFeatureRewards)
-        .values({
-          featureId: permissionId,
-          rewardAmount: formattedReward,
-          isActive: true,
-          cooldownMinutes: 0,
-          updatedAt: new Date()
-        })
-        .onConflict(col => col.featureId)
-        .merge({
-          rewardAmount: sql`${sql.raw('EXCLUDED.reward_amount')}`,
-          updatedAt: sql`EXCLUDED.updated_at`
-        })
-        .returning();
+      // Update or insert the reward
+      const existingReward = await db
+        .select()
+        .from(bassCoinsFeatureRewards)
+        .where(eq(bassCoinsFeatureRewards.featureId, permissionId))
+        .limit(1);
+
+      let updatedReward;
+      if (existingReward.length > 0) {
+        [updatedReward] = await db
+          .update(bassCoinsFeatureRewards)
+          .set({
+            rewardAmount: formattedReward,
+            updatedAt: new Date()
+          })
+          .where(eq(bassCoinsFeatureRewards.featureId, permissionId))
+          .returning();
+      } else {
+        [updatedReward] = await db
+          .insert(bassCoinsFeatureRewards)
+          .values({
+            featureId: permissionId,
+            rewardAmount: formattedReward,
+            isActive: true,
+            cooldownMinutes: 0,
+            updatedAt: new Date()
+          })
+          .returning();
+      }
 
       // Get the complete updated permission with reward
       const [permissionWithReward] = await db
