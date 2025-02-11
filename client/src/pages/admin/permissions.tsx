@@ -1,5 +1,5 @@
 import React from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation } from '@tanstack/react-query';
 import {
   Table,
   TableBody,
@@ -41,7 +41,6 @@ import * as z from 'zod';
 import { Plus, Lock, Filter, Coins } from 'lucide-react';
 import { queryClient } from '@/lib/queryClient';
 
-
 const formSchema = z.object({
   name: z.string().min(1, 'Permission name is required'),
   description: z.string().optional(),
@@ -52,7 +51,6 @@ const formSchema = z.object({
   creatorAccess: z.boolean().default(false),
   userAccess: z.boolean().default(false),
   guestAccess: z.boolean().default(false),
-  // Add Bass Coins fields for feature type
   rewardAmount: z.number().min(0).optional(),
   isActive: z.boolean().default(true).optional(),
   cooldownMinutes: z.number().min(0).optional(),
@@ -152,14 +150,21 @@ export default function PermissionsMatrix() {
       const response = await fetch(`/api/admin/permissions/${id}/reward`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ rewardAmount: reward }),
+        body: JSON.stringify({ rewardAmount: parseFloat(reward.toFixed(2)) }),
       });
-      if (!response.ok) throw new Error('Failed to update reward');
+
+      if (!response.ok) {
+        const error = await response.text();
+        throw new Error(error || 'Failed to update reward');
+      }
       return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/admin/permissions'] });
-      toast({ title: 'Reward updated successfully' });
+      toast({ 
+        title: "Success",
+        description: "Bass Coins reward updated successfully"
+      });
       setEditingReward(null);
     },
     onError: (error: any) => {
@@ -479,16 +484,16 @@ export default function PermissionsMatrix() {
                               className="w-24"
                               value={editingReward.reward}
                               onChange={(e) => {
-                                const value = e.target.value;
-                                if (!isNaN(parseFloat(value))) {
+                                const value = parseFloat(e.target.value);
+                                if (!isNaN(value) && value >= 0) {
                                   setEditingReward({
                                     id: permission.id,
-                                    reward: parseFloat(value)
+                                    reward: value
                                   });
                                 }
                               }}
                               onKeyPress={(e) => {
-                                if (e.key === 'Enter') {
+                                if (e.key === 'Enter' && editingReward.reward >= 0) {
                                   updateRewardMutation.mutate({
                                     id: permission.id,
                                     reward: editingReward.reward
@@ -505,10 +510,15 @@ export default function PermissionsMatrix() {
                             </Button>
                             <Button
                               size="sm"
-                              onClick={() => updateRewardMutation.mutate({
-                                id: permission.id,
-                                reward: editingReward.reward
-                              })}
+                              onClick={() => {
+                                if (editingReward.reward >= 0) {
+                                  updateRewardMutation.mutate({
+                                    id: permission.id,
+                                    reward: editingReward.reward
+                                  });
+                                }
+                              }}
+                              disabled={editingReward.reward < 0}
                             >
                               Save
                             </Button>
@@ -519,11 +529,11 @@ export default function PermissionsMatrix() {
                             className="flex items-center gap-2"
                             onClick={() => setEditingReward({
                               id: permission.id,
-                              reward: permission.bassCoinsReward?.rewardAmount ?? 0
+                              reward: parseFloat(permission.bassCoinsReward?.rewardAmount ?? '0')
                             })}
                           >
                             <Coins className="h-4 w-4" />
-                            <span>{permission.bassCoinsReward?.rewardAmount ?? 0}</span>
+                            <span>{permission.bassCoinsReward?.rewardAmount ?? '0'}</span>
                           </Button>
                         )}
                       </div>

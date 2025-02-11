@@ -19,7 +19,7 @@ import {
   blogPermissions,
   featurePermissions,
   bassCoinsTransactions,
-  bassCoinsFeatureRewards // Add this import
+  bassCoinsFeatureRewards
 } from "@db/schema";
 import { eq, and, ne, like, sql, or } from "drizzle-orm";
 import { setupAuth } from "./auth";
@@ -1006,8 +1006,7 @@ export function registerRoutes(app: Express): void {
               description: metadata.description,
               url: `https://youtube.com/watch?v=${videoId}`,
               thumbnailUrl: metadata.thumbnailUrl,
-              userId: req.user.id,
-              creatorId: creatorId ? parseInt(creatorId) : null,
+              userId: req.user.id,              creatorId: creatorId ? parseInt(creatorId) : null,
             })
             .returning();
 
@@ -1950,7 +1949,7 @@ export function registerRoutes(app: Express): void {
     try {
       // Fetch the TikTok video page
       const response = await fetch(
-        `https://www.tiktokcom/oembed?url=https://www.tiktok.com/video/${videoId}`,
+        `https://www.tiktok.com/oembed?url=https://www.tiktok.com/video/${videoId}`,
         {
           headers: {
             "User-Agent":
@@ -2661,8 +2660,9 @@ export function registerRoutes(app: Express): void {
         return res.status(400).send("Invalid permission ID");
       }
 
-      if (typeof rewardAmount !== 'number' || rewardAmount < 0) {
-        return res.status(400).send("Invalid reward amount");
+      // Validate reward amount
+      if (typeof rewardAmount !== 'number' || isNaN(rewardAmount) || rewardAmount < 0) {
+        return res.status(400).send("Invalid reward amount. Must be a non-negative number.");
       }
 
       // Check if permission exists and is a feature type
@@ -2681,28 +2681,49 @@ export function registerRoutes(app: Express): void {
         return res.status(404).send("Feature permission not found");
       }
 
-      // Update or create the reward
-      const [reward] = await db
-        .insert(bassCoinsFeatureRewards)
-        .values({
-          featureId: permissionId,
-          rewardAmount,
-          isActive: true,
-          cooldownMinutes: 0
-        })
-        .onConflictDoUpdate({
-          target: bassCoinsFeatureRewards.featureId,
-          set: {
-            rewardAmount,
-            updatedAt: new Date()
-          }
-        })
-        .returning();
+      // Format reward amount to 2 decimal places
+      const formattedReward = rewardAmount.toFixed(2);
 
-      res.json(reward);
+      try {
+        // First check if a reward record exists
+        const [existingReward] = await db
+          .select()
+          .from(bassCoinsFeatureRewards)
+          .where(eq(bassCoinsFeatureRewards.featureId, permissionId))
+          .limit(1);
+
+        let reward;
+        if (existingReward) {
+          // Update existing reward
+          [reward] = await db
+            .update(bassCoinsFeatureRewards)
+            .set({
+              rewardAmount: formattedReward,
+              updatedAt: new Date()
+            })
+            .where(eq(bassCoinsFeatureRewards.featureId, permissionId))
+            .returning();
+        } else {
+          // Create new reward
+          [reward] = await db
+            .insert(bassCoinsFeatureRewards)
+            .values({
+              featureId: permissionId,
+              rewardAmount: formattedReward,
+              isActive: true,
+              cooldownMinutes: 0
+            })
+            .returning();
+        }
+
+        res.json(reward);
+      } catch (dbError) {
+        console.error("Database error while updating reward:", dbError);
+        throw new Error("Failed to update reward in database");
+      }
     } catch (error) {
       console.error("Error updating Bass Coins reward:", error);
-      res.status(500).send("Failed to update reward");
+      res.status(500).send(error.message || "Failed to update reward");
     }
   });
 
