@@ -185,16 +185,7 @@ function Router() {
           />
         )} 
       />
-      <Route 
-        path="/admin/site-settings"
-        component={() => (
-          <ProtectedRoute 
-            component={lazy(() => import("@/pages/admin/site-settings"))}
-            requireAdmin 
-            layout={AdminLayout}
-          />
-        )} 
-      />
+      
 
       {/* Protected routes - MainLayout */}
       <Route 

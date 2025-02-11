@@ -1521,57 +1521,7 @@ export function registerRoutes(app: Express): void {
       res.status(500).send("Failed to delete menu item");
     }
   });
-  // Site Settings Routes
-  app.get("/api/admin/site-settings", requireAdmin, async (_req, res) => {
-    try {
-      const [settings] = await db
-        .select()
-        .from(siteSettings)
-        .orderBy(siteSettings.updatedAt, "desc")
-        .limit(1);
-
-      res.json(settings || { cacheEnabled: true });
-    } catch (error) {
-      console.error("Error fetching site settings:", error);
-      res.status(500).send("Failed to fetch site settings");
-    }
-  });
-
-  app.put("/api/admin/site-settings", requireAdmin, async (req, res) => {
-    if (!req.user) {
-      return res.status(401).send("Unauthorized");
-    }
-
-    try {
-      const { cacheEnabled } = req.body;
-      
-      // First try to update existing record
-      let [settings] = await db
-        .update(siteSettings)
-        .set({
-          cacheEnabled,
-          updatedBy: req.user.id,
-          updatedAt: new Date(),
-        })
-        .returning();
-
-      // If no record exists, create one
-      if (!settings) {
-        [settings] = await db
-          .insert(siteSettings)
-          .values({
-            cacheEnabled,
-            updatedBy: req.user.id,
-          })
-          .returning();
-      }
-
-      res.json(settings);
-    } catch (error) {
-      console.error("Error updating site settings:", error);
-      res.status(500).send("Failed to update site settings");
-    }
-  });
+  
 
   app.get("/api/menu", async (req, res) => {
     try {
