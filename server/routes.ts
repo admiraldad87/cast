@@ -1435,6 +1435,22 @@ export function registerRoutes(app: Express): void {
           and(eq(items.label, menuData.label), eq(items.menuType, menuData.menuType))
       });
 
+  // Public site settings endpoint
+  app.get("/api/site-settings", async (_req, res) => {
+    try {
+      // Only return non-sensitive settings
+      const publicSettings = {
+        maintenanceMode: siteSettings.maintenanceMode,
+        maintenanceMessage: siteSettings.maintenanceMessage
+      };
+      res.json(publicSettings);
+    } catch (error) {
+      console.error("Error fetching public site settings:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+
       if (existingItem) {
         return res.status(400).json({ error: "Menu item with this label already exists in this menu" });
       }
