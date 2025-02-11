@@ -247,16 +247,25 @@ function App() {
 }
 
 function AppContent() {
-  const { data: settings } = useQuery({
+  const { data: settings, isLoading } = useQuery({
     queryKey: ['site-settings'],
     queryFn: async () => {
-      const response = await fetch('/api/admin/site-settings');
+      const response = await fetch('/api/site-settings');
       if (!response.ok) throw new Error('Failed to fetch site settings');
       return response.json();
     },
   });
 
-  const { user } = useUser();
+  const { user, isLoading: userLoading } = useUser();
+
+  if (isLoading || userLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="animate-spin h-8 w-8 border-4 border-primary rounded-full border-t-transparent" />
+      </div>
+    );
+  }
+
   if (settings?.maintenanceMode && !user?.isAdmin) {
     return <MaintenancePage />;
   }
