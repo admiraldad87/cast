@@ -90,8 +90,9 @@ export function useUser() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['user'] });
-      const params = new URLSearchParams(window.location.search);
-      const redirectUrl = params.get('ref') || '/';
+      const storedRedirect = sessionStorage.getItem('redirectUrl');
+      const redirectUrl = storedRedirect || '/';
+      sessionStorage.removeItem('redirectUrl');
       window.location.href = redirectUrl;
     },
   });
