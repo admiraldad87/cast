@@ -18,7 +18,8 @@ import {
   blogs,
   blogPermissions,
   featurePermissions,
-  bassCoinsTransactions
+  bassCoinsTransactions,
+  bassCoinsFeatureRewards // Add this import
 } from "@db/schema";
 import { eq, and, ne, like, sql, or } from "drizzle-orm";
 import { setupAuth } from "./auth";
@@ -1949,7 +1950,7 @@ export function registerRoutes(app: Express): void {
     try {
       // Fetch the TikTok video page
       const response = await fetch(
-        `https://www.tiktok.com/oembed?url=https://www.tiktokcom/video/${videoId}`,
+        `https://www.tiktokcom/oembed?url=https://www.tiktok.com/video/${videoId}`,
         {
           headers: {
             "User-Agent":
@@ -2647,6 +2648,61 @@ export function registerRoutes(app: Express): void {
     } catch (error) {
       console.error("Error fetching Bass Coins balance:", error);
       res.status(500).send("Failed to fetch balance");
+    }
+  });
+
+  // Add this endpoint after the other Bass Coins related endpoints
+  app.put("/api/admin/permissions/:id/reward", requireAdmin, async (req, res) => {
+    try {
+      const permissionId = parseInt(req.params.id);
+      const { rewardAmount } = req.body;
+
+      if (isNaN(permissionId)) {
+        return res.status(400).send("Invalid permission ID");
+      }
+
+      if (typeof rewardAmount !== 'number' || rewardAmount < 0) {
+        return res.status(400).send("Invalid reward amount");
+      }
+
+      // Check if permission exists and is a feature type
+      const [permission] = await db
+        .select()
+        .from(permissions)
+        .where(
+          and(
+            eq(permissions.id, permissionId),
+            eq(permissions.type, 'feature')
+          )
+        )
+        .limit(1);
+
+      if (!permission) {
+        return res.status(404).send("Feature permission not found");
+      }
+
+      // Update or create the reward
+      const [reward] = await db
+        .insert(bassCoinsFeatureRewards)
+        .values({
+          featureId: permissionId,
+          rewardAmount,
+          isActive: true,
+          cooldownMinutes: 0
+        })
+        .onConflictDoUpdate({
+          target: bassCoinsFeatureRewards.featureId,
+          set: {
+            rewardAmount,
+            updatedAt: new Date()
+          }
+        })
+        .returning();
+
+      res.json(reward);
+    } catch (error) {
+      console.error("Error updating Bass Coins reward:", error);
+      res.status(500).send("Failed to update reward");
     }
   });
 

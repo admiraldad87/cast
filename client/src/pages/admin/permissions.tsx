@@ -25,7 +25,7 @@ import {
   FormDescription,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { 
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -39,6 +39,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
 import { Plus, Lock, Filter, Coins } from 'lucide-react';
+import { queryClient } from '@/lib/queryClient';
+
 
 const formSchema = z.object({
   name: z.string().min(1, 'Permission name is required'),
@@ -56,7 +58,7 @@ const formSchema = z.object({
   cooldownMinutes: z.number().min(0).optional(),
 });
 
-type Permission = z.infer<typeof formSchema> & { 
+type Permission = z.infer<typeof formSchema> & {
   id: number;
   bassCoinsReward?: {
     rewardAmount: number;
@@ -67,7 +69,6 @@ type Permission = z.infer<typeof formSchema> & {
 
 export default function PermissionsMatrix() {
   const { toast } = useToast();
-  const queryClient = useQueryClient();
   const [isOpen, setIsOpen] = useState(false);
   const [selectedType, setSelectedType] = useState<'page' | 'feature' | 'resource'>('page');
   const [editingReward, setEditingReward] = useState<{id: number, reward: number} | null>(null);
@@ -475,13 +476,33 @@ export default function PermissionsMatrix() {
                               type="number"
                               min="0"
                               step="0.01"
-                              className="w-20"
+                              className="w-24"
                               value={editingReward.reward}
-                              onChange={(e) => setEditingReward({
-                                id: permission.id,
-                                reward: parseFloat(e.target.value)
-                              })}
+                              onChange={(e) => {
+                                const value = e.target.value;
+                                if (!isNaN(parseFloat(value))) {
+                                  setEditingReward({
+                                    id: permission.id,
+                                    reward: parseFloat(value)
+                                  });
+                                }
+                              }}
+                              onKeyPress={(e) => {
+                                if (e.key === 'Enter') {
+                                  updateRewardMutation.mutate({
+                                    id: permission.id,
+                                    reward: editingReward.reward
+                                  });
+                                }
+                              }}
                             />
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => setEditingReward(null)}
+                            >
+                              Cancel
+                            </Button>
                             <Button
                               size="sm"
                               onClick={() => updateRewardMutation.mutate({
@@ -493,8 +514,9 @@ export default function PermissionsMatrix() {
                             </Button>
                           </div>
                         ) : (
-                          <div 
-                            className="flex items-center gap-2 cursor-pointer"
+                          <Button
+                            variant="ghost"
+                            className="flex items-center gap-2"
                             onClick={() => setEditingReward({
                               id: permission.id,
                               reward: permission.bassCoinsReward?.rewardAmount ?? 0
@@ -502,7 +524,7 @@ export default function PermissionsMatrix() {
                           >
                             <Coins className="h-4 w-4" />
                             <span>{permission.bassCoinsReward?.rewardAmount ?? 0}</span>
-                          </div>
+                          </Button>
                         )}
                       </div>
                     </TableCell>
