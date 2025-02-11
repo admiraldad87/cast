@@ -2400,8 +2400,8 @@ res.status(500).send("Failed to update creek");
         cacheEnabled
       } = req.body;
 
-      // Get current settings first
-      const [currentSettings] = await db
+      // Get current settings
+      let [currentSettings] = await db
         .select()
         .from(siteSettings)
         .orderBy(sql`created_at DESC`)
@@ -2416,21 +2416,12 @@ res.status(500).send("Failed to update creek");
       };
 
       // Get current settings or create new
-      let [currentSettings] = await db
-        .select()
-        .from(siteSettings)
-        .limit(1)
-        .orderBy(sql`created_at DESC`);
-
       if (currentSettings) {
         // Update existing settings
         const [settings] = await db
           .update(siteSettings)
           .set({
-            maintenanceMode,
-            maintenanceMessage: maintenanceMessage || '',
-            registrationEnabled,
-            cacheEnabled,
+            ...updatedSettings,
             updatedAt: new Date(),
             updatedBy: req.user.id
           })
@@ -2442,18 +2433,13 @@ res.status(500).send("Failed to update creek");
         const [settings] = await db
           .insert(siteSettings)
           .values({
-            maintenanceMode,
-            maintenanceMessage: maintenanceMessage || '',
-            registrationEnabled,
-            cacheEnabled,
-            updatedAt: new Date(),
+            ...updatedSettings,
+            createdAt: new Date(),
             updatedBy: req.user.id
           })
           .returning();
         return res.json(settings);
       }
-
-      res.json(settings);
     } catch (error) {
       console.error("Error updating site settings:", error);
       res.status(500).json({ error: "Failed to update site settings" });
@@ -2471,7 +2457,7 @@ res.status(500).send("Failed to update creek");
         .limit(1);
 
       console.log("Retrieved settings:", settings);
-      
+
       const publicSettings = settings?.[0] || {
         maintenanceMode: false,
         maintenanceMessage: '',
