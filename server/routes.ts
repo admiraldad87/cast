@@ -2285,10 +2285,6 @@ export function registerRoutes(app: Express): void {
         .limit(1);
 
       res.json(permissionWithReward);
-      } catch (dbError) {
-        console.error("Database error while updating reward:", dbError);
-        throw new Error("Failed to update reward in database");
-      }
     } catch (error: any) {
       console.error("Error updating Bass Coins reward:", error);
       res.status(500).send(error.message || "Failed to update reward");
