@@ -2,6 +2,7 @@ import CreatorManagement from '@/components/admin/creator-management';
 import AdminLayout from '@/components/admin/layout';
 import { useUser } from '@/hooks/use-user';
 import { useLocation } from 'wouter';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 export default function AdminCreators() {
   const { user, isLoading } = useUser();
