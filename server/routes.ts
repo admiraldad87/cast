@@ -80,6 +80,15 @@ fs.mkdir("uploads", { recursive: true }).catch((err) => {
 });
 
 export function registerRoutes(app: Express): void {
+  // Global error handler
+  app.use((err: any, req: Request, res: Response, next: NextFunction) => {
+    console.error('Global error:', err);
+    res.status(err.status || 500).json({
+      error: err.message || 'Internal Server Error',
+      status: err.status || 500
+    });
+  });
+
   setupAuth(app);
 
   // Collection routes

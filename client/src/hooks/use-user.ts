@@ -67,6 +67,10 @@ export function useUser() {
   const queryClient = useQueryClient();
 
   const { data: user, error, isLoading } = useQuery<User | null, Error>({
+    retry: (failureCount, error) => {
+      return failureCount < 3 && error.message !== 'Not logged in';
+    },
+    retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
     queryKey: ['user'],
     queryFn: fetchUser,
     staleTime: Infinity,

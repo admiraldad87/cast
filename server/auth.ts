@@ -151,6 +151,12 @@ export function setupAuth(app: Express) {
         .limit(1);
 
       if (!user) {
+        console.log(`User ${id} not found during deserialization`);
+        return done(null, false);
+      }
+
+      if (!user.emailVerified) {
+        console.log(`User ${id} email not verified`);
         return done(null, false);
       }
 

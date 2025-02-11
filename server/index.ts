@@ -5,6 +5,16 @@ import { createServer } from "http";
 
 const app = express();
 app.use(express.json());
+
+// Request logging middleware
+app.use((req, res, next) => {
+  const start = Date.now();
+  res.on('finish', () => {
+    const duration = Date.now() - start;
+    console.log(`${req.method} ${req.url} ${res.statusCode} - ${duration}ms`);
+  });
+  next();
+});
 app.use(express.urlencoded({ extended: false }));
 
 app.use((req, res, next) => {
@@ -64,5 +74,8 @@ app.use((req, res, next) => {
   server.listen(PORT, "0.0.0.0", () => {
     console.log(`Server listening on http://0.0.0.0:${PORT}`);
     log(`Server started successfully on port ${PORT}`);
+  }).on('error', (err) => {
+    console.error('Server startup error:', err);
+    process.exit(1);
   });
 })();
