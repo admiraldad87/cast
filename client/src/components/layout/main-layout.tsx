@@ -2,16 +2,8 @@ import { ReactNode } from 'react';
 import LeftSidebar from '../sidebars/left-sidebar';
 import RightSidebar from '../sidebars/right-sidebar';
 import MainHeader from './main-header';
-import { 
-  Leaf, 
-  Mountain, 
-  Fish, 
-  Sun, 
-  Waves, 
-  Cloud, 
-  Bird, 
-  Wind 
-} from 'lucide-react';
+import { Icons } from '@/lib/icons';
+const { Leaf, Mountain, Fish, Sun, Waves, Cloud, Bird, Wind } = Icons;
 import { motion } from 'framer-motion';
 
 interface MainLayoutProps {

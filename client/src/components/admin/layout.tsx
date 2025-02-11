@@ -1,7 +1,7 @@
 import React, { ReactNode, useState } from 'react';
 import { Link, useLocation } from 'wouter';
 import { Button } from '@/components/ui/button';
-import * as LucideIcons from 'lucide-react';
+import { Icons, renderIcon } from '@/lib/icons';
 import * as Fa from 'react-icons/fa';
 import * as Bi from 'react-icons/bi';
 import * as Md from 'react-icons/md';

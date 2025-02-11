@@ -1,7 +1,7 @@
 import { useMenu } from "@/hooks/use-menu";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
-import * as LucideIcons from 'lucide-react';
+import { Icons, renderIcon } from '@/lib/icons';
 
 export default function LeftSidebar() {
   const { data: menuItems } = useMenu('main');
