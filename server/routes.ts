@@ -2444,18 +2444,6 @@ export function registerRoutes(app: Express): void {
         topCategoriesResult.map(r => [r.categoryName || 'Uncategorized', Number(r.count)])
       );
 
-      const current = {
-        totalUsers,
-        totalCasts,
-        totalComments,
-        totalLikes,
-        totalCreators,
-        totalCollections,
-        activeUsers,
-        engagementRate: totalUsers ? Math.round((activeUsers / totalUsers) * 100) : 0,
-        topCategories
-      };
-
       // Calculate growth rates from historical data
       const sevenDayGrowth = {
         users: sevenDayStats[0] ? totalUsers - sevenDayStats[0].totalUsers : 0,
