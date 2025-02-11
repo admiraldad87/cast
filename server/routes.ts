@@ -2314,7 +2314,12 @@ export function registerRoutes(app: Express): void {
 
 }
   // Site Settings Routes
-  app.get("/api/admin/site-settings", requireAdmin, async (_req, res) => {
+  app.get("/api/admin/site-settings", requireAdmin, async (req, res) => {
+    // Double check admin permission
+    if (!req.user?.isAdmin) {
+      return res.status(403).send("Access denied - Admin privileges required");
+    }
+
     try {
       // For now return default settings
       // In a real implementation, these would be fetched from a database
@@ -2332,6 +2337,11 @@ export function registerRoutes(app: Express): void {
   });
 
   app.put("/api/admin/site-settings", requireAdmin, async (req, res) => {
+    // Double check admin permission
+    if (!req.user?.isAdmin) {
+      return res.status(403).send("Access denied - Admin privileges required");
+    }
+
     try {
       // In a real implementation, these would be saved to a database
       // For now, just return the updated settings
