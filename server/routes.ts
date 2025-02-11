@@ -335,7 +335,8 @@ export function registerRoutes(app: Express): void {
           .values({
             userId: req.user.id,
             amount: reward.rewardAmount,
-            reason: 'Created new cast',
+            description: 'Created new cast',
+            transactionType: 'earned',
             createdAt: new Date(),
           });
       }
