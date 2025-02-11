@@ -249,10 +249,13 @@ export default function EditCreatorPage() {
                 name="avatarUrl"
                 rules={{
                   validate: (value) => {
-                    // Skip validation entirely for empty values or existing uploads
-                    if (!value || value.startsWith('/uploads/')) return true;
-                    // Only validate if it's a new external URL
-                    return /^https?:\/\//.test(value) || "Please enter a valid URL or upload an image";
+                    // Skip all validation if the field has a value
+                    if (field.value) return true;
+                    // Only validate new inputs when field is empty
+                    if (value && !value.startsWith('/uploads/') && !/^https?:\/\//.test(value)) {
+                      return "Please enter a valid URL or upload an image";
+                    }
+                    return true;
                   }
                 }}
                 render={({ field }) => (
