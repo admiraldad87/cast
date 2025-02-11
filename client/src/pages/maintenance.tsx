@@ -1,8 +1,5 @@
 
 import { useQuery } from '@tanstack/react-query';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Separator } from '@/components/ui/separator';
-import { format } from 'date-fns';
 
 export default function MaintenancePage() {
   const { data: settings } = useQuery({
@@ -15,29 +12,46 @@ export default function MaintenancePage() {
   });
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4">
-      <Card className="max-w-lg w-full">
-        <CardHeader>
-          <CardTitle className="text-center">Site Maintenance</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          <div className="text-center">
-            <img 
-              src="/assets/current-casts-logo.jpg" 
-              alt="Logo" 
-              className="mx-auto h-20 w-auto mb-6"
-            />
-            <p className="text-lg text-muted-foreground">
-              {settings?.maintenanceMessage || 'We are currently performing maintenance. Please check back soon.'}
-            </p>
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background to-muted p-4">
+      <div className="max-w-lg w-full space-y-8 text-center">
+        <div className="space-y-4">
+          <img 
+            src="/assets/current-casts-logo.jpg" 
+            alt="Logo" 
+            className="mx-auto h-24 w-auto rounded-lg shadow-lg"
+          />
+          <div className="relative">
+            <div className="absolute inset-0 flex items-center">
+              <div className="w-full border-t border-muted-foreground/20"></div>
+            </div>
+            <div className="relative flex justify-center">
+              <span className="bg-background px-4 text-lg font-semibold text-muted-foreground">
+                Under Maintenance
+              </span>
+            </div>
           </div>
-          <Separator />
-          <div className="text-sm text-center text-muted-foreground">
-            <p>Last updated: {format(new Date(), 'PPp')}</p>
-            <p>We appreciate your patience.</p>
+        </div>
+        
+        <div className="bg-card rounded-lg shadow-lg p-8 space-y-4">
+          <h1 className="text-4xl font-bold tracking-tight">
+            We'll be right back!
+          </h1>
+          <p className="text-xl text-muted-foreground">
+            {settings?.maintenanceMessage || 'Our team is performing some maintenance. Please check back soon.'}
+          </p>
+          <div className="animate-pulse flex justify-center pt-4">
+            <div className="flex space-x-2">
+              <div className="w-2 h-2 bg-primary rounded-full"></div>
+              <div className="w-2 h-2 bg-primary rounded-full"></div>
+              <div className="w-2 h-2 bg-primary rounded-full"></div>
+            </div>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+
+        <p className="text-sm text-muted-foreground">
+          Thank you for your patience while we make improvements to enhance your experience.
+        </p>
+      </div>
     </div>
   );
 }
