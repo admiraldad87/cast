@@ -85,11 +85,12 @@ export function registerRoutes(app: Express): void {
   // Add maintenance mode middleware
   app.use(async (req, res, next) => {
     // Always allow admin routes, auth routes, and site settings
+    // Only allow these essential paths during maintenance
     if (
-      req.path.startsWith('/api/admin') || 
       req.path === '/api/site-settings' ||
-      req.path === '/login' ||
-      req.path === '/maintenance'
+      req.path === '/maintenance' ||
+      req.path === '/api/user' ||
+      (req.user?.isAdmin && req.path.startsWith('/api/admin'))
     ) {
       return next();
     }
