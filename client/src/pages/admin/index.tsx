@@ -155,15 +155,15 @@ export default function AdminPage() {
             <Cast className="h-4 w-4 text-muted-foreground" />
           </div>
           <div className="mt-2">
-            <p className="text-2xl font-semibold">{current.totalCasts}</p>
+            <p className="text-2xl font-semibold">{current?.totalCasts || 0}</p>
             <div className="flex items-center mt-2 space-x-2">
               <span className="text-sm text-muted-foreground">7d:</span>
-              <span className={`text-sm ${Number(sevenDayGrowth.casts) > 0 ? 'text-green-600' : 'text-red-600'}`}>
-                {sevenDayGrowth.casts} new
+              <span className={`text-sm ${Number(sevenDayGrowth?.casts || 0) > 0 ? 'text-green-600' : 'text-red-600'}`}>
+                {sevenDayGrowth?.casts || 0} new
               </span>
               <span className="text-sm text-muted-foreground">14d:</span>
-              <span className={`text-sm ${Number(fourteenDayGrowth.casts) > 0 ? 'text-green-600' : 'text-red-600'}`}>
-                {fourteenDayGrowth.casts} new
+              <span className={`text-sm ${Number(fourteenDayGrowth?.casts || 0) > 0 ? 'text-green-600' : 'text-red-600'}`}>
+                {fourteenDayGrowth?.casts || 0} new
               </span>
             </div>
           </div>
@@ -175,9 +175,9 @@ export default function AdminPage() {
             <Activity className="h-4 w-4 text-muted-foreground" />
           </div>
           <div className="mt-2">
-            <p className="text-2xl font-semibold">{current.engagementRate}%</p>
+            <p className="text-2xl font-semibold">{current?.engagementRate || 0}%</p>
             <p className="text-sm text-muted-foreground mt-2">
-              {current.activeUsers} active users today
+              {current?.activeUsers || 0} active users today
             </p>
           </div>
         </Card>
@@ -188,9 +188,9 @@ export default function AdminPage() {
             <ThumbsUp className="h-4 w-4 text-muted-foreground" />
           </div>
           <div className="mt-2">
-            <p className="text-2xl font-semibold">{current.totalLikes}</p>
+            <p className="text-2xl font-semibold">{current?.totalLikes || 0}</p>
             <p className="text-sm text-muted-foreground mt-2">
-              {current.totalComments} total comments
+              {current?.totalComments || 0} total comments
             </p>
           </div>
         </Card>
@@ -287,7 +287,7 @@ export default function AdminPage() {
           <div className="h-[300px]">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart 
-                data={Object.entries(current.topCategories).map(([name, count]) => ({
+                data={Object.entries(current?.topCategories || {}).map(([name, count]) => ({
                   name,
                   count,
                 }))}
