@@ -24,6 +24,7 @@ import { useUser } from "@/hooks/use-user";
 import AdminMenu from "@/pages/admin/menu";
 import AdminPage from "@/pages/admin";
 import CreeksPage from "./pages/creeks";
+import AdminBassCoins from "@/pages/admin/bass-coins"; // Added import
 
 // Protected route wrapper component
 function ProtectedRoute({ 
@@ -167,6 +168,16 @@ function Router() {
         component={() => (
           <ProtectedRoute 
             component={PermissionsMatrix} 
+            requireAdmin 
+            layout={AdminLayout}
+          />
+        )} 
+      />
+      <Route 
+        path="/admin/bass-coins" // Added route
+        component={() => (
+          <ProtectedRoute 
+            component={AdminBassCoins} 
             requireAdmin 
             layout={AdminLayout}
           />

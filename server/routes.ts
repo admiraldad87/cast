@@ -17,7 +17,8 @@ import {
   blogCategories,
   blogs,
   blogPermissions,
-  featurePermissions
+  featurePermissions,
+  bassCoinsTransactions
 } from "@db/schema";
 import { eq, and, ne, like, sql, or } from "drizzle-orm";
 import { setupAuth } from "./auth";
@@ -1948,11 +1949,11 @@ export function registerRoutes(app: Express): void {
     try {
       // Fetch the TikTok video page
       const response = await fetch(
-        `https://www.tiktok.com/oembed?url=https://www.tiktok.com/video/${videoId}`,
+        `https://www.tiktok.com/oembed?url=https://www.tiktokcom/video/${videoId}`,
         {
           headers: {
             "User-Agent":
-              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, likeGecko) Chrome/91.0.4472.124 Safari/537.36",
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36",
           },
         },
       );
@@ -2395,6 +2396,20 @@ export function registerRoutes(app: Express): void {
     }
   });
 
+  app.get("/api/admin/permissions", requireAdmin, async (req, res) => {
+    try {
+      const type = req.query.type || 'page';
+      const perms = await db
+        .select()
+        .from(permissions)
+        .where(eq(permissions.type, type as string));
+      res.json(perms);
+    } catch (error) {
+      console.error('Error fetching permissions:', error);
+      res.status(500).send('Failed to fetch permissions');
+    }
+  });
+
   async function fetchYouTubeMetadata(videoId: string) {
     const API_KEY = process.env.YOUTUBE_API_KEY;
     const response = await fetch(
@@ -2548,155 +2563,90 @@ export function registerRoutes(app: Express): void {
       });
     }
   });
-  // Admin Dashboard Statistics Routes
-  app.get("/api/admin/statistics/current", requireAdmin, async (_req, res) => {
+  app.post("/api/user/bass-coins/award", requireAdmin, async (req, res) => {
     try {
-      const now = new Date();
-      const sevenDaysAgo = subDays(now, 7);
-      const fourteenDaysAgo = subDays(now, 14);
-      const startOfToday = startOfDay(now);
+      const { userId, amount, reason } = req.body;
 
-      // Get current statistics
-      const [{ totalUsers }] = await db
-        .select({ totalUsers: sql<number>`count(*)` })
-        .from(users);
-
-      const [{ totalCasts }] = await db
-        .select({ totalCasts: sql<number>`count(*)` })
-        .from(casts);
-
-      const [{ totalLikes }] = await db
-        .select({ totalLikes: sql<number>`sum(likes)` })
-        .from(casts);
-
-      const [{ totalComments }] = await db
-        .select({ totalComments: sql<number>`count(*)` })
-        .from(comments);
-
-      // Get active users today (users who commented or liked)
-      const [{ activeUsers }] = await db
-        .select({
-          activeUsers: sql<number>`count(distinct user_id)`
-        })
-        .from(comments)
-        .where(sql`created_at >= ${startOfToday}`);
-
-      // Calculate engagement rate (active users / total users * 100)
-      const engagementRate = Number(((activeUsers / totalUsers) * 100).toFixed(1));
-
-      // Get 7-day growth
-      const [{ usersSevenDaysAgo }] = await db
-        .select({ usersSevenDaysAgo: sql<number>`count(*)` })
-        .from(users)
-        .where(sql`created_at < ${sevenDaysAgo}`);
-
-      const [{ castsSevenDaysAgo }] = await db
-        .select({ castsSevenDaysAgo: sql<number>`count(*)` })
-        .from(casts)
-        .where(sql`created_at < ${sevenDaysAgo}`);
-
-      // Get 14-day growth
-      const [{ usersFourteenDaysAgo }] = await db
-        .select({ usersFourteenDaysAgo: sql<number>`count(*)` })
-        .from(users)
-        .where(sql`created_at < ${fourteenDaysAgo}`);
-
-      const [{ castsFourteenDaysAgo }] = await db
-        .select({ castsFourteenDaysAgo: sql<number>`count(*)` })
-        .from(casts)
-        .where(sql`created_at < ${fourteenDaysAgo}`);
-
-      // Get top categories
-      const topCategories = await db.query.casts.findMany({
-        columns: {
-          categoryId: true,
-        },
-        with: {
-          category: {
-            columns: {
-              name: true,
-            }
-          }
-        }
-      });
-
-      // Count casts per category
-      const categoryStats = topCategories.reduce((acc: Record<string, number>, cast) => {
-        if (cast.category?.name) {
-          acc[cast.category.name] = (acc[cast.category.name] || 0) + 1;
-        }
-        return acc;
-      }, {});
-
-      // Get historical data (last 30 days)
-      const historicalData = [];
-      for (let i = 0; i < 30; i++) {
-        const date = subDays(now, i);
-        const nextDate = subDays(now, i - 1);
-        const dateStr = format(date, 'yyyy-MM-dd');
-
-        const [{ dayUsers }] = await db
-          .select({ dayUsers: sql<number>`count(*)` })
-          .from(users)
-          .where(sql`created_at < ${nextDate}`);
-
-        const [{ dayCasts }] = await db
-          .select({ dayCasts: sql<number>`count(*)` })
-          .from(casts)
-          .where(sql`created_at < ${nextDate}`);
-
-        const [{ dayComments }] = await db
-          .select({ dayComments: sql<number>`count(*)` })
-          .from(comments)
-          .where(sql`created_at < ${nextDate}`);
-
-        const [{ dayLikes }] = await db
-          .select({ dayLikes: sql<number>`sum(likes)` })
-          .from(casts)
-          .where(sql`created_at < ${nextDate}`);
-
-        const [{ dayActiveUsers }] = await db
-          .select({
-            dayActiveUsers: sql<number>`count(distinct user_id)`
-          })
-          .from(comments)
-          .where(sql`created_at >= ${date} and created_at < ${nextDate}`);
-
-        historicalData.push({
-          date: dateStr,
-          totalUsers: Number(dayUsers) || 0,
-          totalCasts: Number(dayCasts) || 0,
-          totalLikes: Number(dayLikes) || 0,
-          totalComments: Number(dayComments) || 0,
-          activeUsers: Number(dayActiveUsers) || 0,
-          engagementRate: Number(((dayActiveUsers / dayUsers) * 100).toFixed(1)) || 0,
-          totalCreators: 0, // Add creator tracking later
-        });
+      if (!userId || !amount || !reason) {
+        return res.status(400).send("Missing required fields");
       }
 
-      res.json({
-        current: {
-          totalUsers: Number(totalUsers) || 0,
-          totalCasts: Number(totalCasts) || 0,
-          totalLikes: Number(totalLikes) || 0,
-          totalComments: Number(totalComments) || 0,
-          activeUsers: Number(activeUsers) || 0,
-          engagementRate,
-          topCategories: categoryStats,
-          sevenDayGrowth: {
-            users: Number(totalUsers) - Number(usersSevenDaysAgo),
-            casts: Number(totalCasts) - Number(castsSevenDaysAgo),
-          },
-          fourteenDayGrowth: {
-            users: Number(totalUsers) - Number(usersFourteenDaysAgo),
-            casts: Number(totalCasts) - Number(castsFourteenDaysAgo),
-          },
-        },
-        historical: historicalData.reverse(), // Most recent first
-      });
+      // Check daily limit
+      const today = startOfDay(new Date());
+      const dailyTotal = await db
+        .select({
+          total: sql<number>`sum(amount)`
+        })
+        .from(bassCoinsTransactions)
+        .where(
+          and(
+            eq(bassCoinsTransactions.userId, userId),
+            sql`date(created_at) = ${format(today, 'yyyy-MM-dd')}`
+          )
+        );
+
+      const dailyLimit = 1000; // TODO: Make this configurable in admin settings
+      if ((dailyTotal[0]?.total || 0) + amount > dailyLimit) {
+        return res.status(400).send(`Daily limit of ${dailyLimit} Bass Coins would be exceeded`);
+      }
+
+      // Record the transaction
+      const [transaction] = await db
+        .insert(bassCoinsTransactions)
+        .values({
+          userId,
+          amount,
+          reason,
+          awardedById: req.user.id,
+          createdAt: new Date(),
+        })
+        .returning();
+
+      res.json(transaction);
     } catch (error) {
-      console.error('Error fetching admin statistics:', error);
-      res.status(500).send('Failed to fetch admin statistics');
+      console.error("Error awarding Bass Coins:", error);
+      res.status(500).send("Failed to award Bass Coins");
+    }
+  });
+
+  app.get("/api/user/bass-coins/transactions", async (req, res) => {
+    if (!req.user) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    try {
+      const transactions = await db.query.bassCoinsTransactions.findMany({
+        where: eq(bassCoinsTransactions.userId, req.user.id),
+        orderBy: (bassCoinsTransactions, { desc }) => [desc(bassCoinsTransactions.createdAt)],
+        with: {
+          awardedBy: true
+        }
+      });
+
+      res.json(transactions);
+    } catch (error) {
+      console.error("Error fetching Bass Coins transactions:", error);
+      res.status(500).send("Failed to fetch transactions");
+    }
+  });
+
+  app.get("/api/user/bass-coins", async (req, res) => {
+    if (!req.user) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    try {
+      const [result] = await db
+        .select({
+          balance: sql<number>`coalesce(sum(amount), 0)`
+        })
+        .from(bassCoinsTransactions)
+        .where(eq(bassCoinsTransactions.userId, req.user.id));
+
+      res.json({ balance: result.balance || 0 });
+    } catch (error) {
+      console.error("Error fetching Bass Coins balance:", error);
+      res.status(500).send("Failed to fetch balance");
     }
   });
 
