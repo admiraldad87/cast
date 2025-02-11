@@ -157,16 +157,16 @@ export const creeks = pgTable("creeks", {
 
 export const statistics = pgTable("statistics", {
   id: serial("id").primaryKey(),
-  date: date("date").notNull(),
-  totalCasts: integer("total_casts").notNull(),
-  totalCreators: integer("total_creators").notNull(),
-  totalCollections: integer("total_collections").notNull(),
+  snapshotDate: date("snapshot_date").notNull(),
+  timestamp: timestamp("timestamp").defaultNow().notNull(),
   totalUsers: integer("total_users").notNull(),
-  totalComments: integer("total_comments").notNull(),
+  totalCasts: integer("total_casts").notNull(),
+  totalCollections: integer("total_collections").notNull(),
+  totalViews: integer("total_views").notNull(),
   totalLikes: integer("total_likes").notNull(),
-  activeUsers: integer("active_users").notNull(),
-  topCategories: jsonb("top_categories").notNull(),
-  createdAt: timestamp("created_at").defaultNow(),
+  totalComments: integer("total_comments").notNull(),
+  activeUsers24h: integer("active_users_24h").notNull(),
+  metadata: jsonb("metadata").notNull(),
 });
 
 export const blogs = pgTable("blogs", {
