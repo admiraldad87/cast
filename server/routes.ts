@@ -19,7 +19,8 @@ import {
   blogPermissions,
   featurePermissions,
   bassCoinsTransactions,
-  bassCoinsFeatureRewards
+  bassCoinsFeatureRewards,
+  siteSettings
 } from "@db/schema";
 import { eq, and, ne, like, sql, or } from "drizzle-orm";
 import { setupAuth } from "./auth";
@@ -1333,7 +1334,7 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-  // Add this endpoint after the existing creator management endpoints
+  // Add this endpoint after the other creator management endpoints
   // Transfer creator ownership
   app.put("/api/admin/creators/:id/transfer-ownership", requireAdmin, async (req, res) => {
     try {
@@ -2304,4 +2305,47 @@ export function registerRoutes(app: Express): void {
     }
   });
 
+  // Site Settings Routes
+  app.get("/api/admin/site-settings", requireAdmin, async (_req, res) => {
+    try {
+      const [settings] = await db
+        .select()
+        .from(siteSettings)
+        .limit(1);
+
+      // Create default settings if none exist
+      if (!settings) {
+        const [newSettings] = await db
+          .insert(siteSettings)
+          .values({
+            databaseCaching: true,
+            templateCaching: true,
+          })
+          .returning();
+        return res.json(newSettings);
+      }
+
+      res.json(settings);
+    } catch (error) {
+      console.error("Error fetching site settings:", error);
+      res.status(500).send("Failed to fetch site settings");
+    }
+  });
+
+  app.put("/api/admin/site-settings", requireAdmin, async (req, res) => {
+    try {
+      const [settings] = await db
+        .update(siteSettings)
+        .set({
+          ...req.body,
+          updatedAt: new Date(),
+        })
+        .returning();
+
+      res.json(settings);
+    } catch (error) {
+      console.error("Error updating site settings:", error);
+      res.status(500).send("Failed to update site settings");
+    }
+  });
 }

@@ -511,3 +511,13 @@ export type BassCoinsBalance = typeof bassCoinsBalance.$inferSelect;
 export type BassCoinsTransaction = typeof bassCoinsTransactions.$inferSelect;
 export type BassCoinsSettings = typeof bassCoinsSettings.$inferSelect;
 export type BassCoinsFeatureReward = typeof bassCoinsFeatureRewards.$inferSelect;
+
+import { sql } from "drizzle-orm";
+import { text, integer, boolean, timestamp, pgTable, jsonb } from "drizzle-orm/pg-core";
+
+export const siteSettings = pgTable("site_settings", {
+  id: integer("id").primaryKey(),
+  databaseCaching: boolean("database_caching").default(true),
+  templateCaching: boolean("template_caching").default(true),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
