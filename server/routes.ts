@@ -340,7 +340,7 @@ export function registerRoutes(app: Express): void {
             transactionType: 'earned',
             createdAt: new Date(),
           });
-        
+
         console.log(`Awarded ${reward.rewardAmount} bass coins to user ${req.user.id} for creating cast`);
       } else {
         console.log(`No active reward found for permission ${permission.id}`);
@@ -1338,7 +1338,7 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-  // Add this endpoint after the existing creator management endpoints
+  // Add this endpoint after the other creator management endpoints
   // Transfer creator ownership
   app.put("/api/admin/creators/:id/transfer-ownership", requireAdmin, async (req, res) => {
     try {
@@ -1521,7 +1521,7 @@ export function registerRoutes(app: Express): void {
       res.status(500).send("Failed to delete menu item");
     }
   });
-  
+
 
   app.get("/api/menu", async (req, res) => {
     try {
@@ -2312,7 +2312,6 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-}
   // Site Settings Routes
   app.get("/api/admin/site-settings", requireAdmin, async (req, res) => {
     // Double check admin permission
@@ -2328,7 +2327,7 @@ export function registerRoutes(app: Express): void {
         registrationEnabled: true,
         cacheEnabled: false
       };
-      
+
       res.json(settings);
     } catch (error) {
       console.error("Error fetching site settings:", error);
@@ -2349,10 +2348,11 @@ export function registerRoutes(app: Express): void {
         ...req.body,
         updatedAt: new Date()
       };
-      
+
       res.json(settings);
     } catch (error) {
       console.error("Error updating site settings:", error);
       res.status(500).send("Failed to update site settings");
     }
   });
+}
