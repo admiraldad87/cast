@@ -1,4 +1,5 @@
 import { Switch, Route } from "wouter";
+import { lazy } from "react";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -188,7 +189,7 @@ function Router() {
         path="/admin/site-settings"
         component={() => (
           <ProtectedRoute 
-            component={() => require("@/pages/admin/site-settings").default()}
+            component={lazy(() => import("@/pages/admin/site-settings"))}
             requireAdmin 
             layout={AdminLayout}
           />
