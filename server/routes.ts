@@ -84,26 +84,36 @@ export function registerRoutes(app: Express): void {
 
   // Add maintenance mode middleware
   app.use(async (req, res, next) => {
-    // Always allow admin routes and site settings
-    if (req.path.startsWith('/api/admin') || req.path === '/api/admin/site-settings' || req.path === '/api/site-settings') {
+    // Always allow admin routes, auth routes, and site settings
+    if (
+      req.path.startsWith('/api/admin') || 
+      req.path === '/api/site-settings' ||
+      req.path === '/login' ||
+      req.path === '/maintenance'
+    ) {
       return next();
     }
 
     try {
+      const [settings] = await db
+        .select()
+        .from(siteSettings)
+        .orderBy(sql`created_at DESC`)
+        .limit(1);
+
       // If in maintenance mode and user is not admin
-      if (siteSettings.maintenanceMode && !req.user?.isAdmin) {
+      if (settings?.maintenanceMode && !req.user?.isAdmin) {
+        console.log('Maintenance mode active, redirecting user');
         if (req.path.startsWith('/api/')) {
-          // Block API requests
           return res.status(503).json({ error: 'Site is under maintenance' });
-        } else if (!req.path.startsWith('/maintenance')) {
-          // Redirect non-API requests to maintenance page
+        } else {
           return res.redirect('/maintenance');
         }
       }
       next();
     } catch (error) {
       console.error('Error in maintenance middleware:', error);
-      next();
+      next(error);
     }
   });
 
@@ -2444,24 +2454,28 @@ res.status(500).send("Failed to update creek");
   // Public site settings endpoint
   app.get("/api/site-settings", async (_req, res) => {
     try {
-      const [settings] = await db
+      console.log("Fetching site settings...");
+      const settings = await db
         .select()
         .from(siteSettings)
-        .limit(1)
-        .orderBy(sql`created_at DESC`);
+        .orderBy(sql`created_at DESC`)
+        .limit(1);
+
+      console.log("Retrieved settings:", settings);
 
       // Return default settings if none exist
-      const publicSettings = settings || {
+      const publicSettings = settings?.[0] || {
         maintenanceMode: false,
         maintenanceMessage: '',
         registrationEnabled: true,
         cacheEnabled: false
       };
 
+      console.log("Returning settings:", publicSettings);
       res.json(publicSettings);
     } catch (error) {
       console.error("Error fetching public site settings:", error);
-      res.status(500).json({ error: "Failed to fetch site settings" });
+      res.status(500).json({ error: "Failed to fetch site settings", details: error.message });
     }
   });
   app.get("/api/admin/statistics/current", async (_req, res) => {

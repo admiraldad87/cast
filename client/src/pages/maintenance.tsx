@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 export default function MaintenancePage() {
-  const { data: settings } = useQuery({
+  const { data: settings, isLoading } = useQuery({
     queryKey: ["site-settings"],
     queryFn: async () => {
       const response = await fetch("/api/site-settings");
@@ -9,6 +9,14 @@ export default function MaintenancePage() {
       return response.json();
     },
   });
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="animate-spin h-8 w-8 border-4 border-primary rounded-full border-t-transparent"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background to-muted p-4">
