@@ -38,9 +38,10 @@ import { useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
-import { Plus, Lock, Filter, Coins } from 'lucide-react';
+import { Plus, Coins } from 'lucide-react';
 import { queryClient } from '@/lib/queryClient';
 
+// Define the schema for a permission
 const formSchema = z.object({
   name: z.string().min(1, 'Permission name is required'),
   description: z.string().optional(),
@@ -56,12 +57,17 @@ const formSchema = z.object({
   cooldownMinutes: z.number().min(0).optional(),
 });
 
+// Define the Permission type including Bass Coins reward
 type Permission = z.infer<typeof formSchema> & {
   id: number;
   bassCoinsReward?: {
-    rewardAmount: number;
+    id: number;
+    featureId: number;
+    rewardAmount: string;
     isActive: boolean;
     cooldownMinutes: number;
+    createdAt: string;
+    updatedAt: string;
   };
 };
 
@@ -70,6 +76,82 @@ export default function PermissionsMatrix() {
   const [isOpen, setIsOpen] = useState(false);
   const [selectedType, setSelectedType] = useState<'page' | 'feature' | 'resource'>('page');
   const [editingReward, setEditingReward] = useState<{id: number, reward: number} | null>(null);
+
+  // Query for fetching permissions
+  const { data: permissions, isLoading } = useQuery({
+    queryKey: ['/api/admin/permissions', selectedType],
+    queryFn: async () => {
+      const response = await fetch(`/api/admin/permissions?type=${selectedType}`);
+      if (!response.ok) throw new Error('Failed to fetch permissions');
+      return response.json() as Promise<Permission[]>;
+    },
+  });
+
+  // Mutation for updating Bass Coins rewards
+  const updateRewardMutation = useMutation({
+    mutationFn: async ({ id, reward }: { id: number; reward: number }) => {
+      const response = await fetch(`/api/admin/permissions/${id}/reward`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          rewardAmount: reward,
+        }),
+      });
+
+      if (!response.ok) {
+        const error = await response.text();
+        throw new Error(error || 'Failed to update reward');
+      }
+
+      return response.json() as Promise<Permission>;
+    },
+    onMutate: async ({ id, reward }) => {
+      await queryClient.cancelQueries({ queryKey: ['/api/admin/permissions'] });
+      const previousPermissions = queryClient.getQueryData<Permission[]>(['/api/admin/permissions']);
+
+      queryClient.setQueryData<Permission[]>(['/api/admin/permissions'], (old) => {
+        if (!old) return [];
+        return old.map(permission => {
+          if (permission.id === id) {
+            return {
+              ...permission,
+              bassCoinsReward: {
+                ...permission.bassCoinsReward!,
+                rewardAmount: reward.toFixed(2)
+              }
+            };
+          }
+          return permission;
+        });
+      });
+
+      return { previousPermissions };
+    },
+    onError: (err, _variables, context) => {
+      if (context?.previousPermissions) {
+        queryClient.setQueryData(['/api/admin/permissions'], context.previousPermissions);
+      }
+      toast({
+        title: 'Error updating reward',
+        description: err.message,
+        variant: 'destructive',
+      });
+    },
+    onSuccess: (updatedPermission) => {
+      queryClient.setQueryData<Permission[]>(['/api/admin/permissions'], (old) => {
+        if (!old) return [];
+        return old.map(permission => 
+          permission.id === updatedPermission.id ? updatedPermission : permission
+        );
+      });
+
+      toast({
+        title: "Success",
+        description: "Bass Coins reward updated successfully"
+      });
+      setEditingReward(null);
+    },
+  });
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -84,16 +166,6 @@ export default function PermissionsMatrix() {
       rewardAmount: 1,
       isActive: true,
       cooldownMinutes: 0,
-    },
-  });
-
-  const { data: permissions, isLoading } = useQuery({
-    queryKey: ['/api/admin/permissions', selectedType],
-    queryFn: async () => {
-      const response = await fetch(`/api/admin/permissions?type=${selectedType}`);
-      if (!response.ok) throw new Error('Failed to fetch permissions');
-      const data = await response.json();
-      return Array.isArray(data) ? data : [];
     },
   });
 
@@ -145,37 +217,6 @@ export default function PermissionsMatrix() {
     },
   });
 
-  const updateRewardMutation = useMutation({
-    mutationFn: async ({ id, reward }: { id: number; reward: number }) => {
-      const response = await fetch(`/api/admin/permissions/${id}/reward`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ rewardAmount: parseFloat(reward.toFixed(2)) }),
-      });
-
-      if (!response.ok) {
-        const error = await response.text();
-        throw new Error(error || 'Failed to update reward');
-      }
-      return response.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/admin/permissions'] });
-      toast({ 
-        title: "Success",
-        description: "Bass Coins reward updated successfully"
-      });
-      setEditingReward(null);
-    },
-    onError: (error: any) => {
-      toast({
-        title: 'Failed to update reward',
-        description: error.message,
-        variant: 'destructive',
-      });
-    },
-  });
-
   const handlePermissionChange = (
     permission: Permission,
     role: keyof Pick<Permission, 'adminAccess' | 'creatorAccess' | 'userAccess' | 'guestAccess'>,
@@ -188,7 +229,7 @@ export default function PermissionsMatrix() {
   };
 
   return (
-    <div>
+    <div className="space-y-6">
       <div className="flex justify-between items-center mb-6">
         <div>
           <h2 className="text-3xl font-bold tracking-tight">Permissions Matrix</h2>
@@ -492,14 +533,6 @@ export default function PermissionsMatrix() {
                                   });
                                 }
                               }}
-                              onKeyPress={(e) => {
-                                if (e.key === 'Enter' && editingReward.reward >= 0) {
-                                  updateRewardMutation.mutate({
-                                    id: permission.id,
-                                    reward: editingReward.reward
-                                  });
-                                }
-                              }}
                             />
                             <Button
                               size="sm"
@@ -533,7 +566,9 @@ export default function PermissionsMatrix() {
                             })}
                           >
                             <Coins className="h-4 w-4" />
-                            <span>{permission.bassCoinsReward?.rewardAmount ?? '0'}</span>
+                            <span>
+                              {Number(permission.bassCoinsReward?.rewardAmount ?? 0).toFixed(2)}
+                            </span>
                           </Button>
                         )}
                       </div>
