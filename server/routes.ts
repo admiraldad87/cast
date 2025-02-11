@@ -80,6 +80,25 @@ fs.mkdir("uploads", { recursive: true }).catch((err) => {
 
 export function registerRoutes(app: Express): void {
   setupAuth(app);
+  
+  // Add maintenance mode middleware
+  app.use(async (req, res, next) => {
+    if (req.path.startsWith('/api/admin') || req.path === '/api/admin/site-settings') {
+      return next();
+    }
+
+    try {
+      if (siteSettings.maintenanceMode && !req.user?.isAdmin) {
+        if (req.path.startsWith('/api/')) {
+          return res.status(503).json({ error: 'Site is under maintenance' });
+        }
+      }
+      next();
+    } catch (error) {
+      console.error('Error in maintenance middleware:', error);
+      next();
+    }
+  });
 
   // Collection routes
   app.get("/api/collections", async (req, res) => {

@@ -258,10 +258,13 @@ function AppContent() {
 
   const { user } = useUser();
   if (settings?.maintenanceMode && !user?.isAdmin) {
-    return <div>Maintenance Page Placeholder</div>;
+    return <MaintenancePage />;
   }
 
   return <Router />;
 }
+
+// Import MaintenancePage component at the top of the file
+import MaintenancePage from './pages/maintenance';
 
 export default App;
