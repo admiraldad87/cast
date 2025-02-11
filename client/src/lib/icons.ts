@@ -4,6 +4,7 @@ import {
   AlertCircle,
   AlertTriangle,
   ArrowDown,
+  FolderHeart as Collection,
   ArrowLeft,
   ArrowRight,
   ArrowUp,
