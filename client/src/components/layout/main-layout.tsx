@@ -3,7 +3,7 @@ import LeftSidebar from '../sidebars/left-sidebar';
 import RightSidebar from '../sidebars/right-sidebar';
 import MainHeader from './main-header';
 import { 
-  PalmTree, 
+  Leaf, 
   Mountain, 
   Fish, 
   Sun, 
@@ -25,7 +25,7 @@ export default function MainLayout({ children }: MainLayoutProps) {
       <div className="fixed inset-0 pointer-events-none select-none text-[#4D9395]/20 overflow-hidden -z-10">
         {Array.from({ length: 25 }, (_, i) => ({
           id: i,
-          Element: [PalmTree, Mountain, Fish, Sun, Waves, Cloud, Bird, Wind][Math.floor(Math.random() * 8)],
+          Element: [Leaf, Mountain, Fish, Sun, Waves, Cloud, Bird, Wind][Math.floor(Math.random() * 8)],
           position: {
             top: `${Math.random() * 100}%`,
             left: `${Math.random() * 100}%`,
