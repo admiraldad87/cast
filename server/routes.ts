@@ -2666,51 +2666,64 @@ export function registerRoutes(app: Express): void {
         return res.status(400).send("Invalid reward amount. Must be a non-negative number.");
       }
 
-      // Check if permission exists and is a feature type
-      const permission = await db.query.permissions.findFirst({
-        where: and(
-          eq(permissions.id, permissionId),
-          eq(permissions.type, 'feature')
-        ),
-        with: {
-          bassCoinsReward: true
-        }
-      });
+      // Format reward amount to 2 decimal places
+      const formattedReward = numericReward.toFixed(2);
+
+      // First check if permission exists and is a feature type
+      const permission = await db
+        .select()
+        .from(permissions)
+        .where(
+          and(
+            eq(permissions.id, permissionId),
+            eq(permissions.type, 'feature')
+          )
+        )
+        .limit(1)
+        .then(rows => rows[0]);
 
       if (!permission) {
         return res.status(404).send("Feature permission not found");
       }
 
-      // Format reward amount to 2 decimal places
-      const formattedReward = numericReward.toFixed(2);
-
       try {
-        // Update or insert the reward
-        await db
-          .insert(bassCoinsFeatureRewards)
-          .values({
-            featureId: permissionId,
-            rewardAmount: formattedReward,
-            isActive: true,
-            cooldownMinutes: 0
-          })
-          .onConflictDoUpdate({
-            target: [bassCoinsFeatureRewards.featureId],
-            set: {
+        // Check if reward exists
+        const existingReward = await db
+          .select()
+          .from(bassCoinsFeatureRewards)
+          .where(eq(bassCoinsFeatureRewards.featureId, permissionId))
+          .limit(1)
+          .then(rows => rows[0]);
+
+        let updatedReward;
+        if (existingReward) {
+          // Update existing reward
+          [updatedReward] = await db
+            .update(bassCoinsFeatureRewards)
+            .set({
               rewardAmount: formattedReward,
               updatedAt: new Date()
-            }
-          });
+            })
+            .where(eq(bassCoinsFeatureRewards.featureId, permissionId))
+            .returning();
+        } else {
+          // Create new reward
+          [updatedReward] = await db
+            .insert(bassCoinsFeatureRewards)
+            .values({
+              featureId: permissionId,
+              rewardAmount: formattedReward,
+              isActive: true,
+              cooldownMinutes: 0
+            })
+            .returning();
+        }
 
-        // Fetch and return the updated permission with its reward
-        const updatedPermission = await db.query.permissions.findFirst({
-          where: eq(permissions.id, permissionId),
-          with: {
-            bassCoinsReward: true
-          }
+        // Return the complete response
+        res.json({
+          ...permission,
+          bassCoinsReward: updatedReward
         });
-
-        res.json(updatedPermission);
       } catch (dbError) {
         console.error("Database error while updating reward:", dbError);
         throw new Error("Failed to update reward in database");

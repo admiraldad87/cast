@@ -57,7 +57,7 @@ const formSchema = z.object({
   cooldownMinutes: z.number().min(0).optional(),
 });
 
-// Define the Permission type including Bass Coins reward
+// Update the Permission type including Bass Coins reward
 type Permission = z.infer<typeof formSchema> & {
   id: number;
   bassCoinsReward?: {
@@ -66,8 +66,6 @@ type Permission = z.infer<typeof formSchema> & {
     rewardAmount: string;
     isActive: boolean;
     cooldownMinutes: number;
-    createdAt: string;
-    updatedAt: string;
   };
 };
 
@@ -103,12 +101,14 @@ export default function PermissionsMatrix() {
         throw new Error(error || 'Failed to update reward');
       }
 
-      return response.json() as Promise<Permission>;
+      const data = await response.json();
+      return data as Permission;
     },
     onMutate: async ({ id, reward }) => {
       await queryClient.cancelQueries({ queryKey: ['/api/admin/permissions'] });
       const previousPermissions = queryClient.getQueryData<Permission[]>(['/api/admin/permissions']);
 
+      // Optimistically update the cache
       queryClient.setQueryData<Permission[]>(['/api/admin/permissions'], (old) => {
         if (!old) return [];
         return old.map(permission => {
@@ -116,7 +116,7 @@ export default function PermissionsMatrix() {
             return {
               ...permission,
               bassCoinsReward: {
-                ...permission.bassCoinsReward!,
+                ...permission.bassCoinsReward,
                 rewardAmount: reward.toFixed(2)
               }
             };
@@ -138,6 +138,7 @@ export default function PermissionsMatrix() {
       });
     },
     onSuccess: (updatedPermission) => {
+      // Update the cache with the returned permission
       queryClient.setQueryData<Permission[]>(['/api/admin/permissions'], (old) => {
         if (!old) return [];
         return old.map(permission => 
