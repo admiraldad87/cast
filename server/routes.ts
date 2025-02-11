@@ -2387,21 +2387,22 @@ export function registerRoutes(app: Express): void {
 
   app.get("/api/admin/statistics/current", async (req, res) => {
     try {
-      // Get latest stats from statistics table
-      const [latestStats] = await db
-        .select()
-        .from(statistics)
-        .orderBy(sql`date desc`)
-        .limit(1);
-
-      // Get real-time counts
-      const [[{ totalUsers }], [{ totalCasts }], [{ totalComments }], [{ totalLikes }], [{ totalCreators }], [{ totalCollections }]] = await Promise.all([
-        db.select({ count: sql<number>`count(*)` }).from(users).then(([r]) => [{ totalUsers: Number(r.count) }]),
-        db.select({ count: sql<number>`count(*)` }).from(casts).then(([r]) => [{ totalCasts: Number(r.count) }]),
-        db.select({ count: sql<number>`count(*)` }).from(comments).then(([r]) => [{ totalComments: Number(r.count) }]),
-        db.select({ count: sql<number>`sum(likes)` }).from(casts).then(([r]) => [{ totalLikes: Number(r.count || 0) }]),
-        db.select({ count: sql<number>`count(*)` }).from(creators).then(([r]) => [{ totalCreators: Number(r.count) }]),
-        db.select({ count: sql<number>`count(*)` }).from(collections).then(([r]) => [{ totalCollections: Number(r.count) }])
+      // Use transaction for consistency
+      const stats = await db.transaction(async (tx) => {
+        // Get latest stats and counts atomically
+        const [[latestStats], counts] = await Promise.all([
+          tx
+            .select()
+            .from(statistics)
+            .orderBy(sql`date desc`)
+            .limit(1),
+          Promise.all([
+        tx.select({ count: sql<number>`count(*)` }).from(users).then(([r]) => ({ totalUsers: Number(r.count) })),
+            tx.select({ count: sql<number>`count(*)` }).from(casts).then(([r]) => ({ totalCasts: Number(r.count) })),
+            tx.select({ count: sql<number>`count(*)` }).from(comments).then(([r]) => ({ totalComments: Number(r.count) })),
+            tx.select({ count: sql<number>`coalesce(sum(likes), 0)` }).from(casts).then(([r]) => ({ totalLikes: Number(r.count) })),
+            tx.select({ count: sql<number>`count(*)` }).from(creators).then(([r]) => ({ totalCreators: Number(r.count) })),
+            tx.select({ count: sql<number>`count(*)` }).from(collections).then(([r]) => ({ totalCollections: Number(r.count) }))
       ]);
 
       // Get 7 and 14 day old stats
@@ -2455,17 +2456,19 @@ export function registerRoutes(app: Express): void {
         casts: fourteenDayStats[0] ? totalCasts - fourteenDayStats[0].totalCasts : 0
       };
 
-      // Record today's stats if not already recorded
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      
-      if (!latestStats || latestStats.date.getTime() !== today.getTime()) {
-        const prevStats = latestStats || { 
-          totalUsers: 0, totalCasts: 0, totalComments: 0,
-          totalLikes: 0, totalCreators: 0, totalCollections: 0
-        };
+      // Record daily stats atomically if needed
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        
+        let currentStats = latestStats;
+        if (!latestStats || latestStats.date.getTime() !== today.getTime()) {
+          const prevStats = latestStats || { 
+            totalUsers: 0, totalCasts: 0, totalComments: 0,
+            totalLikes: 0, totalCreators: 0, totalCollections: 0
+          };
 
-        await db.insert(statistics).values({
+          // Insert with ON CONFLICT DO NOTHING for concurrency safety
+          const [newStats] = await tx.insert(statistics).values({
           date: today,
           totalUsers,
           totalCasts,
@@ -2498,10 +2501,18 @@ export function registerRoutes(app: Express): void {
         fourteenDayGrowth
       };
 
-      res.json({ current });
+      res.json({ 
+        current,
+        timestamp: new Date().toISOString(),
+        success: true
+      });
     } catch (error) {
       console.error("Error fetching statistics:", error);
-      res.status(500).send("Failed to fetch statistics");
+      res.status(500).json({
+        error: "Failed to fetch statistics",
+        details: error instanceof Error ? error.message : "Unknown error",
+        success: false
+      });
     }
   });
 }
