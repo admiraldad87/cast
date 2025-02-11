@@ -1,0 +1,22 @@
+import { useQuery } from "@tanstack/react-query";
+import { Coins } from "lucide-react";
+
+export function BassCoinsDisplay() {
+  const { data: balance, isLoading } = useQuery({
+    queryKey: ["/api/user/bass-coins"],
+    queryFn: async () => {
+      const response = await fetch("/api/user/bass-coins");
+      if (!response.ok) throw new Error("Failed to fetch Bass Coins balance");
+      return response.json();
+    },
+  });
+
+  if (isLoading) return null;
+
+  return (
+    <div className="flex items-center gap-2 px-3 py-1.5 text-sm font-medium">
+      <Coins className="h-4 w-4" />
+      <span>{Number(balance?.balance ?? 0).toFixed(2)}</span>
+    </div>
+  );
+}
