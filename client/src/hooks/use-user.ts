@@ -74,7 +74,6 @@ export function useUser() {
     queryKey: ['user'],
     queryFn: fetchUser,
     staleTime: Infinity,
-    retry: false,
     onError: (err) => {
       console.error("Query error:", err); //Added error logging for debugging
     }
