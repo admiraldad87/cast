@@ -2386,20 +2386,28 @@ res.status(500).send("Failed to update creek");
 
   app.put("/api/admin/site-settings", requireAdmin, async (req, res) => {
     if (!req.user?.isAdmin) {
-      return res.status(403).send("Access denied - Admin privileges required");
+      return res.status(403).json({ error: "Access denied - Admin privileges required" });
     }
 
     try {
-      siteSettings = {
+      const newSettings = {
         ...siteSettings,
         ...req.body,
         updatedAt: new Date()
       };
+
+      // Validate required fields
+      if (typeof newSettings.maintenanceMode !== 'boolean') {
+        return res.status(400).json({ error: "maintenanceMode must be a boolean" });
+      }
+
+      siteSettings = newSettings;
       saveSettings();
-      res.json(siteSettings);
+      
+      return res.json(siteSettings);
     } catch (error) {
       console.error("Error updating site settings:", error);
-      res.status(500).send("Failed to update site settings");
+      return res.status(500).json({ error: "Failed to update site settings" });
     }
   });
   app.get("/api/admin/statistics/current", async (_req, res) => {
