@@ -249,13 +249,11 @@ export default function EditCreatorPage() {
                 name="avatarUrl"
                 rules={{
                   validate: (value) => {
-                    // If there's an existing avatar in /uploads/, skip validation
-                    if (value && value.startsWith('/uploads/')) return true;
-                    // For new URLs, validate the format
-                    if (value && !value.startsWith('/uploads/')) {
-                      return /^https?:\/\//.test(value) || "Please enter a valid URL or upload an image";
-                    }
-                    return true;
+                    if (!value) return true;
+                    // Skip validation if avatar exists (starts with /uploads/)
+                    if (value.startsWith('/uploads/')) return true;
+                    // Only validate new URL inputs
+                    return /^https?:\/\//.test(value) || "Please enter a valid URL or upload an image";
                   }
                 }}
                 render={({ field }) => (
