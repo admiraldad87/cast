@@ -1,4 +1,3 @@
-
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
@@ -64,6 +63,10 @@ export default function SiteSettings() {
     );
   }
 
+  const updateSettings = (newSettings: Partial<SiteSettings>) => {
+    mutation.mutate({...newSettings});
+  }
+
   return (
     <div className="space-y-8">
       <div className="border-b pb-8">
@@ -87,10 +90,7 @@ export default function SiteSettings() {
               <Switch
                 checked={settings?.maintenanceMode}
                 onCheckedChange={(checked) => 
-                  mutation.mutate({ 
-                    maintenanceMode: checked,
-                    maintenanceMessage: message 
-                  })
+                  updateSettings({ maintenanceMode: checked, maintenanceMessage: message })
                 }
               />
             </div>
@@ -99,12 +99,7 @@ export default function SiteSettings() {
               <Input
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
-                onBlur={() => 
-                  mutation.mutate({ 
-                    maintenanceMessage: message,
-                    maintenanceMode: settings?.maintenanceMode 
-                  })
-                }
+                onBlur={() => updateSettings({ maintenanceMessage: message })}
                 placeholder="Enter maintenance message..."
               />
             </div>
@@ -120,7 +115,7 @@ export default function SiteSettings() {
             <Switch
               checked={settings?.registrationEnabled}
               onCheckedChange={(checked) => 
-                mutation.mutate({ registrationEnabled: checked })
+                updateSettings({ registrationEnabled: checked })
               }
             />
           </div>
@@ -135,7 +130,7 @@ export default function SiteSettings() {
             <Switch
               checked={settings?.cacheEnabled}
               onCheckedChange={(checked) => 
-                mutation.mutate({ cacheEnabled: checked })
+                updateSettings({ cacheEnabled: checked })
               }
             />
           </div>
