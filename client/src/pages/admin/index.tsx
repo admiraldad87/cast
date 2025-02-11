@@ -59,48 +59,10 @@ export default function AdminPage() {
   const { user, isLoading: userLoading } = useUser();
   const [, setLocation] = useLocation();
 
-  const { data: stats, isLoading: statsLoading } = useQuery<CurrentStats>({
+  const { data: stats, isLoading: statsLoading } = useQuery<Statistics>({
     queryKey: ['/api/admin/statistics/current'],
     refetchInterval: 300000, // Refresh every 5 minutes
   });
-
-  const { data: bassCoinsStats, isLoading: bassCoinsLoading, error: bassCoinsError } = useQuery({
-    queryKey: ['/api/admin/bass-coins/stats'],
-    refetchInterval: 300000,
-  });
-
-  const currentStats = stats || {
-    totalUsers: 0,
-    totalCasts: 0,
-    totalLikes: 0,
-    totalComments: 0,
-    activeUsers: 0,
-    engagementRate: 0,
-    topCategories: {},
-    sevenDayGrowth: { users: 0, casts: 0 },
-    fourteenDayGrowth: { users: 0, casts: 0 }
-  };
-
-  // Calculate growth separately since it's not in the API response
-  const calculateGrowth = (current: number, historical: number) => {
-    if (!historical) return 0;
-    return ((current - historical) / historical * 100).toFixed(1);
-  };
-
-  const sevenDayGrowth = {
-    users: 0,
-    casts: 0
-  };
-
-  const fourteenDayGrowth = {
-    users: 0,
-    casts: 0
-  };
-
-  const formattedEarnings = bassCoinsStats?.dailyEarnings?.map(entry => ({
-    date: format(new Date(entry.date), 'MMM dd'),
-    total: Number(entry.total)
-  })) || [];
 
   // Redirect non-admin users
   if (!userLoading && (!user || !user.isAdmin)) {
@@ -108,7 +70,7 @@ export default function AdminPage() {
     return null;
   }
 
-  if (userLoading || statsLoading || bassCoinsLoading) {
+  if (userLoading || statsLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="animate-spin h-8 w-8 border-4 border-primary rounded-full border-t-transparent" />
@@ -116,32 +78,37 @@ export default function AdminPage() {
     );
   }
 
-  if (bassCoinsError) {
-    return <div>Error loading Bass Coins stats: {bassCoinsError.message}</div>;
-  }
-
-
-  const defaultStats = {
-    totalUsers: 0,
-    totalCasts: 0,
-    totalLikes: 0,
-    totalComments: 0,
-    activeUsers: 0,
-    engagementRate: 0,
-    topCategories: {},
-    sevenDayGrowth: { users: 0, casts: 0 },
-    fourteenDayGrowth: { users: 0, casts: 0 }
+  const defaultStats: Statistics = {
+    current: {
+      totalUsers: 0,
+      totalCasts: 0,
+      totalLikes: 0,
+      totalComments: 0,
+      activeUsers: 0,
+      engagementRate: 0,
+      topCategories: {},
+      sevenDayGrowth: { users: 0, casts: 0 },
+      fourteenDayGrowth: { users: 0, casts: 0 }
+    },
+    historical: []
   };
 
-  // Format historical data for charts if available
-  const formattedHistorical = stats?.historicalStats ? stats.historicalStats.map((entry: StatisticEntry) => ({
+  const { current, historical } = stats || defaultStats;
+
+  // Format historical data for charts
+  const formattedHistorical = historical.map((entry: StatisticEntry) => ({
     ...entry,
     date: format(new Date(entry.date), 'MMM dd'),
-  })) : [];
+  }));
 
-  // Use growth rates directly from the API
-  const sevenDayGrowth = currentStats.sevenDayGrowth;
-  const fourteenDayGrowth = currentStats.fourteenDayGrowth;
+  // Calculate growth rates
+  const getGrowthRate = (current: number, historical: number) => {
+    if (!historical) return 0;
+    return ((current - historical) / historical * 100).toFixed(1);
+  };
+
+  const sevenDayGrowth = current.sevenDayGrowth;
+  const fourteenDayGrowth = current.fourteenDayGrowth;
 
   return (
     <div className="space-y-6 p-6">
@@ -153,15 +120,15 @@ export default function AdminPage() {
             <Users className="h-4 w-4 text-muted-foreground" />
           </div>
           <div className="mt-2">
-            <p className="text-2xl font-semibold">{currentStats.totalUsers}</p>
+            <p className="text-2xl font-semibold">{current.totalUsers}</p>
             <div className="flex items-center mt-2 space-x-2">
               <span className="text-sm text-muted-foreground">7d:</span>
-              <span className={`text-sm ${Number(currentStats.sevenDayGrowth.users) > 0 ? 'text-green-600' : 'text-red-600'}`}>
-                {currentStats.sevenDayGrowth.users} new
+              <span className={`text-sm ${Number(sevenDayGrowth.users) > 0 ? 'text-green-600' : 'text-red-600'}`}>
+                {sevenDayGrowth.users} new
               </span>
               <span className="text-sm text-muted-foreground">14d:</span>
-              <span className={`text-sm ${Number(currentStats.fourteenDayGrowth.users) > 0 ? 'text-green-600' : 'text-red-600'}`}>
-                {currentStats.fourteenDayGrowth.users} new
+              <span className={`text-sm ${Number(fourteenDayGrowth.users) > 0 ? 'text-green-600' : 'text-red-600'}`}>
+                {fourteenDayGrowth.users} new
               </span>
             </div>
           </div>
@@ -173,7 +140,7 @@ export default function AdminPage() {
             <Cast className="h-4 w-4 text-muted-foreground" />
           </div>
           <div className="mt-2">
-            <p className="text-2xl font-semibold">{currentStats.totalCasts}</p>
+            <p className="text-2xl font-semibold">{current.totalCasts}</p>
             <div className="flex items-center mt-2 space-x-2">
               <span className="text-sm text-muted-foreground">7d:</span>
               <span className={`text-sm ${Number(sevenDayGrowth.casts) > 0 ? 'text-green-600' : 'text-red-600'}`}>
@@ -193,9 +160,9 @@ export default function AdminPage() {
             <Activity className="h-4 w-4 text-muted-foreground" />
           </div>
           <div className="mt-2">
-            <p className="text-2xl font-semibold">{currentStats.engagementRate}%</p>
+            <p className="text-2xl font-semibold">{current.engagementRate}%</p>
             <p className="text-sm text-muted-foreground mt-2">
-              {currentStats.activeUsers} active users today
+              {current.activeUsers} active users today
             </p>
           </div>
         </Card>
@@ -206,9 +173,9 @@ export default function AdminPage() {
             <ThumbsUp className="h-4 w-4 text-muted-foreground" />
           </div>
           <div className="mt-2">
-            <p className="text-2xl font-semibold">{currentStats.totalLikes}</p>
+            <p className="text-2xl font-semibold">{current.totalLikes}</p>
             <p className="text-sm text-muted-foreground mt-2">
-              {currentStats.totalComments} total comments
+              {current.totalComments} total comments
             </p>
           </div>
         </Card>
@@ -305,7 +272,7 @@ export default function AdminPage() {
           <div className="h-[300px]">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart 
-                data={Object.entries(currentStats.topCategories || {}).map(([name, count]) => ({
+                data={Object.entries(current.topCategories).map(([name, count]) => ({
                   name,
                   count,
                 }))}
@@ -316,49 +283,6 @@ export default function AdminPage() {
                 <Tooltip />
                 <Bar dataKey="count" fill="#2563eb" name="Content Count" />
               </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </Card>
-      </div>
-
-      {/* Bass Coins Stats */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card className="p-6">
-          <h3 className="text-lg font-medium mb-4">Bass Coins Leaderboard</h3>
-          <div className="space-y-4">
-            {bassCoinsStats?.topEarners?.map((user, index) => (
-              <div key={user.userId} className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="text-muted-foreground w-6">{index + 1}.</span>
-                  <span>{user.username}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  {/* Assuming Coins is a component you have defined elsewhere */}
-                  {/* <Coins className="h-4 w-4" /> */}
-                  <span>{Number(user.total).toFixed(2)}</span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </Card>
-
-        <Card className="p-6">
-          <h3 className="text-lg font-medium mb-4">Bass Coins Earnings (30 Days)</h3>
-          <div className="h-[300px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={formattedEarnings}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="date" />
-                <YAxis />
-                <Tooltip />
-                <Line
-                  type="monotone"
-                  dataKey="total"
-                  stroke="#2563eb"
-                  strokeWidth={2}
-                  name="Total Earnings"
-                />
-              </LineChart>
             </ResponsiveContainer>
           </div>
         </Card>

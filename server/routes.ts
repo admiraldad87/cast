@@ -1013,7 +1013,8 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-  // Add or update a castapp.post("/api/admin/casts/bulk", requireAdmin, async (req, res) => {
+  // Add or update a cast
+  app.post("/api/admin/casts/bulk", requireAdmin, async (req, res) => {
     try {
       const { videos, creatorId } = req.body;
 
@@ -1963,7 +1964,7 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-  app.get("/api/admin/permissions", requireAdmin, async (req, res) =>{
+  app.get("/api/admin/permissions", requireAdmin, async (req, res) => {
     try {
       const type = req.query.type || 'page';
       const perms = await db
@@ -2345,174 +2346,6 @@ export function registerRoutes(app: Express): void {
     } catch (error) {
       console.error("Error updating site settings:", error);
       res.status(500).send("Failed to update site settings");
-    }
-  });
-  // Add Bass Coins stats endpoints
-  app.get("/api/admin/bass-coins/stats", requireAdmin, async (req, res) => {
-    try {
-      const [topEarners, dailyEarnings] = await Promise.all([
-        // Get top earners
-        db
-          .select({
-            userId: bassCoinsTransactions.userId,
-            username: users.username,
-            total: sql<number>`sum(amount)`.as('total')
-          })
-          .from(bassCoinsTransactions)
-          .innerJoin(users, eq(users.id, bassCoinsTransactions.userId))
-          .groupBy(bassCoinsTransactions.userId, users.username)
-          .orderBy(sql`total DESC`)
-          .limit(10),
-
-        // Get daily earnings for the last 30 days
-        db
-          .select({
-            date: sql`date(created_at)`.as('date'),
-            total: sql<number>`sum(amount)`.as('total')
-          })
-          .from(bassCoinsTransactions)
-          .where(sql`created_at >= ${subDays(new Date(), 30)}`)
-          .groupBy(sql`date(created_at)`)
-          .orderBy(sql`date(created_at)`)
-      ]);
-
-      res.json({ topEarners, dailyEarnings });
-    } catch (error) {
-      console.error("Error fetching Bass Coins stats:", error);
-      res.status(500).send("Failed to fetch Bass Coins stats");
-    }
-  });
-
-  app.get("/api/admin/statistics/current", async (req, res) => {
-    try {
-      // Use transaction for consistency
-      const stats = await db.transaction(async (tx) => {
-        // Get latest stats and counts atomically
-        const [[latestStats], counts] = await Promise.all([
-          tx
-            .select()
-            .from(statistics)
-            .orderBy(sql`date desc`)
-            .limit(1),
-          Promise.all([
-            tx.select({ count: sql<number>`count(*)` }).from(users).then(([r]) => ({ totalUsers: Number(r.count) })),
-            tx.select({ count: sql<number>`count(*)` }).from(casts).then(([r]) => ({ totalCasts: Number(r.count) })),
-            tx.select({ count: sql<number>`count(*)` }).from(comments).then(([r]) => ({ totalComments: Number(r.count) })),
-            tx.select({ count: sql<number>`coalesce(sum(likes), 0)` }).from(casts).then(([r]) => ({ totalLikes: Number(r.count) })),
-            tx.select({ count: sql<number>`count(*)` }).from(creators).then(([r]) => ({ totalCreators: Number(r.count) })),
-            tx.select({ count: sql<number>`count(*)` }).from(collections).then(([r]) => ({ totalCollections: Number(r.count) }))
-          ])
-        ]);
-        const { totalUsers, totalCasts, totalComments, totalLikes, totalCreators, totalCollections } = Object.assign({}, ...counts);
-
-        // Get 7 and 14 day old stats
-        const [sevenDayStats, fourteenDayStats] = await Promise.all([
-          db.select()
-            .from(statistics)
-            .where(sql`date = current_date - interval '7 days'`)
-            .limit(1),
-          db.select()
-            .from(statistics)
-            .where(sql`date = current_date - interval '14 days'`)
-            .limit(1)
-        ]);
-
-        // Calculate active users (users who have interacted in the last 24 hours)
-        const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000);
-        const [[{ activeUsers }]] = await Promise.all([
-          db.select({ 
-            count: sql<number>`count(distinct user_id)` 
-          })
-          .from(comments)
-          .where(sql`created_at > ${yesterday}`)
-          .then(([r]) => [{ activeUsers: Number(r.count) }])
-        ]);
-
-        // Get top categories
-        const topCategoriesResult = await db
-          .select({
-            categoryId: casts.categoryId,
-            categoryName: categories.name,
-            count: sql<number>`count(*)`,
-          })
-          .from(casts)
-          .leftJoin(categories, eq(categories.id, casts.categoryId))
-          .groupBy(casts.categoryId, categories.name)
-          .orderBy(sql`count(*) desc`)
-          .limit(5);
-
-        const topCategories = Object.fromEntries(
-          topCategoriesResult.map(r => [r.categoryName || 'Uncategorized', Number(r.count)])
-        );
-
-        // Calculate growth rates from historical data
-        const sevenDayGrowth = {
-          users: sevenDayStats[0] ? totalUsers - sevenDayStats[0].totalUsers : 0,
-          casts: sevenDayStats[0] ? totalCasts - sevenDayStats[0].totalCasts : 0
-        };
-
-        const fourteenDayGrowth = {
-          users: fourteenDayStats[0] ? totalUsers - fourteenDayStats[0].totalUsers : 0,
-          casts: fourteenDayStats[0] ? totalCasts - fourteenDayStats[0].totalCasts : 0
-        };
-
-        // Record daily stats atomically if needed
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-
-        let currentStats = latestStats;
-        if (!latestStats || latestStats.date.getTime() !== today.getTime()) {
-          const prevStats = latestStats || { 
-            totalUsers: 0, totalCasts: 0, totalComments: 0,
-            totalLikes: 0, totalCreators: 0, totalCollections: 0
-          };
-
-          // Insert with ON CONFLICT DO NOTHING for concurrency safety
-          const [newStats] = await tx.insert(statistics).values({
-            date: today,
-            totalUsers,
-            totalCasts,
-            totalComments,
-            totalLikes,
-            totalCreators,
-            totalCollections,
-            activeUsers,
-            topCategories,
-            castsChange: totalCasts - prevStats.totalCasts,
-            usersChange: totalUsers - prevStats.totalUsers,
-            commentsChange: totalComments - prevStats.totalComments,
-            likesChange: totalLikes - prevStats.totalLikes,
-            creatorsChange: totalCreators - prevStats.totalCreators,
-            collectionsChange: totalCollections - prevStats.totalCollections
-          }).returning();
-          currentStats = newStats;
-        }
-
-        const current = {
-          totalUsers,
-          totalCasts,
-          totalComments,
-          totalLikes,
-          totalCreators,
-          totalCollections,
-          activeUsers,
-          engagementRate: totalUsers ? Math.round((activeUsers / totalUsers) * 100) : 0,
-          topCategories,
-          sevenDayGrowth,
-          fourteenDayGrowth
-        };
-
-        return current;
-      });
-
-      res.json(stats);
-    } catch (error) {
-      console.error("Error fetching statistics:", error);
-      res.status(500).json({
-        error: "Failed to fetch statistics",
-        details: error instanceof Error ? error.message : "Unknown error",
-        success: false
-      });
     }
   });
 }

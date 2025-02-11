@@ -164,12 +164,6 @@ export const statistics = pgTable("statistics", {
   totalLikes: integer("total_likes").notNull(),
   activeUsers: integer("active_users").notNull(),
   topCategories: jsonb("top_categories").notNull(),
-  castsChange: integer("casts_change").notNull(),
-  usersChange: integer("users_change").notNull(),
-  commentsChange: integer("comments_change").notNull(),
-  likesChange: integer("likes_change").notNull(),
-  creatorsChange: integer("creators_change").notNull(),
-  collectionsChange: integer("collections_change").notNull(),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
