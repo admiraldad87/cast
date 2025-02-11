@@ -59,7 +59,7 @@ export default function AdminPage() {
   const { user, isLoading: userLoading } = useUser();
   const [, setLocation] = useLocation();
 
-  const { data: stats, isLoading: statsLoading } = useQuery({
+  const { data: stats, isLoading: statsLoading } = useQuery<{ current: CurrentStats }>({
     queryKey: ['/api/admin/statistics/current'],
     refetchInterval: 300000, // Refresh every 5 minutes
   });
@@ -69,8 +69,7 @@ export default function AdminPage() {
     refetchInterval: 300000,
   });
 
-  // Use current stats or fallback to default values
-  const current = stats?.current || {
+  const currentStats = stats?.current || {
     totalUsers: 0,
     totalCasts: 0,
     totalLikes: 0,
@@ -78,6 +77,8 @@ export default function AdminPage() {
     activeUsers: 0,
     engagementRate: 0,
     topCategories: {},
+    sevenDayGrowth: { users: 0, casts: 0 },
+    fourteenDayGrowth: { users: 0, casts: 0 }
   };
 
   // Calculate growth separately since it's not in the API response
@@ -138,14 +139,9 @@ export default function AdminPage() {
     date: format(new Date(entry.date), 'MMM dd'),
   })) : [];
 
-  // Calculate growth rates
-  const getGrowthRate = (current: number, historical: number) => {
-    if (!historical) return 0;
-    return ((current - historical) / historical * 100).toFixed(1);
-  };
-
-  const sevenDayGrowth = currentStats.sevenDayGrowth || { users: 0, casts: 0 };
-  const fourteenDayGrowth = currentStats.fourteenDayGrowth || { users: 0, casts: 0 };
+  // Use growth rates directly from the API
+  const sevenDayGrowth = currentStats.sevenDayGrowth;
+  const fourteenDayGrowth = currentStats.fourteenDayGrowth;
 
   return (
     <div className="space-y-6 p-6">
