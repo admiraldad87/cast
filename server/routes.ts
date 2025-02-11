@@ -83,14 +83,20 @@ export function registerRoutes(app: Express): void {
 
   // Add maintenance mode middleware
   app.use(async (req, res, next) => {
-    if (req.path.startsWith('/api/admin') || req.path === '/api/admin/site-settings') {
+    // Always allow admin routes and site settings
+    if (req.path.startsWith('/api/admin') || req.path === '/api/admin/site-settings' || req.path === '/api/site-settings') {
       return next();
     }
 
     try {
+      // If in maintenance mode and user is not admin
       if (siteSettings.maintenanceMode && !req.user?.isAdmin) {
         if (req.path.startsWith('/api/')) {
+          // Block API requests
           return res.status(503).json({ error: 'Site is under maintenance' });
+        } else if (!req.path.startsWith('/maintenance')) {
+          // Redirect non-API requests to maintenance page
+          return res.redirect('/maintenance');
         }
       }
       next();
@@ -2355,6 +2361,22 @@ res.status(500).send("Failed to update creek");
     cacheEnabled: false
   };
 
+  // Load settings from file if exists
+  try {
+    const savedSettings = require('../site-settings.json');
+    siteSettings = { ...siteSettings, ...savedSettings };
+  } catch (error) {
+    console.log('No saved settings found, using defaults');
+  }
+
+  // Save settings to file
+  const saveSettings = () => {
+    require('fs').writeFileSync(
+      require('path').join(__dirname, '../site-settings.json'),
+      JSON.stringify(siteSettings, null, 2)
+    );
+  };
+
   app.get("/api/admin/site-settings", requireAdmin, async (req, res) => {
     if (!req.user?.isAdmin) {
       return res.status(403).send("Access denied - Admin privileges required");
@@ -2373,6 +2395,7 @@ res.status(500).send("Failed to update creek");
         ...req.body,
         updatedAt: new Date()
       };
+      saveSettings();
       res.json(siteSettings);
     } catch (error) {
       console.error("Error updating site settings:", error);
