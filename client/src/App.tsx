@@ -267,9 +267,15 @@ function AppContent() {
     );
   }
 
+  // Only redirect to maintenance page if we're not already there and user is not admin
   if (settings?.maintenanceMode && !user?.isAdmin && window.location.pathname !== '/maintenance') {
     window.location.href = '/maintenance';
     return null;
+  }
+
+  // Don't check maintenance mode on maintenance page itself
+  if (window.location.pathname === '/maintenance') {
+    return <Router />;
   }
 
   return <Router />;
