@@ -364,6 +364,10 @@ export function registerRoutes(app: Express): void {
       }
       throw error;
     }
+  } catch (error) {
+    console.error("Error creating cast:", error);
+    res.status(500).send("Internal server error");
+  }
   });
 
   app.post("/api/casts/:id/like", async (req, res) => {
