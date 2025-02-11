@@ -106,19 +106,16 @@ export default function AdminPage() {
   }
 
 
-  const defaultStats: Statistics = {
-    current: {
-      totalUsers: 0,
-      totalCasts: 0,
-      totalLikes: 0,
-      totalComments: 0,
-      activeUsers: 0,
-      engagementRate: 0,
-      topCategories: {},
-      sevenDayGrowth: { users: 0, casts: 0 },
-      fourteenDayGrowth: { users: 0, casts: 0 }
-    },
-    historical: []
+  const defaultStats = {
+    totalUsers: 0,
+    totalCasts: 0,
+    totalLikes: 0,
+    totalComments: 0,
+    activeUsers: 0,
+    engagementRate: 0,
+    topCategories: {},
+    sevenDayGrowth: { users: 0, casts: 0 },
+    fourteenDayGrowth: { users: 0, casts: 0 }
   };
 
   // Format historical data for charts if available
@@ -146,15 +143,15 @@ export default function AdminPage() {
             <Users className="h-4 w-4 text-muted-foreground" />
           </div>
           <div className="mt-2">
-            <p className="text-2xl font-semibold">{current?.totalUsers || 0}</p>
+            <p className="text-2xl font-semibold">{currentStats.totalUsers}</p>
             <div className="flex items-center mt-2 space-x-2">
               <span className="text-sm text-muted-foreground">7d:</span>
-              <span className={`text-sm ${Number(sevenDayGrowth.users) > 0 ? 'text-green-600' : 'text-red-600'}`}>
-                {sevenDayGrowth.users} new
+              <span className={`text-sm ${Number(currentStats.sevenDayGrowth.users) > 0 ? 'text-green-600' : 'text-red-600'}`}>
+                {currentStats.sevenDayGrowth.users} new
               </span>
               <span className="text-sm text-muted-foreground">14d:</span>
-              <span className={`text-sm ${Number(fourteenDayGrowth.users) > 0 ? 'text-green-600' : 'text-red-600'}`}>
-                {fourteenDayGrowth.users} new
+              <span className={`text-sm ${Number(currentStats.fourteenDayGrowth.users) > 0 ? 'text-green-600' : 'text-red-600'}`}>
+                {currentStats.fourteenDayGrowth.users} new
               </span>
             </div>
           </div>
