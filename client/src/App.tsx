@@ -267,8 +267,9 @@ function AppContent() {
     );
   }
 
-  if (settings?.maintenanceMode && !user?.isAdmin) {
-    return <MaintenancePage />;
+  if (settings?.maintenanceMode && !user?.isAdmin && window.location.pathname !== '/maintenance') {
+    window.location.href = '/maintenance';
+    return null;
   }
 
   return <Router />;
