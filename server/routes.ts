@@ -2313,3 +2313,36 @@ export function registerRoutes(app: Express): void {
   });
 
 }
+  // Site Settings Routes
+  app.get("/api/admin/site-settings", requireAdmin, async (_req, res) => {
+    try {
+      // For now return default settings
+      // In a real implementation, these would be fetched from a database
+      const settings = {
+        maintenanceMode: false,
+        registrationEnabled: true,
+        cacheEnabled: false
+      };
+      
+      res.json(settings);
+    } catch (error) {
+      console.error("Error fetching site settings:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  app.put("/api/admin/site-settings", requireAdmin, async (req, res) => {
+    try {
+      // In a real implementation, these would be saved to a database
+      // For now, just return the updated settings
+      const settings = {
+        ...req.body,
+        updatedAt: new Date()
+      };
+      
+      res.json(settings);
+    } catch (error) {
+      console.error("Error updating site settings:", error);
+      res.status(500).send("Failed to update site settings");
+    }
+  });
