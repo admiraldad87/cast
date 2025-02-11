@@ -250,7 +250,9 @@ export default function EditCreatorPage() {
                 rules={{
                   validate: (value) => {
                     if (!value) return true; // Allow empty values
-                    return value.startsWith('/uploads/') || /^https?:\/\//.test(value) || "Please enter a valid URL or upload an image"
+                    if (value.startsWith('/uploads/')) return true;
+                    if (/^https?:\/\//.test(value)) return true;
+                    return "Please enter a valid URL or upload an image";
                   }
                 }}
                 render={({ field }) => (
