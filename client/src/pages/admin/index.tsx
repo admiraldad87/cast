@@ -70,7 +70,7 @@ export default function AdminPage() {
   });
 
   // Use current stats or fallback to default values
-  const currentStats = stats?.current || {
+  const current = stats?.current || {
     totalUsers: 0,
     totalCasts: 0,
     totalLikes: 0,
@@ -78,8 +78,22 @@ export default function AdminPage() {
     activeUsers: 0,
     engagementRate: 0,
     topCategories: {},
-    sevenDayGrowth: { users: 0, casts: 0 },
-    fourteenDayGrowth: { users: 0, casts: 0 }
+  };
+
+  // Calculate growth separately since it's not in the API response
+  const calculateGrowth = (current: number, historical: number) => {
+    if (!historical) return 0;
+    return ((current - historical) / historical * 100).toFixed(1);
+  };
+
+  const sevenDayGrowth = {
+    users: 0,
+    casts: 0
+  };
+
+  const fourteenDayGrowth = {
+    users: 0,
+    casts: 0
   };
 
   const formattedEarnings = bassCoinsStats?.dailyEarnings?.map(entry => ({
