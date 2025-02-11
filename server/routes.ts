@@ -2265,7 +2265,7 @@ export function registerRoutes(app: Express): void {
         })
         .onConflict(col => col.featureId)
         .merge({
-          rewardAmount: sql`EXCLUDED.reward_amount`,
+          rewardAmount: sql`${sql.raw('EXCLUDED.reward_amount')}`,
           updatedAt: sql`EXCLUDED.updated_at`
         })
         .returning();
