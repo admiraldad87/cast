@@ -1013,8 +1013,7 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-  // Add or update a cast
-  app.post("/api/admin/casts/bulk", requireAdmin, async (req, res) => {
+  // Add or update a castapp.post("/api/admin/casts/bulk", requireAdmin, async (req, res) => {
     try {
       const { videos, creatorId } = req.body;
 
@@ -2351,32 +2350,31 @@ export function registerRoutes(app: Express): void {
   // Add Bass Coins stats endpoints
   app.get("/api/admin/bass-coins/stats", requireAdmin, async (req, res) => {
     try {
-      // Get top earners
-      const topEarners = await db
-        .select({
-          userId: bassCoinsTransactions.userId,
-          username: users.username,
-          total: sql<number>`sum(amount)`.as('total')
-        })
-        .from(bassCoinsTransactions)
-        .innerJoin(users, eq(users.id, bassCoinsTransactions.userId))
-        .groupBy(bassCoinsTransactions.userId, users.username)
-        .orderBy(sql`total DESC`)
-        .limit(10);
+      const [topEarners, dailyEarnings] = await Promise.all([
+        // Get top earners
+        db
+          .select({
+            userId: bassCoinsTransactions.userId,
+            username: users.username,
+            total: sql<number>`sum(amount)`.as('total')
+          })
+          .from(bassCoinsTransactions)
+          .innerJoin(users, eq(users.id, bassCoinsTransactions.userId))
+          .groupBy(bassCoinsTransactions.userId, users.username)
+          .orderBy(sql`total DESC`)
+          .limit(10),
 
-      // Get daily earnings for the last 30 days
-      const thirtyDaysAgo = new Date();
-      thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-
-      const dailyEarnings = await db
-        .select({
-          date: sql`date(created_at)`.as('date'),
-          total: sql<number>`sum(amount)`.as('total')
-        })
-        .from(bassCoinsTransactions)
-        .where(sql`created_at >= ${thirtyDaysAgo}`)
-        .groupBy(sql`date(created_at)`)
-        .orderBy(sql`date(created_at)`);
+        // Get daily earnings for the last 30 days
+        db
+          .select({
+            date: sql`date(created_at)`.as('date'),
+            total: sql<number>`sum(amount)`.as('total')
+          })
+          .from(bassCoinsTransactions)
+          .where(sql`created_at >= ${subDays(new Date(), 30)}`)
+          .groupBy(sql`date(created_at)`)
+          .orderBy(sql`date(created_at)`)
+      ]);
 
       res.json({ topEarners, dailyEarnings });
     } catch (error) {
