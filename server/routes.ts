@@ -2253,48 +2253,38 @@ export function registerRoutes(app: Express): void {
         return res.status(404).send("Feature permission not found");
       }
 
-      try {
-        // Check if reward exists
-        const existingReward = await db
-          .select()
-          .from(bassCoinsFeatureRewards)
-          .where(eq(bassCoinsFeatureRewards.featureId, permissionId))
-          .limit(1)
-          .then(rows => rows[0]);
+      // Upsert the reward
+      const [updatedReward] = await db
+        .insert(bassCoinsFeatureRewards)
+        .values({
+          featureId: permissionId,
+          rewardAmount: formattedReward,
+          isActive: true,
+          cooldownMinutes: 0,
+          updatedAt: new Date()
+        })
+        .onConflict(col => col.featureId)
+        .merge({
+          rewardAmount: sql`EXCLUDED.reward_amount`,
+          updatedAt: sql`EXCLUDED.updated_at`
+        })
+        .returning();
 
-        let updatedReward;
-        if (existingReward) {
-          // Update existing reward
-          [updatedReward] = await db
-            .update(bassCoinsFeatureRewards)
-            .set({
-              rewardAmount: formattedReward,
-              updatedAt: new Date()
-            })
-            .where(eq(bassCoinsFeatureRewards.featureId, permissionId))
-            .returning();
-        } else {
-          // Create new reward
-          [updatedReward] = await db
-            .insert(bassCoinsFeatureRewards)
-            .values({
-              featureId: permissionId,
-              rewardAmount: formattedReward,
-              isActive: true,
-              cooldownMinutes: 0
-            })
-            .returning();
-        }
+      // Get the complete updated permission with reward
+      const [permissionWithReward] = await db
+        .select({
+          ...permissions,
+          bassCoinsReward: bassCoinsFeatureRewards
+        })
+        .from(permissions)
+        .leftJoin(
+          bassCoinsFeatureRewards,
+          eq(bassCoinsFeatureRewards.featureId, permissions.id)
+        )
+        .where(eq(permissions.id, permissionId))
+        .limit(1);
 
-        // Get the updated permission with reward
-        const [permissionWithReward] = await db
-          .select()
-          .from(permissions)
-          .leftJoin(bassCoinsFeatureRewards, eq(bassCoinsFeatureRewards.featureId, permissions.id))
-          .where(eq(permissions.id, permissionId))
-          .limit(1);
-
-        res.json(permissionWithReward);
+      res.json(permissionWithReward);
       } catch (dbError) {
         console.error("Database error while updating reward:", dbError);
         throw new Error("Failed to update reward in database");
