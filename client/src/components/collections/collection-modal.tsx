@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -27,7 +26,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useForm } from "react-hook-form";
 import { useCollections } from "@/hooks/use-collections";
-import { Loader2, Plus, Sparkles } from "lucide-react";
+import { Loader2, Plus, Sparkles, Library } from "lucide-react";
 import type { Cast } from "@db/schema";
 
 interface CollectionModalProps {
@@ -141,7 +140,7 @@ export default function CollectionModal({
           ) : (
             <div className="space-y-6">
               <div className="text-center space-y-2">
-                <Sparkles className="h-8 w-8 mx-auto text-primary" />
+                <Library className="h-8 w-8 mx-auto text-primary" />
                 <p className="text-muted-foreground">
                   Collections help you organize your favorite casts. Let's create your first one!
                 </p>
