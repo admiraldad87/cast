@@ -10,7 +10,9 @@ if (!process.env.DATABASE_URL) {
 }
 
 const pool = new Pool({ 
-  connectionString: process.env.DATABASE_URL
+  connectionString: process.env.DATABASE_URL,
+  maxRetries: 3,
+  retryDelay: 1000, // 1 second between retries
 });
 
 export const db = drizzle(pool, { schema });
