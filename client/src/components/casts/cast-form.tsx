@@ -86,7 +86,7 @@ export default function CastForm() {
   };
 
   const extractVideoId = (url: string) => {
-    const youtubeRegex = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/;
+    const youtubeRegex = /(?:youtube\.com\/(?:shorts\/|[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/;
     const tiktokRegex = /(?:tiktok\.com\/@[\w.-]+\/video\/)(\d+)/;
 
     const youtubeMatch = url.match(youtubeRegex);
