@@ -54,6 +54,8 @@ export const categories = pgTable("categories", {
 
 export const casts = pgTable("casts", {
   id: serial("id").primaryKey(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  id: serial("id").primaryKey(),
   title: text("title").notNull(),
   url: text("url").notNull().unique(),
   description: text("description"),

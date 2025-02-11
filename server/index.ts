@@ -62,6 +62,7 @@ app.use((req, res, next) => {
   // Start the server
   const PORT = process.env.PORT || 5000;
   server.listen(PORT, "0.0.0.0", () => {
+    console.log(`Server listening on http://0.0.0.0:${PORT}`);
     log(`Server started successfully on port ${PORT}`);
   });
 })();

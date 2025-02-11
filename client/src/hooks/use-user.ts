@@ -42,23 +42,25 @@ async function handleRequest(
 }
 
 async function fetchUser(): Promise<User | null> {
-  const response = await fetch('/api/user', {
-    credentials: 'include'
-  });
+  try {
+    const response = await fetch('/api/user', {
+      credentials: 'include'
+    });
 
-  if (!response.ok) {
-    if (response.status === 401) {
-      return null;
+    if (!response.ok) {
+      if (response.status === 401) {
+        return null;
+      }
+
+      const errorText = await response.text();
+      throw new Error(`${response.status}: ${errorText}`);
     }
 
-    if (response.status >= 500) {
-      throw new Error(`${response.status}: ${response.statusText}`);
-    }
-
-    throw new Error(`${response.status}: ${await response.text()}`);
+    return response.json();
+  } catch (error) {
+    console.error("Error fetching user:", error); //Added logging for debugging
+    return null; //Return null on error to avoid crashing the app
   }
-
-  return response.json();
 }
 
 export function useUser() {
@@ -68,7 +70,10 @@ export function useUser() {
     queryKey: ['user'],
     queryFn: fetchUser,
     staleTime: Infinity,
-    retry: false
+    retry: false,
+    onError: (err) => {
+      console.error("Query error:", err); //Added error logging for debugging
+    }
   });
 
   const loginMutation = useMutation({
@@ -95,6 +100,9 @@ export function useUser() {
       sessionStorage.removeItem('redirectUrl');
       window.location.href = redirectUrl;
     },
+    onError: (err) => {
+      console.error("Login mutation error:", err); //Added error logging for debugging
+    }
   });
 
   const logoutMutation = useMutation({
@@ -102,6 +110,9 @@ export function useUser() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['user'] });
     },
+    onError: (err) => {
+      console.error("Logout mutation error:", err); //Added error logging for debugging
+    }
   });
 
   const registerMutation = useMutation({
@@ -110,6 +121,9 @@ export function useUser() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['user'] });
     },
+    onError: (err) => {
+      console.error("Register mutation error:", err); //Added error logging for debugging
+    }
   });
 
   return {

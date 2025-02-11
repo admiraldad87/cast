@@ -275,6 +275,7 @@ export function registerRoutes(app: Express): void {
   });
 
   app.post("/api/casts", async (req, res) => {
+  try {
     if (!req.user) {
       return res.status(401).send("Unauthorized");
     }
