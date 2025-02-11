@@ -198,6 +198,8 @@ export default function CreatorManagement() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState("10");
+  const [sortField, setSortField] = useState("creator_channel_name");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
 
   const [selectedCreator, setSelectedCreator] = useState<Creator | null>(null);
   const [transferDialogOpen, setTransferDialogOpen] = useState(false);
@@ -207,7 +209,8 @@ export default function CreatorManagement() {
     creators: Creator[];
     total: number;
   }>({
-    queryKey: ["/api/admin/creators", { search, page, perPage }],
+    queryKey: ["/api/admin/creators", { search, page, perPage, sortField, sortOrder }],
+    
   });
 
   const totalPages = data ? Math.ceil(data.total / Number(perPage)) : 0;
@@ -215,6 +218,23 @@ export default function CreatorManagement() {
   const handleCreatorSelect = (creator: Creator) => {
     setSelectedCreator(creator);
   };
+
+  useEffect(() => {
+    //Simulate fetching creators with sorting and filtering. Replace this with actual API call.
+    const fetchCreators = async () => {
+      try {
+        const response = await fetch(`/api/admin/creators?search=${search}&page=${page}&perPage=${perPage}&sortField=${sortField}&sortOrder=${sortOrder}`);
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        const creatorsData = await response.json();
+        //console.log("Fetched creators:", creatorsData);
+      } catch (error) {
+        console.error("Error fetching creators:", error);
+      }
+    };
+    fetchCreators();
+  }, [search, page, perPage, sortField, sortOrder]);
 
   return (
     <div className="space-y-4">
@@ -284,6 +304,7 @@ export default function CreatorManagement() {
                     "creator_channel_facebook",
                   ),
                   creator_channel_x: formData.get("creator_channel_x"),
+                  creator_type: formData.get("creator_type"), // Added creator_type
                 };
 
                 try {
@@ -431,6 +452,20 @@ export default function CreatorManagement() {
                     name="creator_channel_description"
                   />
                 </div>
+                <div className="flex flex-col space-y-1.5">
+                  <Label htmlFor="creator_type">Category</Label>
+                  <Select name="creator_type">
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select Category" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="gaming">Gaming</SelectItem>
+                      <SelectItem value="beauty">Beauty</SelectItem>
+                      <SelectItem value="food">Food</SelectItem>
+                      <SelectItem value="mixed">Mixed</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="flex flex-col space-y-1.5">
                     <Label htmlFor="creator_channel_youtube">YouTube URL</Label>
@@ -482,42 +517,44 @@ export default function CreatorManagement() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Creator</TableHead>
+              <TableHead className="cursor-pointer" onClick={() => {
+                if (sortField === "creator_channel_name") {
+                  setSortOrder(sortOrder === "asc" ? "desc" : "asc");
+                } else {
+                  setSortField("creator_channel_name");
+                  setSortOrder("asc");
+                }
+              }}>
+                Name {sortField === "creator_channel_name" && (sortOrder === "asc" ? "↑" : "↓")}
+              </TableHead>
+              <TableHead className="cursor-pointer" onClick={() => {
+                if (sortField === "creator_type") {
+                  setSortOrder(sortOrder === "asc" ? "desc" : "asc");
+                } else {
+                  setSortField("creator_type");
+                  setSortOrder("asc");
+                }
+              }}>
+                Category {sortField === "creator_type" && (sortOrder === "asc" ? "↑" : "↓")}
+              </TableHead>
+              <TableHead>Description</TableHead>
               <TableHead>Social Links</TableHead>
-              <TableHead>Created</TableHead>
               <TableHead>Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {isLoading ? (
               <TableRow>
-                <TableCell colSpan={4} className="h-24 text-center">
+                <TableCell colSpan={5} className="h-24 text-center">
                   Loading...
                 </TableCell>
               </TableRow>
             ) : (
               data?.creators.map((creator) => (
                 <TableRow key={creator.id}>
-                  <TableCell>
-                    <div className="flex items-center gap-3">
-                      <Avatar className="h-10 w-10">
-                        <AvatarImage src={creator.avatarUrl || undefined} />
-                        <AvatarFallback>
-                          {creator.creator_channel_name?.[0]?.toUpperCase()}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div>
-                        <div className="font-medium">
-                          {creator.creator_channel_name}
-                        </div>
-                        {creator.creator_channel_description && (
-                          <div className="text-sm text-muted-foreground line-clamp-1">
-                            {creator.creator_channel_description}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </TableCell>
+                  <TableCell>{creator.creator_channel_name}</TableCell>
+                  <TableCell className="capitalize">{creator.creator_type || "mixed"}</TableCell>
+                  <TableCell>{creator.creator_channel_description}</TableCell>
                   <TableCell>
                     <div className="flex items-center gap-2">
                       {creator.creator_channel_youtube && (
@@ -571,9 +608,6 @@ export default function CreatorManagement() {
                         </a>
                       )}
                     </div>
-                  </TableCell>
-                  <TableCell>
-                    {format(new Date(creator.createdAt), "MMM d, yyyy")}
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center gap-2">
