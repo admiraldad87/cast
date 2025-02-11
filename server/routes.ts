@@ -2505,11 +2505,7 @@ export function registerRoutes(app: Express): void {
         return current;
       });
 
-      res.json({ 
-        current: stats,
-        timestamp: new Date().toISOString(),
-        success: true
-      });
+      res.json(stats);
     } catch (error) {
       console.error("Error fetching statistics:", error);
       res.status(500).json({

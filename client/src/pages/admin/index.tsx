@@ -59,7 +59,7 @@ export default function AdminPage() {
   const { user, isLoading: userLoading } = useUser();
   const [, setLocation] = useLocation();
 
-  const { data: stats, isLoading: statsLoading } = useQuery<{ current: CurrentStats }>({
+  const { data: stats, isLoading: statsLoading } = useQuery<CurrentStats>({
     queryKey: ['/api/admin/statistics/current'],
     refetchInterval: 300000, // Refresh every 5 minutes
   });
@@ -69,7 +69,7 @@ export default function AdminPage() {
     refetchInterval: 300000,
   });
 
-  const currentStats = stats?.current || {
+  const currentStats = stats || {
     totalUsers: 0,
     totalCasts: 0,
     totalLikes: 0,
