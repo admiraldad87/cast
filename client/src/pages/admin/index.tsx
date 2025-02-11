@@ -122,8 +122,8 @@ export default function AdminPage() {
     return ((current - historical) / historical * 100).toFixed(1);
   };
 
-  const sevenDayGrowth = current.sevenDayGrowth;
-  const fourteenDayGrowth = current.fourteenDayGrowth;
+  const sevenDayGrowth = current?.sevenDayGrowth || { users: 0, casts: 0 };
+  const fourteenDayGrowth = current?.fourteenDayGrowth || { users: 0, casts: 0 };
 
   return (
     <div className="space-y-6 p-6">
@@ -135,7 +135,7 @@ export default function AdminPage() {
             <Users className="h-4 w-4 text-muted-foreground" />
           </div>
           <div className="mt-2">
-            <p className="text-2xl font-semibold">{current.totalUsers}</p>
+            <p className="text-2xl font-semibold">{current?.totalUsers || 0}</p>
             <div className="flex items-center mt-2 space-x-2">
               <span className="text-sm text-muted-foreground">7d:</span>
               <span className={`text-sm ${Number(sevenDayGrowth.users) > 0 ? 'text-green-600' : 'text-red-600'}`}>
