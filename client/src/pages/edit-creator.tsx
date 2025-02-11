@@ -163,7 +163,10 @@ export default function EditCreatorPage() {
         const response = await fetch(`/api/admin/creators/${creatorId}`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(data),
+          body: JSON.stringify({
+            ...data,
+            creator_type: data.creatorType
+          }),
         });
 
         if (!response.ok) throw new Error(await response.text());
@@ -208,7 +211,7 @@ export default function EditCreatorPage() {
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
               <FormField
                 control={form.control}
-                name="creatorType"
+                name="creator_type"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Creator Type</FormLabel>
