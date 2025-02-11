@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Switch } from '@/components/ui/switch';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from '@/components/ui/input';
@@ -87,7 +87,7 @@ export default function SiteSettings() {
                   Enable to show maintenance page to users
                 </p>
               </div>
-              <Switch
+              <Checkbox
                 checked={settings?.maintenanceMode}
                 onCheckedChange={(checked) => 
                   updateSettings({ maintenanceMode: checked, maintenanceMessage: message })
@@ -112,7 +112,7 @@ export default function SiteSettings() {
                 Allow new users to register
               </p>
             </div>
-            <Switch
+            <Checkbox
               checked={settings?.registrationEnabled}
               onCheckedChange={(checked) => 
                 updateSettings({ registrationEnabled: checked })
@@ -127,7 +127,7 @@ export default function SiteSettings() {
                 Enable site-wide caching
               </p>
             </div>
-            <Switch
+            <Checkbox
               checked={settings?.cacheEnabled}
               onCheckedChange={(checked) => 
                 updateSettings({ cacheEnabled: checked })
