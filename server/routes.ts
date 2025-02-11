@@ -2387,7 +2387,14 @@ export function registerRoutes(app: Express): void {
 
   app.get("/api/admin/statistics/current", async (req, res) => {
     try {
-      // Get real-time counts from tables
+      // Get latest stats from statistics table
+      const [latestStats] = await db
+        .select()
+        .from(statistics)
+        .orderBy(sql`date desc`)
+        .limit(1);
+
+      // Get real-time counts
       const [[{ totalUsers }], [{ totalCasts }], [{ totalComments }], [{ totalLikes }], [{ totalCreators }], [{ totalCollections }]] = await Promise.all([
         db.select({ count: sql<number>`count(*)` }).from(users).then(([r]) => [{ totalUsers: Number(r.count) }]),
         db.select({ count: sql<number>`count(*)` }).from(casts).then(([r]) => [{ totalCasts: Number(r.count) }]),
@@ -2395,6 +2402,18 @@ export function registerRoutes(app: Express): void {
         db.select({ count: sql<number>`sum(likes)` }).from(casts).then(([r]) => [{ totalLikes: Number(r.count || 0) }]),
         db.select({ count: sql<number>`count(*)` }).from(creators).then(([r]) => [{ totalCreators: Number(r.count) }]),
         db.select({ count: sql<number>`count(*)` }).from(collections).then(([r]) => [{ totalCollections: Number(r.count) }])
+      ]);
+
+      // Get 7 and 14 day old stats
+      const [sevenDayStats, fourteenDayStats] = await Promise.all([
+        db.select()
+          .from(statistics)
+          .where(sql`date = current_date - interval '7 days'`)
+          .limit(1),
+        db.select()
+          .from(statistics)
+          .where(sql`date = current_date - interval '14 days'`)
+          .limit(1)
       ]);
 
       // Calculate active users (users who have interacted in the last 24 hours)
@@ -2435,6 +2454,60 @@ export function registerRoutes(app: Express): void {
         activeUsers,
         engagementRate: totalUsers ? Math.round((activeUsers / totalUsers) * 100) : 0,
         topCategories
+      };
+
+      // Calculate growth rates from historical data
+      const sevenDayGrowth = {
+        users: sevenDayStats[0] ? totalUsers - sevenDayStats[0].totalUsers : 0,
+        casts: sevenDayStats[0] ? totalCasts - sevenDayStats[0].totalCasts : 0
+      };
+
+      const fourteenDayGrowth = {
+        users: fourteenDayStats[0] ? totalUsers - fourteenDayStats[0].totalUsers : 0,
+        casts: fourteenDayStats[0] ? totalCasts - fourteenDayStats[0].totalCasts : 0
+      };
+
+      // Record today's stats if not already recorded
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      
+      if (!latestStats || latestStats.date.getTime() !== today.getTime()) {
+        const prevStats = latestStats || { 
+          totalUsers: 0, totalCasts: 0, totalComments: 0,
+          totalLikes: 0, totalCreators: 0, totalCollections: 0
+        };
+
+        await db.insert(statistics).values({
+          date: today,
+          totalUsers,
+          totalCasts,
+          totalComments,
+          totalLikes,
+          totalCreators,
+          totalCollections,
+          activeUsers,
+          topCategories,
+          castsChange: totalCasts - prevStats.totalCasts,
+          usersChange: totalUsers - prevStats.totalUsers,
+          commentsChange: totalComments - prevStats.totalComments,
+          likesChange: totalLikes - prevStats.totalLikes,
+          creatorsChange: totalCreators - prevStats.totalCreators,
+          collectionsChange: totalCollections - prevStats.totalCollections
+        });
+      }
+
+      const current = {
+        totalUsers,
+        totalCasts,
+        totalComments,
+        totalLikes,
+        totalCreators,
+        totalCollections,
+        activeUsers,
+        engagementRate: totalUsers ? Math.round((activeUsers / totalUsers) * 100) : 0,
+        topCategories,
+        sevenDayGrowth,
+        fourteenDayGrowth
       };
 
       res.json({ current });
