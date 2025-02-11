@@ -248,10 +248,10 @@ export default function EditCreatorPage() {
                 control={form.control}
                 name="avatarUrl"
                 rules={{
-                  pattern: {
-                    value: /^(https?:\/\/|\/uploads\/)/,
-                    message: "Please enter a valid URL or upload an image",
-                  },
+                  validate: (value) => {
+                    if (!value) return true; // Allow empty values
+                    return value.startsWith('/uploads/') || /^https?:\/\//.test(value) || "Please enter a valid URL or upload an image"
+                  }
                 }}
                 render={({ field }) => (
                   <FormItem>
