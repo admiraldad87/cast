@@ -2396,11 +2396,6 @@ res.status(500).send("Failed to update creek");
         updatedAt: new Date()
       };
 
-      // Validate required fields
-      if (typeof newSettings.maintenanceMode !== 'boolean') {
-        return res.status(400).json({ error: "maintenanceMode must be a boolean" });
-      }
-
       siteSettings = newSettings;
       saveSettings();
       

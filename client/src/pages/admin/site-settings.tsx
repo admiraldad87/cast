@@ -36,7 +36,10 @@ export default function SiteSettings() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(newSettings),
       });
-      if (!response.ok) throw new Error('Failed to update settings');
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Failed to update settings');
+      }
       return response.json();
     },
     onSuccess: () => {
