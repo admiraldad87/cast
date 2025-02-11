@@ -341,20 +341,6 @@ export function registerRoutes(app: Express): void {
       }
 
       res.json(cast);
-
-      if (existingCast) {
-        return res.status(400).send("This video has already been shared");
-      }
-
-      const cast = await db
-        .insert(casts)
-        .values({
-          ...req.body,
-          userId: req.user.id,
-        })
-        .returning();
-
-      res.json(cast[0]);
     } catch (error: any) {
       if (error.code === '23505' && error.constraint === 'casts_url_key') {
         return res.status(400).send("This video has already been shared");
