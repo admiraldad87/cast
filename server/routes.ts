@@ -19,7 +19,8 @@ import {
   blogPermissions,
   featurePermissions,
   bassCoinsTransactions,
-  bassCoinsFeatureRewards
+  bassCoinsFeatureRewards,
+  siteSettings
 } from "@db/schema";
 import { eq, and, ne, like, sql, or } from "drizzle-orm";
 import { setupAuth } from "./auth";
