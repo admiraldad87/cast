@@ -80,7 +80,7 @@ fs.mkdir("uploads", { recursive: true }).catch((err) => {
 
 export function registerRoutes(app: Express): void {
   setupAuth(app);
-  
+
   // Add maintenance mode middleware
   app.use(async (req, res, next) => {
     if (req.path.startsWith('/api/admin') || req.path === '/api/admin/site-settings') {
@@ -1970,7 +1970,7 @@ export function registerRoutes(app: Express): void {
       res.json(updatedCreek);
     } catch (error) {
       console.error("Error updating creek:", error);
-      res.status(500).send("Failed to update creek");
+res.status(500).send("Failed to update creek");
     }
   });
 
@@ -2377,6 +2377,44 @@ export function registerRoutes(app: Express): void {
     } catch (error) {
       console.error("Error updating site settings:", error);
       res.status(500).send("Failed to update site settings");
+    }
+  });
+  app.get("/api/admin/statistics/current", async (_req, res) => {
+    try {
+      // Get total users
+      const [{ totalUsers }] = await db
+        .select({ totalUsers: sql<number>`count(*)` })
+        .from(users);
+
+      // Get total casts
+      const [{ totalCasts }] = await db
+        .select({ totalCasts: sql<number>`count(*)` })
+        .from(casts);
+
+      // Get total likes
+      const [{ totalLikes }] = await db
+        .select({ totalLikes: sql<number>`sum(likes)` })
+        .from(casts);
+
+      // Calculate engagement rate (likes per cast)
+      const engagementRate = totalCasts > 0 ? (totalLikes / totalCasts) : 0;
+
+      const stats = {
+        current: {
+          totalUsers: Number(totalUsers),
+          totalCasts: Number(totalCasts),
+          totalLikes: Number(totalLikes) || 0,
+          engagementRate: Number(engagementRate.toFixed(2)),
+          sevenDayGrowth: { users: 0, casts: 0 },
+          fourteenDayGrowth: { users: 0, casts: 0 }
+        },
+        historical: []
+      };
+
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching statistics:", error);
+      res.status(500).send("Internal server error");
     }
   });
 }
