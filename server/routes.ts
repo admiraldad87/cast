@@ -2277,11 +2277,15 @@ export function registerRoutes(app: Express): void {
             .returning();
         }
 
-        // Return the complete response
-        res.json({
-          ...permission,
-          bassCoinsReward: updatedReward
-        });
+        // Get the updated permission with reward
+        const [permissionWithReward] = await db
+          .select()
+          .from(permissions)
+          .leftJoin(bassCoinsFeatureRewards, eq(bassCoinsFeatureRewards.featureId, permissions.id))
+          .where(eq(permissions.id, permissionId))
+          .limit(1);
+
+        res.json(permissionWithReward);
       } catch (dbError) {
         console.error("Database error while updating reward:", dbError);
         throw new Error("Failed to update reward in database");
