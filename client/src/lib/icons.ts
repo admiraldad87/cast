@@ -1,10 +1,10 @@
 
+import { createElement, ReactElement } from 'react';
 import {
   Activity,
   AlertCircle,
   AlertTriangle,
   ArrowDown,
-  FolderHeart as Collection,
   ArrowLeft,
   ArrowRight,
   ArrowUp,
@@ -96,8 +96,8 @@ export const Icons = {
 
 export type IconKey = keyof typeof Icons;
 
-export const renderIcon = (iconName: string | undefined, className: string = "h-4 w-4") => {
+export const renderIcon = (iconName: string | undefined, className: string = "h-4 w-4"): ReactElement | null => {
   if (!iconName) return null;
   const Icon = Icons[iconName as IconKey];
-  return Icon ? <Icon className={className} /> : null;
+  return Icon ? createElement(Icon, { className }) : null;
 };
