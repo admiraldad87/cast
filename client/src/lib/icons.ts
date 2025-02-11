@@ -1,15 +1,102 @@
 
-import * as LucideIcons from 'lucide-react';
-import { createElement } from 'react';
+import {
+  Activity,
+  AlertCircle,
+  AlertTriangle,
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  Bell,
+  Bird,
+  Calendar,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  Circle,
+  Cloud,
+  CreditCard,
+  Fish,
+  Globe,
+  Grip,
+  Heart,
+  Home,
+  Image,
+  Info,
+  Leaf,
+  Loader2,
+  LogOut,
+  Menu,
+  MessageSquare,
+  Moon,
+  Mountain,
+  Plus,
+  Search,
+  Settings,
+  Share,
+  Shield,
+  Sun,
+  Trash,
+  User,
+  Users,
+  Waves,
+  Wind,
+  X
+} from 'lucide-react';
 
-// Export all icons
 export const Icons = {
-  ...LucideIcons
+  Activity,
+  AlertCircle,
+  AlertTriangle,
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  Bell,
+  Bird,
+  Calendar,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  Circle,
+  Cloud,
+  CreditCard,
+  Fish,
+  Globe,
+  Grip,
+  Heart,
+  Home,
+  Image,
+  Info,
+  Leaf,
+  Loader2,
+  LogOut,
+  Menu,
+  MessageSquare,
+  Moon,
+  Mountain,
+  Plus,
+  Search,
+  Settings,
+  Share,
+  Shield,
+  Sun,
+  Trash,
+  User,
+  Users,
+  Waves,
+  Wind,
+  X
 };
 
-// Helper function to safely render any icon by name
+export type IconKey = keyof typeof Icons;
+
 export const renderIcon = (iconName: string | undefined, className: string = "h-4 w-4") => {
   if (!iconName) return null;
-  const Icon = (Icons as any)[iconName];
-  return Icon ? createElement(Icon, { className }) : null;
+  const Icon = Icons[iconName as IconKey];
+  return Icon ? <Icon className={className} /> : null;
 };
