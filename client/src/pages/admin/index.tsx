@@ -64,12 +64,12 @@ export default function AdminPage() {
     refetchInterval: 300000, // Refresh every 5 minutes
   });
 
-  const { data: bassCoinsStats, isLoading: bassCoinsLoading } = useQuery({
+  const { data: bassCoinsStats, isLoading: bassCoinsLoading, error: bassCoinsError } = useQuery({
     queryKey: ['/api/admin/bass-coins/stats'],
     refetchInterval: 300000,
   });
 
-  const formattedEarnings = bassCoinsStats?.dailyEarnings.map(entry => ({
+  const formattedEarnings = bassCoinsStats?.dailyEarnings?.map(entry => ({
     date: format(new Date(entry.date), 'MMM dd'),
     total: Number(entry.total)
   })) || [];
@@ -80,13 +80,18 @@ export default function AdminPage() {
     return null;
   }
 
-  if (userLoading || statsLoading) {
+  if (userLoading || statsLoading || bassCoinsLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="animate-spin h-8 w-8 border-4 border-primary rounded-full border-t-transparent" />
       </div>
     );
   }
+
+  if (bassCoinsError) {
+    return <div>Error loading Bass Coins stats: {bassCoinsError.message}</div>;
+  }
+
 
   const defaultStats: Statistics = {
     current: {
@@ -303,14 +308,15 @@ export default function AdminPage() {
         <Card className="p-6">
           <h3 className="text-lg font-medium mb-4">Bass Coins Leaderboard</h3>
           <div className="space-y-4">
-            {bassCoinsStats?.topEarners.map((user, index) => (
+            {bassCoinsStats?.topEarners?.map((user, index) => (
               <div key={user.userId} className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <span className="text-muted-foreground w-6">{index + 1}.</span>
                   <span>{user.username}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Coins className="h-4 w-4" />
+                  {/* Assuming Coins is a component you have defined elsewhere */}
+                  {/* <Coins className="h-4 w-4" /> */}
                   <span>{Number(user.total).toFixed(2)}</span>
                 </div>
               </div>
