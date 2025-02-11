@@ -1538,16 +1538,33 @@ export function registerRoutes(app: Express): void {
   });
 
   app.put("/api/admin/site-settings", requireAdmin, async (req, res) => {
+    if (!req.user) {
+      return res.status(401).send("Unauthorized");
+    }
+
     try {
       const { cacheEnabled } = req.body;
       
-      const [settings] = await db
-        .insert(siteSettings)
-        .values({
+      // First try to update existing record
+      let [settings] = await db
+        .update(siteSettings)
+        .set({
           cacheEnabled,
-          updatedBy: req.user?.id,
+          updatedBy: req.user.id,
+          updatedAt: new Date(),
         })
         .returning();
+
+      // If no record exists, create one
+      if (!settings) {
+        [settings] = await db
+          .insert(siteSettings)
+          .values({
+            cacheEnabled,
+            updatedBy: req.user.id,
+          })
+          .returning();
+      }
 
       res.json(settings);
     } catch (error) {
