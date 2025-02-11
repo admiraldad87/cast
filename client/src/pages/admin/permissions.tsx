@@ -105,11 +105,11 @@ export default function PermissionsMatrix() {
       return data as Permission;
     },
     onMutate: async ({ id, reward }) => {
-      await queryClient.cancelQueries({ queryKey: ['/api/admin/permissions'] });
-      const previousPermissions = queryClient.getQueryData<Permission[]>(['/api/admin/permissions']);
+      await queryClient.cancelQueries({ queryKey: ['/api/admin/permissions', selectedType] });
+      const previousPermissions = queryClient.getQueryData<Permission[]>(['/api/admin/permissions', selectedType]);
 
       // Optimistically update the cache
-      queryClient.setQueryData<Permission[]>(['/api/admin/permissions'], (old) => {
+      queryClient.setQueryData<Permission[]>(['/api/admin/permissions', selectedType], (old) => {
         if (!old) return [];
         return old.map(permission => {
           if (permission.id === id) {
@@ -129,7 +129,7 @@ export default function PermissionsMatrix() {
     },
     onError: (err, _variables, context) => {
       if (context?.previousPermissions) {
-        queryClient.setQueryData(['/api/admin/permissions'], context.previousPermissions);
+        queryClient.setQueryData(['/api/admin/permissions', selectedType], context.previousPermissions);
       }
       toast({
         title: 'Error updating reward',
@@ -139,7 +139,7 @@ export default function PermissionsMatrix() {
     },
     onSuccess: (updatedPermission) => {
       // Update the cache with the returned permission
-      queryClient.setQueryData<Permission[]>(['/api/admin/permissions'], (old) => {
+      queryClient.setQueryData<Permission[]>(['/api/admin/permissions', selectedType], (old) => {
         if (!old) return [];
         return old.map(permission => 
           permission.id === updatedPermission.id ? updatedPermission : permission
