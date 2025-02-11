@@ -60,9 +60,9 @@ export default function AdminPage() {
   const [, setLocation] = useLocation();
 
   const { data: stats, isLoading: statsLoading } = useQuery<Statistics>({
-    queryKey: ['/api/admin/statistics/current'],
+    queryKey: ['/api/admin/statistics'],
     queryFn: async () => {
-      const response = await fetch('/api/admin/statistics/current');
+      const response = await fetch('/api/admin/statistics');
       if (!response.ok) {
         throw new Error('Failed to fetch statistics');
       }

@@ -1964,6 +1964,84 @@ export function registerRoutes(app: Express): void {
     }
   });
 
+  app.get("/api/admin/statistics", requireAdmin, async (_req, res) => {
+    try {
+      // Get current stats
+      const [totalUsers] = await db
+        .select({ count: sql<number>`count(*)` })
+        .from(users);
+
+      const [totalCasts] = await db
+        .select({ count: sql<number>`count(*)` })
+        .from(casts);
+
+      const [totalLikes] = await db
+        .select({ sum: sql<number>`sum(likes)` })
+        .from(casts);
+
+      const [totalComments] = await db
+        .select({ count: sql<number>`count(*)` })
+        .from(comments);
+
+      // Get active users (users who have interacted in the last 24 hours)
+      const activeUsers = await db
+        .select()
+        .from(users)
+        .where(sql`last_login > now() - interval '24 hours'`);
+
+      // Calculate engagement rate
+      const engagementRate = totalUsers.count > 0 
+        ? ((activeUsers.length / totalUsers.count) * 100).toFixed(1)
+        : 0;
+
+      // Get historical data
+      const historicalData = await db.query.statistics.findMany({
+        orderBy: (statistics, { asc }) => [asc(statistics.date)],
+        limit: 30, // Last 30 days
+      });
+
+      // Get top categories
+      const topCategories = await db
+        .select({
+          name: categories.name,
+          count: sql<number>`count(*)`
+        })
+        .from(casts)
+        .leftJoin(categories, eq(casts.categoryId, categories.id))
+        .groupBy(categories.name)
+        .orderBy(sql`count(*) desc`)
+        .limit(10);
+
+      const stats = {
+        current: {
+          totalUsers: totalUsers.count,
+          totalCasts: totalCasts.count,
+          totalLikes: totalLikes.sum || 0,
+          totalComments: totalComments.count,
+          activeUsers: activeUsers.length,
+          engagementRate: Number(engagementRate),
+          topCategories: Object.fromEntries(
+            topCategories.map(c => [c.name || 'Uncategorized', Number(c.count)])
+          ),
+          sevenDayGrowth: {
+            users: 0, // TODO: Calculate from historical data
+            casts: 0
+          },
+          fourteenDayGrowth: {
+            users: 0, // TODO: Calculate from historical data
+            casts: 0
+          }
+        },
+        historical: historicalData
+      };
+
+      res.json(stats);
+    } catch (error) {
+      console.error('Error fetching statistics:', error);
+      res.status(500).send('Failed to fetch statistics');
+    }
+  });
+
   app.get("/api/admin/permissions", requireAdmin, async (req, res) => {
     try {
       const type = req.query.type || 'page';
