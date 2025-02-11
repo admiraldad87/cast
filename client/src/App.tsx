@@ -175,10 +175,20 @@ function Router() {
         )} 
       />
       <Route 
-        path="/admin/bass-coins" // Added route
+        path="/admin/bass-coins"
         component={() => (
           <ProtectedRoute 
             component={AdminBassCoins} 
+            requireAdmin 
+            layout={AdminLayout}
+          />
+        )} 
+      />
+      <Route 
+        path="/admin/site-settings"
+        component={() => (
+          <ProtectedRoute 
+            component={() => require("@/pages/admin/site-settings").default()}
             requireAdmin 
             layout={AdminLayout}
           />
