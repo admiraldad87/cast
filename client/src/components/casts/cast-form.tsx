@@ -211,12 +211,37 @@ export default function CastForm() {
       setThumbnailFile(null);
       setVideoMetadata(null);
     } catch (error) {
-      toast({
-        title: 'Error',
-        description: 'Failed to share your cast. Please try again.',
-        variant: 'destructive',
-      });
-    } finally {
+          if (error instanceof Error) {
+            try {
+              const errorData = JSON.parse(error.message);
+              if (errorData.error === "Duplicate cast") {
+                toast({
+                  title: "Duplicate Cast",
+                  description: (
+                    <div className="flex flex-col gap-2">
+                      <span>{errorData.message}</span>
+                      <a 
+                        href={`/cast/${errorData.existingCastId}`} 
+                        className="text-blue-500 hover:underline"
+                      >
+                        View existing cast
+                      </a>
+                    </div>
+                  ),
+                  variant: "destructive",
+                });
+                return;
+              }
+            } catch {
+              // Not a JSON error, fallback to default handling
+            }
+          }
+          toast({
+            title: "Error",
+            description: error instanceof Error ? error.message : "Failed to create cast",
+            variant: "destructive",
+          });
+        } finally {
       setIsLoading(false);
     }
   }

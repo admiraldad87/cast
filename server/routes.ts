@@ -1090,7 +1090,11 @@ export function registerRoutes(app: Express): void {
         .limit(1);
 
       if (existingCast) {
-        return res.status(400).send("This video has already been shared");
+        return res.status(400).json({
+          error: "Duplicate cast",
+          message: "This video has already been shared",
+          existingCastId: existingCast.id
+        });
       }
 
       const [cast] = await db
