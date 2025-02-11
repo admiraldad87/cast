@@ -2395,18 +2395,43 @@ res.status(500).send("Failed to update creek");
         return res.status(400).json({ error: "Invalid settings format" });
       }
 
-      // Update settings
-      const [settings] = await db
-        .insert(siteSettings)
-        .values({
-          maintenanceMode,
-          maintenanceMessage: maintenanceMessage || '',
-          registrationEnabled,
-          cacheEnabled,
-          updatedAt: new Date(),
-          updatedBy: req.user.id
-        })
-        .returning();
+      // Get current settings or create new
+      let [currentSettings] = await db
+        .select()
+        .from(siteSettings)
+        .limit(1)
+        .orderBy(sql`created_at DESC`);
+
+      if (currentSettings) {
+        // Update existing settings
+        const [settings] = await db
+          .update(siteSettings)
+          .set({
+            maintenanceMode,
+            maintenanceMessage: maintenanceMessage || '',
+            registrationEnabled,
+            cacheEnabled,
+            updatedAt: new Date(),
+            updatedBy: req.user.id
+          })
+          .where(eq(siteSettings.id, currentSettings.id))
+          .returning();
+        return res.json(settings);
+      } else {
+        // Create initial settings
+        const [settings] = await db
+          .insert(siteSettings)
+          .values({
+            maintenanceMode,
+            maintenanceMessage: maintenanceMessage || '',
+            registrationEnabled,
+            cacheEnabled,
+            updatedAt: new Date(),
+            updatedBy: req.user.id
+          })
+          .returning();
+        return res.json(settings);
+      }
 
       res.json(settings);
     } catch (error) {
