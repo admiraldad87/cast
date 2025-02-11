@@ -31,6 +31,23 @@ export default function SiteSettings() {
 
   const mutation = useMutation({
     mutationFn: async (newSettings: Partial<SiteSettings>) => {
+      // Merge with existing settings to prevent overwriting
+      const currentSettings = settings || {
+        maintenanceMode: false,
+        maintenanceMessage: '',
+        registrationEnabled: true,
+        cacheEnabled: false
+      };
+      
+      const updatedSettings = {
+        ...currentSettings,
+        ...newSettings,
+        maintenanceMode: newSettings.maintenanceMode !== undefined ? Boolean(newSettings.maintenanceMode) : currentSettings.maintenanceMode,
+        maintenanceMessage: newSettings.maintenanceMessage !== undefined ? newSettings.maintenanceMessage : currentSettings.maintenanceMessage,
+        registrationEnabled: newSettings.registrationEnabled !== undefined ? Boolean(newSettings.registrationEnabled) : currentSettings.registrationEnabled,
+        cacheEnabled: newSettings.cacheEnabled !== undefined ? Boolean(newSettings.cacheEnabled) : currentSettings.cacheEnabled
+      };
+
       const response = await fetch('/api/admin/site-settings', {
         method: 'PUT',
         headers: { 
@@ -38,12 +55,7 @@ export default function SiteSettings() {
           'Accept': 'application/json'
         },
         credentials: 'include',
-        body: JSON.stringify({
-          maintenanceMode: Boolean(newSettings.maintenanceMode),
-          maintenanceMessage: newSettings.maintenanceMessage || '',
-          registrationEnabled: Boolean(newSettings.registrationEnabled),
-          cacheEnabled: Boolean(newSettings.cacheEnabled)
-        }),
+        body: JSON.stringify(updatedSettings),
       });
       
       const data = await response.json();

@@ -2400,12 +2400,20 @@ res.status(500).send("Failed to update creek");
         cacheEnabled
       } = req.body;
 
-      // Validate inputs
-      if (typeof maintenanceMode !== 'boolean' ||
-          typeof registrationEnabled !== 'boolean' ||
-          typeof cacheEnabled !== 'boolean') {
-        return res.status(400).json({ error: "Invalid settings format" });
-      }
+      // Get current settings first
+      const [currentSettings] = await db
+        .select()
+        .from(siteSettings)
+        .orderBy(sql`created_at DESC`)
+        .limit(1);
+
+      // Validate and merge inputs
+      const updatedSettings = {
+        maintenanceMode: typeof maintenanceMode === 'boolean' ? maintenanceMode : currentSettings?.maintenanceMode ?? false,
+        maintenanceMessage: typeof maintenanceMessage === 'string' ? maintenanceMessage : currentSettings?.maintenanceMessage ?? '',
+        registrationEnabled: typeof registrationEnabled === 'boolean' ? registrationEnabled : currentSettings?.registrationEnabled ?? true,
+        cacheEnabled: typeof cacheEnabled === 'boolean' ? cacheEnabled : currentSettings?.cacheEnabled ?? false
+      };
 
       // Get current settings or create new
       let [currentSettings] = await db
