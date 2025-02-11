@@ -512,3 +512,19 @@ export type BassCoinsBalance = typeof bassCoinsBalance.$inferSelect;
 export type BassCoinsTransaction = typeof bassCoinsTransactions.$inferSelect;
 export type BassCoinsSettings = typeof bassCoinsSettings.$inferSelect;
 export type BassCoinsFeatureReward = typeof bassCoinsFeatureRewards.$inferSelect;
+
+export const siteSettings = pgTable("site_settings", {
+  id: serial("id").primaryKey(),
+  cacheEnabled: boolean("cache_enabled").default(true).notNull(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+  updatedBy: integer("updated_by").references(() => users.id),
+});
+
+export const siteSettingsRelations = relations(siteSettings, ({ one }) => ({
+  updatedByUser: one(users, {
+    fields: [siteSettings.updatedBy],
+    references: [users.id],
+  }),
+}));
+
+export type SiteSettings = typeof siteSettings.$inferSelect;
