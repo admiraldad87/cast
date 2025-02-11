@@ -1194,9 +1194,18 @@ export function registerRoutes(app: Express): void {
       if (isNaN(creatorId)) {
         return res.status(400).send("Invalid creator ID");
       }
+
+      // Validate creator_type if provided
+      if (req.body.creator_type && !['bass', 'cat', 'pan', 'mixed'].includes(req.body.creator_type)) {
+        return res.status(400).send("Invalid creator type");
+      }
+
       const [updatedCreator] = await db
         .update(creators)
-        .set(req.body)
+        .set({
+          ...req.body,
+          creator_type: req.body.creator_type || 'mixed' // Ensure default if not provided
+        })
         .where(eq(creators.id, creatorId))
         .returning();
 
