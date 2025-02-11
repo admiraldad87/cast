@@ -83,6 +83,7 @@ function Router() {
     <Switch>
       {/* Auth page - no layout */}
       <Route path="/login" component={AuthPage} />
+      <Route path="/maintenance" component={MaintenancePage} />
 
       {/* Admin routes - AdminLayout */}
       <Route 
