@@ -268,19 +268,25 @@ export function registerRoutes(app: Express): void {
   });
 
   app.get("/api/casts", async (req, res) => {
-    const sort = req.query.sort as string || 'random';
-    const allCasts = await db.query.casts.findMany({
-      with: {
-        creator: true,
-        category: true,
-      },
-      orderBy: (casts, { desc }) => [
-        sort === 'random'
-          ? sql`RANDOM()`
-          : desc(casts.createdAt)
-      ],
-    });
-    res.json(allCasts);
+    try {
+      const sort = req.query.sort as string || 'random';
+      const allCasts = await db.query.casts.findMany({
+        with: {
+          creator: true,
+          category: true,
+        },
+        orderBy: (casts, { desc }) => [
+          sort === 'random'
+            ? sql`RANDOM()`
+            : desc(casts.createdAt)
+        ],
+        limit: 50 //Added limit to improve performance
+      });
+      res.json(allCasts);
+    } catch (error) {
+      console.error("Error fetching casts:", error);
+      res.status(500).json({ error: "Failed to fetch casts" });
+    }
   });
 
   app.post("/api/casts", async (req, res) => {
@@ -1005,7 +1011,7 @@ export function registerRoutes(app: Express): void {
         await db
           .delete(collectionItems)
           .where(eq(collectionItems.castId, castId));
-      } catch (error) {
+      } catch(error) {
         console.log("Warning: Could not delete collection items", error);
         // Continue with deletion even if this fails
       }
