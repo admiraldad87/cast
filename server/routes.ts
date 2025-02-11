@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { type Server } from "http";
 import { createServer, type Server as HTTPServer} from "http";
-import { db } from "./db";
+import { db } from "@db";
 import {
   casts,
   creators,
