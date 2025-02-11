@@ -2399,6 +2399,16 @@ res.status(500).send("Failed to update creek");
       // Calculate engagement rate (likes per cast)
       const engagementRate = totalCasts > 0 ? (totalLikes / totalCasts) : 0;
 
+      // Get top categories
+      const categoryStats = await db
+        .select({
+          categoryId: casts.categoryId,
+          count: sql<number>`count(*)`
+        })
+        .from(casts)
+        .where(ne(casts.categoryId, null))
+        .groupBy(casts.categoryId);
+
       const stats = {
         current: {
           totalUsers: Number(totalUsers),
@@ -2406,7 +2416,11 @@ res.status(500).send("Failed to update creek");
           totalLikes: Number(totalLikes) || 0,
           engagementRate: Number(engagementRate.toFixed(2)),
           sevenDayGrowth: { users: 0, casts: 0 },
-          fourteenDayGrowth: { users: 0, casts: 0 }
+          fourteenDayGrowth: { users: 0, casts: 0 },
+          topCategories: categoryStats.reduce((acc, {categoryId, count}) => ({
+            ...acc,
+            [categoryId]: Number(count)
+          }), {})
         },
         historical: []
       };
