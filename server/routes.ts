@@ -279,12 +279,68 @@ export function registerRoutes(app: Express): void {
     }
 
     try {
+      // Check feature permission
+      const [permission] = await db
+        .select()
+        .from(permissions)
+        .where(
+          and(
+            eq(permissions.name, 'create_cast'),
+            eq(permissions.type, 'feature')
+          )
+        )
+        .limit(1);
+
+      if (!permission) {
+        return res.status(403).send("Feature not configured");
+      }
+
+      const hasAccess = req.user.isAdmin ? permission.adminAccess :
+                       permission.userAccess;
+
+      if (!hasAccess) {
+        return res.status(403).send("Not authorized to create casts");
+      }
+
       // Check if URL already exists
       const [existingCast] = await db
         .select()
         .from(casts)
         .where(eq(casts.url, req.body.url))
         .limit(1);
+
+      if (existingCast) {
+        return res.status(400).send("This video has already been shared");
+      }
+
+      // Create the cast
+      const [cast] = await db
+        .insert(casts)
+        .values({
+          ...req.body,
+          userId: req.user.id,
+        })
+        .returning();
+
+      // Check and award Bass Coins
+      const [reward] = await db
+        .select()
+        .from(bassCoinsFeatureRewards)
+        .where(eq(bassCoinsFeatureRewards.featureId, permission.id))
+        .limit(1);
+
+      if (reward && reward.isActive) {
+        await db
+          .insert(bassCoinsTransactions)
+          .values({
+            userId: req.user.id,
+            amount: reward.rewardAmount,
+            reason: 'Created new cast',
+            createdAt: new Date(),
+          });
+      }
+
+      res.json(cast);
 
       if (existingCast) {
         return res.status(400).send("This video has already been shared");
