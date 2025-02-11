@@ -4,9 +4,12 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
+import { Input } from '@/components/ui/input';
+import { useState } from 'react';
 
 interface SiteSettings {
   maintenanceMode: boolean;
+  maintenanceMessage?: string;
   registrationEnabled: boolean;
   cacheEnabled: boolean;
 }
@@ -14,13 +17,16 @@ interface SiteSettings {
 export default function SiteSettings() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [message, setMessage] = useState('');
 
   const { data: settings, isLoading } = useQuery<SiteSettings>({
     queryKey: ['site-settings'],
     queryFn: async () => {
       const response = await fetch('/api/admin/site-settings');
       if (!response.ok) throw new Error('Failed to fetch site settings');
-      return response.json();
+      const data = await response.json();
+      setMessage(data.maintenanceMessage || '');
+      return data;
     },
   });
 
@@ -70,19 +76,38 @@ export default function SiteSettings() {
           <CardTitle>General Settings</CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
-          <div className="flex items-center justify-between">
-            <div className="space-y-1">
-              <Label>Maintenance Mode</Label>
-              <p className="text-sm text-muted-foreground">
-                Enable to show maintenance page to users
-              </p>
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="space-y-1">
+                <Label>Maintenance Mode</Label>
+                <p className="text-sm text-muted-foreground">
+                  Enable to show maintenance page to users
+                </p>
+              </div>
+              <Switch
+                checked={settings?.maintenanceMode}
+                onCheckedChange={(checked) => 
+                  mutation.mutate({ 
+                    maintenanceMode: checked,
+                    maintenanceMessage: message 
+                  })
+                }
+              />
             </div>
-            <Switch
-              checked={settings?.maintenanceMode}
-              onCheckedChange={(checked) => 
-                mutation.mutate({ maintenanceMode: checked })
-              }
-            />
+            <div className="space-y-2">
+              <Label>Maintenance Message</Label>
+              <Input
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                onBlur={() => 
+                  mutation.mutate({ 
+                    maintenanceMessage: message,
+                    maintenanceMode: settings?.maintenanceMode 
+                  })
+                }
+                placeholder="Enter maintenance message..."
+              />
+            </div>
           </div>
 
           <div className="flex items-center justify-between">

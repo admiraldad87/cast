@@ -26,6 +26,7 @@ import AdminMenu from "@/pages/admin/menu";
 import AdminPage from "@/pages/admin";
 import CreeksPage from "./pages/creeks";
 import AdminBassCoins from "@/pages/admin/bass-coins"; // Added import
+import { useQuery } from "@tanstack/react-query"; // Added import
 
 // Protected route wrapper component
 function ProtectedRoute({ 
@@ -237,6 +238,26 @@ function Router() {
 }
 
 function App() {
+  const { data: settings } = useQuery({
+    queryKey: ['site-settings'],
+    queryFn: async () => {
+      const response = await fetch('/api/admin/site-settings');
+      if (!response.ok) throw new Error('Failed to fetch site settings');
+      return response.json();
+    },
+  });
+
+  // Show maintenance page for non-admin users when maintenance mode is enabled
+  const { user } = useUser();
+  if (settings?.maintenanceMode && !user?.isAdmin) {
+    return (
+      <QueryClientProvider client={queryClient}>
+        {/* MaintenancePage component needs to be defined elsewhere */}
+        <div>Maintenance Page Placeholder</div> 
+      </QueryClientProvider>
+    );
+  }
+
   return (
     <QueryClientProvider client={queryClient}>
       <Router />
