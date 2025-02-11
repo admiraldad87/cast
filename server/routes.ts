@@ -335,10 +335,15 @@ export function registerRoutes(app: Express): void {
           .values({
             userId: req.user.id,
             amount: reward.rewardAmount,
+            featureId: permission.id,
             description: 'Created new cast',
             transactionType: 'earned',
             createdAt: new Date(),
           });
+        
+        console.log(`Awarded ${reward.rewardAmount} bass coins to user ${req.user.id} for creating cast`);
+      } else {
+        console.log(`No active reward found for permission ${permission.id}`);
       }
 
       res.json(cast);
