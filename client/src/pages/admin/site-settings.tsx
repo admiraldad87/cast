@@ -38,7 +38,12 @@ export default function SiteSettings() {
           'Accept': 'application/json'
         },
         credentials: 'include',
-        body: JSON.stringify(newSettings),
+        body: JSON.stringify({
+          maintenanceMode: Boolean(newSettings.maintenanceMode),
+          maintenanceMessage: newSettings.maintenanceMessage || '',
+          registrationEnabled: Boolean(newSettings.registrationEnabled),
+          cacheEnabled: Boolean(newSettings.cacheEnabled)
+        }),
       });
       
       const data = await response.json();

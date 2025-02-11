@@ -2462,6 +2462,18 @@ res.status(500).send("Failed to update creek");
         .limit(1);
 
       console.log("Retrieved settings:", settings);
+      
+      // Return default settings if none exist
+      if (!settings || settings.length === 0) {
+        return res.json({
+          maintenanceMode: false,
+          maintenanceMessage: '',
+          registrationEnabled: true,
+          cacheEnabled: false
+        });
+      }
+
+      res.json(settings[0]);
 
       // Return default settings if none exist
       const publicSettings = settings?.[0] || {
