@@ -2387,18 +2387,57 @@ export function registerRoutes(app: Express): void {
 
   app.get("/api/admin/statistics/current", async (req, res) => {
     try {
-      const today = startOfDay(new Date());
-      const yesterday = subDays(today, 1);
+      // Get real-time counts from tables
+      const [[{ totalUsers }], [{ totalCasts }], [{ totalComments }], [{ totalLikes }], [{ totalCreators }], [{ totalCollections }]] = await Promise.all([
+        db.select({ count: sql<number>`count(*)` }).from(users).then(([r]) => [{ totalUsers: Number(r.count) }]),
+        db.select({ count: sql<number>`count(*)` }).from(casts).then(([r]) => [{ totalCasts: Number(r.count) }]),
+        db.select({ count: sql<number>`count(*)` }).from(comments).then(([r]) => [{ totalComments: Number(r.count) }]),
+        db.select({ count: sql<number>`sum(likes)` }).from(casts).then(([r]) => [{ totalLikes: Number(r.count || 0) }]),
+        db.select({ count: sql<number>`count(*)` }).from(creators).then(([r]) => [{ totalCreators: Number(r.count) }]),
+        db.select({ count: sql<number>`count(*)` }).from(collections).then(([r]) => [{ totalCollections: Number(r.count) }])
+      ]);
 
-      const todayStats = await db.query.statistics.findFirst({
-        where: eq(statistics.date, today),
-      });
+      // Calculate active users (users who have interacted in the last 24 hours)
+      const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000);
+      const [[{ activeUsers }]] = await Promise.all([
+        db.select({ 
+          count: sql<number>`count(distinct user_id)` 
+        })
+        .from(comments)
+        .where(sql`created_at > ${yesterday}`)
+        .then(([r]) => [{ activeUsers: Number(r.count) }])
+      ]);
 
-      const yesterdayStats = await db.query.statistics.findFirst({
-        where: eq(statistics.date, yesterday),
-      });
+      // Get top categories
+      const topCategoriesResult = await db
+        .select({
+          categoryId: casts.categoryId,
+          categoryName: categories.name,
+          count: sql<number>`count(*)`,
+        })
+        .from(casts)
+        .leftJoin(categories, eq(categories.id, casts.categoryId))
+        .groupBy(casts.categoryId, categories.name)
+        .orderBy(sql`count(*) desc`)
+        .limit(5);
 
-      res.json({ todayStats, yesterdayStats });
+      const topCategories = Object.fromEntries(
+        topCategoriesResult.map(r => [r.categoryName || 'Uncategorized', Number(r.count)])
+      );
+
+      const current = {
+        totalUsers,
+        totalCasts,
+        totalComments,
+        totalLikes,
+        totalCreators,
+        totalCollections,
+        activeUsers,
+        engagementRate: totalUsers ? Math.round((activeUsers / totalUsers) * 100) : 0,
+        topCategories
+      };
+
+      res.json({ current });
     } catch (error) {
       console.error("Error fetching statistics:", error);
       res.status(500).send("Failed to fetch statistics");
