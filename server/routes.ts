@@ -2385,16 +2385,17 @@ res.status(500).send("Failed to update creek");
   });
 
   app.put("/api/admin/site-settings", requireAdmin, async (req, res) => {
-    if (!req.user?.isAdmin) {
-      return res.status(403).json({ error: "Access denied - Admin privileges required" });
-    }
-
     try {
       const newSettings = {
         ...siteSettings,
         ...req.body,
         updatedAt: new Date()
       };
+
+      // Validate required fields
+      if (typeof newSettings.maintenanceMode !== 'boolean') {
+        newSettings.maintenanceMode = false;
+      }
 
       siteSettings = newSettings;
       saveSettings();

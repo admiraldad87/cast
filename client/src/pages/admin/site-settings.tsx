@@ -33,14 +33,19 @@ export default function SiteSettings() {
     mutationFn: async (newSettings: Partial<SiteSettings>) => {
       const response = await fetch('/api/admin/site-settings', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
+        credentials: 'include',
         body: JSON.stringify(newSettings),
       });
+      
+      const data = await response.json();
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || 'Failed to update settings');
+        throw new Error(data.error || 'Failed to update settings');
       }
-      return response.json();
+      return data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['site-settings'] });
