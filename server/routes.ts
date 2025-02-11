@@ -2313,43 +2313,32 @@ export function registerRoutes(app: Express): void {
   });
 
   // Site Settings Routes
+  let siteSettings = {
+    maintenanceMode: false,
+    maintenanceMessage: '',
+    registrationEnabled: true,
+    cacheEnabled: false
+  };
+
   app.get("/api/admin/site-settings", requireAdmin, async (req, res) => {
-    // Double check admin permission
     if (!req.user?.isAdmin) {
       return res.status(403).send("Access denied - Admin privileges required");
     }
-
-    try {
-      // For now return default settings
-      // In a real implementation, these would be fetched from a database
-      const settings = {
-        maintenanceMode: false,
-        registrationEnabled: true,
-        cacheEnabled: false
-      };
-
-      res.json(settings);
-    } catch (error) {
-      console.error("Error fetching site settings:", error);
-      res.status(500).send("Internal server error");
-    }
+    res.json(siteSettings);
   });
 
   app.put("/api/admin/site-settings", requireAdmin, async (req, res) => {
-    // Double check admin permission
     if (!req.user?.isAdmin) {
       return res.status(403).send("Access denied - Admin privileges required");
     }
 
     try {
-      // In a real implementation, these would be saved to a database
-      // For now, just return the updated settings
-      const settings = {
+      siteSettings = {
+        ...siteSettings,
         ...req.body,
         updatedAt: new Date()
       };
-
-      res.json(settings);
+      res.json(siteSettings);
     } catch (error) {
       console.error("Error updating site settings:", error);
       res.status(500).send("Failed to update site settings");

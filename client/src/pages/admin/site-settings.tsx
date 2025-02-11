@@ -113,11 +113,13 @@ export default function SiteSettings() {
               </p>
             </div>
             <Checkbox
-              checked={settings?.registrationEnabled}
-              onCheckedChange={(checked) => 
-                updateSettings({ registrationEnabled: checked })
-              }
-            />
+                checked={settings?.registrationEnabled || false}
+                onCheckedChange={(checked) => {
+                  if (typeof checked === 'boolean') {
+                    updateSettings({ registrationEnabled: checked })
+                  }
+                }}
+              />
           </div>
 
           <div className="flex items-center justify-between">
@@ -128,11 +130,13 @@ export default function SiteSettings() {
               </p>
             </div>
             <Checkbox
-              checked={settings?.cacheEnabled}
-              onCheckedChange={(checked) => 
-                updateSettings({ cacheEnabled: checked })
-              }
-            />
+                checked={settings?.cacheEnabled || false}
+                onCheckedChange={(checked) => {
+                  if (typeof checked === 'boolean') {
+                    updateSettings({ cacheEnabled: checked })
+                  }
+                }}
+              />
           </div>
         </CardContent>
       </Card>
