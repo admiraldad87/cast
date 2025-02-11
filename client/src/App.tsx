@@ -144,6 +144,16 @@ function Router() {
         )} 
       />
       <Route 
+        path="/admin/site-settings"
+        component={() => (
+          <ProtectedRoute 
+            component={SiteSettings} 
+            requireAdmin 
+            layout={AdminLayout}
+          />
+        )} 
+      />
+      <Route 
         path="/admin/categories"
         component={() => (
           <ProtectedRoute 
