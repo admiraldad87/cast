@@ -4,13 +4,9 @@ import type { Cast } from '@db/schema';
 export function useCasts({ sort = 'latest' }: { sort?: 'latest' | 'random' } = {}) {
   const queryClient = useQueryClient();
 
-  const { data: casts, isLoading, error } = useQuery<Cast[]>({
-    queryKey: ['/api/casts', sort],
-    onError: (err) => {
-      console.error("Error fetching casts:", err);
-    },
-    retry: 3,
-    refetchOnWindowFocus: false
+  const { data: casts, isLoading } = useQuery<Cast[]>({
+    queryKey: ['/api/casts', { sort }],
+    staleTime: 1000 * 60, // 1 minute
   });
 
   const createCast = useMutation({
@@ -55,7 +51,6 @@ export function useCasts({ sort = 'latest' }: { sort?: 'latest' | 'random' } = {
   return {
     casts,
     isLoading,
-    error,
     createCast: createCast.mutateAsync,
     likeCast: likeCast.mutateAsync,
   };

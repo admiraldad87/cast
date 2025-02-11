@@ -18,19 +18,8 @@ const breakpointColumns = {
 
 export default function Home() {
   const [sortMode, setSortMode] = useState<'latest' | 'random'>('random');
-  const { casts, isLoading, error } = useCasts({ sort: sortMode });
+  const { casts, isLoading } = useCasts({ sort: sortMode });
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
-
-  if (error) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[50vh]">
-        <p className="text-red-500 mb-4">Failed to load casts</p>
-        <Button variant="outline" onClick={() => window.location.reload()}>
-          Retry
-        </Button>
-      </div>
-    );
-  }
 
   if (isLoading) {
     return (

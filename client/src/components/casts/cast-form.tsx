@@ -211,38 +211,12 @@ export default function CastForm() {
       setThumbnailFile(null);
       setVideoMetadata(null);
     } catch (error) {
-          if (error instanceof Error) {
-            try {
-              const errorData = JSON.parse(error.message);
-              if (errorData.error === "Duplicate cast") {
-                toast({
-                  title: "Duplicate Cast",
-                  description: (
-                    <div className="flex flex-col gap-2">
-                      <span>This video has already been shared</span>
-                      <Button
-                        variant="link"
-                        className="p-0 h-auto font-normal text-blue-500 hover:text-blue-600"
-                        onClick={() => window.location.href = `/casts/${errorData.existingCastId}`}
-                      >
-                        Click here to view the existing cast
-                      </Button>
-                    </div>
-                  ),
-                  variant: "destructive",
-                });
-                return;
-              }
-            } catch {
-              // Not a JSON error, fallback to default handling
-            }
-          }
-          toast({
-            title: "Error",
-            description: error instanceof Error ? error.message : "Failed to create cast",
-            variant: "destructive",
-          });
-        } finally {
+      toast({
+        title: 'Error',
+        description: 'Failed to share your cast. Please try again.',
+        variant: 'destructive',
+      });
+    } finally {
       setIsLoading(false);
     }
   }

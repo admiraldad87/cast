@@ -155,16 +155,16 @@ export const creeks = pgTable("creeks", {
 
 export const statistics = pgTable("statistics", {
   id: serial("id").primaryKey(),
-  snapshotDate: date("snapshot_date").notNull(),
-  timestamp: timestamp("timestamp").defaultNow().notNull(),
-  totalUsers: integer("total_users").notNull(),
+  date: date("date").notNull(),
   totalCasts: integer("total_casts").notNull(),
+  totalCreators: integer("total_creators").notNull(),
   totalCollections: integer("total_collections").notNull(),
-  totalViews: integer("total_views").notNull(),
-  totalLikes: integer("total_likes").notNull(),
+  totalUsers: integer("total_users").notNull(),
   totalComments: integer("total_comments").notNull(),
-  activeUsers24h: integer("active_users_24h").notNull(),
-  metadata: jsonb("metadata").notNull(),
+  totalLikes: integer("total_likes").notNull(),
+  activeUsers: integer("active_users").notNull(),
+  topCategories: jsonb("top_categories").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
 });
 
 export const blogs = pgTable("blogs", {
@@ -511,13 +511,3 @@ export type BassCoinsBalance = typeof bassCoinsBalance.$inferSelect;
 export type BassCoinsTransaction = typeof bassCoinsTransactions.$inferSelect;
 export type BassCoinsSettings = typeof bassCoinsSettings.$inferSelect;
 export type BassCoinsFeatureReward = typeof bassCoinsFeatureRewards.$inferSelect;
-
-import { sql } from "drizzle-orm";
-import { text, integer, boolean, timestamp, pgTable, jsonb } from "drizzle-orm/pg-core";
-
-export const siteSettings = pgTable("site_settings", {
-  id: integer("id").primaryKey(),
-  databaseCaching: boolean("database_caching").default(true),
-  templateCaching: boolean("template_caching").default(true),
-  updatedAt: timestamp("updated_at").defaultNow(),
-});

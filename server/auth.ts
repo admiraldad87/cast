@@ -58,9 +58,9 @@ declare global {
       username: string;
       email: string;
       isAdmin: boolean;
-      avatarUrl: string | null;
+      avatarUrl?: string | null;
       emailVerified: boolean;
-      verificationToken: string | null;
+      verificationToken?: string | null;
     }
   }
 }
@@ -151,12 +151,6 @@ export function setupAuth(app: Express) {
         .limit(1);
 
       if (!user) {
-        console.log(`User ${id} not found during deserialization`);
-        return done(null, false);
-      }
-
-      if (!user.emailVerified) {
-        console.log(`User ${id} email not verified`);
         return done(null, false);
       }
 

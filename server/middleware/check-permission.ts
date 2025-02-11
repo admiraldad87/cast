@@ -5,11 +5,10 @@ import { permissions } from '@db/schema';
 import { and, eq, or } from 'drizzle-orm';
 
 export async function checkPermission(type: string, resourceType?: string, resourceId?: number) {
-  try {
-    // Admin bypass - always allow access for admins
-    if (req.user?.isAdmin) {
-      return next();
-    }
+  // Admin bypass - always allow access for admins
+  if (req.user?.isAdmin) {
+    return next();
+  }
   return async (req: Request, res: Response, next: NextFunction) => {
     try {
       // Get user role (guest if not logged in)
