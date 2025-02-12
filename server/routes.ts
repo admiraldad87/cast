@@ -1,5 +1,6 @@
-// Admin: Cast Management
-app.get("/api/admin/casts", requireAdmin, async (req, res) => {
+export function registerRoutes(app: Express) {
+  // Admin: Cast Management
+  app.get("/api/admin/casts", requireAdmin, async (req, res) => {
     const search = (req.query.search as string) || "";
     const page = parseInt(req.query.page as string) || 1;
     const perPage = parseInt(req.query.perPage as string) || 10;
