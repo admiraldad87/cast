@@ -1,5 +1,5 @@
 // Admin: Cast Management
-  app.get("/api/admin/casts", requireAdmin, async (req, res) => {
+app.get("/api/admin/casts", requireAdmin, async (req, res) => {
     const search = (req.query.search as string) || "";
     const page = parseInt(req.query.page as string) || 1;
     const perPage = parseInt(req.query.perPage as string) || 10;
@@ -525,17 +525,7 @@
     }
   });
 
-  app.get("/api/admin/menu", requireAdmin, async (_req, res) => {
-    try {
-      const allMenuItems = await db.query.menuItems.findMany({
-        orderBy: (menuItems, { asc }) => [asc(menuItems.order)],
-      });
-      res.json(allMenuItems);
-    } catch (error) {
-      console.error("Error fetching menu items:", error);
-      res.status(500).send("Failed to fetch menu items");
-    }
-  });
+  
 
   app.put("/api/admin/menu/:id", requireAdmin, async (req, res) => {
     const menuItemId = parseInt(req.params.id);
