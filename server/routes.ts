@@ -1,6 +1,4 @@
-  
-
-  // Admin: Cast Management
+// Admin: Cast Management
   app.get("/api/admin/casts", requireAdmin, async (req, res) => {
     const search = (req.query.search as string) || "";
     const page = parseInt(req.query.page as string) || 1;
