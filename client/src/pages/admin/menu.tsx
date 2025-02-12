@@ -1,8 +1,20 @@
 import React, { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Edit, Trash2, ArrowUpDown, GripVertical, Search } from "lucide-react";
+import {
+  Plus,
+  Edit,
+  Trash2,
+  ArrowUpDown,
+  GripVertical,
+  Search,
+} from "lucide-react";
 import * as LucideIcons from "lucide-react";
-import { DragDropContext, Droppable, Draggable, DropResult } from "react-beautiful-dnd";
+import {
+  DragDropContext,
+  Droppable,
+  Draggable,
+  DropResult,
+} from "react-beautiful-dnd";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -79,7 +91,6 @@ export default function AdminMenu() {
     if (!menuItems) return [];
     return menuItems;
   }, [menuItems]);
-
 
   const mainForm = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -259,45 +270,49 @@ export default function AdminMenu() {
 
   const reorderMutation = useMutation({
     mutationFn: async (items: { id: number; order: number }[]) => {
-      const response = await fetch('/api/admin/menu/reorder', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+      const response = await fetch("/api/admin/menu/reorder", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ items }),
       });
 
       if (!response.ok) {
         const error = await response.text();
-        throw new Error(error || 'Failed to reorder menu items');
+        console.error("Reordering error response:", error); // Log the response for more details
+        throw new Error(error || "Failed to reorder menu items");
       }
 
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/admin/menu'] });
-      toast({ title: 'Menu order updated successfully' });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/menu"] });
+      toast({ title: "Menu order updated successfully" });
     },
     onError: (error: Error) => {
-      toast({ 
-        title: 'Failed to update menu order',
+      toast({
+        title: "Failed to update menu order",
         description: error.message,
-        variant: "destructive"
+        variant: "destructive",
       });
     },
   });
 
   const filteredMenuItems = React.useMemo(() => {
-    if (!augmentedMenuItems) return []; 
+    if (!augmentedMenuItems) return [];
     return augmentedMenuItems
       .filter((item) => item.menuType === selectedMenuType && !item.parentId)
       .sort((a, b) => a.order - b.order);
   }, [augmentedMenuItems, selectedMenuType]);
 
   const getChildItems = (parentId: number) => {
-    return augmentedMenuItems
-      ?.filter((item) => item.parentId === parentId)
-      .sort((a, b) => a.order - b.order) || [];
+    return (
+      augmentedMenuItems
+        ?.filter((item) => item.parentId === parentId)
+        .sort((a, b) => a.order - b.order) || []
+    );
   };
 
+  // Handle Drag End
   const handleDragEnd = (result: DropResult) => {
     if (!result.destination || !augmentedMenuItems) return;
 
@@ -309,7 +324,9 @@ export default function AdminMenu() {
 
       if (source.droppableId === `menu-items-${selectedMenuType}`) {
         itemsToReorder = augmentedMenuItems
-          .filter(item => item.menuType === selectedMenuType && !item.parentId)
+          .filter(
+            (item) => item.menuType === selectedMenuType && !item.parentId,
+          )
           .sort((a, b) => a.order - b.order);
       } else {
         const parentIdMatch = source.droppableId.match(/submenu-list-(\d+)-/);
@@ -324,21 +341,36 @@ export default function AdminMenu() {
         const [removed] = reordered.splice(source.index, 1);
         reordered.splice(destination.index, 0, removed);
 
+        // Create updates for the new order
         updates = reordered.map((item, index) => ({
-          id: item.id,
-          order: (index + 1) * 1000
+          id: item.id, // Ensure item.id is correctly accessed
+          order: (index + 1) * 1000, // Example order calculation
         }));
 
-        if (updates.length > 0) {
+        console.log("Updates being sent:", updates); // Log updates for debugging
+
+        // Validate IDs before invoking the mutation
+        const allValidIds = updates.every(
+          (update) => typeof update.id === "number" && update.id > 0,
+        );
+        if (allValidIds) {
           reorderMutation.mutate(updates);
+        } else {
+          console.error("Invalid IDs found in updates:", updates);
+          toast({
+            title: "Error reordering items",
+            description: "One or more menu IDs are invalid.",
+            variant: "destructive",
+          });
         }
       }
     } catch (error) {
-      console.error('Drag and drop error:', error);
+      console.error("Drag and drop error:", error);
       toast({
-        title: 'Error reordering items',
-        description: error instanceof Error ? error.message : 'Please try again',
-        variant: "destructive"
+        title: "Error reordering items",
+        description:
+          error instanceof Error ? error.message : "Please try again",
+        variant: "destructive",
       });
     }
   };
@@ -352,8 +384,10 @@ export default function AdminMenu() {
             menuType: selectedMenuType as "main" | "header" | "admin",
             order: values.order || 0,
             active: values.active ?? true,
-            permissionLevel: values.permissionLevel || (selectedMenuType === 'admin' ? 'admin' : 'guest'),
-            parentId: values.parentId || null
+            permissionLevel:
+              values.permissionLevel ||
+              (selectedMenuType === "admin" ? "admin" : "guest"),
+            parentId: values.parentId || null,
           };
 
           if (editingItem) {
@@ -409,7 +443,7 @@ export default function AdminMenu() {
                       field.onChange(e.target.value);
                       setIconSearch(e.target.value.toLowerCase());
                     }}
-                    value={field.value || ''}
+                    value={field.value || ""}
                   />
                   <div className="absolute inset-y-0 right-0 pr-3 flex items-center">
                     {field.value && renderIcon(field.value)}
@@ -419,9 +453,12 @@ export default function AdminMenu() {
               <div className="mt-2 p-2 border rounded-md bg-white max-h-40 overflow-y-auto">
                 {Object.entries(LucideIcons)
                   .filter(([name]) => {
-                    if (name === 'createLucideIcon') return false;
-                    if (typeof (LucideIcons as any)[name] !== 'function') return false;
-                    return !iconSearch || name.toLowerCase().includes(iconSearch);
+                    if (name === "createLucideIcon") return false;
+                    if (typeof (LucideIcons as any)[name] !== "function")
+                      return false;
+                    return (
+                      !iconSearch || name.toLowerCase().includes(iconSearch)
+                    );
                   })
                   .slice(0, 10)
                   .map(([name]) => (
@@ -429,11 +466,11 @@ export default function AdminMenu() {
                       key={name}
                       className={cn(
                         "flex items-center gap-2 p-2 hover:bg-gray-100 cursor-pointer rounded-md",
-                        field.value === name && "bg-gray-100"
+                        field.value === name && "bg-gray-100",
                       )}
                       onClick={() => {
                         field.onChange(name);
-                        setIconSearch('');
+                        setIconSearch("");
                       }}
                     >
                       {renderIcon(name)}
@@ -451,10 +488,7 @@ export default function AdminMenu() {
           render={({ field }) => (
             <FormItem>
               <FormLabel>Permission Level</FormLabel>
-              <Select
-                onValueChange={field.onChange}
-                defaultValue={field.value}
-              >
+              <Select onValueChange={field.onChange} defaultValue={field.value}>
                 <FormControl>
                   <SelectTrigger>
                     <SelectValue placeholder="Select permission level" />
@@ -507,13 +541,16 @@ export default function AdminMenu() {
                 </FormControl>
                 <SelectContent>
                   <SelectItem value="null">None</SelectItem>
-                  {augmentedMenuItems?.filter((item) =>
-                    item.menuType === selectedMenuType && !item.parentId
-                  ).map((item) => (
-                    <SelectItem key={item.id} value={item.id.toString()}>
-                      {item.label}
-                    </SelectItem>
-                  ))}
+                  {augmentedMenuItems
+                    ?.filter(
+                      (item) =>
+                        item.menuType === selectedMenuType && !item.parentId,
+                    )
+                    .map((item) => (
+                      <SelectItem key={item.id} value={item.id.toString()}>
+                        {item.label}
+                      </SelectItem>
+                    ))}
                 </SelectContent>
               </Select>
               <FormMessage />
@@ -538,9 +575,7 @@ export default function AdminMenu() {
           )}
         />
         <div className="flex justify-end">
-          <Button type="submit">
-            {editingItem ? "Update" : "Create"}
-          </Button>
+          <Button type="submit">{editingItem ? "Update" : "Create"}</Button>
         </div>
       </form>
     </Form>
@@ -673,7 +708,9 @@ export default function AdminMenu() {
                             <TableRow
                               ref={provided.innerRef}
                               {...provided.draggableProps}
-                              data-state={snapshot.isDragging ? "dragging" : undefined}
+                              data-state={
+                                snapshot.isDragging ? "dragging" : undefined
+                              }
                             >
                               <TableCell>
                                 <div
@@ -684,15 +721,15 @@ export default function AdminMenu() {
                                 </div>
                               </TableCell>
                               <TableCell>{item.label}</TableCell>
-                              <TableCell>
-                                {renderIcon(item.icon)}
-                              </TableCell>
+                              <TableCell>{renderIcon(item.icon)}</TableCell>
                               <TableCell>{item.url}</TableCell>
                               <TableCell className="capitalize">
                                 {item.permissionLevel}
                               </TableCell>
                               <TableCell>{item.order}</TableCell>
-                              <TableCell>{item.active ? "Active" : "Inactive"}</TableCell>
+                              <TableCell>
+                                {item.active ? "Active" : "Inactive"}
+                              </TableCell>
                               <TableCell className="text-right space-x-2">
                                 <Button
                                   variant="ghost"
@@ -700,13 +737,13 @@ export default function AdminMenu() {
                                   onClick={() => {
                                     setEditingItem(item);
                                     switch (item.menuType) {
-                                      case 'main':
+                                      case "main":
                                         setIsMainOpen(true);
                                         break;
-                                      case 'header':
+                                      case "header":
                                         setIsHeaderOpen(true);
                                         break;
-                                      case 'admin':
+                                      case "admin":
                                         setIsAdminOpen(true);
                                         break;
                                     }
@@ -718,7 +755,11 @@ export default function AdminMenu() {
                                   variant="ghost"
                                   size="icon"
                                   onClick={() => {
-                                    if (window.confirm("Are you sure you want to delete this menu item?")) {
+                                    if (
+                                      window.confirm(
+                                        "Are you sure you want to delete this menu item?",
+                                      )
+                                    ) {
                                       deleteMutation.mutate(item.id);
                                     }
                                   }}
@@ -731,20 +772,23 @@ export default function AdminMenu() {
                         }}
                       </Draggable>
                       {getChildItems(item.id).map((child) => (
-                        <TableRow key={`child-${child.id}`} className="bg-muted/50">
+                        <TableRow
+                          key={`child-${child.id}`}
+                          className="bg-muted/50"
+                        >
                           <TableCell>
                             <div className="pl-6">↳</div>
                           </TableCell>
                           <TableCell>{child.label}</TableCell>
-                          <TableCell>
-                            {renderIcon(child.icon)}
-                          </TableCell>
+                          <TableCell>{renderIcon(child.icon)}</TableCell>
                           <TableCell>{child.url}</TableCell>
                           <TableCell className="capitalize">
                             {child.permissionLevel}
                           </TableCell>
                           <TableCell>{child.order}</TableCell>
-                          <TableCell>{child.active ? "Active" : "Inactive"}</TableCell>
+                          <TableCell>
+                            {child.active ? "Active" : "Inactive"}
+                          </TableCell>
                           <TableCell className="text-right space-x-2">
                             <Button
                               variant="ghost"
@@ -752,13 +796,13 @@ export default function AdminMenu() {
                               onClick={() => {
                                 setEditingItem(child);
                                 switch (child.menuType) {
-                                  case 'main':
+                                  case "main":
                                     setIsMainOpen(true);
                                     break;
-                                  case 'header':
+                                  case "header":
                                     setIsHeaderOpen(true);
                                     break;
-                                  case 'admin':
+                                  case "admin":
                                     setIsAdminOpen(true);
                                     break;
                                 }
@@ -770,7 +814,11 @@ export default function AdminMenu() {
                               variant="ghost"
                               size="icon"
                               onClick={() => {
-                                if (window.confirm("Are you sure you want to delete this menu item?")) {
+                                if (
+                                  window.confirm(
+                                    "Are you sure you want to delete this menu item?",
+                                  )
+                                ) {
                                   deleteMutation.mutate(child.id);
                                 }
                               }}
