@@ -1,4 +1,3 @@
-
 import { useQuery } from "@tanstack/react-query";
 
 export default function MaintenancePage() {
@@ -27,9 +26,9 @@ export default function MaintenancePage() {
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background to-muted p-4">
       <div className="max-w-lg w-full space-y-8 text-center">
         <div className="space-y-4">
-          <img 
-            src="/assets/current-casts-logo.jpg" 
-            alt="Logo" 
+          <img
+            src="/assets/current-casts-logo.jpg"
+            alt="Logo"
             className="mx-auto h-24 w-auto rounded-lg shadow-lg"
           />
           <div className="relative">
@@ -43,13 +42,14 @@ export default function MaintenancePage() {
             </div>
           </div>
         </div>
-        
+
         <div className="bg-card rounded-lg shadow-lg p-8 space-y-4">
           <h1 className="text-4xl font-bold tracking-tight">
             We'll be right back!
           </h1>
           <p className="text-xl text-muted-foreground">
-            {settings?.maintenanceMessage || "Our team is performing some maintenance. Please check back soon."}
+            {settings?.maintenanceMessage ||
+              "Our team is performing some maintenance. Please check back soon."}
           </p>
           <div className="animate-pulse flex justify-center pt-4">
             <div className="flex space-x-2">
@@ -61,7 +61,8 @@ export default function MaintenancePage() {
         </div>
 
         <p className="text-sm text-muted-foreground">
-          Thank you for your patience while we make improvements to enhance your experience.
+          Thank you for your patience while we make improvements to enhance your
+          experience.
         </p>
       </div>
     </div>
