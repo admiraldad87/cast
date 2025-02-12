@@ -1,8 +1,9 @@
-import type { Express } from "express";
+import type { Express, Response, NextFunction } from "express";
 import { type Server } from "http";
 import { createServer, type Server as HTTPServer} from "http";
 import { db } from "@db";
 import {
+  siteSettings,
   casts,
   creators,
   categories,
@@ -20,7 +21,6 @@ import {
   featurePermissions,
   bassCoinsTransactions,
   bassCoinsFeatureRewards,
-  siteSettings
 } from "@db/schema";
 import { eq, and, ne, like, sql, or } from "drizzle-orm";
 import { setupAuth } from "./auth";
@@ -32,22 +32,7 @@ import express from "express";
 import crypto from "crypto";
 import { statistics } from "@db/schema";
 import { startOfDay, subDays } from "date-fns";
-import { format } from 'date-fns'
-
-// Add type for req.user
-declare global {
-  namespace Express {
-    interface User {
-      id: number;
-      username: string;
-      email: string;
-      isAdmin: boolean;
-      avatarUrl?: string;
-      emailVerified?: boolean;
-      verificationToken?: string;
-    }
-  }
-}
+import { format } from 'date-fns';
 
 // Configure multer for handling file uploads
 const storage = multer.diskStorage({
@@ -79,32 +64,144 @@ fs.mkdir("uploads", { recursive: true }).catch((err) => {
   }
 });
 
+// Add type for req.user
+declare global {
+  namespace Express {
+    interface User {
+      id: number;
+      username: string;
+      email: string;
+      isAdmin: boolean;
+      avatarUrl: string | null;
+      emailVerified: boolean;
+      verificationToken: string | null;
+    }
+    interface Request {
+      user?: User;
+    }
+  }
+}
+
+// Define middleware type
+type MiddlewareFunction = (
+  req: express.Request,
+  res: express.Response,
+  next: NextFunction
+) => void | Promise<void>;
+
 export function registerRoutes(app: Express): void {
   setupAuth(app);
 
-  // Add maintenance mode middleware
-  app.use(async (req, res, next) => {
-    // Always allow admin routes, auth routes, and site settings
-    // Only allow these essential paths during maintenance
+  // Configure middleware for proper MIME types
+  app.use((req, res, next) => {
+    if (req.path.endsWith('.js')) {
+      res.type('application/javascript');
+    } else if (req.path.endsWith('.css')) {
+      res.type('text/css');
+    } else if (req.path.endsWith('.json')) {
+      res.type('application/json');
+    }
+    next();
+  });
+
+  // Admin routes
+  function requireAdmin(
+    req: express.Request,
+    res: express.Response,
+    next: NextFunction,
+  ) {
+    if (!req.user) {
+      return res.status(403).send("Forbidden - Not authenticated");
+    }
+
+    if (!req.user.isAdmin) {
+      return res.status(403).send("Forbidden - Not authorized");
+    }
+
+    next();
+  }
+
+  // Admin: Site Settings
+  app.put("/api/admin/site-settings", requireAdmin, async (req, res) => {
+    try {
+      const { maintenanceMode, maintenanceMessage, registrationEnabled, cacheEnabled } = req.body;
+
+      const [updatedSettings] = await db
+        .update(siteSettings)
+        .set({
+          maintenanceMode: Boolean(maintenanceMode),
+          maintenanceMessage: maintenanceMessage || "",
+          registrationEnabled: Boolean(registrationEnabled),
+          cacheEnabled: Boolean(cacheEnabled),
+          updatedAt: new Date(),
+          updatedBy: req.user?.id || null
+        })
+        .where(sql`true`)
+        .returning();
+
+      // Clear any cached settings
+      res.setHeader('Cache-Control', 'no-store');
+      res.json(updatedSettings);
+    } catch (error) {
+      console.error("Error updating site settings:", error);
+      res.status(500).json({ 
+        error: "Failed to update site settings",
+        details: process.env.NODE_ENV === 'development' ? String(error) : undefined
+      });
+    }
+  });
+
+  // Maintenance mode middleware
+  const maintenanceMiddleware: MiddlewareFunction = async (req, res, next) => {
+    // Always allow these essential paths
+    const allowedPaths = [
+      '/api/site-settings',
+      '/maintenance',
+      '/api/user',
+      '/login',
+      '/@vite',         // Vite dev server routes
+      '/src/',          // Source files
+      '/node_modules/', // Node modules
+      '/assets/',       // Static assets
+      '/@fs/',          // Vite file system routes
+      '/@id/',          // Vite module ID routes
+      '/@react-refresh' // React refresh
+    ];
+
+    // Allow essential paths and Vite development routes
     if (
-      req.path === '/api/site-settings' ||
-      req.path === '/maintenance' ||
-      req.path === '/api/user' ||
-      (req.user?.isAdmin && req.path.startsWith('/api/admin'))
+      allowedPaths.some(path => req.path.startsWith(path)) ||
+      req.path.endsWith('.js') ||
+      req.path.endsWith('.css') ||
+      req.path.endsWith('.json') ||
+      req.path.includes('vite')
     ) {
       return next();
     }
 
+    // Always allow admin routes for admin users
+    if (req.user?.isAdmin && req.path.startsWith('/api/admin')) {
+      return next();
+    }
+
     try {
+      // Always fetch fresh settings
       const [settings] = await db
         .select()
         .from(siteSettings)
         .orderBy(sql`created_at DESC`)
         .limit(1);
 
+      // Log middleware check (for debugging)
+      console.log('Maintenance middleware check:', {
+        path: req.path,
+        maintenanceMode: settings?.maintenanceMode,
+        isAdmin: req.user?.isAdmin,
+        time: new Date().toISOString()
+      });
+
       // If in maintenance mode and user is not admin
       if (settings?.maintenanceMode && !req.user?.isAdmin) {
-        console.log('Maintenance mode active, redirecting user');
         if (req.path.startsWith('/api/')) {
           return res.status(503).json({ error: 'Site is under maintenance' });
         } else {
@@ -114,10 +211,12 @@ export function registerRoutes(app: Express): void {
       next();
     } catch (error) {
       console.error('Error in maintenance middleware:', error);
-      next(error);
+      // If we can't check maintenance mode, let the request through
+      next();
     }
-  });
+  };
 
+  app.use(maintenanceMiddleware);
   // Collection routes
   app.get("/api/collections", async (req, res) => {
     if (!req.user?.id) {
@@ -756,23 +855,6 @@ export function registerRoutes(app: Express): void {
 
   app.use("/uploads", express.static("uploads"));
 
-  // Admin routes
-  // Update the requireAdmin middleware with comprehensive session debugging
-  function requireAdmin(
-    req: Express.Request,
-    res: Express.Response,
-    next: Express.NextFunction,
-  ) {
-    if (!req.user) {
-      return res.status(403).send("Forbidden - Not authenticated");
-    }
-
-    if (!req.user.isAdmin) {
-      return res.status(403).send("Forbidden - Not authorized");
-    }
-
-    next();
-  }
 
   // Admin: User Management
   app.get("/api/admin/users", requireAdmin, async (req, res) => {
@@ -955,7 +1037,6 @@ export function registerRoutes(app: Express): void {
     const offset = (page - 1) * perPage;
 
     try {
-      let query = db.query.casts;
       let whereConditions = [];
 
       if (search) {
@@ -970,7 +1051,7 @@ export function registerRoutes(app: Express): void {
         whereConditions.length > 0 ? and(...whereConditions) : undefined;
 
       const sort = req.query.sort as string;
-      const allCasts = await query.findMany({
+      const allCasts = await db.query.casts.findMany({
         where: whereClause,
         with: {
           creator: true,
@@ -1453,21 +1534,6 @@ export function registerRoutes(app: Express): void {
           and(eq(items.label, menuData.label), eq(items.menuType, menuData.menuType))
       });
 
-  // Public site settings endpoint
-  app.get("/api/site-settings", async (_req, res) => {
-    try {
-      // Only return non-sensitive settings
-      const publicSettings = {
-        maintenanceMode: siteSettings.maintenanceMode,
-        maintenanceMessage: siteSettings.maintenanceMessage
-      };
-      res.json(publicSettings);
-    } catch (error) {
-      console.error("Error fetching public site settings:", error);
-      res.status(500).send("Internal server error");
-    }
-  });
-
 
       if (existingItem) {
         return res.status(400).json({ error: "Menu item with this label already exists in this menu" });
@@ -1574,7 +1640,6 @@ export function registerRoutes(app: Express): void {
       res.status(500).send("Failed to delete menu item");
     }
   });
-
 
   app.get("/api/menu", async (req, res) => {
     try {
@@ -1988,7 +2053,7 @@ export function registerRoutes(app: Express): void {
       res.json(updatedCreek);
     } catch (error) {
       console.error("Error updating creek:", error);
-res.status(500).send("Failed to update creek");
+      res.status(500).send("Failed to update creek");
     }
   });
 
@@ -2446,33 +2511,8 @@ res.status(500).send("Failed to update creek");
     }
   });
 
-  // Public site settings endpoint
-  app.get("/api/site-settings", async (_req, res) => {
-    try {
-      console.log("Fetching site settings...");
-      const settings = await db
-        .select()
-        .from(siteSettings)
-        .orderBy(sql`created_at DESC`)
-        .limit(1);
 
-      console.log("Retrieved settings:", settings);
-
-      const publicSettings = settings?.[0] || {
-        maintenanceMode: false,
-        maintenanceMessage: '',
-        registrationEnabled: true,
-        cacheEnabled: false
-      };
-
-      console.log("Returning settings:", publicSettings);
-      res.json(publicSettings);
-    } catch (error) {
-      console.error("Error fetching public site settings:", error);
-      res.status(500).json({ error: "Failed to fetch site settings", details: error.message });
-    }
-  });
-  app.get("/api/admin/statistics/current", async (_req, res) => {
+  app.get("/api/admin/statistics/current", requireAdmin, async (_req, res) => {
     try {
       // Get total users
       const [{ totalUsers }] = await db

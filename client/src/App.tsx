@@ -248,17 +248,27 @@ function App() {
 }
 
 function AppContent() {
-  const { data: settings, isLoading } = useQuery({
+  const { data: settings, isLoading, error } = useQuery({
     queryKey: ['site-settings'],
     queryFn: async () => {
       const response = await fetch('/api/site-settings');
-      if (!response.ok) throw new Error('Failed to fetch site settings');
+      if (!response.ok) {
+        console.error('Failed to fetch site settings:', response.status);
+        throw new Error('Failed to fetch site settings');
+      }
       return response.json();
     },
+    // Disable caching for maintenance mode checks
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnMount: true,
+    refetchOnWindowFocus: true,
+    retry: 3,
   });
 
   const { user, isLoading: userLoading } = useUser();
 
+  // Show loading state while checking maintenance mode
   if (isLoading || userLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
@@ -267,15 +277,32 @@ function AppContent() {
     );
   }
 
-  // Only redirect to maintenance page if we're not already there and user is not admin
-  if (settings?.maintenanceMode && !user?.isAdmin && window.location.pathname !== '/maintenance') {
-    window.location.href = '/maintenance';
-    return null;
+  // Handle fetch errors gracefully
+  if (error) {
+    console.error('Error fetching site settings:', error);
+    // If we can't determine maintenance mode, let the user proceed
+    return <Router />;
   }
 
-  // Don't check maintenance mode on maintenance page itself
-  if (window.location.pathname === '/maintenance') {
-    return <Router />;
+  // Only redirect to maintenance page if:
+  // 1. We have valid settings
+  // 2. Maintenance mode is active
+  // 3. User is not admin
+  // 4. We're not already on the maintenance page
+  // 5. Not accessing essential paths
+  const currentPath = window.location.pathname;
+  const essentialPaths = ['/maintenance', '/login', '/api/site-settings'];
+
+  if (settings?.maintenanceMode && 
+      !user?.isAdmin && 
+      !essentialPaths.includes(currentPath)) {
+    console.log('Redirecting to maintenance page:', {
+      maintenanceMode: settings.maintenanceMode,
+      isAdmin: user?.isAdmin,
+      currentPath: currentPath
+    });
+    window.location.href = '/maintenance';
+    return null;
   }
 
   return <Router />;

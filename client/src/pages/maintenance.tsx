@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 export default function MaintenancePage() {
-  const { data: settings, isLoading } = useQuery({
+  const { data: settings, isLoading, error } = useQuery({
     queryKey: ["site-settings"],
     queryFn: async () => {
       const response = await fetch("/api/site-settings");
@@ -11,13 +11,30 @@ export default function MaintenancePage() {
       const data = await response.json();
       return data;
     },
-    staleTime: 1000 * 60, // Cache for 1 minute
+    // Disable caching for maintenance mode
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnMount: true,
+    refetchOnWindowFocus: true,
   });
 
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="animate-spin h-8 w-8 border-4 border-primary rounded-full border-t-transparent"></div>
+      </div>
+    );
+  }
+
+  if (error) {
+    console.error('Maintenance page error:', error);
+    // Show a generic maintenance message if we can't fetch settings
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background to-muted p-4">
+        <div className="max-w-lg w-full space-y-8 text-center">
+          <h1 className="text-4xl font-bold">Site Under Maintenance</h1>
+          <p>Please check back soon.</p>
+        </div>
       </div>
     );
   }
