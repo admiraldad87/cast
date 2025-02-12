@@ -272,7 +272,7 @@ export default function AdminPage() {
           <div className="h-[300px]">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart 
-                data={Object.entries(current.topCategories || {}).map(([name, count]) => ({
+                data={Object.entries(current.topCategories).map(([name, count]) => ({
                   name,
                   count,
                 }))}

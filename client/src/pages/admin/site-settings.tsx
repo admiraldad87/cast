@@ -31,33 +31,13 @@ export default function SiteSettings() {
 
   const mutation = useMutation({
     mutationFn: async (newSettings: Partial<SiteSettings>) => {
-      const currentSettings = settings || {
-        maintenanceMode: false,
-        maintenanceMessage: '',
-        registrationEnabled: true,
-        cacheEnabled: false
-      };
-
-      const updatedSettings = {
-        ...currentSettings,
-        ...newSettings,
-      };
-
       const response = await fetch('/api/admin/site-settings', {
         method: 'PUT',
-        headers: { 
-          'Content-Type': 'application/json',
-          'Accept': 'application/json'
-        },
-        credentials: 'include',
-        body: JSON.stringify(updatedSettings),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newSettings),
       });
-
-      const data = await response.json();
-      if (!response.ok) {
-        throw new Error(data.error || 'Failed to update settings');
-      }
-      return data;
+      if (!response.ok) throw new Error('Failed to update settings');
+      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['site-settings'] });
@@ -84,7 +64,7 @@ export default function SiteSettings() {
   }
 
   const updateSettings = (newSettings: Partial<SiteSettings>) => {
-    mutation.mutate(newSettings);
+    mutation.mutate({...newSettings});
   }
 
   return (
@@ -109,12 +89,9 @@ export default function SiteSettings() {
               </div>
               <Checkbox
                 checked={settings?.maintenanceMode}
-                onCheckedChange={(checked) => {
-                  updateSettings({ 
-                    maintenanceMode: checked === true, 
-                    maintenanceMessage: message 
-                  });
-                }}
+                onCheckedChange={(checked) => 
+                  updateSettings({ maintenanceMode: checked, maintenanceMessage: message })
+                }
               />
             </div>
             <div className="space-y-2">
@@ -136,11 +113,13 @@ export default function SiteSettings() {
               </p>
             </div>
             <Checkbox
-              checked={settings?.registrationEnabled || false}
-              onCheckedChange={(checked) => {
-                updateSettings({ registrationEnabled: checked === true });
-              }}
-            />
+                checked={settings?.registrationEnabled || false}
+                onCheckedChange={(checked) => {
+                  if (typeof checked === 'boolean') {
+                    updateSettings({ registrationEnabled: checked })
+                  }
+                }}
+              />
           </div>
 
           <div className="flex items-center justify-between">
@@ -151,11 +130,13 @@ export default function SiteSettings() {
               </p>
             </div>
             <Checkbox
-              checked={settings?.cacheEnabled || false}
-              onCheckedChange={(checked) => {
-                updateSettings({ cacheEnabled: checked === true });
-              }}
-            />
+                checked={settings?.cacheEnabled || false}
+                onCheckedChange={(checked) => {
+                  if (typeof checked === 'boolean') {
+                    updateSettings({ cacheEnabled: checked })
+                  }
+                }}
+              />
           </div>
         </CardContent>
       </Card>
