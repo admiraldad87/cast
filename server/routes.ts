@@ -1,3 +1,27 @@
+import { Express } from "express";
+import { and, eq, like, ne, or, sql } from "drizzle-orm";
+import { startOfDay, format } from "date-fns";
+import {
+  users,
+  creators,
+  casts,
+  comments,
+  collectionItems,
+  menuItems,
+  blogCategories,
+  blogs,
+  blogPermissions,
+  featurePermissions,
+  creeks,
+  counties,
+  permissions,
+  bassCoinsTransactions,
+  bassCoinsFeatureRewards,
+  siteSettings
+} from "../db/schema";
+import db from "./db";
+import { requireAdmin } from "./middleware/check-permission";
+
 export function registerRoutes(app: Express) {
   // Admin: Cast Management
   app.get("/api/admin/casts", requireAdmin, async (req, res) => {
@@ -525,8 +549,6 @@ export function registerRoutes(app: Express) {
       res.status(500).send("Failed to create menu item");
     }
   });
-
-  
 
   app.put("/api/admin/menu/:id", requireAdmin, async (req, res) => {
     const menuItemId = parseInt(req.params.id);
