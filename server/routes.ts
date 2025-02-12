@@ -1,10 +1,9 @@
-res.json(updatedUser);
+  try {
+        res.json(updatedUser);
       } catch (error) {
         console.error("Error toggling admin status:", error);
         res.status(500).send("Internal server error");
-      }
-    },
-  );
+     }
 
   // Admin: Cast Management
   app.get("/api/admin/casts", requireAdmin, async (req, res) => {
