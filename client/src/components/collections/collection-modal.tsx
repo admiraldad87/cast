@@ -51,14 +51,17 @@ export default function CollectionModal({
   onClose,
   cast,
 }: CollectionModalProps) {
-  const { collections, createCollection, addToCollection } = useCollections();
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { collections } = useCollections(); // Fetch collections here
+  const [isSubmitting, setIsSubmitting] = useState(false); // State to handle submission status
+
+  // Default the cast to an empty object if undefined:
+  const safeCast = cast || { thumbnailUrl: "" };
 
   const form = useForm<NewCollectionData>({
     defaultValues: {
       name: "",
       description: "",
-      coverUrl: cast.thumbnailUrl || undefined,
+      coverUrl: safeCast.thumbnailUrl || undefined,
     },
   });
 
@@ -100,7 +103,9 @@ export default function CollectionModal({
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle>
-            {hasCollections ? "Save to Collection" : "Create Your First Collection"}
+            {hasCollections
+              ? "Save to Collection"
+              : "Create Your First Collection"}
           </DialogTitle>
           <DialogDescription>
             {hasCollections
@@ -108,7 +113,6 @@ export default function CollectionModal({
               : "Start your journey by creating your first collection!"}
           </DialogDescription>
         </DialogHeader>
-
         <div className="grid gap-4 py-4">
           {hasCollections ? (
             <div className="grid gap-4">
@@ -117,7 +121,7 @@ export default function CollectionModal({
                   <SelectValue placeholder="Choose a collection" />
                 </SelectTrigger>
                 <SelectContent>
-                  {collections?.map((collection) => (
+                  {collections.map((collection) => (
                     <SelectItem
                       key={collection.id}
                       value={collection.id.toString()}
@@ -142,7 +146,8 @@ export default function CollectionModal({
               <div className="text-center space-y-2">
                 <Sparkles className="h-8 w-8 mx-auto text-primary" />
                 <p className="text-muted-foreground">
-                  Collections help you organize your favorite casts. Let's create your first one!
+                  Collections help you organize your favorite casts. Let's
+                  create your first one!
                 </p>
               </div>
               <Form {...form}>
@@ -157,7 +162,10 @@ export default function CollectionModal({
                       <FormItem>
                         <FormLabel>Collection Name</FormLabel>
                         <FormControl>
-                          <Input {...field} placeholder="My Awesome Collection" />
+                          <Input
+                            {...field}
+                            placeholder="My Awesome Collection"
+                          />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -181,7 +189,11 @@ export default function CollectionModal({
                     )}
                   />
 
-                  <Button type="submit" className="w-full" disabled={isSubmitting}>
+                  <Button
+                    type="submit"
+                    className="w-full"
+                    disabled={isSubmitting}
+                  >
                     {isSubmitting ? (
                       <>
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
