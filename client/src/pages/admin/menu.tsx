@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { renderIcon } from "@/utils/admin/iconUtils";
 import { Plus, Edit, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { CollectionModal } from "@/components/collections/collection-modal";
 import {
   Table,
   TableBody,
@@ -36,6 +37,7 @@ export default function AdminMenu() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [isMainOpen, setIsMainOpen] = useState(false);
+  const [isCollectionModalOpen, setIsCollectionModalOpen] = useState(false);
   const [selectedMenuType, setSelectedMenuType] = useState<string>("main");
 
   // Use the custom hook to get menu items
@@ -130,28 +132,27 @@ export default function AdminMenu() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead> </TableHead>
-              <TableHead>Label</TableHead>
-              <TableHead>Icon</TableHead>
-              <TableHead>Path To</TableHead>
-              <TableHead>Security</TableHead>
-              <TableHead>Order</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
+              <TableHead className="w-1/32">Icon</TableHead>
+              <TableHead className="w-1/5">Label</TableHead>
+              <TableHead className="w-1/7">Path</TableHead>
+              <TableHead className="w-1/7">Security</TableHead>
+              <TableHead className="w-1/32">Order</TableHead>
+              <TableHead className="w-1/7">Status</TableHead>
+              <TableHead className="w-1/7 text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {filteredMenuItems.map((item) => (
               <TableRow key={item.id}>
-                {console.log("Icon being rendered:", item.icon)}
-                <TableCell>{renderIcon(item.icon)}</TableCell>
-                <TableCell>{item.label}</TableCell>
-
-                <TableCell>{item.url}</TableCell>
-                <TableCell className="capitalize">
+                <TableCell className="w-1/32">
+                  {renderIcon(item.icon)}
+                </TableCell>
+                <TableCell className="w-1/5">{item.label}</TableCell>
+                <TableCell className="w-1/7">{item.url}</TableCell>
+                <TableCell className="w-1/7 capitalize">
                   {item.permissionLevel}
                 </TableCell>
-                <TableCell>
+                <TableCell className="w-1/32">
                   <input
                     type="number"
                     value={item.order}
@@ -163,9 +164,15 @@ export default function AdminMenu() {
                     min={0}
                   />
                 </TableCell>
-                <TableCell>{item.active ? "Active" : "Inactive"}</TableCell>
-                <TableCell className="text-right space-x-2">
-                  <Button variant="outline" size="sm">
+                <TableCell className="w-1/7">
+                  {item.active ? "Active" : "Inactive"}
+                </TableCell>
+                <TableCell className="w-1/7 text-right space-x-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setIsCollectionModalOpen(true)}
+                  >
                     <Edit className="h-4 w-4" />
                   </Button>
                   <Button variant="outline" size="sm">
@@ -176,6 +183,10 @@ export default function AdminMenu() {
             ))}
           </TableBody>
         </Table>
+        <CollectionModal
+          isOpen={isCollectionModalOpen}
+          onClose={() => setIsCollectionModalOpen(false)}
+        />
       </div>
     </div>
   );
