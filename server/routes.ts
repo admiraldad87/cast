@@ -1500,7 +1500,7 @@ export function registerRoutes(app: Express): void {
 
   app.put("/api/admin/menu/reorder", requireAdmin, async (req, res) => {
     try {
-      const { items } = req.body;
+      const items = req.body.items;
 
       if (!Array.isArray(items)) {
         return res.status(400).json({
@@ -1509,34 +1509,32 @@ export function registerRoutes(app: Express): void {
         });
       }
 
-      // Validate all items before starting transaction
-      for (const item of items) {
-        if (!item.id || typeof item.order !== 'number') {
-          return res.status(400).json({
-            error: "Invalid item format",
-            details: `Item ${JSON.stringify(item)} is missing id or order`
-          });
-        }
+      // Validate and sanitize items
+      const validItems = items.filter(item => 
+        typeof item === 'object' && 
+        item !== null && 
+        typeof item.id === 'number' && 
+        typeof item.order === 'number'
+      );
+
+      if (validItems.length === 0) {
+        return res.status(400).json({
+          error: "No valid items to update"
+        });
       }
 
-      // Update each item's order in a transaction
-      await db.transaction(async (tx) => {
-        for (const item of items) {
-          const [updated] = await tx
-            .update(menuItems)
-            .set({ order: item.order })
-            .where(eq(menuItems.id, item.id))
-            .returning();
-          
-          if (!updated) {
-            throw new Error(`Menu item ${item.id} not found`);
-          }
-        }
-      });
+      // Update each item's order
+      for (const item of validItems) {
+        await db
+          .update(menuItems)
+          .set({ order: item.order })
+          .where(eq(menuItems.id, item.id));
+      }
 
       const updatedItems = await db.query.menuItems.findMany({
         where: (menuItems, { inArray }) => 
-          inArray(menuItems.id, items.map(i => i.id))
+          inArray(menuItems.id, validItems.map(i => i.id)),
+        orderBy: (menuItems, { asc }) => [asc(menuItems.order)]
       });
 
       res.json({ success: true, items: updatedItems });
