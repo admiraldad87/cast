@@ -1011,7 +1011,7 @@ export function registerRoutes(app: Express): void {
           .where(eq(collectionItems.castId, castId));
       } catch (error) {
         console.log("Warning: Could not delete collection items", error);
-        // Continue with deletion even if this fails
+        // Continuewith deletion even if this fails
       }
 
       try {
@@ -1498,52 +1498,54 @@ export function registerRoutes(app: Express): void {
     }
   });
 
+  // Update the menu reorder endpoint
   app.put("/api/admin/menu/reorder", requireAdmin, async (req, res) => {
     try {
-      const items = req.body.items;
+      const { items } = req.body;
 
       if (!Array.isArray(items)) {
-        return res.status(400).json({
-          error: "Invalid items format",
-          details: "Expected an array of items"
-        });
+        return res.status(400).send("Items must be an array");
       }
 
-      // Validate and sanitize items
-      const validItems = items.filter(item => 
-        typeof item === 'object' && 
-        item !== null && 
-        typeof item.id === 'number' && 
-        typeof item.order === 'number'
-      );
+      // Validate items array
+      for (const item of items) {
+        if (!Number.isInteger(item.id) || !Number.isInteger(item.order)) {
+          return res.status(400).send("Each item must have a valid id and order number");
+        }
 
-      if (validItems.length === 0) {
-        return res.status(400).json({
-          error: "No valid items to update"
-        });
+        // Verify the menu item exists
+        const [exists] = await db
+          .select()
+          .from(menuItems)
+          .where(eq(menuItems.id, item.id))
+          .limit(1);
+
+        if (!exists) {
+          return res.status(400).send(`Menu item with id ${item.id} not found`);
+        }
       }
 
-      // Update each item's order
-      for (const item of validItems) {
-        await db
-          .update(menuItems)
-          .set({ order: item.order })
-          .where(eq(menuItems.id, item.id));
-      }
+      // Perform updates in a transaction
+      await db.transaction(async (tx) => {
+        for (const item of items) {
+          await tx
+            .update(menuItems)
+            .set({ order: item.order })
+            .where(eq(menuItems.id, item.id));
+        }
+      });
 
+      // Return updated items
       const updatedItems = await db.query.menuItems.findMany({
         where: (menuItems, { inArray }) => 
-          inArray(menuItems.id, validItems.map(i => i.id)),
+          inArray(menuItems.id, items.map(i => i.id)),
         orderBy: (menuItems, { asc }) => [asc(menuItems.order)]
       });
 
-      res.json({ success: true, items: updatedItems });
+      res.json(updatedItems);
     } catch (error) {
-      console.error("Error updating menu items:", error);
-      res.status(500).json({
-        error: "Failed to update menu items",
-        details: error instanceof Error ? error.message : "Unknown error"
-      });
+      console.error("Error reordering menu items:", error);
+      res.status(500).send("Failed to reorder menu items");
     }
   });
 
@@ -1961,7 +1963,7 @@ export function registerRoutes(app: Express): void {
       const [updatedCreek] = await db
         .update(creeks)
         .set({
-          ...req.body,
+                    ...req.body,
           countyId: req.body.countyId ? parseInt(req.body.countyId) : null,
           lastUpdated: new Date(),
         })

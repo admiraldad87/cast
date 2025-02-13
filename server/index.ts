@@ -2,6 +2,7 @@ import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import { createServer } from "http";
+import { AddressInfo } from "net";
 
 const app = express();
 app.use(express.json());
@@ -59,9 +60,32 @@ app.use((req, res, next) => {
     serveStatic(app);
   }
 
-  // Start the server
-  const PORT = process.env.PORT || 5000;
-  server.listen(PORT, "0.0.0.0", () => {
-    log(`Server started successfully on port ${PORT}`);
-  });
+  // Start the server with error handling
+  const startServer = (port: number) => {
+    return new Promise<void>((resolve, reject) => {
+      server.listen(port, "0.0.0.0")
+        .once('listening', () => {
+          const address = server.address() as AddressInfo;
+          log(`Server started successfully on port ${address.port}`);
+          resolve();
+        })
+        .once('error', (err: NodeJS.ErrnoException) => {
+          if (err.code === 'EADDRINUSE') {
+            log(`Port ${port} is in use, trying ${port + 1}`);
+            server.close();
+            startServer(port + 1).then(resolve).catch(reject);
+          } else {
+            reject(err);
+          }
+        });
+    });
+  };
+
+  try {
+    const initialPort = parseInt(process.env.PORT || "5000", 10);
+    await startServer(initialPort);
+  } catch (error) {
+    console.error('Failed to start server:', error);
+    process.exit(1);
+  }
 })();
