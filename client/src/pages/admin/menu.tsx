@@ -330,10 +330,12 @@ export default function AdminMenu() {
       } 
       // Handle submenu items
       else {
-        const parentIdMatch = droppableId.match(/submenu-list-(\d+)-/);
+        const parentIdMatch = droppableId.match(/submenu-list-(\d+)/);
         if (parentIdMatch) {
           const parentId = parseInt(parentIdMatch[1]);
-          itemsToReorder = getChildItems(parentId);
+          itemsToReorder = augmentedMenuItems
+            .filter(item => item.parentId === parentId)
+            .sort((a, b) => a.order - b.order);
         }
       }
 
@@ -342,30 +344,20 @@ export default function AdminMenu() {
         const [removed] = reordered.splice(source.index, 1);
         reordered.splice(destination.index, 0, removed);
 
-        // Create updates with sequential ordering
+        // Recalculate orders with proper spacing
         const updates = reordered.map((item, index) => ({
           id: item.id,
-          order: (index + 1) * 1000,
+          order: (index + 1) * 100, // Use smaller increments for better flexibility
         }));
 
-        if (updates.length > 0) {
-          reorderMutation.mutate(updates, {
-            onError: (error) => {
-              console.error("Reorder mutation error:", error);
-              toast({
-                title: "Failed to update menu order",
-                description: error instanceof Error ? error.message : "Please try again",
-                variant: "destructive"
-              });
-            },
-            onSuccess: () => {
-              toast({
-                title: "Menu order updated",
-                description: "The menu items have been reordered successfully"
-              });
-              // Refetch menu items to ensure UI is in sync
-              queryClient.invalidateQueries({ queryKey: ["/api/admin/menu"] });
-            }
+        // Only send update if we have valid IDs
+        if (updates.every(update => !isNaN(update.id) && update.id > 0)) {
+          reorderMutation.mutate(updates);
+        } else {
+          toast({
+            title: "Error reordering items",
+            description: "Invalid menu item ID detected",
+            variant: "destructive"
           });
         }
       }
