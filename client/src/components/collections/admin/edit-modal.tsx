@@ -1,5 +1,7 @@
+
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import * as z from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 
@@ -40,19 +42,27 @@ export default function EditModal({
     onClose();
   };
 
-  if (!isOpen) return null;
-
   return (
-    <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
-      <input {...form.register("label")} placeholder="Label" />
-      <input {...form.register("url")} placeholder="URL" />
-      <input {...form.register("icon")} placeholder="Icon" />
-      <input
-        type="number"
-        {...form.register("order")} // Handling order input
-        placeholder="Order"
-      />
-      <Button type="submit">Save Changes</Button>
-    </form>
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Edit Menu Item</DialogTitle>
+        </DialogHeader>
+        <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
+          <div className="space-y-2">
+            <input {...form.register("label")} placeholder="Label" className="w-full p-2 border rounded" />
+            <input {...form.register("url")} placeholder="URL" className="w-full p-2 border rounded" />
+            <input {...form.register("icon")} placeholder="Icon" className="w-full p-2 border rounded" />
+            <input
+              type="number"
+              {...form.register("order")}
+              placeholder="Order"
+              className="w-full p-2 border rounded"
+            />
+          </div>
+          <Button type="submit" className="w-full">Save Changes</Button>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }
