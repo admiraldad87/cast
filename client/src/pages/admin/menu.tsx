@@ -319,17 +319,18 @@ export default function AdminMenu() {
     const { source, destination } = result;
 
     try {
-      let updates: { id: number; order: number }[] = [];
       let itemsToReorder: MenuItem[] = [];
+      const droppableId = source.droppableId;
 
-      if (source.droppableId === `menu-items-${selectedMenuType}`) {
+      // Handle main menu items
+      if (droppableId === `menu-items-${selectedMenuType}`) {
         itemsToReorder = augmentedMenuItems
-          .filter(
-            (item) => item.menuType === selectedMenuType && !item.parentId,
-          )
+          .filter(item => item.menuType === selectedMenuType && !item.parentId)
           .sort((a, b) => a.order - b.order);
-      } else {
-        const parentIdMatch = source.droppableId.match(/submenu-list-(\d+)-/);
+      } 
+      // Handle submenu items
+      else {
+        const parentIdMatch = droppableId.match(/submenu-list-(\d+)-/);
         if (parentIdMatch) {
           const parentId = parseInt(parentIdMatch[1]);
           itemsToReorder = getChildItems(parentId);
@@ -341,26 +342,30 @@ export default function AdminMenu() {
         const [removed] = reordered.splice(source.index, 1);
         reordered.splice(destination.index, 0, removed);
 
-        // Create updates for the new order
-        updates = reordered.map((item, index) => ({
-          id: item.id, // Ensure item.id is correctly accessed
-          order: (index + 1) * 1000, // Example order calculation
+        // Create updates with sequential ordering
+        const updates = reordered.map((item, index) => ({
+          id: item.id,
+          order: (index + 1) * 1000,
         }));
 
-        console.log("Updates being sent:", updates); // Log updates for debugging
-
-        // Validate IDs before invoking the mutation
-        const allValidIds = updates.every(
-          (update) => typeof update.id === "number" && update.id > 0,
-        );
-        if (allValidIds) {
-          reorderMutation.mutate(updates);
-        } else {
-          console.error("Invalid IDs found in updates:", updates);
-          toast({
-            title: "Error reordering items",
-            description: "One or more menu IDs are invalid.",
-            variant: "destructive",
+        if (updates.length > 0) {
+          reorderMutation.mutate(updates, {
+            onError: (error) => {
+              console.error("Reorder mutation error:", error);
+              toast({
+                title: "Failed to update menu order",
+                description: error instanceof Error ? error.message : "Please try again",
+                variant: "destructive"
+              });
+            },
+            onSuccess: () => {
+              toast({
+                title: "Menu order updated",
+                description: "The menu items have been reordered successfully"
+              });
+              // Refetch menu items to ensure UI is in sync
+              queryClient.invalidateQueries({ queryKey: ["/api/admin/menu"] });
+            }
           });
         }
       }
@@ -368,9 +373,8 @@ export default function AdminMenu() {
       console.error("Drag and drop error:", error);
       toast({
         title: "Error reordering items",
-        description:
-          error instanceof Error ? error.message : "Please try again",
-        variant: "destructive",
+        description: error instanceof Error ? error.message : "Please try again",
+        variant: "destructive"
       });
     }
   };

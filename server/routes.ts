@@ -1503,26 +1503,49 @@ export function registerRoutes(app: Express): void {
       const { items } = req.body;
 
       if (!Array.isArray(items)) {
-        return res.status(400).send("Invalid items format");
+        return res.status(400).json({
+          error: "Invalid items format",
+          details: "Expected an array of items"
+        });
+      }
+
+      // Validate all items before starting transaction
+      for (const item of items) {
+        if (!item.id || typeof item.order !== 'number') {
+          return res.status(400).json({
+            error: "Invalid item format",
+            details: `Item ${JSON.stringify(item)} is missing id or order`
+          });
+        }
       }
 
       // Update each item's order in a transaction
       await db.transaction(async (tx) => {
         for (const item of items) {
-          if (!item.id || typeof item.order !== 'number') {
-            throw new Error("Invalid item format");
-          }
-          await tx
+          const [updated] = await tx
             .update(menuItems)
             .set({ order: item.order })
-            .where(eq(menuItems.id, item.id));
+            .where(eq(menuItems.id, item.id))
+            .returning();
+          
+          if (!updated) {
+            throw new Error(`Menu item ${item.id} not found`);
+          }
         }
       });
 
-      res.json({ success: true });
+      const updatedItems = await db.query.menuItems.findMany({
+        where: (menuItems, { inArray }) => 
+          inArray(menuItems.id, items.map(i => i.id))
+      });
+
+      res.json({ success: true, items: updatedItems });
     } catch (error) {
       console.error("Error updating menu items:", error);
-      res.status(500).send("Failed to update menu items");
+      res.status(500).json({
+        error: "Failed to update menu items",
+        details: error instanceof Error ? error.message : "Unknown error"
+      });
     }
   });
 
