@@ -1,28 +1,29 @@
-// src/utils/admin/iconUtils.ts
+
+import * as React from "react";
 import * as LucideIcons from "lucide-react";
-import * as Fa from "react-icons/fa";
-import * as Bi from "react-icons/bi";
-// Import other icon libraries as needed...
+
 export const renderIcon = (icon: string) => {
-  const parts = icon.split("-");
-  if (parts.length < 2) {
-    console.error("Invalid icon format. Expected format: library-iconName");
-    return null;
+  if (!icon) return null;
+  
+  // Handle Lucide icons directly if no library prefix
+  const IconComponent = LucideIcons[icon as keyof typeof LucideIcons];
+  if (IconComponent) {
+    return React.createElement(IconComponent);
   }
-  const [library, iconName] = parts;
-  switch (library) {
-    case "Lucide":
-      const LucideIcon = LucideIcons[iconName as keyof typeof LucideIcons];
-      return LucideIcon ? React.createElement(LucideIcon) : null;
-    case "FontAwesome":
-      const FontAwesomeIcon = Fa[iconName as keyof typeof Fa];
-      return FontAwesomeIcon ? React.createElement(FontAwesomeIcon) : null;
-    case "Bootstrap":
-      const BootstrapIcon = Bi[iconName as keyof typeof Bi];
-      return BootstrapIcon ? React.createElement(BootstrapIcon) : null;
-    // Add other cases for other libraries as needed...
-    default:
-      console.error(`Icon library "${library}" is not supported.`);
-      return null;
+  
+  // Handle library-prefixed icons
+  const parts = icon.split('-');
+  if (parts.length === 2) {
+    const [library, iconName] = parts;
+    switch (library) {
+      case 'Lucide':
+        const LucideIcon = LucideIcons[iconName as keyof typeof LucideIcons];
+        return LucideIcon ? React.createElement(LucideIcon) : null;
+      // Add other icon libraries here as needed
+      default:
+        return null;
+    }
   }
+  
+  return null;
 };
