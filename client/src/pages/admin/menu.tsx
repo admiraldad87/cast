@@ -1,3 +1,4 @@
+
 import React, { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import EditModal from "@/components/collections/admin/edit-modal";
@@ -61,6 +62,36 @@ export default function AdminMenu() {
         variant: "destructive",
       });
       console.error("Error saving order:", error);
+    }
+  };
+
+  const handleSaveChanges = async (updatedItem: MenuItem) => {
+    try {
+      const response = await fetch(`/api/admin/menu/${updatedItem.id}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(updatedItem),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to update menu item");
+      }
+
+      toast({
+        title: "Changes Saved!",
+        description: "The menu item has been updated successfully.",
+      });
+      queryClient.invalidateQueries(["/api/menu"]); // Refetch the menu items
+      setIsEditModalOpen(false);
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to save changes.",
+        variant: "destructive",
+      });
+      console.error("Error saving changes:", error);
     }
   };
 
