@@ -1,4 +1,3 @@
-
 import React, { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import EditModal from "@/components/collections/admin/edit-modal";
@@ -15,6 +14,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { useMenu } from "@/hooks/use-menu";
 import * as z from "zod";
+import * as LucideIcons from "lucide-react"; // Add this line to import icons
 
 const formSchema = z.object({
   label: z.string().min(1),
@@ -116,9 +116,9 @@ export default function AdminMenu() {
       <Table>
         <TableHeader>
           <TableRow>
+            <TableHead>Icon</TableHead> {/* Add this header for the icon */}
             <TableHead>Label</TableHead>
             <TableHead>URL</TableHead>
-            <TableHead>Icon</TableHead>
             <TableHead>Order</TableHead>
             <TableHead>Actions</TableHead>
           </TableRow>
@@ -126,9 +126,18 @@ export default function AdminMenu() {
         <TableBody>
           {filteredMenuItems.map((item) => (
             <TableRow key={item.id}>
+              <TableCell>
+                {item.icon &&
+                (LucideIcons as Record<string, any>)[item.icon] ? (
+                  React.createElement(
+                    (LucideIcons as Record<string, any>)[item.icon],
+                  )
+                ) : (
+                  <span>No Icon</span>
+                )}
+              </TableCell>
               <TableCell>{item.label}</TableCell>
               <TableCell>{item.url}</TableCell>
-              <TableCell>{item.icon}</TableCell>
               <TableCell>
                 <input
                   type="number"
@@ -166,12 +175,14 @@ export default function AdminMenu() {
           ))}
         </TableBody>
       </Table>
-      <EditModal
-        isOpen={isEditModalOpen}
-        onClose={() => setIsEditModalOpen(false)}
-        item={selectedItem}
-        onSave={handleSaveChanges}
-      />
+      {selectedItem && ( // Render modal only if an item is selected
+        <EditModal
+          isOpen={isEditModalOpen}
+          onClose={() => setIsEditModalOpen(false)}
+          item={selectedItem} // Pass selected item to the modal
+          onSave={handleSaveChanges}
+        />
+      )}
     </div>
   );
 }

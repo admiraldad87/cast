@@ -19,7 +19,7 @@ import {
 export default function MainHeader() {
   const { user, logout } = useUser();
   const { profile } = useProfile();
-  const { data: headerMenuItems } = useMenu('header');
+  const { data: headerMenuItems } = useMenu("header");
 
   const handleLogout = async () => {
     try {
@@ -31,7 +31,7 @@ export default function MainHeader() {
 
   return (
     <header className="sticky top-0 z-50 w-full bg-white">
-      <div className="container flex h-16 items-center px-4">
+      <div className="container flex h-11 p-4 ml-0 mr-0">
         {/* Mobile menu button */}
         <Sheet>
           <SheetTrigger asChild>
@@ -60,7 +60,7 @@ export default function MainHeader() {
         </div>
 
         {/* Header Menu Items */}
-        <div className="hidden md:flex items-center gap-4">
+        <div className="flex items-center gap-4 flex-grow">
           {headerMenuItems?.map((item) => {
             const Icon = item.icon ? (LucideIcons as any)[item.icon] : null;
             return (
@@ -74,10 +74,8 @@ export default function MainHeader() {
           })}
         </div>
 
-        <div className="flex-1" />
-
         {/* User section */}
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-4 ml-auto">
           {user ? (
             <>
               {profile && (
@@ -89,10 +87,8 @@ export default function MainHeader() {
               )}
 
               <div className="flex items-center gap-2">
-                {/* Bass Coins Display */}
                 {user && <BassCoinsDisplay />}
-
-                <div className="hidden md:flex items-center gap-2">
+                <div className="flex items-center gap-2">
                   <TooltipProvider>
                     <Tooltip>
                       <TooltipTrigger asChild>
@@ -161,7 +157,9 @@ export default function MainHeader() {
 
                 <Link href="/profile">
                   <Avatar className="h-8 w-8 transition-transform hover:scale-105 shadow-md">
-                    <AvatarImage src={user.avatarUrl || profile?.avatarUrl || undefined} />
+                    <AvatarImage
+                      src={user.avatarUrl || profile?.avatarUrl || undefined}
+                    />
                     <AvatarFallback className="bg-orange-100/40 text-green-700">
                       {user.username[0]?.toUpperCase()}
                     </AvatarFallback>
@@ -170,14 +168,18 @@ export default function MainHeader() {
               </div>
             </>
           ) : (
-            <Link href={`/login?ref=${encodeURIComponent(window.location.pathname)}`}>
-              <Button
-                variant="default"
-                className="bg-orange-100/40 text-green-700 hover:bg-orange-200/40 hover:text-green-800"
+            <div class="content-end">
+              <Link
+                href={`/login?ref=${encodeURIComponent(window.location.pathname)}`}
               >
-                Log In
-              </Button>
-            </Link>
+                <Button
+                  variant="default"
+                  className="bg-orange-100/40 text-green-700 hover:bg-orange-200/40 hover:text-green-800"
+                >
+                  Log In
+                </Button>
+              </Link>
+            </div>
           )}
         </div>
       </div>
