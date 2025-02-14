@@ -15,6 +15,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { useMenu } from "@/hooks/use-menu";
 import * as LucideIcons from "lucide-react";
+import * as z from 'zod';
 
 const formSchema = z.object({
   label: z.string().min(1),
