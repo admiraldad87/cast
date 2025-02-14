@@ -92,26 +92,32 @@ export function registerRoutes(app: Express): void {
       "/assets/",
       "/login",
     ];
-    // Check if the current path matches any allowed paths exactly
-    if (allowedPaths.includes(req.path)) {
+    
+    // Check if current path starts with any allowed path
+    if (allowedPaths.some(path => req.path.startsWith(path))) {
       return next();
     }
+    
     // Allow admin routes for admin users
     if (req.path.startsWith("/api/admin") && req.user?.isAdmin) {
       return next();
     }
 
     try {
-      const settings = await db.select().from(siteSettings).limit(1).execute();
-      if (settings?.[0]?.maintenanceMode && !req.user?.isAdmin) {
+      const [settings] = await db.query.siteSettings.findMany({
+        limit: 1,
+        orderBy: (siteSettings, { desc }) => [desc(siteSettings.id)]
+      });
+
+      if (settings?.maintenanceMode && !req.user?.isAdmin) {
         if (req.path.startsWith("/api/")) {
           return res.status(503).json({ error: "Site is under maintenance" });
         }
-
         return res.redirect("/maintenance");
       }
       next();
     } catch (error) {
+      console.error("Error in maintenance middleware:", error);
       next();
     }
   });
