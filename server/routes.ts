@@ -2371,18 +2371,35 @@ export function registerRoutes(app: Express): void {
   });
 
   // Site Settings Routes
-  let siteSettings = {
-    maintenanceMode: false,
-    maintenanceMessage: '',
-    registrationEnabled: true,
-    cacheEnabled: false
-  };
-
   app.get("/api/admin/site-settings", requireAdmin, async (req, res) => {
     if (!req.user?.isAdmin) {
       return res.status(403).send("Access denied - Admin privileges required");
     }
-    res.json(siteSettings);
+
+    try {
+      let settings = await db.query.siteSettings.findFirst({
+        orderBy: (siteSettings, { desc }) => [desc(siteSettings.id)]
+      });
+
+      if (!settings) {
+        // Create default settings if none exist
+        settings = await db.insert(siteSettings)
+          .values({
+            maintenanceMode: false,
+            maintenanceMessage: 'Site is under maintenance',
+            registrationEnabled: true,
+            cacheEnabled: false,
+            updatedBy: req.user.id
+          })
+          .returning()
+          .then(rows => rows[0]);
+      }
+
+      res.json(settings);
+    } catch (error) {
+      console.error("Error fetching site settings:", error);
+      res.status(500).send("Failed to fetch site settings");
+    }
   });
 
   app.put("/api/admin/site-settings", requireAdmin, async (req, res) => {
@@ -2391,12 +2408,31 @@ export function registerRoutes(app: Express): void {
     }
 
     try {
-      siteSettings = {
-        ...siteSettings,
-        ...req.body,
-        updatedAt: new Date()
-      };
-      res.json(siteSettings);
+      let settings = await db.query.siteSettings.findFirst({
+        orderBy: (siteSettings, { desc }) => [desc(siteSettings.id)]
+      });
+
+      if (!settings) {
+        settings = await db.insert(siteSettings)
+          .values({
+            ...req.body,
+            updatedBy: req.user.id
+          })
+          .returning()
+          .then(rows => rows[0]);
+      } else {
+        settings = await db.update(siteSettings)
+          .set({
+            ...req.body,
+            updatedBy: req.user.id,
+            updatedAt: new Date()
+          })
+          .where(eq(siteSettings.id, settings.id))
+          .returning()
+          .then(rows => rows[0]);
+      }
+
+      res.json(settings);
     } catch (error) {
       console.error("Error updating site settings:", error);
       res.status(500).send("Failed to update site settings");
