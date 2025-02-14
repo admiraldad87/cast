@@ -82,6 +82,94 @@ fs.mkdir("uploads", { recursive: true }).catch((err) => {
 export function registerRoutes(app: Express): void {
   setupAuth(app);
 
+  // Add maintenance mode middleware after auth setup but before routes
+  app.use(async (req, res, next) => {
+    // Skip maintenance check for all development assets and essential endpoints
+    if (
+      req.path.startsWith("/@") || // Vite dev server routes
+      req.path.startsWith("/node_modules/") ||
+      req.path.includes(".hot-update.") ||
+      req.path.startsWith("/src/") || // Vite source maps
+      req.path.startsWith("/assets/") ||
+      req.path === "/api/admin/site-settings" ||
+      req.path === "/maintenance" ||
+      req.path === "/login" ||
+      req.path.endsWith(".js") ||
+      req.path.endsWith(".css") ||
+      req.path.endsWith(".json") ||
+      req.path.endsWith(".ico") ||
+      req.path.endsWith(".png") ||
+      req.path.endsWith(".svg") ||
+      req.path.includes("@vite/client") ||
+      req.path.includes("@fs/")
+    ) {
+      return next();
+    }
+
+    try {
+      // Allow admins to bypass maintenance mode
+      if (req.user?.isAdmin) {
+        return next();
+      }
+
+      const [settings] = await db
+        .select()
+        .from(siteSettings)
+        .orderBy(sql`id desc`)
+        .limit(1);
+
+      if (settings?.maintenanceMode) {
+        // Handle API requests
+        if (req.path.startsWith("/api/")) {
+          return res.status(503).json({
+            error: "Site is under maintenance",
+            message: settings.maintenanceMessage || "Site is under maintenance"
+          });
+        }
+
+        // Redirect all other requests to maintenance page
+        if (req.path !== "/maintenance") {
+          return res.redirect("/maintenance");
+        }
+      }
+
+      next();
+    } catch (error) {
+      console.error("Error checking maintenance mode:", error);
+      next();
+    }
+  });
+
+  // Site settings routes
+  app.get("/api/admin/site-settings", async (req, res) => {
+    try {
+      const [settings] = await db
+        .select()
+        .from(siteSettings)
+        .orderBy(sql`id desc`)
+        .limit(1);
+
+      res.json(settings || { maintenanceMode: false });
+    } catch (error) {
+      console.error("Error fetching site settings:", error);
+      res.status(500).send("Failed to fetch site settings");
+    }
+  });
+
+  app.put("/api/admin/site-settings", requireAdmin, async (req, res) => {
+    try {
+      const [settings] = await db
+        .insert(siteSettings)
+        .values(req.body)
+        .returning();
+
+      res.json(settings);
+    } catch (error) {
+      console.error("Error updating site settings:", error);
+      res.status(500).send("Failed to update site settings");
+    }
+  });
+
   // Collection routes
   app.get("/api/collections", async (req, res) => {
     if (!req.user?.id) {
@@ -921,7 +1009,7 @@ export function registerRoutes(app: Express): void {
       let query = db.query.casts;
       let whereConditions = [];
 
-      if (search) {
+      if(search) {
         whereConditions.push(like(casts.title, `%${search}%`));
       }
 
@@ -1008,7 +1096,7 @@ export function registerRoutes(app: Express): void {
       res.json({ message: "Cast deleted successfully" });
     } catch (error) {
       console.error("Error deleting cast:", error);
-            res.status(500).send("Failed to delete cast. Please try again later.");
+      res.status(500).send("Failed to delete cast. Please try again later.");
     }
   });
 
@@ -1992,7 +2080,7 @@ export function registerRoutes(app: Express): void {
         .set({
           ...req.body,
           countyId: req.body.countyId ? parseInt(req.body.countyId) : null,
-          lastUpdated: new Date(),
+          lastUpdated: new Date(), // Fixed the newDate to new Date
         })
         .where(eq(creeks.id, creekId))
         .returning();
@@ -2570,4 +2658,93 @@ export function registerRoutes(app: Express): void {
       res.status(500).json({ message: "Failed to fetch statistics" });
     }
   });
+  // Add site settings routes
+  app.get("/api/admin/site-settings", async (req, res) => {
+    try {
+      const [settings] = await db
+        .select()
+        .from(siteSettings)
+        .orderBy(sql`id desc`)
+        .limit(1);
+
+      res.json(settings || { maintenanceMode: false });
+    } catch (error) {
+      console.error("Error fetching site settings:", error);
+      res.status(500).send("Failed to fetch site settings");
+    }
+  });
+
+  app.put("/api/admin/site-settings", requireAdmin, async (req, res) => {
+    try {
+      const [settings] = await db
+        .insert(siteSettings)
+        .values(req.body)
+        .returning();
+
+      res.json(settings);
+    } catch (error) {
+      console.error("Error updating site settings:", error);
+      res.status(500).send("Failed to update site settings");
+    }
+  });
+
+  // Add maintenance mode middleware after auth setup but before routes
+  app.use(async (req, res, next) => {
+    // Skip maintenance check for all development assets and essential endpoints
+    if (
+      req.path.startsWith("/@") || // Vite dev server routes
+      req.path.startsWith("/node_modules/") ||
+      req.path.includes(".hot-update.") ||
+      req.path.startsWith("/src/") || // Vite source maps
+      req.path.startsWith("/assets/") ||
+      req.path === "/api/admin/site-settings" ||
+      req.path === "/maintenance" ||
+      req.path === "/login" ||
+      req.path.endsWith(".js") ||
+      req.path.endsWith(".css") ||
+      req.path.endsWith(".json") ||
+      req.path.endsWith(".ico") ||
+      req.path.endsWith(".png") ||
+      req.path.endsWith(".svg") ||
+      req.path.includes("@vite/client") ||
+      req.path.includes("@fs/")
+    ) {
+      return next();
+    }
+
+    try {
+      // Allow admins to bypass maintenance mode
+      if (req.user?.isAdmin) {
+        return next();
+      }
+
+      const [settings] = await db
+        .select()
+        .from(siteSettings)
+        .orderBy(sql`id desc`)
+        .limit(1);
+
+      if (settings?.maintenanceMode) {
+        // Handle API requests
+        if (req.path.startsWith("/api/")) {
+          return res.status(503).json({
+            error: "Site is under maintenance",
+            message: settings.maintenanceMessage || "Site is under maintenance"
+          });
+        }
+
+        // Redirect all other requests to maintenance page
+        if (req.path !== "/maintenance") {
+          return res.redirect("/maintenance");
+        }
+      }
+
+      next();
+    } catch (error) {
+      console.error("Error checking maintenance mode:", error);
+      next();
+    }
+  });
+
+  // Rest of the routes remain unchanged...
 }

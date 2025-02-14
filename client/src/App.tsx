@@ -71,6 +71,43 @@ function PublicRoute({
 
 function Router() {
   const { user } = useUser();
+  const { toast } = useToast();
+
+  // Fetch site settings
+  const { data: settings, isLoading } = useQuery({
+    queryKey: ["site-settings"],
+    queryFn: async () => {
+      const response = await fetch("/api/admin/site-settings");
+      if (!response.ok) throw new Error("Failed to fetch site settings");
+      return response.json();
+    },
+  });
+
+  // Show loading state while checking maintenance mode
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="animate-spin h-8 w-8 border-4 border-primary rounded-full border-t-transparent" />
+      </div>
+    );
+  }
+
+  // Notify admins when maintenance mode is active
+  useEffect(() => {
+    if (settings?.maintenanceMode && user?.isAdmin) {
+      toast({
+        title: "Maintenance Mode Active",
+        description: "The site is currently in maintenance mode. Only administrators can access it.",
+        variant: "destructive",
+        duration: 5000,
+      });
+    }
+  }, [settings?.maintenanceMode, user?.isAdmin, toast]);
+
+  // If in maintenance mode and not admin, show maintenance page
+  if (settings?.maintenanceMode && !user?.isAdmin) {
+    return <MaintenancePage />;
+  }
 
   return (
     <Switch>
@@ -264,6 +301,7 @@ import AdminMenu from "@/pages/admin/menu";
 import AdminPage from "@/pages/admin";
 import CreeksPage from "./pages/creeks";
 import AdminBassCoins from "@/pages/admin/bass-coins";
+
 
 
 export default App;
