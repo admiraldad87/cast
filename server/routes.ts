@@ -97,10 +97,7 @@ export function registerRoutes(app: Express): void {
     }
 
     try {
-      const [settings] = await db
-        .select()
-        .from(siteSettings)
-        .limit(1);
+      const settings = await db.query.siteSettings.findFirst();
 
       if (settings?.maintenanceMode && !req.user?.isAdmin) {
         console.log('Maintenance mode active, user is not admin');
