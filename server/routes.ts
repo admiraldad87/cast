@@ -1,6 +1,6 @@
 import type { Express } from "express";
 import { type Server } from "http";
-import { createServer, type Server as HTTPServer} from "http";
+import { createServer, type Server as HTTPServer } from "http";
 import { db } from "@db";
 import {
   casts,
@@ -20,7 +20,7 @@ import {
   featurePermissions,
   bassCoinsTransactions,
   bassCoinsFeatureRewards,
-  siteSettings
+  siteSettings,
 } from "@db/schema";
 import { eq, and, ne, like, sql, or } from "drizzle-orm";
 import { setupAuth } from "./auth";
@@ -32,7 +32,7 @@ import express from "express";
 import crypto from "crypto";
 import { statistics } from "@db/schema";
 import { startOfDay, subDays } from "date-fns";
-import { format } from 'date-fns'
+import { format } from "date-fns";
 
 // Add type for req.user
 declare global {
@@ -86,42 +86,32 @@ export function registerRoutes(app: Express): void {
   app.use(async (req, res, next) => {
     // Always allow these paths regardless of maintenance mode
     const allowedPaths = [
-      '/maintenance',
-      '/api/maintenance',
-      '/api/admin/site-settings',
-      '/assets/',
-      '.js',
-      '.css',
-      '/login'
+      "/maintenance",
+      "/api/maintenance",
+      "/api/admin/site-settings",
+      "/assets/",
+      "/login",
     ];
-
-    // Check if the current path matches any allowed paths
-    if (allowedPaths.some(path => req.path.includes(path))) {
+    // Check if the current path matches any allowed paths exactly
+    if (allowedPaths.includes(req.path)) {
       return next();
     }
-
     // Allow admin routes for admin users
-    if (req.path.startsWith('/api/admin') && req.user?.isAdmin) {
+    if (req.path.startsWith("/api/admin") && req.user?.isAdmin) {
       return next();
     }
 
     try {
-      const settings = await db
-        .select()
-        .from(siteSettings)
-        .limit(1)
-        .execute();
-
+      const settings = await db.select().from(siteSettings).limit(1).execute();
       if (settings?.[0]?.maintenanceMode && !req.user?.isAdmin) {
-        console.log('Maintenance mode active, user is not admin');
-        if (req.path.startsWith('/api/')) {
-          return res.status(503).json({ error: 'Site is under maintenance' });
+        if (req.path.startsWith("/api/")) {
+          return res.status(503).json({ error: "Site is under maintenance" });
         }
-        return res.redirect('/maintenance');
+
+        return res.redirect("/maintenance");
       }
       next();
     } catch (error) {
-      //console.error('Error in maintenance middleware:', error);
       next();
     }
   });
@@ -303,16 +293,14 @@ export function registerRoutes(app: Express): void {
   });
 
   app.get("/api/casts", async (req, res) => {
-    const sort = req.query.sort as string || 'random';
+    const sort = (req.query.sort as string) || "random";
     const allCasts = await db.query.casts.findMany({
       with: {
         creator: true,
         category: true,
       },
       orderBy: (casts, { desc }) => [
-        sort === 'random'
-          ? sql`RANDOM()`
-          : desc(casts.createdAt)
+        sort === "random" ? sql`RANDOM()` : desc(casts.createdAt),
       ],
     });
     res.json(allCasts);
@@ -330,9 +318,9 @@ export function registerRoutes(app: Express): void {
         .from(permissions)
         .where(
           and(
-            eq(permissions.name, 'create_cast'),
-            eq(permissions.type, 'feature')
-          )
+            eq(permissions.name, "create_cast"),
+            eq(permissions.type, "feature"),
+          ),
         )
         .limit(1);
 
@@ -340,8 +328,9 @@ export function registerRoutes(app: Express): void {
         return res.status(403).send("Feature not configured");
       }
 
-      const hasAccess = req.user.isAdmin ? permission.adminAccess :
-                       permission.userAccess;
+      const hasAccess = req.user.isAdmin
+        ? permission.adminAccess
+        : permission.userAccess;
 
       if (!hasAccess) {
         return res.status(403).send("Not authorized to create casts");
@@ -375,25 +364,25 @@ export function registerRoutes(app: Express): void {
         .limit(1);
 
       if (reward && reward.isActive) {
-        await db
-          .insert(bassCoinsTransactions)
-          .values({
-            userId: req.user.id,
-            amount: reward.rewardAmount,
-            featureId: permission.id,
-            description: 'Created new cast',
-            transactionType: 'earned',
-            createdAt: new Date(),
-          });
+        await db.insert(bassCoinsTransactions).values({
+          userId: req.user.id,
+          amount: reward.rewardAmount,
+          featureId: permission.id,
+          description: "Created new cast",
+          transactionType: "earned",
+          createdAt: new Date(),
+        });
 
-        console.log(`Awarded ${reward.rewardAmount} bass coins to user ${req.user.id} for creating cast`);
+        console.log(
+          `Awarded ${reward.rewardAmount} bass coins to user ${req.user.id} for creating cast`,
+        );
       } else {
         console.log(`No active reward found for permission ${permission.id}`);
       }
 
       res.json(cast);
     } catch (error: any) {
-      if (error.code === '23505' && error.constraint === 'casts_url_key') {
+      if (error.code === "23505" && error.constraint === "casts_url_key") {
         return res.status(400).send("This video has already been shared");
       }
       throw error;
@@ -482,10 +471,10 @@ export function registerRoutes(app: Express): void {
     });
 
     // Transform the response to include latestCast
-    const transformedCreators = topCreators.map(creator => ({
+    const transformedCreators = topCreators.map((creator) => ({
       ...creator,
       latestCast: creator.casts[0] || null,
-      casts: undefined // Remove the casts array from the response
+      casts: undefined, // Remove the casts array from the response
     }));
 
     res.json(transformedCreators);
@@ -718,7 +707,7 @@ export function registerRoutes(app: Express): void {
       const avatarUrl = `/uploads/${req.file.filename}`;
       const uploadType = req.query.type as string; // 'user' or 'creator'
 
-      if (uploadType === 'creator') {
+      if (uploadType === "creator") {
         // Handle creator avatar upload
         const creatorId = parseInt(req.query.creatorId as string);
         if (isNaN(creatorId)) {
@@ -987,7 +976,7 @@ export function registerRoutes(app: Express): void {
         limit: perPage,
         offset,
         orderBy: (casts, { asc, desc }) => [
-          sort === 'random'
+          sort === "random"
             ? sql`RANDOM()`
             : sortOrder === "asc"
               ? asc(casts[sortBy as keyof typeof casts])
@@ -1022,7 +1011,8 @@ export function registerRoutes(app: Express): void {
       // First check if the cast exists
       const [existingCast] = await db
         .select()
-        .from(casts)        .where(eq(casts.id, castId))
+        .from(casts)
+        .where(eq(casts.id, castId))
         .limit(1);
 
       if (!existingCast) {
@@ -1067,7 +1057,7 @@ export function registerRoutes(app: Express): void {
 
       const results = {
         success: [],
-        failed: []
+        failed: [],
       };
 
       // Handle nested array structure and ensure we get a flat array of video IDs
@@ -1077,7 +1067,10 @@ export function registerRoutes(app: Express): void {
 
       const videoIds = Array.isArray(videos[0]) ? videos[0] : videos;
 
-      if (!Array.isArray(videoIds) || !videoIds.every(id => typeof id === 'string')) {
+      if (
+        !Array.isArray(videoIds) ||
+        !videoIds.every((id) => typeof id === "string")
+      ) {
         throw new Error("Invalid video IDs format - expected array of strings");
       }
 
@@ -1098,7 +1091,8 @@ export function registerRoutes(app: Express): void {
               description: metadata.description,
               url: `https://youtube.com/watch?v=${videoId}`,
               thumbnailUrl: metadata.thumbnailUrl,
-              userId: req.user.id,              creatorId: creatorId ? parseInt(creatorId) : null,
+              userId: req.user.id,
+              creatorId: creatorId ? parseInt(creatorId) : null,
             })
             .returning();
 
@@ -1107,7 +1101,8 @@ export function registerRoutes(app: Express): void {
           console.error(`Error processing video ${videoId}:`, error);
           results.failed.push({
             videoId,
-            error: error instanceof Error ? error.message : "Unknown error occurred"
+            error:
+              error instanceof Error ? error.message : "Unknown error occurred",
           });
         }
       }
@@ -1117,7 +1112,8 @@ export function registerRoutes(app: Express): void {
       console.error("Error in bulk import:", error);
       res.status(500).json({
         error: "Failed to process bulk import",
-        details: error instanceof Error ? error.message : "Unknown error occurred"
+        details:
+          error instanceof Error ? error.message : "Unknown error occurred",
       });
     }
   });
@@ -1240,7 +1236,10 @@ export function registerRoutes(app: Express): void {
       }
 
       // Validate creator_type if provided
-      if (req.body.creator_type && !['bass', 'cat', 'pan', 'mixed'].includes(req.body.creator_type)) {
+      if (
+        req.body.creator_type &&
+        !["bass", "cat", "pan", "mixed"].includes(req.body.creator_type)
+      ) {
         return res.status(400).send("Invalid creator type");
       }
 
@@ -1248,7 +1247,7 @@ export function registerRoutes(app: Express): void {
         .update(creators)
         .set({
           ...req.body,
-          creator_type: req.body.creator_type || 'mixed' // Ensure default if not provided
+          creator_type: req.body.creator_type || "mixed", // Ensure default if not provided
         })
         .where(eq(creators.id, creatorId))
         .returning();
@@ -1384,49 +1383,55 @@ export function registerRoutes(app: Express): void {
 
   // Add this endpoint after the other creator management endpoints
   // Transfer creator ownership
-  app.put("/api/admin/creators/:id/transfer-ownership", requireAdmin, async (req, res) => {
-    try {
-      const creatorId = parseInt(req.params.id);
-      const newOwnerId = req.body.newOwnerId ? parseInt(req.body.newOwnerId) : null;
+  app.put(
+    "/api/admin/creators/:id/transfer-ownership",
+    requireAdmin,
+    async (req, res) => {
+      try {
+        const creatorId = parseInt(req.params.id);
+        const newOwnerId = req.body.newOwnerId
+          ? parseInt(req.body.newOwnerId)
+          : null;
 
-      if (isNaN(creatorId)) {
-        return res.status(400).send("Invalid creator ID");
-      }
-
-      // Validate new owner exists if provided
-      if (newOwnerId !== null) {
-        const [newOwner] = await db
-          .select()
-          .from(users)
-          .where(eq(users.id, newOwnerId))
-          .limit(1);
-
-        if (!newOwner) {
-          return res.status(404).send("New owner not found");
+        if (isNaN(creatorId)) {
+          return res.status(400).send("Invalid creator ID");
         }
+
+        // Validate new owner exists if provided
+        if (newOwnerId !== null) {
+          const [newOwner] = await db
+            .select()
+            .from(users)
+            .where(eq(users.id, newOwnerId))
+            .limit(1);
+
+          if (!newOwner) {
+            return res.status(404).send("New owner not found");
+          }
+        }
+
+        // Update creator ownership
+        const [updatedCreator] = await db
+          .update(creators)
+          .set({
+            owner_id: newOwnerId,
+            // Update timestamp to reflect the change
+            createdAt: new Date(),
+          })
+          .where(eq(creators.id, creatorId))
+          .returning();
+
+        if (!updatedCreator) {
+          return res.status(404).send("Creator not found");
+        }
+
+        res.json(updatedCreator);
+      } catch (error) {
+        console.error("Error transferring creator ownership:", error);
+        res.status(500).send("Failed to transfer creator ownership");
       }
-
-      // Update creator ownership
-      const [updatedCreator] = await db
-        .update(creators)
-        .set({
-          owner_id: newOwnerId,
-          // Update timestamp to reflect the change
-          createdAt: new Date()
-        })
-        .where(eq(creators.id, creatorId))
-        .returning();
-
-      if (!updatedCreator) {
-        return res.status(404).send("Creator not found");
-      }
-
-      res.json(updatedCreator);
-    } catch (error) {
-      console.error("Error transferring creator ownership:", error);
-      res.status(500).send("Failed to transfer creator ownership");
-    }
-  });
+    },
+  );
 
   // Menu Management Routes
   app.get("/api/admin/menu", requireAdmin, async (_req, res) => {
@@ -1447,8 +1452,8 @@ export function registerRoutes(app: Express): void {
         label: req.body.label,
         url: req.body.url,
         icon: req.body.icon || null,
-        menuType: req.body.menuType || 'admin',
-        permissionLevel: req.body.permissionLevel || 'admin',
+        menuType: req.body.menuType || "admin",
+        permissionLevel: req.body.permissionLevel || "admin",
         order: req.body.order || 0,
         active: req.body.active !== undefined ? req.body.active : true,
         parentId: req.body.parentId || null,
@@ -1457,11 +1462,16 @@ export function registerRoutes(app: Express): void {
       // Ensure unique label for the menu type
       const existingItem = await db.query.menuItems.findFirst({
         where: (items, { and, eq }) =>
-          and(eq(items.label, menuData.label), eq(items.menuType, menuData.menuType))
+          and(
+            eq(items.label, menuData.label),
+            eq(items.menuType, menuData.menuType),
+          ),
       });
 
       if (existingItem) {
-        return res.status(400).json({ error: "Menu item with this label already exists in this menu" });
+        return res.status(400).json({
+          error: "Menu item with this label already exists in this menu",
+        });
       }
 
       const [menuItem] = await db
@@ -1500,7 +1510,7 @@ export function registerRoutes(app: Express): void {
         url: req.body.url,
         icon: req.body.icon || null,
         menuType: req.body.menuType,
-        permissionLevel: req.body.permissionLevel || 'admin',
+        permissionLevel: req.body.permissionLevel || "admin",
         order: req.body.order || 0,
         active: req.body.active !== undefined ? req.body.active : true,
         parentId: req.body.parentId || null,
@@ -1535,7 +1545,9 @@ export function registerRoutes(app: Express): void {
       // Validate items array
       for (const item of items) {
         if (!Number.isInteger(item.id) || !Number.isInteger(item.order)) {
-          return res.status(400).send("Each item must have a valid id and order number");
+          return res
+            .status(400)
+            .send("Each item must have a valid id and order number");
         }
 
         // Verify the menu item exists
@@ -1562,9 +1574,12 @@ export function registerRoutes(app: Express): void {
 
       // Return updated items
       const updatedItems = await db.query.menuItems.findMany({
-        where: (menuItems, { inArray }) => 
-          inArray(menuItems.id, items.map(i => i.id)),
-        orderBy: (menuItems, { asc }) => [asc(menuItems.order)]
+        where: (menuItems, { inArray }) =>
+          inArray(
+            menuItems.id,
+            items.map((i) => i.id),
+          ),
+        orderBy: (menuItems, { asc }) => [asc(menuItems.order)],
       });
 
       res.json(updatedItems);
@@ -1589,10 +1604,9 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-
   app.get("/api/menu", async (req, res) => {
     try {
-      const menuType = req.query.type as string || "main";
+      const menuType = (req.query.type as string) || "main";
 
       const menuItemsList = await db.query.menuItems.findMany({
         where: eq(menuItems.menuType, menuType),
@@ -1666,17 +1680,21 @@ export function registerRoutes(app: Express): void {
     try {
       const search = (req.query.search as string) || "";
       const status = (req.query.status as string) || undefined;
-      const categoryId = req.query.categoryId ? parseInt(req.query.categoryId as string) : undefined;
+      const categoryId = req.query.categoryId
+        ? parseInt(req.query.categoryId as string)
+        : undefined;
       const page = parseInt(req.query.page as string) || 1;
       const perPage = parseInt(req.query.perPage as string) || 10;
       const offset = (page - 1) * perPage;
 
       let whereConditions = [];
       if (search) {
-        whereConditions.push(or(
-          like(blogs.title, `%${search}%`),
-          like(blogs.content, `%${search}%`)
-        ));
+        whereConditions.push(
+          or(
+            like(blogs.title, `%${search}%`),
+            like(blogs.content, `%${search}%`),
+          ),
+        );
       }
       if (status) {
         whereConditions.push(eq(blogs.status, status));
@@ -1685,7 +1703,8 @@ export function registerRoutes(app: Express): void {
         whereConditions.push(eq(blogs.categoryId, categoryId));
       }
 
-      const whereClause = whereConditions.length > 0 ? and(...whereConditions) : undefined;
+      const whereClause =
+        whereConditions.length > 0 ? and(...whereConditions) : undefined;
 
       const allBlogs = await db.query.blogs.findMany({
         where: whereClause,
@@ -1770,53 +1789,61 @@ export function registerRoutes(app: Express): void {
   });
 
   // Blog Permissions Routes
-  app.get("/api/admin/blog-permissions/:blogId", requireAdmin, async (req, res) => {
-    try {
-      const blogId = parseInt(req.params.blogId);
-      if (isNaN(blogId)) {
-        return res.status(400).send("Invalid blog ID");
+  app.get(
+    "/api/admin/blog-permissions/:blogId",
+    requireAdmin,
+    async (req, res) => {
+      try {
+        const blogId = parseInt(req.params.blogId);
+        if (isNaN(blogId)) {
+          return res.status(400).send("Invalid blog ID");
+        }
+
+        const [permissions] = await db
+          .select()
+          .from(blogPermissions)
+          .where(eq(blogPermissions.blogId, blogId))
+          .limit(1);
+
+        if (!permissions) {
+          return res.status(404).send("Blog permissions not found");
+        }
+
+        res.json(permissions);
+      } catch (error) {
+        console.error("Error fetching blog permissions:", error);
+        res.status(500).send("Internal server error");
       }
+    },
+  );
 
-      const [permissions] = await db
-        .select()
-        .from(blogPermissions)
-        .where(eq(blogPermissions.blogId, blogId))
-        .limit(1);
+  app.put(
+    "/api/admin/blog-permissions/:blogId",
+    requireAdmin,
+    async (req, res) => {
+      try {
+        const blogId = parseInt(req.params.blogId);
+        if (isNaN(blogId)) {
+          return res.status(400).send("Invalid blog ID");
+        }
 
-      if (!permissions) {
-        return res.status(404).send("Blog permissions not found");
+        const [permissions] = await db
+          .update(blogPermissions)
+          .set(req.body)
+          .where(eq(blogPermissions.blogId, blogId))
+          .returning();
+
+        if (!permissions) {
+          return res.status(404).send("Blog permissions not found");
+        }
+
+        res.json(permissions);
+      } catch (error) {
+        console.error("Error updating blog permissions:", error);
+        res.status(500).send("Failed to update blog permissions");
       }
-
-      res.json(permissions);
-    } catch (error) {
-      console.error("Error fetching blog permissions:", error);
-      res.status(500).send("Internal server error");
-    }
-  });
-
-  app.put("/api/admin/blog-permissions/:blogId", requireAdmin, async (req, res) => {
-    try {
-      const blogId = parseInt(req.params.blogId);
-      if (isNaN(blogId)) {
-        return res.status(400).send("Invalid blog ID");
-      }
-
-      const [permissions] = await db
-        .update(blogPermissions)
-        .set(req.body)
-        .where(eq(blogPermissions.blogId, blogId))
-        .returning();
-
-      if (!permissions) {
-        return res.status(404).send("Blog permissions not found");
-      }
-
-      res.json(permissions);
-    } catch (error) {
-      console.error("Error updating blog permissions:", error);
-      res.status(500).send("Failed to update blog permissions");
-    }
-  });
+    },
+  );
 
   // Feature Permissions Routes
   app.get("/api/admin/feature-permissions", requireAdmin, async (_req, res) => {
@@ -1847,49 +1874,53 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-  app.put("/api/admin/feature-permissions/:id", requireAdmin, async (req, res) => {
-    try {
-      const permissionId = parseInt(req.params.id);
-      if (isNaN(permissionId)) {
-        return res.status(400).send("Invalid permission ID");
+  app.put(
+    "/api/admin/feature-permissions/:id",
+    requireAdmin,
+    async (req, res) => {
+      try {
+        const permissionId = parseInt(req.params.id);
+        if (isNaN(permissionId)) {
+          return res.status(400).send("Invalid permission ID");
+        }
+
+        const [permission] = await db
+          .update(featurePermissions)
+          .set(req.body)
+          .where(eq(featurePermissions.id, permissionId))
+          .returning();
+
+        if (!permission) {
+          return res.status(404).send("Permission not found");
+        }
+
+        res.json(permission);
+      } catch (error) {
+        console.error("Error updating feature permission:", error);
+        res.status(500).send("Failed to update feature permission");
       }
-
-      const [permission] = await db
-        .update(featurePermissions)
-        .set(req.body)
-        .where(eq(featurePermissions.id, permissionId))
-        .returning();
-
-      if (!permission) {
-        return res.status(404).send("Permission not found");
-      }
-
-      res.json(permission);
-    } catch (error) {
-      console.error("Error updating feature permission:", error);
-      res.status(500).send("Failed to update feature permission");
-    }
-  });
+    },
+  );
 
   // Creek Management Routes
   app.get("/api/admin/creeks", requireAdmin, async (req, res) => {
     try {
       const page = parseInt(req.query.page as string) || 1;
       const perPage = parseInt(req.query.perPage as string) || 50;
-      const search = (req.query.search as string) || '';
+      const search = (req.query.search as string) || "";
       const offset = (page - 1) * perPage;
 
-      const searchCondition = search ?
-        or(
-                    sql`LOWER(${creeks.name}) LIKE ${'%' + search.toLowerCase() + '%'}`,
-          sql`${creeks.usgsId} LIKE ${'%' + search + '%'}`
-        ) :
-        sql`1=1`;
+      const searchCondition = search
+        ? or(
+            sql`LOWER(${creeks.name}) LIKE ${"%" + search.toLowerCase() + "%"}`,
+            sql`${creeks.usgsId} LIKE ${"%" + search + "%"}`,
+          )
+        : sql`1=1`;
 
       const [{ count }] = await db
         .select({ count: sql<number>`count(*)` })
         .from(creeks)
-                .where(searchCondition);
+        .where(searchCondition);
 
       const paginatedCreeks = await db.query.creeks.findMany({
         where: searchCondition,
@@ -1898,14 +1929,14 @@ export function registerRoutes(app: Express): void {
         },
         orderBy: (creeks, { desc }) => [desc(creeks.createdAt)],
         limit: perPage,
-        offset: offset
+        offset: offset,
       });
 
       res.json({
         creeks: paginatedCreeks,
         total: Number(count),
         currentPage: page,
-        totalPages: Math.ceil(Number(count) / perPage)
+        totalPages: Math.ceil(Number(count) / perPage),
       });
     } catch (error) {
       console.error("Error fetching creeks:", error);
@@ -1923,7 +1954,9 @@ export function registerRoutes(app: Express): void {
       }
 
       // Fetch USGS data
-      const usgsResponse = await fetch(`https://waterservices.usgs.gov/nwis/iv/?format=json&sites=${usgsId}&parameterCd=00065,00060`);
+      const usgsResponse = await fetch(
+        `https://waterservices.usgs.gov/nwis/iv/?format=json&sites=${usgsId}&parameterCd=00065,00060`,
+      );
       const usgsData = await usgsResponse.json();
 
       const timeSeries = usgsData.value.timeSeries;
@@ -1934,34 +1967,38 @@ export function registerRoutes(app: Express): void {
       }
 
       // Extract values
-      const gaugeHeight = timeSeries.find(ts => ts.variable.variableCode[0].value === "00065")
-        ?.values[0]?.value[0]?.value;
-      const discharge = timeSeries.find(ts => ts.variable.variableCode[0].value === "00060")
-        ?.values[0]?.value[0]?.value;
+      const gaugeHeight = timeSeries.find(
+        (ts) => ts.variable.variableCode[0].value === "00065",
+      )?.values[0]?.value[0]?.value;
+      const discharge = timeSeries.find(
+        (ts) => ts.variable.variableCode[0].value === "00060",
+      )?.values[0]?.value[0]?.value;
 
       // Debug information
       const debugInfo = {
         usgsId,
         siteName: siteInfo.siteName,
-        countyCode: siteInfo.siteProperty.find(p => p.name === "countyCd")?.value,
+        countyCode: siteInfo.siteProperty.find((p) => p.name === "countyCd")
+          ?.value,
         timestamp: new Date(),
         gaugeHeight,
         discharge,
         coordinates: {
           latitude: siteInfo.geoLocation.geogLocation.latitude,
-          longitude: siteInfo.geoLocation.geogLocation.longitude
+          longitude: siteInfo.geoLocation.geogLocation.longitude,
         },
         rawTimeSeries: timeSeries,
       };
 
-      console.log('USGS Debug Data:', JSON.stringify(debugInfo, null, 2));
+      console.log("USGS Debug Data:", JSON.stringify(debugInfo, null, 2));
 
       const [creek] = await db
         .insert(creeks)
         .values({
           usgsId,
           name: siteInfo.siteName,
-          countyCode: siteInfo.siteProperty.find(p => p.name === "countyCd")?.value,
+          countyCode: siteInfo.siteProperty.find((p) => p.name === "countyCd")
+            ?.value,
           lastReadTime: new Date(),
           lastReadHeight: gaugeHeight,
           lastReadDischarge: discharge,
@@ -1973,7 +2010,7 @@ export function registerRoutes(app: Express): void {
 
       res.json({ creek, debug: debugInfo });
     } catch (error) {
-            console.error("Error creating creek:", error);
+      console.error("Error creating creek:", error);
       res.status(500).send("Failed to create creek");
     }
   });
@@ -2027,7 +2064,7 @@ export function registerRoutes(app: Express): void {
       const allCounties = await db.query.counties.findMany({
         orderBy: (counties, { asc }) => [
           asc(counties.stateName),
-          asc(counties.countyName)
+          asc(counties.countyName),
         ],
       });
       res.json(allCounties);
@@ -2039,15 +2076,15 @@ export function registerRoutes(app: Express): void {
 
   app.get("/api/admin/permissions", requireAdmin, async (req, res) => {
     try {
-      const type = req.query.type || 'page';
+      const type = req.query.type || "page";
       const perms = await db
         .select()
         .from(permissions)
         .where(eq(permissions.type, type as string));
       res.json(perms);
     } catch (error) {
-      console.error('Error fetching permissions:', error);
-      res.status(500).send('Failed to fetch permissions');
+      console.error("Error fetching permissions:", error);
+      res.status(500).send("Failed to fetch permissions");
     }
   });
 
@@ -2114,7 +2151,7 @@ export function registerRoutes(app: Express): void {
       if (!Array.isArray(sites)) {
         return res.status(400).json({
           error: "Invalid request format. Expected array of site IDs",
-          received: sites
+          received: sites,
         });
       }
 
@@ -2122,7 +2159,7 @@ export function registerRoutes(app: Express): void {
 
       const results = {
         success: [],
-        failed: []
+        failed: [],
       };
 
       for (const siteId of sites) {
@@ -2140,7 +2177,7 @@ export function registerRoutes(app: Express): void {
             console.log(`Creek ${siteId} already exists, skipping...`);
             results.failed.push({
               siteId,
-              error: "Creek already exists"
+              error: "Creek already exists",
             });
             continue;
           }
@@ -2148,7 +2185,7 @@ export function registerRoutes(app: Express): void {
           // Fetch site info from USGS
           console.log(`Fetching USGS data for site ${siteId}...`);
           const response = await fetch(
-            `https://waterservices.usgs.gov/nwis/iv/?format=json&sites=${siteId}&parameterCd=00065,00060`
+            `https://waterservices.usgs.gov/nwis/iv/?format=json&sites=${siteId}&parameterCd=00065,00060`,
           );
 
           if (!response.ok) {
@@ -2166,41 +2203,42 @@ export function registerRoutes(app: Express): void {
           console.log(`Got USGS data for ${siteId}:`, siteInfo.siteName);
 
           // Create creek record
-          const [creek] = await db.insert(creeks).values({
-            usgsId: siteId,
-            name: siteInfo.siteName,
-            description: `USGS monitoring location ${siteId}`,
-            latitude: String(siteInfo.geoLocation.geogLocation.latitude),
-            longitude: String(siteInfo.geoLocation.geogLocation.longitude),
-            lastUpdated: new Date(),
-            metadata: data,
-            active: true
-          }).returning();
+          const [creek] = await db
+            .insert(creeks)
+            .values({
+              usgsId: siteId,
+              name: siteInfo.siteName,
+              description: `USGS monitoring location ${siteId}`,
+              latitude: String(siteInfo.geoLocation.geogLocation.latitude),
+              longitude: String(siteInfo.geoLocation.geogLocation.longitude),
+              lastUpdated: new Date(),
+              metadata: data,
+              active: true,
+            })
+            .returning();
 
           console.log(`Successfully imported creek ${siteId}: ${creek.name}`);
           results.success.push({
             siteId,
             creekId: creek.id,
-            name: creek.name
+            name: creek.name,
           });
-
         } catch (error) {
           console.error(`Error importing site ${siteId}:`, error);
           results.failed.push({
             siteId,
-            error: error instanceof Error ? error.message : String(error)
+            error: error instanceof Error ? error.message : String(error),
           });
         }
       }
 
       console.log("Import complete. Results:", results);
       res.json(results);
-
     } catch (error) {
       console.error("Bulk import error:", error);
       res.status(500).json({
         error: "Failed to process bulk import",
-        details: error instanceof Error ? error.message : String(error)
+        details: error instanceof Error ? error.message : String(error),
       });
     }
   });
@@ -2216,19 +2254,21 @@ export function registerRoutes(app: Express): void {
       const today = startOfDay(new Date());
       const dailyTotal = await db
         .select({
-          total: sql<number>`sum(amount)`
+          total: sql<number>`sum(amount)`,
         })
         .from(bassCoinsTransactions)
         .where(
           and(
             eq(bassCoinsTransactions.userId, userId),
-            sql`date(created_at) = ${format(today, 'yyyy-MM-dd')}`
-          )
+            sql`date(created_at) = ${format(today, "yyyy-MM-dd")}`,
+          ),
         );
 
       const dailyLimit = 1000; // TODO: Make this configurable in admin settings
       if ((dailyTotal[0]?.total || 0) + amount > dailyLimit) {
-        return res.status(400).send(`Daily limit of ${dailyLimit} Bass Coins would be exceeded`);
+        return res
+          .status(400)
+          .send(`Daily limit of ${dailyLimit} Bass Coins would be exceeded`);
       }
 
       // Record the transaction
@@ -2258,10 +2298,12 @@ export function registerRoutes(app: Express): void {
     try {
       const transactions = await db.query.bassCoinsTransactions.findMany({
         where: eq(bassCoinsTransactions.userId, req.user.id),
-        orderBy: (bassCoinsTransactions, { desc }) => [desc(bassCoinsTransactions.createdAt)],
+        orderBy: (bassCoinsTransactions, { desc }) => [
+          desc(bassCoinsTransactions.createdAt),
+        ],
         with: {
-          awardedBy: true
-        }
+          awardedBy: true,
+        },
       });
 
       res.json(transactions);
@@ -2279,7 +2321,7 @@ export function registerRoutes(app: Express): void {
     try {
       const [result] = await db
         .select({
-          balance: sql<number>`coalesce(sum(amount), 0)`
+          balance: sql<number>`coalesce(sum(amount), 0)`,
         })
         .from(bassCoinsTransactions)
         .where(eq(bassCoinsTransactions.userId, req.user.id));
@@ -2292,92 +2334,101 @@ export function registerRoutes(app: Express): void {
   });
 
   // Add this endpoint after the other Bass Coins related endpoints
-  app.put("/api/admin/permissions/:id/reward", requireAdmin, async (req, res) => {
-    try {
-      const permissionId = parseInt(req.params.id);
-      const { rewardAmount } = req.body;
-
-      if (isNaN(permissionId)) {
-        return res.status(400).send("Invalid permission ID");
-      }
-
-      // Validate reward amount
-      const numericReward = Number(rewardAmount);
-      if (isNaN(numericReward) || numericReward < 0) {
-        return res.status(400).send("Invalid reward amount. Must be a non-negative number.");
-      }
-
-      // Format reward amount to 2 decimal places
-      const formattedReward = numericReward.toFixed(2);
-
-      // First check if permission exists and is a feature type
-      const permission = await db
-        .select()
-        .from(permissions)
-        .where(
-          and(
-            eq(permissions.id, permissionId),
-            eq(permissions.type, 'feature')
-          )
-        )
-        .limit(1)
-        .then(rows => rows[0]);
-
-      if (!permission) {
-        return res.status(404).send("Feature permission not found");
-      }
-
+  app.put(
+    "/api/admin/permissions/:id/reward",
+    requireAdmin,
+    async (req, res) => {
       try {
-        // Check if reward exists
-        const existingReward = await db
-          .select()
-          .from(bassCoinsFeatureRewards)
-          .where(eq(bassCoinsFeatureRewards.featureId, permissionId))
-          .limit(1)
-          .then(rows => rows[0]);
+        const permissionId = parseInt(req.params.id);
+        const { rewardAmount } = req.body;
 
-        let updatedReward;
-        if (existingReward) {
-          // Update existing reward
-          [updatedReward] = await db
-            .update(bassCoinsFeatureRewards)
-            .set({
-              rewardAmount: formattedReward,
-              updatedAt: new Date()
-            })
-            .where(eq(bassCoinsFeatureRewards.featureId, permissionId))
-            .returning();
-        } else {
-          // Create new reward
-          [updatedReward] = await db
-            .insert(bassCoinsFeatureRewards)
-            .values({
-              featureId: permissionId,
-              rewardAmount: formattedReward,
-              isActive: true,
-              cooldownMinutes: 0
-            })
-            .returning();
+        if (isNaN(permissionId)) {
+          return res.status(400).send("Invalid permission ID");
         }
 
-        // Get the updated permission with reward
-        const [permissionWithReward] = await db
+        // Validate reward amount
+        const numericReward = Number(rewardAmount);
+        if (isNaN(numericReward) || numericReward < 0) {
+          return res
+            .status(400)
+            .send("Invalid reward amount. Must be a non-negative number.");
+        }
+
+        // Format reward amount to 2 decimal places
+        const formattedReward = numericReward.toFixed(2);
+
+        // First check if permission exists and is a feature type
+        const permission = await db
           .select()
           .from(permissions)
-          .leftJoin(bassCoinsFeatureRewards, eq(bassCoinsFeatureRewards.featureId, permissions.id))
-          .where(eq(permissions.id, permissionId))
-          .limit(1);
+          .where(
+            and(
+              eq(permissions.id, permissionId),
+              eq(permissions.type, "feature"),
+            ),
+          )
+          .limit(1)
+          .then((rows) => rows[0]);
 
-        res.json(permissionWithReward);
-      } catch (dbError) {
-        console.error("Database error while updating reward:", dbError);
-        throw new Error("Failed to update reward in database");
+        if (!permission) {
+          return res.status(404).send("Feature permission not found");
+        }
+
+        try {
+          // Check if reward exists
+          const existingReward = await db
+            .select()
+            .from(bassCoinsFeatureRewards)
+            .where(eq(bassCoinsFeatureRewards.featureId, permissionId))
+            .limit(1)
+            .then((rows) => rows[0]);
+
+          let updatedReward;
+          if (existingReward) {
+            // Update existing reward
+            [updatedReward] = await db
+              .update(bassCoinsFeatureRewards)
+              .set({
+                rewardAmount: formattedReward,
+                updatedAt: new Date(),
+              })
+              .where(eq(bassCoinsFeatureRewards.featureId, permissionId))
+              .returning();
+          } else {
+            // Create new reward
+            [updatedReward] = await db
+              .insert(bassCoinsFeatureRewards)
+              .values({
+                featureId: permissionId,
+                rewardAmount: formattedReward,
+                isActive: true,
+                cooldownMinutes: 0,
+              })
+              .returning();
+          }
+
+          // Get the updated permission with reward
+          const [permissionWithReward] = await db
+            .select()
+            .from(permissions)
+            .leftJoin(
+              bassCoinsFeatureRewards,
+              eq(bassCoinsFeatureRewards.featureId, permissions.id),
+            )
+            .where(eq(permissions.id, permissionId))
+            .limit(1);
+
+          res.json(permissionWithReward);
+        } catch (dbError) {
+          console.error("Database error while updating reward:", dbError);
+          throw new Error("Failed to update reward in database");
+        }
+      } catch (error: any) {
+        console.error("Error updating Bass Coins reward:", error);
+        res.status(500).send(error.message || "Failed to update reward");
       }
-    } catch (error: any) {
-      console.error("Error updating Bass Coins reward:", error);
-      res.status(500).send(error.message || "Failed to update reward");
-    }
-  });
+    },
+  );
 
   // Site Settings Routes
   app.get("/api/admin/site-settings", requireAdmin, async (req, res) => {
@@ -2387,21 +2438,22 @@ export function registerRoutes(app: Express): void {
 
     try {
       let settings = await db.query.siteSettings.findFirst({
-        orderBy: (siteSettings, { desc }) => [desc(siteSettings.id)]
+        orderBy: (siteSettings, { desc }) => [desc(siteSettings.id)],
       });
 
       if (!settings) {
         // Create default settings if none exist
-        settings = await db.insert(siteSettings)
+        settings = await db
+          .insert(siteSettings)
           .values({
             maintenanceMode: false,
-            maintenanceMessage: 'Site is under maintenance',
+            maintenanceMessage: "Site is under maintenance",
             registrationEnabled: true,
             cacheEnabled: false,
-            updatedBy: req.user.id
+            updatedBy: req.user.id,
           })
           .returning()
-          .then(rows => rows[0]);
+          .then((rows) => rows[0]);
       }
 
       res.json(settings);
@@ -2418,27 +2470,29 @@ export function registerRoutes(app: Express): void {
 
     try {
       let settings = await db.query.siteSettings.findFirst({
-        orderBy: (siteSettings, { desc }) => [desc(siteSettings.id)]
+        orderBy: (siteSettings, { desc }) => [desc(siteSettings.id)],
       });
 
       if (!settings) {
-        settings = await db.insert(siteSettings)
+        settings = await db
+          .insert(siteSettings)
           .values({
             ...req.body,
-            updatedBy: req.user.id
+            updatedBy: req.user.id,
           })
           .returning()
-          .then(rows => rows[0]);
+          .then((rows) => rows[0]);
       } else {
-        settings = await db.update(siteSettings)
+        settings = await db
+          .update(siteSettings)
           .set({
             ...req.body,
             updatedBy: req.user.id,
-            updatedAt: new Date()
+            updatedAt: new Date(),
           })
           .where(eq(siteSettings.id, settings.id))
           .returning()
-          .then(rows => rows[0]);
+          .then((rows) => rows[0]);
       }
 
       res.json(settings);
@@ -2481,15 +2535,14 @@ export function registerRoutes(app: Express): void {
         .where(sql`created_at > ${sevenDaysAgo}`);
 
       // Calculate engagement rate
-      const engagementRate = totalUsers > 0 
-        ? ((activeUsers / totalUsers) * 100).toFixed(2) 
-        : 0;
+      const engagementRate =
+        totalUsers > 0 ? ((activeUsers / totalUsers) * 100).toFixed(2) : 0;
 
       // Get top categories with cast counts
       const topCategories = await db
         .select({
           name: categories.name,
-          count: sql<number>`count(*)`
+          count: sql<number>`count(*)`,
         })
         .from(casts)
         .leftJoin(categories, eq(casts.categoryId, categories.id))
@@ -2529,18 +2582,21 @@ export function registerRoutes(app: Express): void {
           activeUsers,
           engagementRate: parseFloat(engagementRate as string),
           topCategories: Object.fromEntries(
-            topCategories.map(cat => [cat.name || 'Uncategorized', cat.count])
+            topCategories.map((cat) => [
+              cat.name || "Uncategorized",
+              cat.count,
+            ]),
           ),
           sevenDayGrowth: {
             users: sevenDayUsers,
-            casts: sevenDayCasts
+            casts: sevenDayCasts,
           },
           fourteenDayGrowth: {
             users: fourteenDayUsers,
-            casts: fourteenDayCasts
-          }
+            casts: fourteenDayCasts,
+          },
         },
-        historical: [] // We'll implement historical data in a future iteration
+        historical: [], // We'll implement historical data in a future iteration
       };
 
       res.json(statistics);

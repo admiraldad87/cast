@@ -4,10 +4,13 @@ import { motion } from "framer-motion";
 import { Settings, Wrench, AlertCircle } from "lucide-react";
 
 export default function MaintenancePage() {
+  
+
   const { data: settings } = useQuery({
     queryKey: ["/api/admin/site-settings"],
     queryFn: async () => {
       const response = await fetch("/api/admin/site-settings");
+
       if (!response.ok) throw new Error("Failed to fetch site settings");
       return response.json();
     },
