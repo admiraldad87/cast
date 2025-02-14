@@ -1,5 +1,5 @@
 import { Switch, Route } from "wouter";
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense } from "react";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -13,21 +13,11 @@ import Profile from "@/pages/profile";
 import Collections from "@/pages/collections";
 import EditCreator from "@/pages/edit-creator";
 import AdminLayout from "@/components/admin/layout";
-import AdminUsers from "@/pages/admin/users";
-import AdminCasts from "@/pages/admin/casts";
-import AdminCreators from "@/pages/admin/creators";
-import CreekManagement from "@/components/admin/creek-management";
-import AdminCategories from "@/pages/admin/categories";
-import BlogCategories from "@/pages/admin/blog-categories";
-import PermissionsMatrix from "@/pages/admin/permissions";
-import MainLayout from "@/components/layout/main-layout";
+import MaintenancePage from "./pages/maintenance";
 import { useUser } from "@/hooks/use-user";
-import AdminMenu from "@/pages/admin/menu";
-import AdminPage from "@/pages/admin";
-import CreeksPage from "./pages/creeks";
-import AdminBassCoins from "@/pages/admin/bass-coins"; // Added import
-import { useQuery } from "@tanstack/react-query"; // Added import
 import { useToast } from "@/hooks/use-toast";
+import { useQuery } from "@tanstack/react-query";
+import { useEffect } from 'react';
 
 // Protected route wrapper component
 function ProtectedRoute({
@@ -254,15 +244,6 @@ function Router() {
   );
 }
 
-function App() {
-  return (
-    <QueryClientProvider client={queryClient}>
-      <AppContent />
-      <Toaster />
-    </QueryClientProvider>
-  );
-}
-
 function AppContent() {
   const { data: settings } = useQuery({
     queryKey: ["site-settings"],
@@ -276,18 +257,19 @@ function AppContent() {
   const { user } = useUser();
   const { toast } = useToast();
 
+  // Show maintenance notification for admins
   useEffect(() => {
     if (settings?.maintenanceMode && user?.isAdmin) {
       toast({
         variant: "destructive",
         title: "Maintenance Mode Active",
-        description:
-          "The site is currently in maintenance mode. Only administrators can access it.",
+        description: "The site is currently in maintenance mode. Only administrators can access it.",
         duration: 5000,
       });
     }
-  }, [settings?.maintenanceMode, user?.isAdmin]);
+  }, [settings?.maintenanceMode, user?.isAdmin, toast]);
 
+  // Check maintenance mode first
   if (settings?.maintenanceMode && !user?.isAdmin) {
     return <MaintenancePage />;
   }
@@ -295,7 +277,27 @@ function AppContent() {
   return <Router />;
 }
 
-// Import MaintenancePage component at the top of the file
-import MaintenancePage from "./pages/maintenance";
+function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <AppContent />
+      <Toaster />
+    </QueryClientProvider>
+  );
+}
+
+import MainLayout from "@/components/layout/main-layout";
+import AdminUsers from "@/pages/admin/users";
+import AdminCasts from "@/pages/admin/casts";
+import AdminCreators from "@/pages/admin/creators";
+import CreekManagement from "@/components/admin/creek-management";
+import AdminCategories from "@/pages/admin/categories";
+import BlogCategories from "@/pages/admin/blog-categories";
+import PermissionsMatrix from "@/pages/admin/permissions";
+import AdminMenu from "@/pages/admin/menu";
+import AdminPage from "@/pages/admin";
+import CreeksPage from "./pages/creeks";
+import AdminBassCoins from "@/pages/admin/bass-coins";
+
 
 export default App;

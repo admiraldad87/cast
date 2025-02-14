@@ -19,7 +19,8 @@ import {
   blogPermissions,
   featurePermissions,
   bassCoinsTransactions,
-  bassCoinsFeatureRewards
+  bassCoinsFeatureRewards,
+  siteSettings
 } from "@db/schema";
 import { eq, and, ne, like, sql, or } from "drizzle-orm";
 import { setupAuth } from "./auth";
@@ -93,7 +94,12 @@ export function registerRoutes(app: Express): void {
     }
 
     try {
-      if (siteSettings.maintenanceMode && !req.user?.isAdmin) {
+      const [settings] = await db
+        .select()
+        .from(siteSettings)
+        .limit(1);
+
+      if (settings?.maintenanceMode && !req.user?.isAdmin) {
         console.log('Maintenance mode active, user is not admin');
         if (req.path.startsWith('/api/')) {
           return res.status(503).json({ error: 'Site is under maintenance' });
@@ -1003,8 +1009,7 @@ export function registerRoutes(app: Express): void {
       // First check if the cast exists
       const [existingCast] = await db
         .select()
-        .from(casts)
-        .where(eq(casts.id, castId))
+        .from(casts)        .where(eq(casts.id, castId))
         .limit(1);
 
       if (!existingCast) {
@@ -1863,7 +1868,7 @@ export function registerRoutes(app: Express): void {
 
       const searchCondition = search ?
         or(
-          sql`LOWER(${creeks.name}) LIKE ${'%' + search.toLowerCase() + '%'}`,
+                    sql`LOWER(${creeks.name}) LIKE ${'%' + search.toLowerCase() + '%'}`,
           sql`${creeks.usgsId} LIKE ${'%' + search + '%'}`
         ) :
         sql`1=1`;
@@ -1970,7 +1975,7 @@ export function registerRoutes(app: Express): void {
       const [updatedCreek] = await db
         .update(creeks)
         .set({
-                    ...req.body,
+          ...req.body,
           countyId: req.body.countyId ? parseInt(req.body.countyId) : null,
           lastUpdated: new Date(),
         })
