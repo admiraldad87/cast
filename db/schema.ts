@@ -514,4 +514,22 @@ export type BassCoinsSettings = typeof bassCoinsSettings.$inferSelect;
 export type BassCoinsFeatureReward = typeof bassCoinsFeatureRewards.$inferSelect;
 
 
+// Add site settings table after the bass coins tables
+export const siteSettings = pgTable("site_settings", {
+  id: serial("id").primaryKey(),
+  maintenanceMode: boolean("maintenance_mode").default(false).notNull(),
+  maintenanceMessage: text("maintenance_message").default("Site is under maintenance").notNull(),
+  registrationEnabled: boolean("registration_enabled").default(true).notNull(),
+  cacheEnabled: boolean("cache_enabled").default(true).notNull(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+  updatedBy: integer("updated_by")
+    .references(() => users.id)
+    .notNull(),
+});
 
+// Add Zod schemas for site settings
+export const insertSiteSettingsSchema = createInsertSchema(siteSettings);
+export const selectSiteSettingsSchema = createSelectSchema(siteSettings);
+
+// Add type for site settings
+export type SiteSettings = typeof siteSettings.$inferSelect;

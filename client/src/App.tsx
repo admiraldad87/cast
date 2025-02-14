@@ -70,19 +70,29 @@ function PublicRoute({
 }
 
 function Router() {
-  const { user, settings } = useUser();
+  const { user } = useUser();
+  const { data: settings } = useQuery({
+    queryKey: ["site-settings"],
+    queryFn: async () => {
+      const response = await fetch("/api/admin/site-settings");
+      if (!response.ok) throw new Error("Failed to fetch site settings");
+      return response.json();
+    },
+  });
 
   // Check if the site is in maintenance mode
   const isMaintenanceMode = settings?.maintenanceMode && !user?.isAdmin;
 
+  // If in maintenance mode and not an admin, only show maintenance page
+  if (isMaintenanceMode) {
+    return <MaintenancePage />;
+  }
+
   return (
     <Switch>
-      {/* Render maintenance page if in maintenance mode */}
-      {isMaintenanceMode && (
-        <Route path="/maintenance" component={MaintenancePage} />
-      )}
       {/* Auth page - no layout */}
       <Route path="/login" component={AuthPage} />
+      <Route path="/maintenance" component={MaintenancePage} />
 
       {/* Admin routes - AdminLayout */}
       <Route
@@ -246,7 +256,7 @@ function Router() {
 
 function AppContent() {
   const { data: settings } = useQuery({
-    queryKey: ["site-settings"],
+    queryKey: ["/api/admin/site-settings"],
     queryFn: async () => {
       const response = await fetch("/api/admin/site-settings");
       if (!response.ok) throw new Error("Failed to fetch site settings");

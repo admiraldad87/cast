@@ -88,18 +88,22 @@ export function registerRoutes(app: Express): void {
       req.path === '/maintenance' || 
       req.path === '/api/maintenance' ||
       req.path.startsWith('/api/admin') || 
-      req.path === '/api/admin/site-settings'
+      req.path === '/api/admin/site-settings' ||
+      req.path.startsWith('/assets/') ||  // Allow static assets
+      req.path.includes('.js') ||         // Allow JS files
+      req.path.includes('.css')           // Allow CSS files
     ) {
       return next();
     }
 
     try {
-      const [settings] = await db
+      const settings = await db
         .select()
         .from(siteSettings)
-        .limit(1);
+        .limit(1)
+        .execute();
 
-      if (settings?.maintenanceMode && !req.user?.isAdmin) {
+      if (settings?.[0]?.maintenanceMode && !req.user?.isAdmin) {
         console.log('Maintenance mode active, user is not admin');
         if (req.path.startsWith('/api/')) {
           return res.status(503).json({ error: 'Site is under maintenance' });
@@ -1876,7 +1880,7 @@ export function registerRoutes(app: Express): void {
       const [{ count }] = await db
         .select({ count: sql<number>`count(*)` })
         .from(creeks)
-        .where(searchCondition);
+                .where(searchCondition);
 
       const paginatedCreeks = await db.query.creeks.findMany({
         where: searchCondition,
@@ -1960,7 +1964,7 @@ export function registerRoutes(app: Express): void {
 
       res.json({ creek, debug: debugInfo });
     } catch (error) {
-      console.error("Error creating creek:", error);
+            console.error("Error creating creek:", error);
       res.status(500).send("Failed to create creek");
     }
   });

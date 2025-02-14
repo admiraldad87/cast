@@ -5,7 +5,7 @@ import { Settings, Wrench, AlertCircle } from "lucide-react";
 
 export default function MaintenancePage() {
   const { data: settings } = useQuery({
-    queryKey: ["site-settings"],
+    queryKey: ["/api/admin/site-settings"],
     queryFn: async () => {
       const response = await fetch("/api/admin/site-settings");
       if (!response.ok) throw new Error("Failed to fetch site settings");
