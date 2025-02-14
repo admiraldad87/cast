@@ -1,10 +1,12 @@
-// client/src/pages/admin/index.tsx
+
 import React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useUser } from "@/hooks/use-user";
 import { useLocation } from "wouter";
-import { Card } from "@/components/ui/card"; // Ensure Card component provides suitable styling
-import { Button } from "@/components/ui/button";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { ChartContainer, ChartTooltip } from "@/components/ui/chart";
+import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from "recharts";
+import { Users, Video, ThumbsUp, MessageSquare, TrendingUp } from "lucide-react";
 
 interface CurrentStats {
   totalUsers: number;
@@ -45,21 +47,19 @@ export default function AdminPage() {
       const response = await fetch("/api/admin/statistics/current");
       if (!response.ok) {
         const errorText = await response.text();
-        console.error("Failed to fetch statistics:", errorText); // Log it
+        console.error("Failed to fetch statistics:", errorText);
         throw new Error("Failed to fetch statistics. Check console for details.");
       }
       return response.json();
     },
-    refetchInterval: 300000, // Refresh every 5 minutes
+    refetchInterval: 300000,
   });
 
-  // Handle user authentication
   if (!userLoading && (!user || !user.isAdmin)) {
     setLocation(`/login?ref=${encodeURIComponent("/admin")}`);
     return null;
   }
 
-  // Handle loading state
   if (userLoading || statsLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
@@ -68,7 +68,6 @@ export default function AdminPage() {
     );
   }
 
-  // Handle potential fetch errors
   if (error) {
     return (
       <div className="text-red-600">
@@ -94,54 +93,114 @@ export default function AdminPage() {
 
   const { current } = stats || defaultStats;
 
+  // Transform topCategories for chart
+  const categoryData = Object.entries(current.topCategories).map(([name, count]) => ({
+    name,
+    count,
+  }));
+
   return (
-    <div className="space-y-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-      <h2 className="text-2xl font-bold col-span-full">Analytics Dashboard</h2>
-      <Card>
-        <h3 className="text-lg font-semibold">Current Users</h3>
-        <p>{current.totalUsers}</p>
-        <Button
-          variant="outline"
-          className="mt-4"
-          onClick={() => console.log("View Details")}
-        >
-          View Details
-        </Button>
-      </Card>
-      <Card>
-        <h3 className="text-lg font-semibold">Total Casts</h3>
-        <p>{current.totalCasts}</p>
-        <Button
-          variant="outline"
-          className="mt-4"
-          onClick={() => console.log("View Details")}
-        >
-          View Details
-        </Button>
-      </Card>
-      <Card>
-        <h3 className="text-lg font-semibold">Total Likes</h3>
-        <p>{current.totalLikes}</p>
-        <Button
-          variant="outline"
-          className="mt-4"
-          onClick={() => console.log("View Details")}
-        >
-          View Details
-        </Button>
-      </Card>
-      <Card>
-        <h3 className="text-lg font-semibold">Engagement Rate</h3>
-        <p>{current.engagementRate}%</p>
-        <Button
-          variant="outline"
-          className="mt-4"
-          onClick={() => console.log("View Details")}
-        >
-          View Details
-        </Button>
-      </Card>
-      {/* Additional cards can be added to represent other stats */}
+    <div className="p-6 space-y-6">
+      <h2 className="text-3xl font-bold mb-8">Analytics Dashboard</h2>
+      
+      {/* Main Stats Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <Card className="bg-white/50 backdrop-blur">
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-sm font-medium">Total Users</CardTitle>
+            <Users className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{current.totalUsers}</div>
+            <p className="text-xs text-muted-foreground">
+              +{current.sevenDayGrowth.users} this week
+            </p>
+          </CardContent>
+        </Card>
+        
+        <Card className="bg-white/50 backdrop-blur">
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-sm font-medium">Total Casts</CardTitle>
+            <Video className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{current.totalCasts}</div>
+            <p className="text-xs text-muted-foreground">
+              +{current.sevenDayGrowth.casts} this week
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-white/50 backdrop-blur">
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-sm font-medium">Total Likes</CardTitle>
+            <ThumbsUp className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{current.totalLikes}</div>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-white/50 backdrop-blur">
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-sm font-medium">Engagement Rate</CardTitle>
+            <TrendingUp className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{current.engagementRate}%</div>
+            <p className="text-xs text-muted-foreground">
+              {current.activeUsers} active users
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Charts Section */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
+        <Card className="col-span-1">
+          <CardHeader>
+            <CardTitle>Top Categories</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="h-[300px]">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={categoryData}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="name" />
+                  <YAxis />
+                  <Tooltip />
+                  <Bar dataKey="count" fill="#8884d8" />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="col-span-1">
+          <CardHeader>
+            <CardTitle>Growth Trends</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="h-[300px]">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart
+                  data={[
+                    { name: "14 Days", users: current.fourteenDayGrowth.users },
+                    { name: "7 Days", users: current.sevenDayGrowth.users },
+                    { name: "Current", users: current.activeUsers },
+                  ]}
+                >
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="name" />
+                  <YAxis />
+                  <Tooltip />
+                  <Area type="monotone" dataKey="users" fill="#82ca9d" stroke="#82ca9d" />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }
