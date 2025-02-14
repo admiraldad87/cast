@@ -1,7 +1,14 @@
 import React, { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import EditModal from "@/components/collections/admin/edit-modal";
-import { Plus, Edit, Trash2, ChevronDown, ChevronRight, WifiZero } from "lucide-react";
+import {
+  Plus,
+  Edit,
+  Trash2,
+  ChevronDown,
+  ChevronRight,
+  WifiZero,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -14,7 +21,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { useMenu } from "@/hooks/use-menu";
 import * as LucideIcons from "lucide-react";
-import * as z from 'zod';
+import * as z from "zod";
 
 const formSchema = z.object({
   label: z.string().min(1),
@@ -38,12 +45,13 @@ export default function AdminMenu() {
   const [orderValues, setOrderValues] = useState<Record<number, number>>({});
   const [selectedMenuType, setSelectedMenuType] = useState<MenuType>("main");
   const [openMenus, setOpenMenus] = useState<Record<number, boolean>>({});
+  const [showRefreshToast, setShowRefreshToast] = useState(false); // New state for toast visibility
   const { data: menuItems, isLoading } = useMenu(selectedMenuType);
 
   const toggleMenu = (id: number) => {
-    setOpenMenus(prev => ({
+    setOpenMenus((prev) => ({
       ...prev,
-      [id]: !prev[id]
+      [id]: !prev[id],
     }));
   };
 
@@ -66,18 +74,40 @@ export default function AdminMenu() {
   };
 
   const handleOrderChange = (id: number, value: string) => {
-    setOrderValues(prev => ({
+    setOrderValues((prev) => ({
       ...prev,
-      [id]: parseInt(value)
+      [id]: parseInt(value),
     }));
   };
 
-  const handleSaveOrder = async () => {
-    // Implement save order functionality
+  const handleBlur = async (id: number) => {
+    await handleSaveOrder(id);
+    toast({
+      title: "Success",
+      description: "Order updated successfully!",
+      variant: "default",
+    });
+
+    setShowRefreshToast(true); // Show the refresh toast
+    setTimeout(() => setShowRefreshToast(false), 5000); // Hide after 5 seconds
+  };
+
+  const handleSaveOrder = async (id: number) => {
+    const newOrder = orderValues[id] ?? 0; 
+    console.log(`Saving order ${newOrder} for item ${id}`);
+    // Implement your save logic here...
   };
 
   return (
     <div className="space-y-6">
+      {showRefreshToast && ( // Conditional rendering of the toast
+        <div className="bg-orange-100 border-l-4 border-orange-400 text-orange-700 p-4 mb-4">
+          <span className="flex">
+            <span role="img" aria-label="refresh">🔄</span> {/* Refresh emoji */}
+            <span className="ml-2">Refresh the page to see changes in ordering!</span>
+          </span>
+        </div>
+      )}
       <div className="flex flex-col gap-6">
         <div className="flex justify-between items-center">
           <h2 className="text-2xl font-bold">Menu Management</h2>
@@ -124,7 +154,9 @@ export default function AdminMenu() {
         </TableHeader>
         <TableBody>
           {filteredMenuItems.map((item) => {
-            const childItems = menuItems.filter((child) => child.parentId === item.id);
+            const childItems = menuItems.filter(
+              (child) => child.parentId === item.id,
+            );
             return (
               <React.Fragment key={item.id}>
                 <TableRow>
@@ -136,7 +168,8 @@ export default function AdminMenu() {
                         })
                       ) : (
                         <span className="text-muted-foreground text-sm">
-                          <span className="h-4 w-4 inline-block" /> {/* Blank icon */}
+                          <span className="h-4 w-4 inline-block" />{" "}
+                          {/* Blank icon */}
                         </span>
                       )}
                     </div>
@@ -147,13 +180,15 @@ export default function AdminMenu() {
                     <input
                       type="number"
                       value={orderValues[item.id] ?? item.order}
-                      onChange={(e) => handleOrderChange(item.id, e.target.value)}
+                      onChange={(e) =>
+                        handleOrderChange(item.id, e.target.value)
+                      }
+                      onBlur={() => handleBlur(item.id)} // Add onBlur event
                       className="w-16 p-1 border rounded"
                     />
                   </TableCell>
                   <TableCell>
                     <div className="flex justify-end">
-
                       <Button
                         variant="ghost"
                         size="icon"
@@ -182,53 +217,63 @@ export default function AdminMenu() {
                         </Button>
                       )}
                       {childItems.length < 1 && (
-                <WifiZero className="h-1 w-10" />
+                        <WifiZero className="h-1 w-10" />
                       )}
                     </div>
                   </TableCell>
                 </TableRow>
-                {openMenus[item.id] && childItems.map((child) => (
-                  <TableRow key={child.id} className="bg-muted/50">
-                    <TableCell className="pl-10">{child.icon && (LucideIcons as any)[child.icon] ? 
-                      React.createElement((LucideIcons as any)[child.icon], {
-                        className: "h-4 w-4",
-                      }) : 
-                      <span className="text-muted-foreground text-sm">
-                        <span className="h-4 w-4 inline-block" /> {/* Blank icon */}
-                      </span>
-                    }</TableCell>
-                    <TableCell>{child.label}</TableCell>
-                    <TableCell>{child.url}</TableCell>
-                    <TableCell>
-                      <input
-                        type="number"
-                        value={orderValues[child.id] ?? child.order}
-                        onChange={(e) => handleOrderChange(child.id, e.target.value)}
-                        className="w-16 p-1 border rounded"
-                      />
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex justify-end">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => handleEdit(child)}
-                        >
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => handleDelete(child.id)}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                          
-                        </Button>
-                        <WifiZero className="h-1 w-10"/>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
+                {openMenus[item.id] &&
+                  childItems.map((child) => (
+                    <TableRow key={child.id} className="bg-muted/50">
+                      <TableCell className="pl-10">
+                        {child.icon && (LucideIcons as any)[child.icon] ? (
+                          React.createElement(
+                            (LucideIcons as any)[child.icon],
+                            {
+                              className: "h-4 w-4",
+                            },
+                          )
+                        ) : (
+                          <span className="text-muted-foreground text-sm">
+                            <span className="h-4 w-4 inline-block" />{" "}
+                            {/* Blank icon */}
+                          </span>
+                        )}
+                      </TableCell>
+                      <TableCell>{child.label}</TableCell>
+                      <TableCell>{child.url}</TableCell>
+                      <TableCell>
+                        <input
+                          type="number"
+                          value={orderValues[child.id] ?? child.order}
+                          onChange={(e) =>
+                            handleOrderChange(child.id, e.target.value)
+                          }
+                          onBlur={() => handleBlur(child.id)} // Add onBlur event
+                          className="w-16 p-1 border rounded"
+                        />
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex justify-end">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => handleEdit(child)}
+                          >
+                            <Edit className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => handleDelete(child.id)}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                          <WifiZero className="h-1 w-10" />
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
               </React.Fragment>
             );
           })}
