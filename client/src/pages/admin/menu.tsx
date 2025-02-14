@@ -1,8 +1,7 @@
-
 import React, { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import EditModal from "@/components/collections/admin/edit-modal";
-import { Plus, Edit, Trash2, ChevronDown, ChevronRight } from "lucide-react";
+import { Plus, Edit, Trash2, ChevronDown, ChevronRight, WifiZero } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -131,25 +130,14 @@ export default function AdminMenu() {
                 <TableRow>
                   <TableCell>
                     <div className="flex items-center gap-2">
-                      {childItems.length > 0 && (
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => toggleMenu(item.id)}
-                        >
-                          {openMenus[item.id] ? (
-                            <ChevronDown className="h-4 w-4" />
-                          ) : (
-                            <ChevronRight className="h-4 w-4" />
-                          )}
-                        </Button>
-                      )}
                       {item.icon && (LucideIcons as any)[item.icon] ? (
                         React.createElement((LucideIcons as any)[item.icon], {
                           className: "h-4 w-4",
                         })
                       ) : (
-                        <span className="text-muted-foreground text-sm">No Icon</span>
+                        <span className="text-muted-foreground text-sm">
+                          <span className="h-4 w-4 inline-block" /> {/* Blank icon */}
+                        </span>
                       )}
                     </div>
                   </TableCell>
@@ -164,7 +152,8 @@ export default function AdminMenu() {
                     />
                   </TableCell>
                   <TableCell>
-                    <div className="flex gap-2">
+                    <div className="flex justify-end">
+
                       <Button
                         variant="ghost"
                         size="icon"
@@ -179,6 +168,22 @@ export default function AdminMenu() {
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>
+                      {childItems.length > 0 && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => toggleMenu(item.id)}
+                        >
+                          {openMenus[item.id] ? (
+                            <ChevronDown className="h-4 w-4" />
+                          ) : (
+                            <ChevronRight className="h-4 w-4" />
+                          )}
+                        </Button>
+                      )}
+                      {childItems.length < 1 && (
+                <WifiZero className="h-1 w-10" />
+                      )}
                     </div>
                   </TableCell>
                 </TableRow>
@@ -188,7 +193,9 @@ export default function AdminMenu() {
                       React.createElement((LucideIcons as any)[child.icon], {
                         className: "h-4 w-4",
                       }) : 
-                      <span className="text-muted-foreground text-sm">No Icon</span>
+                      <span className="text-muted-foreground text-sm">
+                        <span className="h-4 w-4 inline-block" /> {/* Blank icon */}
+                      </span>
                     }</TableCell>
                     <TableCell>{child.label}</TableCell>
                     <TableCell>{child.url}</TableCell>
@@ -201,7 +208,7 @@ export default function AdminMenu() {
                       />
                     </TableCell>
                     <TableCell>
-                      <div className="flex gap-2">
+                      <div className="flex justify-end">
                         <Button
                           variant="ghost"
                           size="icon"
@@ -215,7 +222,9 @@ export default function AdminMenu() {
                           onClick={() => handleDelete(child.id)}
                         >
                           <Trash2 className="h-4 w-4" />
+                          
                         </Button>
+                        <WifiZero className="h-1 w-10"/>
                       </div>
                     </TableCell>
                   </TableRow>
