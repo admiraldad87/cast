@@ -1,8 +1,7 @@
-
 import React, { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import EditModal from "@/components/collections/admin/edit-modal";
-import { Plus, Edit, Trash2 } from "lucide-react";
+import { Plus, Edit, Trash2, ChevronDown, ChevronRight } from "lucide-react"; // Import chevron icons
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -16,6 +15,12 @@ import { useToast } from "@/hooks/use-toast";
 import { useMenu } from "@/hooks/use-menu";
 import * as LucideIcons from "lucide-react";
 import * as z from 'zod';
+import {
+  Accordion,
+  AccordionItem,
+  AccordionTrigger,
+  AccordionContent,
+} from "@/components/ui/accordion"; // Importing accordion components
 
 const formSchema = z.object({
   label: z.string().min(1),
@@ -26,6 +31,7 @@ const formSchema = z.object({
 
 type MenuItem = z.infer<typeof formSchema> & {
   id: number;
+  parentId: number | null; // Add parentId for submenu
 };
 
 type MenuType = "main" | "header" | "admin";
@@ -39,65 +45,6 @@ export default function AdminMenu() {
   const [selectedMenuType, setSelectedMenuType] = useState<MenuType>("main");
   const { data: menuItems, isLoading } = useMenu(selectedMenuType);
 
-  const handleSaveOrder = async (itemId: number, newOrder: number) => {
-    try {
-      const response = await fetch(`/api/admin/menu/reorder`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ items: [{ id: itemId, order: newOrder }] }),
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to save order");
-      }
-
-      toast({
-        title: "Order Updated!",
-        description: "The menu item's order has been updated successfully.",
-      });
-      queryClient.invalidateQueries(["/api/menu"]);
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to update the menu item's order.",
-        variant: "destructive",
-      });
-      console.error("Error saving order:", error);
-    }
-  };
-
-  const handleSaveChanges = async (updatedItem: MenuItem) => {
-    try {
-      const response = await fetch(`/api/admin/menu/${updatedItem.id}`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(updatedItem),
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to update menu item");
-      }
-
-      toast({
-        title: "Changes Saved!",
-        description: "The menu item has been updated successfully.",
-      });
-      queryClient.invalidateQueries(["/api/menu"]);
-      setIsEditModalOpen(false);
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to save changes.",
-        variant: "destructive",
-      });
-      console.error("Error saving changes:", error);
-    }
-  };
-
   const filteredMenuItems = React.useMemo(() => {
     if (!menuItems) return [];
     return menuItems
@@ -106,6 +53,34 @@ export default function AdminMenu() {
   }, [menuItems, selectedMenuType]);
 
   if (isLoading) return <div>Loading...</div>;
+
+  const renderMenuItem = (item: MenuItem) => {
+    const childItems = menuItems.filter((child) => child.parentId === item.id); // Get child items
+    const [isOpen, setIsOpen] = useState(false); // Local state for accordion
+
+    return (
+      <AccordionItem key={item.id} value={`item-${item.id}`}>
+        <AccordionTrigger className="flex items-center justify-between" onClick={() => setIsOpen(!isOpen)}>
+          <div className="flex items-center gap-2">
+            {item.icon && (LucideIcons as Record<string, any>)[item.icon] ? (
+              React.createElement((LucideIcons as Record<string, any>)[item.icon], { className: "h-4 w-4" })
+            ) : (
+              <span className="text-muted-foreground text-sm">No Icon</span>
+            )}
+            {item.label}
+            {childItems.length > 0 && (isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />)} {/* Chevron Icon */}
+          </div>
+        </AccordionTrigger>
+        <AccordionContent className={isOpen ? "block" : "hidden"}>
+          {childItems.map(child => (
+            <div key={child.id} className="pl-4 flex items-center">
+              <span className="font-mono">{child.label}</span>
+            </div>
+          ))}
+        </AccordionContent>
+      </AccordionItem>
+    );
+  };
 
   return (
     <div className="space-y-6">
@@ -143,74 +118,9 @@ export default function AdminMenu() {
         </div>
       </div>
 
-      <div className="rounded-md border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Icon</TableHead>
-              <TableHead>Label</TableHead>
-              <TableHead>URL</TableHead>
-              <TableHead>Order</TableHead>
-              <TableHead>Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {filteredMenuItems.map((item) => (
-              <TableRow key={item.id}>
-                <TableCell>
-                  {item.icon &&
-                  (LucideIcons as Record<string, any>)[item.icon] ? (
-                    React.createElement(
-                      (LucideIcons as Record<string, any>)[item.icon],
-                      { className: "h-4 w-4" }
-                    )
-                  ) : (
-                    <span className="text-muted-foreground text-sm">No Icon</span>
-                  )}
-                </TableCell>
-                <TableCell>{item.label}</TableCell>
-                <TableCell className="font-mono text-sm">{item.url}</TableCell>
-                <TableCell>
-                  <input
-                    type="number"
-                    className="w-20 rounded-md border px-2 py-1"
-                    value={
-                      orderValues[item.id] !== undefined
-                        ? orderValues[item.id]
-                        : item.order || ""
-                    }
-                    onChange={(e) => {
-                      const newOrder = Number(e.target.value);
-                      setOrderValues((prev) => ({
-                        ...prev,
-                        [item.id]: newOrder,
-                      }));
-                      handleSaveOrder(item.id, newOrder);
-                    }}
-                  />
-                </TableCell>
-                <TableCell>
-                  <div className="flex gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        setSelectedItem(item);
-                        setIsEditModalOpen(true);
-                      }}
-                    >
-                      <Edit className="h-4 w-4" />
-                    </Button>
-                    <Button variant="outline" size="sm">
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
+      <Accordion type="single" collapsible>
+        {filteredMenuItems.map(item => renderMenuItem(item))}
+      </Accordion>
 
       {selectedItem && (
         <EditModal
