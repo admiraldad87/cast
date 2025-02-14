@@ -80,7 +80,7 @@ fs.mkdir("uploads", { recursive: true }).catch((err) => {
 
 export function registerRoutes(app: Express): void {
   setupAuth(app);
-  
+
   // Add maintenance mode middleware
   app.use(async (req, res, next) => {
     if (req.path.startsWith('/api/admin') || req.path === '/api/admin/site-settings') {
@@ -2384,6 +2384,108 @@ export function registerRoutes(app: Express): void {
     } catch (error) {
       console.error("Error updating site settings:", error);
       res.status(500).send("Failed to update site settings");
+    }
+  });
+
+  // Add the statistics endpoint here
+  app.get("/api/admin/statistics/current", requireAdmin, async (req, res) => {
+    try {
+      // Get total users
+      const [{ totalUsers }] = await db
+        .select({ totalUsers: sql<number>`count(*)` })
+        .from(users);
+
+      // Get total casts
+      const [{ totalCasts }] = await db
+        .select({ totalCasts: sql<number>`count(*)` })
+        .from(casts);
+
+      // Get total likes
+      const [{ totalLikes }] = await db
+        .select({ totalLikes: sql<number>`sum(likes)` })
+        .from(casts);
+
+      // Get total comments
+      const [{ totalComments }] = await db
+        .select({ totalComments: sql<number>`count(*)` })
+        .from(comments);
+
+      // Get active users (users who commented or created casts in last 7 days)
+      const sevenDaysAgo = new Date();
+      sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+
+      const [{ activeUsers }] = await db
+        .select({ activeUsers: sql<number>`count(distinct user_id)` })
+        .from(comments)
+        .where(sql`created_at > ${sevenDaysAgo}`);
+
+      // Calculate engagement rate
+      const engagementRate = totalUsers > 0 
+        ? ((activeUsers / totalUsers) * 100).toFixed(2) 
+        : 0;
+
+      // Get top categories with cast counts
+      const topCategories = await db
+        .select({
+          name: categories.name,
+          count: sql<number>`count(*)`
+        })
+        .from(casts)
+        .leftJoin(categories, eq(casts.categoryId, categories.id))
+        .groupBy(categories.name)
+        .limit(5);
+
+      // Get growth statistics
+      const [{ sevenDayUsers }] = await db
+        .select({ sevenDayUsers: sql<number>`count(*)` })
+        .from(users)
+        .where(sql`created_at > ${sevenDaysAgo}`);
+
+      const [{ sevenDayCasts }] = await db
+        .select({ sevenDayCasts: sql<number>`count(*)` })
+        .from(casts)
+        .where(sql`created_at > ${sevenDaysAgo}`);
+
+      const fourteenDaysAgo = new Date();
+      fourteenDaysAgo.setDate(fourteenDaysAgo.getDate() - 14);
+
+      const [{ fourteenDayUsers }] = await db
+        .select({ fourteenDayUsers: sql<number>`count(*)` })
+        .from(users)
+        .where(sql`created_at > ${fourteenDaysAgo}`);
+
+      const [{ fourteenDayCasts }] = await db
+        .select({ fourteenDayCasts: sql<number>`count(*)` })
+        .from(casts)
+        .where(sql`created_at > ${fourteenDaysAgo}`);
+
+      const statistics = {
+        current: {
+          totalUsers,
+          totalCasts,
+          totalLikes: totalLikes || 0,
+          totalComments,
+          activeUsers,
+          engagementRate: parseFloat(engagementRate as string),
+          topCategories: Object.fromEntries(
+            topCategories.map(cat => [cat.name || 'Uncategorized', cat.count])
+          ),
+          sevenDayGrowth: {
+            users: sevenDayUsers,
+            casts: sevenDayCasts
+          },
+          fourteenDayGrowth: {
+            users: fourteenDayUsers,
+            casts: fourteenDayCasts
+          }
+        },
+        historical: [] // We'll implement historical data in a future iteration
+      };
+
+      res.json(statistics);
+    } catch (error) {
+      console.error("Error fetching statistics:", error);
+      res.status(500).json({ message: "Failed to fetch statistics" });
     }
   });
 }
