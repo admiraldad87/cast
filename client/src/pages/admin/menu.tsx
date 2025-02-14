@@ -2,7 +2,7 @@
 import React, { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import EditModal from "@/components/collections/admin/edit-modal";
-import { Plus, Edit, Trash2 } from "lucide-react";
+import { Plus, Edit, Trash2, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -22,10 +22,12 @@ const formSchema = z.object({
   url: z.string().url(),
   icon: z.string().optional(),
   order: z.number().optional(),
+  parentId: z.number().nullable().optional(),
 });
 
 type MenuItem = z.infer<typeof formSchema> & {
   id: number;
+  menuType: string;
 };
 
 type MenuType = "main" | "header" | "admin";
@@ -98,7 +100,81 @@ export default function AdminMenu() {
     }
   };
 
-  const filteredMenuItems = React.useMemo(() => {
+  const handleAddItem = () => {
+    setSelectedItem({
+      id: 0,
+      label: "",
+      url: "",
+      icon: "",
+      order: 0,
+      menuType: selectedMenuType,
+      parentId: null
+    });
+    setIsEditModalOpen(true);
+  };
+
+  const renderMenuItem = (item: MenuItem, level: number = 0) => {
+    const childItems = menuItems?.filter(child => child.parentId === item.id);
+
+    return (
+      <React.Fragment key={item.id}>
+        <TableRow className={`group ${level > 0 ? 'bg-muted/50' : ''}`}>
+          <TableCell style={{ paddingLeft: `${level * 2}rem` }}>
+            {item.icon && (LucideIcons as Record<string, any>)[item.icon] ? (
+              React.createElement(
+                (LucideIcons as Record<string, any>)[item.icon],
+                { className: "h-4 w-4" }
+              )
+            ) : (
+              <span className="text-muted-foreground text-sm">No Icon</span>
+            )}
+          </TableCell>
+          <TableCell>
+            <div className="flex items-center gap-2">
+              {level > 0 && <ChevronRight className="h-4 w-4 text-muted-foreground" />}
+              {item.label}
+            </div>
+          </TableCell>
+          <TableCell className="font-mono text-sm">{item.url}</TableCell>
+          <TableCell>
+            <input
+              type="number"
+              className="w-20 rounded-md border px-2 py-1"
+              value={orderValues[item.id] !== undefined ? orderValues[item.id] : item.order || ""}
+              onChange={(e) => {
+                const newOrder = Number(e.target.value);
+                setOrderValues((prev) => ({
+                  ...prev,
+                  [item.id]: newOrder,
+                }));
+                handleSaveOrder(item.id, newOrder);
+              }}
+            />
+          </TableCell>
+          <TableCell>
+            <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setSelectedItem(item);
+                  setIsEditModalOpen(true);
+                }}
+              >
+                <Edit className="h-4 w-4" />
+              </Button>
+              <Button variant="outline" size="sm">
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </div>
+          </TableCell>
+        </TableRow>
+        {childItems?.map(child => renderMenuItem(child, level + 1))}
+      </React.Fragment>
+    );
+  };
+
+  const rootMenuItems = React.useMemo(() => {
     if (!menuItems) return [];
     return menuItems
       .filter((item) => item.menuType === selectedMenuType && !item.parentId)
@@ -112,7 +188,7 @@ export default function AdminMenu() {
       <div className="flex flex-col gap-6">
         <div className="flex justify-between items-center">
           <h2 className="text-2xl font-bold">Menu Management</h2>
-          <Button>
+          <Button onClick={handleAddItem}>
             <Plus className="mr-2" />
             Add Item
           </Button>
@@ -155,59 +231,7 @@ export default function AdminMenu() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {filteredMenuItems.map((item) => (
-              <TableRow key={item.id}>
-                <TableCell>
-                  {item.icon &&
-                  (LucideIcons as Record<string, any>)[item.icon] ? (
-                    React.createElement(
-                      (LucideIcons as Record<string, any>)[item.icon],
-                      { className: "h-4 w-4" }
-                    )
-                  ) : (
-                    <span className="text-muted-foreground text-sm">No Icon</span>
-                  )}
-                </TableCell>
-                <TableCell>{item.label}</TableCell>
-                <TableCell className="font-mono text-sm">{item.url}</TableCell>
-                <TableCell>
-                  <input
-                    type="number"
-                    className="w-20 rounded-md border px-2 py-1"
-                    value={
-                      orderValues[item.id] !== undefined
-                        ? orderValues[item.id]
-                        : item.order || ""
-                    }
-                    onChange={(e) => {
-                      const newOrder = Number(e.target.value);
-                      setOrderValues((prev) => ({
-                        ...prev,
-                        [item.id]: newOrder,
-                      }));
-                      handleSaveOrder(item.id, newOrder);
-                    }}
-                  />
-                </TableCell>
-                <TableCell>
-                  <div className="flex gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        setSelectedItem(item);
-                        setIsEditModalOpen(true);
-                      }}
-                    >
-                      <Edit className="h-4 w-4" />
-                    </Button>
-                    <Button variant="outline" size="sm">
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))}
+            {rootMenuItems.map((item) => renderMenuItem(item))}
           </TableBody>
         </Table>
       </div>
@@ -218,6 +242,7 @@ export default function AdminMenu() {
           onClose={() => setIsEditModalOpen(false)}
           item={selectedItem}
           onSave={handleSaveChanges}
+          availableParents={menuItems?.filter(m => m.id !== selectedItem.id) || []}
         />
       )}
     </div>
