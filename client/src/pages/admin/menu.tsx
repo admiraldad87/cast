@@ -1,3 +1,4 @@
+
 import React, { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import EditModal from "@/components/collections/admin/edit-modal";
@@ -13,8 +14,7 @@ import {
 } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
 import { useMenu } from "@/hooks/use-menu";
-import * as z from "zod";
-import * as LucideIcons from "lucide-react"; // Add this line to import icons
+import * as LucideIcons from "lucide-react";
 
 const formSchema = z.object({
   label: z.string().min(1),
@@ -27,13 +27,15 @@ type MenuItem = z.infer<typeof formSchema> & {
   id: number;
 };
 
+type MenuType = "main" | "header" | "admin";
+
 export default function AdminMenu() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [selectedItem, setSelectedItem] = useState<MenuItem | null>(null);
   const [orderValues, setOrderValues] = useState<Record<number, number>>({});
-  const selectedMenuType = "main";
+  const [selectedMenuType, setSelectedMenuType] = useState<MenuType>("main");
   const { data: menuItems, isLoading } = useMenu(selectedMenuType);
 
   const handleSaveOrder = async (itemId: number, newOrder: number) => {
@@ -54,7 +56,7 @@ export default function AdminMenu() {
         title: "Order Updated!",
         description: "The menu item's order has been updated successfully.",
       });
-      queryClient.invalidateQueries(["/api/menu"]); // Refetch the menu items
+      queryClient.invalidateQueries(["/api/menu"]);
     } catch (error) {
       toast({
         title: "Error",
@@ -83,7 +85,7 @@ export default function AdminMenu() {
         title: "Changes Saved!",
         description: "The menu item has been updated successfully.",
       });
-      queryClient.invalidateQueries(["/api/menu"]); // Refetch the menu items
+      queryClient.invalidateQueries(["/api/menu"]);
       setIsEditModalOpen(false);
     } catch (error) {
       toast({
@@ -105,81 +107,115 @@ export default function AdminMenu() {
   if (isLoading) return <div>Loading...</div>;
 
   return (
-    <div>
-      <div className="flex justify-between items-center mb-8">
-        <h2 className="text-xl font-bold">Menu Items</h2>
-        <Button>
-          <Plus className="mr-2" />
-          Add Item
-        </Button>
+    <div className="space-y-6">
+      <div className="flex flex-col gap-6">
+        <div className="flex justify-between items-center">
+          <h2 className="text-2xl font-bold">Menu Management</h2>
+          <Button>
+            <Plus className="mr-2" />
+            Add Item
+          </Button>
+        </div>
+
+        <div className="flex gap-2">
+          <Button
+            variant={selectedMenuType === "main" ? "default" : "outline"}
+            onClick={() => setSelectedMenuType("main")}
+            className="flex-1"
+          >
+            Main Menu
+          </Button>
+          <Button
+            variant={selectedMenuType === "header" ? "default" : "outline"}
+            onClick={() => setSelectedMenuType("header")}
+            className="flex-1"
+          >
+            Header Menu
+          </Button>
+          <Button
+            variant={selectedMenuType === "admin" ? "default" : "outline"}
+            onClick={() => setSelectedMenuType("admin")}
+            className="flex-1"
+          >
+            Admin Menu
+          </Button>
+        </div>
       </div>
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Icon</TableHead> {/* Add this header for the icon */}
-            <TableHead>Label</TableHead>
-            <TableHead>URL</TableHead>
-            <TableHead>Order</TableHead>
-            <TableHead>Actions</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {filteredMenuItems.map((item) => (
-            <TableRow key={item.id}>
-              <TableCell>
-                {item.icon &&
-                (LucideIcons as Record<string, any>)[item.icon] ? (
-                  React.createElement(
-                    (LucideIcons as Record<string, any>)[item.icon],
-                  )
-                ) : (
-                  <span>No Icon</span>
-                )}
-              </TableCell>
-              <TableCell>{item.label}</TableCell>
-              <TableCell>{item.url}</TableCell>
-              <TableCell>
-                <input
-                  type="number"
-                  value={
-                    orderValues[item.id] !== undefined
-                      ? orderValues[item.id]
-                      : item.order || ""
-                  }
-                  onChange={(e) => {
-                    const newOrder = Number(e.target.value);
-                    setOrderValues((prev) => ({
-                      ...prev,
-                      [item.id]: newOrder,
-                    }));
-                    handleSaveOrder(item.id, newOrder); // Save on change
-                  }}
-                />
-              </TableCell>
-              <TableCell>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    setSelectedItem(item);
-                    setIsEditModalOpen(true);
-                  }}
-                >
-                  <Edit className="h-4 w-4" />
-                </Button>
-                <Button variant="outline" size="sm">
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              </TableCell>
+
+      <div className="rounded-md border">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Icon</TableHead>
+              <TableHead>Label</TableHead>
+              <TableHead>URL</TableHead>
+              <TableHead>Order</TableHead>
+              <TableHead>Actions</TableHead>
             </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-      {selectedItem && ( // Render modal only if an item is selected
+          </TableHeader>
+          <TableBody>
+            {filteredMenuItems.map((item) => (
+              <TableRow key={item.id}>
+                <TableCell>
+                  {item.icon &&
+                  (LucideIcons as Record<string, any>)[item.icon] ? (
+                    React.createElement(
+                      (LucideIcons as Record<string, any>)[item.icon],
+                      { className: "h-4 w-4" }
+                    )
+                  ) : (
+                    <span className="text-muted-foreground text-sm">No Icon</span>
+                  )}
+                </TableCell>
+                <TableCell>{item.label}</TableCell>
+                <TableCell className="font-mono text-sm">{item.url}</TableCell>
+                <TableCell>
+                  <input
+                    type="number"
+                    className="w-20 rounded-md border px-2 py-1"
+                    value={
+                      orderValues[item.id] !== undefined
+                        ? orderValues[item.id]
+                        : item.order || ""
+                    }
+                    onChange={(e) => {
+                      const newOrder = Number(e.target.value);
+                      setOrderValues((prev) => ({
+                        ...prev,
+                        [item.id]: newOrder,
+                      }));
+                      handleSaveOrder(item.id, newOrder);
+                    }}
+                  />
+                </TableCell>
+                <TableCell>
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setSelectedItem(item);
+                        setIsEditModalOpen(true);
+                      }}
+                    >
+                      <Edit className="h-4 w-4" />
+                    </Button>
+                    <Button variant="outline" size="sm">
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+
+      {selectedItem && (
         <EditModal
           isOpen={isEditModalOpen}
           onClose={() => setIsEditModalOpen(false)}
-          item={selectedItem} // Pass selected item to the modal
+          item={selectedItem}
           onSave={handleSaveChanges}
         />
       )}
