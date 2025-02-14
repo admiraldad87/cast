@@ -1,6 +1,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 
 export default function MaintenancePage() {
   const { data: settings } = useQuery({
@@ -25,6 +26,11 @@ export default function MaintenancePage() {
           <p className="text-muted-foreground">
             {settings?.maintenanceMessage || 'We are currently performing maintenance. Please check back soon.'}
           </p>
+          <div className="mt-6">
+            <Button variant="outline" onClick={() => window.location.href = '/login'}>
+              Administrator Login
+            </Button>
+          </div>
         </CardContent>
       </Card>
     </div>

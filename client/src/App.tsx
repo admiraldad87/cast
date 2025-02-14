@@ -257,6 +257,19 @@ function AppContent() {
   });
 
   const { user } = useUser();
+  const { toast } = useToast();
+
+  useEffect(() => {
+    if (settings?.maintenanceMode && user?.isAdmin) {
+      toast({
+        variant: "destructive",
+        title: "Maintenance Mode Active",
+        description: "The site is currently in maintenance mode. Only administrators can access it.",
+        duration: 5000,
+      });
+    }
+  }, [settings?.maintenanceMode, user?.isAdmin]);
+
   if (settings?.maintenanceMode && !user?.isAdmin) {
     return <MaintenancePage />;
   }

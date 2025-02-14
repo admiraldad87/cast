@@ -83,15 +83,21 @@ export function registerRoutes(app: Express): void {
 
   // Add maintenance mode middleware
   app.use(async (req, res, next) => {
-    if (req.path.startsWith('/api/admin') || req.path === '/api/admin/site-settings') {
+    if (
+      req.path === '/maintenance' || 
+      req.path.startsWith('/api/admin') || 
+      req.path === '/api/admin/site-settings'
+    ) {
       return next();
     }
 
     try {
       if (siteSettings.maintenanceMode && !req.user?.isAdmin) {
+        console.log('Maintenance mode active, user is not admin');
         if (req.path.startsWith('/api/')) {
           return res.status(503).json({ error: 'Site is under maintenance' });
         }
+        return res.redirect('/maintenance');
       }
       next();
     } catch (error) {
