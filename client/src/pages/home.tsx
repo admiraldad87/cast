@@ -1,11 +1,10 @@
-import { useCasts } from '@/hooks/use-casts';
-import CastCard from '@/components/casts/cast-card';
-import { Button } from '@/components/ui/button';
-import { LayoutGrid, List, Clock, Shuffle } from 'lucide-react';
-import { useState } from 'react';
-import Masonry from 'react-masonry-css';
-import { cn } from '@/lib/utils';
-import { useIsMobile } from '@/hooks/use-mobile';
+import { useCasts } from "@/hooks/use-casts";
+import CastCard from "@/components/casts/cast-card";
+import { Button } from "@/components/ui/button";
+import { LayoutGrid, List, Clock, Shuffle } from "lucide-react";
+import { useState } from "react";
+import Masonry from "react-masonry-css";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 const breakpointColumns = {
   default: 3,
@@ -13,13 +12,14 @@ const breakpointColumns = {
   1280: 3,
   1024: 2,
   768: 2,
-  640: 1
+  640: 1,
 };
 
 export default function Home() {
-  const [sortMode, setSortMode] = useState<'latest' | 'random'>('random');
+  const [sortMode, setSortMode] = useState<"latest" | "random">("random");
   const { casts, isLoading } = useCasts({ sort: sortMode });
-  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+  const isMobile = useIsMobile();
 
   if (isLoading) {
     return (
@@ -39,47 +39,45 @@ export default function Home() {
           <Button
             variant="outline"
             size="icon"
-            onClick={() => setSortMode(sortMode === 'latest' ? 'random' : 'latest')}
-          >
-            {sortMode === 'latest' ? 
-              <Shuffle className="h-4 w-4" /> : 
-              <Clock className="h-4 w-4" />
+            onClick={() =>
+              setSortMode(sortMode === "latest" ? "random" : "latest")
             }
+          >
+            {sortMode === "latest" ? (
+              <Shuffle className="h-4 w-4" />
+            ) : (
+              <Clock className="h-4 w-4" />
+            )}
           </Button>
           <Button
-            variant={viewMode === 'grid' ? 'default' : 'outline'}
+            variant={viewMode === "grid" ? "default" : "outline"}
             size="icon"
-            onClick={() => setViewMode('grid')}
+            onClick={() => setViewMode("grid")}
           >
             <LayoutGrid className="h-4 w-4" />
           </Button>
           <Button
-            variant={viewMode === 'list' ? 'default' : 'outline'}
+            variant={viewMode === "list" ? "default" : "outline"}
             size="icon"
-            onClick={() => setViewMode('list')}
+            onClick={() => setViewMode("list")}
           >
             <List className="h-4 w-4" />
           </Button>
         </div>
       </div>
 
-      {viewMode === 'list' ? (
+      {viewMode === "list" ? (
         <div className="grid gap-6 grid-cols-1">
-          {casts?.map((cast) => (
-            <CastCard key={cast.id} cast={cast} />
-          ))}
+          {casts?.map((cast) => <CastCard key={cast.id} cast={cast} />)}
         </div>
       ) : (
         <Masonry
-          breakpointCols={breakpointColumns}
+          breakpointCols={isMobile ? 1 : breakpointColumns}
           className="flex -ml-6 w-auto"
           columnClassName="pl-6 bg-clip-padding"
         >
           {casts?.map((cast) => (
-            <div 
-              key={cast.id} 
-              className="mb-6 break-inside-avoid"
-            >
+            <div key={cast.id} className="mb-6 break-inside-avoid">
               <CastCard
                 cast={cast}
                 className="h-full bg-white border shadow-sm hover:shadow-md transition-shadow duration-200"

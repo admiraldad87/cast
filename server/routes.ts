@@ -112,7 +112,7 @@ export function registerRoutes(app: Express): void {
       }
       next();
     } catch (error) {
-      console.error('Error in maintenance middleware:', error);
+      //console.error('Error in maintenance middleware:', error);
       next();
     }
   });

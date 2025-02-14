@@ -12,7 +12,6 @@ interface MainLayoutProps {
 export default function MainLayout({ children }: MainLayoutProps) {
   return (
     <div className="min-h-screen relative">
-      {/* Nature-themed animated background */}
       <div className="fixed inset-0 pointer-events-none select-none text-[#4D9395]/20 overflow-hidden -z-10">
         {Array.from({ length: 25 }, (_, i) => ({
           id: i,
