@@ -1,7 +1,8 @@
+
 import React, { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import EditModal from "@/components/collections/admin/edit-modal";
-import { Plus, Edit, Trash2, ChevronDown, ChevronRight } from "lucide-react"; // Import chevron icons
+import { Plus, Edit, Trash2, ChevronDown, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -15,12 +16,6 @@ import { useToast } from "@/hooks/use-toast";
 import { useMenu } from "@/hooks/use-menu";
 import * as LucideIcons from "lucide-react";
 import * as z from 'zod';
-import {
-  Accordion,
-  AccordionItem,
-  AccordionTrigger,
-  AccordionContent,
-} from "@/components/ui/accordion"; // Importing accordion components
 
 const formSchema = z.object({
   label: z.string().min(1),
@@ -31,7 +26,7 @@ const formSchema = z.object({
 
 type MenuItem = z.infer<typeof formSchema> & {
   id: number;
-  parentId: number | null; // Add parentId for submenu
+  parentId: number | null;
 };
 
 type MenuType = "main" | "header" | "admin";
@@ -43,7 +38,15 @@ export default function AdminMenu() {
   const [selectedItem, setSelectedItem] = useState<MenuItem | null>(null);
   const [orderValues, setOrderValues] = useState<Record<number, number>>({});
   const [selectedMenuType, setSelectedMenuType] = useState<MenuType>("main");
+  const [openMenus, setOpenMenus] = useState<Record<number, boolean>>({});
   const { data: menuItems, isLoading } = useMenu(selectedMenuType);
+
+  const toggleMenu = (id: number) => {
+    setOpenMenus(prev => ({
+      ...prev,
+      [id]: !prev[id]
+    }));
+  };
 
   const filteredMenuItems = React.useMemo(() => {
     if (!menuItems) return [];
@@ -54,32 +57,24 @@ export default function AdminMenu() {
 
   if (isLoading) return <div>Loading...</div>;
 
-  const renderMenuItem = (item: MenuItem) => {
-    const childItems = menuItems.filter((child) => child.parentId === item.id); // Get child items
-    const [isOpen, setIsOpen] = useState(false); // Local state for accordion
+  const handleEdit = (item: MenuItem) => {
+    setSelectedItem(item);
+    setIsEditModalOpen(true);
+  };
 
-    return (
-      <AccordionItem key={item.id} value={`item-${item.id}`}>
-        <AccordionTrigger className="flex items-center justify-between" onClick={() => setIsOpen(!isOpen)}>
-          <div className="flex items-center gap-2">
-            {item.icon && (LucideIcons as Record<string, any>)[item.icon] ? (
-              React.createElement((LucideIcons as Record<string, any>)[item.icon], { className: "h-4 w-4" })
-            ) : (
-              <span className="text-muted-foreground text-sm">No Icon</span>
-            )}
-            {item.label}
-            {childItems.length > 0 && (isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />)} {/* Chevron Icon */}
-          </div>
-        </AccordionTrigger>
-        <AccordionContent className={isOpen ? "block" : "hidden"}>
-          {childItems.map(child => (
-            <div key={child.id} className="pl-4 flex items-center">
-              <span className="font-mono">{child.label}</span>
-            </div>
-          ))}
-        </AccordionContent>
-      </AccordionItem>
-    );
+  const handleDelete = async (id: number) => {
+    // Implement delete functionality
+  };
+
+  const handleOrderChange = (id: number, value: string) => {
+    setOrderValues(prev => ({
+      ...prev,
+      [id]: parseInt(value)
+    }));
+  };
+
+  const handleSaveOrder = async () => {
+    // Implement save order functionality
   };
 
   return (
@@ -118,16 +113,125 @@ export default function AdminMenu() {
         </div>
       </div>
 
-      <Accordion type="single" collapsible>
-        {filteredMenuItems.map(item => renderMenuItem(item))}
-      </Accordion>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Icon</TableHead>
+            <TableHead>Label</TableHead>
+            <TableHead>URL</TableHead>
+            <TableHead>Order</TableHead>
+            <TableHead>Actions</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {filteredMenuItems.map((item) => {
+            const childItems = menuItems.filter((child) => child.parentId === item.id);
+            return (
+              <React.Fragment key={item.id}>
+                <TableRow>
+                  <TableCell>
+                    <div className="flex items-center gap-2">
+                      {childItems.length > 0 && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => toggleMenu(item.id)}
+                        >
+                          {openMenus[item.id] ? (
+                            <ChevronDown className="h-4 w-4" />
+                          ) : (
+                            <ChevronRight className="h-4 w-4" />
+                          )}
+                        </Button>
+                      )}
+                      {item.icon && (LucideIcons as any)[item.icon] ? (
+                        React.createElement((LucideIcons as any)[item.icon], {
+                          className: "h-4 w-4",
+                        })
+                      ) : (
+                        <span className="text-muted-foreground text-sm">No Icon</span>
+                      )}
+                    </div>
+                  </TableCell>
+                  <TableCell>{item.label}</TableCell>
+                  <TableCell>{item.url}</TableCell>
+                  <TableCell>
+                    <input
+                      type="number"
+                      value={orderValues[item.id] ?? item.order}
+                      onChange={(e) => handleOrderChange(item.id, e.target.value)}
+                      className="w-16 p-1 border rounded"
+                    />
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex gap-2">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleEdit(item)}
+                      >
+                        <Edit className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleDelete(item.id)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+                {openMenus[item.id] && childItems.map((child) => (
+                  <TableRow key={child.id} className="bg-muted/50">
+                    <TableCell className="pl-10">{child.icon && (LucideIcons as any)[child.icon] ? 
+                      React.createElement((LucideIcons as any)[child.icon], {
+                        className: "h-4 w-4",
+                      }) : 
+                      <span className="text-muted-foreground text-sm">No Icon</span>
+                    }</TableCell>
+                    <TableCell>{child.label}</TableCell>
+                    <TableCell>{child.url}</TableCell>
+                    <TableCell>
+                      <input
+                        type="number"
+                        value={orderValues[child.id] ?? child.order}
+                        onChange={(e) => handleOrderChange(child.id, e.target.value)}
+                        className="w-16 p-1 border rounded"
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex gap-2">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleEdit(child)}
+                        >
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleDelete(child.id)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </React.Fragment>
+            );
+          })}
+        </TableBody>
+      </Table>
 
       {selectedItem && (
         <EditModal
           isOpen={isEditModalOpen}
           onClose={() => setIsEditModalOpen(false)}
           item={selectedItem}
-          onSave={handleSaveChanges}
+          onSave={() => {}}
         />
       )}
     </div>
