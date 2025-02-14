@@ -31,7 +31,7 @@ export default function MainHeader() {
 
   return (
     <header className="sticky top-0 z-50 w-full bg-white">
-      <div className="container flex h-11 p-4 ml-0 mr-0">
+      <div className="w-full flex h-11 px-4 items-center">
         {/* Mobile menu button */}
         <Sheet>
           <SheetTrigger asChild>
@@ -60,7 +60,7 @@ export default function MainHeader() {
         </div>
 
         {/* Header Menu Items */}
-        <div className="flex items-center gap-4 flex-grow">
+        <div className="flex items-center gap-4">
           {headerMenuItems?.map((item) => {
             const Icon = item.icon ? (LucideIcons as any)[item.icon] : null;
             return (
@@ -168,7 +168,7 @@ export default function MainHeader() {
               </div>
             </>
           ) : (
-            <div class="content-end">
+            <div className="ml-auto">
               <Link
                 href={`/login?ref=${encodeURIComponent(window.location.pathname)}`}
               >
