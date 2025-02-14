@@ -84,37 +84,35 @@ export function registerRoutes(app: Express): void {
 
   // Add maintenance mode middleware
   app.use(async (req, res, next) => {
-    // Always allow these paths regardless of maintenance mode
-    const allowedPaths = [
-      "/maintenance",
-      "/api/maintenance",
-      "/api/admin/site-settings",
-      "/assets/",
-      "/login",
-    ];
-    
-    // Check if current path starts with any allowed path
-    if (allowedPaths.some(path => req.path.startsWith(path))) {
-      return next();
-    }
-    
-    // Allow admin routes for admin users
-    if (req.path.startsWith("/api/admin") && req.user?.isAdmin) {
-      return next();
-    }
-
     try {
       const [settings] = await db.query.siteSettings.findMany({
         limit: 1,
         orderBy: (siteSettings, { desc }) => [desc(siteSettings.id)]
       });
 
-      if (settings?.maintenanceMode && !req.user?.isAdmin) {
+      // Always allow admin access
+      if (req.user?.isAdmin) {
+        return next();
+      }
+
+      // If in maintenance mode and not admin
+      if (settings?.maintenanceMode) {
+        // Allow access to maintenance page and its assets
+        if (req.path === "/maintenance" || 
+            req.path.startsWith("/assets/") || 
+            req.path === "/api/admin/site-settings") {
+          return next();
+        }
+
+        // Return maintenance status for API calls
         if (req.path.startsWith("/api/")) {
           return res.status(503).json({ error: "Site is under maintenance" });
         }
+
+        // Redirect all other requests to maintenance page
         return res.redirect("/maintenance");
       }
+
       next();
     } catch (error) {
       console.error("Error in maintenance middleware:", error);
