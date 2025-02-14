@@ -8,6 +8,12 @@ const app = express();
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 
+// Set proper MIME types
+express.static.mime.define({
+  'application/javascript': ['js', 'mjs', 'jsx', 'ts', 'tsx'],
+  'text/javascript': ['js', 'mjs', 'jsx', 'ts', 'tsx']
+});
+
 app.use((req, res, next) => {
   const start = Date.now();
   const path = req.path;
