@@ -97,22 +97,24 @@ export function registerRoutes(app: Express): void {
     }
 
     try {
-      const settings = await db
+      const [settings] = await db
         .select()
         .from(siteSettings)
-        .limit(1)
-        .execute();
+        .limit(1);
 
-      if (settings?.[0]?.maintenanceMode && !req.user?.isAdmin) {
+      if (settings?.maintenanceMode && !req.user?.isAdmin) {
         console.log('Maintenance mode active, user is not admin');
         if (req.path.startsWith('/api/')) {
-          return res.status(503).json({ error: 'Site is under maintenance' });
+          return res.status(503).json({ 
+            error: 'Site is under maintenance',
+            message: settings.maintenanceMessage
+          });
         }
         return res.redirect('/maintenance');
       }
       next();
     } catch (error) {
-      //console.error('Error in maintenance middleware:', error);
+      console.error('Error in maintenance middleware:', error);
       next();
     }
   });
@@ -2371,32 +2373,64 @@ export function registerRoutes(app: Express): void {
   });
 
   // Site Settings Routes
-  let siteSettings = {
-    maintenanceMode: false,
-    maintenanceMessage: '',
-    registrationEnabled: true,
-    cacheEnabled: false
-  };
-
   app.get("/api/admin/site-settings", requireAdmin, async (req, res) => {
-    if (!req.user?.isAdmin) {
-      return res.status(403).send("Access denied - Admin privileges required");
+    try {
+      const [settings] = await db
+        .select()
+        .from(siteSettings)
+        .limit(1);
+
+      if (!settings) {
+        // Create default settings if none exist
+        const [newSettings] = await db
+          .insert(siteSettings)
+          .values({
+            maintenanceMode: false,
+            maintenanceMessage: 'Site is under maintenance',
+            registrationEnabled: true,
+            cacheEnabled: false,
+            updatedBy: req.user.id
+          })
+          .returning();
+        return res.json(newSettings);
+      }
+
+      res.json(settings);
+    } catch (error) {
+      console.error("Error fetching site settings:", error);
+      res.status(500).send("Failed to fetch site settings");
     }
-    res.json(siteSettings);
   });
 
   app.put("/api/admin/site-settings", requireAdmin, async (req, res) => {
-    if (!req.user?.isAdmin) {
-      return res.status(403).send("Access denied - Admin privileges required");
-    }
-
     try {
-      siteSettings = {
-        ...siteSettings,
-        ...req.body,
-        updatedAt: new Date()
-      };
-      res.json(siteSettings);
+      const [existingSettings] = await db
+        .select()
+        .from(siteSettings)
+        .limit(1);
+
+      if (!existingSettings) {
+        const [newSettings] = await db
+          .insert(siteSettings)
+          .values({
+            ...req.body,
+            updatedBy: req.user.id
+          })
+          .returning();
+        return res.json(newSettings);
+      }
+
+      const [updatedSettings] = await db
+        .update(siteSettings)
+        .set({
+          ...req.body,
+          updatedBy: req.user.id,
+          updatedAt: new Date()
+        })
+        .where(eq(siteSettings.id, existingSettings.id))
+        .returning();
+
+      res.json(updatedSettings);
     } catch (error) {
       console.error("Error updating site settings:", error);
       res.status(500).send("Failed to update site settings");
