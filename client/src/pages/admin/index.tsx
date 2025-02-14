@@ -1,3 +1,4 @@
+// client/src/pages/admin/index.tsx
 import React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useUser } from "@/hooks/use-user";
@@ -43,11 +44,9 @@ export default function AdminPage() {
     queryFn: async () => {
       const response = await fetch("/api/admin/statistics/current");
       if (!response.ok) {
-        const errorText = await response.text(); // Get the error response text
+        const errorText = await response.text();
         console.error("Failed to fetch statistics:", errorText); // Log it
-        throw new Error(
-          "Failed to fetch statistics. Check console for details.",
-        ); // Throw a clearer error
+        throw new Error("Failed to fetch statistics. Check console for details.");
       }
       return response.json();
     },
