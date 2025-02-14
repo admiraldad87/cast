@@ -1,7 +1,8 @@
+
 import React, { useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, useMutation } from "@tanstack/react-query";
 import EditModal from "@/components/collections/admin/edit-modal";
-import { Plus, Edit, Trash2, ChevronDown, ChevronRight, WifiZero } from "lucide-react";
+import { Plus, Edit, Trash2, ChevronDown, ChevronRight, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -37,14 +38,43 @@ export default function AdminMenu() {
   const [selectedItem, setSelectedItem] = useState<MenuItem | null>(null);
   const [orderValues, setOrderValues] = useState<Record<number, number>>({});
   const [selectedMenuType, setSelectedMenuType] = useState<MenuType>("main");
-  const [openMenus, setOpenMenus] = useState<Record<number, boolean>>({});
   const { data: menuItems, isLoading } = useMenu(selectedMenuType);
 
-  const toggleMenu = (id: number) => {
-    setOpenMenus(prev => ({
+  const updateOrderMutation = useMutation({
+    mutationFn: async ({ id, order }: { id: number; order: number }) => {
+      const response = await fetch(`/api/admin/menu/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ order }),
+      });
+      if (!response.ok) throw new Error('Failed to update order');
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/menu'] });
+      toast({ title: 'Order updated successfully' });
+    },
+    onError: (error: any) => {
+      toast({
+        title: 'Error updating order',
+        description: error.message,
+        variant: 'destructive',
+      });
+    },
+  });
+
+  const handleOrderChange = (id: number, value: string) => {
+    setOrderValues(prev => ({
       ...prev,
-      [id]: !prev[id]
+      [id]: parseInt(value)
     }));
+  };
+
+  const handleOrderBlur = (id: number) => {
+    const newOrder = orderValues[id];
+    if (newOrder !== undefined) {
+      updateOrderMutation.mutate({ id, order: newOrder });
+    }
   };
 
   const filteredMenuItems = React.useMemo(() => {
@@ -55,26 +85,6 @@ export default function AdminMenu() {
   }, [menuItems, selectedMenuType]);
 
   if (isLoading) return <div>Loading...</div>;
-
-  const handleEdit = (item: MenuItem) => {
-    setSelectedItem(item);
-    setIsEditModalOpen(true);
-  };
-
-  const handleDelete = async (id: number) => {
-    // Implement delete functionality
-  };
-
-  const handleOrderChange = (id: number, value: string) => {
-    setOrderValues(prev => ({
-      ...prev,
-      [id]: parseInt(value)
-    }));
-  };
-
-  const handleSaveOrder = async () => {
-    // Implement save order functionality
-  };
 
   return (
     <div className="space-y-6">
@@ -87,28 +97,35 @@ export default function AdminMenu() {
           </Button>
         </div>
 
-        <div className="flex gap-2">
-          <Button
-            variant={selectedMenuType === "main" ? "default" : "outline"}
-            onClick={() => setSelectedMenuType("main")}
-            className="flex-1"
-          >
-            Main Menu
-          </Button>
-          <Button
-            variant={selectedMenuType === "header" ? "default" : "outline"}
-            onClick={() => setSelectedMenuType("header")}
-            className="flex-1"
-          >
-            Header Menu
-          </Button>
-          <Button
-            variant={selectedMenuType === "admin" ? "default" : "outline"}
-            onClick={() => setSelectedMenuType("admin")}
-            className="flex-1"
-          >
-            Admin Menu
-          </Button>
+        <div className="flex flex-col gap-4">
+          <div className="flex gap-2">
+            <Button
+              variant={selectedMenuType === "main" ? "default" : "outline"}
+              onClick={() => setSelectedMenuType("main")}
+              className="flex-1"
+            >
+              Main Menu
+            </Button>
+            <Button
+              variant={selectedMenuType === "header" ? "default" : "outline"}
+              onClick={() => setSelectedMenuType("header")}
+              className="flex-1"
+            >
+              Header Menu
+            </Button>
+            <Button
+              variant={selectedMenuType === "admin" ? "default" : "outline"}
+              onClick={() => setSelectedMenuType("admin")}
+              className="flex-1"
+            >
+              Admin Menu
+            </Button>
+          </div>
+          
+          <div className="bg-orange-100 p-4 rounded-md flex items-center gap-2">
+            <RefreshCw className="h-4 w-4" />
+            <span>Refresh the page to see updated menu order changes</span>
+          </div>
         </div>
       </div>
 
@@ -125,21 +142,19 @@ export default function AdminMenu() {
         <TableBody>
           {filteredMenuItems.map((item) => {
             const childItems = menuItems.filter((child) => child.parentId === item.id);
+            const [isOpen, setIsOpen] = React.useState(false);
+            
             return (
               <React.Fragment key={item.id}>
                 <TableRow>
                   <TableCell>
-                    <div className="flex items-center gap-2">
-                      {item.icon && (LucideIcons as any)[item.icon] ? (
-                        React.createElement((LucideIcons as any)[item.icon], {
-                          className: "h-4 w-4",
-                        })
-                      ) : (
-                        <span className="text-muted-foreground text-sm">
-                          <span className="h-4 w-4 inline-block" /> {/* Blank icon */}
-                        </span>
-                      )}
-                    </div>
+                    {item.icon && (LucideIcons as any)[item.icon] ? (
+                      React.createElement((LucideIcons as any)[item.icon], {
+                        className: "h-4 w-4",
+                      })
+                    ) : (
+                      <span className="h-4 w-4 inline-block" />
+                    )}
                   </TableCell>
                   <TableCell>{item.label}</TableCell>
                   <TableCell>{item.url}</TableCell>
@@ -148,12 +163,12 @@ export default function AdminMenu() {
                       type="number"
                       value={orderValues[item.id] ?? item.order}
                       onChange={(e) => handleOrderChange(item.id, e.target.value)}
+                      onBlur={() => handleOrderBlur(item.id)}
                       className="w-16 p-1 border rounded"
                     />
                   </TableCell>
                   <TableCell>
-                    <div className="flex justify-end">
-
+                    <div className="flex items-center justify-end gap-2">
                       <Button
                         variant="ghost"
                         size="icon"
@@ -164,7 +179,6 @@ export default function AdminMenu() {
                       <Button
                         variant="ghost"
                         size="icon"
-                        onClick={() => handleDelete(item.id)}
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>
@@ -172,31 +186,29 @@ export default function AdminMenu() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          onClick={() => toggleMenu(item.id)}
+                          onClick={() => setIsOpen(!isOpen)}
                         >
-                          {openMenus[item.id] ? (
+                          {isOpen ? (
                             <ChevronDown className="h-4 w-4" />
                           ) : (
                             <ChevronRight className="h-4 w-4" />
                           )}
                         </Button>
                       )}
-                      {childItems.length < 1 && (
-                <WifiZero className="h-1 w-10" />
-                      )}
                     </div>
                   </TableCell>
                 </TableRow>
-                {openMenus[item.id] && childItems.map((child) => (
+                {isOpen && childItems.map((child) => (
                   <TableRow key={child.id} className="bg-muted/50">
-                    <TableCell className="pl-10">{child.icon && (LucideIcons as any)[child.icon] ? 
-                      React.createElement((LucideIcons as any)[child.icon], {
-                        className: "h-4 w-4",
-                      }) : 
-                      <span className="text-muted-foreground text-sm">
-                        <span className="h-4 w-4 inline-block" /> {/* Blank icon */}
-                      </span>
-                    }</TableCell>
+                    <TableCell className="pl-10">
+                      {child.icon && (LucideIcons as any)[child.icon] ? (
+                        React.createElement((LucideIcons as any)[child.icon], {
+                          className: "h-4 w-4",
+                        })
+                      ) : (
+                        <span className="h-4 w-4 inline-block" />
+                      )}
+                    </TableCell>
                     <TableCell>{child.label}</TableCell>
                     <TableCell>{child.url}</TableCell>
                     <TableCell>
@@ -204,11 +216,12 @@ export default function AdminMenu() {
                         type="number"
                         value={orderValues[child.id] ?? child.order}
                         onChange={(e) => handleOrderChange(child.id, e.target.value)}
+                        onBlur={() => handleOrderBlur(child.id)}
                         className="w-16 p-1 border rounded"
                       />
                     </TableCell>
                     <TableCell>
-                      <div className="flex justify-end">
+                      <div className="flex items-center justify-end gap-2">
                         <Button
                           variant="ghost"
                           size="icon"
@@ -219,12 +232,10 @@ export default function AdminMenu() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          onClick={() => handleDelete(child.id)}
                         >
                           <Trash2 className="h-4 w-4" />
-                          
                         </Button>
-                        <WifiZero className="h-1 w-10"/>
+                        <span className="h-4 w-4 inline-block" />
                       </div>
                     </TableCell>
                   </TableRow>
