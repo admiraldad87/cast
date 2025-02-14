@@ -82,52 +82,6 @@ fs.mkdir("uploads", { recursive: true }).catch((err) => {
 export function registerRoutes(app: Express): void {
   setupAuth(app);
 
-  // Add maintenance mode middleware
-  app.use(async (req, res, next) => {
-    try {
-      const settings = await db.query.siteSettings.findFirst({
-        orderBy: (siteSettings, { desc }) => [desc(siteSettings.id)]
-      });
-
-      // Always allow admin access
-      if (req.user?.isAdmin) {
-        return next();
-      }
-
-      // If in maintenance mode and not admin
-      if (settings?.maintenanceMode) {
-        // Allow access to maintenance page and its assets
-        if (
-          req.path === "/maintenance" ||
-          req.path.startsWith("/assets/") ||
-          req.path.startsWith("/@vite/") ||
-          req.path.startsWith("/node_modules/") ||
-          req.path.includes(".js") ||
-          req.path.includes(".css") ||
-          req.path === "/api/admin/site-settings"
-        ) {
-          return next();
-        }
-
-        // Return maintenance status for API calls
-        if (req.path.startsWith("/api/")) {
-          return res.status(503).json({
-            error: "Site is under maintenance",
-            message: settings.maintenanceMessage || "Site is under maintenance"
-          });
-        }
-
-        // For all other routes, serve the maintenance page
-        return res.redirect("/maintenance");
-      }
-
-      next();
-    } catch (error) {
-      console.error("Error in maintenance middleware:", error);
-      next();
-    }
-  });
-
   // Collection routes
   app.get("/api/collections", async (req, res) => {
     if (!req.user?.id) {
@@ -1054,7 +1008,7 @@ export function registerRoutes(app: Express): void {
       res.json({ message: "Cast deleted successfully" });
     } catch (error) {
       console.error("Error deleting cast:", error);
-      res.status(500).send("Failed to delete cast. Please try again later.");
+            res.status(500).send("Failed to delete cast. Please try again later.");
     }
   });
 

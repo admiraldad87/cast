@@ -71,31 +71,6 @@ function PublicRoute({
 
 function Router() {
   const { user } = useUser();
-  const { data: settings, isLoading } = useQuery({
-    queryKey: ["site-settings"],
-    queryFn: async () => {
-      const response = await fetch("/api/admin/site-settings");
-      if (!response.ok) throw new Error("Failed to fetch site settings");
-      return response.json();
-    },
-  });
-
-  // Show loading state while checking maintenance mode
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="animate-spin h-8 w-8 border-4 border-primary rounded-full border-t-transparent" />
-      </div>
-    );
-  }
-
-  // Check if the site is in maintenance mode
-  const isMaintenanceMode = settings?.maintenanceMode && !user?.isAdmin;
-
-  // If in maintenance mode and not an admin, only show maintenance page
-  if (isMaintenanceMode) {
-    return <MaintenancePage />;
-  }
 
   return (
     <Switch>
@@ -264,35 +239,7 @@ function Router() {
 }
 
 function AppContent() {
-  const { data: settings } = useQuery({
-    queryKey: ["/api/admin/site-settings"],
-    queryFn: async () => {
-      const response = await fetch("/api/admin/site-settings");
-      if (!response.ok) throw new Error("Failed to fetch site settings");
-      return response.json();
-    },
-  });
-
   const { user } = useUser();
-  const { toast } = useToast();
-
-  // Show maintenance notification for admins
-  useEffect(() => {
-    if (settings?.maintenanceMode && user?.isAdmin) {
-      toast({
-        variant: "destructive",
-        title: "Maintenance Mode Active",
-        description: "The site is currently in maintenance mode. Only administrators can access it.",
-        duration: 5000,
-      });
-    }
-  }, [settings?.maintenanceMode, user?.isAdmin, toast]);
-
-  // Check maintenance mode first
-  if (settings?.maintenanceMode && !user?.isAdmin) {
-    return <MaintenancePage />;
-  }
-
   return <Router />;
 }
 
