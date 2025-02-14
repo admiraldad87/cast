@@ -85,8 +85,7 @@ export function registerRoutes(app: Express): void {
   // Add maintenance mode middleware
   app.use(async (req, res, next) => {
     try {
-      const [settings] = await db.query.siteSettings.findMany({
-        limit: 1,
+      const settings = await db.query.siteSettings.findFirst({
         orderBy: (siteSettings, { desc }) => [desc(siteSettings.id)]
       });
 
@@ -98,18 +97,27 @@ export function registerRoutes(app: Express): void {
       // If in maintenance mode and not admin
       if (settings?.maintenanceMode) {
         // Allow access to maintenance page and its assets
-        if (req.path === "/maintenance" || 
-            req.path.startsWith("/assets/") || 
-            req.path === "/api/admin/site-settings") {
+        if (
+          req.path === "/maintenance" ||
+          req.path.startsWith("/assets/") ||
+          req.path.startsWith("/@vite/") ||
+          req.path.startsWith("/node_modules/") ||
+          req.path.includes(".js") ||
+          req.path.includes(".css") ||
+          req.path === "/api/admin/site-settings"
+        ) {
           return next();
         }
 
         // Return maintenance status for API calls
         if (req.path.startsWith("/api/")) {
-          return res.status(503).json({ error: "Site is under maintenance" });
+          return res.status(503).json({
+            error: "Site is under maintenance",
+            message: settings.maintenanceMessage || "Site is under maintenance"
+          });
         }
 
-        // Redirect all other requests to maintenance page
+        // For all other routes, serve the maintenance page
         return res.redirect("/maintenance");
       }
 
@@ -1944,8 +1952,7 @@ export function registerRoutes(app: Express): void {
       });
     } catch (error) {
       console.error("Error fetching creeks:", error);
-      res.status(500).send("Internal server error");
-    }
+      res.status(500).send("Internal server error");    }
   });
 
   app.post("/api/admin/creeks", requireAdmin, async (req, res) => {

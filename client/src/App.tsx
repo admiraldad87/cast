@@ -71,7 +71,7 @@ function PublicRoute({
 
 function Router() {
   const { user } = useUser();
-  const { data: settings } = useQuery({
+  const { data: settings, isLoading } = useQuery({
     queryKey: ["site-settings"],
     queryFn: async () => {
       const response = await fetch("/api/admin/site-settings");
@@ -79,6 +79,15 @@ function Router() {
       return response.json();
     },
   });
+
+  // Show loading state while checking maintenance mode
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="animate-spin h-8 w-8 border-4 border-primary rounded-full border-t-transparent" />
+      </div>
+    );
+  }
 
   // Check if the site is in maintenance mode
   const isMaintenanceMode = settings?.maintenanceMode && !user?.isAdmin;
