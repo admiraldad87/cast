@@ -30,8 +30,8 @@ export default function MainHeader() {
   };
 
   return (
-    <header className="sticky top-0 z-50 w-full bg-white">
-      <div className="w-full flex h-11 px-4 items-center">
+    <header className="sticky top-0 h-14 z-50 w-full bg-white items-center">
+      <div className="w-full flex px-4 items-center">
         {/* Mobile menu button */}
         <Sheet>
           <SheetTrigger asChild>
