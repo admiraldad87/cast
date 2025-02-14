@@ -1,5 +1,5 @@
 import { Switch, Route } from "wouter";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -27,14 +27,15 @@ import AdminPage from "@/pages/admin";
 import CreeksPage from "./pages/creeks";
 import AdminBassCoins from "@/pages/admin/bass-coins"; // Added import
 import { useQuery } from "@tanstack/react-query"; // Added import
+import { useToast } from "@/hooks/use-toast";
 
 // Protected route wrapper component
-function ProtectedRoute({ 
+function ProtectedRoute({
   component: Component,
   requireAdmin = false,
   layout: Layout = MainLayout,
-  ...rest 
-}: { 
+  ...rest
+}: {
   component: React.ComponentType<any>;
   requireAdmin?: boolean;
   layout?: React.ComponentType<any>;
@@ -50,7 +51,7 @@ function ProtectedRoute({
   }
 
   if (!user || (requireAdmin && !user.isAdmin)) {
-    sessionStorage.setItem('redirectUrl', window.location.pathname);
+    sessionStorage.setItem("redirectUrl", window.location.pathname);
     window.location.href = "/login";
     return null;
   }
@@ -63,10 +64,10 @@ function ProtectedRoute({
 }
 
 // Wrap non-protected routes with MainLayout
-function PublicRoute({ 
+function PublicRoute({
   component: Component,
   layout: Layout = MainLayout,
-  ...rest 
+  ...rest
 }: {
   component: React.ComponentType<any>;
   layout?: React.ComponentType<any>;
@@ -79,157 +80,173 @@ function PublicRoute({
 }
 
 function Router() {
+  const { user, settings } = useUser();
+
+  // Check if the site is in maintenance mode
+  const isMaintenanceMode = settings?.maintenanceMode && !user?.isAdmin;
+
   return (
     <Switch>
+      {/* Render maintenance page if in maintenance mode */}
+      {isMaintenanceMode && (
+        <Route path="/maintenance" component={MaintenancePage} />
+      )}
       {/* Auth page - no layout */}
       <Route path="/login" component={AuthPage} />
 
       {/* Admin routes - AdminLayout */}
-      <Route 
+      <Route
         path="/admin"
         component={() => (
-          <ProtectedRoute 
+          <ProtectedRoute
             component={AdminPage}
             requireAdmin
             layout={AdminLayout}
           />
-        )} 
+        )}
       />
-      <Route 
+      <Route
         path="/admin/users"
         component={() => (
-          <ProtectedRoute 
-            component={AdminUsers} 
-            requireAdmin 
+          <ProtectedRoute
+            component={AdminUsers}
+            requireAdmin
             layout={AdminLayout}
           />
-        )} 
+        )}
       />
-      <Route 
+      <Route
         path="/admin/menu"
         component={() => (
-          <ProtectedRoute 
-            component={AdminMenu} 
-            requireAdmin 
+          <ProtectedRoute
+            component={AdminMenu}
+            requireAdmin
             layout={AdminLayout}
           />
-        )} 
+        )}
       />
-      <Route 
+      <Route
         path="/admin/casts"
         component={() => (
-          <ProtectedRoute 
-            component={AdminCasts} 
-            requireAdmin 
+          <ProtectedRoute
+            component={AdminCasts}
+            requireAdmin
             layout={AdminLayout}
           />
-        )} 
+        )}
       />
-      <Route 
+      <Route
         path="/admin/creators"
         component={() => (
-          <ProtectedRoute 
-            component={AdminCreators} 
-            requireAdmin 
+          <ProtectedRoute
+            component={AdminCreators}
+            requireAdmin
             layout={AdminLayout}
           />
-        )} 
+        )}
       />
-      <Route 
+      <Route
         path="/admin/creeks"
         component={() => (
-          <ProtectedRoute 
-            component={CreekManagement} 
-            requireAdmin 
+          <ProtectedRoute
+            component={CreekManagement}
+            requireAdmin
             layout={AdminLayout}
           />
-        )} 
+        )}
       />
-      <Route 
+      <Route
         path="/admin/categories"
         component={() => (
-          <ProtectedRoute 
-            component={AdminCategories} 
-            requireAdmin 
+          <ProtectedRoute
+            component={AdminCategories}
+            requireAdmin
             layout={AdminLayout}
           />
-        )} 
+        )}
       />
       {/* New Blog Management Routes */}
-      <Route 
+      <Route
         path="/admin/blog-categories"
         component={() => (
-          <ProtectedRoute 
-            component={BlogCategories} 
-            requireAdmin 
+          <ProtectedRoute
+            component={BlogCategories}
+            requireAdmin
             layout={AdminLayout}
           />
-        )} 
+        )}
       />
-      <Route 
+      <Route
         path="/admin/permissions"
         component={() => (
-          <ProtectedRoute 
-            component={PermissionsMatrix} 
-            requireAdmin 
+          <ProtectedRoute
+            component={PermissionsMatrix}
+            requireAdmin
             layout={AdminLayout}
           />
-        )} 
+        )}
       />
-      <Route 
+      <Route
         path="/admin/bass-coins"
         component={() => (
-          <ProtectedRoute 
-            component={AdminBassCoins} 
-            requireAdmin 
+          <ProtectedRoute
+            component={AdminBassCoins}
+            requireAdmin
             layout={AdminLayout}
           />
-        )} 
+        )}
       />
-      <Route 
+      <Route
         path="/admin/site-settings"
         component={() => (
-          <Suspense fallback={
-            <div className="flex items-center justify-center min-h-[50vh]">
-              <div className="animate-spin h-8 w-8 border-4 border-primary rounded-full border-t-transparent" />
-            </div>
-          }>
-            <ProtectedRoute 
+          <Suspense
+            fallback={
+              <div className="flex items-center justify-center min-h-[50vh]">
+                <div className="animate-spin h-8 w-8 border-4 border-primary rounded-full border-t-transparent" />
+              </div>
+            }
+          >
+            <ProtectedRoute
               component={lazy(() => import("@/pages/admin/site-settings"))}
-              requireAdmin 
+              requireAdmin
               layout={AdminLayout}
             />
           </Suspense>
-        )} 
+        )}
       />
-
 
       {/* Protected routes - MainLayout */}
-      <Route 
-        path="/collections" 
-        component={() => <ProtectedRoute component={Collections} />} 
+      <Route
+        path="/collections"
+        component={() => <ProtectedRoute component={Collections} />}
       />
-      <Route 
-        path="/add-cast" 
-        component={() => <ProtectedRoute component={AddCast} />} 
+      <Route
+        path="/add-cast"
+        component={() => <ProtectedRoute component={AddCast} />}
       />
-      <Route 
-        path="/creeks" 
-        component={() => <ProtectedRoute component={CreeksPage} />} 
+      <Route
+        path="/creeks"
+        component={() => <ProtectedRoute component={CreeksPage} />}
       />
-      <Route 
-        path="/profile" 
-        component={() => <ProtectedRoute component={Profile} />} 
+      <Route
+        path="/profile"
+        component={() => <ProtectedRoute component={Profile} />}
       />
-      <Route 
-        path="/edit-creator" 
-        component={() => <ProtectedRoute component={EditCreator} />} 
+      <Route
+        path="/edit-creator"
+        component={() => <ProtectedRoute component={EditCreator} />}
       />
 
       {/* Public routes - MainLayout */}
       <Route path="/" component={() => <PublicRoute component={Home} />} />
-      <Route path="/creators" component={() => <PublicRoute component={Creators} />} />
-      <Route path="/creator/:id" component={() => <PublicRoute component={Creator} />} />
+      <Route
+        path="/creators"
+        component={() => <PublicRoute component={Creators} />}
+      />
+      <Route
+        path="/creator/:id"
+        component={() => <PublicRoute component={Creator} />}
+      />
 
       {/* Fallback - MainLayout */}
       <Route component={() => <PublicRoute component={NotFound} />} />
@@ -248,10 +265,10 @@ function App() {
 
 function AppContent() {
   const { data: settings } = useQuery({
-    queryKey: ['site-settings'],
+    queryKey: ["site-settings"],
     queryFn: async () => {
-      const response = await fetch('/api/admin/site-settings');
-      if (!response.ok) throw new Error('Failed to fetch site settings');
+      const response = await fetch("/api/admin/site-settings");
+      if (!response.ok) throw new Error("Failed to fetch site settings");
       return response.json();
     },
   });
@@ -264,7 +281,8 @@ function AppContent() {
       toast({
         variant: "destructive",
         title: "Maintenance Mode Active",
-        description: "The site is currently in maintenance mode. Only administrators can access it.",
+        description:
+          "The site is currently in maintenance mode. Only administrators can access it.",
         duration: 5000,
       });
     }
@@ -278,6 +296,6 @@ function AppContent() {
 }
 
 // Import MaintenancePage component at the top of the file
-import MaintenancePage from './pages/maintenance';
+import MaintenancePage from "./pages/maintenance";
 
 export default App;

@@ -85,6 +85,7 @@ export function registerRoutes(app: Express): void {
   app.use(async (req, res, next) => {
     if (
       req.path === '/maintenance' || 
+      req.path === '/api/maintenance' ||
       req.path.startsWith('/api/admin') || 
       req.path === '/api/admin/site-settings'
     ) {
