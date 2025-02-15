@@ -18,7 +18,7 @@ router.post('/api/admin/create-page', async (req, res) => {
 
   try {
     // Get the absolute path to the create-page.ts script
-    const scriptPath = path.join(process.cwd(), 'scripts', 'create-page.ts');
+    const scriptPath = path.resolve(__dirname, '../../../scripts/create-page.ts');
 
     // Run the create-page script with proper path
     const scriptProcess = spawn('tsx', [scriptPath, pageName], {
@@ -56,9 +56,11 @@ router.post('/api/admin/create-page', async (req, res) => {
     });
   } catch (error: any) {
     console.error('Error creating page:', error);
+    console.error('Script path attempted:', scriptPath);
     return res.status(500).json({ 
       error: 'Failed to create page',
-      details: error.message 
+      details: error.message,
+      scriptPath
     });
   }
 });
