@@ -2,7 +2,7 @@ import { useCasts } from "@/hooks/use-casts";
 import CastCard from "@/components/casts/cast-card";
 import { Button } from "@/components/ui/button";
 import { LayoutGrid, List, Clock, Shuffle } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react"; // Add useEffect
 import Masonry from "react-masonry-css";
 import { useIsMobile } from "@/hooks/use-mobile";
 
@@ -13,6 +13,7 @@ const breakpointColumns = {
   1024: 2,
   768: 2,
   640: 1,
+  480: 1
 };
 
 export default function Home() {
@@ -20,6 +21,16 @@ export default function Home() {
   const { casts, isLoading } = useCasts({ sort: sortMode });
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const isMobile = useIsMobile();
+
+  // Effect to change viewMode based on mobile state
+  useEffect(() => {
+    if (isMobile || window.innerWidth < 768) {
+      // Adjust the condition based on your tablet breakpoint
+      setViewMode("list");
+    } else {
+      setViewMode("grid"); // Set to your preferred default mode for non-mobile
+    }
+  }, [isMobile]);
 
   if (isLoading) {
     return (
@@ -30,7 +41,7 @@ export default function Home() {
   }
 
   return (
-    <div className="space-y-6 relative w-full max-w-[min(calc(100vw-32px-256px-256px),1200px)] mx-auto">
+    <div class="space-y-6 relative w-full max-w-full mx-auto px-4 sm:max-w-[min(calc(100vw-32px-256px-256px), 1200px)]">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold text-primary">Casts</h1>

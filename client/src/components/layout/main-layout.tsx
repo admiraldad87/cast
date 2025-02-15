@@ -1,21 +1,32 @@
-import { ReactNode } from 'react';
-import LeftSidebar from '../sidebars/left-sidebar';
-import RightSidebar from '../sidebars/right-sidebar';
-import MainHeader from './main-header';
-import { Trees, Mountain, Fish, SunMedium, Waves, Cloud, Bird, Wind } from 'lucide-react';
-import { motion } from 'framer-motion';
-
+import { ReactNode } from "react";
+import LeftSidebar from "../sidebars/left-sidebar";
+import RightSidebar from "../sidebars/right-sidebar";
+import MainHeader from "./main-header";
+import {
+  Trees,
+  Mountain,
+  Fish,
+  SunMedium,
+  Waves,
+  Cloud,
+  Bird,
+  Wind,
+} from "lucide-react";
+import { motion } from "framer-motion";
+import { useIsMobile } from "@/hooks/use-mobile";
 interface MainLayoutProps {
   children: ReactNode;
 }
-
 export default function MainLayout({ children }: MainLayoutProps) {
+  const isMobile = useIsMobile();
   return (
     <div className="min-h-screen relative">
       <div className="fixed inset-0 pointer-events-none select-none text-[#4D9395]/20 overflow-hidden -z-10">
         {Array.from({ length: 25 }, (_, i) => ({
           id: i,
-          Element: [Trees, Mountain, Fish, SunMedium, Waves, Cloud, Bird, Wind][Math.floor(Math.random() * 8)],
+          Element: [Trees, Mountain, Fish, SunMedium, Waves, Cloud, Bird, Wind][
+            Math.floor(Math.random() * 8)
+          ],
           position: {
             top: `${Math.random() * 100}%`,
             left: `${Math.random() * 100}%`,
@@ -31,10 +42,10 @@ export default function MainLayout({ children }: MainLayoutProps) {
             transition={{
               delay,
               duration,
-              ease: "easeOut"
+              ease: "easeOut",
             }}
             style={{
-              position: 'absolute',
+              position: "absolute",
               ...position,
             }}
           >
@@ -51,9 +62,7 @@ export default function MainLayout({ children }: MainLayoutProps) {
         </div>
 
         <main className="flex-1 p-4 lg:p-6">
-          <div className="rounded-xl max-w-7xl mx-auto">
-            {children}
-          </div>
+          <div className="rounded-xl max-w-7xl mx-auto">{children}</div>
         </main>
 
         <div className="hidden lg:block lg:w-[243px] lg:flex-shrink-0">
