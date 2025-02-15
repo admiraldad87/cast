@@ -1,4 +1,4 @@
-import { Switch, Route } from "wouter";
+import { Switch, Route, useLocation } from "wouter";
 import { lazy, Suspense } from "react";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -77,9 +77,14 @@ function PublicRoute({
 function MaintenanceCheck({ children }: { children: React.ReactNode }) {
   const { user } = useUser();
   const { toast } = useToast();
+  const [location] = useLocation();
 
+  // List of paths that should be accessible during maintenance
+  const publicPaths = ['/login', '/maintenance'];
+
+  // Site settings query
   const { data: settings, isLoading } = useQuery({
-    queryKey: ["site-settings"],
+    queryKey: ["/api/admin/site-settings"],
     queryFn: async () => {
       const response = await fetch("/api/admin/site-settings");
       if (!response.ok) throw new Error("Failed to fetch site settings");
@@ -106,7 +111,10 @@ function MaintenanceCheck({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (settings?.maintenanceMode && !user?.isAdmin) {
+  // Check if current path should be accessible during maintenance
+  const isPublicPath = publicPaths.some(path => location.startsWith(path));
+
+  if (settings?.maintenanceMode && !user?.isAdmin && !isPublicPath) {
     return <MaintenancePage />;
   }
 
