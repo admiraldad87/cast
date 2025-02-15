@@ -1,6 +1,6 @@
-
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import React, { useState } from "react";
+import { useForm } from "react-hook-form";
+import { useCollections } from "@/hooks/use-collections";
 import {
   Dialog,
   DialogContent,
@@ -8,27 +8,9 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { useForm } from "react-hook-form";
-import { useCollections } from "@/hooks/use-collections";
-import { Loader2, Plus, Sparkles } from "lucide-react";
-import type { Cast } from "@db/schema";
+import { Button } from "@/components/ui/button";
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
+import { Plus } from "lucide-react";
 
 interface CollectionModalProps {
   isOpen: boolean;
@@ -52,9 +34,14 @@ export default function CollectionModal({
   onClose,
   cast,
 }: CollectionModalProps) {
-  const { collections, addToCollection, createCollection } = useCollections();
+  const {
+    collections,
+    addToCollection,
+    createCollection,
+    removeFromCollection,
+  } = useCollections();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [mode, setMode] = useState<'view' | 'create'>('view');
+  const [mode, setMode] = useState<"view" | "create">("view");
 
   const safeCast = cast || { thumbnailUrl: "" };
 
@@ -65,6 +52,21 @@ export default function CollectionModal({
       coverUrl: safeCast.thumbnailUrl || undefined,
     },
   });
+
+  async function handleRemoveFromCollection(collectionId: string) {
+    try {
+      setIsSubmitting(true);
+      await removeFromCollection({
+        collectionId: parseInt(collectionId),
+        castId: cast.id,
+      });
+      onClose();
+    } catch (error) {
+      console.error("Failed to remove from collection:", error);
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
 
   async function handleAddToCollection(collectionId: string) {
     try {
@@ -100,11 +102,11 @@ export default function CollectionModal({
   const hasCollections = collections && collections.length > 0;
 
   return (
-    <Dialog 
-      open={isOpen} 
+    <Dialog
+      open={isOpen}
       onOpenChange={(open) => {
         if (!open) {
-          setMode('view');
+          setMode("view");
           onClose();
         }
       }}
@@ -112,16 +114,32 @@ export default function CollectionModal({
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle>
-            {mode === 'create' ? "Create New Collection" : "Save to Collection"}
+            {mode === "create" ? "Create New Collection" : "Manage Collection"}
           </DialogTitle>
           <DialogDescription>
-            {mode === 'create' 
+            {mode === "create"
               ? "Create a new collection to organize your casts."
-              : "Add this cast to an existing collection or create a new one."}
+              : "Manage your existing collections."}
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-4 py-4">
-          {mode === 'create' ? (
+          {mode === "view" && hasCollections && (
+            <div className="flex gap-2">
+              {collections.map((collection) => (
+                <div key={collection.id}>
+                  <Button
+                    variant="outline"
+                    onClick={() =>
+                      handleRemoveFromCollection(collection.id.toString())
+                    }
+                  >
+                    Remove from Collection {collection.name}
+                  </Button>
+                </div>
+              ))}
+            </div>
+          )}
+          {mode === "create" ? (
             <Form {...form}>
               <form
                 onSubmit={form.handleSubmit(handleCreateCollection)}
@@ -134,39 +152,18 @@ export default function CollectionModal({
                     <FormItem>
                       <FormLabel>Collection Name</FormLabel>
                       <FormControl>
-                        <Input
-                          {...field}
-                          placeholder="My Awesome Collection"
-                        />
+                        <Input {...field} placeholder="My Awesome Collection" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
-
-                <FormField
-                  control={form.control}
-                  name="description"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Description (Optional)</FormLabel>
-                      <FormControl>
-                        <Textarea
-                          {...field}
-                          placeholder="What's this collection about?"
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
                 <div className="flex gap-2">
                   <Button
                     type="button"
                     variant="outline"
                     className="w-full"
-                    onClick={() => setMode('view')}
+                    onClick={() => setMode("view")}
                   >
                     Back
                   </Button>
@@ -206,7 +203,6 @@ export default function CollectionModal({
                   </SelectContent>
                 </Select>
               )}
-
               <Button
                 variant="outline"
                 onClick={() => setMode("create")}
