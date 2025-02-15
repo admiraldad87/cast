@@ -70,8 +70,9 @@ export default function AdminAddPage() {
       if (hasCustomCode) {
         toast({
           title: "Next Steps",
-          description: `Create a new file at: ${data.customCodePath}\n
+          description: `Create a new file at: ${data.customCodePath}
             Follow the structure in the documentation displayed below.`,
+          duration: 10000, // Show for 10 seconds
         });
       }
 
@@ -104,7 +105,7 @@ export default function AdminAddPage() {
         <CardHeader>
           <CardTitle>Add New Page</CardTitle>
           <CardDescription>
-            Create a new page with optional custom functionality
+            Create a new page with optional custom functionality. Pages are automatically added to the main menu.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -116,8 +117,11 @@ export default function AdminAddPage() {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
             />
+            <p className="text-sm text-muted-foreground">
+              This will be displayed in the page header and menu
+            </p>
           </div>
-          
+
           <div className="space-y-2">
             <Label htmlFor="description">Description (SEO)</Label>
             <Textarea
@@ -126,6 +130,9 @@ export default function AdminAddPage() {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
             />
+            <p className="text-sm text-muted-foreground">
+              This description will be used for SEO and meta tags
+            </p>
           </div>
 
           <div className="flex items-center space-x-2">
@@ -134,7 +141,12 @@ export default function AdminAddPage() {
               checked={hasCustomCode}
               onCheckedChange={setHasCustomCode}
             />
-            <Label htmlFor="custom-code">This page needs custom code</Label>
+            <div className="space-y-1">
+              <Label htmlFor="custom-code">This page needs custom code</Label>
+              <p className="text-sm text-muted-foreground">
+                Enable this if you need to add custom React components or complex functionality
+              </p>
+            </div>
           </div>
 
           <Button onClick={handleCreatePage} disabled={isCreating}>
@@ -159,25 +171,49 @@ export default function AdminAddPage() {
         </CardHeader>
         <CardContent className="prose dark:prose-invert">
           <h3>Steps to Add Custom Code:</h3>
-          <ol>
-            <li>Create a new file in <code>client/src/pages/</code> with the slugified page name</li>
-            <li>Use the following template:
-              <pre>{`import { useQuery } from '@tanstack/react-query';
+          <ol className="list-decimal list-inside space-y-2">
+            <li>After creating the page, a new file path will be shown in the success message</li>
+            <li>Create that file with the following template:
+              <pre className="p-4 mt-2 bg-muted rounded-md overflow-x-auto">
+                {`import { useQuery } from '@tanstack/react-query';
 import { Card } from '@/components/ui/card';
 
+// Title: Your Page Title
 export default function YourPageName() {
   // Add your custom logic here
+  const { data, isLoading } = useQuery({
+    queryKey: ['/api/your-endpoint'],
+  });
+
+  if (isLoading) {
+    return <div>Loading...</div>;
+  }
+
   return (
     <div className="space-y-4">
-      <h1>Your Page Title</h1>
-      {/* Add your JSX here */}
+      <Card>
+        {/* Add your JSX here */}
+      </Card>
     </div>
   );
-}`}</pre>
+}`}
+              </pre>
             </li>
+            <li>The first line comment with "Title:" is required and will be used for the page title</li>
             <li>Add any necessary API routes in <code>server/routes/</code></li>
-            <li>Update permissions if needed in the admin dashboard</li>
+            <li>The page will automatically be added to the main menu</li>
+            <li>You can manage page permissions in the admin dashboard</li>
           </ol>
+
+          <div className="mt-4 p-4 bg-amber-50 dark:bg-amber-950 rounded-md">
+            <h4 className="text-amber-800 dark:text-amber-200">Important Notes:</h4>
+            <ul className="list-disc list-inside space-y-1 text-amber-700 dark:text-amber-300">
+              <li>Always use shadcn components from @/components/ui/</li>
+              <li>Use TanStack Query for data fetching</li>
+              <li>Follow the existing styling patterns</li>
+              <li>Test thoroughly before deployment</li>
+            </ul>
+          </div>
         </CardContent>
       </Card>
     </div>
