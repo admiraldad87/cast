@@ -21,6 +21,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
+// Title: ${pageComponentName}
 export default function ${pageComponentName}() {
   const { data, isLoading } = useQuery({
     queryKey: ['/api/${pageName.toLowerCase()}'],
