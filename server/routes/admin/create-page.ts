@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { spawn } from 'child_process';
 import { join } from 'path';
+import path from 'path';
 
 const router = Router();
 
@@ -10,14 +11,17 @@ router.post('/api/admin/create-page', async (req, res) => {
   }
 
   const { pageName } = req.body;
-  
+
   if (!pageName) {
     return res.status(400).json({ error: 'Page name is required' });
   }
 
   try {
-    // Run the create-page script
-    const scriptProcess = spawn('tsx', ['scripts/create-page.ts', pageName], {
+    // Get the absolute path to the create-page.ts script
+    const scriptPath = path.join(process.cwd(), 'scripts', 'create-page.ts');
+
+    // Run the create-page script with proper path
+    const scriptProcess = spawn('tsx', [scriptPath, pageName], {
       stdio: ['ignore', 'pipe', 'pipe']
     });
 
@@ -26,14 +30,17 @@ router.post('/api/admin/create-page', async (req, res) => {
 
     scriptProcess.stdout.on('data', (data) => {
       output += data.toString();
+      console.log('Script output:', data.toString());
     });
 
     scriptProcess.stderr.on('data', (data) => {
       error += data.toString();
+      console.error('Script error:', data.toString());
     });
 
     await new Promise((resolve, reject) => {
       scriptProcess.on('close', (code) => {
+        console.log('Script exited with code:', code);
         if (code === 0) {
           resolve(output);
         } else {
