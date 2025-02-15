@@ -53,6 +53,7 @@ export default function CollectionModal({
 }: CollectionModalProps) {
   const { collections } = useCollections(); // Fetch collections here
   const [isSubmitting, setIsSubmitting] = useState(false); // State to handle submission status
+  const [mode, setMode] = useState<'view' | 'create'>('view');
 
   // Default the cast to an empty object if undefined:
   const safeCast = cast || { thumbnailUrl: "" };
@@ -99,7 +100,15 @@ export default function CollectionModal({
   const hasCollections = collections && collections.length > 0;
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+    <Dialog 
+      open={isOpen} 
+      onOpenChange={(open) => {
+        if (!open) {
+          setMode('view');
+          onClose();
+        }
+      }}
+    >
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle>
