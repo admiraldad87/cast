@@ -62,7 +62,9 @@ export default function MainLayout({ children }: MainLayoutProps) {
         </div>
 
         <main className="flex-1 p-4 lg:p-6">
-          <div className="rounded-xl max-w-7xl mx-auto">{children}</div>
+          <div className="rounded-xl w-full max-w-[calc(100vw-20px)] mx-auto">
+            {children}
+          </div>
         </main>
 
         <div className="hidden lg:block lg:w-[243px] lg:flex-shrink-0">

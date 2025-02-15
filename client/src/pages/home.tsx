@@ -13,7 +13,7 @@ const breakpointColumns = {
   1024: 2,
   768: 2,
   640: 1,
-  480: 1
+  480: 1,
 };
 
 export default function Home() {
@@ -83,7 +83,14 @@ export default function Home() {
         </div>
       ) : (
         <Masonry
-          breakpointCols={isMobile ? 1 : breakpointColumns}
+          breakpointCols={{
+            default: 3,
+            1500: 2,
+            1310: 2,
+            768: 2,
+            640: 1,
+            480: 1,
+          }}
           className="flex -ml-6 w-auto"
           columnClassName="pl-6 bg-clip-padding"
         >
