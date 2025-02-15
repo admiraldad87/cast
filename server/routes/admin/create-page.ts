@@ -18,11 +18,13 @@ router.post('/api/admin/create-page', async (req, res) => {
 
   try {
     // Get the absolute path to the create-page.ts script
-    const scriptPath = path.resolve(__dirname, '../../../scripts/create-page.ts');
+    const scriptPath = path.resolve(process.cwd(), 'scripts/create-page.ts');
+    console.log('Executing script at:', scriptPath);
 
     // Run the create-page script with proper path
     const scriptProcess = spawn('tsx', [scriptPath, pageName], {
-      stdio: ['ignore', 'pipe', 'pipe']
+      stdio: 'pipe',
+      cwd: process.cwd()
     });
 
     let output = '';

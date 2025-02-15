@@ -2,9 +2,6 @@ import fs from "fs";
 import path from "path";
 
 const pageName = process.argv[2]; // Expected to be passed as an argument
-const basePath = "client/src/pages"; // Base path for pages
-const routesDir = "server/routes"; // Base path for routes
-const appPath = "server/app.ts"; // Path to app.ts
 
 if (!pageName) {
   console.error("Please provide a page name.");
@@ -17,15 +14,9 @@ const pageComponentName = pageName
   .map(part => part.charAt(0).toUpperCase() + part.slice(1))
   .join("");
 
-// Create directories if they don't exist
-const pageDir = path.join(basePath, path.dirname(pageName));
-const routeDir = path.join(routesDir, path.dirname(pageName));
-
-fs.mkdirSync(pageDir, { recursive: true });
-fs.mkdirSync(routeDir, { recursive: true });
-
-// Create the page component
-const pageTemplate = `
+try {
+  // Create the page component
+  const pageTemplate = `
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -58,12 +49,8 @@ export default function ${pageComponentName}() {
 }
 `;
 
-const pagePath = path.join(basePath, `${pageName}.tsx`);
-fs.writeFileSync(pagePath, pageTemplate);
-console.log(`✓ Created page at ${pagePath}`);
-
-// Create the API route
-const apiTemplate = `
+  // Create the API route
+  const apiTemplate = `
 import { Router } from 'express';
 
 const router = Router();
@@ -81,58 +68,50 @@ router.get('/api/${pageName.toLowerCase()}', async (req, res) => {
 export default router;
 `;
 
-const routePath = path.join(routesDir, `${pageName}.ts`);
-fs.writeFileSync(routePath, apiTemplate);
-console.log(`✓ Created API route at ${routePath}`);
+  // Ensure directories exist
+  const pageDir = path.join(process.cwd(), 'client/src/pages');
+  const routeDir = path.join(process.cwd(), 'server/routes');
 
-// Update routes.ts
-const routesPath = path.join(routesDir, "routes.ts");
-if (!fs.existsSync(routesPath)) {
-  fs.writeFileSync(routesPath, `import { Router } from 'express';\n\nconst router = Router();\n\nexport default router;\n`);
+  fs.mkdirSync(pageDir, { recursive: true });
+  fs.mkdirSync(routeDir, { recursive: true });
+
+  // Write files
+  const pagePath = path.join(pageDir, `${pageName}.tsx`);
+  const routePath = path.join(routeDir, `${pageName}.ts`);
+
+  fs.writeFileSync(pagePath, pageTemplate.trim());
+  console.log(`✓ Created page at ${pagePath}`);
+
+  fs.writeFileSync(routePath, apiTemplate.trim());
+  console.log(`✓ Created API route at ${routePath}`);
+
+  // Update routes.ts
+  const routesPath = path.join(routeDir, 'routes.ts');
+  let routesContent = '';
+
+  if (fs.existsSync(routesPath)) {
+    routesContent = fs.readFileSync(routesPath, 'utf-8');
+  } else {
+    routesContent = `import { Router } from 'express';\n\nconst router = Router();\n\nexport default router;\n`;
+  }
+
+  const importStatement = `import ${pageComponentName}Route from './${pageName}';\n`;
+  const useStatement = `router.use(${pageComponentName}Route);\n`;
+
+  if (!routesContent.includes(importStatement)) {
+    routesContent = importStatement + routesContent;
+  }
+  if (!routesContent.includes(useStatement)) {
+    // Add before the export
+    routesContent = routesContent.replace('export default router;', `${useStatement}\nexport default router;`);
+  }
+
+  fs.writeFileSync(routesPath, routesContent);
+  console.log(`✓ Updated ${routesPath}`);
+
+  console.log(`\n✨ Successfully created ${pageName} page and its API route!`);
+  process.exit(0);
+} catch (error) {
+  console.error('Failed to create page:', error);
+  process.exit(1);
 }
-
-let routesContent = fs.readFileSync(routesPath, "utf-8");
-const importStatement = `import ${pageComponentName}Route from './${pageName}';\n`;
-const useStatement = `router.use(${pageComponentName}Route);\n`;
-
-if (!routesContent.includes(importStatement)) {
-  routesContent = importStatement + routesContent;
-}
-if (!routesContent.includes(useStatement)) {
-  routesContent += useStatement;
-}
-
-fs.writeFileSync(routesPath, routesContent);
-console.log(`✓ Updated ${routesPath}`);
-
-// Update App.tsx to include the new route
-const appTsxPath = "client/src/App.tsx";
-let appContent = fs.readFileSync(appTsxPath, "utf-8");
-
-// Find the last Route component
-const lastRouteIndex = appContent.lastIndexOf("</Route>");
-if (lastRouteIndex !== -1) {
-  const newRoute = `
-        <Route
-          path="/${pageName.toLowerCase()}"
-          component={() => <PublicRoute component={${pageComponentName}} />}
-        />
-`;
-  // Insert the new route before the last Switch closing tag
-  const beforeContent = appContent.substring(0, lastRouteIndex + 8);
-  const afterContent = appContent.substring(lastRouteIndex + 8);
-
-  // Add import statement
-  const importLine = `import ${pageComponentName} from "@/pages/${pageName}";\n`;
-  appContent = appContent.replace(
-    /import.*from.*\n/,
-    match => match + importLine
-  );
-
-  // Add route
-  appContent = beforeContent + newRoute + afterContent;
-  fs.writeFileSync(appTsxPath, appContent);
-  console.log(`✓ Updated ${appTsxPath}`);
-}
-
-console.log(`\n✨ Successfully created ${pageName} page and its API route!`);
