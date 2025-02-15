@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -51,11 +52,10 @@ export default function CollectionModal({
   onClose,
   cast,
 }: CollectionModalProps) {
-  const { collections } = useCollections(); // Fetch collections here
-  const [isSubmitting, setIsSubmitting] = useState(false); // State to handle submission status
+  const { collections, addToCollection, createCollection } = useCollections();
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [mode, setMode] = useState<'view' | 'create'>('view');
 
-  // Default the cast to an empty object if undefined:
   const safeCast = cast || { thumbnailUrl: "" };
 
   const form = useForm<NewCollectionData>({
@@ -112,92 +112,64 @@ export default function CollectionModal({
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle>
-            {hasCollections
-              ? "Save to Collection"
-              : "Create Your First Collection"}
+            {mode === 'create' ? "Create New Collection" : "Save to Collection"}
           </DialogTitle>
           <DialogDescription>
-            {hasCollections
-              ? "Add this cast to an existing collection or create a new one."
-              : "Start your journey by creating your first collection!"}
+            {mode === 'create' 
+              ? "Create a new collection to organize your casts."
+              : "Add this cast to an existing collection or create a new one."}
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-4 py-4">
-          {hasCollections ? (
-            <div className="grid gap-4">
-              <Select onValueChange={handleAddToCollection}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Choose a collection" />
-                </SelectTrigger>
-                <SelectContent>
-                  {collections.map((collection) => (
-                    <SelectItem
-                      key={collection.id}
-                      value={collection.id.toString()}
-                    >
-                      {collection.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-
-              <Button
-                variant="outline"
-                onClick={() => setMode("create")}
-                className="w-full"
+          {mode === 'create' ? (
+            <Form {...form}>
+              <form
+                onSubmit={form.handleSubmit(handleCreateCollection)}
+                className="space-y-4"
               >
-                <Plus className="mr-2 h-4 w-4" />
-                Create New Collection
-              </Button>
-            </div>
-          ) : (
-            <div className="space-y-6">
-              <div className="text-center space-y-2">
-                <Sparkles className="h-8 w-8 mx-auto text-primary" />
-                <p className="text-muted-foreground">
-                  Collections help you organize your favorite casts. Let's
-                  create your first one!
-                </p>
-              </div>
-              <Form {...form}>
-                <form
-                  onSubmit={form.handleSubmit(handleCreateCollection)}
-                  className="space-y-4"
-                >
-                  <FormField
-                    control={form.control}
-                    name="name"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Collection Name</FormLabel>
-                        <FormControl>
-                          <Input
-                            {...field}
-                            placeholder="My Awesome Collection"
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                <FormField
+                  control={form.control}
+                  name="name"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Collection Name</FormLabel>
+                      <FormControl>
+                        <Input
+                          {...field}
+                          placeholder="My Awesome Collection"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
-                  <FormField
-                    control={form.control}
-                    name="description"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Description (Optional)</FormLabel>
-                        <FormControl>
-                          <Textarea
-                            {...field}
-                            placeholder="What's this collection about?"
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                <FormField
+                  control={form.control}
+                  name="description"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Description (Optional)</FormLabel>
+                      <FormControl>
+                        <Textarea
+                          {...field}
+                          placeholder="What's this collection about?"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
+                <div className="flex gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full"
+                    onClick={() => setMode('view')}
+                  >
+                    Back
+                  </Button>
                   <Button
                     type="submit"
                     className="w-full"
@@ -212,8 +184,37 @@ export default function CollectionModal({
                       "Create Collection"
                     )}
                   </Button>
-                </form>
-              </Form>
+                </div>
+              </form>
+            </Form>
+          ) : (
+            <div className="grid gap-4">
+              {hasCollections && (
+                <Select onValueChange={handleAddToCollection}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Choose a collection" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {collections.map((collection) => (
+                      <SelectItem
+                        key={collection.id}
+                        value={collection.id.toString()}
+                      >
+                        {collection.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+
+              <Button
+                variant="outline"
+                onClick={() => setMode("create")}
+                className="w-full"
+              >
+                <Plus className="mr-2 h-4 w-4" />
+                Create New Collection
+              </Button>
             </div>
           )}
         </div>
