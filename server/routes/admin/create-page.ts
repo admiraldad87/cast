@@ -5,10 +5,11 @@ import { db } from '../../db';
 import { pages, pagePermissions, menuItems } from '../../../db/schema';
 import { checkPermission } from '../../middleware/auth';
 import slugify from 'slugify';
+import fs from 'fs';
 
 const router = Router();
 
-router.post('/api/admin/create-page', async (req, res) => {
+router.post('/api/admin/pages', checkPermission('pages'), async (req, res) => {
   if (!req.user?.isAdmin) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
@@ -24,7 +25,7 @@ router.post('/api/admin/create-page', async (req, res) => {
     const slug = slugify(title, { lower: true });
     const customCodePath = hasCustomCode ? `client/src/pages/${slug}.tsx` : null;
 
-    // Create the page in the database first
+    // Create the page
     const [page] = await db
       .insert(pages)
       .values({
@@ -52,41 +53,6 @@ router.post('/api/admin/create-page', async (req, res) => {
       order: 0,
       active: true,
     });
-
-    // If custom code is needed, generate the file
-    if (hasCustomCode) {
-      const scriptPath = path.resolve(process.cwd(), 'scripts/create-page.ts');
-      console.log('Executing create-page script at:', scriptPath);
-
-      const scriptProcess = spawn('tsx', [scriptPath, slug], {
-        stdio: 'pipe',
-        cwd: process.cwd()
-      });
-
-      let output = '';
-      let error = '';
-
-      scriptProcess.stdout.on('data', (data) => {
-        output += data.toString();
-        console.log('Script output:', data.toString());
-      });
-
-      scriptProcess.stderr.on('data', (data) => {
-        error += data.toString();
-        console.error('Script error:', data.toString());
-      });
-
-      await new Promise((resolve, reject) => {
-        scriptProcess.on('close', (code) => {
-          console.log('Script exited with code:', code);
-          if (code === 0) {
-            resolve(output);
-          } else {
-            reject(new Error(error || 'Failed to create page file'));
-          }
-        });
-      });
-    }
 
     res.json({
       success: true,

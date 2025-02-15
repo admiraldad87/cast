@@ -1,18 +1,25 @@
 import fs from "fs";
 import path from "path";
 
+console.log('Starting create-page script');
+console.log('Arguments:', process.argv);
+
 const pageName = process.argv[2]; // Expected to be passed as an argument
 
 if (!pageName) {
-  console.error("Please provide a page name.");
+  console.error("Error: No page name provided");
   process.exit(1);
 }
+
+console.log('Creating page with name:', pageName);
 
 // Convert page name to proper format (e.g., "my-page" -> "MyPage")
 const pageComponentName = pageName
   .split("-")
   .map(part => part.charAt(0).toUpperCase() + part.slice(1))
   .join("");
+
+console.log('Component name:', pageComponentName);
 
 try {
   // Create the page component
@@ -73,6 +80,10 @@ export default router;
   const pageDir = path.join(process.cwd(), 'client/src/pages');
   const routeDir = path.join(process.cwd(), 'server/routes');
 
+  console.log('Creating directories if they don\'t exist...');
+  console.log('Page directory:', pageDir);
+  console.log('Route directory:', routeDir);
+
   fs.mkdirSync(pageDir, { recursive: true });
   fs.mkdirSync(routeDir, { recursive: true });
 
@@ -80,39 +91,48 @@ export default router;
   const pagePath = path.join(pageDir, `${pageName}.tsx`);
   const routePath = path.join(routeDir, `${pageName}.ts`);
 
+  console.log('Writing page file to:', pagePath);
   fs.writeFileSync(pagePath, pageTemplate.trim());
-  console.log(`✓ Created page at ${pagePath}`);
+  console.log('✓ Created page component');
 
+  console.log('Writing route file to:', routePath);
   fs.writeFileSync(routePath, apiTemplate.trim());
-  console.log(`✓ Created API route at ${routePath}`);
+  console.log('✓ Created API route');
 
   // Update routes.ts
   const routesPath = path.join(routeDir, 'routes.ts');
+  console.log('Updating routes file at:', routesPath);
+
   let routesContent = '';
 
   if (fs.existsSync(routesPath)) {
     routesContent = fs.readFileSync(routesPath, 'utf-8');
+    console.log('Existing routes file found');
   } else {
     routesContent = `import { Router } from 'express';\n\nconst router = Router();\n\nexport default router;\n`;
+    console.log('Creating new routes file');
   }
 
   const importStatement = `import ${pageComponentName}Route from './${pageName}';\n`;
   const useStatement = `router.use(${pageComponentName}Route);\n`;
 
+  console.log('Adding import statement:', importStatement);
+  console.log('Adding use statement:', useStatement);
+
   if (!routesContent.includes(importStatement)) {
     routesContent = importStatement + routesContent;
   }
   if (!routesContent.includes(useStatement)) {
-    // Add before the export
     routesContent = routesContent.replace('export default router;', `${useStatement}\nexport default router;`);
   }
 
   fs.writeFileSync(routesPath, routesContent);
-  console.log(`✓ Updated ${routesPath}`);
+  console.log('✓ Updated routes configuration');
 
   console.log(`\n✨ Successfully created ${pageName} page and its API route!`);
   process.exit(0);
 } catch (error) {
   console.error('Failed to create page:', error);
+  console.error('Error stack:', error.stack);
   process.exit(1);
 }

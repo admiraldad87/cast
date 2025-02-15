@@ -21,6 +21,7 @@ import {
   bassCoinsTransactions,
   bassCoinsFeatureRewards,
   siteSettings,
+  statistics,
 } from "@db/schema";
 import { eq, and, ne, like, sql, or } from "drizzle-orm";
 import { setupAuth } from "./auth";
@@ -30,9 +31,10 @@ import path from "path";
 import fs from "fs/promises";
 import express from "express";
 import crypto from "crypto";
-import { statistics } from "@db/schema";
 import { startOfDay, subDays } from "date-fns";
 import { format } from "date-fns";
+import adminPagesRouter from './routes/admin/pages';
+
 
 // Add type for req.user
 declare global {
@@ -81,6 +83,9 @@ fs.mkdir("uploads", { recursive: true }).catch((err) => {
 
 export function registerRoutes(app: Express): void {
   setupAuth(app);
+
+  // Register admin routes before other routes
+  app.use('/api/admin', adminPagesRouter);
 
   // Add maintenance mode middleware after auth setup but before routes
   app.use(async (req, res, next) => {
@@ -2746,5 +2751,5 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-  // Rest of the routes remain unchanged...
+  // Rest of the routes
 }
