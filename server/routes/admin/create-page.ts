@@ -16,11 +16,11 @@ router.post('/api/admin/create-page', async (req, res) => {
     return res.status(400).json({ error: 'Page name is required' });
   }
 
-  try {
-    // Get the absolute path to the create-page.ts script
-    const scriptPath = path.resolve(process.cwd(), 'scripts/create-page.ts');
-    console.log('Executing script at:', scriptPath);
+  // Get the absolute path to the create-page.ts script
+  const scriptPath = path.resolve(process.cwd(), 'scripts/create-page.ts');
+  console.log('Executing script at:', scriptPath);
 
+  try {
     // Run the create-page script with proper path
     const scriptProcess = spawn('tsx', [scriptPath, pageName], {
       stdio: 'pipe',
