@@ -21,7 +21,7 @@ export default function AdminAddPage() {
   const [, setLocation] = useLocation();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [hasCustomCode, setHasCustomCode] = useState(false);
+  const [hasCustomCode, setHasCustomCode] = useState(true); // Changed to true by default
   const [isCreating, setIsCreating] = useState(false);
   const { toast } = useToast();
 
@@ -51,7 +51,7 @@ export default function AdminAddPage() {
         body: JSON.stringify({ 
           title,
           description,
-          hasCustomCode,
+          hasCustomCode: true, // Always set to true
         }),
       });
 
@@ -66,20 +66,17 @@ export default function AdminAddPage() {
         description: `Page "${title}" has been created successfully.`,
       });
 
-      // If custom code is needed, show instructions
-      if (hasCustomCode) {
-        toast({
-          title: "Next Steps",
-          description: `Create a new file at: ${data.customCodePath}
-            Follow the structure in the documentation displayed below.`,
-          duration: 10000, // Show for 10 seconds
-        });
-      }
+      // Show custom code instructions
+      toast({
+        title: "Next Steps",
+        description: `Create a new file at: ${data.customCodePath}
+          Follow the structure in the documentation displayed below.`,
+        duration: 10000, // Show for 10 seconds
+      });
 
       // Clear the inputs
       setTitle('');
       setDescription('');
-      setHasCustomCode(false);
     } catch (error: any) {
       toast({
         title: "Error",
@@ -105,7 +102,7 @@ export default function AdminAddPage() {
         <CardHeader>
           <CardTitle>Add New Page</CardTitle>
           <CardDescription>
-            Create a new page with optional custom functionality. Pages are automatically added to the main menu.
+            Create a new page with custom functionality. Pages are automatically added to the main menu.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -138,13 +135,14 @@ export default function AdminAddPage() {
           <div className="flex items-center space-x-2">
             <Switch
               id="custom-code"
-              checked={hasCustomCode}
-              onCheckedChange={setHasCustomCode}
+              checked={true}
+              disabled={true}
+              onCheckedChange={() => {}}
             />
             <div className="space-y-1">
-              <Label htmlFor="custom-code">This page needs custom code</Label>
+              <Label htmlFor="custom-code">Custom Page Component</Label>
               <p className="text-sm text-muted-foreground">
-                Enable this if you need to add custom React components or complex functionality
+                A custom React component will be generated for this page
               </p>
             </div>
           </div>

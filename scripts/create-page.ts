@@ -49,7 +49,10 @@ export default function ${pageComponentName}() {
           <CardTitle>${pageComponentName}</CardTitle>
         </CardHeader>
         <CardContent>
-          {/* Add your content here */}
+          <p>This is the ${pageComponentName} page. Add your content here.</p>
+          <div className="mt-4">
+            <Button>Example Button</Button>
+          </div>
         </CardContent>
       </Card>
     </div>
@@ -99,39 +102,27 @@ export default router;
   fs.writeFileSync(routePath, apiTemplate.trim());
   console.log('✓ Created API route');
 
-  // Update routes.ts
-  const routesPath = path.join(routeDir, 'routes.ts');
-  console.log('Updating routes file at:', routesPath);
+  // Update App.tsx to include the new route
+  const appPath = path.join(process.cwd(), 'client/src/App.tsx');
 
-  let routesContent = '';
+  if (fs.existsSync(appPath)) {
+    let appContent = fs.readFileSync(appPath, 'utf-8');
 
-  if (fs.existsSync(routesPath)) {
-    routesContent = fs.readFileSync(routesPath, 'utf-8');
-    console.log('Existing routes file found');
-  } else {
-    routesContent = `import { Router } from 'express';\n\nconst router = Router();\n\nexport default router;\n`;
-    console.log('Creating new routes file');
+    // Add import statement before the last export
+    const importStatement = `import ${pageComponentName} from "@/pages/${pageName}";\n`;
+    appContent = appContent.replace(/export default App;/, `${importStatement}\nexport default App;`);
+
+    // Add route before the fallback route
+    const routeComponent = `        <Route path="/${pageName}" component={() => <PublicRoute component={${pageComponentName}} />} />`;
+    appContent = appContent.replace(/{\/* Fallback - MainLayout \*\/}/, `${routeComponent}\n\n        {/* Fallback - MainLayout */}`);
+
+    fs.writeFileSync(appPath, appContent);
+    console.log('✓ Updated App.tsx with new route');
   }
-
-  const importStatement = `import ${pageComponentName}Route from './${pageName}';\n`;
-  const useStatement = `router.use(${pageComponentName}Route);\n`;
-
-  console.log('Adding import statement:', importStatement);
-  console.log('Adding use statement:', useStatement);
-
-  if (!routesContent.includes(importStatement)) {
-    routesContent = importStatement + routesContent;
-  }
-  if (!routesContent.includes(useStatement)) {
-    routesContent = routesContent.replace('export default router;', `${useStatement}\nexport default router;`);
-  }
-
-  fs.writeFileSync(routesPath, routesContent);
-  console.log('✓ Updated routes configuration');
 
   console.log(`\n✨ Successfully created ${pageName} page and its API route!`);
   process.exit(0);
-} catch (error) {
+} catch (error: any) {
   console.error('Failed to create page:', error);
   console.error('Error stack:', error.stack);
   process.exit(1);
