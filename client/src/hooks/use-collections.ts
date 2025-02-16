@@ -88,13 +88,14 @@ export function useCollections() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/collections'] });
       toast({
-        title: 'Success',
-        description: 'Collection followed successfully',
+        title: '🎉 Following Collection',
+        description: 'You will now see updates from this collection',
+        variant: 'default',
       });
     },
     onError: (error: Error) => {
       toast({
-        title: 'Error',
+        title: '❌ Error Following Collection',
         description: error.message,
         variant: 'destructive',
       });
@@ -117,13 +118,14 @@ export function useCollections() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/collections'] });
       toast({
-        title: 'Success',
-        description: 'Collection unfollowed successfully',
+        title: '👋 Unfollowed Collection',
+        description: 'You will no longer see updates from this collection',
+        variant: 'default',
       });
     },
     onError: (error: Error) => {
       toast({
-        title: 'Error',
+        title: '❌ Error Unfollowing Collection',
         description: error.message,
         variant: 'destructive',
       });
