@@ -40,19 +40,24 @@ import { useForm } from 'react-hook-form';
 import * as z from 'zod';
 import { Plus, Coins, Ban } from 'lucide-react';
 import { queryClient } from '@/lib/queryClient';
+import {
+  RadioGroup,
+  RadioGroupItem,
+} from "@/components/ui/radio-group";
 
-// Update form schema to include Bass Coins fields
+// Update form schema to include selection mode
 const formSchema = z.object({
   name: z.string().min(1, 'Permission name is required'),
   description: z.string().optional(),
   type: z.enum(['page', 'feature', 'resource']),
+  selectionMode: z.enum(['existing', 'custom']).default('existing'),
   resourceId: z.number().optional(),
   resourceType: z.string().optional(),
   adminAccess: z.boolean().default(true),
   creatorAccess: z.boolean().default(false),
   userAccess: z.boolean().default(false),
   guestAccess: z.boolean().default(false),
-  // Bass Coins fields
+  // Bass Coins fields remain unchanged
   bassCoinsEnabled: z.boolean().default(false),
   defaultReward: z.number().min(0).optional(),
   minReward: z.number().min(0).optional(),
@@ -63,7 +68,7 @@ const formSchema = z.object({
   monthlyLimit: z.number().min(0).optional(),
 });
 
-// Update the Permission type including Bass Coins reward
+// Update the Permission type
 type Permission = z.infer<typeof formSchema> & {
   id: number;
 };
@@ -185,6 +190,7 @@ export default function PermissionsMatrix() {
       name: '',
       description: '',
       type: 'page',
+      selectionMode: 'existing',
       adminAccess: true,
       creatorAccess: false,
       userAccess: false,
@@ -426,7 +432,122 @@ export default function PermissionsMatrix() {
     </div>
   );
 
-  // Add Bass Coins configuration to the form
+  // Add the target selection field to the form
+  const renderTargetSelection = () => (
+    <FormField
+      control={form.control}
+      name="selectionMode"
+      render={({ field }) => (
+        <FormItem className="space-y-3">
+          <FormLabel>Selection Mode</FormLabel>
+          <FormControl>
+            <RadioGroup
+              onValueChange={field.onChange}
+              defaultValue={field.value}
+              className="flex flex-col space-y-1"
+            >
+              <FormItem className="flex items-center space-x-3 space-y-0">
+                <FormControl>
+                  <RadioGroupItem value="existing" />
+                </FormControl>
+                <FormLabel className="font-normal">
+                  Select from existing {form.watch('type') === 'resource' ? 'resources' : form.watch('type') + 's'}
+                </FormLabel>
+              </FormItem>
+              <FormItem className="flex items-center space-x-3 space-y-0">
+                <FormControl>
+                  <RadioGroupItem value="custom" />
+                </FormControl>
+                <FormLabel className="font-normal">
+                  Create custom {form.watch('type') === 'resource' ? 'resource' : form.watch('type')}
+                </FormLabel>
+              </FormItem>
+            </RadioGroup>
+          </FormControl>
+        </FormItem>
+      )}
+    />
+  );
+
+  // Update the target field in the form
+  const renderTargetField = () => (
+    <FormField
+      control={form.control}
+      name="name"
+      render={({ field }) => (
+        <FormItem>
+          <FormLabel>Target {form.watch('type')}</FormLabel>
+          {form.watch('selectionMode') === 'existing' ? (
+            <>
+              <Select
+                value={field.value}
+                onValueChange={field.onChange}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder={`Select ${form.watch('type')}`} />
+                </SelectTrigger>
+                <SelectContent>
+                  {form.watch('type') === 'page' && [
+                    <SelectItem key="collections" value="collections">Collections Page</SelectItem>,
+                    <SelectItem key="creators" value="creators">Creators Page</SelectItem>,
+                    <SelectItem key="creeks" value="creeks">Creeks Page</SelectItem>,
+                    <SelectItem key="home" value="home">Home Page</SelectItem>,
+                    <SelectItem key="profile" value="profile">Profile Page</SelectItem>
+                  ]}
+
+                  {form.watch('type') === 'feature' && [
+                    // Cast Management
+                    <SelectItem key="create_cast" value="create_cast">Create Cast</SelectItem>,
+                    <SelectItem key="create_collection" value="create_collection">Create Collection</SelectItem>,
+                    <SelectItem key="create_comment" value="create_comment">Create Comment</SelectItem>,
+                    <SelectItem key="create_creek" value="create_creek">Create Creek</SelectItem>,
+                    <SelectItem key="delete_cast" value="delete_cast">Delete Cast</SelectItem>,
+                    <SelectItem key="delete_collection" value="delete_collection">Delete Collection</SelectItem>,
+                    <SelectItem key="delete_comment" value="delete_comment">Delete Comment</SelectItem>,
+                    <SelectItem key="delete_creek" value="delete_creek">Delete Creek</SelectItem>,
+                    <SelectItem key="edit_cast" value="edit_cast">Edit Cast</SelectItem>,
+                    <SelectItem key="edit_collection" value="edit_collection">Edit Collection</SelectItem>,
+                    <SelectItem key="edit_comment" value="edit_comment">Edit Comment</SelectItem>,
+                    <SelectItem key="edit_creek" value="edit_creek">Edit Creek</SelectItem>,
+                    <SelectItem key="edit_profile" value="edit_profile">Edit Profile</SelectItem>,
+                    <SelectItem key="like_cast" value="like_cast">Like Cast</SelectItem>,
+                    <SelectItem key="manage_collections" value="manage_collections">Manage Collections</SelectItem>,
+                    <SelectItem key="manage_creeks" value="manage_creeks">Manage Creeks</SelectItem>,
+                    <SelectItem key="upload_avatar" value="upload_avatar">Upload Avatar</SelectItem>
+                  ]}
+
+                  {form.watch('type') === 'resource' && [
+                    <SelectItem key="cast" value="cast">Cast</SelectItem>,
+                    <SelectItem key="creek" value="creek">Creek</SelectItem>,
+                    <SelectItem key="collection" value="collection">Collection</SelectItem>,
+                    <SelectItem key="creator" value="creator">Creator</SelectItem>
+                  ]}
+                </SelectContent>
+              </Select>
+              <FormDescription>
+                Select an existing {form.watch('type')} to control access to
+              </FormDescription>
+            </>
+          ) : (
+            <>
+              <FormControl>
+                <Input
+                  {...field}
+                  placeholder={`Enter custom ${form.watch('type')} name`}
+                  required
+                />
+              </FormControl>
+              <FormDescription>
+                Enter a unique name for this custom {form.watch('type')}
+              </FormDescription>
+            </>
+          )}
+        </FormItem>
+      )}
+    />
+  );
+
+  // Update the form render function
   const renderForm = () => (
     <Form {...form}>
       <form onSubmit={form.handleSubmit((values) => createMutation.mutate(values))} className="space-y-4">
@@ -441,6 +562,7 @@ export default function PermissionsMatrix() {
                 onValueChange={(value) => {
                   field.onChange(value);
                   form.setValue('name', '');
+                  form.setValue('selectionMode', 'existing'); // Reset selectionMode when type changes
                 }}
               >
                 <SelectTrigger>
@@ -456,25 +578,9 @@ export default function PermissionsMatrix() {
           )}
         />
 
-        <FormField
-          control={form.control}
-          name="name"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Target {form.watch('type')}</FormLabel>
-              <FormControl>
-                <Input
-                  {...field}
-                  placeholder={`Enter ${form.watch('type')} name`}
-                  required
-                />
-              </FormControl>
-              <FormDescription>
-                Enter a unique name for this {form.watch('type')}
-              </FormDescription>
-            </FormItem>
-          )}
-        />
+        {renderTargetSelection()}
+        {renderTargetField()}
+
 
         {form.watch('type') === 'feature' && (
           <div className="space-y-4">
@@ -544,7 +650,6 @@ export default function PermissionsMatrix() {
     </Form>
   );
 
-  // Update the table to show Bass Coins configuration
   const renderTable = () => (
     <Table>
       <TableHeader>
