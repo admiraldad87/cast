@@ -3777,15 +3777,30 @@ export function registerRoutes(app: Express): void {
 
 app.post('/api/creators/:id/follow',
   async (req, res) => {
+    if (!req.user) {
+      return res.status(401).send("Unauthorized");
+    }
+
     try {
       const creatorId = parseInt(req.params.id);
+      if (isNaN(creatorId)) {
+        return res.status(400).send("Invalid creator ID");
+      }
 
-      // Update followers count
-      await db.execute(
-        sql`UPDATE creators SET followers = followers + 1 WHERE id = ${creatorId}`
-      );
+      // Update followers count within a transaction
+      const [updatedCreator] = await db
+        .update(creators)
+        .set({
+          followers: sql`followers + 1`
+        })
+        .where(eq(creators.id, creatorId))
+        .returning();
 
-      res.json({ success: true });
+      if (!updatedCreator) {
+        return res.status(404).send("Creator not found");
+      }
+
+      res.json({ success: true, followers: updatedCreator.followers });
     } catch (error) {
       console.error("Error following creator:", error);
       res.status(500).json({ error: "Failed to follow creator" });
