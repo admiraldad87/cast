@@ -1,5 +1,5 @@
 import { db } from "../db";
-import { permissions, bassCoinsFeatureRewards, bassCoinsSettings } from "../db/schema";
+import { permissions } from "../db/schema";
 import { eq } from "drizzle-orm";
 
 interface CreatePermissionParams {
@@ -12,6 +12,15 @@ interface CreatePermissionParams {
   creatorAccess?: boolean;
   userAccess?: boolean;
   guestAccess?: boolean;
+  // Bass Coins fields
+  bassCoinsEnabled?: boolean;
+  defaultReward?: number;
+  minReward?: number;
+  maxReward?: number;
+  cooldownMinutes?: number;
+  dailyLimit?: number;
+  weeklyLimit?: number;
+  monthlyLimit?: number;
 }
 
 async function createPermission({
@@ -24,6 +33,15 @@ async function createPermission({
   creatorAccess = false,
   userAccess = false,
   guestAccess = false,
+  // Bass Coins defaults
+  bassCoinsEnabled = false,
+  defaultReward = 1.00,
+  minReward = 0.00,
+  maxReward = 10.00,
+  cooldownMinutes = 0,
+  dailyLimit = 0,
+  weeklyLimit = 0,
+  monthlyLimit = 0,
 }: CreatePermissionParams) {
   try {
     // Check if permission already exists
@@ -36,7 +54,7 @@ async function createPermission({
       return existingPerm;
     }
 
-    // Create new permission
+    // Create new permission with Bass Coins configuration
     const [newPermission] = await db.insert(permissions).values({
       name,
       description,
@@ -47,46 +65,23 @@ async function createPermission({
       creatorAccess,
       userAccess,
       guestAccess,
+      // Add Bass Coins configuration
+      bassCoinsEnabled,
+      defaultReward: type === 'feature' ? defaultReward : null,
+      minReward: type === 'feature' ? minReward : null,
+      maxReward: type === 'feature' ? maxReward : null,
+      cooldownMinutes: type === 'feature' ? cooldownMinutes : null,
+      dailyLimit: type === 'feature' ? dailyLimit : null,
+      weeklyLimit: type === 'feature' ? weeklyLimit : null,
+      monthlyLimit: type === 'feature' ? monthlyLimit : null,
     }).returning();
 
     console.log(`Created permission: ${name}`);
-
-    // If it's a feature permission, create corresponding Bass Coins reward
-    if (type === 'feature') {
-      try {
-        // Get default reward amount from settings
-        const settings = await db.query.bassCoinsSettings.findFirst();
-        const defaultReward = settings?.defaultFeatureReward ?? "1.00";
-
-        // Create Bass Coins feature reward
-        await db.insert(bassCoinsFeatureRewards).values({
-          featureId: newPermission.id,
-          rewardAmount: defaultReward,
-          isActive: true,
-          cooldownMinutes: 0,
-        });
-
-        console.log(`Created Bass Coins reward for feature: ${name}`);
-      } catch (error) {
-        console.error(`Error creating Bass Coins reward:`, error);
-        // Don't throw here - we want to keep the permission even if reward creation fails
-      }
-    }
-
     return newPermission;
   } catch (error) {
     console.error(`Error creating permission:`, error);
     throw error;
   }
-}
-
-// Example usage in command line
-const args = process.argv.slice(2);
-if (args.length > 0) {
-  const [name, type = 'page', description = ''] = args;
-  createPermission({ name, type: type as 'page' | 'feature' | 'resource', description })
-    .then(() => process.exit(0))
-    .catch(() => process.exit(1));
 }
 
 export { createPermission };

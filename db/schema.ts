@@ -243,6 +243,15 @@ export const permissions = pgTable("permissions", {
   creatorAccess: boolean("creator_access").default(false).notNull(),
   userAccess: boolean("user_access").default(false).notNull(),
   guestAccess: boolean("guest_access").default(false).notNull(),
+  // Bass Coins related fields for features
+  bassCoinsEnabled: boolean("bass_coins_enabled").default(false),
+  defaultReward: decimal("default_reward", { precision: 10, scale: 2 }),
+  minReward: decimal("min_reward", { precision: 10, scale: 2 }),
+  maxReward: decimal("max_reward", { precision: 10, scale: 2 }),
+  cooldownMinutes: integer("cooldown_minutes").default(0),
+  dailyLimit: integer("daily_limit").default(0),
+  weeklyLimit: integer("weekly_limit").default(0),
+  monthlyLimit: integer("monthly_limit").default(0),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -366,7 +375,16 @@ export const selectBlogCategorySchema = createSelectSchema(blogCategories);
 export const insertBlogSchema = createInsertSchema(blogs);
 export const selectBlogSchema = createSelectSchema(blogs);
 
-export const insertPermissionSchema = createInsertSchema(permissions);
+export const insertPermissionSchema = createInsertSchema(permissions).extend({
+  bassCoinsEnabled: z.boolean().optional(),
+  defaultReward: z.number().min(0).optional(),
+  minReward: z.number().min(0).optional(),
+  maxReward: z.number().min(0).optional(),
+  cooldownMinutes: z.number().min(0).optional(),
+  dailyLimit: z.number().min(0).optional(),
+  weeklyLimit: z.number().min(0).optional(),
+  monthlyLimit: z.number().min(0).optional(),
+});
 export const selectPermissionSchema = createSelectSchema(permissions);
 
 export const permissionsSchema = z.object({
@@ -379,7 +397,20 @@ export const permissionsSchema = z.object({
   creatorAccess: z.boolean(),
   userAccess: z.boolean(),
   guestAccess: z.boolean(),
+  bassCoinsEnabled: z.boolean().optional(),
+  defaultReward: z.number().min(0).optional(),
+  minReward: z.number().min(0).optional(),
+  maxReward: z.number().min(0).optional(),
+  cooldownMinutes: z.number().min(0).optional(),
+  dailyLimit: z.number().min(0).optional(),
+  weeklyLimit: z.number().min(0).optional(),
+  monthlyLimit: z.number().min(0).optional(),
 });
+
+export const permissionsRelations = relations(permissions, ({ many }) => ({
+  transactions: many(bassCoinsTransactions),
+  //featureStats: many(bassCoinsFeatureStats), //bassCoinsFeatureStats is not defined in original code.
+}));
 
 export type User = typeof users.$inferSelect;
 export type Cast = typeof casts.$inferSelect;
@@ -552,12 +583,12 @@ export const notifications = pgTable("notifications", {
   userId: integer("user_id")
     .references(() => users.id)
     .notNull(),
-  type: text("type", { 
-    enum: ["collection_follow", "bass_coins", "system"] 
+  type: text("type", {
+    enum: ["collection_follow", "bass_coins", "system"],
   }).notNull(),
   message: text("message").notNull(),
   isRead: boolean("is_read").default(false),
-  metadata: jsonb("metadata"), 
+  metadata: jsonb("metadata"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 

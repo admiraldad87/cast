@@ -38,10 +38,10 @@ import { useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
-import { Plus, Coins } from 'lucide-react';
+import { Plus, Coins, Ban } from 'lucide-react';
 import { queryClient } from '@/lib/queryClient';
 
-// Define the schema for a permission
+// Update form schema to include Bass Coins fields
 const formSchema = z.object({
   name: z.string().min(1, 'Permission name is required'),
   description: z.string().optional(),
@@ -52,21 +52,20 @@ const formSchema = z.object({
   creatorAccess: z.boolean().default(false),
   userAccess: z.boolean().default(false),
   guestAccess: z.boolean().default(false),
-  rewardAmount: z.number().min(0).optional(),
-  isActive: z.boolean().default(true).optional(),
+  // Bass Coins fields
+  bassCoinsEnabled: z.boolean().default(false),
+  defaultReward: z.number().min(0).optional(),
+  minReward: z.number().min(0).optional(),
+  maxReward: z.number().min(0).optional(),
   cooldownMinutes: z.number().min(0).optional(),
+  dailyLimit: z.number().min(0).optional(),
+  weeklyLimit: z.number().min(0).optional(),
+  monthlyLimit: z.number().min(0).optional(),
 });
 
 // Update the Permission type including Bass Coins reward
 type Permission = z.infer<typeof formSchema> & {
   id: number;
-  bassCoinsReward?: {
-    id: number;
-    featureId: number;
-    rewardAmount: string;
-    isActive: boolean;
-    cooldownMinutes: number;
-  };
 };
 
 export default function PermissionsMatrix() {
@@ -74,6 +73,8 @@ export default function PermissionsMatrix() {
   const [isOpen, setIsOpen] = useState(false);
   const [selectedType, setSelectedType] = useState<'page' | 'feature' | 'resource'>('page');
   const [editingReward, setEditingReward] = useState<{id: number, reward: number} | null>(null);
+  const [editingPermission, setEditingPermission] = useState<Permission | null>(null);
+  const [showBassCoinsConfig, setShowBassCoinsConfig] = useState(false);
 
   // Query for fetching permissions
   const { data: permissions, isLoading } = useQuery({
@@ -87,13 +88,11 @@ export default function PermissionsMatrix() {
 
   // Mutation for updating Bass Coins rewards
   const updateRewardMutation = useMutation({
-    mutationFn: async ({ id, reward }: { id: number; reward: number }) => {
-      const response = await fetch(`/api/admin/permissions/${id}/reward`, {
+    mutationFn: async (values: Partial<Permission>) => {
+      const response = await fetch(`/api/admin/permissions/${values.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          rewardAmount: reward,
-        }),
+        body: JSON.stringify(values),
       });
 
       if (!response.ok) {
@@ -104,7 +103,7 @@ export default function PermissionsMatrix() {
       const data = await response.json();
       return data as Permission;
     },
-    onMutate: async ({ id, reward }) => {
+    onMutate: async (values) => {
       await queryClient.cancelQueries({ queryKey: ['/api/admin/permissions', selectedType] });
       const previousPermissions = queryClient.getQueryData<Permission[]>(['/api/admin/permissions', selectedType]);
 
@@ -112,13 +111,10 @@ export default function PermissionsMatrix() {
       queryClient.setQueryData<Permission[]>(['/api/admin/permissions', selectedType], (old) => {
         if (!old) return [];
         return old.map(permission => {
-          if (permission.id === id) {
+          if (permission.id === values.id) {
             return {
               ...permission,
-              bassCoinsReward: {
-                ...permission.bassCoinsReward,
-                rewardAmount: reward.toFixed(2)
-              }
+              ...values
             };
           }
           return permission;
@@ -141,7 +137,7 @@ export default function PermissionsMatrix() {
       // Update the cache with the returned permission
       queryClient.setQueryData<Permission[]>(['/api/admin/permissions', selectedType], (old) => {
         if (!old) return [];
-        return old.map(permission => 
+        return old.map(permission =>
           permission.id === updatedPermission.id ? updatedPermission : permission
         );
       });
@@ -151,6 +147,8 @@ export default function PermissionsMatrix() {
         description: "Bass Coins reward updated successfully"
       });
       setEditingReward(null);
+      setEditingPermission(null);
+      setShowBassCoinsConfig(false);
     },
   });
 
@@ -164,9 +162,14 @@ export default function PermissionsMatrix() {
       creatorAccess: false,
       userAccess: false,
       guestAccess: false,
-      rewardAmount: 1,
-      isActive: true,
+      bassCoinsEnabled: false,
+      defaultReward: 1,
+      minReward: 0,
+      maxReward: 10,
       cooldownMinutes: 0,
+      dailyLimit: 0,
+      weeklyLimit: 0,
+      monthlyLimit: 0,
     },
   });
 
@@ -196,8 +199,8 @@ export default function PermissionsMatrix() {
   });
 
   const updatePermissionMutation = useMutation({
-    mutationFn: async ({ id, ...values }: Permission) => {
-      const response = await fetch(`/api/admin/permissions/${id}`, {
+    mutationFn: async (values: Permission) => {
+      const response = await fetch(`/api/admin/permissions/${values.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(values),
@@ -228,6 +231,428 @@ export default function PermissionsMatrix() {
       [role]: value,
     });
   };
+
+  // Form fields for Bass Coins configuration
+  const bassCoinsFields = (
+    <div className="space-y-4">
+      <FormField
+        control={form.control}
+        name="bassCoinsEnabled"
+        render={({ field }) => (
+          <FormItem className="flex items-center space-x-2">
+            <FormControl>
+              <Checkbox
+                checked={field.value}
+                onCheckedChange={field.onChange}
+              />
+            </FormControl>
+            <FormLabel>Enable Bass Coins rewards for this feature</FormLabel>
+          </FormItem>
+        )}
+      />
+
+      {form.watch('bassCoinsEnabled') && (
+        <>
+          <FormField
+            control={form.control}
+            name="defaultReward"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Default Reward Amount</FormLabel>
+                <FormControl>
+                  <Input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    placeholder="1.00"
+                    {...field}
+                    onChange={(e) => field.onChange(parseFloat(e.target.value))}
+                  />
+                </FormControl>
+              </FormItem>
+            )}
+          />
+
+          <div className="grid grid-cols-2 gap-4">
+            <FormField
+              control={form.control}
+              name="minReward"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Minimum Reward</FormLabel>
+                  <FormControl>
+                    <Input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      placeholder="0.00"
+                      {...field}
+                      onChange={(e) => field.onChange(parseFloat(e.target.value))}
+                    />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="maxReward"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Maximum Reward</FormLabel>
+                  <FormControl>
+                    <Input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      placeholder="10.00"
+                      {...field}
+                      onChange={(e) => field.onChange(parseFloat(e.target.value))}
+                    />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <FormField
+              control={form.control}
+              name="cooldownMinutes"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Cooldown (minutes)</FormLabel>
+                  <FormControl>
+                    <Input
+                      type="number"
+                      min="0"
+                      placeholder="0"
+                      {...field}
+                      onChange={(e) => field.onChange(parseInt(e.target.value))}
+                    />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="dailyLimit"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Daily Limit</FormLabel>
+                  <FormControl>
+                    <Input
+                      type="number"
+                      min="0"
+                      placeholder="0"
+                      {...field}
+                      onChange={(e) => field.onChange(parseInt(e.target.value))}
+                    />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <FormField
+              control={form.control}
+              name="weeklyLimit"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Weekly Limit</FormLabel>
+                  <FormControl>
+                    <Input
+                      type="number"
+                      min="0"
+                      placeholder="0"
+                      {...field}
+                      onChange={(e) => field.onChange(parseInt(e.target.value))}
+                    />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="monthlyLimit"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Monthly Limit</FormLabel>
+                  <FormControl>
+                    <Input
+                      type="number"
+                      min="0"
+                      placeholder="0"
+                      {...field}
+                      onChange={(e) => field.onChange(parseInt(e.target.value))}
+                    />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
+          </div>
+        </>
+      )}
+    </div>
+  );
+
+  // Add Bass Coins configuration to the form
+  const renderForm = () => (
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit((values) => createMutation.mutate(values))} className="space-y-4">
+        <FormField
+          control={form.control}
+          name="type"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Permission Type</FormLabel>
+              <Select
+                value={field.value}
+                onValueChange={(value) => {
+                  field.onChange(value);
+                  form.setValue('name', '');
+                }}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select type" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="page">Page Access</SelectItem>
+                  <SelectItem value="feature">Feature Access</SelectItem>
+                  <SelectItem value="resource">Resource Access</SelectItem>
+                </SelectContent>
+              </Select>
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="name"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Target {form.watch('type')}</FormLabel>
+              <Select
+                value={field.value}
+                onValueChange={field.onChange}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder={`Select ${form.watch('type')}`} />
+                </SelectTrigger>
+                <SelectContent>
+                  {form.watch('type') === 'page' && [
+                    <SelectItem key="home" value="home">Home Page</SelectItem>,
+                    <SelectItem key="creeks" value="creeks">Creeks Page</SelectItem>,
+                    <SelectItem key="creators" value="creators">Creators Page</SelectItem>,
+                    <SelectItem key="collections" value="collections">Collections Page</SelectItem>,
+                    <SelectItem key="profile" value="profile">Profile Page</SelectItem>
+                  ]}
+                  {form.watch('type') === 'feature' && [
+                    <SelectItem key="create_cast" value="create_cast">Create Cast</SelectItem>,
+                    <SelectItem key="edit_cast" value="edit_cast">Edit Cast</SelectItem>,
+                    <SelectItem key="delete_cast" value="delete_cast">Delete Cast</SelectItem>,
+                    <SelectItem key="manage_creeks" value="manage_creeks">Manage Creeks</SelectItem>,
+                    <SelectItem key="manage_collections" value="manage_collections">Manage Collections</SelectItem>
+                  ]}
+                  {form.watch('type') === 'resource' && [
+                    <SelectItem key="cast" value="cast">Cast</SelectItem>,
+                    <SelectItem key="creek" value="creek">Creek</SelectItem>,
+                    <SelectItem key="collection" value="collection">Collection</SelectItem>,
+                    <SelectItem key="creator" value="creator">Creator</SelectItem>
+                  ]}
+                </SelectContent>
+              </Select>
+              <FormDescription>
+                Select the specific {form.watch('type')} to control access to
+              </FormDescription>
+            </FormItem>
+          )}
+        />
+
+        {form.watch('type') === 'feature' && (
+          <div className="space-y-4">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setShowBassCoinsConfig(!showBassCoinsConfig)}
+            >
+              <Coins className="mr-2 h-4 w-4" />
+              {showBassCoinsConfig ? 'Hide' : 'Show'} Bass Coins Configuration
+            </Button>
+
+            {showBassCoinsConfig && bassCoinsFields}
+          </div>
+        )}
+
+        {form.watch('type') === 'resource' && (
+          <>
+            <FormField
+              control={form.control}
+              name="resourceId"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Resource ID (Optional)</FormLabel>
+                  <FormControl>
+                    <Input type="number" {...field} placeholder="Resource ID" />
+                  </FormControl>
+                  <FormDescription>
+                    Enter a specific resource ID if this permission applies to a single item
+                  </FormDescription>
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="resourceType"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Resource Type (Optional)</FormLabel>
+                  <FormControl>
+                    <Input {...field} placeholder="e.g., cast, creek, collection" />
+                  </FormControl>
+                  <FormDescription>
+                    Specify the type of resource (cast, creek, collection, etc.)
+                  </FormDescription>
+                </FormItem>
+              )}
+            />
+          </>
+        )}
+        <FormField
+          control={form.control}
+          name="description"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Description</FormLabel>
+              <FormControl>
+                <Input {...field} placeholder="Permission description" />
+              </FormControl>
+            </FormItem>
+          )}
+        />
+        <div className="flex justify-end">
+          <Button type="submit">Create</Button>
+        </div>
+      </form>
+    </Form>
+  );
+
+  // Update the table to show Bass Coins configuration
+  const renderTable = () => (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead className="w-[300px]">Name</TableHead>
+          <TableHead className="text-center">Admin</TableHead>
+          <TableHead className="text-center">Creator</TableHead>
+          <TableHead className="text-center">User</TableHead>
+          <TableHead className="text-center">Guest</TableHead>
+          {selectedType === 'feature' && (
+            <TableHead className="text-center">Bass Coins</TableHead>
+          )}
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {isLoading ? (
+          <TableRow>
+            <TableCell colSpan={6} className="h-24 text-center">
+              Loading...
+            </TableCell>
+          </TableRow>
+        ) : (
+          permissions?.map((permission) => (
+            <TableRow key={permission.id}>
+              <TableCell>
+                <div className="flex flex-col">
+                  <span className="font-medium">{permission.name}</span>
+                  {permission.description && (
+                    <span className="text-sm text-muted-foreground">
+                      {permission.description}
+                    </span>
+                  )}
+                </div>
+              </TableCell>
+              <TableCell className="text-center">
+                <div className="flex justify-center">
+                  <Checkbox
+                    checked={permission.adminAccess}
+                    disabled
+                    className="data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground"
+                  />
+                </div>
+              </TableCell>
+              <TableCell className="text-center">
+                <div className="flex justify-center">
+                  <Checkbox
+                    checked={permission.creatorAccess}
+                    onCheckedChange={(checked) =>
+                      handlePermissionChange(permission, 'creatorAccess', checked === true)
+                    }
+                    className="data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground"
+                  />
+                </div>
+              </TableCell>
+              <TableCell className="text-center">
+                <div className="flex justify-center">
+                  <Checkbox
+                    checked={permission.userAccess}
+                    onCheckedChange={(checked) =>
+                      handlePermissionChange(permission, 'userAccess', checked === true)
+                    }
+                    className="data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground"
+                  />
+                </div>
+              </TableCell>
+              <TableCell className="text-center">
+                <div className="flex justify-center">
+                  <Checkbox
+                    checked={permission.guestAccess}
+                    onCheckedChange={(checked) =>
+                      handlePermissionChange(permission, 'guestAccess', checked === true)
+                    }
+                    className="data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground"
+                  />
+                </div>
+              </TableCell>
+              {selectedType === 'feature' && (
+                <TableCell className="text-center">
+                  <div className="flex items-center justify-center gap-2">
+                    {permission.bassCoinsEnabled ? (
+                      <Button
+                        variant="ghost"
+                        className="flex items-center gap-2"
+                        onClick={() => {
+                          setEditingPermission(permission);
+                          setShowBassCoinsConfig(true);
+                        }}
+                      >
+                        <Coins className="h-4 w-4" />
+                        <span>{Number(permission.defaultReward).toFixed(2)}</span>
+                      </Button>
+                    ) : (
+                      <Button
+                        variant="ghost"
+                        className="text-muted-foreground"
+                        onClick={() => {
+                          setEditingPermission(permission);
+                          setShowBassCoinsConfig(true);
+                        }}
+                      >
+                        <Ban className="h-4 w-4" />
+                      </Button>
+                    )}
+                  </div>
+                </TableCell>
+              )}
+            </TableRow>
+          ))
+        )}
+      </TableBody>
+    </Table>
+  );
 
   return (
     <div className="space-y-6">
@@ -263,323 +688,14 @@ export default function PermissionsMatrix() {
               <DialogHeader>
                 <DialogTitle>Add Permission</DialogTitle>
               </DialogHeader>
-              <Form {...form}>
-                <form onSubmit={form.handleSubmit((values) => createMutation.mutate(values))} className="space-y-4">
-                  <FormField
-                    control={form.control}
-                    name="type"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Permission Type</FormLabel>
-                        <Select
-                          value={field.value}
-                          onValueChange={(value) => {
-                            field.onChange(value);
-                            form.setValue('name', '');
-                          }}
-                        >
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select type" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="page">Page Access</SelectItem>
-                            <SelectItem value="feature">Feature Access</SelectItem>
-                            <SelectItem value="resource">Resource Access</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="name"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Target {form.watch('type')}</FormLabel>
-                        <Select
-                          value={field.value}
-                          onValueChange={field.onChange}
-                        >
-                          <SelectTrigger>
-                            <SelectValue placeholder={`Select ${form.watch('type')}`} />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {form.watch('type') === 'page' && [
-                              <SelectItem key="home" value="home">Home Page</SelectItem>,
-                              <SelectItem key="creeks" value="creeks">Creeks Page</SelectItem>,
-                              <SelectItem key="creators" value="creators">Creators Page</SelectItem>,
-                              <SelectItem key="collections" value="collections">Collections Page</SelectItem>,
-                              <SelectItem key="profile" value="profile">Profile Page</SelectItem>
-                            ]}
-                            {form.watch('type') === 'feature' && [
-                              <SelectItem key="create_cast" value="create_cast">Create Cast</SelectItem>,
-                              <SelectItem key="edit_cast" value="edit_cast">Edit Cast</SelectItem>,
-                              <SelectItem key="delete_cast" value="delete_cast">Delete Cast</SelectItem>,
-                              <SelectItem key="manage_creeks" value="manage_creeks">Manage Creeks</SelectItem>,
-                              <SelectItem key="manage_collections" value="manage_collections">Manage Collections</SelectItem>
-                            ]}
-                            {form.watch('type') === 'resource' && [
-                              <SelectItem key="cast" value="cast">Cast</SelectItem>,
-                              <SelectItem key="creek" value="creek">Creek</SelectItem>,
-                              <SelectItem key="collection" value="collection">Collection</SelectItem>,
-                              <SelectItem key="creator" value="creator">Creator</SelectItem>
-                            ]}
-                          </SelectContent>
-                        </Select>
-                        <FormDescription>
-                          Select the specific {form.watch('type')} to control access to
-                        </FormDescription>
-                      </FormItem>
-                    )}
-                  />
-
-                  {form.watch('type') === 'feature' && (
-                    <>
-                      <FormField
-                        control={form.control}
-                        name="rewardAmount"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Bass Coins Reward</FormLabel>
-                            <FormControl>
-                              <Input
-                                type="number"
-                                min="0"
-                                step="0.01"
-                                {...field}
-                                onChange={(e) => field.onChange(parseFloat(e.target.value))}
-                                placeholder="1.00"
-                              />
-                            </FormControl>
-                            <FormDescription>
-                              Amount of Bass Coins earned for this feature
-                            </FormDescription>
-                          </FormItem>
-                        )}
-                      />
-                      <FormField
-                        control={form.control}
-                        name="cooldownMinutes"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Cooldown Period (minutes)</FormLabel>
-                            <FormControl>
-                              <Input
-                                type="number"
-                                min="0"
-                                {...field}
-                                onChange={(e) => field.onChange(parseInt(e.target.value))}
-                                placeholder="0"
-                              />
-                            </FormControl>
-                            <FormDescription>
-                              Time before user can earn coins again (0 for no cooldown)
-                            </FormDescription>
-                          </FormItem>
-                        )}
-                      />
-                    </>
-                  )}
-
-                  {form.watch('type') === 'resource' && (
-                    <>
-                      <FormField
-                        control={form.control}
-                        name="resourceId"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Resource ID (Optional)</FormLabel>
-                            <FormControl>
-                              <Input type="number" {...field} placeholder="Resource ID" />
-                            </FormControl>
-                            <FormDescription>
-                              Enter a specific resource ID if this permission applies to a single item
-                            </FormDescription>
-                          </FormItem>
-                        )}
-                      />
-                      <FormField
-                        control={form.control}
-                        name="resourceType"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Resource Type (Optional)</FormLabel>
-                            <FormControl>
-                              <Input {...field} placeholder="e.g., cast, creek, collection" />
-                            </FormControl>
-                            <FormDescription>
-                              Specify the type of resource (cast, creek, collection, etc.)
-                            </FormDescription>
-                          </FormItem>
-                        )}
-                      />
-                    </>
-                  )}
-                  <FormField
-                    control={form.control}
-                    name="description"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Description</FormLabel>
-                        <FormControl>
-                          <Input {...field} placeholder="Permission description" />
-                        </FormControl>
-                      </FormItem>
-                    )}
-                  />
-                  <div className="flex justify-end">
-                    <Button type="submit">Create</Button>
-                  </div>
-                </form>
-              </Form>
+              {renderForm()}
             </DialogContent>
           </Dialog>
         </div>
       </div>
 
       <div className="rounded-md border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-[300px]">Name</TableHead>
-              <TableHead className="text-center">Admin</TableHead>
-              <TableHead className="text-center">Creator</TableHead>
-              <TableHead className="text-center">User</TableHead>
-              <TableHead className="text-center">Guest</TableHead>
-              {selectedType === 'feature' && (
-                <TableHead className="text-center">Bass Coins</TableHead>
-              )}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              <TableRow>
-                <TableCell colSpan={selectedType === 'feature' ? 6 : 5} className="h-24 text-center">
-                  Loading...
-                </TableCell>
-              </TableRow>
-            ) : (
-              permissions?.map((permission: Permission) => (
-                <TableRow key={permission.id}>
-                  <TableCell>
-                    <div className="flex flex-col">
-                      <span className="font-medium">{permission.name}</span>
-                      {permission.description && (
-                        <span className="text-sm text-muted-foreground">
-                          {permission.description}
-                        </span>
-                      )}
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-center">
-                    <div className="flex justify-center">
-                      <Checkbox
-                        checked={permission.adminAccess}
-                        disabled
-                        className="data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground"
-                      />
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-center">
-                    <div className="flex justify-center">
-                      <Checkbox
-                        checked={permission.creatorAccess}
-                        onCheckedChange={(checked) =>
-                          handlePermissionChange(permission, 'creatorAccess', checked === true)
-                        }
-                        className="data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground"
-                      />
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-center">
-                    <div className="flex justify-center">
-                      <Checkbox
-                        checked={permission.userAccess}
-                        onCheckedChange={(checked) =>
-                          handlePermissionChange(permission, 'userAccess', checked === true)
-                        }
-                        className="data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground"
-                      />
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-center">
-                    <div className="flex justify-center">
-                      <Checkbox
-                        checked={permission.guestAccess}
-                        onCheckedChange={(checked) =>
-                          handlePermissionChange(permission, 'guestAccess', checked === true)
-                        }
-                        className="data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground"
-                      />
-                    </div>
-                  </TableCell>
-                  {selectedType === 'feature' && (
-                    <TableCell className="text-center">
-                      <div className="flex items-center justify-center gap-2">
-                        {editingReward?.id === permission.id ? (
-                          <div className="flex items-center gap-2">
-                            <Input
-                              type="number"
-                              min="0"
-                              step="0.01"
-                              className="w-24"
-                              value={editingReward.reward}
-                              onChange={(e) => {
-                                const value = parseFloat(e.target.value);
-                                if (!isNaN(value) && value >= 0) {
-                                  setEditingReward({
-                                    id: permission.id,
-                                    reward: value
-                                  });
-                                }
-                              }}
-                            />
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => setEditingReward(null)}
-                            >
-                              Cancel
-                            </Button>
-                            <Button
-                              size="sm"
-                              onClick={() => {
-                                if (editingReward.reward >= 0) {
-                                  updateRewardMutation.mutate({
-                                    id: permission.id,
-                                    reward: editingReward.reward
-                                  });
-                                }
-                              }}
-                              disabled={editingReward.reward < 0}
-                            >
-                              Save
-                            </Button>
-                          </div>
-                        ) : (
-                          <Button
-                            variant="ghost"
-                            className="flex items-center gap-2"
-                            onClick={() => setEditingReward({
-                              id: permission.id,
-                              reward: parseFloat(permission.bassCoinsReward?.rewardAmount ?? '0')
-                            })}
-                          >
-                            <Coins className="h-4 w-4" />
-                            <span>
-                              {Number(permission.bassCoinsReward?.rewardAmount ?? 0).toFixed(2)}
-                            </span>
-                          </Button>
-                        )}
-                      </div>
-                    </TableCell>
-                  )}
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
+        {renderTable()}
       </div>
     </div>
   );
