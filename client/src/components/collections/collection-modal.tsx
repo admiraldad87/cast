@@ -17,7 +17,7 @@ import {
   SelectContent,
   SelectItem,
 } from "@/components/ui/select";
-import { Plus, Loader2, Trash } from "lucide-react"; // Added Trash icon
+import { Plus, Loader2 } from "lucide-react"; 
 import {
   Form,
   FormField,
@@ -66,12 +66,12 @@ export default function CollectionModal({
     addToCollection,
     createCollection,
     removeFromCollection,
-    deleteCollection, // Added deleteCollection function
+    deleteCollection, 
   } = useCollections();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [mode, setMode] = useState<"view" | "create">("view");
-  const [open, setOpen] = useState(false); //State for alert dialog
-  const [deletingCollectionId, setDeletingCollectionId] = useState<number | null>(null); //State for the ID of the collection to delete
+  const [open, setOpen] = useState(false); 
+  const [deletingCollectionId, setDeletingCollectionId] = useState<number | null>(null); 
 
   const safeCast = cast || { thumbnailUrl: "" };
 
@@ -134,10 +134,8 @@ export default function CollectionModal({
       try {
         await deleteCollection(deletingCollectionId);
         setOpen(false);
-        // You might want to refresh the collections list here.
       } catch (error) {
         console.error("Failed to delete collection:", error);
-        // Handle error appropriately, e.g., show a message to the user
       } finally {
         setDeletingCollectionId(null);
       }
@@ -184,9 +182,6 @@ export default function CollectionModal({
                           value={collection.id.toString()}
                         >
                           {collection.name}
-                          <Button variant={"ghost"} onClick={()=> {setOpen(true); setDeletingCollectionId(collection.id)}} className="ml-2">
-                            <Trash/>
-                          </Button>
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -260,9 +255,6 @@ export default function CollectionModal({
                           value={collection.id.toString()}
                         >
                           {collection.name}
-                          <Button variant={"ghost"} onClick={()=> {setOpen(true); setDeletingCollectionId(collection.id)}} className="ml-2">
-                            <Trash/>
-                          </Button>
                         </SelectItem>
                       ))}
                     </SelectContent>
