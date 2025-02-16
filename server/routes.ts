@@ -177,14 +177,17 @@ export function registerRoutes(app: Express): void {
     }
 
     try {
+      const showAll = req.query.all === 'true';
+      
       const userCollections = await db.query.collections.findMany({
-        where: eq(collections.userId, req.user.id),
+        where: showAll ? undefined : eq(collections.userId, req.user.id),
         with: {
           items: {
             with: {
               cast: true,
             },
           },
+          user: true,
         },
         orderBy: (collections, { desc }) => [desc(collections.updatedAt)],
       });

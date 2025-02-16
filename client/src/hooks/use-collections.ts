@@ -14,11 +14,18 @@ export function useCollections() {
     user: User,
     isMyCollection: boolean 
   })[]>({
-    queryKey: ['/api/collections'],
-    select: (data) => data.map(collection => ({
-      ...collection,
-      isMyCollection: collection.userId === user?.id
-    }))
+    queryKey: ['/api/collections', filter],
+    queryFn: async () => {
+      const res = await fetch(`/api/collections?all=${filter === 'all'}`, {
+        credentials: 'include'
+      });
+      if (!res.ok) throw new Error('Failed to fetch collections');
+      const data = await res.json();
+      return data.map((collection: any) => ({
+        ...collection,
+        isMyCollection: collection.userId === user?.id
+      }));
+    }
   });
 
   const createCollection = useMutation({
