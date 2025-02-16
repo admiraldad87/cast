@@ -3,8 +3,10 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Collection, CollectionItem, User } from '@db/schema';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
+import { useState } from 'react';
 
 export function useCollections() {
+  const [filter, setFilter] = useState<"all" | "mine">("all");
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const { user } = useUser();

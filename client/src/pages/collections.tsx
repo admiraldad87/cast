@@ -24,14 +24,16 @@ export default function Collections() {
     <div className="container mx-auto p-6">
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-bold">Collections</h1>
-        <ToggleGroup
-          type="single"
-          value={filter}
-          onValueChange={(value) => setFilter(value as "all" | "mine")}
-        >
-          <ToggleGroupItem value="all">All Collections</ToggleGroupItem>
-          <ToggleGroupItem value="mine">My Collections</ToggleGroupItem>
-        </ToggleGroup>
+        {user && (
+          <ToggleGroup
+            type="single"
+            value={filter}
+            onValueChange={(value) => setFilter(value as "all" | "mine")}
+          >
+            <ToggleGroupItem value="all">All Collections</ToggleGroupItem>
+            <ToggleGroupItem value="mine">My Collections</ToggleGroupItem>
+          </ToggleGroup>
+        )}
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {filteredCollections?.map((collection) => (
