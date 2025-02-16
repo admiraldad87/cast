@@ -347,7 +347,9 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-  app.post("/api/collections/:collectionId/follows", async (req, res) => {
+  app.post("/api/collections/:collectionId/follows", 
+    checkPermission('feature', 'follow_collection'),
+    async (req, res) => {
     if (!req.user?.id) {
       return res.status(401).send("Unauthorized");
     }
@@ -418,7 +420,9 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-  app.delete("/api/collections/:collectionId/follows", async (req, res) => {
+  app.delete("/api/collections/:collectionId/follows",
+    checkPermission('feature', 'follow_collection'),
+    async (req, res) => {
     if (!req.user?.id) {
       return res.status(401).send("Unauthorized");
     }

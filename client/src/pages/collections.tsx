@@ -1,10 +1,10 @@
-
 import { useCollections } from "@/hooks/use-collections";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useState } from "react";
 import { Trash } from 'lucide-react';
 import { useUser } from "@/hooks/use-user";
+import { usePermission } from "@/hooks/use-permission";
 import {
   Dialog,
   DialogContent,
@@ -12,13 +12,16 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
+import { useToast } from "@/hooks/use-toast";
 
 export default function Collections() {
-  const { collections, isLoading, deleteCollection } = useCollections();
+  const { collections, isLoading, deleteCollection, followCollection, unfollowCollection } = useCollections();
   const [filter, setFilter] = useState<"all" | "mine">("all");
   const { user } = useUser();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [collectionToDelete, setCollectionToDelete] = useState<number | null>(null);
+  const canFollowCollections = usePermission('follow_collection');
+  const { toast } = useToast();
 
   if (isLoading) {
     return (
@@ -45,6 +48,31 @@ export default function Collections() {
     }
   };
 
+  const handleFollowToggle = async (collection: any) => {
+    if (!canFollowCollections) {
+      toast({
+        title: "Permission Denied",
+        description: "You don't have permission to follow collections",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    try {
+      if (collection.isFollowing) {
+        await unfollowCollection(collection.id);
+      } else {
+        await followCollection(collection.id);
+      }
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive"
+      });
+    }
+  };
+
   return (
     <>
       <div className="container mx-auto p-6">
@@ -67,9 +95,17 @@ export default function Collections() {
               <div className="flex items-center justify-between mb-2">
                 <h2 className="text-xl font-semibold">{collection.name}</h2>
                 <div className="flex gap-2">
-                  {!collection.isMyCollection ? (
-                    <Button variant="outline" size="sm">Follow</Button>
-                  ) : (
+                  {!collection.isMyCollection && (
+                    <Button
+                      variant={collection.isFollowing ? "default" : "outline"}
+                      size="sm"
+                      onClick={() => handleFollowToggle(collection)}
+                      disabled={!canFollowCollections}
+                    >
+                      {collection.isFollowing ? 'Unfollow' : 'Follow'}
+                    </Button>
+                  )}
+                  {collection.isMyCollection && (
                     <Button 
                       variant="ghost" 
                       size="sm"
