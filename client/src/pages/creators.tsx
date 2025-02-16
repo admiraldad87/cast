@@ -2,16 +2,46 @@ import { useQuery } from '@tanstack/react-query';
 import { Card } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Link } from 'wouter';
-import { Video, Heart } from 'lucide-react';
+import { Video, Heart, Search } from 'lucide-react';
 import type { Creator } from '@db/schema';
+import { Input } from '@/components/ui/input';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { useState } from 'react';
+import Masonry from 'react-masonry-css';
+
+const creatorTypes = [
+  { value: 'all', label: 'All Creators' },
+  { value: 'youtube', label: 'YouTube' },
+  { value: 'tiktok', label: 'TikTok' },
+  { value: 'instagram', label: 'Instagram' },
+  { value: 'facebook', label: 'Facebook' }
+];
 
 export default function CreatorsPage() {
+  const [search, setSearch] = useState('');
+  const [selectedType, setSelectedType] = useState('all');
+
   const { data: creators, isLoading } = useQuery<Creator[]>({
     queryKey: ['/api/creators'],
   });
 
   const { data: creatorStats } = useQuery<Record<number, { totalCasts: number, totalLikes: number }>>({
     queryKey: ['/api/creators/stats'],
+  });
+
+  // Filter creators based on search and type
+  const filteredCreators = creators?.filter(creator => {
+    const matchesSearch = search.toLowerCase() === '' || 
+      creator.creator_channel_name.toLowerCase().includes(search.toLowerCase()) ||
+      creator.creator_channel_description?.toLowerCase().includes(search.toLowerCase());
+
+    const matchesType = selectedType === 'all' || 
+      (selectedType === 'youtube' && creator.creator_channel_youtube) ||
+      (selectedType === 'tiktok' && creator.creator_channel_tiktok) ||
+      (selectedType === 'instagram' && creator.creator_channel_instagram) ||
+      (selectedType === 'facebook' && creator.creator_channel_facebook);
+
+    return matchesSearch && matchesType;
   });
 
   if (isLoading) {
@@ -23,19 +53,60 @@ export default function CreatorsPage() {
   }
 
   return (
-    <div className="space-y-8">
-      <div className="border-b pb-8">
-        <h1 className="text-4xl font-bold">Fishing Content Creators</h1>
-        <p className="text-muted-foreground mt-2 text-lg">
-          Discover amazing fishing enthusiasts sharing their best catches and techniques
-        </p>
+    <div className="container mx-auto px-4 py-8 space-y-8">
+      {/* Header Section */}
+      <div className="space-y-6">
+        <div className="flex flex-col space-y-2">
+          <h1 className="text-4xl font-bold">Fishing Content Creators</h1>
+          <p className="text-muted-foreground text-lg">
+            Discover amazing fishing enthusiasts sharing their best catches and techniques
+          </p>
+        </div>
+
+        {/* Search and Filter Section */}
+        <div className="flex flex-col sm:flex-row gap-4">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Search creators..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="pl-9"
+            />
+          </div>
+          <ToggleGroup 
+            type="single" 
+            value={selectedType}
+            onValueChange={(value) => value && setSelectedType(value)}
+            className="flex flex-wrap gap-2"
+          >
+            {creatorTypes.map(type => (
+              <ToggleGroupItem 
+                key={type.value} 
+                value={type.value}
+                className="px-3 py-2"
+              >
+                {type.label}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {creators?.map((creator) => (
+      {/* Creators Grid */}
+      <Masonry
+        breakpointCols={{
+          default: 3,
+          1100: 2,
+          700: 1
+        }}
+        className="flex -ml-6"
+        columnClassName="pl-6"
+      >
+        {filteredCreators?.map((creator) => (
           <Link key={creator.id} href={`/creator/${creator.id}`}>
-            <Card className="group p-4 h-full transition-all hover:shadow-lg hover:scale-[1.02] bg-white border-orange-200/40 rounded-xl">
-              <div className="flex flex-col h-full">
+            <Card className="group mb-6 p-4 h-full transition-all hover:shadow-lg hover:scale-[1.02] bg-white border-orange-200/40 rounded-xl">
+              <div className="flex flex-col h-full space-y-4">
                 {/* Creator Info */}
                 <div className="flex items-start gap-4">
                   <Avatar className="h-16 w-16 border-2 border-background shadow-sm">
@@ -54,8 +125,32 @@ export default function CreatorsPage() {
                   </div>
                 </div>
 
-                {/* Stats Grid */}
-                <div className="grid grid-cols-2 gap-4 mt-6">
+                {/* Social Links */}
+                <div className="flex flex-wrap gap-2">
+                  {creator.creator_channel_youtube && (
+                    <span className="text-xs px-2 py-1 rounded-full bg-red-50 text-red-600">
+                      YouTube
+                    </span>
+                  )}
+                  {creator.creator_channel_tiktok && (
+                    <span className="text-xs px-2 py-1 rounded-full bg-gray-50 text-gray-600">
+                      TikTok
+                    </span>
+                  )}
+                  {creator.creator_channel_instagram && (
+                    <span className="text-xs px-2 py-1 rounded-full bg-pink-50 text-pink-600">
+                      Instagram
+                    </span>
+                  )}
+                  {creator.creator_channel_facebook && (
+                    <span className="text-xs px-2 py-1 rounded-full bg-blue-50 text-blue-600">
+                      Facebook
+                    </span>
+                  )}
+                </div>
+
+                {/* Stats */}
+                <div className="grid grid-cols-2 gap-4 mt-auto">
                   <div className="space-y-1 text-center p-3 rounded-lg bg-orange-50/40">
                     <Video className="h-5 w-5 mx-auto text-primary" />
                     <p className="text-lg font-semibold">
@@ -71,40 +166,11 @@ export default function CreatorsPage() {
                     <p className="text-xs text-muted-foreground">Total Likes</p>
                   </div>
                 </div>
-
-                {/* Social Links */}
-                <div className="flex flex-wrap gap-2 mt-4 pt-4 border-t">
-                  {creator.creator_channel_youtube && (
-                    <span className="text-xs px-2 py-1 rounded-full bg-orange-50/40 text-primary-foreground">
-                      YouTube
-                    </span>
-                  )}
-                  {creator.creator_channel_tiktok && (
-                    <span className="text-xs px-2 py-1 rounded-full bg-orange-50/40 text-primary-foreground">
-                      TikTok
-                    </span>
-                  )}
-                  {creator.creator_channel_instagram && (
-                    <span className="text-xs px-2 py-1 rounded-full bg-orange-50/40 text-primary-foreground">
-                      Instagram
-                    </span>
-                  )}
-                  {creator.creator_channel_facebook && (
-                    <span className="text-xs px-2 py-1 rounded-full bg-orange-50/40 text-primary-foreground">
-                      Facebook
-                    </span>
-                  )}
-                  {creator.creator_channel_x && (
-                    <span className="text-xs px-2 py-1 rounded-full bg-orange-50/40 text-primary-foreground">
-                      X
-                    </span>
-                  )}
-                </div>
               </div>
             </Card>
           </Link>
         ))}
-      </div>
+      </Masonry>
     </div>
   );
 }
