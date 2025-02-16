@@ -34,7 +34,7 @@
                           queryKey: ['/api/creators/stats'],
                         });
 
-                        const toast = useToast();
+                        const { toast } = useToast();
 
                         const handleFollow = async (creatorId: number) => {
                           try {
