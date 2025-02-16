@@ -1,161 +1,165 @@
 
-# Permission Matrix Documentation
+# Permissions System Documentation
 
-This document explains how to create and manage permissions in the permission matrix for different types of resources.
+This document explains how to create and manage permissions in the system.
 
 ## Permission Types
 
-The permission system supports three types of permissions:
-- `page`: Controls access to specific pages/routes
-- `feature`: Controls access to specific features/functionality  
-- `resource`: Controls access to specific data resources
+The system supports three types of permissions:
+- `page` - Controls access to specific pages/routes
+- `feature` - Controls access to specific features/functionality
+- `resource` - Controls access to specific data resources
 
-## Creating Permissions
+## Adding a New Permission
 
-### 1. Page Permissions
+### Option 1: Using Admin Panel
+1. Navigate to `/admin/permissions` in your application
+2. Click "Add Permission" button
+3. Fill in the required fields:
+   - Name (unique identifier)
+   - Description
+   - Type (page/feature/resource)
+   - Access levels (admin/creator/user/guest)
+4. For feature permissions, configure Bass Coins if needed
+5. Click "Create" to save
 
-Page permissions control access to specific routes/pages in the application.
-
-```sql
--- Example: Adding permission for the creeks page
-INSERT INTO permissions (
-  name,
-  description, 
-  type,
-  admin_access,
-  creator_access,
-  user_access,
-  guest_access
-) VALUES (
-  'creeks',
-  'Access to creeks page and data',
-  'page',
-  true,    -- Admins can access
-  true,    -- Creators can access
-  true,    -- Users can access
-  false    -- Guests cannot access
-);
-```
-
-### 2. Feature Permissions 
-
-Feature permissions control access to specific functionality within the application.
+### Option 2: Using SQL
+Insert the permission directly into the database:
 
 ```sql
--- Example: Adding permission for creek editing feature
 INSERT INTO permissions (
   name,
   description,
   type,
   admin_access,
   creator_access,
-  user_access, 
-  guest_access
-) VALUES (
-  'edit_creek',
-  'Ability to edit creek information',
-  'feature',
-  true,    -- Admins can edit
-  false,   -- Creators cannot edit
-  false,   -- Users cannot edit
-  false    -- Guests cannot edit
-);
-```
-
-### 3. Resource Permissions
-
-Resource permissions control access to specific data resources.
-
-```sql
--- Example: Adding permission for a specific creek's data
-INSERT INTO permissions (
-  name,
-  description,
-  type,
-  resource_type,
-  resource_id,
-  admin_access,
-  creator_access,
   user_access,
   guest_access
 ) VALUES (
-  'creek_123',
-  'Access to creek 123 data',
-  'resource',
-  'creek',
-  123,
-  true,    -- Admins have access
-  true,    -- Creators have access
-  false,   -- Users do not have access
-  false    -- Guests do not have access
+  'your_feature_name',  -- Unique identifier for your feature
+  'Description of what this permission controls',
+  'feature',           -- Or 'page' or 'resource'
+  true,                -- Admin access (usually true)
+  false,               -- Creator access
+  false,               -- Regular user access
+  false                -- Guest access
 );
 ```
 
-## Implementing Permission Checks
+## Code Integration
 
-1. In your route handlers, use the checkPermission middleware:
+### A. Add Permission Check in Routes
+In your route handler, add the permission check:
 
 ```typescript
 import { checkPermission } from '../middleware/check-permission';
 
-// For page access
-app.get('/creeks', 
-  checkPermission('page', 'creeks'),
+app.post('/api/your-feature', 
+  checkPermission('feature', 'your_feature_name'),
   async (req, res) => {
-    // Route handler code
-  }
-);
-
-// For feature access
-app.post('/api/creeks/:id/edit',
-  checkPermission('feature', 'edit_creek'),
-  async (req, res) => {
-    // Route handler code
-  }
-);
-
-// For resource access
-app.get('/api/creeks/:id',
-  checkPermission('resource', 'creek', req.params.id),
-  async (req, res) => {
-    // Route handler code
+    // Your feature code
   }
 );
 ```
 
-## Permission Management
+### B. Frontend Permission Check
+In your React component, use the permission check:
 
-Permissions can be managed through:
+```typescript
+import { usePermission } from '@/hooks/use-permission';
 
-1. Direct SQL inserts (for initial setup)
-2. The permissions matrix UI at `/admin/permissions`
-3. API endpoints:
-   - GET `/api/admin/permissions`
-   - POST `/api/admin/permissions`
-   - PUT `/api/admin/permissions/:id`
+function YourComponent() {
+  const hasPermission = usePermission('your_feature_name');
 
-## Best Practices
+  if (!hasPermission) {
+    return <div>Access denied</div>;
+  }
 
-1. Always set admin_access to true for new permissions
-2. Use descriptive names and descriptions
-3. Keep permissions granular but not too fragmented
-4. Document new permissions in your change management process
-5. Test permission changes with different user roles
+  return (
+    // Your component content
+  );
+}
+```
 
-## Example Permission Sets
+### Bass Coins Integration (Optional)
 
-Here are some common permission configurations:
+If your feature should award Bass Coins:
+
+1. In the Admin Panel, go to Permissions
+2. Find your feature permission
+3. Click the Bass Coins icon
+4. Configure:
+   - Enable Bass Coins
+   - Set default reward amount
+   - Set limits (daily, weekly, monthly)
+   - Set cooldown period
+
+### Best Practices
+
+1. Use descriptive names: `create_post` instead of just `create`
+2. Always start with admin_access = true
+3. Document the permission in this file
+4. Test with different user roles
+5. Consider Bass Coins implications
+
+### Permission Naming Conventions
+
+- Use lowercase with underscores
+- Format: `action_resource` (e.g., `create_post`, `edit_profile`)
+- Be specific but not overly verbose
+
+### Quick Reference
+
+Common permission types:
+- Create: `create_resource`
+- Read: `view_resource`
+- Update: `edit_resource`
+- Delete: `delete_resource`
+- List: `list_resource`
+- Manage: `manage_resource`
+
+### Troubleshooting
+
+1. Permission not working:
+   - Check spelling matches exactly
+   - Verify permission exists in database
+   - Confirm user role has correct access level
+
+2. Bass Coins not awarded:
+   - Check Bass Coins configuration
+   - Verify feature permission exists
+   - Check daily/weekly limits
+
+### Example
+
+Adding a new "create blog post" feature:
 
 ```sql
--- Public page access
-INSERT INTO permissions (name, type, admin_access, creator_access, user_access, guest_access)
-VALUES ('home', 'page', true, true, true, true);
+INSERT INTO permissions (
+  name,
+  description,
+  type,
+  admin_access,
+  creator_access,
+  user_access,
+  guest_access
+) VALUES (
+  'create_blog_post',
+  'Ability to create new blog posts',
+  'feature',
+  true,
+  true,
+  false,
+  false
+);
+```
 
--- Protected feature
-INSERT INTO permissions (name, type, admin_access, creator_access, user_access, guest_access)
-VALUES ('create_creek', 'feature', true, true, false, false);
-
--- Admin-only resource
-INSERT INTO permissions (name, type, admin_access, creator_access, user_access, guest_access)
-VALUES ('user_management', 'resource', true, false, false, false);
+Route implementation:
+```typescript
+app.post('/api/blog/posts', 
+  checkPermission('feature', 'create_blog_post'),
+  async (req, res) => {
+    // Blog post creation logic
+  }
+);
 ```
