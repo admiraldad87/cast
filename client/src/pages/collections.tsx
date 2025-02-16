@@ -20,7 +20,7 @@ export default function Collections() {
   }
 
   const filteredCollections = collections?.filter((collection) =>
-    filter === "all" ? true : collection.userId === currentUserId,
+    filter === "all" ? true : collection.isMyCollection
   );
 
   return (
