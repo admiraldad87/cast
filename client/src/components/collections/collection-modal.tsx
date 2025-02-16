@@ -138,24 +138,35 @@ export default function CollectionModal({
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-4 py-4">
-          {mode === "view" && hasCollections && (
-            <Select onValueChange={handleAddToCollection}>
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="Add to collection" />
-              </SelectTrigger>
-              <SelectContent>
-                {collections.map((collection) => (
-                  <SelectItem
-                    key={collection.id}
-                    value={collection.id.toString()}
-                  >
-                    {collection.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-          {mode === "create" ? (
+          {mode === "view" ? (
+            <div className="grid gap-4">
+              {hasCollections ? (
+                <Select onValueChange={handleAddToCollection}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Add To Your Existing Collection" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {collections.map((collection) => (
+                      <SelectItem
+                        key={collection.id}
+                        value={collection.id.toString()}
+                      >
+                        {collection.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              ) : null}
+              <Button
+                variant="outline"
+                onClick={() => setMode("create")}
+                className="w-full bg-[#FF6B00] text-white hover:bg-[#FF6B00]/90"
+              >
+                <Plus className="mr-2 h-4 w-4" />
+                Create New Collection
+              </Button>
+            </div>
+          ) : mode === "create" ? (
             <Form {...form}>
               <form
                 onSubmit={form.handleSubmit(handleCreateCollection)}
