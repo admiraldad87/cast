@@ -329,7 +329,7 @@ export function registerRoutes(app: Express): void {
       // Only update the fields that are actually provided in the request
       const updateFields = { ...req.body };
       delete updateFields.id; // Remove id from update payload
-      
+
       const [permission] = await db
         .update(permissions)
         .set(updateFields)
@@ -2235,7 +2235,7 @@ export function registerRoutes(app: Express): void {
           .set({ order: req.body.order })
           .where(eq(menuItems.id, menuItemId))
           .returning();
-          
+
         return res.json(updatedMenuItem);
       }
 
@@ -3774,3 +3774,21 @@ export function registerRoutes(app: Express): void {
     }
   }
 }
+
+app.post('/api/creators/:id/follow',
+  async (req, res) => {
+    try {
+      const creatorId = parseInt(req.params.id);
+
+      // Update followers count
+      await db.execute(
+        sql`UPDATE creators SET followers = followers + 1 WHERE id = ${creatorId}`
+      );
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error following creator:", error);
+      res.status(500).json({ error: "Failed to follow creator" });
+    }
+  }
+);
