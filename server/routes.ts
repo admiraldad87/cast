@@ -3262,5 +3262,291 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-  // Rest of the routes remain unchanged...
+  // Bass Coins Management Routes
+  app.get("/api/bass-coins/leaderboard", async (req, res) => {
+    try {
+      const leaderboard = await db.query.bassCoinsLeaderboard.findMany({
+        with: {
+          user: true,
+        },
+        orderBy: (board, { desc }) => [
+          desc(board.totalEarned),
+          desc(board.streak)
+        ],
+        limit: 100
+      });
+
+      res.json(leaderboard);
+    } catch (error) {
+      console.error("Error fetching leaderboard:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  app.get("/api/bass-coins/achievements", async (req, res) => {
+    if (!req.user?.id) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    try {
+      // Get all achievements
+      const achievements = await db.query.bassCoinsAchievements.findMany({
+        where: eq(bassCoinsAchievements.isActive, true),
+      });
+
+      // Get user's earned achievements
+      const userAchievements = await db.query.userAchievements.findMany({
+        where: eq(userAchievements.userId, req.user.id),
+        with: {
+          achievement: true,
+        },
+      });
+
+      // Combine and format response
+      const formattedAchievements = achievements.map(achievement => ({
+        ...achievement,
+        earned: userAchievements.some(ua => ua.achievementId === achievement.id),
+        earnedAt: userAchievements.find(ua => ua.achievementId === achievement.id)?.earnedAt,
+      }));
+
+      res.json(formattedAchievements);
+    } catch (error) {
+      console.error("Error fetching achievements:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  app.get("/api/bass-coins/feature-stats", async (req, res) => {
+    try {
+      const stats = await db.query.bassCoinsFeatureStats.findMany({
+        with: {
+          feature: true,
+        },
+        orderBy: (stats, { desc }) => [
+          desc(stats.totalAwarded),
+          desc(stats.timesUsed)
+        ],
+      });
+
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching feature stats:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  // Update existing feature reward endpoint to track stats
+  app.post("/api/bass-coins/rewards", requireAdmin, async (req, res) => {
+    try {
+      const reward = await db.transaction(async (tx) => {
+        // Create feature reward
+        const [newReward] = await tx
+          .insert(bassCoinsFeatureRewards)
+          .values(req.body)
+          .returning();
+
+        // Initialize feature stats
+        await tx.insert(bassCoinsFeatureStats).values({
+          featureId: newReward.featureId,
+          totalAwarded: "0",
+          timesUsed: 0,
+          uniqueUsers: 0,
+        });
+
+        return newReward;
+      });
+
+      res.json(reward);
+    } catch (error) {
+      console.error("Error creating feature reward:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  // Helper function to update feature stats
+  async function updateFeatureStats(featureId: number, amount: string, userId: number) {
+    try {
+      await db.transaction(async (tx) => {
+        // Get current stats
+        const [stats] = await tx
+          .select()
+          .from(bassCoinsFeatureStats)
+          .where(eq(bassCoinsFeatureStats.featureId, featureId))
+          .limit(1);
+
+        if (stats) {
+          // Update total awarded
+          const newTotal = (parseFloat(stats.totalAwarded) + parseFloat(amount)).toString();
+          
+          // Check if user has used this feature before
+          const [userTransaction] = await tx
+            .select()
+            .from(bassCoinsTransactions)
+            .where(
+              and(
+                eq(bassCoinsTransactions.featureId, featureId),
+                eq(bassCoinsTransactions.userId, userId)
+              )
+            )
+            .limit(1);
+
+          await tx
+            .update(bassCoinsFeatureStats)
+            .set({
+              totalAwarded: newTotal,
+              timesUsed: stats.timesUsed + 1,
+              uniqueUsers: userTransaction ? stats.uniqueUsers : stats.uniqueUsers + 1,
+              lastUsedAt: new Date(),
+            })
+            .where(eq(bassCoinsFeatureStats.featureId, featureId));
+        } else {
+          // Create new stats record
+          await tx.insert(bassCoinsFeatureStats).values({
+            featureId,
+            totalAwarded: amount,
+            timesUsed: 1,
+            uniqueUsers: 1,
+            lastUsedAt: new Date(),
+          });
+        }
+      });
+    } catch (error) {
+      console.error("Error updating feature stats:", error);
+    }
+  }
+
+  // Modify the existing transaction creation to include stats tracking
+  const existingTransactionPost = app.post("/api/bass-coins/transactions", async (req, res) => {
+    if (!req.user?.id) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    try {
+      const [transaction] = await db
+        .insert(bassCoinsTransactions)
+        .values({
+          ...req.body,
+          userId: req.user.id,
+        })
+        .returning();
+
+      // Update feature stats if it's a feature-based transaction
+      if (transaction.featureId) {
+        await updateFeatureStats(
+          transaction.featureId,
+          transaction.amount,
+          transaction.userId
+        );
+      }
+
+      // Check for milestones
+      await checkBassCoinsMinestones(req.user.id);
+
+      // Check for achievements
+      await checkAchievements(req.user.id);
+
+      res.json(transaction);
+    } catch (error) {
+      console.error("Error creating Bass Coins transaction:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  // Helper function to check achievements
+  async function checkAchievements(userId: number) {
+    try {
+      // Get all active achievements
+      const achievements = await db.query.bassCoinsAchievements.findMany({
+        where: eq(bassCoinsAchievements.isActive, true),
+      });
+
+      // Get user's current balance and stats
+      const [balanceResult] = await db.execute<{ sum: string }>(sql`
+        SELECT COALESCE(SUM(CASE 
+          WHEN transaction_type = 'awarded' OR transaction_type = 'earned' THEN amount::numeric
+          WHEN transaction_type = 'spent' THEN -amount::numeric
+          ELSE 0
+        END), 0) as sum
+        FROM bass_coins_transactions
+        WHERE user_id = ${userId}
+      `);
+
+      const currentBalance = parseFloat(balanceResult.sum);
+
+      // Check each achievement
+      for (const achievement of achievements) {
+        const requirement = achievement.requirement as { type: string; value: number };
+
+        let achieved = false;
+        switch (requirement.type) {
+          case 'balance':
+            achieved = currentBalance >= requirement.value;
+            break;
+          case 'streak':
+            // Get user's current streak from leaderboard
+            const [userStreak] = await db
+              .select()
+              .from(bassCoinsLeaderboard)
+              .where(eq(bassCoinsLeaderboard.userId, userId))
+              .limit(1);
+            achieved = userStreak?.streak >= requirement.value;
+            break;
+          case 'transactions':
+            // Count total transactions
+            const [transactionCount] = await db
+              .select({ count: sql<number>`count(*)` })
+              .from(bassCoinsTransactions)
+              .where(eq(bassCoinsTransactions.userId, userId));
+            achieved = transactionCount.count >= requirement.value;
+            break;
+        }
+
+        if (achieved) {
+          // Check if already earned
+          const [existingAchievement] = await db
+            .select()
+            .from(userAchievements)
+            .where(
+              and(
+                eq(userAchievements.userId, userId),
+                eq(userAchievements.achievementId, achievement.id)
+              )
+            )
+            .limit(1);
+
+          if (!existingAchievement) {
+            // Award achievement and Bass Coins
+            await db.transaction(async (tx) => {
+              // Record achievement
+              await tx.insert(userAchievements).values({
+                userId,
+                achievementId: achievement.id,
+              });
+
+              // Award Bass Coins
+              await tx.insert(bassCoinsTransactions).values({
+                userId,
+                amount: achievement.rewardAmount,
+                description: `Achievement unlocked: ${achievement.name}`,
+                transactionType: "awarded",
+              });
+
+              // Create notification
+              await tx.insert(notifications).values({
+                userId,
+                type: "achievement",
+                message: `🏆 Achievement Unlocked: ${achievement.name}\nYou've earned ${achievement.rewardAmount} Bass Coins!`,
+                metadata: {
+                  achievementId: achievement.id,
+                  rewardAmount: achievement.rewardAmount,
+                },
+              });
+            });
+          }
+        }
+      }
+    } catch (error) {
+      console.error("Error checking achievements:", error);
+    }
+  }
 }
