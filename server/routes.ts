@@ -33,8 +33,8 @@ import express from "express";
 import crypto from "crypto";
 import { startOfDay, subDays } from "date-fns";
 import { format } from "date-fns";
-import adminPagesRouter from './routes/admin/pages';
-
+import adminPagesRouter from "./routes/admin/pages";
+import test001 from "./routes/test001";
 
 // Add type for req.user
 declare global {
@@ -85,8 +85,8 @@ export function registerRoutes(app: Express): void {
   setupAuth(app);
 
   // Register admin routes before other routes
-  app.use('/api/admin', adminPagesRouter);
-
+  app.use("/api/admin", adminPagesRouter);
+  app.use("/test001", test001);
   // Add maintenance mode middleware after auth setup but before routes
   app.use(async (req, res, next) => {
     // Skip maintenance check for all development assets and essential endpoints
@@ -128,7 +128,7 @@ export function registerRoutes(app: Express): void {
         if (req.path.startsWith("/api/")) {
           return res.status(503).json({
             error: "Site is under maintenance",
-            message: settings.maintenanceMessage || "Site is under maintenance"
+            message: settings.maintenanceMessage || "Site is under maintenance",
           });
         }
 
@@ -143,6 +143,11 @@ export function registerRoutes(app: Express): void {
       console.error("Error checking maintenance mode:", error);
       next();
     }
+  });
+
+  // Test001 Routes
+  app.get("/test001", async (req, res) => {
+    return res.status(503).send("TEST001 ROUTES");
   });
 
   // Site settings routes
@@ -1014,7 +1019,7 @@ export function registerRoutes(app: Express): void {
       let query = db.query.casts;
       let whereConditions = [];
 
-      if(search) {
+      if (search) {
         whereConditions.push(like(casts.title, `%${search}%`));
       }
 
@@ -1999,7 +2004,8 @@ export function registerRoutes(app: Express): void {
       });
     } catch (error) {
       console.error("Error fetching creeks:", error);
-      res.status(500).send("Internal server error");    }
+      res.status(500).send("Internal server error");
+    }
   });
 
   app.post("/api/admin/creeks", requireAdmin, async (req, res) => {
@@ -2734,7 +2740,7 @@ export function registerRoutes(app: Express): void {
         if (req.path.startsWith("/api/")) {
           return res.status(503).json({
             error: "Site is under maintenance",
-            message: settings.maintenanceMessage || "Site is under maintenance"
+            message: settings.maintenanceMessage || "Site is under maintenance",
           });
         }
 

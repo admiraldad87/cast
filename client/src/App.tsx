@@ -324,4 +324,6 @@ import CreeksPage from "./pages/creeks";
 import AdminBassCoins from "@/pages/admin/bass-coins";
 
 
+import Test001 from "@/pages/test001";
+
 export default App;
