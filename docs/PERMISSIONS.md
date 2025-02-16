@@ -1,32 +1,3 @@
-
-# Permissions System Documentation
-
-This document explains how to create and manage permissions in the system.
-
-## Permission Types
-
-The system supports three types of permissions:
-- `page` - Controls access to specific pages/routes
-- `feature` - Controls access to specific features/functionality
-- `resource` - Controls access to specific data resources
-
-## Adding a New Permission
-
-### Option 1: Using Admin Panel
-1. Navigate to `/admin/permissions` in your application
-2. Click "Add Permission" button
-3. Fill in the required fields:
-   - Name (unique identifier)
-   - Description
-   - Type (page/feature/resource)
-   - Access levels (admin/creator/user/guest)
-4. For feature permissions, configure Bass Coins if needed
-5. Click "Create" to save
-
-### Option 2: Using SQL
-Insert the permission directly into the database:
-
-```sql
 INSERT INTO permissions (
   name,
   description,
@@ -48,9 +19,42 @@ INSERT INTO permissions (
 
 ## Code Integration
 
-### A. Add Permission Check in Routes
-In your route handler, add the permission check:
+### A. Creating API Endpoints
+1. In `server/routes.ts`, add your new endpoint:
 
+```typescript
+// Example feature endpoint
+app.post('/api/your-feature', 
+  // Add permission middleware
+  checkPermission('feature', 'your_feature_name'),
+  async (req, res) => {
+    try {
+      // Your feature logic here
+      // Example:
+      const result = await db
+        .insert(yourTable)
+        .values(req.body)
+        .returning();
+
+      res.json(result);
+    } catch (error) {
+      console.error("Error in your feature:", error);
+      res.status(500).send("Failed to process request");
+    }
+  }
+);
+```
+
+2. Define types in `shared/schema.ts` if needed:
+```typescript
+export interface YourFeatureType {
+  id: number;
+  // other fields
+}
+```
+
+### B. Add Permission Check in Routes
+The permission middleware protects your endpoint:
 ```typescript
 import { checkPermission } from '../middleware/check-permission';
 
@@ -162,4 +166,3 @@ app.post('/api/blog/posts',
     // Blog post creation logic
   }
 );
-```
