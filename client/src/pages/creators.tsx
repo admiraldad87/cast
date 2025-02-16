@@ -30,6 +30,10 @@ export default function CreatorsPage() {
   const [showFollowing, setShowFollowing] = useState(false); // Added showFollowing state
   const { data: creators, isLoading } = useQuery<CreatorWithCasts[]>({
     queryKey: ['/api/creators'],
+    select: (data) => data.map(creator => ({
+      ...creator,
+      isFollowing: creator.isFollowing || false
+    }))
   });
 
   const { data: creatorStats } = useQuery<Record<number, { totalCasts: number; totalLikes: number; totalShares: number; }>>({
@@ -165,7 +169,7 @@ export default function CreatorsPage() {
 
                 {/* Created Follow Button */}
                 <Button onClick={() => handleFollow(creator.id)} className="w-full mt-4">
-                  Follow Creator
+                  {creator.isFollowing ? 'Unfollow Creator' : 'Follow Creator'}
                 </Button>
 
                 {/* Moved Recent Casts below the statistics */}
