@@ -10,11 +10,12 @@ import { useState } from 'react';
 import Masonry from 'react-masonry-css';
 
 const creatorTypes = [
-  { value: 'all', label: 'All Creators' },
-  { value: 'youtube', label: 'YouTube' },
-  { value: 'tiktok', label: 'TikTok' },
-  { value: 'instagram', label: 'Instagram' },
-  { value: 'facebook', label: 'Facebook' }
+  { value: 'all', label: 'All Types' },
+  { value: 'bass', label: 'Bass Fishing' },
+  { value: 'catfish', label: 'Catfishing' },
+  { value: 'panfish', label: 'Panfishing' },
+  { value: 'muskie', label: 'Muskie Fishing' },
+  { value: 'multi', label: 'Multi-Species' }
 ];
 
 export default function CreatorsPage() {
@@ -36,10 +37,7 @@ export default function CreatorsPage() {
       creator.creator_channel_description?.toLowerCase().includes(search.toLowerCase());
 
     const matchesType = selectedType === 'all' || 
-      (selectedType === 'youtube' && creator.creator_channel_youtube) ||
-      (selectedType === 'tiktok' && creator.creator_channel_tiktok) ||
-      (selectedType === 'instagram' && creator.creator_channel_instagram) ||
-      (selectedType === 'facebook' && creator.creator_channel_facebook);
+      creator.creator_type === selectedType;
 
     return matchesSearch && matchesType;
   });
@@ -125,28 +123,11 @@ export default function CreatorsPage() {
                   </div>
                 </div>
 
-                {/* Social Links */}
+                {/* Creator Type Badge */}
                 <div className="flex flex-wrap gap-2">
-                  {creator.creator_channel_youtube && (
-                    <span className="text-xs px-2 py-1 rounded-full bg-red-50 text-red-600">
-                      YouTube
-                    </span>
-                  )}
-                  {creator.creator_channel_tiktok && (
-                    <span className="text-xs px-2 py-1 rounded-full bg-gray-50 text-gray-600">
-                      TikTok
-                    </span>
-                  )}
-                  {creator.creator_channel_instagram && (
-                    <span className="text-xs px-2 py-1 rounded-full bg-pink-50 text-pink-600">
-                      Instagram
-                    </span>
-                  )}
-                  {creator.creator_channel_facebook && (
-                    <span className="text-xs px-2 py-1 rounded-full bg-blue-50 text-blue-600">
-                      Facebook
-                    </span>
-                  )}
+                  <span className="text-xs px-2 py-1 rounded-full bg-primary/10 text-primary">
+                    {creatorTypes.find(t => t.value === creator.creator_type)?.label || 'All Types'}
+                  </span>
                 </div>
 
                 {/* Stats */}
