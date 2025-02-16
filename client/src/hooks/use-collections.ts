@@ -90,6 +90,35 @@ export function useCollections() {
     },
   });
 
+  const removeFromCollection = useMutation({
+    mutationFn: async ({ collectionId, castId }: { collectionId: number, castId: number }) => {
+      const res = await fetch(`/api/collections/${collectionId}/items/${castId}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+
+      if (!res.ok) {
+        throw new Error(await res.text());
+      }
+
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/collections'] });
+      toast({
+        title: 'Success',
+        description: 'Removed from collection',
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: 'Error',
+        description: error.message,
+        variant: 'destructive',
+      });
+    },
+  });
+
   const isCastInCollection = (castId: number): boolean => {
     if (!collections) return false;
     return collections.some(collection => 
@@ -102,6 +131,7 @@ export function useCollections() {
     isLoading,
     createCollection: createCollection.mutateAsync,
     addToCollection: addToCollection.mutateAsync,
+    removeFromCollection: removeFromCollection.mutateAsync,
     isCastInCollection,
   };
 }

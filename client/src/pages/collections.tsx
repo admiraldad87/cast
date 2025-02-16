@@ -8,6 +8,14 @@ export default function Collections() {
   const { collections, isLoading } = useCollections();
   const [filter, setFilter] = useState<'all' | 'mine'>('all');
 
+  const handleDelete = async (collectionId: number, castId: number) => {
+    try {
+      await removeFromCollection({ collectionId, castId });
+    } catch (error) {
+      console.error('Failed to remove from collection:', error);
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">

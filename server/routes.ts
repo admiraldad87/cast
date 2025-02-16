@@ -257,6 +257,51 @@ export function registerRoutes(app: Express): void {
     }
   });
 
+  app.delete("/api/collections/:collectionId/items/:castId", async (req, res) => {
+    if (!req.user?.id) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    try {
+      const collectionId = parseInt(req.params.collectionId);
+      const castId = parseInt(req.params.castId);
+      
+      if (isNaN(collectionId) || isNaN(castId)) {
+        return res.status(400).send("Invalid collection or cast ID");
+      }
+
+      // Verify the collection belongs to the user
+      const [collection] = await db
+        .select()
+        .from(collections)
+        .where(
+          and(
+            eq(collections.id, collectionId),
+            eq(collections.userId, req.user.id)
+          )
+        )
+        .limit(1);
+
+      if (!collection) {
+        return res.status(403).send("Forbidden");
+      }
+
+      await db
+        .delete(collectionItems)
+        .where(
+          and(
+            eq(collectionItems.collectionId, collectionId),
+            eq(collectionItems.castId, castId)
+          )
+        );
+
+      res.json({ message: "Item removed from collection" });
+    } catch (error) {
+      console.error("Error removing item from collection:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
   app.post("/api/collections/:collectionId/items", async (req, res) => {
     if (!req.user?.id) {
       return res.status(401).send("Unauthorized");
