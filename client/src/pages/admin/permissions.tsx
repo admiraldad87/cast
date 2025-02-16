@@ -87,7 +87,34 @@ export default function PermissionsMatrix() {
   });
 
   // Mutation for updating Bass Coins rewards
-  const updateRewardMutation = useMutation({
+  const deleteMutation = useMutation({
+  mutationFn: async (id: number) => {
+    const response = await fetch(`/api/admin/permissions/${id}`, {
+      method: 'DELETE',
+    });
+    if (!response.ok) {
+      const error = await response.text();
+      throw new Error(error || 'Failed to delete permission');
+    }
+    return id;
+  },
+  onSuccess: (id) => {
+    queryClient.invalidateQueries({ queryKey: ['/api/admin/permissions'] });
+    toast({
+      title: "Success",
+      description: "Permission deleted successfully"
+    });
+  },
+  onError: (error: any) => {
+    toast({
+      title: 'Error deleting permission',
+      description: error.message,
+      variant: 'destructive',
+    });
+  }
+});
+
+const updateRewardMutation = useMutation({
     mutationFn: async (values: Partial<Permission>) => {
       const response = await fetch(`/api/admin/permissions/${values.id}`, {
         method: 'PUT',
@@ -553,6 +580,7 @@ export default function PermissionsMatrix() {
           {selectedType === 'feature' && (
             <TableHead className="text-center">Bass Coins</TableHead>
           )}
+          <TableHead className="text-center">Actions</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -647,6 +675,19 @@ export default function PermissionsMatrix() {
                   </div>
                 </TableCell>
               )}
+              <TableCell>
+                <Button
+                  variant="ghost"
+                  className="text-destructive"
+                  onClick={() => {
+                    if (confirm('Are you sure you want to delete this permission?')) {
+                      deleteMutation.mutate(permission.id);
+                    }
+                  }}
+                >
+                  <Ban className="h-4 w-4" />
+                </Button>
+              </TableCell>
             </TableRow>
           ))
         )}
