@@ -163,17 +163,7 @@ export default function AdminLayout({ children, title, description }: AdminLayou
               </Button>
             </Link>
           </div>
-          <div className="mb-4">
-            <Link href="#">
-              <Button variant="outline" className="w-full bg-[#D6814C]/20 hover:bg-[#D6814C]/30 border-[#D6814C]/30">
-                <Fa.FaPlus className="mr-2 h-4 w-4" />
-                Add A New Page
-               
-              </Button>  
-            </Link>
-          </div>  
           <nav className="space-y-2">
-          
             {menuItems?.map(renderMenuItem)}
           </nav>
         </aside>

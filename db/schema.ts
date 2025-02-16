@@ -14,7 +14,6 @@ import { relations } from "drizzle-orm";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { z } from "zod";
 
-// Core tables
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   username: text("username").unique().notNull(),
@@ -28,66 +27,6 @@ export const users = pgTable("users", {
   passwordResetToken: text("password_reset_token"),
   passwordResetExpires: timestamp("password_reset_expires"),
 });
-
-export const pages = pgTable("pages", {
-  id: serial("id").primaryKey(),
-  title: text("title").notNull(),
-  slug: text("slug").unique().notNull(),
-  description: text("description"),
-  content: text("content"),
-  isActive: boolean("is_active").default(true).notNull(),
-  hasCustomCode: boolean("has_custom_code").default(false).notNull(),
-  customCodePath: text("custom_code_path"),
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
-  createdBy: integer("created_by")
-    .references(() => users.id)
-    .notNull(),
-});
-
-export const pagePermissions = pgTable("page_permissions", {
-  id: serial("id").primaryKey(),
-  pageId: integer("page_id")
-    .references(() => pages.id)
-    .notNull(),
-  adminAccess: boolean("admin_access").default(true).notNull(),
-  creatorAccess: boolean("creator_access").default(false).notNull(),
-  userAccess: boolean("user_access").default(false).notNull(),
-  guestAccess: boolean("guest_access").default(true).notNull(),
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
-});
-
-// Relations
-export const pagesRelations = relations(pages, ({ one }) => ({
-  creator: one(users, {
-    fields: [pages.createdBy],
-    references: [users.id],
-  }),
-}));
-
-export const pagePermissionsRelations = relations(pagePermissions, ({ one }) => ({
-  page: one(pages, {
-    fields: [pagePermissions.pageId],
-    references: [pages.id],
-  }),
-}));
-
-// Types
-export type User = typeof users.$inferSelect;
-export type InsertUser = typeof users.$inferInsert;
-export type Page = typeof pages.$inferSelect;
-export type InsertPage = typeof pages.$inferInsert;
-export type PagePermission = typeof pagePermissions.$inferSelect;
-export type InsertPagePermission = typeof pagePermissions.$inferInsert;
-
-// Schemas
-export const insertUserSchema = createInsertSchema(users);
-export const selectUserSchema = createSelectSchema(users);
-export const insertPageSchema = createInsertSchema(pages);
-export const selectPageSchema = createSelectSchema(pages);
-export const insertPagePermissionSchema = createInsertSchema(pagePermissions);
-export const selectPagePermissionSchema = createSelectSchema(pagePermissions);
 
 export const creators = pgTable("creators", {
   id: serial("id").primaryKey(),
@@ -387,6 +326,8 @@ export const blogsRelations = relations(blogs, ({ one }) => ({
   }),
 }));
 
+export const insertUserSchema = createInsertSchema(users);
+export const selectUserSchema = createSelectSchema(users);
 export const insertCastSchema = createInsertSchema(casts);
 export const selectCastSchema = createSelectSchema(casts);
 export const insertCreatorSchema = createInsertSchema(creators);
@@ -427,6 +368,7 @@ export const permissionsSchema = z.object({
   guestAccess: z.boolean(),
 });
 
+export type User = typeof users.$inferSelect;
 export type Cast = typeof casts.$inferSelect;
 export type Creator = typeof creators.$inferSelect;
 export type Category = typeof categories.$inferSelect;
@@ -451,24 +393,29 @@ export const featurePermissions = pgTable("feature_permissions", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-export const siteSettings = pgTable("site_settings", {
+export const pagePermissions = pgTable("page_permissions", {
   id: serial("id").primaryKey(),
-  maintenanceMode: boolean("maintenance_mode").default(false).notNull(),
-  maintenanceMessage: text("maintenance_message").default("Site is under maintenance").notNull(),
-  registrationEnabled: boolean("registration_enabled").default(true).notNull(),
-  cacheEnabled: boolean("cache_enabled").default(true).notNull(),
+  pagePath: text("page_path").notNull(),
+  description: text("description"),
+  adminAccess: boolean("admin_access").default(true).notNull(),
+  creatorAccess: boolean("creator_access").default(false).notNull(),
+  userAccess: boolean("user_access").default(false).notNull(),
+  guestAccess: boolean("guest_access").default(false).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
-  updatedBy: integer("updated_by")
-    .references(() => users.id)
-    .notNull(),
 });
 
-// Add Zod schemas for site settings
-export const insertSiteSettingsSchema = createInsertSchema(siteSettings);
-export const selectSiteSettingsSchema = createSelectSchema(siteSettings);
+export type Permission = typeof permissions.$inferSelect;
+export type FeaturePermission = typeof featurePermissions.$inferSelect;
+export type PagePermission = typeof pagePermissions.$inferSelect;
 
-// Add type for site settings
-export type SiteSettings = typeof siteSettings.$inferSelect;
+export const insertFeaturePermissionSchema =
+  createInsertSchema(featurePermissions);
+export const selectFeaturePermissionSchema =
+  createSelectSchema(featurePermissions);
+
+export const insertPagePermissionSchema = createInsertSchema(pagePermissions);
+export const selectPagePermissionSchema = createSelectSchema(pagePermissions);
 
 export const bassCoinsBalance = pgTable("bass_coins_balance", {
   id: serial("id").primaryKey(),
@@ -567,10 +514,22 @@ export type BassCoinsSettings = typeof bassCoinsSettings.$inferSelect;
 export type BassCoinsFeatureReward = typeof bassCoinsFeatureRewards.$inferSelect;
 
 
-export const featurePermissionsRelations = relations(featurePermissions, ({}) => ({}));
+// Add site settings table after the bass coins tables
+export const siteSettings = pgTable("site_settings", {
+  id: serial("id").primaryKey(),
+  maintenanceMode: boolean("maintenance_mode").default(false).notNull(),
+  maintenanceMessage: text("maintenance_message").default("Site is under maintenance").notNull(),
+  registrationEnabled: boolean("registration_enabled").default(true).notNull(),
+  cacheEnabled: boolean("cache_enabled").default(true).notNull(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+  updatedBy: integer("updated_by")
+    .references(() => users.id)
+    .notNull(),
+});
 
-export const insertFeaturePermissionSchema = createInsertSchema(featurePermissions);
-export const selectFeaturePermissionSchema = createSelectSchema(featurePermissions);
+// Add Zod schemas for site settings
+export const insertSiteSettingsSchema = createInsertSchema(siteSettings);
+export const selectSiteSettingsSchema = createSelectSchema(siteSettings);
 
-export type Permission = typeof permissions.$inferSelect;
-export type FeaturePermission = typeof featurePermissions.$inferSelect;
+// Add type for site settings
+export type SiteSettings = typeof siteSettings.$inferSelect;

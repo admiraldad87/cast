@@ -398,9 +398,7 @@ export default function UserManagement() {
                     <Badge variant="destructive">Unverified</Badge>
                   )}
                 </TableCell>
-                <TableCell>
-                  {user.createdAt ? format(new Date(user.createdAt), 'MMM d, yyyy') : 'N/A'}
-                </TableCell>
+                <TableCell>{format(new Date(user.createdAt), 'MMM d, yyyy')}</TableCell>
                 <TableCell>
                   <div className="flex items-center gap-2">
                     <Dialog>

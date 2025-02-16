@@ -18,7 +18,6 @@ import { useUser } from "@/hooks/use-user";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect } from 'react';
-import AdminAddPage from "@/pages/admin/add-page"; // Added import
 
 function LayoutWrapper({
   component: Component,
@@ -250,16 +249,6 @@ function Router() {
             </Suspense>
           )}
         />
-        <Route
-          path="/admin/add-page" // Added route
-          component={() => (
-            <ProtectedRoute
-              component={AdminAddPage}
-              requireAdmin
-              layout={AdminLayout}
-            />
-          )}
-        />
 
         {/* Protected routes - MainLayout */}
         <Route
@@ -323,7 +312,5 @@ import AdminPage from "@/pages/admin";
 import CreeksPage from "./pages/creeks";
 import AdminBassCoins from "@/pages/admin/bass-coins";
 
-
-import Test001 from "@/pages/test001";
 
 export default App;
