@@ -131,3 +131,159 @@ router.post('/pages', checkPermission('pages'), async (req, res) => {
 });
 
 export default router;
+import { Router } from 'express';
+import { db } from '../../db';
+import { pages, menuItems } from '../../../db/schema';
+import { eq } from 'drizzle-orm';
+import fs from 'fs/promises';
+import path from 'path';
+
+const router = Router();
+
+router.get('/api/admin/pages', async (req, res) => {
+  if (!req.user?.isAdmin) {
+    return res.status(401).json({ error: 'Unauthorized' });
+  }
+
+  try {
+    const allPages = await db.query.pages.findMany({
+      orderBy: (pages, { desc }) => [desc(pages.createdAt)],
+    });
+    res.json(allPages);
+  } catch (error) {
+    console.error('Error fetching pages:', error);
+    res.status(500).json({ error: 'Failed to fetch pages' });
+  }
+});
+
+router.delete('/api/admin/pages/:id', async (req, res) => {
+  if (!req.user?.isAdmin) {
+    return res.status(401).json({ error: 'Unauthorized' });
+  }
+
+  try {
+    const pageId = parseInt(req.params.id);
+    const [page] = await db
+      .select()
+      .from(pages)
+      .where(eq(pages.id, pageId))
+      .limit(1);
+
+    if (!page) {
+      return res.status(404).json({ error: 'Page not found' });
+    }
+
+    // Delete menu items first
+    await db.delete(menuItems).where(eq(menuItems.url, page.slug));
+
+    // Delete page
+    await db.delete(pages).where(eq(pages.id, pageId));
+
+    // Delete file if it exists
+    if (page.customCodePath) {
+      try {
+        await fs.unlink(path.resolve(process.cwd(), page.customCodePath));
+      } catch (error) {
+        console.error('Error deleting file:', error);
+      }
+    }
+
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Error deleting page:', error);
+    res.status(500).json({ error: 'Failed to delete page' });
+  }
+});
+
+router.put('/api/admin/pages/:id', async (req, res) => {
+  if (!req.user?.isAdmin) {
+    return res.status(401).json({ error: 'Unauthorized' });
+  }
+
+  try {
+    const pageId = parseInt(req.params.id);
+    const { title, description } = req.body;
+
+    const [updatedPage] = await db
+      .update(pages)
+      .set({ title, description })
+      .where(eq(pages.id, pageId))
+      .returning();
+
+    if (updatedPage) {
+      // Update menu item if it exists
+      await db
+        .update(menuItems)
+        .set({ label: title })
+        .where(eq(menuItems.url, updatedPage.slug));
+    }
+
+    res.json(updatedPage);
+  } catch (error) {
+    console.error('Error updating page:', error);
+    res.status(500).json({ error: 'Failed to update page' });
+  }
+});
+
+router.get('/api/admin/pages/:id/code', async (req, res) => {
+  if (!req.user?.isAdmin) {
+    return res.status(401).json({ error: 'Unauthorized' });
+  }
+
+  try {
+    const pageId = parseInt(req.params.id);
+    const [page] = await db
+      .select()
+      .from(pages)
+      .where(eq(pages.id, pageId))
+      .limit(1);
+
+    if (!page?.customCodePath) {
+      return res.status(404).json({ error: 'Code not found' });
+    }
+
+    const code = await fs.readFile(path.resolve(process.cwd(), page.customCodePath), 'utf-8');
+    res.json({ code });
+  } catch (error) {
+    console.error('Error fetching code:', error);
+    res.status(500).json({ error: 'Failed to fetch code' });
+  }
+});
+
+router.put('/api/admin/pages/:id/code', async (req, res) => {
+  if (!req.user?.isAdmin) {
+    return res.status(401).json({ error: 'Unauthorized' });
+  }
+
+  try {
+    const pageId = parseInt(req.params.id);
+    const { code } = req.body;
+
+    const [page] = await db
+      .select()
+      .from(pages)
+      .where(eq(pages.id, pageId))
+      .limit(1);
+
+    if (!page?.customCodePath) {
+      return res.status(404).json({ error: 'Page not found' });
+    }
+
+    // Backup existing code
+    const backupPath = `${page.customCodePath}.backup-${Date.now()}`;
+    await fs.copyFile(
+      path.resolve(process.cwd(), page.customCodePath),
+      path.resolve(process.cwd(), backupPath)
+    );
+
+    // Save new code
+    await fs.writeFile(path.resolve(process.cwd(), page.customCodePath), code);
+
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Error updating code:', error);
+    res.status(500).json({ error: 'Failed to update code' });
+  }
+});
+
+export default router;
