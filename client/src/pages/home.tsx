@@ -1,5 +1,4 @@
 import { useCasts } from "@/hooks/use-casts";
-import CastCard from "@/components/casts/cast-card";
 import { Button } from "@/components/ui/button";
 import { LayoutGrid, List, Clock, Shuffle } from "lucide-react";
 import { useState, useEffect } from "react"; // Add useEffect
