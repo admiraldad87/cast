@@ -126,12 +126,42 @@ export function useCollections() {
     );
   };
 
+  const deleteCollection = useMutation({
+    mutationFn: async (collectionId: number) => {
+      const res = await fetch(`/api/collections/${collectionId}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+
+      if (!res.ok) {
+        throw new Error(await res.text());
+      }
+
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/collections'] });
+      toast({
+        title: 'Success',
+        description: 'Collection deleted successfully',
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: 'Error',
+        description: error.message,
+        variant: 'destructive',
+      });
+    },
+  });
+
   return {
     collections,
     isLoading,
     createCollection: createCollection.mutateAsync,
     addToCollection: addToCollection.mutateAsync,
     removeFromCollection: removeFromCollection.mutateAsync,
+    deleteCollection: deleteCollection.mutateAsync,
     isCastInCollection,
   };
 }

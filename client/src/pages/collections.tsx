@@ -39,8 +39,20 @@ export default function Collections() {
             <div className="flex items-center justify-between mb-2">
               <h2 className="text-xl font-semibold">{collection.name}</h2>
               <div className="flex gap-2">
-                {!collection.isMyCollection && (
+                {!collection.isMyCollection ? (
                   <Button variant="outline" size="sm">Follow</Button>
+                ) : (
+                  <Button 
+                    variant="ghost" 
+                    size="sm"
+                    onClick={() => {
+                      if (confirm('Are you sure you want to delete this collection?')) {
+                        deleteCollection(collection.id);
+                      }
+                    }}
+                  >
+                    <Trash className="h-4 w-4" />
+                  </Button>
                 )}
                 {collection.userId === currentUserId && (
                   <Button 
