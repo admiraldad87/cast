@@ -2712,7 +2712,32 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-  app.get("/api/admin/permissions", requireAdmin, async (req, res) => {
+  app.delete("/api/admin/permissions/:id", requireAdmin, async (req, res) => {
+  try {
+    const permissionId = parseInt(req.params.id);
+    if (isNaN(permissionId)) {
+      return res.status(400).send("Invalid permission ID");
+    }
+
+    // Delete the permission and any related records
+    await db.transaction(async (tx) => {
+      // Delete any feature rewards
+      await tx.delete(bassCoinsFeatureRewards)
+        .where(eq(bassCoinsFeatureRewards.featureId, permissionId));
+        
+      // Delete the permission
+      await tx.delete(permissions)
+        .where(eq(permissions.id, permissionId));
+    });
+
+    res.json({ message: "Permission deleted successfully" });
+  } catch (error) {
+    console.error("Error deleting permission:", error);
+    res.status(500).send("Failed to delete permission");
+  }
+});
+
+app.get("/api/admin/permissions", requireAdmin, async (req, res) => {
     try {
       const type = req.query.type || "page";
       const perms = await db
