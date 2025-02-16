@@ -112,9 +112,31 @@ export default function AdminMenu() {
   };
 
   const handleSaveOrder = async (id: number) => {
-    const newOrder = orderValues[id] ?? 0; 
-    console.log(`Saving order ${newOrder} for item ${id}`);
-    // Implement your save logic here...
+    const newOrder = orderValues[id] ?? 0;
+    try {
+      const response = await fetch(`/api/admin/menu/${id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ order: newOrder }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to update menu order');
+      }
+
+      queryClient.invalidateQueries(['menu']);
+      toast({
+        description: "Order updated successfully",
+      });
+    } catch (error) {
+      console.error('Error updating order:', error);
+      toast({
+        description: "Failed to update order",
+        variant: "destructive"
+      });
+    }
   };
 
   return (

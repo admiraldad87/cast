@@ -2228,6 +2228,18 @@ export function registerRoutes(app: Express): void {
     }
 
     try {
+      // Handle order-only updates
+      if (req.body.order !== undefined && Object.keys(req.body).length === 1) {
+        const [updatedMenuItem] = await db
+          .update(menuItems)
+          .set({ order: req.body.order })
+          .where(eq(menuItems.id, menuItemId))
+          .returning();
+          
+        return res.json(updatedMenuItem);
+      }
+
+      // Handle full menu item updates
       const menuData = {
         label: req.body.label,
         url: req.body.url,
