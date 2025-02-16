@@ -279,6 +279,74 @@ export function registerRoutes(app: Express): void {
   });
 
   // Collection follow endpoints
+  // Updated GET endpoint for permissions
+  app.get("/api/admin/permissions", async (req, res) => {
+    try {
+      const type = req.query.type as string;
+      const whereClause = type ? eq(permissions.type, type) : undefined;
+
+      const allPermissions = await db.query.permissions.findMany({
+        where: whereClause,
+        orderBy: (permissions, { asc }) => [asc(permissions.name)],
+      });
+
+      // Transform permissions to include proper Bass Coins fields
+      const transformedPermissions = allPermissions.map(permission => ({
+        ...permission,
+        // Ensure Bass Coins fields are properly formatted for the frontend
+        bassCoinsEnabled: Boolean(permission.bassCoinsEnabled),
+        defaultReward: permission.defaultReward ? Number(permission.defaultReward) : null,
+        minReward: permission.minReward ? Number(permission.minReward) : null,
+        maxReward: permission.maxReward ? Number(permission.maxReward) : null,
+        cooldownMinutes: permission.cooldownMinutes || 0,
+        dailyLimit: permission.dailyLimit || 0,
+        weeklyLimit: permission.weeklyLimit || 0,
+        monthlyLimit: permission.monthlyLimit || 0,
+      }));
+
+      res.json(transformedPermissions);
+    } catch (error) {
+      console.error("Error fetching permissions:", error);
+      res.status(500).send("Failed to fetch permissions");
+    }
+  });
+
+  // Add PUT endpoint for updating permissions with Bass Coins configuration
+  app.put("/api/admin/permissions/:id", async (req, res) => {
+    try {
+      const permissionId = parseInt(req.params.id);
+      if (isNaN(permissionId)) {
+        return res.status(400).send("Invalid permission ID");
+      }
+
+      const [permission] = await db
+        .update(permissions)
+        .set({
+          ...req.body,
+          // Ensure Bass Coins fields are properly handled
+          bassCoinsEnabled: Boolean(req.body.bassCoinsEnabled),
+          defaultReward: req.body.defaultReward ? req.body.defaultReward.toString() : null,
+          minReward: req.body.minReward ? req.body.minReward.toString() : null,
+          maxReward: req.body.maxReward ? req.body.maxReward.toString() : null,
+          cooldownMinutes: req.body.cooldownMinutes || 0,
+          dailyLimit: req.body.dailyLimit || 0,
+          weeklyLimit: req.body.weeklyLimit || 0,
+          monthlyLimit: req.body.monthlyLimit || 0,
+        })
+        .where(eq(permissions.id, permissionId))
+        .returning();
+
+      if (!permission) {
+        return res.status(404).send("Permission not found");
+      }
+
+      res.json(permission);
+    } catch (error) {
+      console.error("Error updating permission:", error);
+      res.status(500).send("Failed to update permission");
+    }
+  });
+
   app.post("/api/collections/:collectionId/follows", async (req, res) => {
     if (!req.user?.id) {
       return res.status(401).send("Unauthorized");
