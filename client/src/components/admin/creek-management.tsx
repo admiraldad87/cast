@@ -55,6 +55,15 @@ import {
   CommandItem,
 } from "@/components/ui/command";
 
+interface TimeSeries {
+  variable: {
+    variableCode: Array<{ value: string }>;
+  };
+  values: Array<{
+    value: Array<{ value: string }>;
+  }>;
+}
+
 const formSchema = z.object({
   usgsUrl: z
     .string()
@@ -143,7 +152,7 @@ export default function CreekManagement() {
   const usgsUrl = form.watch("usgsUrl");
 
 
-    useEffect(() => {
+  useEffect(() => {
     const fetchPreviewData = async () => {
       if (!usgsUrl || !usgsUrl.includes("waterdata.usgs.gov/monitoring-location/")) return;
 
@@ -170,7 +179,7 @@ export default function CreekManagement() {
   }, [usgsUrl, form]);
 
 
-    const bulkImportMutation = useMutation({
+  const bulkImportMutation = useMutation({
     mutationFn: async (fileData: { sites: string[] }) => {
       const response = await fetch('/api/admin/creeks/bulk', {
         method: 'POST',
@@ -418,14 +427,18 @@ export default function CreekManagement() {
                     <div className="flex flex-col space-y-1.5">
                       <Label>Gage Height</Label>
                       <Input 
-                        value={previewData?.value?.timeSeries?.find(ts => ts.variable.variableCode[0].value === "00065")?.values[0]?.value[0]?.value || ''} 
+                        value={previewData?.value?.timeSeries?.find((ts: TimeSeries) => 
+                          ts.variable.variableCode[0].value === "00065"
+                        )?.values[0]?.value[0]?.value || ''} 
                         disabled 
                       />
                     </div>
                     <div className="flex flex-col space-y-1.5">
                       <Label>Stream Flow (cfs)</Label>
                       <Input 
-                        value={previewData?.value?.timeSeries?.find(ts => ts.variable.variableCode[0].value === "00060")?.values[0]?.value[0]?.value || ''} 
+                        value={previewData?.value?.timeSeries?.find((ts: TimeSeries) => 
+                          ts.variable.variableCode[0].value === "00060"
+                        )?.values[0]?.value[0]?.value || ''} 
                         disabled 
                       />
                     </div>
@@ -434,7 +447,7 @@ export default function CreekManagement() {
                   <div className="flex items-center space-x-2">
                     <Checkbox
                       checked={showDebug}
-                      onCheckedChange={setShowDebug}
+                      onCheckedChange={(checked: boolean) => setShowDebug(checked)}
                       id="show-debug"
                     />
                     <label

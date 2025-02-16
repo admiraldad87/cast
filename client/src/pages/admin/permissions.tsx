@@ -470,41 +470,42 @@ const updateRewardMutation = useMutation({
                   <SelectValue placeholder={`Select ${form.watch('type')}`} />
                 </SelectTrigger>
                 <SelectContent>
-                  {form.watch('type') === 'page' && [
-                <SelectItem key="collections" value="collections">Collections Page</SelectItem>,
-                <SelectItem key="creators" value="creators">Creators Page</SelectItem>,
-                <SelectItem key="creeks" value="creeks">Creeks Page</SelectItem>,
-                <SelectItem key="home" value="home">Home Page</SelectItem>,
-                <SelectItem key="profile" value="profile">Profile Page</SelectItem>,
+                    {form.watch('type') === 'page' && [
+                      <SelectItem key="collections" value="collections">Collections Page</SelectItem>,
+                      <SelectItem key="creators" value="creators">Creators Page</SelectItem>,
+                      <SelectItem key="creeks" value="creeks">Creeks Page</SelectItem>,
+                      <SelectItem key="home" value="home">Home Page</SelectItem>,
+                      <SelectItem key="profile" value="profile">Profile Page</SelectItem>
+                    ]}
 
-                {form.watch('type') === 'feature' && [
-                  // Cast Management
-                  <SelectItem key="create_cast" value="create_cast">Create Cast</SelectItem>,
-                  <SelectItem key="create_collection" value="create_collection">Create Collection</SelectItem>,
-                  <SelectItem key="create_comment" value="create_comment">Create Comment</SelectItem>,
-                  <SelectItem key="create_creek" value="create_creek">Create Creek</SelectItem>,
-                  <SelectItem key="delete_cast" value="delete_cast">Delete Cast</SelectItem>,
-                  <SelectItem key="delete_collection" value="delete_collection">Delete Collection</SelectItem>,
-                  <SelectItem key="delete_comment" value="delete_comment">Delete Comment</SelectItem>,
-                  <SelectItem key="delete_creek" value="delete_creek">Delete Creek</SelectItem>,
-                  <SelectItem key="edit_cast" value="edit_cast">Edit Cast</SelectItem>,
-                  <SelectItem key="edit_collection" value="edit_collection">Edit Collection</SelectItem>,
-                  <SelectItem key="edit_comment" value="edit_comment">Edit Comment</SelectItem>,
-                  <SelectItem key="edit_creek" value="edit_creek">Edit Creek</SelectItem>,
-                  <SelectItem key="edit_profile" value="edit_profile">Edit Profile</SelectItem>,
-                  <SelectItem key="like_cast" value="like_cast">Like Cast</SelectItem>,
-                  <SelectItem key="manage_collections" value="manage_collections">Manage Collections</SelectItem>,
-                  <SelectItem key="manage_creeks" value="manage_creeks">Manage Creeks</SelectItem>,
-                  <SelectItem key="upload_avatar" value="upload_avatar">Upload Avatar</SelectItem>
-                ]}
+                    {form.watch('type') === 'feature' && [
+                      // Cast Management
+                      <SelectItem key="create_cast" value="create_cast">Create Cast</SelectItem>,
+                      <SelectItem key="create_collection" value="create_collection">Create Collection</SelectItem>,
+                      <SelectItem key="create_comment" value="create_comment">Create Comment</SelectItem>,
+                      <SelectItem key="create_creek" value="create_creek">Create Creek</SelectItem>,
+                      <SelectItem key="delete_cast" value="delete_cast">Delete Cast</SelectItem>,
+                      <SelectItem key="delete_collection" value="delete_collection">Delete Collection</SelectItem>,
+                      <SelectItem key="delete_comment" value="delete_comment">Delete Comment</SelectItem>,
+                      <SelectItem key="delete_creek" value="delete_creek">Delete Creek</SelectItem>,
+                      <SelectItem key="edit_cast" value="edit_cast">Edit Cast</SelectItem>,
+                      <SelectItem key="edit_collection" value="edit_collection">Edit Collection</SelectItem>,
+                      <SelectItem key="edit_comment" value="edit_comment">Edit Comment</SelectItem>,
+                      <SelectItem key="edit_creek" value="edit_creek">Edit Creek</SelectItem>,
+                      <SelectItem key="edit_profile" value="edit_profile">Edit Profile</SelectItem>,
+                      <SelectItem key="like_cast" value="like_cast">Like Cast</SelectItem>,
+                      <SelectItem key="manage_collections" value="manage_collections">Manage Collections</SelectItem>,
+                      <SelectItem key="manage_creeks" value="manage_creeks">Manage Creeks</SelectItem>,
+                      <SelectItem key="upload_avatar" value="upload_avatar">Upload Avatar</SelectItem>
+                    ]}
 
-                  {form.watch('type') === 'resource' && [
-                    <SelectItem key="cast" value="cast">Cast</SelectItem>,
-                    <SelectItem key="creek" value="creek">Creek</SelectItem>,
-                    <SelectItem key="collection" value="collection">Collection</SelectItem>,
-                    <SelectItem key="creator" value="creator">Creator</SelectItem>
-                  ]}
-                </SelectContent>
+                    {form.watch('type') === 'resource' && [
+                      <SelectItem key="cast" value="cast">Cast</SelectItem>,
+                      <SelectItem key="creek" value="creek">Creek</SelectItem>,
+                      <SelectItem key="collection" value="collection">Collection</SelectItem>,
+                      <SelectItem key="creator" value="creator">Creator</SelectItem>
+                    ]}
+                  </SelectContent>
               </Select>
               <FormDescription>
                 Select the specific {form.watch('type')} to control access to

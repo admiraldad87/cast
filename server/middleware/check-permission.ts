@@ -1,27 +1,27 @@
-
 import { Request, Response, NextFunction } from 'express';
 import { db } from '../db';
 import { permissions } from '@db/schema';
-import { and, eq, or } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 
-export async function checkPermission(type: string, resourceType?: string, resourceId?: number) {
-  // Admin bypass - always allow access for admins
-  if (req.user?.isAdmin) {
-    return next();
-  }
+export function checkPermission(type: string, resourceType?: string, resourceId?: number) {
   return async (req: Request, res: Response, next: NextFunction) => {
     try {
+      // Admin bypass - always allow access for admins
+      if (req.user?.isAdmin) {
+        return next();
+      }
+
       // Get user role (guest if not logged in)
       const userRole = req.user?.isAdmin ? 'admin' : 
                       req.user ? 'user' : 'guest';
 
       // Build permission query
       const whereConditions = [eq(permissions.type, type)];
-      
+
       if (resourceType) {
         whereConditions.push(eq(permissions.resourceType, resourceType));
       }
-      
+
       if (resourceId) {
         whereConditions.push(eq(permissions.resourceId, resourceId));
       }

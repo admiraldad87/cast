@@ -2,22 +2,11 @@ import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
-// Title: Test001
 export default function Test001() {
   const { data, isLoading } = useQuery({
     queryKey: ['/api/test001'],
   });
-  router.get('/', async (req, res) => {
-    try {
-      res.json({ message: 'Hello from test001 API' });
-    } catch (error) {
-      console.error('Error in test001 API:', error);
-      res.status(500).json({ error: 'Internal server error' });
-    }
-  });
 
-  
-  
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-[50vh]">
