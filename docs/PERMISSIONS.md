@@ -1,23 +1,13 @@
-INSERT INTO permissions (
-  name,
-  description,
-  type,
-  admin_access,
-  creator_access,
-  user_access,
-  guest_access
-) VALUES (
-  'your_feature_name',  -- Unique identifier for your feature
-  'Description of what this permission controls',
-  'feature',           -- Or 'page' or 'resource'
-  true,                -- Admin access (usually true)
-  false,               -- Creator access
-  false,               -- Regular user access
-  false                -- Guest access
-);
-```
+# Permissions System Documentation
 
-## Code Integration
+This document explains how to create and manage permissions in the system.
+
+## Permission Types
+
+The system supports three types of permissions:
+- `page` - Controls access to specific pages/routes
+- `feature` - Controls access to specific features/functionality
+- `resource` - Controls access to specific data resources
 
 ### A. Creating API Endpoints
 1. In `server/routes.ts`, add your new endpoint:
@@ -44,6 +34,50 @@ app.post('/api/your-feature',
   }
 );
 ```
+
+
+## Adding a New Permission
+
+
+
+### Option 1: Using Admin Panel
+1. Navigate to `/admin/permissions` in your application
+2. Click "Add Permission" button
+3. Fill in the required fields:
+   - Name (unique identifier)
+   - Description
+   - Type (page/feature/resource)
+   - Access levels (admin/creator/user/guest)
+4. For feature permissions, configure Bass Coins if needed
+5. Click "Create" to save
+
+### Option 2: Using SQL
+Insert the permission directly into the database:
+
+```sql
+
+INSERT INTO permissions (
+  name,
+  description,
+  type,
+  admin_access,
+  creator_access,
+  user_access,
+  guest_access
+) VALUES (
+  'your_feature_name',  -- Unique identifier for your feature
+  'Description of what this permission controls',
+  'feature',           -- Or 'page' or 'resource'
+  true,                -- Admin access (usually true)
+  false,               -- Creator access
+  false,               -- Regular user access
+  false                -- Guest access
+);
+```
+
+## Code Integration
+
+
 
 2. Define types in `shared/schema.ts` if needed:
 ```typescript

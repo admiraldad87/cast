@@ -24,6 +24,7 @@ import {
   siteSettings,
   notifications,
 } from "@db/schema";
+import { checkPermission } from "./middleware/check-permission";
 import { eq, and, ne, like, sql, or, inArray } from "drizzle-orm";
 import { setupAuth } from "./auth";
 import multer from "multer";
@@ -125,7 +126,7 @@ export function registerRoutes(app: Express): void {
         if (req.path.startsWith("/api/")) {
           return res.status(503).json({
             error: "Site is under maintenance",
-            message: settings.maintenanceMessage || "Site is under maintenance"
+            message: settings.maintenanceMessage || "Site is under maintenance",
           });
         }
 
@@ -191,8 +192,8 @@ export function registerRoutes(app: Express): void {
         .where(
           and(
             eq(collections.id, collectionId),
-            eq(collections.userId, req.user.id)
-          )
+            eq(collections.userId, req.user.id),
+          ),
         )
         .limit(1);
 
@@ -213,9 +214,7 @@ export function registerRoutes(app: Express): void {
           .where(eq(collectionItems.collectionId, collectionId));
 
         // Finally delete the collection
-        await tx
-          .delete(collections)
-          .where(eq(collections.id, collectionId));
+        await tx.delete(collections).where(eq(collections.id, collectionId));
       });
 
       res.json({ message: "Collection deleted successfully" });
@@ -231,13 +230,15 @@ export function registerRoutes(app: Express): void {
     }
 
     try {
-      const showAll = req.query.all === 'true';
-      const showFollowing = req.query.following === 'true';
-      
+      const showAll = req.query.all === "true";
+      const showFollowing = req.query.following === "true";
+
       let collectionsQuery = db.query.collections.findMany({
-        where: showAll ? undefined : 
-               showFollowing ? undefined :
-               eq(collections.userId, req.user.id),
+        where: showAll
+          ? undefined
+          : showFollowing
+            ? undefined
+            : eq(collections.userId, req.user.id),
         with: {
           items: {
             with: {
@@ -260,16 +261,20 @@ export function registerRoutes(app: Express): void {
       // If showing only followed collections, filter the results
       let filteredCollections = userCollections;
       if (showFollowing) {
-        filteredCollections = userCollections.filter(collection => 
-          userFollows.some(follow => follow.collectionId === collection.id)
+        filteredCollections = userCollections.filter((collection) =>
+          userFollows.some((follow) => follow.collectionId === collection.id),
         );
       }
 
-      // Add isFollowing flag to each collection  
-      const collectionsWithFollowStatus = filteredCollections.map(collection => ({
-        ...collection,
-        isFollowing: userFollows.some(follow => follow.collectionId === collection.id)
-      }));
+      // Add isFollowing flag to each collection
+      const collectionsWithFollowStatus = filteredCollections.map(
+        (collection) => ({
+          ...collection,
+          isFollowing: userFollows.some(
+            (follow) => follow.collectionId === collection.id,
+          ),
+        }),
+      );
 
       res.json(collectionsWithFollowStatus);
     } catch (error) {
@@ -291,11 +296,13 @@ export function registerRoutes(app: Express): void {
       });
 
       // Transform permissions to include proper Bass Coins fields
-      const transformedPermissions = allPermissions.map(permission => ({
+      const transformedPermissions = allPermissions.map((permission) => ({
         ...permission,
         // Ensure Bass Coins fields are properly formatted for the frontend
         bassCoinsEnabled: Boolean(permission.bassCoinsEnabled),
-        defaultReward: permission.defaultReward ? Number(permission.defaultReward) : null,
+        defaultReward: permission.defaultReward
+          ? Number(permission.defaultReward)
+          : null,
         minReward: permission.minReward ? Number(permission.minReward) : null,
         maxReward: permission.maxReward ? Number(permission.maxReward) : null,
         cooldownMinutes: permission.cooldownMinutes || 0,
@@ -325,7 +332,9 @@ export function registerRoutes(app: Express): void {
           ...req.body,
           // Ensure Bass Coins fields are properly handled
           bassCoinsEnabled: Boolean(req.body.bassCoinsEnabled),
-          defaultReward: req.body.defaultReward ? req.body.defaultReward.toString() : null,
+          defaultReward: req.body.defaultReward
+            ? req.body.defaultReward.toString()
+            : null,
           minReward: req.body.minReward ? req.body.minReward.toString() : null,
           maxReward: req.body.maxReward ? req.body.maxReward.toString() : null,
           cooldownMinutes: req.body.cooldownMinutes || 0,
@@ -378,8 +387,8 @@ export function registerRoutes(app: Express): void {
         .where(
           and(
             eq(collectionFollows.collectionId, collectionId),
-            eq(collectionFollows.userId, req.user.id)
-          )
+            eq(collectionFollows.userId, req.user.id),
+          ),
         )
         .limit(1);
 
@@ -397,7 +406,8 @@ export function registerRoutes(app: Express): void {
         .returning();
 
       // Create notification for collection owner
-      if (collection.userId !== req.user.id) { // Don't notify if user follows their own collection
+      if (collection.userId !== req.user.id) {
+        // Don't notify if user follows their own collection
         await db.insert(notifications).values({
           userId: collection.userId,
           type: "collection_follow",
@@ -433,8 +443,8 @@ export function registerRoutes(app: Express): void {
         .where(
           and(
             eq(collectionFollows.collectionId, collectionId),
-            eq(collectionFollows.userId, req.user.id)
-          )
+            eq(collectionFollows.userId, req.user.id),
+          ),
         );
 
       res.json({ message: "Unfollowed successfully" });
@@ -465,7 +475,8 @@ export function registerRoutes(app: Express): void {
           .where(eq(users.id, req.user.id))
           .limit(1);
 
-        const isFirstCollection = userCollections.count === 0 && !user.firstCollectionBonusReceived;
+        const isFirstCollection =
+          userCollections.count === 0 && !user.firstCollectionBonusReceived;
 
         // Create the collection
         const [collection] = await tx
@@ -497,7 +508,7 @@ export function registerRoutes(app: Express): void {
 
       res.json({
         ...result.collection,
-        isFirstCollectionBonus: result.isFirstCollection
+        isFirstCollectionBonus: result.isFirstCollection,
       });
     } catch (error) {
       console.error("Error creating collection:", error);
@@ -505,50 +516,53 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-  app.delete("/api/collections/:collectionId/items/:castId", async (req, res) => {
-    if (!req.user?.id) {
-      return res.status(401).send("Unauthorized");
-    }
-
-    try {
-      const collectionId = parseInt(req.params.collectionId);
-      const castId = parseInt(req.params.castId);
-      
-      if (isNaN(collectionId) || isNaN(castId)) {
-        return res.status(400).send("Invalid collection or cast ID");
+  app.delete(
+    "/api/collections/:collectionId/items/:castId",
+    async (req, res) => {
+      if (!req.user?.id) {
+        return res.status(401).send("Unauthorized");
       }
 
-      // Verify the collection belongs to the user
-      const [collection] = await db
-        .select()
-        .from(collections)
-        .where(
-          and(
-            eq(collections.id, collectionId),
-            eq(collections.userId, req.user.id)
-          )
-        )
-        .limit(1);
+      try {
+        const collectionId = parseInt(req.params.collectionId);
+        const castId = parseInt(req.params.castId);
 
-      if (!collection) {
-        return res.status(403).send("Forbidden");
+        if (isNaN(collectionId) || isNaN(castId)) {
+          return res.status(400).send("Invalid collection or cast ID");
+        }
+
+        // Verify the collection belongs to the user
+        const [collection] = await db
+          .select()
+          .from(collections)
+          .where(
+            and(
+              eq(collections.id, collectionId),
+              eq(collections.userId, req.user.id),
+            ),
+          )
+          .limit(1);
+
+        if (!collection) {
+          return res.status(403).send("Forbidden");
+        }
+
+        await db
+          .delete(collectionItems)
+          .where(
+            and(
+              eq(collectionItems.collectionId, collectionId),
+              eq(collectionItems.castId, castId),
+            ),
+          );
+
+        res.json({ message: "Item removed from collection" });
+      } catch (error) {
+        console.error("Error removing item from collection:", error);
+        res.status(500).send("Internal server error");
       }
-
-      await db
-        .delete(collectionItems)
-        .where(
-          and(
-            eq(collectionItems.collectionId, collectionId),
-            eq(collectionItems.castId, castId)
-          )
-        );
-
-      res.json({ message: "Item removed from collection" });
-    } catch (error) {
-      console.error("Error removing item from collection:", error);
-      res.status(500).send("Internal server error");
-    }
-  });
+    },
+  );
 
   app.post("/api/collections/:collectionId/items", async (req, res) => {
     if (!req.user?.id) {
@@ -977,8 +991,8 @@ export function registerRoutes(app: Express): void {
         .where(
           and(
             eq(notifications.id, notificationId),
-            eq(notifications.userId, req.user.id)
-          )
+            eq(notifications.userId, req.user.id),
+          ),
         );
 
       res.json({ message: "Notification deleted successfully" });
@@ -1001,10 +1015,10 @@ export function registerRoutes(app: Express): void {
         FROM bass_coins_transactions
         WHERE user_id = ${userId}
       `);
-      
+
       const currentBalance = parseFloat(balanceResult.sum);
       const milestone = Math.floor(currentBalance / 1000) * 1000;
-      
+
       if (milestone > 0 && currentBalance >= milestone) {
         // Check if we've already notified for this milestone
         const [existingNotification] = await db
@@ -1014,8 +1028,8 @@ export function registerRoutes(app: Express): void {
             and(
               eq(notifications.userId, userId),
               eq(notifications.type, "bass_coins"),
-              sql`notifications.metadata->>'milestone' = ${milestone.toString()}`
-            )
+              sql`notifications.metadata->>'milestone' = ${milestone.toString()}`,
+            ),
           )
           .limit(1);
 
@@ -1027,7 +1041,7 @@ export function registerRoutes(app: Express): void {
             message: `Congratulations! You've reached ${milestone} Bass Coins! 🎉`,
             metadata: {
               milestone,
-              balance: currentBalance
+              balance: currentBalance,
             },
           });
         }
@@ -1044,7 +1058,7 @@ export function registerRoutes(app: Express): void {
 
     try {
       const { notificationIds } = req.body;
-      
+
       if (!Array.isArray(notificationIds)) {
         return res.status(400).send("Invalid notification IDs");
       }
@@ -1055,8 +1069,8 @@ export function registerRoutes(app: Express): void {
         .where(
           and(
             eq(notifications.userId, req.user.id),
-            inArray(notifications.id, notificationIds)
-          )
+            inArray(notifications.id, notificationIds),
+          ),
         );
 
       res.json({ message: "Notifications marked as read" });
@@ -1082,8 +1096,8 @@ export function registerRoutes(app: Express): void {
         .where(
           and(
             eq(notifications.id, notificationId),
-            eq(notifications.userId, req.user.id)
-          )
+            eq(notifications.userId, req.user.id),
+          ),
         );
 
       res.json({ message: "Notification deleted successfully" });
@@ -1333,12 +1347,12 @@ export function registerRoutes(app: Express): void {
         })
         .returning();
 
-      // Check for milestones after transaction  
+      // Check for milestones after transaction
       await checkBassCoinsMinestones(req.user.id);
 
       res.json(transaction);
     } catch (error) {
-      console.error("Error creating Bass Coins transaction:", error);  
+      console.error("Error creating Bass Coins transaction:", error);
       res.status(500).send("Internal server error");
     }
   });
@@ -1356,10 +1370,10 @@ export function registerRoutes(app: Express): void {
         FROM bass_coins_transactions
         WHERE user_id = ${userId}
       `);
-      
+
       const currentBalance = parseFloat(balanceResult.sum);
       const milestone = Math.floor(currentBalance / 1000) * 1000;
-      
+
       if (milestone > 0 && currentBalance >= milestone) {
         // Check if we've already notified for this milestone
         const [existingNotification] = await db
@@ -1369,8 +1383,8 @@ export function registerRoutes(app: Express): void {
             and(
               eq(notifications.userId, userId),
               eq(notifications.type, "bass_coins"),
-              sql`notifications.metadata->>'milestone' = ${milestone.toString()}`
-            )
+              sql`notifications.metadata->>'milestone' = ${milestone.toString()}`,
+            ),
           )
           .limit(1);
 
@@ -1382,7 +1396,7 @@ export function registerRoutes(app: Express): void {
             message: `Congratulations! You've reached ${milestone} Bass Coins! 🎉`,
             metadata: {
               milestone,
-              balance: currentBalance
+              balance: currentBalance,
             },
           });
         }
@@ -1594,7 +1608,7 @@ export function registerRoutes(app: Express): void {
       let query = db.query.casts;
       let whereConditions = [];
 
-      if(search) {
+      if (search) {
         whereConditions.push(like(casts.title, `%${search}%`));
       }
 
@@ -2579,7 +2593,8 @@ export function registerRoutes(app: Express): void {
       });
     } catch (error) {
       console.error("Error fetching creeks:", error);
-      res.status(500).send("Internal server error");    }
+      res.status(500).send("Internal server error");
+    }
   });
 
   app.post("/api/admin/creeks", requireAdmin, async (req, res) => {
@@ -2713,31 +2728,31 @@ export function registerRoutes(app: Express): void {
   });
 
   app.delete("/api/admin/permissions/:id", requireAdmin, async (req, res) => {
-  try {
-    const permissionId = parseInt(req.params.id);
-    if (isNaN(permissionId)) {
-      return res.status(400).send("Invalid permission ID");
+    try {
+      const permissionId = parseInt(req.params.id);
+      if (isNaN(permissionId)) {
+        return res.status(400).send("Invalid permission ID");
+      }
+
+      // Delete the permission and any related records
+      await db.transaction(async (tx) => {
+        // Delete any feature rewards
+        await tx
+          .delete(bassCoinsFeatureRewards)
+          .where(eq(bassCoinsFeatureRewards.featureId, permissionId));
+
+        // Delete the permission
+        await tx.delete(permissions).where(eq(permissions.id, permissionId));
+      });
+
+      res.json({ message: "Permission deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting permission:", error);
+      res.status(500).send("Failed to delete permission");
     }
+  });
 
-    // Delete the permission and any related records
-    await db.transaction(async (tx) => {
-      // Delete any feature rewards
-      await tx.delete(bassCoinsFeatureRewards)
-        .where(eq(bassCoinsFeatureRewards.featureId, permissionId));
-        
-      // Delete the permission
-      await tx.delete(permissions)
-        .where(eq(permissions.id, permissionId));
-    });
-
-    res.json({ message: "Permission deleted successfully" });
-  } catch (error) {
-    console.error("Error deleting permission:", error);
-    res.status(500).send("Failed to delete permission");
-  }
-});
-
-app.get("/api/admin/permissions", requireAdmin, async (req, res) => {
+  app.get("/api/admin/permissions", requireAdmin, async (req, res) => {
     try {
       const type = req.query.type || "page";
       const perms = await db
@@ -3165,6 +3180,21 @@ app.get("/api/admin/permissions", requireAdmin, async (req, res) => {
     }
   });
 
+  // Add a permission to follow people (Defunct function we are just testing with)
+  app.post(
+    "/api/canfollow",
+    // Add permission middleware
+    checkPermission("feature", "can follow"),
+    async (req, res) => {
+      try {
+        // Your feature logic here
+      } catch (error) {
+        console.error("Error in your feature:", error);
+        res.status(500).send("Failed to process request");
+      }
+    },
+  );
+
   // Add the statistics endpoint here
   app.get("/api/admin/statistics/current", requireAdmin, async (req, res) => {
     try {
@@ -3339,7 +3369,7 @@ app.get("/api/admin/permissions", requireAdmin, async (req, res) => {
         if (req.path.startsWith("/api/")) {
           return res.status(503).json({
             error: "Site is under maintenance",
-            message: settings.maintenanceMessage || "Site is under maintenance"
+            message: settings.maintenanceMessage || "Site is under maintenance",
           });
         }
 
@@ -3365,9 +3395,9 @@ app.get("/api/admin/permissions", requireAdmin, async (req, res) => {
         },
         orderBy: (board, { desc }) => [
           desc(board.totalEarned),
-          desc(board.streak)
+          desc(board.streak),
         ],
-        limit: 100
+        limit: 100,
       });
 
       res.json(leaderboard);
@@ -3397,10 +3427,14 @@ app.get("/api/admin/permissions", requireAdmin, async (req, res) => {
       });
 
       // Combine and format response
-      const formattedAchievements = achievements.map(achievement => ({
+      const formattedAchievements = achievements.map((achievement) => ({
         ...achievement,
-        earned: userAchievements.some(ua => ua.achievementId === achievement.id),
-        earnedAt: userAchievements.find(ua => ua.achievementId === achievement.id)?.earnedAt,
+        earned: userAchievements.some(
+          (ua) => ua.achievementId === achievement.id,
+        ),
+        earnedAt: userAchievements.find(
+          (ua) => ua.achievementId === achievement.id,
+        )?.earnedAt,
       }));
 
       res.json(formattedAchievements);
@@ -3418,7 +3452,7 @@ app.get("/api/admin/permissions", requireAdmin, async (req, res) => {
         },
         orderBy: (stats, { desc }) => [
           desc(stats.totalAwarded),
-          desc(stats.timesUsed)
+          desc(stats.timesUsed),
         ],
       });
 
@@ -3458,7 +3492,11 @@ app.get("/api/admin/permissions", requireAdmin, async (req, res) => {
   });
 
   // Helper function to update feature stats
-  async function updateFeatureStats(featureId: number, amount: string, userId: number) {
+  async function updateFeatureStats(
+    featureId: number,
+    amount: string,
+    userId: number,
+  ) {
     try {
       await db.transaction(async (tx) => {
         // Get current stats
@@ -3470,8 +3508,10 @@ app.get("/api/admin/permissions", requireAdmin, async (req, res) => {
 
         if (stats) {
           // Update total awarded
-          const newTotal = (parseFloat(stats.totalAwarded) + parseFloat(amount)).toString();
-          
+          const newTotal = (
+            parseFloat(stats.totalAwarded) + parseFloat(amount)
+          ).toString();
+
           // Check if user has used this feature before
           const [userTransaction] = await tx
             .select()
@@ -3479,8 +3519,8 @@ app.get("/api/admin/permissions", requireAdmin, async (req, res) => {
             .where(
               and(
                 eq(bassCoinsTransactions.featureId, featureId),
-                eq(bassCoinsTransactions.userId, userId)
-              )
+                eq(bassCoinsTransactions.userId, userId),
+              ),
             )
             .limit(1);
 
@@ -3489,7 +3529,9 @@ app.get("/api/admin/permissions", requireAdmin, async (req, res) => {
             .set({
               totalAwarded: newTotal,
               timesUsed: stats.timesUsed + 1,
-              uniqueUsers: userTransaction ? stats.uniqueUsers : stats.uniqueUsers + 1,
+              uniqueUsers: userTransaction
+                ? stats.uniqueUsers
+                : stats.uniqueUsers + 1,
               lastUsedAt: new Date(),
             })
             .where(eq(bassCoinsFeatureStats.featureId, featureId));
@@ -3510,41 +3552,44 @@ app.get("/api/admin/permissions", requireAdmin, async (req, res) => {
   }
 
   // Modify the existing transaction creation to include stats tracking
-  const existingTransactionPost = app.post("/api/bass-coins/transactions", async (req, res) => {
-    if (!req.user?.id) {
-      return res.status(401).send("Unauthorized");
-    }
-
-    try {
-      const [transaction] = await db
-        .insert(bassCoinsTransactions)
-        .values({
-          ...req.body,
-          userId: req.user.id,
-        })
-        .returning();
-
-      // Update feature stats if it's a feature-based transaction
-      if (transaction.featureId) {
-        await updateFeatureStats(
-          transaction.featureId,
-          transaction.amount,
-          transaction.userId
-        );
+  const existingTransactionPost = app.post(
+    "/api/bass-coins/transactions",
+    async (req, res) => {
+      if (!req.user?.id) {
+        return res.status(401).send("Unauthorized");
       }
 
-      // Check for milestones
-      await checkBassCoinsMinestones(req.user.id);
+      try {
+        const [transaction] = await db
+          .insert(bassCoinsTransactions)
+          .values({
+            ...req.body,
+            userId: req.user.id,
+          })
+          .returning();
 
-      // Check for achievements
-      await checkAchievements(req.user.id);
+        // Update feature stats if it's a feature-based transaction
+        if (transaction.featureId) {
+          await updateFeatureStats(
+            transaction.featureId,
+            transaction.amount,
+            transaction.userId,
+          );
+        }
 
-      res.json(transaction);
-    } catch (error) {
-      console.error("Error creating Bass Coins transaction:", error);
-      res.status(500).send("Internal server error");
-    }
-  });
+        // Check for milestones
+        await checkBassCoinsMinestones(req.user.id);
+
+        // Check for achievements
+        await checkAchievements(req.user.id);
+
+        res.json(transaction);
+      } catch (error) {
+        console.error("Error creating Bass Coins transaction:", error);
+        res.status(500).send("Internal server error");
+      }
+    },
+  );
 
   // Helper function to check achievements
   async function checkAchievements(userId: number) {
@@ -3569,14 +3614,17 @@ app.get("/api/admin/permissions", requireAdmin, async (req, res) => {
 
       // Check each achievement
       for (const achievement of achievements) {
-        const requirement = achievement.requirement as { type: string; value: number };
+        const requirement = achievement.requirement as {
+          type: string;
+          value: number;
+        };
 
         let achieved = false;
         switch (requirement.type) {
-          case 'balance':
+          case "balance":
             achieved = currentBalance >= requirement.value;
             break;
-          case 'streak':
+          case "streak":
             // Get user's current streak from leaderboard
             const [userStreak] = await db
               .select()
@@ -3585,7 +3633,7 @@ app.get("/api/admin/permissions", requireAdmin, async (req, res) => {
               .limit(1);
             achieved = userStreak?.streak >= requirement.value;
             break;
-          case 'transactions':
+          case "transactions":
             // Count total transactions
             const [transactionCount] = await db
               .select({ count: sql<number>`count(*)` })
@@ -3603,8 +3651,8 @@ app.get("/api/admin/permissions", requireAdmin, async (req, res) => {
             .where(
               and(
                 eq(userAchievements.userId, userId),
-                eq(userAchievements.achievementId, achievement.id)
-              )
+                eq(userAchievements.achievementId, achievement.id),
+              ),
             )
             .limit(1);
 
