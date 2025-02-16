@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Bell } from "lucide-react";
-import { useQuery } from "@tanstack/react-query";
+import { Bell, Trash2, Coins, Users, Info } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatDistance } from "date-fns";
 import {
   DropdownMenu,
@@ -25,6 +25,7 @@ interface Notification {
 export function NotificationsDropdown() {
   const { toast } = useToast();
   const [isOpen, setIsOpen] = useState(false);
+  const queryClient = useQueryClient();
 
   const { data: notifications, isLoading } = useQuery<Notification[]>({
     queryKey: ['/api/notifications'],
@@ -46,12 +47,52 @@ export function NotificationsDropdown() {
       });
 
       if (!res.ok) throw new Error('Failed to mark notifications as read');
+
+      // Refresh notifications after marking as read
+      queryClient.invalidateQueries({ queryKey: ['/api/notifications'] });
     } catch (error) {
       toast({
         title: "Error",
         description: "Failed to mark notifications as read",
         variant: "destructive",
       });
+    }
+  };
+
+  const deleteNotification = async (notificationId: number) => {
+    try {
+      const res = await fetch(`/api/notifications/${notificationId}`, {
+        method: 'DELETE',
+      });
+
+      if (!res.ok) throw new Error('Failed to delete notification');
+
+      // Refresh notifications after deletion
+      queryClient.invalidateQueries({ queryKey: ['/api/notifications'] });
+
+      toast({
+        title: "Success",
+        description: "Notification deleted",
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to delete notification",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const getNotificationIcon = (type: Notification['type']) => {
+    switch (type) {
+      case 'collection_follow':
+        return <Users className="h-4 w-4 text-blue-500" />;
+      case 'bass_coins':
+        return <Coins className="h-4 w-4 text-yellow-500" />;
+      case 'system':
+        return <Info className="h-4 w-4 text-gray-500" />;
+      default:
+        return null;
     }
   };
 
@@ -86,17 +127,33 @@ export function NotificationsDropdown() {
                   key={notification.id}
                   className={`p-3 rounded-lg ${
                     notification.isRead ? 'bg-background' : 'bg-muted'
-                  }`}
+                  } relative group hover:bg-accent/50 transition-colors`}
                   onClick={() => {
                     if (!notification.isRead) {
                       markAsRead([notification.id]);
                     }
                   }}
                 >
-                  <p className="text-sm">{notification.message}</p>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    {formatDistance(new Date(notification.createdAt), new Date(), { addSuffix: true })}
-                  </p>
+                  <div className="flex items-start gap-3">
+                    {getNotificationIcon(notification.type)}
+                    <div className="flex-1">
+                      <p className="text-sm">{notification.message}</p>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        {formatDistance(new Date(notification.createdAt), new Date(), { addSuffix: true })}
+                      </p>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="opacity-0 group-hover:opacity-100 transition-opacity"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        deleteNotification(notification.id);
+                      }}
+                    >
+                      <Trash2 className="h-4 w-4 text-destructive hover:text-destructive/80" />
+                    </Button>
+                  </div>
                 </div>
               ))}
             </div>

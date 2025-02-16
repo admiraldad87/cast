@@ -893,6 +893,82 @@ export function registerRoutes(app: Express): void {
     }
   });
 
+  app.delete("/api/notifications/:id", async (req, res) => {
+    if (!req.user?.id) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    try {
+      const notificationId = parseInt(req.params.id);
+      if (isNaN(notificationId)) {
+        return res.status(400).send("Invalid notification ID");
+      }
+
+      await db
+        .delete(notifications)
+        .where(
+          and(
+            eq(notifications.id, notificationId),
+            eq(notifications.userId, req.user.id)
+          )
+        );
+
+      res.json({ message: "Notification deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting notification:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  // Add helper function for checking Bass Coins milestones
+  async function checkBassCoinsMinestones(userId: number) {
+    try {
+      // Get user's current balance
+      const [balanceResult] = await db.execute<{ sum: string }>(sql`
+        SELECT COALESCE(SUM(CASE 
+          WHEN transaction_type = 'awarded' OR transaction_type = 'earned' THEN amount::numeric
+          WHEN transaction_type = 'spent' THEN -amount::numeric
+          ELSE 0
+        END), 0) as sum
+        FROM bass_coins_transactions
+        WHERE user_id = ${userId}
+      `);
+      
+      const currentBalance = parseFloat(balanceResult.sum);
+      const milestone = Math.floor(currentBalance / 1000) * 1000;
+      
+      if (milestone > 0 && currentBalance >= milestone) {
+        // Check if we've already notified for this milestone
+        const [existingNotification] = await db
+          .select()
+          .from(notifications)
+          .where(
+            and(
+              eq(notifications.userId, userId),
+              eq(notifications.type, "bass_coins"),
+              sql`notifications.metadata->>'milestone' = ${milestone.toString()}`
+            )
+          )
+          .limit(1);
+
+        if (!existingNotification) {
+          // Create milestone notification
+          await db.insert(notifications).values({
+            userId,
+            type: "bass_coins",
+            message: `Congratulations! You've reached ${milestone} Bass Coins! 🎉`,
+            metadata: {
+              milestone,
+              balance: currentBalance
+            },
+          });
+        }
+      }
+    } catch (error) {
+      console.error("Error checking Bass Coins milestones:", error);
+    }
+  }
+
   app.post("/api/notifications/read", async (req, res) => {
     if (!req.user?.id) {
       return res.status(401).send("Unauthorized");
@@ -918,6 +994,33 @@ export function registerRoutes(app: Express): void {
       res.json({ message: "Notifications marked as read" });
     } catch (error) {
       console.error("Error marking notifications as read:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  app.delete("/api/notifications/:id", async (req, res) => {
+    if (!req.user?.id) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    try {
+      const notificationId = parseInt(req.params.id);
+      if (isNaN(notificationId)) {
+        return res.status(400).send("Invalid notification ID");
+      }
+
+      await db
+        .delete(notifications)
+        .where(
+          and(
+            eq(notifications.id, notificationId),
+            eq(notifications.userId, req.user.id)
+          )
+        );
+
+      res.json({ message: "Notification deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting notification:", error);
       res.status(500).send("Internal server error");
     }
   });
@@ -1120,6 +1223,105 @@ export function registerRoutes(app: Express): void {
   });
 
   app.use("/uploads", express.static("uploads"));
+
+  // Bass Coins feature routes
+  // Get balance endpoint
+  app.get("/api/user/bass-coins", async (req, res) => {
+    if (!req.user?.id) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    try {
+      const [balance] = await db.execute<{ sum: string }>(sql`
+        SELECT COALESCE(SUM(CASE 
+          WHEN transaction_type = 'awarded' OR transaction_type = 'earned' THEN amount::numeric
+          WHEN transaction_type = 'spent' THEN -amount::numeric
+          ELSE 0
+        END), 0) as sum
+        FROM bass_coins_transactions
+        WHERE user_id = ${req.user.id}
+      `);
+
+      res.json({ balance: balance.sum });
+    } catch (error) {
+      console.error("Error fetching Bass Coins balance:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  // Create transaction endpoint
+  app.post("/api/bass-coins/transactions", async (req, res) => {
+    if (!req.user?.id) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    try {
+      const [transaction] = await db
+        .insert(bassCoinsTransactions)
+        .values({
+          ...req.body,
+          userId: req.user.id,
+        })
+        .returning();
+
+      // Check for milestones after transaction  
+      await checkBassCoinsMinestones(req.user.id);
+
+      res.json(transaction);
+    } catch (error) {
+      console.error("Error creating Bass Coins transaction:", error);  
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  // Helper function for checking Bass Coins milestones
+  async function checkBassCoinsMinestones(userId: number) {
+    try {
+      // Get user's current balance
+      const [balanceResult] = await db.execute<{ sum: string }>(sql`
+        SELECT COALESCE(SUM(CASE 
+          WHEN transaction_type = 'awarded' OR transaction_type = 'earned' THEN amount::numeric
+          WHEN transaction_type = 'spent' THEN -amount::numeric
+          ELSE 0
+        END), 0) as sum
+        FROM bass_coins_transactions
+        WHERE user_id = ${userId}
+      `);
+      
+      const currentBalance = parseFloat(balanceResult.sum);
+      const milestone = Math.floor(currentBalance / 1000) * 1000;
+      
+      if (milestone > 0 && currentBalance >= milestone) {
+        // Check if we've already notified for this milestone
+        const [existingNotification] = await db
+          .select()
+          .from(notifications)
+          .where(
+            and(
+              eq(notifications.userId, userId),
+              eq(notifications.type, "bass_coins"),
+              sql`notifications.metadata->>'milestone' = ${milestone.toString()}`
+            )
+          )
+          .limit(1);
+
+        if (!existingNotification) {
+          // Create milestone notification
+          await db.insert(notifications).values({
+            userId,
+            type: "bass_coins",
+            message: `Congratulations! You've reached ${milestone} Bass Coins! 🎉`,
+            metadata: {
+              milestone,
+              balance: currentBalance
+            },
+          });
+        }
+      }
+    } catch (error) {
+      console.error("Error checking Bass Coins milestones:", error);
+    }
+  }
 
   // Admin routes
   // Update the requireAdmin middleware with comprehensive session debugging
