@@ -23,6 +23,8 @@ export default function Collections() {
   const canFollowCollections = usePermission('follow_collection');
   const { toast } = useToast();
 
+  console.log('Collections page:', { canFollowCollections, user });
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
@@ -86,7 +88,10 @@ export default function Collections() {
               <div className="flex items-center justify-between mb-2">
                 <h2 className="text-xl font-semibold">{collection.name}</h2>
                 <div className="flex gap-2">
-                  {!collection.isMyCollection && canFollowCollections && (
+                  {/* Only show follow button if:
+                      1. Not the user's own collection
+                      2. User has follow_collection permission */}
+                  {!collection.isMyCollection && user && canFollowCollections && (
                     <Button
                       variant={collection.isFollowing ? "default" : "outline"}
                       size="sm"
