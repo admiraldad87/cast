@@ -9,8 +9,6 @@ import type { Creator, Cast } from '@db/schema';
 export default function CreatorPage() {
   const { id } = useParams<{ id: string }>();
 
-  const [isFollowing, setIsFollowing] = useState(false);
-  
   const { data: creator, isLoading: creatorLoading } = useQuery<Creator>({
     queryKey: [`/api/creators/${id}`],
   });
@@ -18,15 +16,6 @@ export default function CreatorPage() {
   const { data: creatorCasts, isLoading: castsLoading } = useQuery<Cast[]>({
     queryKey: [`/api/creators/${id}/casts`],
   });
-
-  const handleFollowClick = async () => {
-    try {
-      await fetch(`/api/creators/${id}/follow`, { method: 'POST' });
-      setIsFollowing(true);
-    } catch (error) {
-      console.error('Error following creator:', error);
-    }
-  };
 
   if (creatorLoading || castsLoading) {
     return (
@@ -83,9 +72,6 @@ export default function CreatorPage() {
                   <Users className="h-5 w-5 text-blue-500" />
                   <span className="font-medium">{creator.followers || 0} Followers</span>
                 </div>
-                <Button onClick={handleFollowClick} className="mt-4">
-                  {isFollowing ? 'Unfollow Creator' : 'Follow Creator'}
-                </Button>
               </div>
 
               {/* Social Links */}
