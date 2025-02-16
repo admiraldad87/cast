@@ -132,11 +132,14 @@ export default function CollectionModal({
   const handleDelete = async () => {
     if (deletingCollectionId) {
       try {
+        setIsSubmitting(true);
         await deleteCollection(deletingCollectionId);
         setOpen(false);
+        onClose();
       } catch (error) {
         console.error("Failed to delete collection:", error);
       } finally {
+        setIsSubmitting(false);
         setDeletingCollectionId(null);
       }
     }
@@ -274,20 +277,34 @@ export default function CollectionModal({
         </DialogContent>
       </Dialog>
 
-      <AlertDialog open={open} onOpenChange={setOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete Collection?</AlertDialogTitle>
-            <AlertDialogDescription>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <span className="text-red-500">⚠️</span> Delete Collection?
+            </DialogTitle>
+            <DialogDescription>
               Are you sure you want to delete this collection? This action cannot be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => setOpen(false)}>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete}>Delete</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col-reverse sm:flex-row gap-2 justify-end">
+            <Button 
+              variant="outline" 
+              onClick={() => setOpen(false)}
+              className="sm:mt-0 mt-2"
+            >
+              Cancel
+            </Button>
+            <Button 
+              variant="destructive" 
+              onClick={handleDelete}
+              className="sm:ml-2"
+            >
+              Delete Collection
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }
