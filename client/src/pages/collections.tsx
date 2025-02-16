@@ -49,15 +49,6 @@ export default function Collections() {
   };
 
   const handleFollowToggle = async (collection: any) => {
-    if (!canFollowCollections) {
-      toast({
-        title: "Permission Denied",
-        description: "You don't have permission to follow collections",
-        variant: "destructive"
-      });
-      return;
-    }
-
     try {
       if (collection.isFollowing) {
         await unfollowCollection(collection.id);
@@ -95,12 +86,11 @@ export default function Collections() {
               <div className="flex items-center justify-between mb-2">
                 <h2 className="text-xl font-semibold">{collection.name}</h2>
                 <div className="flex gap-2">
-                  {!collection.isMyCollection && (
+                  {!collection.isMyCollection && canFollowCollections && (
                     <Button
                       variant={collection.isFollowing ? "default" : "outline"}
                       size="sm"
                       onClick={() => handleFollowToggle(collection)}
-                      disabled={!canFollowCollections}
                     >
                       {collection.isFollowing ? 'Unfollow' : 'Follow'}
                     </Button>
