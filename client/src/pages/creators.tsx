@@ -2,15 +2,14 @@ import { useQuery } from '@tanstack/react-query';
 import { Card } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Link } from 'wouter';
-import { Video, Heart, Share } from 'lucide-react';
-import type { Creator } from '@db/schema';
+import { Video, Heart, Share, Search } from 'lucide-react';
+import type { Creator, Cast } from '@db/schema';
 import { Input } from '@/components/ui/input';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useState } from 'react';
 import Masonry from 'react-masonry-css';
 
 const creatorTypes = [
-  { value: 'all', label: 'All Types' },
   { value: 'bass', label: 'Bass Fishing' },
   { value: 'catfish', label: 'Catfishing' },
   { value: 'panfish', label: 'Panfishing' },
@@ -18,15 +17,19 @@ const creatorTypes = [
   { value: 'multi', label: 'Multi-Species' }
 ];
 
+type CreatorWithCasts = Creator & {
+  casts?: Cast[];
+};
+
 export default function CreatorsPage() {
   const [search, setSearch] = useState('');
-  const [selectedType, setSelectedType] = useState('all');
+  const [selectedType, setSelectedType] = useState<string>("all");
 
-  const { data: creators, isLoading } = useQuery<Creator[]>({
+  const { data: creators, isLoading } = useQuery<CreatorWithCasts[]>({
     queryKey: ['/api/creators'],
   });
 
-  const { data: creatorStats } = useQuery<Record<number, { totalCasts: number, totalLikes: number, totalShares: number }>>({
+  const { data: creatorStats } = useQuery<Record<number, { totalCasts: number; totalLikes: number; totalShares: number }>>({
     queryKey: ['/api/creators/stats'],
   });
 
@@ -44,7 +47,7 @@ export default function CreatorsPage() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[50vh]">
+      <div className="flex items-center justify-center min-h-screen">
         <div className="animate-spin h-8 w-8 border-4 border-primary rounded-full border-t-transparent" />
       </div>
     );

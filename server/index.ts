@@ -14,6 +14,7 @@ express.static.mime.define({
   'text/javascript': ['js', 'mjs', 'jsx', 'ts', 'tsx']
 });
 
+// Add logging middleware
 app.use((req, res, next) => {
   const start = Date.now();
   const path = req.path;
@@ -51,6 +52,7 @@ app.use((req, res, next) => {
   // Register routes with the same server instance
   registerRoutes(app);
 
+  // Global error handler
   app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
     const status = err.status || err.statusCode || 500;
     const message = err.message || "Internal Server Error";
@@ -67,19 +69,27 @@ app.use((req, res, next) => {
   }
 
   // Start the server with error handling
-  const startServer = (port: number) => {
+  const startServer = (port: number, retries = 0): Promise<void> => {
     return new Promise<void>((resolve, reject) => {
+      const maxRetries = 10; // Maximum number of port retries
+
       server.listen(port, "0.0.0.0")
         .once('listening', () => {
           const address = server.address() as AddressInfo;
           log(`Server started successfully on port ${address.port}`);
+          // Set environment variable for the actual port being used
+          process.env.PORT = address.port.toString();
           resolve();
         })
         .once('error', (err: NodeJS.ErrnoException) => {
           if (err.code === 'EADDRINUSE') {
-            log(`Port ${port} is in use, trying ${port + 1}`);
-            server.close();
-            startServer(port + 1).then(resolve).catch(reject);
+            if (retries < maxRetries) {
+              log(`Port ${port} is in use, trying ${port + 1}`);
+              server.close();
+              startServer(port + 1, retries + 1).then(resolve).catch(reject);
+            } else {
+              reject(new Error(`Failed to find an available port after ${maxRetries} retries`));
+            }
           } else {
             reject(err);
           }
