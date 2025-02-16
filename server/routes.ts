@@ -3788,19 +3788,29 @@ app.post('/api/creators/:id/follow',
       }
 
       // Update followers count within a transaction
-      const [updatedCreator] = await db
-        .update(creators)
-        .set({
-          followers: sql`followers + 1`
-        })
-        .where(eq(creators.id, creatorId))
-        .returning();
+      await db.transaction(async (tx) => {
+        // First get the current creator
+        const [creator] = await tx
+          .select()
+          .from(creators)
+          .where(eq(creators.id, creatorId))
+          .limit(1);
 
-      if (!updatedCreator) {
-        return res.status(404).send("Creator not found");
-      }
+        if (!creator) {
+          throw new Error("Creator not found");
+        }
 
-      res.json({ success: true, followers: updatedCreator.followers });
+        // Update the followers count
+        const [updatedCreator] = await tx
+          .update(creators)
+          .set({
+            followers: (creator.followers || 0) + 1
+          })
+          .where(eq(creators.id, creatorId))
+          .returning();
+
+        res.json({ success: true, followers: updatedCreator.followers });
+      });
     } catch (error) {
       console.error("Error following creator:", error);
       res.status(500).json({ error: "Failed to follow creator" });
