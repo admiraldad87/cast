@@ -139,20 +139,21 @@ export default function CollectionModal({
         </DialogHeader>
         <div className="grid gap-4 py-4">
           {mode === "view" && hasCollections && (
-            <div className="flex gap-2">
-              {collections.map((collection) => (
-                <div key={collection.id}>
-                  <Button
-                    variant="outline"
-                    onClick={() =>
-                      handleRemoveFromCollection(collection.id.toString())
-                    }
+            <Select onValueChange={handleAddToCollection}>
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="Add to collection" />
+              </SelectTrigger>
+              <SelectContent>
+                {collections.map((collection) => (
+                  <SelectItem
+                    key={collection.id}
+                    value={collection.id.toString()}
                   >
-                    Remove from Collection {collection.name}
-                  </Button>
-                </div>
-              ))}
-            </div>
+                    {collection.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           )}
           {mode === "create" ? (
             <Form {...form}>
