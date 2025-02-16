@@ -578,9 +578,11 @@ const updateRewardMutation = useMutation({
           <TableHead className="text-center">User</TableHead>
           <TableHead className="text-center">Guest</TableHead>
           {selectedType === 'feature' && (
-            <TableHead className="text-center">Bass Coins</TableHead>
+            <>
+              <TableHead className="text-center">Bass Coins</TableHead>
+              <TableHead className="text-center">Actions</TableHead>
+            </>
           )}
-          <TableHead className="text-center">Actions</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -675,19 +677,21 @@ const updateRewardMutation = useMutation({
                   </div>
                 </TableCell>
               )}
-              <TableCell>
-                <Button
-                  variant="ghost"
-                  className="text-destructive"
-                  onClick={() => {
-                    if (confirm('Are you sure you want to delete this permission?')) {
-                      deleteMutation.mutate(permission.id);
-                    }
-                  }}
-                >
-                  <Ban className="h-4 w-4" />
-                </Button>
-              </TableCell>
+              {selectedType === 'feature' && (
+                <TableCell>
+                  <Button
+                    variant="ghost"
+                    className="text-destructive"
+                    onClick={() => {
+                      if (confirm('Are you sure you want to delete this permission?')) {
+                        deleteMutation.mutate(permission.id);
+                      }
+                    }}
+                  >
+                    <Ban className="h-4 w-4" />
+                  </Button>
+                </TableCell>
+              )}
             </TableRow>
           ))
         )}
