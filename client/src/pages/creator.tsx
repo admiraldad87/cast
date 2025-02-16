@@ -3,7 +3,7 @@ import { useParams } from 'wouter';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Card, CardContent } from '@/components/ui/card';
 import CastCard from '@/components/casts/cast-card';
-import { Heart, Video, Link as LinkIcon } from 'lucide-react';
+import { Heart, Video, Link as LinkIcon, Users } from 'lucide-react';
 import type { Creator, Cast } from '@db/schema';
 
 export default function CreatorPage() {
@@ -67,6 +67,10 @@ export default function CreatorPage() {
                 <div className="flex items-center gap-2">
                   <Heart className="h-5 w-5 text-red-500" />
                   <span className="font-medium">{totalLikes} Likes</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Users className="h-5 w-5 text-blue-500" />
+                  <span className="font-medium">{creator.followers || 0} Followers</span>
                 </div>
               </div>
 

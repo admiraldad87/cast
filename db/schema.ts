@@ -43,6 +43,7 @@ export const creators = pgTable("creators", {
   owner_id: integer("owner_id").references(() => users.id, {
     onDelete: "set null",
   }),
+  followers: integer("followers").default(0),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
