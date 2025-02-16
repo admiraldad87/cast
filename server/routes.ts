@@ -202,15 +202,55 @@ export function registerRoutes(app: Express): void {
     }
 
     try {
-      const [collection] = await db
-        .insert(collections)
-        .values({
-          ...req.body,
-          userId: req.user.id,
-        })
-        .returning();
+      // Start a transaction
+      const result = await db.transaction(async (tx) => {
+        // Check if user already has any collections
+        const [userCollections] = await tx
+          .select({ count: sql<number>`count(*)` })
+          .from(collections)
+          .where(eq(collections.userId, req.user.id));
 
-      res.json(collection);
+        // Check if this is their first collection and they haven't received the bonus
+        const [user] = await tx
+          .select()
+          .from(users)
+          .where(eq(users.id, req.user.id))
+          .limit(1);
+
+        const isFirstCollection = userCollections.count === 0 && !user.firstCollectionBonusReceived;
+
+        // Create the collection
+        const [collection] = await tx
+          .insert(collections)
+          .values({
+            ...req.body,
+            userId: req.user.id,
+          })
+          .returning();
+
+        if (isFirstCollection) {
+          // Award Bass Coins bonus
+          await tx.insert(bassCoinsTransactions).values({
+            userId: req.user.id,
+            amount: 500,
+            description: "First collection bonus!",
+            transactionType: "awarded",
+          });
+
+          // Mark the bonus as received
+          await tx
+            .update(users)
+            .set({ firstCollectionBonusReceived: true })
+            .where(eq(users.id, req.user.id));
+        }
+
+        return { collection, isFirstCollection };
+      });
+
+      res.json({
+        ...result.collection,
+        isFirstCollectionBonus: result.isFirstCollection
+      });
     } catch (error) {
       console.error("Error creating collection:", error);
       res.status(500).send("Internal server error");

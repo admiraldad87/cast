@@ -36,12 +36,19 @@ export function useCollections() {
 
       return res.json();
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['/api/collections'] });
-      toast({
-        title: 'Success',
-        description: 'Collection created successfully',
-      });
+      if (data.isFirstCollectionBonus) {
+        toast({
+          title: '🎉 Congratulations!',
+          description: 'You created your first collection and earned 500 Bass Coins!',
+        });
+      } else {
+        toast({
+          title: 'Success',
+          description: 'Collection created successfully',
+        });
+      }
     },
     onError: (error: Error) => {
       toast({
