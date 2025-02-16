@@ -137,7 +137,7 @@ export function useCollections() {
 
   const deleteCollection = useMutation({
     mutationFn: async (collectionId: number) => {
-      const res = await fetch(`/api/collections/${collectionId}`, {
+      const res = await fetch(`/api/admin/collections/${collectionId}`, {
         method: 'DELETE',
         credentials: 'include',
       });
