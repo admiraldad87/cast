@@ -70,7 +70,26 @@ export default function AdminMenu() {
   };
 
   const handleDelete = async (id: number) => {
-    // Implement delete functionality
+    try {
+      const response = await fetch(`/api/admin/menu/${id}`, {
+        method: 'DELETE'
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to delete menu item');
+      }
+
+      queryClient.invalidateQueries(['menu']);
+      toast({
+        description: "Menu item deleted successfully",
+      });
+    } catch (error) {
+      console.error('Error deleting menu item:', error);
+      toast({
+        description: "Failed to delete menu item",
+        variant: "destructive"
+      });
+    }
   };
 
   const handleOrderChange = (id: number, value: string) => {
