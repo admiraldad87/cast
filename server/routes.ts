@@ -1232,7 +1232,7 @@ export function registerRoutes(app: Express): void {
     }
 
     try {
-      const [balance] = await db.execute<{ sum: string }>(sql`
+      const result = await db.execute(sql`
         SELECT COALESCE(SUM(CASE 
           WHEN transaction_type = 'awarded' OR transaction_type = 'earned' THEN amount::numeric
           WHEN transaction_type = 'spent' THEN -amount::numeric
@@ -1242,7 +1242,8 @@ export function registerRoutes(app: Express): void {
         WHERE user_id = ${req.user.id}
       `);
 
-      res.json({ balance: balance.sum });
+      const balance = result.rows[0]?.sum ?? "0";
+      res.json({ balance });
     } catch (error) {
       console.error("Error fetching Bass Coins balance:", error);
       res.status(500).send("Internal server error");
