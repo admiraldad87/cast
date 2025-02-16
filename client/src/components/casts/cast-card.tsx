@@ -18,7 +18,7 @@ import {
   AlertDialogCancel,
   AlertDialogAction,
 } from '@/components/ui/alert-dialog';
-import Link from 'next/link';
+import Link from 'next/link'; //This import remains, assuming a Link component is available
 
 interface CastCardProps {
   cast: Cast & {
@@ -59,7 +59,7 @@ export default function CastCard({ cast, className }: CastCardProps) {
               </Link>
               <div className="flex flex-col">
                 <Link href={`/creator/${cast.creator?.id}`}>
-                  <span className="font-medium text-sm hover:text-primary transition-colors">{cast.creator?.creator_channel_name}</span>
+                  <a className="font-medium text-sm hover:text-primary transition-colors">{cast.creator?.creator_channel_name}</a>
                 </Link>
                 {cast.creator?.creator_channel_description && (
                   <span className="text-xs text-muted-foreground line-clamp-1">{cast.creator.creator_channel_description}</span>
