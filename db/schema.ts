@@ -47,6 +47,33 @@ export const creators = pgTable("creators", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const creatorFollowers = pgTable("creator_followers", {
+  id: serial("id").primaryKey(),
+  creatorId: integer("creator_id")
+    .references(() => creators.id, { onDelete: "cascade" })
+    .notNull(),
+  followerId: integer("follower_id")
+    .references(() => users.id, { onDelete: "cascade" })
+    .notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => {
+  return {
+    unqCreatorFollower: unique().on(table.creatorId, table.followerId),
+  };
+});
+
+// Add to existing relations
+export const creatorFollowersRelations = relations(creatorFollowers, ({ one }) => ({
+  creator: one(creators, {
+    fields: [creatorFollowers.creatorId],
+    references: [creators.id],
+  }),
+  follower: one(users, {
+    fields: [creatorFollowers.followerId],
+    references: [users.id],
+  }),
+}));
+
 export const categories = pgTable("categories", {
   id: serial("id").primaryKey(),
   name: text("name").unique().notNull(),
