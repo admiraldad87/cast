@@ -208,17 +208,33 @@ export default function PermissionsMatrix() {
 
   const createMutation = useMutation({
     mutationFn: async (values: z.infer<typeof formSchema>) => {
+      const permission = {
+        ...values,
+        // If using custom mode, use the entered name directly
+        name: values.selectionMode === 'custom'
+          ? values.name.toLowerCase().replace(/[^a-z0-9_-]/g, '_')
+          : values.name,
+      };
+
       const response = await fetch('/api/admin/permissions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(values),
+        body: JSON.stringify(permission),
       });
-      if (!response.ok) throw new Error('Failed to create permission');
+
+      if (!response.ok) {
+        const error = await response.text();
+        throw new Error(error || 'Failed to create permission');
+      }
+
       return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/admin/permissions'] });
-      toast({ title: 'Permission created successfully' });
+      toast({
+        title: 'Success',
+        description: 'Permission created successfully'
+      });
       setIsOpen(false);
       form.reset();
     },
@@ -238,7 +254,10 @@ export default function PermissionsMatrix() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(values),
       });
-      if (!response.ok) throw new Error('Failed to update permission');
+      if (!response.ok) {
+        const error = await response.text();
+        throw new Error(error || 'Failed to update permission');
+      }
       return response.json();
     },
     onSuccess: () => {

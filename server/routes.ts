@@ -641,6 +641,73 @@ export function registerRoutes(app: Express): void {
     res.json(allCategories);
   });
 
+  app.post("/api/admin/permissions", requireAdmin, async (req, res) => {
+    try {
+      const {
+        name,
+        description,
+        type,
+        selectionMode,
+        adminAccess = true,
+        creatorAccess = false,
+        userAccess = false,
+        guestAccess = false,
+        bassCoinsEnabled = false,
+        defaultReward,
+        minReward,
+        maxReward,
+        cooldownMinutes,
+        dailyLimit,
+        weeklyLimit,
+        monthlyLimit,
+      } = req.body;
+
+      // Validate permission name format
+      const nameRegex = /^[a-z0-9_-]+$/;
+      if (!nameRegex.test(name)) {
+        return res.status(400).send("Permission name can only contain lowercase letters, numbers, underscores, and hyphens");
+      }
+
+      // Check for duplicate permission names
+      const [existingPermission] = await db
+        .select()
+        .from(permissions)
+        .where(eq(permissions.name, name))
+        .limit(1);
+
+      if (existingPermission) {
+        return res.status(400).send("Permission with this name already exists");
+      }
+
+      // Create the permission
+      const [permission] = await db
+        .insert(permissions)
+        .values({
+          name,
+          description: description || null,
+          type,
+          adminAccess,
+          creatorAccess,
+          userAccess,
+          guestAccess,
+          bassCoinsEnabled,
+          defaultReward: defaultReward?.toString() || null,
+          minReward: minReward?.toString() || null,
+          maxReward: maxReward?.toString() || null,
+          cooldownMinutes: cooldownMinutes || 0,
+          dailyLimit: dailyLimit || 0,
+          weeklyLimit: weeklyLimit || 0,
+          monthlyLimit: monthlyLimit || 0,
+        })
+        .returning();
+
+      res.json(permission);
+    } catch (error) {
+      console.error("Error creating permission:", error);
+      res.status(500).send("Failed to create permission");
+    }
+  });
+
   app.post("/api/admin/categories", requireAdmin, async (req, res) => {
     try {
       const [category] = await db
