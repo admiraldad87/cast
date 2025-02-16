@@ -1,12 +1,15 @@
+
 import { useCollections } from "@/hooks/use-collections";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useState } from "react";
-import { Trash } from 'lucide-react'; // Assuming you are using lucide-react for icons
+import { Trash } from 'lucide-react';
+import { useUser } from "@/hooks/use-user";
 
 export default function Collections() {
   const { collections, isLoading, currentUserId, deleteCollection } = useCollections(); // Assuming currentUserId holds the ID of the logged-in user and deleteCollection is a function from the hook.
   const [filter, setFilter] = useState<"all" | "mine">("all");
+  const { user } = useUser();
 
   if (isLoading) {
     return (
@@ -44,19 +47,6 @@ export default function Collections() {
                 {!collection.isMyCollection ? (
                   <Button variant="outline" size="sm">Follow</Button>
                 ) : (
-                  <Button 
-                    variant="ghost" 
-                    size="sm"
-                    onClick={() => {
-                      if (confirm('Are you sure you want to delete this collection?')) {
-                        deleteCollection(collection.id);
-                      }
-                    }}
-                  >
-                    <Trash className="h-4 w-4" />
-                  </Button>
-                )}
-                {collection.userId === currentUserId && (
                   <Button 
                     variant="ghost" 
                     size="sm"
