@@ -546,6 +546,36 @@ export const selectCollectionFollowSchema = createSelectSchema(collectionFollows
 // Add type for collection follows
 export type CollectionFollow = typeof collectionFollows.$inferSelect;
 
+// Add notifications table
+export const notifications = pgTable("notifications", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id")
+    .references(() => users.id)
+    .notNull(),
+  type: text("type", { 
+    enum: ["collection_follow", "bass_coins", "system"] 
+  }).notNull(),
+  message: text("message").notNull(),
+  isRead: boolean("is_read").default(false),
+  metadata: jsonb("metadata"), 
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Add notification relations
+export const notificationsRelations = relations(notifications, ({ one }) => ({
+  user: one(users, {
+    fields: [notifications.userId],
+    references: [users.id],
+  }),
+}));
+
+// Add notification schemas
+export const insertNotificationSchema = createInsertSchema(notifications);
+export const selectNotificationSchema = createSelectSchema(notifications);
+
+// Add notification type
+export type Notification = typeof notifications.$inferSelect;
+
 // Add site settings table after the bass coins tables
 export const siteSettings = pgTable("site_settings", {
   id: serial("id").primaryKey(),

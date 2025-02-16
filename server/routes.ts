@@ -22,8 +22,9 @@ import {
   bassCoinsTransactions,
   bassCoinsFeatureRewards,
   siteSettings,
+  notifications,
 } from "@db/schema";
-import { eq, and, ne, like, sql, or } from "drizzle-orm";
+import { eq, and, ne, like, sql, or, inArray } from "drizzle-orm";
 import { setupAuth } from "./auth";
 import multer from "multer";
 import { randomBytes } from "crypto";
@@ -289,12 +290,14 @@ export function registerRoutes(app: Express): void {
         return res.status(400).send("Invalid collection ID");
       }
 
-      // Check if collection exists
-      const [collection] = await db
-        .select()
-        .from(collections)
-        .where(eq(collections.id, collectionId))
-        .limit(1);
+      // Check if collection exists and get owner info
+      const [collection] = await db.query.collections.findMany({
+        where: eq(collections.id, collectionId),
+        with: {
+          user: true,
+        },
+        limit: 1,
+      });
 
       if (!collection) {
         return res.status(404).send("Collection not found");
@@ -324,6 +327,20 @@ export function registerRoutes(app: Express): void {
           collectionId,
         })
         .returning();
+
+      // Create notification for collection owner
+      if (collection.userId !== req.user.id) { // Don't notify if user follows their own collection
+        await db.insert(notifications).values({
+          userId: collection.userId,
+          type: "collection_follow",
+          message: `${req.user.username} started following your collection "${collection.name}"`,
+          metadata: {
+            collectionId: collection.id,
+            followerUsername: req.user.username,
+            followerAvatarUrl: req.user.avatarUrl,
+          },
+        });
+      }
 
       res.json(follow);
     } catch (error) {
@@ -855,6 +872,55 @@ export function registerRoutes(app: Express): void {
   });
 
   app.use("/uploads", express.static("uploads"));
+
+  // Notification routes
+  app.get("/api/notifications", async (req, res) => {
+    if (!req.user?.id) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    try {
+      const userNotifications = await db.query.notifications.findMany({
+        where: eq(notifications.userId, req.user.id),
+        orderBy: (notifications, { desc }) => [desc(notifications.createdAt)],
+        limit: 50, // Limit to most recent 50 notifications
+      });
+
+      res.json(userNotifications);
+    } catch (error) {
+      console.error("Error fetching notifications:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  app.post("/api/notifications/read", async (req, res) => {
+    if (!req.user?.id) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    try {
+      const { notificationIds } = req.body;
+      
+      if (!Array.isArray(notificationIds)) {
+        return res.status(400).send("Invalid notification IDs");
+      }
+
+      await db
+        .update(notifications)
+        .set({ isRead: true })
+        .where(
+          and(
+            eq(notifications.userId, req.user.id),
+            inArray(notifications.id, notificationIds)
+          )
+        );
+
+      res.json({ message: "Notifications marked as read" });
+    } catch (error) {
+      console.error("Error marking notifications as read:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
 
   // Comments routes
   app.get("/api/casts/:castId/comments", async (req, res) => {

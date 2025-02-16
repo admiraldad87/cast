@@ -9,6 +9,7 @@ import MobileMenu from "./mobile-menu";
 import { useMenu } from "@/hooks/use-menu";
 import * as LucideIcons from "lucide-react";
 import { BassCoinsDisplay } from "@/components/ui/bass-coins-display";
+import { NotificationsDropdown } from "@/components/ui/notifications-dropdown";
 import {
   Tooltip,
   TooltipContent,
@@ -88,6 +89,7 @@ export default function MainHeader() {
 
               <div className="flex items-center gap-2">
                 {user && <BassCoinsDisplay />}
+                <NotificationsDropdown />
                 <div className="flex items-center gap-2">
                   <TooltipProvider>
                     <Tooltip>
