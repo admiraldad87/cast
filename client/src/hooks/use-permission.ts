@@ -11,6 +11,9 @@ export function usePermission(permissionName: string) {
 
   if (!user || !permissions) return false;
 
+  // Admin users should have access to all features
+  if (user.isAdmin) return true;
+
   // Find the requested permission
   const permission = permissions.find((p: any) => p.name === permissionName);
   if (!permission) {
@@ -22,15 +25,9 @@ export function usePermission(permissionName: string) {
     permissionName,
     permission,
     isAdmin: user.isAdmin,
-    adminAccess: permission.adminAccess,
     userAccess: permission.userAccess
   });
 
-  // Admin should have access if adminAccess is true
-  if (user.isAdmin && permission.adminAccess) return true;
-
   // Non-admin users should have access if userAccess is true
-  if (!user.isAdmin && permission.userAccess) return true;
-
-  return false;
+  return permission.userAccess;
 }
