@@ -1,11 +1,10 @@
 import { useCasts } from "@/hooks/use-casts";
+import CastCard from "@/components/casts/cast-card";
 import { Button } from "@/components/ui/button";
 import { LayoutGrid, List, Clock, Shuffle } from "lucide-react";
 import { useState, useEffect } from "react"; // Add useEffect
 import Masonry from "react-masonry-css";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Link } from "wouter";
 
 const breakpointColumns = {
   default: 3,
@@ -97,23 +96,10 @@ export default function Home() {
         >
           {casts?.map((cast) => (
             <div key={cast.id} className="mb-6 break-inside-avoid">
-              <div className="relative">
-                <CastCard
-                  cast={cast}
-                  className="h-full bg-white border shadow-sm hover:shadow-md transition-shadow duration-200"
-                />
-                {cast.creator && (
-                  <Link href={`/creator/${cast.creator.id}`} className="absolute top-3 left-3 flex items-center gap-2 z-10">
-                    <Avatar className="h-7 w-7 hover:opacity-80">
-                      <AvatarImage src={cast.creator.avatarUrl} />
-                      <AvatarFallback>{cast.creator.creator_channel_name?.[0] || '?'}</AvatarFallback>
-                    </Avatar>
-                    <span className="font-medium text-sm hover:text-primary transition-colors">
-                      {cast.creator.creator_channel_name}
-                    </span>
-                  </Link>
-                )}
-              </div>
+              <CastCard
+                cast={cast}
+                className="h-full bg-white border shadow-sm hover:shadow-md transition-shadow duration-200"
+              />
             </div>
           ))}
         </Masonry>

@@ -18,7 +18,6 @@ import {
   AlertDialogCancel,
   AlertDialogAction,
 } from '@/components/ui/alert-dialog';
-import Link from 'next/link'; //This import remains, assuming a Link component is available
 
 interface CastCardProps {
   cast: Cast & {
@@ -28,7 +27,6 @@ interface CastCardProps {
       avatarUrl?: string;
       creator_channel_name?: string;
       creator_channel_description?: string;
-      id?: string;
     };
   };
   className?: string;
@@ -51,16 +49,12 @@ export default function CastCard({ cast, className }: CastCardProps) {
           {/* Creator info and external link row */}
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Link href={`/creator/${cast.creator?.id}`} className="hover:opacity-80">
-                <Avatar className="h-7 w-7">
-                  <AvatarImage src={cast.creator?.avatarUrl} />
-                  <AvatarFallback>{cast.creator?.creator_channel_name?.[0] || '?'}</AvatarFallback>
-                </Avatar>
-              </Link>
+              <Avatar className="h-7 w-7">
+                <AvatarImage src={cast.creator?.avatarUrl} />
+                <AvatarFallback>{cast.creator?.creator_channel_name?.[0] || '?'}</AvatarFallback>
+              </Avatar>
               <div className="flex flex-col">
-                <Link href={`/creator/${cast.creator?.id}`}>
-                  <a className="font-medium text-sm hover:text-primary transition-colors">{cast.creator?.creator_channel_name}</a>
-                </Link>
+                <span className="font-medium text-sm">{cast.creator?.creator_channel_name}</span>
                 {cast.creator?.creator_channel_description && (
                   <span className="text-xs text-muted-foreground line-clamp-1">{cast.creator.creator_channel_description}</span>
                 )}
@@ -99,8 +93,8 @@ export default function CastCard({ cast, className }: CastCardProps) {
               </div>
             )}
             {cast.thumbnailUrl && (
-              <img
-                src={cast.thumbnailUrl}
+              <img 
+                src={cast.thumbnailUrl} 
                 alt={cast.title}
                 className={`object-cover w-full h-full transition-opacity duration-300 ${
                   imageLoaded ? 'opacity-100' : 'opacity-0'
@@ -119,8 +113,8 @@ export default function CastCard({ cast, className }: CastCardProps) {
             onClick={() => isInCollection ? setIsUnlikeDialogOpen(true) : setIsCollectionModalOpen(true)}
             className={`ml-auto gap-2 ${isInCollection ? 'text-red-500 hover:text-red-600' : ''}`}
           >
-            <Heart
-              className={`h-4 w-4 ${isInCollection ? 'fill-current' : ''}`}
+            <Heart 
+              className={`h-4 w-4 ${isInCollection ? 'fill-current' : ''}`} 
             />
             <span>{isInCollection ? (cast.likes || 0) + 1 : cast.likes || 0}</span>
           </Button>
@@ -159,7 +153,7 @@ export default function CastCard({ cast, className }: CastCardProps) {
         </CardFooter>
       </Card>
 
-      <CollectionModal
+      <CollectionModal 
         isOpen={isCollectionModalOpen}
         onClose={() => setIsCollectionModalOpen(false)}
         cast={cast}
