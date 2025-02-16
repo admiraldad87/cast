@@ -278,10 +278,13 @@ export default function PermissionsMatrix() {
     role: keyof Pick<Permission, 'adminAccess' | 'creatorAccess' | 'userAccess' | 'guestAccess'>,
     value: boolean,
   ) => {
-    updatePermissionMutation.mutate({
-      ...permission,
+    // Only send the necessary fields for the update
+    const updatePayload = {
+      id: permission.id,
       [role]: value,
-    });
+    };
+
+    updatePermissionMutation.mutate(updatePayload);
   };
 
   // Form fields for Bass Coins configuration

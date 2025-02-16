@@ -319,29 +319,20 @@ export function registerRoutes(app: Express): void {
   });
 
   // Add PUT endpoint for updating permissions with Bass Coins configuration
-  app.put("/api/admin/permissions/:id", async (req, res) => {
+  app.put("/api/admin/permissions/:id", requireAdmin, async (req, res) => {
     try {
       const permissionId = parseInt(req.params.id);
       if (isNaN(permissionId)) {
         return res.status(400).send("Invalid permission ID");
       }
 
+      // Only update the fields that are actually provided in the request
+      const updateFields = { ...req.body };
+      delete updateFields.id; // Remove id from update payload
+      
       const [permission] = await db
         .update(permissions)
-        .set({
-          ...req.body,
-          // Ensure Bass Coins fields are properly handled
-          bassCoinsEnabled: Boolean(req.body.bassCoinsEnabled),
-          defaultReward: req.body.defaultReward
-            ? req.body.defaultReward.toString()
-            : null,
-          minReward: req.body.minReward ? req.body.minReward.toString() : null,
-          maxReward: req.body.maxReward ? req.body.maxReward.toString() : null,
-          cooldownMinutes: req.body.cooldownMinutes || 0,
-          dailyLimit: req.body.dailyLimit || 0,
-          weeklyLimit: req.body.weeklyLimit || 0,
-          monthlyLimit: req.body.monthlyLimit || 0,
-        })
+        .set(updateFields)
         .where(eq(permissions.id, permissionId))
         .returning();
 
