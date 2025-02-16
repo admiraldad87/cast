@@ -49,12 +49,14 @@ export default function CastCard({ cast, className }: CastCardProps) {
           {/* Creator info and external link row */}
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Avatar className="h-7 w-7">
-                <AvatarImage src={cast.creator?.avatarUrl} />
-                <AvatarFallback>{cast.creator?.creator_channel_name?.[0] || '?'}</AvatarFallback>
-              </Avatar>
+              <a href={`/creator/${cast.creator?.id}`} className="hover:opacity-80 transition-opacity">
+                <Avatar className="h-7 w-7">
+                  <AvatarImage src={cast.creator?.avatarUrl} />
+                  <AvatarFallback>{cast.creator?.creator_channel_name?.[0] || '?'}</AvatarFallback>
+                </Avatar>
+              </a>
               <div className="flex flex-col">
-                <span className="font-medium text-sm">{cast.creator?.creator_channel_name}</span>
+                <a href={`/creator/${cast.creator?.id}`} className="font-medium text-sm hover:text-primary transition-colors">{cast.creator?.creator_channel_name}</a>
                 {cast.creator?.creator_channel_description && (
                   <span className="text-xs text-muted-foreground line-clamp-1">{cast.creator.creator_channel_description}</span>
                 )}
