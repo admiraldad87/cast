@@ -9,6 +9,7 @@ import {
   comments,
   collections,
   collectionItems,
+  collectionFollows,
   users,
   menuItems,
   creeks,
@@ -171,6 +172,58 @@ export function registerRoutes(app: Express): void {
   });
 
   // Collection routes
+  app.delete("/api/collections/:collectionId", async (req, res) => {
+    if (!req.user?.id) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    try {
+      const collectionId = parseInt(req.params.collectionId);
+      if (isNaN(collectionId)) {
+        return res.status(400).send("Invalid collection ID");
+      }
+
+      // Verify the collection belongs to the user
+      const [collection] = await db
+        .select()
+        .from(collections)
+        .where(
+          and(
+            eq(collections.id, collectionId),
+            eq(collections.userId, req.user.id)
+          )
+        )
+        .limit(1);
+
+      if (!collection) {
+        return res.status(403).send("Forbidden");
+      }
+
+      // Start a transaction to delete follows, items, and the collection
+      await db.transaction(async (tx) => {
+        // Delete collection follows first
+        await tx
+          .delete(collectionFollows)
+          .where(eq(collectionFollows.collectionId, collectionId));
+
+        // Delete collection items
+        await tx
+          .delete(collectionItems)
+          .where(eq(collectionItems.collectionId, collectionId));
+
+        // Finally delete the collection
+        await tx
+          .delete(collections)
+          .where(eq(collections.id, collectionId));
+      });
+
+      res.json({ message: "Collection deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting collection:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
   app.get("/api/collections", async (req, res) => {
     if (!req.user?.id) {
       return res.status(401).send("Unauthorized");
@@ -178,9 +231,12 @@ export function registerRoutes(app: Express): void {
 
     try {
       const showAll = req.query.all === 'true';
+      const showFollowing = req.query.following === 'true';
       
-      const userCollections = await db.query.collections.findMany({
-        where: showAll ? undefined : eq(collections.userId, req.user.id),
+      let collectionsQuery = db.query.collections.findMany({
+        where: showAll ? undefined : 
+               showFollowing ? undefined :
+               eq(collections.userId, req.user.id),
         with: {
           items: {
             with: {
@@ -192,9 +248,113 @@ export function registerRoutes(app: Express): void {
         orderBy: (collections, { desc }) => [desc(collections.updatedAt)],
       });
 
-      res.json(userCollections);
+      const userCollections = await collectionsQuery;
+
+      // Get user's followed collections
+      const userFollows = await db
+        .select()
+        .from(collectionFollows)
+        .where(eq(collectionFollows.userId, req.user.id));
+
+      // If showing only followed collections, filter the results
+      let filteredCollections = userCollections;
+      if (showFollowing) {
+        filteredCollections = userCollections.filter(collection => 
+          userFollows.some(follow => follow.collectionId === collection.id)
+        );
+      }
+
+      // Add isFollowing flag to each collection  
+      const collectionsWithFollowStatus = filteredCollections.map(collection => ({
+        ...collection,
+        isFollowing: userFollows.some(follow => follow.collectionId === collection.id)
+      }));
+
+      res.json(collectionsWithFollowStatus);
     } catch (error) {
       console.error("Error fetching collections:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  // Collection follow endpoints
+  app.post("/api/collections/:collectionId/follows", async (req, res) => {
+    if (!req.user?.id) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    try {
+      const collectionId = parseInt(req.params.collectionId);
+      if (isNaN(collectionId)) {
+        return res.status(400).send("Invalid collection ID");
+      }
+
+      // Check if collection exists
+      const [collection] = await db
+        .select()
+        .from(collections)
+        .where(eq(collections.id, collectionId))
+        .limit(1);
+
+      if (!collection) {
+        return res.status(404).send("Collection not found");
+      }
+
+      // Check if already following
+      const [existingFollow] = await db
+        .select()
+        .from(collectionFollows)
+        .where(
+          and(
+            eq(collectionFollows.collectionId, collectionId),
+            eq(collectionFollows.userId, req.user.id)
+          )
+        )
+        .limit(1);
+
+      if (existingFollow) {
+        return res.status(400).send("Already following this collection");
+      }
+
+      // Create follow
+      const [follow] = await db
+        .insert(collectionFollows)
+        .values({
+          userId: req.user.id,
+          collectionId,
+        })
+        .returning();
+
+      res.json(follow);
+    } catch (error) {
+      console.error("Error following collection:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  app.delete("/api/collections/:collectionId/follows", async (req, res) => {
+    if (!req.user?.id) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    try {
+      const collectionId = parseInt(req.params.collectionId);
+      if (isNaN(collectionId)) {
+        return res.status(400).send("Invalid collection ID");
+      }
+
+      await db
+        .delete(collectionFollows)
+        .where(
+          and(
+            eq(collectionFollows.collectionId, collectionId),
+            eq(collectionFollows.userId, req.user.id)
+          )
+        );
+
+      res.json({ message: "Unfollowed successfully" });
+    } catch (error) {
+      console.error("Error unfollowing collection:", error);
       res.status(500).send("Internal server error");
     }
   });

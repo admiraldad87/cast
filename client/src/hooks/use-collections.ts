@@ -1,4 +1,3 @@
-
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Collection, CollectionItem, User } from '@db/schema';
 import { useToast } from '@/hooks/use-toast';
@@ -6,7 +5,7 @@ import { useUser } from '@/hooks/use-user';
 import { useState } from 'react';
 
 export function useCollections() {
-  const [filter, setFilter] = useState<"all" | "mine">("all");
+  const [filter, setFilter] = useState<"all" | "mine" | "following">("all");
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const { user } = useUser();
@@ -14,11 +13,16 @@ export function useCollections() {
   const { data: collections, isLoading } = useQuery<(Collection & { 
     items: CollectionItem[],
     user: User,
-    isMyCollection: boolean 
+    isMyCollection: boolean,
+    isFollowing: boolean
   })[]>({
     queryKey: ['/api/collections', filter],
     queryFn: async () => {
-      const res = await fetch(`/api/collections?all=${filter === 'all'}`, {
+      const params = new URLSearchParams();
+      if (filter === 'all') params.set('all', 'true');
+      if (filter === 'following') params.set('following', 'true');
+
+      const res = await fetch(`/api/collections?${params}`, {
         credentials: 'include'
       });
       if (!res.ok) throw new Error('Failed to fetch collections');
@@ -58,6 +62,64 @@ export function useCollections() {
           description: 'Collection created successfully',
         });
       }
+    },
+    onError: (error: Error) => {
+      toast({
+        title: 'Error',
+        description: error.message,
+        variant: 'destructive',
+      });
+    },
+  });
+
+  const followCollection = useMutation({
+    mutationFn: async (collectionId: number) => {
+      const res = await fetch(`/api/collections/${collectionId}/follows`, {
+        method: 'POST',
+        credentials: 'include',
+      });
+
+      if (!res.ok) {
+        throw new Error(await res.text());
+      }
+
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/collections'] });
+      toast({
+        title: 'Success',
+        description: 'Collection followed successfully',
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: 'Error',
+        description: error.message,
+        variant: 'destructive',
+      });
+    },
+  });
+
+  const unfollowCollection = useMutation({
+    mutationFn: async (collectionId: number) => {
+      const res = await fetch(`/api/collections/${collectionId}/follows`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+
+      if (!res.ok) {
+        throw new Error(await res.text());
+      }
+
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/collections'] });
+      toast({
+        title: 'Success',
+        description: 'Collection unfollowed successfully',
+      });
     },
     onError: (error: Error) => {
       toast({
@@ -167,7 +229,11 @@ export function useCollections() {
   return {
     collections,
     isLoading,
+    filter,
+    setFilter,
     createCollection: createCollection.mutateAsync,
+    followCollection: followCollection.mutateAsync,
+    unfollowCollection: unfollowCollection.mutateAsync,
     addToCollection: addToCollection.mutateAsync,
     removeFromCollection: removeFromCollection.mutateAsync,
     deleteCollection: deleteCollection.mutateAsync,

@@ -81,6 +81,17 @@ export const collections = pgTable("collections", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+export const collectionFollows = pgTable("collection_follows", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id")
+    .references(() => users.id)
+    .notNull(),
+  collectionId: integer("collection_id")
+    .references(() => collections.id)
+    .notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 export const collectionItems = pgTable("collection_items", {
   id: serial("id").primaryKey(),
   collectionId: integer("collection_id")
@@ -275,6 +286,7 @@ export const collectionsRelations = relations(collections, ({ one, many }) => ({
     references: [users.id],
   }),
   items: many(collectionItems),
+  followers: many(collectionFollows),
 }));
 
 export const collectionItemsRelations = relations(
@@ -514,6 +526,25 @@ export type BassCoinsTransaction = typeof bassCoinsTransactions.$inferSelect;
 export type BassCoinsSettings = typeof bassCoinsSettings.$inferSelect;
 export type BassCoinsFeatureReward = typeof bassCoinsFeatureRewards.$inferSelect;
 
+
+// Add collectionFollows relations
+export const collectionFollowsRelations = relations(collectionFollows, ({ one }) => ({
+  user: one(users, {
+    fields: [collectionFollows.userId],
+    references: [users.id],
+  }),
+  collection: one(collections, {
+    fields: [collectionFollows.collectionId],
+    references: [collections.id],
+  }),
+}));
+
+// Add Zod schemas for collection follows
+export const insertCollectionFollowSchema = createInsertSchema(collectionFollows);
+export const selectCollectionFollowSchema = createSelectSchema(collectionFollows);
+
+// Add type for collection follows
+export type CollectionFollow = typeof collectionFollows.$inferSelect;
 
 // Add site settings table after the bass coins tables
 export const siteSettings = pgTable("site_settings", {

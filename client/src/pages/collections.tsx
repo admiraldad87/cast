@@ -1,4 +1,3 @@
-
 import { useCollections } from "@/hooks/use-collections";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -14,11 +13,11 @@ import {
 } from "@/components/ui/dialog";
 
 export default function Collections() {
-  const { collections, isLoading, deleteCollection } = useCollections();
-  const [filter, setFilter] = useState<"all" | "mine">("all");
+  const { collections, isLoading,  deleteCollection, followCollection, unfollowCollection } = useCollections();
   const { user } = useUser();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [collectionToDelete, setCollectionToDelete] = useState<number | null>(null);
+  const [filter, setFilter] = useState<"all" | "mine" | "following">("all");
 
   if (isLoading) {
     return (
@@ -28,9 +27,12 @@ export default function Collections() {
     );
   }
 
-  const filteredCollections = collections?.filter((collection) =>
-    filter === "all" ? true : collection.isMyCollection
-  );
+  const filteredCollections = collections?.filter((collection) => {
+    if (filter === "all") return true;
+    if (filter === "mine") return collection.isMyCollection;
+    if (filter === "following") return collection.isFollowing;
+    return false; //Should not reach here but added for completeness
+  });
 
   const handleDeleteClick = (collectionId: number) => {
     setCollectionToDelete(collectionId);
@@ -45,6 +47,14 @@ export default function Collections() {
     }
   };
 
+  const handleFollowToggle = async (collection: any) => {
+    if (collection.isFollowing) {
+      await unfollowCollection(collection.id);
+    } else {
+      await followCollection(collection.id);
+    }
+  };
+
   return (
     <>
       <div className="container mx-auto p-6">
@@ -54,10 +64,11 @@ export default function Collections() {
             <ToggleGroup
               type="single"
               value={filter}
-              onValueChange={(value) => setFilter(value as "all" | "mine")}
+              onValueChange={(value) => setFilter(value as "all" | "mine" | "following")}
             >
               <ToggleGroupItem value="all">All Collections</ToggleGroupItem>
               <ToggleGroupItem value="mine">My Collections</ToggleGroupItem>
+              <ToggleGroupItem value="following">Following</ToggleGroupItem>
             </ToggleGroup>
           )}
         </div>
@@ -65,10 +76,18 @@ export default function Collections() {
           {filteredCollections?.map((collection) => (
             <div key={collection.id} className="border rounded-lg p-4 relative">
               <div className="flex items-center justify-between mb-2">
-                <h2 className="text-xl font-semibold">{collection.name}</h2>
+                <div className="flex items-center gap-2">
+                  <h2 className="text-xl font-semibold">{collection.name}</h2>
+                </div>
                 <div className="flex gap-2">
                   {!collection.isMyCollection ? (
-                    <Button variant="outline" size="sm">Follow</Button>
+                    <Button 
+                      variant={collection.isFollowing ? "secondary" : "outline"} 
+                      size="sm"
+                      onClick={() => handleFollowToggle(collection)}
+                    >
+                      {collection.isFollowing ? 'Following' : 'Follow'}
+                    </Button>
                   ) : (
                     <Button 
                       variant="ghost" 
