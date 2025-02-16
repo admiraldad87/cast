@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Card } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Link } from 'wouter';
-import { Video, Heart, Search } from 'lucide-react';
+import { Video, Heart, Share } from 'lucide-react';
 import type { Creator } from '@db/schema';
 import { Input } from '@/components/ui/input';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
@@ -26,7 +26,7 @@ export default function CreatorsPage() {
     queryKey: ['/api/creators'],
   });
 
-  const { data: creatorStats } = useQuery<Record<number, { totalCasts: number, totalLikes: number }>>({
+  const { data: creatorStats } = useQuery<Record<number, { totalCasts: number, totalLikes: number, totalShares: number }>>({
     queryKey: ['/api/creators/stats'],
   });
 
@@ -130,21 +130,50 @@ export default function CreatorsPage() {
                   </span>
                 </div>
 
+                {/* Recent Casts Preview */}
+                {creator.casts && creator.casts.length > 0 && (
+                  <div className="space-y-2">
+                    <h3 className="text-sm font-medium text-muted-foreground">Recent Casts</h3>
+                    <div className="grid grid-cols-2 gap-2">
+                      {creator.casts.slice(0, 2).map((cast) => (
+                        <div key={cast.id} className="relative aspect-video rounded-lg overflow-hidden bg-muted">
+                          <img 
+                            src={cast.thumbnailUrl || ''} 
+                            alt={cast.title}
+                            className="object-cover w-full h-full"
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+                          <div className="absolute bottom-2 left-2 right-2">
+                            <p className="text-xs text-white line-clamp-2">{cast.title}</p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 {/* Stats */}
-                <div className="grid grid-cols-2 gap-4 mt-auto">
+                <div className="grid grid-cols-3 gap-4 mt-auto">
                   <div className="space-y-1 text-center p-3 rounded-lg bg-orange-50/40">
-                    <Video className="h-5 w-5 mx-auto text-primary" />
+                    <Video className="h-4 w-4 mx-auto text-primary" />
                     <p className="text-lg font-semibold">
                       {creatorStats?.[creator.id]?.totalCasts || 0}
                     </p>
                     <p className="text-xs text-muted-foreground">Total Casts</p>
                   </div>
                   <div className="space-y-1 text-center p-3 rounded-lg bg-orange-50/40">
-                    <Heart className="h-5 w-5 mx-auto text-red-500" />
+                    <Heart className="h-4 w-4 mx-auto text-red-500" />
                     <p className="text-lg font-semibold">
                       {creatorStats?.[creator.id]?.totalLikes || 0}
                     </p>
                     <p className="text-xs text-muted-foreground">Total Likes</p>
+                  </div>
+                  <div className="space-y-1 text-center p-3 rounded-lg bg-orange-50/40">
+                    <Share className="h-4 w-4 mx-auto text-blue-500" />
+                    <p className="text-lg font-semibold">
+                      {creatorStats?.[creator.id]?.totalShares || 0}
+                    </p>
+                    <p className="text-xs text-muted-foreground">Total Shares</p>
                   </div>
                 </div>
               </div>

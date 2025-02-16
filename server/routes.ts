@@ -891,14 +891,15 @@ export function registerRoutes(app: Express): void {
           if (!cast.creatorId) return acc;
 
           if (!acc[cast.creatorId]) {
-            acc[cast.creatorId] = { totalCasts: 0, totalLikes: 0 };
+            acc[cast.creatorId] = { totalCasts: 0, totalLikes: 0, totalShares: 0 };
           }
 
           acc[cast.creatorId].totalCasts++;
           acc[cast.creatorId].totalLikes += cast.likes || 0;
+          acc[cast.creatorId].totalShares += cast.shares || 0;
           return acc;
         },
-        {} as Record<number, { totalCasts: number; totalLikes: number }>,
+        {} as Record<number, { totalCasts: number; totalLikes: number; totalShares: number }>,
       );
 
       res.json(stats);
@@ -911,8 +912,15 @@ export function registerRoutes(app: Express): void {
   app.get("/api/creators", async (_req, res) => {
     try {
       const allCreators = await db.query.creators.findMany({
+        with: {
+          casts: {
+            orderBy: (casts, { desc }) => [desc(casts.createdAt)],
+            limit: 2,
+          },
+        },
         orderBy: (creators, { desc }) => [desc(creators.createdAt)],
       });
+
       res.json(allCreators);
     } catch (error) {
       console.error("Error fetching creators:", error);
