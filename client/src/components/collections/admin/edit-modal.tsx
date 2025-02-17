@@ -134,6 +134,7 @@ const formSchema = z.object({
   url: z.string().min(1, "URL is required"),
   icon: z.string().optional(),
   iconCategory: z.string().optional(),
+  parentId: z.number().nullable(),
   order: z.number().optional(),
 });
 
@@ -144,6 +145,7 @@ interface EditModalProps {
   onClose: () => void;
   item: FormData | null;
   onSave: (data: FormData) => void;
+  menuItems?: Array<{ id: number; label: string; parentId: number | null; }>;
 }
 
 export default function EditModal({
@@ -305,6 +307,44 @@ export default function EditModal({
                             </ScrollArea>
                           </div>
                         )}
+                      </SelectContent>
+                    </Select>
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="parentId"
+              render={({ field: { value, onChange, ...field } }) => (
+                <FormItem>
+                  <FormLabel>Parent Menu</FormLabel>
+                  <FormControl>
+                    <Select
+                      value={value?.toString() || ""}
+                      onValueChange={(val) => onChange(val === "" ? null : Number(val))}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select parent menu (optional)" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="">No Parent</SelectItem>
+                        {item?.id ? 
+                          menuItems?.filter(menuItem => 
+                            menuItem.id !== item.id && !menuItem.parentId
+                          ).map((menuItem) => (
+                            <SelectItem key={menuItem.id} value={menuItem.id.toString()}>
+                              {menuItem.label}
+                            </SelectItem>
+                          ))
+                          :
+                          menuItems?.filter(menuItem => !menuItem.parentId).map((menuItem) => (
+                            <SelectItem key={menuItem.id} value={menuItem.id.toString()}>
+                              {menuItem.label}
+                            </SelectItem>
+                          ))
+                        }
                       </SelectContent>
                     </Select>
                   </FormControl>
