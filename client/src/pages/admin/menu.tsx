@@ -23,7 +23,8 @@ import { useToast } from "@/hooks/use-toast";
 import { useMenu } from "@/hooks/use-menu";
 import * as LucideIcons from "lucide-react";
 import * as z from "zod";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, Switch, Label } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Switch } from "@/components/ui/dialog";
+import { Label } from '@/components/ui/label';
 
 const formSchema = z.object({
   label: z.string().min(1),
