@@ -433,14 +433,12 @@ export default function AdminMenu() {
         </DialogContent>
       </Dialog>
 
-      {selectedItem && (
-        <EditModal
-          isOpen={isEditModalOpen}
-          onClose={() => setIsEditModalOpen(false)}
-          item={selectedItem}
-          onSave={() => {}}
-        />
-      )}
+      <EditModal
+        isOpen={isEditModalOpen}
+        onClose={() => setIsEditModalOpen(false)}
+        item={selectedItem}
+        onSave={() => {}}
+      />
     </div>
   );
 }
