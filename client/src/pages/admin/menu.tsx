@@ -8,6 +8,7 @@ import {
   ChevronDown,
   ChevronRight,
   WifiZero,
+  Settings
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,12 +23,17 @@ import { useToast } from "@/hooks/use-toast";
 import { useMenu } from "@/hooks/use-menu";
 import * as LucideIcons from "lucide-react";
 import * as z from "zod";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, Switch, Label } from "@/components/ui/dialog";
 
 const formSchema = z.object({
   label: z.string().min(1),
   url: z.string().url(),
   icon: z.string().optional(),
   order: z.number().optional(),
+  adminAccess: z.boolean().optional(),
+  creatorAccess: z.boolean().optional(),
+  userAccess: z.boolean().optional(),
+  guestAccess: z.boolean().optional(),
 });
 
 type MenuItem = z.infer<typeof formSchema> & {
@@ -46,6 +52,7 @@ export default function AdminMenu() {
   const [selectedMenuType, setSelectedMenuType] = useState<MenuType>("main");
   const [openMenus, setOpenMenus] = useState<Record<number, boolean>>({});
   const [showRefreshToast, setShowRefreshToast] = useState(false); // New state for toast visibility
+  const [isPermissionDialogOpen, setIsPermissionDialogOpen] = useState(false); // New state for permission dialog
   const { data: menuItems, isLoading } = useMenu(selectedMenuType);
 
   const toggleMenu = (id: number) => {
@@ -74,7 +81,7 @@ export default function AdminMenu() {
       const response = await fetch(`/api/admin/menu/${id}`, {
         method: 'DELETE'
       });
-      
+
       if (!response.ok) {
         throw new Error('Failed to delete menu item');
       }
@@ -138,6 +145,34 @@ export default function AdminMenu() {
       });
     }
   };
+
+  const handlePermissionChange = async (id: number, field: string, value: boolean) => {
+    try {
+      const response = await fetch(`/api/admin/menu/${id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ [field]: value }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to update menu permissions');
+      }
+
+      queryClient.invalidateQueries(['menu']);
+      toast({
+        description: "Permissions updated successfully",
+      });
+    } catch (error) {
+      console.error('Error updating permissions:', error);
+      toast({
+        description: "Failed to update permissions",
+        variant: "destructive"
+      });
+    }
+  };
+
 
   return (
     <div className="space-y-6">
@@ -244,6 +279,16 @@ export default function AdminMenu() {
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => {
+                          setSelectedItem(item);
+                          setIsPermissionDialogOpen(true);
+                        }}
+                      >
+                        <Settings className="h-4 w-4" />
+                      </Button>
                       {childItems.length > 0 && (
                         <Button
                           variant="ghost"
@@ -310,6 +355,16 @@ export default function AdminMenu() {
                           >
                             <Trash2 className="h-4 w-4" />
                           </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => {
+                              setSelectedItem(child);
+                              setIsPermissionDialogOpen(true);
+                            }}
+                          >
+                            <Settings className="h-4 w-4" />
+                          </Button>
                           <WifiZero className="h-1 w-10" />
                         </div>
                       </TableCell>
@@ -320,6 +375,58 @@ export default function AdminMenu() {
           })}
         </TableBody>
       </Table>
+
+      <Dialog open={isPermissionDialogOpen} onOpenChange={setIsPermissionDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Menu Permissions - {selectedItem?.label}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="flex items-center space-x-2">
+                <Switch
+                  id="admin-access"
+                  checked={selectedItem?.adminAccess ?? false}
+                  onCheckedChange={(checked) =>
+                    handlePermissionChange(selectedItem?.id || 0, 'adminAccess', checked)
+                  }
+                />
+                <Label htmlFor="admin-access">Admin Access</Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Switch
+                  id="creator-access"
+                  checked={selectedItem?.creatorAccess ?? false}
+                  onCheckedChange={(checked) =>
+                    handlePermissionChange(selectedItem?.id || 0, 'creatorAccess', checked)
+                  }
+                />
+                <Label htmlFor="creator-access">Creator Access</Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Switch
+                  id="user-access"
+                  checked={selectedItem?.userAccess ?? false}
+                  onCheckedChange={(checked) =>
+                    handlePermissionChange(selectedItem?.id || 0, 'userAccess', checked)
+                  }
+                />
+                <Label htmlFor="user-access">User Access</Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Switch
+                  id="guest-access"
+                  checked={selectedItem?.guestAccess ?? false}
+                  onCheckedChange={(checked) =>
+                    handlePermissionChange(selectedItem?.id || 0, 'guestAccess', checked)
+                  }
+                />
+                <Label htmlFor="guest-access">Guest Access</Label>
+              </div>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {selectedItem && (
         <EditModal
