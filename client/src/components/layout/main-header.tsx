@@ -30,20 +30,24 @@ export default function MainHeader() {
     }
   };
 
+  const isGuest = user?.role === 'guest';
+
   return (
     <header className="sticky top-0 h-14 z-50 w-full bg-white items-center">
       <div className="w-full flex px-4 items-center">
-        {/* Mobile menu button */}
-        <Sheet>
-          <SheetTrigger asChild>
-            <Button variant="ghost" size="icon" className="mr-4 md:hidden">
-              <Menu className="h-6 w-6" />
-            </Button>
-          </SheetTrigger>
-          <SheetContent side="left" className="w-full sm:w-[540px] p-0">
-            <MobileMenu />
-          </SheetContent>
-        </Sheet>
+        {/* Mobile menu button - only show for non-guests */}
+        {!isGuest && (
+          <Sheet>
+            <SheetTrigger asChild>
+              <Button variant="ghost" size="icon" className="mr-4 md:hidden">
+                <Menu className="h-6 w-6" />
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="left" className="w-full sm:w-[540px] p-0">
+              <MobileMenu />
+            </SheetContent>
+          </Sheet>
+        )}
 
         {/* Logo */}
         <div className="flex items-center gap-2 mr-4">
@@ -60,24 +64,26 @@ export default function MainHeader() {
           </Link>
         </div>
 
-        {/* Header Menu Items */}
-        <div className="flex items-center gap-4">
-          {headerMenuItems?.map((item) => {
-            const Icon = item.icon ? (LucideIcons as any)[item.icon] : null;
-            return (
-              <Link key={item.url} href={item.url}>
-                <Button variant="ghost" className="gap-2">
-                  {Icon && <Icon className="h-4 w-4" />}
-                  {item.label}
-                </Button>
-              </Link>
-            );
-          })}
-        </div>
+        {/* Header Menu Items - only show for non-guests */}
+        {!isGuest && (
+          <div className="flex items-center gap-4">
+            {headerMenuItems?.map((item) => {
+              const Icon = item.icon ? (LucideIcons as any)[item.icon] : null;
+              return (
+                <Link key={item.url} href={item.url}>
+                  <Button variant="ghost" className="gap-2">
+                    {Icon && <Icon className="h-4 w-4" />}
+                    {item.label}
+                  </Button>
+                </Link>
+              );
+            })}
+          </div>
+        )}
 
         {/* User section */}
         <div className="flex items-center gap-4 ml-auto">
-          {user ? (
+          {user && !isGuest ? (
             <>
               {profile && (
                 <div className="hidden md:flex items-center gap-2 px-3 py-1.5 bg-orange-100/40 rounded-full">
