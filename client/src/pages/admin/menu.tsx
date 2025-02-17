@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Edit, Trash2, Search, Check } from "lucide-react";
+import * as LucideIcons from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -10,8 +11,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useToast } from "@/hooks/use-toast";
-import * as LucideIcons from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
@@ -34,6 +33,7 @@ import { useUser } from "@/hooks/use-user";
 import type { MenuItem } from "@/types/menu";
 import { insertMenuItemSchema } from "@/types/menu";
 import { cn } from "@/lib/utils";
+import { useToast } from "@/hooks/use-toast";
 
 export default function AdminMenu() {
   const { toast } = useToast();
@@ -136,11 +136,18 @@ export default function AdminMenu() {
 
   const filteredMenuItems = menuItems?.filter(item => item.menuType === selectedMenuType);
 
-  // Get all Lucide icon names
+  // Get all Lucide icon names, excluding special keys and filtering based on search
   const iconNames = Object.keys(LucideIcons).filter(key =>
     key !== "default" &&
+    !["createElement", "Fragment", "createContext", "forwardRef"].includes(key) &&
     key.toLowerCase().includes(iconSearch.toLowerCase())
   );
+
+  const renderIcon = (iconName: string | null) => {
+    if (!iconName) return null;
+    const IconComponent = (LucideIcons as any)[iconName];
+    return IconComponent ? <IconComponent className="h-4 w-4" /> : null;
+  };
 
   return (
     <div className="space-y-6">
@@ -201,11 +208,7 @@ export default function AdminMenu() {
           {filteredMenuItems?.map((item) => (
             <TableRow key={item.id}>
               <TableCell>
-                {item.icon && (LucideIcons as any)[item.icon] ? (
-                  React.createElement((LucideIcons as any)[item.icon], {
-                    className: "h-4 w-4",
-                  })
-                ) : null}
+                {renderIcon(item.icon)}
               </TableCell>
               <TableCell>{item.label}</TableCell>
               <TableCell>{item.url}</TableCell>
@@ -271,11 +274,7 @@ export default function AdminMenu() {
                     className="w-full justify-between"
                   >
                     <div className="flex items-center gap-2">
-                      {form.getValues("icon") && (LucideIcons as any)[form.getValues("icon")] ? (
-                        React.createElement((LucideIcons as any)[form.getValues("icon")], {
-                          className: "h-4 w-4",
-                        })
-                      ) : null}
+                      {renderIcon(form.getValues("icon"))}
                       {form.getValues("icon") || "Select icon..."}
                     </div>
                     <Search className="h-4 w-4 shrink-0 opacity-50" />
@@ -311,9 +310,7 @@ export default function AdminMenu() {
                           className="justify-between"
                         >
                           <div className="flex items-center gap-2">
-                            {React.createElement((LucideIcons as any)[iconName], {
-                              className: "h-4 w-4",
-                            })}
+                            {renderIcon(iconName)}
                             {iconName}
                           </div>
                           <Check
