@@ -6,6 +6,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ICON_FAMILIES } from "@/utils/admin/iconUtils";
+import { renderIcon } from "@/utils/admin/iconUtils";
 
 const formSchema = z.object({
   label: z.string().min(1, "Label is required"),
@@ -85,9 +89,50 @@ export default function EditModal({
               name="icon"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Icon Name</FormLabel>
+                  <FormLabel>Select Icon</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g., Home, Settings, User" {...field} />
+                    <Select onValueChange={field.onChange} value={field.value || ""}>
+                      <SelectTrigger>
+                        <SelectValue>
+                          {field.value ? (
+                            <div className="flex items-center gap-2">
+                              {renderIcon(field.value)} <span>{field.value}</span>
+                            </div>
+                          ) : (
+                            "Select an icon"
+                          )}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent className="h-[300px]">
+                        <Tabs defaultValue="Lucide">
+                          <TabsList className="flex flex-wrap h-full">
+                            {Object.keys(ICON_FAMILIES).map((family) => (
+                              <TabsTrigger key={family} value={family} className="flex-shrink-0">
+                                {family}
+                              </TabsTrigger>
+                            ))}
+                          </TabsList>
+                          {Object.entries(ICON_FAMILIES).map(([family, icons]) => (
+                            <TabsContent key={family} value={family} className="mt-2">
+                              <div className="grid grid-cols-6 gap-2 p-2">
+                                {Object.entries(icons).slice(0, 36).map(([iconName, Icon]) => (
+                                  <SelectItem
+                                    key={`${family}-${iconName}`}
+                                    value={`${family}-${iconName}`}
+                                    className="flex flex-col items-center justify-center p-2 hover:bg-accent rounded-md cursor-pointer"
+                                  >
+                                    <Icon className="h-5 w-5" />
+                                    <span className="text-xs mt-1 truncate w-full text-center">
+                                      {iconName}
+                                    </span>
+                                  </SelectItem>
+                                ))}
+                              </div>
+                            </TabsContent>
+                          ))}
+                        </Tabs>
+                      </SelectContent>
+                    </Select>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
