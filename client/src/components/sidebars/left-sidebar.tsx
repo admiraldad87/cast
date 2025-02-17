@@ -19,7 +19,7 @@ if (!menuItems) return null;
             const Icon = item.icon ? (LucideIcons as any)[item.icon] : null;
 
             return (
-              <Link key={item.url} href={item.url}>
+              <Link key={`${item.url}-${item.id}`} href={item.url}>
                 <Button
                   variant="ghost"
                   className="w-full justify-start hover:bg-orange-50/40 rounded-xl"

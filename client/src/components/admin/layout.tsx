@@ -76,7 +76,7 @@ if (!menuItems) return null;
       const isOpen = openStates[item.id] || false;
 
       return (
-        <div key={item.id} className="space-y-1">
+        <div key={`${item.id}-${item.url}`} className="space-y-1">
           <Button
             variant="ghost"
             className="w-full justify-between"

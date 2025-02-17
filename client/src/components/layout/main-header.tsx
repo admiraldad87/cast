@@ -71,7 +71,7 @@ if (!headerMenuItems) return null;
             {headerMenuItems?.map((item) => {
               const Icon = item.icon ? (LucideIcons as any)[item.icon] : null;
               return (
-                <Link key={item.url} href={item.url}>
+                <Link key={`${item.url}-${item.id}`} href={item.url}>
                   <Button variant="ghost" className="gap-2">
                     {Icon && <Icon className="h-4 w-4" />}
                     {item.label}
