@@ -1,6 +1,5 @@
 import type { Express } from "express";
 import { type Server } from "http";
-import { createServer, type Server as HTTPServer } from "http";
 import { db } from "@db";
 import {
   casts,
@@ -12,6 +11,7 @@ import {
   collectionFollows,
   users,
   menuItems,
+  type MenuItem,
   creeks,
   counties,
   permissions,
@@ -25,19 +25,18 @@ import {
   notifications,
 } from "@db/schema";
 import { checkPermission } from "./middleware/check-permission";
-import { eq, and, ne, like, sql, or, inArray } from "drizzle-orm";
+import { eq, and, ne, like, sql, or, inArray, asc, desc } from "drizzle-orm";
 import { setupAuth } from "./auth";
 import multer from "multer";
 import { randomBytes } from "crypto";
 import path from "path";
 import fs from "fs/promises";
 import express from "express";
-import crypto from "crypto";
 import { statistics } from "@db/schema";
-import { startOfDay, subDays } from "date-fns";
-import { format } from "date-fns";
+import { startOfDay, subDays, format } from "date-fns";
+import { Request, Response, NextFunction } from "express";
 
-// Add type for req.user
+// Add type for req.user with proper types
 declare global {
   namespace Express {
     interface User {
@@ -45,12 +44,20 @@ declare global {
       username: string;
       email: string;
       isAdmin: boolean;
-      avatarUrl?: string;
-      emailVerified?: boolean;
-      verificationToken?: string;
+      avatarUrl: string | null;
+      emailVerified: boolean;
+      verificationToken: string | null;
     }
   }
 }
+
+// Add requireAdmin middleware
+const requireAdmin = (req: Request, res: Response, next: NextFunction) => {
+  if (!req.user?.isAdmin) {
+    return res.status(403).send("Forbidden: Admin access required");
+  }
+  next();
+};
 
 // Configure multer for handling file uploads
 const storage = multer.diskStorage({
@@ -170,6 +177,19 @@ export function registerRoutes(app: Express): void {
     } catch (error) {
       console.error("Error updating site settings:", error);
       res.status(500).send("Failed to update site settings");
+    }
+  });
+
+  // Add menu items endpoints
+  app.get("/api/admin/menu-items", requireAdmin, async (_req, res) => {
+    try {
+      const items = await db.query.menuItems.findMany({
+        orderBy: (menuItems, { asc }) => [asc(menuItems.order)],
+      });
+      res.json(items);
+    } catch (error) {
+      console.error("Error fetching menu items:", error);
+      res.status(500).send("Failed to fetch menu items");
     }
   });
 
