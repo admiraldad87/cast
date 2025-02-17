@@ -13,6 +13,7 @@ export function checkPermission(type: string, resourceType?: string, resourceId?
 
       // Get user role (guest if not logged in)
       const userRole = req.user?.isAdmin ? 'admin' : 
+                      req.user?.role === 'guest' ? 'guest' :
                       req.user ? 'user' : 'guest';
 
       // Build permission query

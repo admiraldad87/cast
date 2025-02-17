@@ -249,6 +249,13 @@ export function setupAuth(app: Express) {
     if (req.isAuthenticated()) {
       return res.json(req.user);
     }
-    res.status(401).send("Not logged in");
+    // Return guest user object when not authenticated
+    return res.json({
+      id: -1,
+      username: 'guest',
+      isAdmin: false,
+      role: 'guest',
+      emailVerified: false
+    });
   });
 }

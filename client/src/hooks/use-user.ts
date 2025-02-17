@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { User } from "@db/schema";
-import { useLocation } from 'wouter'; // Added import for redirect handling
+import { useLocation } from 'wouter';
 
 type LoginResponse = {
   message: string;
@@ -49,7 +49,14 @@ async function fetchUser(): Promise<User | null> {
 
   if (!response.ok) {
     if (response.status === 401) {
-      return null;
+      // Return a default guest user if not logged in
+      return {
+        id: -1,
+        username: 'guest',
+        isAdmin: false,
+        role: 'guest',
+        emailVerified: false
+      };
     }
 
     if (response.status >= 500) {
@@ -64,17 +71,17 @@ async function fetchUser(): Promise<User | null> {
 
 export function useUser() {
   const queryClient = useQueryClient();
-  const location = useLocation(); // Added to get current location
+  const location = useLocation();
 
   const { data: user, error, isLoading } = useQuery<User | null, Error>({
     queryKey: ['user'],
     queryFn: fetchUser,
     staleTime: Infinity,
     retry: false,
-    onError: (error: any) => { // Modified error handling
+    onError: (error: any) => {
       console.error('Data fetching error:', error);
       if (error?.response?.status === 401) {
-        const currentPath = location[0] || window.location.pathname; // Use wouter location or fallback
+        const currentPath = location[0] || window.location.pathname;
         window.location.href = `/login?ref=${encodeURIComponent(currentPath)}`;
       }
     }
@@ -104,7 +111,7 @@ export function useUser() {
       sessionStorage.removeItem('redirectUrl');
       window.location.href = redirectUrl;
     },
-    onError: (error: any) => { // Modified error handling
+    onError: (error: any) => {
       console.error('Login error:', error);
       if (error?.response?.status === 401) {
         const currentPath = window.location.pathname;
