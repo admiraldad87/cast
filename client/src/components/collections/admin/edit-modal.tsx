@@ -29,7 +29,7 @@ import * as LucideIcons from "lucide-react";
 import { renderIcon } from "@/utils/admin/iconUtils";
 import { useState } from "react";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { menuItems } from "@/../../db/schema";
+// Remove schema import as we're using the prop
 
 // Icon categories for organization
 const ICON_CATEGORIES = {
