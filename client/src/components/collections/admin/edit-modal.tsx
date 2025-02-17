@@ -32,6 +32,18 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 
 // Icon categories for organization
 const ICON_CATEGORIES = {
+  "Water & Fishing": [
+    "Fish",
+    "Waves",
+    "Water",
+    "Boat",
+    "Anchor",
+    "Hook",
+    "Swimmer",
+    "LifeBouy",
+    "Droplet",
+    "Shell",
+  ],
   "Nature & Outdoors": [
     "Tree",
     "Mountain",
@@ -93,6 +105,28 @@ const ICON_CATEGORIES = {
     "Search",
     "Link",
   ],
+  "Wildlife": [
+    "Bird",
+    "Bear",
+    "Deer",
+    "Fish",
+    "PawPrint",
+    "Bug",
+    "Snake",
+    "Eagle",
+    "Turtle",
+  ],
+  "Seasonal": [
+    "Sun",
+    "Snowflake",
+    "Cloud",
+    "Umbrella",
+    "ThermometerSun",
+    "Cloudy",
+    "CloudRain",
+    "CloudSnow",
+    "Rainbow",
+  ],
 } as const;
 
 const formSchema = z.object({
@@ -135,7 +169,7 @@ export default function EditModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-[600px] w-[90vw]">
         <DialogHeader>
           <DialogTitle className="text-xl font-semibold">
             {item ? "Edit Menu Item" : "Add Menu Item"}
@@ -195,7 +229,7 @@ export default function EditModal({
                           )}
                         </SelectValue>
                       </SelectTrigger>
-                      <SelectContent className="h-[300px] w-[300px]">
+                      <SelectContent className="h-[500px] w-[500px]">
                         {!form.watch("iconCategory") ? (
                           <ScrollArea className="h-[400px]">
                             {Object.entries(ICON_CATEGORIES).map(
