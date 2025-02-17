@@ -247,14 +247,14 @@ export default function AdminMenu() {
             <div className="space-y-2">
               <Label htmlFor="menu_parent">Parent Menu</Label>
               <Select
-                value={form.getValues("menu_parent")?.toString() || ""}
-                onValueChange={(value) => form.setValue("menu_parent", value ? parseInt(value) : null)}
+                value={form.getValues("menu_parent")?.toString() || "null"}
+                onValueChange={(value) => form.setValue("menu_parent", value === "null" ? null : parseInt(value))}
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Select a parent menu" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">None</SelectItem>
+                  <SelectItem value="null">None</SelectItem>
                   {filteredMenuItems
                     ?.filter(m => m.id !== selectedItem?.id)
                     .map((item) => (
