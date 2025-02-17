@@ -33,7 +33,8 @@ interface MenuItemState {
 
 export default function AdminLayout({ children, title, description }: AdminLayoutProps) {
   const [location] = useLocation();
-  const { data: menuItems } = useMenu('admin');
+  const { data: menuItems } = useMenu("admin");
+if (!menuItems) return null;
   const pathname = location;
   const [openStates, setOpenStates] = useState<MenuItemState>({});
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);

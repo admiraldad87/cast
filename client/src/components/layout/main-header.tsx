@@ -21,6 +21,7 @@ export default function MainHeader() {
   const { user, logout } = useUser();
   const { profile } = useProfile();
   const { data: headerMenuItems } = useMenu("header");
+if (!headerMenuItems) return null;
 
   const handleLogout = async () => {
     try {

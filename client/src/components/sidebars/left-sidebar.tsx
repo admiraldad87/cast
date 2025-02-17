@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button";
 import * as LucideIcons from 'lucide-react';
 
 export default function LeftSidebar() {
-  const { data: menuItems } = useMenu('main');
+  const { data: menuItems } = useMenu("main");
+if (!menuItems) return null;
 
   if (!menuItems) return null;
 
