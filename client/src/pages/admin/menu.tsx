@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Edit, Trash2, Search, Check } from "lucide-react";
-import * as LucideIcons from "lucide-react";
+import { Plus, Edit, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -15,24 +14,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-} from "@/components/ui/command";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useUser } from "@/hooks/use-user";
 import type { MenuItem } from "@/types/menu";
 import { insertMenuItemSchema } from "@/types/menu";
-import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 
 export default function AdminMenu() {
@@ -42,7 +28,6 @@ export default function AdminMenu() {
   const [selectedItem, setSelectedItem] = useState<MenuItem | null>(null);
   const [selectedMenuType, setSelectedMenuType] = useState<"main" | "header" | "admin">("main");
   const [iconSearch, setIconSearch] = useState("");
-  const [openIconSelect, setOpenIconSelect] = useState(false);
   const { user } = useUser();
 
   // Redirect if not admin
@@ -136,19 +121,6 @@ export default function AdminMenu() {
 
   const filteredMenuItems = menuItems?.filter(item => item.menuType === selectedMenuType);
 
-  // Get all Lucide icon names, excluding special keys and filtering based on search
-  const iconNames = Object.keys(LucideIcons).filter(key =>
-    key !== "default" &&
-    !["createElement", "Fragment", "createContext", "forwardRef"].includes(key) &&
-    key.toLowerCase().includes(iconSearch.toLowerCase())
-  );
-
-  const renderIcon = (iconName: string | null) => {
-    if (!iconName) return null;
-    const IconComponent = (LucideIcons as any)[iconName];
-    return IconComponent ? <IconComponent className="h-4 w-4" /> : null;
-  };
-
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
@@ -208,7 +180,7 @@ export default function AdminMenu() {
           {filteredMenuItems?.map((item) => (
             <TableRow key={item.id}>
               <TableCell>
-                {renderIcon(item.icon)}
+                {item.icon && <i className={`fa ${item.icon}`} />}
               </TableCell>
               <TableCell>{item.label}</TableCell>
               <TableCell>{item.url}</TableCell>
@@ -264,67 +236,27 @@ export default function AdminMenu() {
             </div>
 
             <div className="space-y-2">
-              <Label>Icon</Label>
-              <Popover open={openIconSelect} onOpenChange={setOpenIconSelect}>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    role="combobox"
-                    aria-expanded={openIconSelect}
-                    className="w-full justify-between"
-                  >
-                    <div className="flex items-center gap-2">
-                      {renderIcon(form.getValues("icon"))}
-                      {form.getValues("icon") || "Select icon..."}
-                    </div>
-                    <Search className="h-4 w-4 shrink-0 opacity-50" />
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-[300px] p-0">
-                  <Command>
-                    <CommandInput
-                      placeholder="Search icons..."
-                      value={iconSearch}
-                      onValueChange={setIconSearch}
-                    />
-                    <CommandEmpty>No icons found.</CommandEmpty>
-                    <CommandGroup className="max-h-[300px] overflow-auto">
-                      <CommandItem
-                        value=""
-                        onSelect={() => {
-                          form.setValue("icon", "");
-                          setOpenIconSelect(false);
-                        }}
-                        className="justify-between"
-                      >
-                        None
-                      </CommandItem>
-                      {iconNames.map((iconName) => (
-                        <CommandItem
-                          key={iconName}
-                          value={iconName}
-                          onSelect={() => {
-                            form.setValue("icon", iconName);
-                            setOpenIconSelect(false);
-                          }}
-                          className="justify-between"
-                        >
-                          <div className="flex items-center gap-2">
-                            {renderIcon(iconName)}
-                            {iconName}
-                          </div>
-                          <Check
-                            className={cn(
-                              "h-4 w-4",
-                              form.getValues("icon") === iconName ? "opacity-100" : "opacity-0"
-                            )}
-                          />
-                        </CommandItem>
-                      ))}
-                    </CommandGroup>
-                  </Command>
-                </PopoverContent>
-              </Popover>
+              <Label htmlFor="icon">Icon (FontAwesome class)</Label>
+              <div className="flex gap-2">
+                <Input
+                  id="icon"
+                  {...form.register("icon")}
+                  placeholder="e.g. fa-home"
+                  value={iconSearch}
+                  onChange={(e) => {
+                    setIconSearch(e.target.value);
+                    form.setValue("icon", e.target.value);
+                  }}
+                />
+                {iconSearch && (
+                  <div className="flex items-center px-2">
+                    <i className={`fa ${iconSearch}`} />
+                  </div>
+                )}
+              </div>
+              <p className="text-sm text-gray-500">
+                Enter a FontAwesome icon class (e.g. fa-home, fa-user, etc.)
+              </p>
             </div>
 
             <div className="space-y-2">
