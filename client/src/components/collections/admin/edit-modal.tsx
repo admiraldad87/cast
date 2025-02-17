@@ -32,19 +32,67 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 
 // Icon categories for organization
 const ICON_CATEGORIES = {
-  "User Interface": [
-    "Monitor",
-    "Smartphone",
-    "Mouse",
-    "Keyboard",
-    "Settings",
-    "Menu",
+  "Nature & Outdoors": [
+    "Tree",
+    "Mountain",
+    "Tent",
+    "Leaf",
+    "Fish",
+    "Birds",
+    "Flower",
+    "PawPrint",
+    "SunDim",
+    "Sunrise",
+    "Sunset",
+    "Wind",
+    "Waves",
+    "Trees",
+    "Mountain2",
+    "CloudRain",
+    "CloudSun",
+    "Footprints",
+    "Camping",
+    "Backpack",
   ],
-  Navigation: ["Map", "Navigation", "Compass", "Globe", "Location"],
-  Communication: ["Mail", "MessageCircle", "Phone", "Send", "Share"],
-  Media: ["Image", "Video", "Music", "Film", "Camera"],
-  Actions: ["Plus", "Minus", "Edit", "Trash", "Download", "Upload"],
-  Weather: ["Cloud", "Sun", "Moon", "Umbrella", "Wind"],
+  "Activities": [
+    "Map",
+    "Navigation",
+    "Compass",
+    "Globe",
+    "MapPin",
+    "Route",
+    "Binoculars",
+    "Boat",
+    "Camera",
+    "Water",
+    "PersonStanding",
+    "Bike",
+    "Flame",
+  ],
+  "Weather": [
+    "Cloud",
+    "Sun",
+    "Moon",
+    "Umbrella",
+    "Wind",
+    "CloudRain",
+    "CloudSun",
+    "CloudFog",
+    "Snowflake",
+    "ThermometerSun",
+  ],
+  "Essential": [
+    "Info",
+    "AlertCircle",
+    "Heart",
+    "Star",
+    "Clock",
+    "Calendar",
+    "Settings",
+    "Share",
+    "Search",
+    "Link",
+  ],
 } as const;
 
 const formSchema = z.object({
@@ -186,7 +234,7 @@ export default function EditModal({
                                       category as keyof typeof ICON_CATEGORIES
                                     ].some((icon) => name.includes(icon));
                                   })
-                                  .slice(0, 100)
+                                  .slice(0, 50)
                                   .map(([iconName, Icon]) => (
                                     <SelectItem
                                       key={iconName}
@@ -200,6 +248,26 @@ export default function EditModal({
                                     </SelectItem>
                                   ))}
                               </div>
+                              {Object.entries(LucideIcons).filter(([name]) => {
+                                const category = form.watch("iconCategory");
+                                if (!category) return true;
+                                return ICON_CATEGORIES[
+                                  category as keyof typeof ICON_CATEGORIES
+                                ].some((icon) => name.includes(icon));
+                              }).length > 50 && (
+                                <div className="flex justify-center p-2 border-t">
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => {
+                                      const currentSlice = form.watch("iconSlice") || 50;
+                                      form.setValue("iconSlice", currentSlice + 50);
+                                    }}
+                                  >
+                                    Load More Icons
+                                  </Button>
+                                </div>
+                              )}
                             </ScrollArea>
                           </div>
                         )}
