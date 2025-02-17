@@ -264,7 +264,7 @@ export const permissions = pgTable("permissions", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
   description: text("description"),
-  type: text("type", { enum: ["page", "feature", "resource", "menu"] }).notNull(),
+  type: text("type", { enum: ["page", "feature", "resource", "menu", "individual"] }).notNull(),
   resourceId: integer("resource_id"),
   resourceType: text("resource_type"),
   adminAccess: boolean("admin_access").default(true).notNull(),
