@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Edit, Trash2 } from "lucide-react";
+import { Plus, Edit, Trash2, Search, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -16,11 +16,27 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+} from "@/components/ui/command";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useUser } from "@/hooks/use-user";
 import type { MenuItem } from "@/types/menu";
 import { insertMenuItemSchema } from "@/types/menu";
+import { cn } from "@/lib/utils";
+
+import { Check as CheckIcon } from "lucide-react"; //This line is not strictly necessary, but it's good practice to avoid potential naming conflicts.
+
 
 export default function AdminMenu() {
   const { toast } = useToast();
@@ -28,6 +44,8 @@ export default function AdminMenu() {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [selectedItem, setSelectedItem] = useState<MenuItem | null>(null);
   const [selectedMenuType, setSelectedMenuType] = useState<"main" | "header" | "admin">("main");
+  const [iconSearch, setIconSearch] = useState("");
+  const [openIconSelect, setOpenIconSelect] = useState(false);
   const { user } = useUser();
 
   // Redirect if not admin
@@ -120,6 +138,12 @@ export default function AdminMenu() {
   if (isLoading) return <div>Loading...</div>;
 
   const filteredMenuItems = menuItems?.filter(item => item.menuType === selectedMenuType);
+
+  // Get all Lucide icon names
+  const iconNames = Object.keys(LucideIcons).filter(key =>
+    key !== "default" &&
+    key.toLowerCase().includes(iconSearch.toLowerCase())
+  );
 
   return (
     <div className="space-y-6">
@@ -240,8 +264,73 @@ export default function AdminMenu() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="icon">Icon</Label>
-              <Input id="icon" {...form.register("icon")} />
+              <Label>Icon</Label>
+              <Popover open={openIconSelect} onOpenChange={setOpenIconSelect}>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    role="combobox"
+                    aria-expanded={openIconSelect}
+                    className="w-full justify-between"
+                  >
+                    <div className="flex items-center gap-2">
+                      {form.getValues("icon") && (LucideIcons as any)[form.getValues("icon")] ? (
+                        React.createElement((LucideIcons as any)[form.getValues("icon")], {
+                          className: "h-4 w-4",
+                        })
+                      ) : null}
+                      {form.getValues("icon") || "Select icon..."}
+                    </div>
+                    <Search className="h-4 w-4 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-[300px] p-0">
+                  <Command>
+                    <CommandInput
+                      placeholder="Search icons..."
+                      value={iconSearch}
+                      onValueChange={setIconSearch}
+                    />
+                    <CommandEmpty>No icons found.</CommandEmpty>
+                    <CommandGroup className="max-h-[300px] overflow-auto">
+                      <CommandItem
+                        value=""
+                        onSelect={() => {
+                          form.setValue("icon", "");
+                          setOpenIconSelect(false);
+                        }}
+                        className="justify-between"
+                      >
+                        None
+                      </CommandItem>
+                      {iconNames.map((iconName) => (
+                        <CommandItem
+                          key={iconName}
+                          value={iconName}
+                          onSelect={() => {
+                            form.setValue("icon", iconName);
+                            setOpenIconSelect(false);
+                          }}
+                          className="justify-between"
+                        >
+                          <div className="flex items-center gap-2">
+                            {React.createElement((LucideIcons as any)[iconName], {
+                              className: "h-4 w-4",
+                            })}
+                            {iconName}
+                          </div>
+                          <Check
+                            className={cn(
+                              "h-4 w-4",
+                              form.getValues("icon") === iconName ? "opacity-100" : "opacity-0"
+                            )}
+                          />
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  </Command>
+                </PopoverContent>
+              </Popover>
             </div>
 
             <div className="space-y-2">
