@@ -11,7 +11,33 @@ export function checkPermission(type: string, resourceType?: string, resourceId?
         return next();
       }
 
-      // Get user role (guest if not logged in)
+      if (req.user?.id) {
+        // Check individual permissions first
+        const [individualPermission] = await db
+          .select()
+          .from(permissions)
+          .leftJoin(
+            userPermissions,
+            and(
+              eq(userPermissions.permissionId, permissions.id),
+              eq(userPermissions.userId, req.user.id)
+            )
+          )
+          .where(
+            and(
+              eq(permissions.type, type),
+              resourceType ? eq(permissions.resourceType, resourceType) : undefined,
+              resourceId ? eq(permissions.resourceId, resourceId) : undefined
+            )
+          )
+          .limit(1);
+
+        if (individualPermission?.granted) {
+          return next();
+        }
+      }
+
+      // Fall back to role-based permissions
       const userRole = req.user?.isAdmin ? 'admin' : 
                       req.user?.role === 'guest' ? 'guest' :
                       req.user ? 'user' : 'guest';
