@@ -1,5 +1,6 @@
 import type { Express } from "express";
 import { type Server } from "http";
+import { createServer, type Server as HTTPServer } from "http";
 import { db } from "@db";
 import {
   casts,
@@ -11,7 +12,6 @@ import {
   collectionFollows,
   users,
   menuItems,
-  type MenuItem,
   creeks,
   counties,
   permissions,
@@ -25,18 +25,19 @@ import {
   notifications,
 } from "@db/schema";
 import { checkPermission } from "./middleware/check-permission";
-import { eq, and, ne, like, sql, or, inArray, asc, desc } from "drizzle-orm";
+import { eq, and, ne, like, sql, or, inArray } from "drizzle-orm";
 import { setupAuth } from "./auth";
 import multer from "multer";
 import { randomBytes } from "crypto";
 import path from "path";
 import fs from "fs/promises";
 import express from "express";
+import crypto from "crypto";
 import { statistics } from "@db/schema";
-import { startOfDay, subDays, format } from "date-fns";
-import { Request, Response, NextFunction } from "express";
+import { startOfDay, subDays } from "date-fns";
+import { format } from "date-fns";
 
-// Add type for req.user with proper types
+// Add type for req.user
 declare global {
   namespace Express {
     interface User {
@@ -44,20 +45,12 @@ declare global {
       username: string;
       email: string;
       isAdmin: boolean;
-      avatarUrl: string | null;
-      emailVerified: boolean;
-      verificationToken: string | null;
+      avatarUrl?: string;
+      emailVerified?: boolean;
+      verificationToken?: string;
     }
   }
 }
-
-// Add requireAdmin middleware
-const requireAdmin = (req: Request, res: Response, next: NextFunction) => {
-  if (!req.user?.isAdmin) {
-    return res.status(403).send("Forbidden: Admin access required");
-  }
-  next();
-};
 
 // Configure multer for handling file uploads
 const storage = multer.diskStorage({
@@ -177,19 +170,6 @@ export function registerRoutes(app: Express): void {
     } catch (error) {
       console.error("Error updating site settings:", error);
       res.status(500).send("Failed to update site settings");
-    }
-  });
-
-  // Add menu items endpoints
-  app.get("/api/admin/menu-items", requireAdmin, async (_req, res) => {
-    try {
-      const items = await db.query.menuItems.findMany({
-        orderBy: (menuItems, { asc }) => [asc(menuItems.order)],
-      });
-      res.json(items);
-    } catch (error) {
-      console.error("Error fetching menu items:", error);
-      res.status(500).send("Failed to fetch menu items");
     }
   });
 
@@ -1008,6 +988,73 @@ app.get("/api/creators", async (_req, res) => {
     }
 
     res.json(creator);
+  });
+
+  // Menu management routes
+  app.get("/api/menu", async (req, res) => {
+    try {
+      const type = req.query.type || "main";
+      const allMenuItems = await db.query.menuItems.findMany({
+        orderBy: (menuItems, { asc }) => [asc(menuItems.order)],
+      });
+
+      res.json(allMenuItems);
+    } catch (error) {
+      console.error("Error fetching menu items:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  app.post("/api/menu", async (req, res) => {
+    try {
+      const [menuItem] = await db
+        .insert(menuItems)
+        .values(req.body)
+        .returning();
+      res.json(menuItem);
+    } catch (error) {
+      console.error("Error creating menu item:", error);
+      res.status(500).send("Failed to create menu item");
+    }
+  });
+
+  app.put("/api/menu/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).send("Invalid menu item ID");
+      }
+
+      const [menuItem] = await db
+        .update(menuItems)
+        .set(req.body)
+        .where(eq(menuItems.id, id))
+        .returning();
+
+      if (!menuItem) {
+        return res.status(404).send("Menu item not found");
+      }
+
+      res.json(menuItem);
+    } catch (error) {
+      console.error("Error updating menu item:", error);
+      res.status(500).send("Failed to update menu item");
+    }
+  });
+
+  app.delete("/api/menu/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).send("Invalid menu item ID");
+      }
+
+      await db.delete(menuItems).where(eq(menuItems.id, id));
+      res.json({ message: "Menu item deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting menu item:", error);
+      res.status(500).send("Failed to delete menu item");
+    }
   });
 
   app.post('/api/creators/:id/follow', async (req, res) => {

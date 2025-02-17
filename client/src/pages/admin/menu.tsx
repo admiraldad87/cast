@@ -1,15 +1,6 @@
 import React, { useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
-import EditModal from "@/components/collections/admin/edit-modal";
-import {
-  Plus,
-  Edit,
-  Trash2,
-  ChevronDown,
-  ChevronRight,
-  WifiZero,
-  Settings
-} from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Plus, Edit, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -20,75 +11,62 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
-import { useMenu } from "@/hooks/use-menu";
 import * as LucideIcons from "lucide-react";
-import * as z from "zod";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
-
-const formSchema = z.object({
-  label: z.string().min(1),
-  url: z.string().url(),
-  icon: z.string().optional(),
-  order: z.number().optional(),
-  adminAccess: z.boolean().optional(),
-  creatorAccess: z.boolean().optional(),
-  userAccess: z.boolean().optional(),
-  guestAccess: z.boolean().optional(),
-});
-
-type MenuItem = z.infer<typeof formSchema> & {
-  id: number;
-  parentId: number | null;
-};
-
-type MenuType = "main" | "header" | "admin";
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import type { MenuItem } from "@/types/menu";
+import { insertMenuItemSchema } from "@/types/menu";
 
 export default function AdminMenu() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [selectedItem, setSelectedItem] = useState<MenuItem | null>(null);
-  const [orderValues, setOrderValues] = useState<Record<number, number>>({});
-  const [selectedMenuType, setSelectedMenuType] = useState<MenuType>("main");
-  const [openMenus, setOpenMenus] = useState<Record<number, boolean>>({});
-  const [showRefreshToast, setShowRefreshToast] = useState(false); // New state for toast visibility
-  const [isPermissionDialogOpen, setIsPermissionDialogOpen] = useState(false); // New state for permission dialog
-  const { data: menuItems, isLoading } = useMenu(selectedMenuType);
 
-  const toggleMenu = (id: number) => {
-    setOpenMenus((prev) => ({
-      ...prev,
-      [id]: !prev[id],
-    }));
-  };
+  const { data: menuItems, isLoading } = useQuery<MenuItem[]>({
+    queryKey: ["/api/menu"],
+    queryFn: async () => {
+      const response = await fetch("/api/menu");
+      if (!response.ok) throw new Error("Failed to fetch menu items");
+      return response.json();
+    },
+  });
 
-  const filteredMenuItems = React.useMemo(() => {
-    if (!menuItems) return [];
-    return menuItems
-      .filter((item) => item.menuType === selectedMenuType && !item.parentId)
-      .sort((a, b) => a.order - b.order);
-  }, [menuItems, selectedMenuType]);
-
-  if (isLoading) return <div>Loading...</div>;
+  const form = useForm({
+    resolver: zodResolver(insertMenuItemSchema),
+    defaultValues: {
+      label: "",
+      url: "",
+      icon: "",
+      menuType: "main" as const,
+      menu_parent: null,
+      order: 0,
+      active: true,
+    },
+  });
 
   const handleEdit = (item: MenuItem) => {
     setSelectedItem(item);
+    form.reset({
+      ...item,
+      menu_parent: item.menu_parent || null,
+    });
     setIsEditModalOpen(true);
   };
 
   const handleDelete = async (id: number) => {
     try {
-      const response = await fetch(`/api/admin/menu/${id}`, {
+      const response = await fetch(`/api/menu/${id}`, {
         method: 'DELETE'
       });
 
-      if (!response.ok) {
-        throw new Error('Failed to delete menu item');
-      }
+      if (!response.ok) throw new Error('Failed to delete menu item');
 
-      queryClient.invalidateQueries(['menu']);
+      queryClient.invalidateQueries({ queryKey: ["/api/menu"] });
       toast({
         description: "Menu item deleted successfully",
       });
@@ -101,126 +79,50 @@ export default function AdminMenu() {
     }
   };
 
-  const handleOrderChange = (id: number, value: string) => {
-    setOrderValues((prev) => ({
-      ...prev,
-      [id]: parseInt(value),
-    }));
-  };
-
-  const handleBlur = async (id: number) => {
-    await handleSaveOrder(id);
-    toast({
-      title: "Success",
-      description: "Order updated successfully!",
-      variant: "default",
-    });
-
-    setShowRefreshToast(true); // Show the refresh toast
-    setTimeout(() => setShowRefreshToast(false), 5000); // Hide after 5 seconds
-  };
-
-  const handleSaveOrder = async (id: number) => {
-    const newOrder = orderValues[id] ?? 0;
+  const onSubmit = async (data: any) => {
     try {
-      const response = await fetch(`/api/admin/menu/${id}`, {
-        method: 'PUT',
+      const endpoint = selectedItem ? `/api/menu/${selectedItem.id}` : '/api/menu';
+      const method = selectedItem ? 'PUT' : 'POST';
+
+      const response = await fetch(endpoint, {
+        method,
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ order: newOrder }),
+        body: JSON.stringify(data),
       });
 
-      if (!response.ok) {
-        throw new Error('Failed to update menu order');
-      }
+      if (!response.ok) throw new Error('Failed to save menu item');
 
-      queryClient.invalidateQueries(['menu']);
+      queryClient.invalidateQueries({ queryKey: ["/api/menu"] });
+      setIsEditModalOpen(false);
+      form.reset();
       toast({
-        description: "Order updated successfully",
+        description: `Menu item ${selectedItem ? 'updated' : 'created'} successfully`,
       });
     } catch (error) {
-      console.error('Error updating order:', error);
+      console.error('Error saving menu item:', error);
       toast({
-        description: "Failed to update order",
+        description: "Failed to save menu item",
         variant: "destructive"
       });
     }
   };
 
-  const handlePermissionChange = async (id: number, field: string, value: boolean) => {
-    try {
-      const response = await fetch(`/api/admin/menu/${id}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ [field]: value }),
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to update menu permissions');
-      }
-
-      queryClient.invalidateQueries(['menu']);
-      toast({
-        description: "Permissions updated successfully",
-      });
-    } catch (error) {
-      console.error('Error updating permissions:', error);
-      toast({
-        description: "Failed to update permissions",
-        variant: "destructive"
-      });
-    }
-  };
-
+  if (isLoading) return <div>Loading...</div>;
 
   return (
     <div className="space-y-6">
-      {showRefreshToast && ( // Conditional rendering of the toast
-        <div className="bg-orange-100 border-l-4 border-orange-400 text-orange-700 p-4 mb-4">
-          <span className="flex">
-            <span role="img" aria-label="refresh">🔄</span> {/* Refresh emoji */}
-            <span className="ml-2">Refresh the page to see changes in ordering!</span>
-          </span>
-        </div>
-      )}
-      <div className="flex flex-col gap-6">
-        <div className="flex justify-between items-center">
-          <h2 className="text-2xl font-bold">Menu Management</h2>
-          <Button onClick={() => {
-            setSelectedItem(null);
-            setIsEditModalOpen(true);
-          }}>
-            <Plus className="mr-2" />
-            Add Item
-          </Button>
-        </div>
-
-        <div className="flex gap-2">
-          <Button
-            variant={selectedMenuType === "main" ? "default" : "outline"}
-            onClick={() => setSelectedMenuType("main")}
-            className="flex-1"
-          >
-            Main Menu
-          </Button>
-          <Button
-            variant={selectedMenuType === "header" ? "default" : "outline"}
-            onClick={() => setSelectedMenuType("header")}
-            className="flex-1"
-          >
-            Header Menu
-          </Button>
-          <Button
-            variant={selectedMenuType === "admin" ? "default" : "outline"}
-            onClick={() => setSelectedMenuType("admin")}
-            className="flex-1"
-          >
-            Admin Menu
-          </Button>
-        </div>
+      <div className="flex justify-between items-center">
+        <h2 className="text-2xl font-bold">Menu Management</h2>
+        <Button onClick={() => {
+          setSelectedItem(null);
+          form.reset();
+          setIsEditModalOpen(true);
+        }}>
+          <Plus className="mr-2" />
+          Add Menu Item
+        </Button>
       </div>
 
       <Table>
@@ -229,216 +131,144 @@ export default function AdminMenu() {
             <TableHead>Icon</TableHead>
             <TableHead>Label</TableHead>
             <TableHead>URL</TableHead>
+            <TableHead>Parent</TableHead>
+            <TableHead>Type</TableHead>
             <TableHead>Order</TableHead>
             <TableHead>Actions</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
-          {filteredMenuItems.map((item) => {
-            const childItems = menuItems.filter(
-              (child) => child.parentId === item.id,
-            );
-            return (
-              <React.Fragment key={item.id}>
-                <TableRow>
-                  <TableCell>
-                    <div className="flex items-center gap-2">
-                      {item.icon && (LucideIcons as any)[item.icon] ? (
-                        React.createElement((LucideIcons as any)[item.icon], {
-                          className: "h-4 w-4",
-                        })
-                      ) : (
-                        <span className="text-muted-foreground text-sm">
-                          <span className="h-4 w-4 inline-block" />{" "}
-                          {/* Blank icon */}
-                        </span>
-                      )}
-                    </div>
-                  </TableCell>
-                  <TableCell>{item.label}</TableCell>
-                  <TableCell>{item.url}</TableCell>
-                  <TableCell>
-                    <input
-                      type="number"
-                      value={orderValues[item.id] ?? item.order}
-                      onChange={(e) =>
-                        handleOrderChange(item.id, e.target.value)
-                      }
-                      onBlur={() => handleBlur(item.id)} // Add onBlur event
-                      className="w-16 p-1 border rounded"
-                    />
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex justify-end">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => handleEdit(item)}
-                      >
-                        <Edit className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => handleDelete(item.id)}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => {
-                          setSelectedItem(item);
-                          setIsPermissionDialogOpen(true);
-                        }}
-                      >
-                        <Settings className="h-4 w-4" />
-                      </Button>
-                      {childItems.length > 0 && (
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => toggleMenu(item.id)}
-                        >
-                          {openMenus[item.id] ? (
-                            <ChevronDown className="h-4 w-4" />
-                          ) : (
-                            <ChevronRight className="h-4 w-4" />
-                          )}
-                        </Button>
-                      )}
-                      {childItems.length < 1 && (
-                        <WifiZero className="h-1 w-10" />
-                      )}
-                    </div>
-                  </TableCell>
-                </TableRow>
-                {openMenus[item.id] &&
-                  childItems.map((child) => (
-                    <TableRow key={child.id} className="bg-muted/50">
-                      <TableCell className="pl-10">
-                        {child.icon && (LucideIcons as any)[child.icon] ? (
-                          React.createElement(
-                            (LucideIcons as any)[child.icon],
-                            {
-                              className: "h-4 w-4",
-                            },
-                          )
-                        ) : (
-                          <span className="text-muted-foreground text-sm">
-                            <span className="h-4 w-4 inline-block" />{" "}
-                            {/* Blank icon */}
-                          </span>
-                        )}
-                      </TableCell>
-                      <TableCell>{child.label}</TableCell>
-                      <TableCell>{child.url}</TableCell>
-                      <TableCell>
-                        <input
-                          type="number"
-                          value={orderValues[child.id] ?? child.order}
-                          onChange={(e) =>
-                            handleOrderChange(child.id, e.target.value)
-                          }
-                          onBlur={() => handleBlur(child.id)} // Add onBlur event
-                          className="w-16 p-1 border rounded"
-                        />
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex justify-end">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => handleEdit(child)}
-                          >
-                            <Edit className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => handleDelete(child.id)}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => {
-                              setSelectedItem(child);
-                              setIsPermissionDialogOpen(true);
-                            }}
-                          >
-                            <Settings className="h-4 w-4" />
-                          </Button>
-                          <WifiZero className="h-1 w-10" />
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-              </React.Fragment>
-            );
-          })}
+          {menuItems?.map((item) => (
+            <TableRow key={item.id}>
+              <TableCell>
+                {item.icon && (LucideIcons as any)[item.icon] ? (
+                  React.createElement((LucideIcons as any)[item.icon], {
+                    className: "h-4 w-4",
+                  })
+                ) : null}
+              </TableCell>
+              <TableCell>{item.label}</TableCell>
+              <TableCell>{item.url}</TableCell>
+              <TableCell>
+                {menuItems?.find(m => m.id === item.menu_parent)?.label || 'None'}
+              </TableCell>
+              <TableCell>{item.menuType}</TableCell>
+              <TableCell>{item.order}</TableCell>
+              <TableCell>
+                <div className="flex justify-end gap-2">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => handleEdit(item)}
+                  >
+                    <Edit className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => handleDelete(item.id)}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
+              </TableCell>
+            </TableRow>
+          ))}
         </TableBody>
       </Table>
 
-      <Dialog open={isPermissionDialogOpen} onOpenChange={setIsPermissionDialogOpen}>
+      <Dialog open={isEditModalOpen} onOpenChange={setIsEditModalOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Menu Permissions - {selectedItem?.label}</DialogTitle>
+            <DialogTitle>
+              {selectedItem ? 'Edit Menu Item' : 'Add Menu Item'}
+            </DialogTitle>
           </DialogHeader>
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="flex items-center space-x-2">
-                <Switch
-                  id="admin-access"
-                  checked={selectedItem?.adminAccess ?? false}
-                  onCheckedChange={(checked) =>
-                    handlePermissionChange(selectedItem?.id || 0, 'adminAccess', checked)
-                  }
-                />
-                <Label htmlFor="admin-access">Admin Access</Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <Switch
-                  id="creator-access"
-                  checked={selectedItem?.creatorAccess ?? false}
-                  onCheckedChange={(checked) =>
-                    handlePermissionChange(selectedItem?.id || 0, 'creatorAccess', checked)
-                  }
-                />
-                <Label htmlFor="creator-access">Creator Access</Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <Switch
-                  id="user-access"
-                  checked={selectedItem?.userAccess ?? false}
-                  onCheckedChange={(checked) =>
-                    handlePermissionChange(selectedItem?.id || 0, 'userAccess', checked)
-                  }
-                />
-                <Label htmlFor="user-access">User Access</Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <Switch
-                  id="guest-access"
-                  checked={selectedItem?.guestAccess ?? false}
-                  onCheckedChange={(checked) =>
-                    handlePermissionChange(selectedItem?.id || 0, 'guestAccess', checked)
-                  }
-                />
-                <Label htmlFor="guest-access">Guest Access</Label>
-              </div>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="label">Label</Label>
+              <Input id="label" {...form.register("label")} />
+              {form.formState.errors.label && (
+                <p className="text-sm text-red-500">{form.formState.errors.label.message}</p>
+              )}
             </div>
-          </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="url">URL</Label>
+              <Input id="url" {...form.register("url")} />
+              {form.formState.errors.url && (
+                <p className="text-sm text-red-500">{form.formState.errors.url.message}</p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="icon">Icon</Label>
+              <Input id="icon" {...form.register("icon")} />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="menuType">Menu Type</Label>
+              <Select
+                value={form.getValues("menuType")}
+                onValueChange={(value) => form.setValue("menuType", value as "main" | "header" | "admin")}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="main">Main Menu</SelectItem>
+                  <SelectItem value="header">Header Menu</SelectItem>
+                  <SelectItem value="admin">Admin Menu</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="menu_parent">Parent Menu</Label>
+              <Select
+                value={form.getValues("menu_parent")?.toString() || ""}
+                onValueChange={(value) => form.setValue("menu_parent", value ? parseInt(value) : null)}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select a parent menu" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="">None</SelectItem>
+                  {menuItems
+                    ?.filter(m => m.id !== selectedItem?.id)
+                    .map((item) => (
+                      <SelectItem key={item.id} value={item.id.toString()}>
+                        {item.label}
+                      </SelectItem>
+                    ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="order">Order</Label>
+              <Input
+                id="order"
+                type="number"
+                {...form.register("order", { valueAsNumber: true })}
+              />
+            </div>
+
+            <div className="flex justify-end space-x-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setIsEditModalOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button type="submit">
+                {selectedItem ? 'Update' : 'Create'}
+              </Button>
+            </div>
+          </form>
         </DialogContent>
       </Dialog>
-
-      <EditModal
-        isOpen={isEditModalOpen}
-        onClose={() => setIsEditModalOpen(false)}
-        item={selectedItem}
-        onSave={() => {}}
-      />
     </div>
   );
 }

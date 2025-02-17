@@ -17,6 +17,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Select,
   SelectContent,
@@ -24,61 +25,107 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useQuery } from "@tanstack/react-query";
 import * as LucideIcons from "lucide-react";
 import { renderIcon } from "@/utils/admin/iconUtils";
+import { useState } from "react";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Switch } from "@/components/ui/switch";
 
 // Icon categories for organization
 const ICON_CATEGORIES = {
-  "Essential": [
-    "Home",
-    "Settings",
-    "User",
-    "Users",
-    "UserPlus",
-    "Menu",
-    "Search",
-    "Bell",
-    "Mail",
-    "Info",
-    "HelpCircle",
+  "Water & Fishing": [
+    "Fish",
+    "Waves",
+    "Water",
+    "Boat",
+    "Anchor",
+    "Hook",
+    "Swimmer",
+    "LifeBouy",
+    "Droplet",
+    "Shell",
   ],
-  "Navigation": [
-    "ArrowLeft",
-    "ArrowRight",
-    "ChevronLeft",
-    "ChevronRight",
-    "ChevronDown",
-    "ChevronUp",
-    "Menu",
-    "MoreHorizontal",
-    "MoreVertical",
+  "Nature & Outdoors": [
+    "Tree",
+    "Mountain",
+    "Tent",
+    "Leaf",
+    "Fish",
+    "Birds",
+    "Flower",
+    "PawPrint",
+    "SunDim",
+    "Sunrise",
+    "Sunset",
+    "Wind",
+    "Waves",
+    "Trees",
+    "Mountain2",
+    "CloudRain",
+    "CloudSun",
+    "Footprints",
+    "Camping",
+    "Backpack",
   ],
-  "Actions": [
-    "Plus",
-    "Minus",
-    "Edit",
-    "Trash",
-    "Save",
-    "Download",
-    "Upload",
-    "Share",
-    "Link",
-    "Copy",
-  ],
-  "Media": [
-    "Image",
-    "Video",
-    "Music",
-    "Play",
-    "Pause",
+  "Activities": [
+    "Map",
+    "Navigation",
+    "Compass",
+    "Globe",
+    "MapPin",
+    "Route",
+    "Binoculars",
+    "Boat",
     "Camera",
-    "Mic",
-    "Speaker",
-    "Volume",
+    "Water",
+    "PersonStanding",
+    "Bike",
+    "Flame",
+  ],
+  "Weather": [
+    "Cloud",
+    "Sun",
+    "Moon",
+    "Umbrella",
+    "Wind",
+    "CloudRain",
+    "CloudSun",
+    "CloudFog",
+    "Snowflake",
+    "ThermometerSun",
+  ],
+  "Essential": [
+    "Info",
+    "AlertCircle",
+    "Heart",
+    "Star",
+    "Clock",
+    "Calendar",
+    "Settings",
+    "Share",
+    "Search",
+    "Link",
+  ],
+  "Wildlife": [
+    "Bird",
+    "Bear",
+    "Deer",
+    "Fish",
+    "PawPrint",
+    "Bug",
+    "Snake",
+    "Eagle",
+    "Turtle",
+  ],
+  "Seasonal": [
+    "Sun",
+    "Snowflake",
+    "Cloud",
+    "Umbrella",
+    "ThermometerSun",
+    "Cloudy",
+    "CloudRain",
+    "CloudSnow",
+    "Rainbow",
   ],
 } as const;
 
@@ -87,31 +134,15 @@ const formSchema = z.object({
   url: z.string().min(1, "URL is required"),
   icon: z.string().optional(),
   iconCategory: z.string().optional(),
-  menuType: z.enum(["main", "header", "admin"]).default("main"),
-  permissionLevel: z.enum(["guest", "user", "creator", "admin"]).default("guest"),
   order: z.number().optional(),
-  parentId: z.number().nullable().optional(),
-  active: z.boolean().default(true),
 });
 
 type FormData = z.infer<typeof formSchema>;
 
-interface MenuItem {
-  id: number;
-  label: string;
-  url: string;
-  icon?: string | null;
-  menuType: "main" | "header" | "admin";
-  permissionLevel: "guest" | "user" | "creator" | "admin";
-  order?: number;
-  parentId?: number | null;
-  active: boolean;
-}
-
 interface EditModalProps {
   isOpen: boolean;
   onClose: () => void;
-  item: MenuItem | null;
+  item: FormData | null;
   onSave: (data: FormData) => void;
 }
 
@@ -127,28 +158,8 @@ export default function EditModal({
       label: "",
       url: "",
       icon: "",
-      menuType: "main",
-      permissionLevel: "guest",
-      order: 0,
-      parentId: null,
-      active: true,
+      order: undefined,
     },
-  });
-
-  // Fetch existing menu items for parent selection
-  const { data: menuItems } = useQuery<MenuItem[]>({
-    queryKey: ['/api/admin/menu-items'],
-    select: (data) => {
-      // Filter out the current item and its children to prevent circular references
-      const filterMenuItems = (items: MenuItem[], currentId: number | null = null): MenuItem[] => {
-        return items.filter(item => {
-          if (currentId === null) return item.parentId === null;
-          return item.parentId === currentId && item.id !== (item?.id || -1);
-        });
-      };
-
-      return filterMenuItems(data, item?.id);
-    }
   });
 
   const handleSubmit = (data: FormData) => {
@@ -158,9 +169,9 @@ export default function EditModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[600px]">
+      <DialogContent className="sm:max-w-[600px] w-[90vw]">
         <DialogHeader>
-          <DialogTitle>
+          <DialogTitle className="text-xl font-semibold">
             {item ? "Edit Menu Item" : "Add Menu Item"}
           </DialogTitle>
         </DialogHeader>
@@ -182,7 +193,6 @@ export default function EditModal({
                 </FormItem>
               )}
             />
-
             <FormField
               control={form.control}
               name="url"
@@ -190,94 +200,12 @@ export default function EditModal({
                 <FormItem>
                   <FormLabel>URL</FormLabel>
                   <FormControl>
-                    <Input placeholder="/path/to/page" {...field} />
+                    <Input placeholder="https://example.com" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
-
-            <div className="grid grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="menuType"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Menu Type</FormLabel>
-                    <Select
-                      onValueChange={field.onChange}
-                      value={field.value}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select menu type" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="main">Main Menu</SelectItem>
-                        <SelectItem value="header">Header Menu</SelectItem>
-                        <SelectItem value="admin">Admin Menu</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="permissionLevel"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Required Permission</FormLabel>
-                    <Select
-                      onValueChange={field.onChange}
-                      value={field.value}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select permission level" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="guest">Guest</SelectItem>
-                        <SelectItem value="user">User</SelectItem>
-                        <SelectItem value="creator">Creator</SelectItem>
-                        <SelectItem value="admin">Admin</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-
-            <FormField
-              control={form.control}
-              name="parentId"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Parent Menu Item</FormLabel>
-                  <Select
-                    onValueChange={(value) => field.onChange(value ? parseInt(value) : null)}
-                    value={field.value?.toString() || ""}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select a parent menu item (optional)" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="">None (Top Level)</SelectItem>
-                      {menuItems?.map((menuItem) => (
-                        <SelectItem 
-                          key={menuItem.id} 
-                          value={menuItem.id.toString()}
-                        >
-                          {menuItem.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
             <FormField
               control={form.control}
               name="icon"
@@ -301,7 +229,7 @@ export default function EditModal({
                           )}
                         </SelectValue>
                       </SelectTrigger>
-                      <SelectContent className="h-[500px]">
+                      <SelectContent className="h-[500px] w-[500px]">
                         {!form.watch("iconCategory") ? (
                           <ScrollArea className="h-[400px]">
                             {Object.entries(ICON_CATEGORIES).map(
@@ -315,7 +243,7 @@ export default function EditModal({
                                 >
                                   {category}
                                 </div>
-                              )
+                              ),
                             )}
                           </ScrollArea>
                         ) : (
@@ -332,21 +260,48 @@ export default function EditModal({
                             </div>
                             <ScrollArea className="h-[400px]">
                               <div className="grid grid-cols-4 gap-2 p-2">
-                                {ICON_CATEGORIES[
-                                  form.watch("iconCategory") as keyof typeof ICON_CATEGORIES
-                                ]?.map((iconName) => (
-                                  <SelectItem
-                                    key={iconName}
-                                    value={iconName}
-                                    className="flex flex-col items-center justify-center p-2 hover:bg-accent rounded-md cursor-pointer"
-                                  >
-                                    {renderIcon(iconName)}
-                                    <span className="text-xs mt-1 truncate w-full text-center">
-                                      {iconName}
-                                    </span>
-                                  </SelectItem>
-                                ))}
+                                {Object.entries(LucideIcons)
+                                  .filter(([name]) => {
+                                    const category = form.watch("iconCategory");
+                                    if (!category) return true;
+                                    return ICON_CATEGORIES[
+                                      category as keyof typeof ICON_CATEGORIES
+                                    ].some((icon) => name.includes(icon));
+                                  })
+                                  .slice(0, 50)
+                                  .map(([iconName, Icon]) => (
+                                    <SelectItem
+                                      key={iconName}
+                                      value={iconName}
+                                      className="flex flex-col items-center justify-center p-2 hover:bg-accent rounded-md cursor-pointer"
+                                    >
+                                      <Icon className="h-5 w-5" />
+                                      <span className="text-xs mt-1 truncate w-full text-center">
+                                        {iconName}
+                                      </span>
+                                    </SelectItem>
+                                  ))}
                               </div>
+                              {Object.entries(LucideIcons).filter(([name]) => {
+                                const category = form.watch("iconCategory");
+                                if (!category) return true;
+                                return ICON_CATEGORIES[
+                                  category as keyof typeof ICON_CATEGORIES
+                                ].some((icon) => name.includes(icon));
+                              }).length > 50 && (
+                                <div className="flex justify-center p-2 border-t">
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => {
+                                      const currentSlice = form.watch("iconSlice") || 50;
+                                      form.setValue("iconSlice", currentSlice + 50);
+                                    }}
+                                  >
+                                    Load More Icons
+                                  </Button>
+                                </div>
+                              )}
                             </ScrollArea>
                           </div>
                         )}
@@ -357,47 +312,25 @@ export default function EditModal({
                 </FormItem>
               )}
             />
-
-            <div className="grid grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="order"
-                render={({ field: { value, onChange, ...field } }) => (
-                  <FormItem>
-                    <FormLabel>Order</FormLabel>
-                    <FormControl>
-                      <Input
-                        type="number"
-                        placeholder="0"
-                        {...field}
-                        value={value || ""}
-                        onChange={(event) => onChange(Number(event.target.value))}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="active"
-                render={({ field }) => (
-                  <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
-                    <div className="space-y-0.5">
-                      <FormLabel>Active</FormLabel>
-                    </div>
-                    <FormControl>
-                      <Switch
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
-                      />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
-            </div>
-
+            <FormField
+              control={form.control}
+              name="order"
+              render={({ field: { value, onChange, ...field } }) => (
+                <FormItem>
+                  <FormLabel>Order</FormLabel>
+                  <FormControl>
+                    <Input
+                      type="number"
+                      placeholder="0"
+                      {...field}
+                      value={value || ""}
+                      onChange={(event) => onChange(Number(event.target.value))}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
             <div className="flex justify-end gap-4">
               <Button variant="outline" type="button" onClick={onClose}>
                 Cancel
