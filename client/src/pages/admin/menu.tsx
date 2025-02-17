@@ -189,7 +189,10 @@ export default function AdminMenu() {
       <div className="flex flex-col gap-6">
         <div className="flex justify-between items-center">
           <h2 className="text-2xl font-bold">Menu Management</h2>
-          <Button>
+          <Button onClick={() => {
+            setSelectedItem(null);
+            setIsEditModalOpen(true);
+          }}>
             <Plus className="mr-2" />
             Add Item
           </Button>
