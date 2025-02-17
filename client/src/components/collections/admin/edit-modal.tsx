@@ -1,13 +1,30 @@
-
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import * as LucideIcons from "lucide-react";
 import { renderIcon } from "@/utils/admin/iconUtils";
 import { useState } from "react";
@@ -15,12 +32,19 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 
 // Icon categories for organization
 const ICON_CATEGORIES = {
-  "User Interface": ["Monitor", "Smartphone", "Mouse", "Keyboard", "Settings", "Menu"],
-  "Navigation": ["Map", "Navigation", "Compass", "Globe", "Location"],
-  "Communication": ["Mail", "MessageCircle", "Phone", "Send", "Share"],
-  "Media": ["Image", "Video", "Music", "Film", "Camera"],
-  "Actions": ["Plus", "Minus", "Edit", "Trash", "Download", "Upload"],
-  "Weather": ["Cloud", "Sun", "Moon", "Umbrella", "Wind"],
+  "User Interface": [
+    "Monitor",
+    "Smartphone",
+    "Mouse",
+    "Keyboard",
+    "Settings",
+    "Menu",
+  ],
+  Navigation: ["Map", "Navigation", "Compass", "Globe", "Location"],
+  Communication: ["Mail", "MessageCircle", "Phone", "Send", "Share"],
+  Media: ["Image", "Video", "Music", "Film", "Camera"],
+  Actions: ["Plus", "Minus", "Edit", "Trash", "Download", "Upload"],
+  Weather: ["Cloud", "Sun", "Moon", "Umbrella", "Wind"],
 } as const;
 
 const formSchema = z.object({
@@ -66,11 +90,14 @@ export default function EditModal({
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle className="text-xl font-semibold">
-            {item ? 'Edit Menu Item' : 'Add Menu Item'}
+            {item ? "Edit Menu Item" : "Add Menu Item"}
           </DialogTitle>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
+          <form
+            onSubmit={form.handleSubmit(handleSubmit)}
+            className="space-y-6"
+          >
             <FormField
               control={form.control}
               name="label"
@@ -104,12 +131,16 @@ export default function EditModal({
                 <FormItem>
                   <FormLabel>Select Icon</FormLabel>
                   <FormControl>
-                    <Select onValueChange={field.onChange} value={field.value || ""}>
+                    <Select
+                      onValueChange={field.onChange}
+                      value={field.value || ""}
+                    >
                       <SelectTrigger>
                         <SelectValue>
                           {field.value ? (
                             <div className="flex items-center gap-2">
-                              {renderIcon(field.value)} <span>{field.value}</span>
+                              {renderIcon(field.value)}{" "}
+                              <span>{field.value}</span>
                             </div>
                           ) : (
                             "Select an icon"
@@ -119,21 +150,27 @@ export default function EditModal({
                       <SelectContent className="h-[300px] w-[300px]">
                         {!form.watch("iconCategory") ? (
                           <ScrollArea className="h-[200px]">
-                            {Object.entries(ICON_CATEGORIES).map(([category]) => (
-                              <div
-                                key={category}
-                                className="flex items-center p-2 hover:bg-accent rounded-md cursor-pointer"
-                                onClick={() => form.setValue("iconCategory", category)}
-                              >
-                                {category}
-                              </div>
-                            ))}
+                            {Object.entries(ICON_CATEGORIES).map(
+                              ([category]) => (
+                                <div
+                                  key={category}
+                                  className="flex items-center p-2 hover:bg-accent rounded-md cursor-pointer"
+                                  onClick={() =>
+                                    form.setValue("iconCategory", category)
+                                  }
+                                >
+                                  {category}
+                                </div>
+                              ),
+                            )}
                           </ScrollArea>
                         ) : (
                           <div>
                             <div className="flex items-center border-b p-2">
-                              <button 
-                                onClick={() => form.setValue("iconCategory", "")}
+                              <button
+                                onClick={() =>
+                                  form.setValue("iconCategory", "")
+                                }
                                 className="text-sm text-muted-foreground hover:text-primary"
                               >
                                 ← Back to Categories
@@ -141,14 +178,13 @@ export default function EditModal({
                             </div>
                             <ScrollArea className="h-[200px]">
                               <div className="grid grid-cols-4 gap-2 p-2">
-                            <ScrollArea className="h-[200px]">
-                              <div className="grid grid-cols-4 gap-2 p-2">
                                 {Object.entries(LucideIcons)
                                   .filter(([name]) => {
                                     const category = form.watch("iconCategory");
                                     if (!category) return true;
-                                    return ICON_CATEGORIES[category as keyof typeof ICON_CATEGORIES]
-                                      .some(icon => name.includes(icon));
+                                    return ICON_CATEGORIES[
+                                      category as keyof typeof ICON_CATEGORIES
+                                    ].some((icon) => name.includes(icon));
                                   })
                                   .slice(0, 100)
                                   .map(([iconName, Icon]) => (
@@ -181,12 +217,12 @@ export default function EditModal({
                 <FormItem>
                   <FormLabel>Order</FormLabel>
                   <FormControl>
-                    <Input 
-                      type="number" 
+                    <Input
+                      type="number"
                       placeholder="0"
                       {...field}
-                      value={value || ''}
-                      onChange={event => onChange(Number(event.target.value))}
+                      value={value || ""}
+                      onChange={(event) => onChange(Number(event.target.value))}
                     />
                   </FormControl>
                   <FormMessage />
@@ -198,7 +234,7 @@ export default function EditModal({
                 Cancel
               </Button>
               <Button type="submit">
-                {item ? 'Save Changes' : 'Add Item'}
+                {item ? "Save Changes" : "Add Item"}
               </Button>
             </div>
           </form>
