@@ -130,18 +130,13 @@ export default function CastCard({ cast, className }: CastCardProps) {
 
         <CardFooter className="pt-2 pb-2 px-3">
           {user?.role === "guest" ? (
-            <span>The user is a guest.</span>
-          ) : (
-            <span>The user is not a guest.</span>
-          )}
-          {user?.role === "guest" ? (
             <Button
               variant="ghost"
               size="sm"
               onClick={() => (window.location.href = "/login")}
               className="ml-auto gap-2"
             >
-              Log in to Collect
+              <Heart className='h-4 w-4' />
             </Button>
           ) : (
             <Button
