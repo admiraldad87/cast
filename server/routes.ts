@@ -909,7 +909,27 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-  app.get("/api/creators", async (_req, res) => {
+  app.get("/api/creators/following", async (req, res) => {
+  if (!req.user) {
+    return res.status(401).send("Unauthorized");
+  }
+
+  try {
+    const followStatus = await db.query.creatorFollowers.findMany({
+      where: eq(creatorFollowers.followerId, req.user.id),
+      columns: {
+        creatorId: true
+      }
+    });
+
+    res.json(followStatus.map(f => ({ creatorId: f.creatorId, isFollowing: true })));
+  } catch (error) {
+    console.error("Error fetching creator follow status:", error);
+    res.status(500).send("Internal server error");
+  }
+});
+
+app.get("/api/creators", async (_req, res) => {
     try {
       const allCreators = await db.query.creators.findMany({
         with: {

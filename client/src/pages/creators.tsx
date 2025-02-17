@@ -32,8 +32,14 @@ export default function CreatorsPage() {
     queryKey: ['/api/creators'],
     select: (data) => data.map(creator => ({
       ...creator,
-      isFollowing: creator.isFollowing || false
+      isFollowing: false
     }))
+  });
+
+  // Query to get follow status for each creator
+  const { data: creatorFollowers } = useQuery<{creatorId: number, isFollowing: boolean}[]>({
+    queryKey: ['/api/creators/following'],
+    enabled: !!creators
   });
 
   const { data: creatorStats } = useQuery<Record<number, { totalCasts: number; totalLikes: number; totalShares: number; }>>({
@@ -169,7 +175,7 @@ export default function CreatorsPage() {
 
                 {/* Created Follow Button */}
                 <Button onClick={() => handleFollow(creator.id)} className="w-full mt-4">
-                  {creator.isFollowing ? 'Unfollow Creator' : 'Follow Creator'}
+                  {creatorFollowers?.find(f => f.creatorId === creator.id)?.isFollowing ? 'Unfollow Creator' : 'Follow Creator'}
                 </Button>
 
                 {/* Moved Recent Casts below the statistics */}
