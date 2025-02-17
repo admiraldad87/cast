@@ -18,6 +18,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useUser } from "@/hooks/use-user";
 import type { MenuItem } from "@/types/menu";
 import { insertMenuItemSchema } from "@/types/menu";
 
@@ -26,11 +27,18 @@ export default function AdminMenu() {
   const queryClient = useQueryClient();
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [selectedItem, setSelectedItem] = useState<MenuItem | null>(null);
+  const [selectedMenuType, setSelectedMenuType] = useState<"main" | "header" | "admin">("main");
+  const { user } = useUser();
+
+  // Redirect if not admin
+  if (!user?.isAdmin) {
+    return <div>Unauthorized. Admin access required.</div>;
+  }
 
   const { data: menuItems, isLoading } = useQuery<MenuItem[]>({
-    queryKey: ["/api/menu"],
+    queryKey: ["/api/menu", selectedMenuType],
     queryFn: async () => {
-      const response = await fetch("/api/menu");
+      const response = await fetch(`/api/menu?type=${selectedMenuType}`);
       if (!response.ok) throw new Error("Failed to fetch menu items");
       return response.json();
     },
@@ -42,7 +50,7 @@ export default function AdminMenu() {
       label: "",
       url: "",
       icon: "",
-      menuType: "main" as const,
+      menuType: selectedMenuType,
       menu_parent: null,
       order: 0,
       active: true,
@@ -89,7 +97,7 @@ export default function AdminMenu() {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(data),
+        body: JSON.stringify({ ...data, menuType: selectedMenuType }),
       });
 
       if (!response.ok) throw new Error('Failed to save menu item');
@@ -111,18 +119,50 @@ export default function AdminMenu() {
 
   if (isLoading) return <div>Loading...</div>;
 
+  const filteredMenuItems = menuItems?.filter(item => item.menuType === selectedMenuType);
+
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <h2 className="text-2xl font-bold">Menu Management</h2>
-        <Button onClick={() => {
-          setSelectedItem(null);
-          form.reset();
-          setIsEditModalOpen(true);
-        }}>
-          <Plus className="mr-2" />
-          Add Menu Item
-        </Button>
+        <div className="flex gap-4">
+          <div className="flex gap-2">
+            <Button
+              variant={selectedMenuType === "main" ? "default" : "outline"}
+              onClick={() => setSelectedMenuType("main")}
+            >
+              Main Menu
+            </Button>
+            <Button
+              variant={selectedMenuType === "header" ? "default" : "outline"}
+              onClick={() => setSelectedMenuType("header")}
+            >
+              Header Menu
+            </Button>
+            <Button
+              variant={selectedMenuType === "admin" ? "default" : "outline"}
+              onClick={() => setSelectedMenuType("admin")}
+            >
+              Admin Menu
+            </Button>
+          </div>
+          <Button onClick={() => {
+            setSelectedItem(null);
+            form.reset({
+              label: "",
+              url: "",
+              icon: "",
+              menuType: selectedMenuType,
+              menu_parent: null,
+              order: 0,
+              active: true,
+            });
+            setIsEditModalOpen(true);
+          }}>
+            <Plus className="mr-2" />
+            Add Menu Item
+          </Button>
+        </div>
       </div>
 
       <Table>
@@ -132,13 +172,12 @@ export default function AdminMenu() {
             <TableHead>Label</TableHead>
             <TableHead>URL</TableHead>
             <TableHead>Parent</TableHead>
-            <TableHead>Type</TableHead>
             <TableHead>Order</TableHead>
             <TableHead>Actions</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
-          {menuItems?.map((item) => (
+          {filteredMenuItems?.map((item) => (
             <TableRow key={item.id}>
               <TableCell>
                 {item.icon && (LucideIcons as any)[item.icon] ? (
@@ -152,7 +191,6 @@ export default function AdminMenu() {
               <TableCell>
                 {menuItems?.find(m => m.id === item.menu_parent)?.label || 'None'}
               </TableCell>
-              <TableCell>{item.menuType}</TableCell>
               <TableCell>{item.order}</TableCell>
               <TableCell>
                 <div className="flex justify-end gap-2">
@@ -207,23 +245,6 @@ export default function AdminMenu() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="menuType">Menu Type</Label>
-              <Select
-                value={form.getValues("menuType")}
-                onValueChange={(value) => form.setValue("menuType", value as "main" | "header" | "admin")}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="main">Main Menu</SelectItem>
-                  <SelectItem value="header">Header Menu</SelectItem>
-                  <SelectItem value="admin">Admin Menu</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-2">
               <Label htmlFor="menu_parent">Parent Menu</Label>
               <Select
                 value={form.getValues("menu_parent")?.toString() || ""}
@@ -234,7 +255,7 @@ export default function AdminMenu() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="">None</SelectItem>
-                  {menuItems
+                  {filteredMenuItems
                     ?.filter(m => m.id !== selectedItem?.id)
                     .map((item) => (
                       <SelectItem key={item.id} value={item.id.toString()}>
