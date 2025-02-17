@@ -131,7 +131,7 @@ const ICON_CATEGORIES = {
 
 const formSchema = z.object({
   label: z.string().min(1, "Label is required"),
-  url: z.string().url("Must be a valid URL"),
+  url: z.string().min(1, "URL is required"),
   icon: z.string().optional(),
   iconCategory: z.string().optional(),
   order: z.number().optional(),
