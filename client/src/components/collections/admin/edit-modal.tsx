@@ -352,18 +352,16 @@ export default function EditModal({
                                   {menuItem.label}
                                 </SelectItem>
                               ))
-                          : menuItems
-                              ? menuItems
-                                  .filter((menuItem) => !menuItem.parentId)
-                                  .map((menuItem) => (
-                                    <SelectItem
-                                      key={menuItem.id}
-                                      value={menuItem.id.toString()}
-                                    >
-                                      {menuItem.label}
-                                    </SelectItem>
-                                  ))
-                              : []}
+                          : (menuItems || [])
+                              .filter((menuItem) => !menuItem.parentId)
+                              .map((menuItem) => (
+                                <SelectItem
+                                  key={menuItem.id}
+                                  value={menuItem.id?.toString() || 'none'}
+                                >
+                                  {menuItem.label || 'Untitled Menu Item'}
+                                </SelectItem>
+                              ))}
                       </SelectContent>
                     </Select>
                   </FormControl>
