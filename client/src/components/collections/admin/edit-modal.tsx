@@ -10,11 +10,24 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import * as LucideIcons from "lucide-react";
 import { renderIcon } from "@/utils/admin/iconUtils";
+import { useState } from "react";
+import { ScrollArea } from "@/components/ui/scroll-area";
+
+// Icon categories for organization
+const ICON_CATEGORIES = {
+  "User Interface": ["Monitor", "Smartphone", "Mouse", "Keyboard", "Settings", "Menu"],
+  "Navigation": ["Map", "Navigation", "Compass", "Globe", "Location"],
+  "Communication": ["Mail", "MessageCircle", "Phone", "Send", "Share"],
+  "Media": ["Image", "Video", "Music", "Film", "Camera"],
+  "Actions": ["Plus", "Minus", "Edit", "Trash", "Download", "Upload"],
+  "Weather": ["Cloud", "Sun", "Moon", "Umbrella", "Wind"],
+} as const;
 
 const formSchema = z.object({
   label: z.string().min(1, "Label is required"),
   url: z.string().url("Must be a valid URL"),
   icon: z.string().optional(),
+  iconCategory: z.string().optional(),
   order: z.number().optional(),
 });
 
@@ -103,21 +116,57 @@ export default function EditModal({
                           )}
                         </SelectValue>
                       </SelectTrigger>
-                      <SelectContent className="h-[300px]">
-                        <div className="grid grid-cols-6 gap-2 p-2">
-                          {Object.entries(LucideIcons).slice(0, 36).map(([iconName, Icon]) => (
-                                  <SelectItem
-                                    key={iconName}
-                                    value={iconName}
-                                    className="flex flex-col items-center justify-center p-2 hover:bg-accent rounded-md cursor-pointer"
-                                  >
-                                    <Icon className="h-5 w-5" />
-                                    <span className="text-xs mt-1 truncate w-full text-center">
-                                      {iconName}
-                                    </span>
-                                  </SelectItem>
-                                ))}
-                        </div>
+                      <SelectContent className="h-[300px] w-[300px]">
+                        <Tabs defaultValue="categories" className="w-full">
+                          <TabsList className="w-full">
+                            <TabsTrigger value="categories" className="flex-1">Categories</TabsTrigger>
+                            <TabsTrigger value="icons" className="flex-1">Icons</TabsTrigger>
+                          </TabsList>
+                          <TabsContent value="categories" className="mt-2">
+                            <ScrollArea className="h-[200px]">
+                              {Object.entries(ICON_CATEGORIES).map(([category]) => (
+                                <SelectItem
+                                  key={category}
+                                  value={`category-${category}`}
+                                  className="flex items-center p-2 hover:bg-accent rounded-md cursor-pointer"
+                                  onClick={() => {
+                                    form.setValue("iconCategory", category);
+                                    const tabsTrigger = document.querySelector('[value="icons"]') as HTMLButtonElement;
+                                    if (tabsTrigger) tabsTrigger.click();
+                                  }}
+                                >
+                                  {category}
+                                </SelectItem>
+                              ))}
+                            </ScrollArea>
+                          </TabsContent>
+                          <TabsContent value="icons" className="mt-2">
+                            <ScrollArea className="h-[200px]">
+                              <div className="grid grid-cols-4 gap-2 p-2">
+                                {Object.entries(LucideIcons)
+                                  .filter(([name]) => {
+                                    const category = form.watch("iconCategory");
+                                    if (!category) return true;
+                                    return ICON_CATEGORIES[category as keyof typeof ICON_CATEGORIES]
+                                      .some(icon => name.includes(icon));
+                                  })
+                                  .slice(0, 100)
+                                  .map(([iconName, Icon]) => (
+                                    <SelectItem
+                                      key={iconName}
+                                      value={iconName}
+                                      className="flex flex-col items-center justify-center p-2 hover:bg-accent rounded-md cursor-pointer"
+                                    >
+                                      <Icon className="h-5 w-5" />
+                                      <span className="text-xs mt-1 truncate w-full text-center">
+                                        {iconName}
+                                      </span>
+                                    </SelectItem>
+                                  ))}
+                              </div>
+                            </ScrollArea>
+                          </TabsContent>
+                        </Tabs>
                       </SelectContent>
                     </Select>
                   </FormControl>
