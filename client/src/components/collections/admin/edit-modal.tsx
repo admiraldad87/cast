@@ -107,8 +107,8 @@ export default function EditModal({
                         <div className="grid grid-cols-6 gap-2 p-2">
                           {Object.entries(LucideIcons).slice(0, 36).map(([iconName, Icon]) => (
                                   <SelectItem
-                                    key={`${family}-${iconName}`}
-                                    value={`${family}-${iconName}`}
+                                    key={iconName}
+                                    value={iconName}
                                     className="flex flex-col items-center justify-center p-2 hover:bg-accent rounded-md cursor-pointer"
                                   >
                                     <Icon className="h-5 w-5" />
@@ -117,8 +117,7 @@ export default function EditModal({
                                     </span>
                                   </SelectItem>
                                 ))}
-                              </div>
-                            </div>
+                        </div>
                       </SelectContent>
                     </Select>
                   </FormControl>
