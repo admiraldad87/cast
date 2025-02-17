@@ -21,7 +21,14 @@ export const queryClient = new QueryClient({
       refetchInterval: false,
       refetchOnWindowFocus: false,
       staleTime: Infinity,
-      retry: false,
+      retry: (failureCount, error: any) => {
+        if (error?.response?.status === 401) {
+          const currentPath = window.location.pathname;
+          window.location.href = `/login?ref=${encodeURIComponent(currentPath)}`;
+          return false;
+        }
+        return failureCount < 3;
+      },
     },
     mutations: {
       retry: false,

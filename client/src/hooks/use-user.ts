@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { User } from "@db/schema";
+import { useLocation } from 'wouter'; // Added import for redirect handling
 
 type LoginResponse = {
   message: string;
@@ -63,12 +64,20 @@ async function fetchUser(): Promise<User | null> {
 
 export function useUser() {
   const queryClient = useQueryClient();
+  const location = useLocation(); // Added to get current location
 
   const { data: user, error, isLoading } = useQuery<User | null, Error>({
     queryKey: ['user'],
     queryFn: fetchUser,
     staleTime: Infinity,
-    retry: false
+    retry: false,
+    onError: (error: any) => { // Modified error handling
+      console.error('Data fetching error:', error);
+      if (error?.response?.status === 401) {
+        const currentPath = location[0] || window.location.pathname; // Use wouter location or fallback
+        window.location.href = `/login?ref=${encodeURIComponent(currentPath)}`;
+      }
+    }
   });
 
   const loginMutation = useMutation({
@@ -94,6 +103,13 @@ export function useUser() {
       const redirectUrl = storedRedirect || '/';
       sessionStorage.removeItem('redirectUrl');
       window.location.href = redirectUrl;
+    },
+    onError: (error: any) => { // Modified error handling
+      console.error('Login error:', error);
+      if (error?.response?.status === 401) {
+        const currentPath = window.location.pathname;
+        window.location.href = `/login?ref=${encodeURIComponent(currentPath)}`;
+      }
     },
   });
 
