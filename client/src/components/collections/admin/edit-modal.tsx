@@ -154,6 +154,7 @@ export default function EditModal({
   onClose,
   item,
   onSave,
+  menuItems,
 }: EditModalProps) {
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
@@ -352,15 +353,9 @@ export default function EditModal({
                                 </SelectItem>
                               ))
                           : menuItems
-                              ?.filter((menuItem) => !menuItem.parentId)
-                              .map((menuItem) => (
-                                <SelectItem
-                                  key={menuItem.id}
-                                  value={menuItem.id.toString()}
-                                >
-                                  {menuItem.label}
-                                </SelectItem>
-                              ))}
+                              ? menuItems.filter((menuItem) => !menuItem.parentId)
+                              : []
+                              }
                       </SelectContent>
                     </Select>
                   </FormControl>
