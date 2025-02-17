@@ -35,9 +35,6 @@ import type { MenuItem } from "@/types/menu";
 import { insertMenuItemSchema } from "@/types/menu";
 import { cn } from "@/lib/utils";
 
-import { Check as CheckIcon } from "lucide-react"; //This line is not strictly necessary, but it's good practice to avoid potential naming conflicts.
-
-
 export default function AdminMenu() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
