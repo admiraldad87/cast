@@ -197,7 +197,7 @@ export default function EditModal({
                       </SelectTrigger>
                       <SelectContent className="h-[300px] w-[300px]">
                         {!form.watch("iconCategory") ? (
-                          <ScrollArea className="h-[200px]">
+                          <ScrollArea className="h-[400px]">
                             {Object.entries(ICON_CATEGORIES).map(
                               ([category]) => (
                                 <div
@@ -224,7 +224,7 @@ export default function EditModal({
                                 ← Back to Categories
                               </button>
                             </div>
-                            <ScrollArea className="h-[200px]">
+                            <ScrollArea className="h-[400px]">
                               <div className="grid grid-cols-4 gap-2 p-2">
                                 {Object.entries(LucideIcons)
                                   .filter(([name]) => {
