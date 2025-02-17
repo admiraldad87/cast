@@ -437,7 +437,6 @@ export default function AdminMenu() {
         isOpen={isEditModalOpen}
         onClose={() => setIsEditModalOpen(false)}
         item={selectedItem}
-        menuItems={menuItems}
         onSave={() => {}}
       />
     </div>
