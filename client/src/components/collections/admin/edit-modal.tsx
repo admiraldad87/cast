@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ICON_FAMILIES } from "@/utils/admin/iconUtils";
+import * as LucideIcons from "lucide-react";
 import { renderIcon } from "@/utils/admin/iconUtils";
 
 const formSchema = z.object({
@@ -104,18 +104,8 @@ export default function EditModal({
                         </SelectValue>
                       </SelectTrigger>
                       <SelectContent className="h-[300px]">
-                        <Tabs defaultValue="Lucide">
-                          <TabsList className="flex flex-wrap h-full">
-                            {Object.keys(ICON_FAMILIES).map((family) => (
-                              <TabsTrigger key={family} value={family} className="flex-shrink-0">
-                                {family}
-                              </TabsTrigger>
-                            ))}
-                          </TabsList>
-                          {Object.entries(ICON_FAMILIES).map(([family, icons]) => (
-                            <TabsContent key={family} value={family} className="mt-2">
-                              <div className="grid grid-cols-6 gap-2 p-2">
-                                {Object.entries(icons).slice(0, 36).map(([iconName, Icon]) => (
+                        <div className="grid grid-cols-6 gap-2 p-2">
+                          {Object.entries(LucideIcons).slice(0, 36).map(([iconName, Icon]) => (
                                   <SelectItem
                                     key={`${family}-${iconName}`}
                                     value={`${family}-${iconName}`}
@@ -128,9 +118,7 @@ export default function EditModal({
                                   </SelectItem>
                                 ))}
                               </div>
-                            </TabsContent>
-                          ))}
-                        </Tabs>
+                            </div>
                       </SelectContent>
                     </Select>
                   </FormControl>
