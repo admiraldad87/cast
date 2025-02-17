@@ -117,30 +117,30 @@ export default function EditModal({
                         </SelectValue>
                       </SelectTrigger>
                       <SelectContent className="h-[300px] w-[300px]">
-                        <Tabs defaultValue="categories" className="w-full">
-                          <TabsList className="w-full">
-                            <TabsTrigger value="categories" className="flex-1">Categories</TabsTrigger>
-                            <TabsTrigger value="icons" className="flex-1">Icons</TabsTrigger>
-                          </TabsList>
-                          <TabsContent value="categories" className="mt-2">
+                        {!form.watch("iconCategory") ? (
+                          <ScrollArea className="h-[200px]">
+                            {Object.entries(ICON_CATEGORIES).map(([category]) => (
+                              <div
+                                key={category}
+                                className="flex items-center p-2 hover:bg-accent rounded-md cursor-pointer"
+                                onClick={() => form.setValue("iconCategory", category)}
+                              >
+                                {category}
+                              </div>
+                            ))}
+                          </ScrollArea>
+                        ) : (
+                          <div>
+                            <div className="flex items-center border-b p-2">
+                              <button 
+                                onClick={() => form.setValue("iconCategory", "")}
+                                className="text-sm text-muted-foreground hover:text-primary"
+                              >
+                                ← Back to Categories
+                              </button>
+                            </div>
                             <ScrollArea className="h-[200px]">
-                              {Object.entries(ICON_CATEGORIES).map(([category]) => (
-                                <SelectItem
-                                  key={category}
-                                  value={`category-${category}`}
-                                  className="flex items-center p-2 hover:bg-accent rounded-md cursor-pointer"
-                                  onClick={() => {
-                                    form.setValue("iconCategory", category);
-                                    const tabsTrigger = document.querySelector('[value="icons"]') as HTMLButtonElement;
-                                    if (tabsTrigger) tabsTrigger.click();
-                                  }}
-                                >
-                                  {category}
-                                </SelectItem>
-                              ))}
-                            </ScrollArea>
-                          </TabsContent>
-                          <TabsContent value="icons" className="mt-2">
+                              <div className="grid grid-cols-4 gap-2 p-2">
                             <ScrollArea className="h-[200px]">
                               <div className="grid grid-cols-4 gap-2 p-2">
                                 {Object.entries(LucideIcons)
@@ -165,8 +165,8 @@ export default function EditModal({
                                   ))}
                               </div>
                             </ScrollArea>
-                          </TabsContent>
-                        </Tabs>
+                          </div>
+                        )}
                       </SelectContent>
                     </Select>
                   </FormControl>
