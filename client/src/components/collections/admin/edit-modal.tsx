@@ -29,6 +29,7 @@ import * as LucideIcons from "lucide-react";
 import { renderIcon } from "@/utils/admin/iconUtils";
 import { useState } from "react";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { menuItems } from "@/../../db/schema";
 
 // Icon categories for organization
 const ICON_CATEGORIES = {
@@ -66,7 +67,7 @@ const ICON_CATEGORIES = {
     "Camping",
     "Backpack",
   ],
-  "Activities": [
+  Activities: [
     "Map",
     "Navigation",
     "Compass",
@@ -81,7 +82,7 @@ const ICON_CATEGORIES = {
     "Bike",
     "Flame",
   ],
-  "Weather": [
+  Weather: [
     "Cloud",
     "Sun",
     "Moon",
@@ -93,7 +94,7 @@ const ICON_CATEGORIES = {
     "Snowflake",
     "ThermometerSun",
   ],
-  "Essential": [
+  Essential: [
     "Info",
     "AlertCircle",
     "Heart",
@@ -105,7 +106,7 @@ const ICON_CATEGORIES = {
     "Search",
     "Link",
   ],
-  "Wildlife": [
+  Wildlife: [
     "Bird",
     "Bear",
     "Deer",
@@ -116,7 +117,7 @@ const ICON_CATEGORIES = {
     "Eagle",
     "Turtle",
   ],
-  "Seasonal": [
+  Seasonal: [
     "Sun",
     "Snowflake",
     "Cloud",
@@ -145,7 +146,7 @@ interface EditModalProps {
   onClose: () => void;
   item: FormData | null;
   onSave: (data: FormData) => void;
-  menuItems?: Array<{ id: number; label: string; parentId: number | null; }>;
+  menuItems?: Array<{ id: number; label: string; parentId: number | null }>;
 }
 
 export default function EditModal({
@@ -296,8 +297,12 @@ export default function EditModal({
                                     variant="outline"
                                     size="sm"
                                     onClick={() => {
-                                      const currentSlice = form.watch("iconSlice") || 50;
-                                      form.setValue("iconSlice", currentSlice + 50);
+                                      const currentSlice =
+                                        form.watch("iconSlice") || 50;
+                                      form.setValue(
+                                        "iconSlice",
+                                        currentSlice + 50,
+                                      );
                                     }}
                                   >
                                     Load More Icons
@@ -323,28 +328,39 @@ export default function EditModal({
                   <FormControl>
                     <Select
                       value={value?.toString() || ""}
-                      onValueChange={(val) => onChange(val === "" ? null : Number(val))}
+                      onValueChange={(val) =>
+                        onChange(val === "" ? null : Number(val))
+                      }
                     >
                       <SelectTrigger>
                         <SelectValue placeholder="Select parent menu (optional)" />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="">No Parent</SelectItem>
-                        {item?.id ? 
-                          menuItems?.filter(menuItem => 
-                            menuItem.id !== item.id && !menuItem.parentId
-                          ).map((menuItem) => (
-                            <SelectItem key={menuItem.id} value={menuItem.id.toString()}>
-                              {menuItem.label}
-                            </SelectItem>
-                          ))
-                          :
-                          menuItems?.filter(menuItem => !menuItem.parentId).map((menuItem) => (
-                            <SelectItem key={menuItem.id} value={menuItem.id.toString()}>
-                              {menuItem.label}
-                            </SelectItem>
-                          ))
-                        }
+                        {item?.id
+                          ? menuItems
+                              ?.filter(
+                                (menuItem) =>
+                                  menuItem.id !== item.id && !menuItem.parentId,
+                              )
+                              .map((menuItem) => (
+                                <SelectItem
+                                  key={menuItem.id}
+                                  value={menuItem.id.toString()}
+                                >
+                                  {menuItem.label}
+                                </SelectItem>
+                              ))
+                          : menuItems
+                              ?.filter((menuItem) => !menuItem.parentId)
+                              .map((menuItem) => (
+                                <SelectItem
+                                  key={menuItem.id}
+                                  value={menuItem.id.toString()}
+                                >
+                                  {menuItem.label}
+                                </SelectItem>
+                              ))}
                       </SelectContent>
                     </Select>
                   </FormControl>
