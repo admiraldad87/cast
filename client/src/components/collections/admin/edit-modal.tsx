@@ -145,7 +145,7 @@ interface EditModalProps {
   onClose: () => void;
   item: FormData | null;
   onSave: (data: FormData) => void;
-  menuItems?: Array<{ id: number; label: string; parentId: number | null; }>;
+  menuItems: Array<{ id: number; label: string; parentId: number | null; }>;
 }
 
 export default function EditModal({
