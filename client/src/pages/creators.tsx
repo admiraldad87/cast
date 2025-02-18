@@ -35,6 +35,18 @@ export default function CreatorsPage() {
   const { user } = useUser(); // Add in user state
   const { data: creators, isLoading } = useQuery<CreatorWithCasts[]>({
     queryKey: ["/api/creators"],
+    onSuccess: (data) => {
+      data.forEach(creator => {
+        if (creator.followers?.length) {
+          console.log(`Followers for ${creator.creator_channel_name}:`, 
+            creator.followers.map(f => ({
+              id: f.follower?.id,
+              name: f.follower?.name
+            }))
+          );
+        }
+      });
+    },
     select: (data) =>
       data.map((creator) => ({
         ...creator,

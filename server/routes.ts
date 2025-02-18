@@ -937,6 +937,11 @@ app.get("/api/creators", async (_req, res) => {
             orderBy: (casts, { desc }) => [desc(casts.createdAt)],
             limit: 2,
           },
+          followers: {
+            with: {
+              follower: true
+            }
+          }
         },
         orderBy: (creators, { desc }) => [desc(creators.createdAt)],
       });
