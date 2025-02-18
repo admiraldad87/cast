@@ -1,5 +1,7 @@
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
+import { calculateCreatorScores } from './scoring';
+import { CronJob } from 'cron';
 import { setupVite, serveStatic, log } from "./vite";
 import { createServer } from "http";
 import { AddressInfo } from "net";
@@ -44,6 +46,9 @@ app.use((req, res, next) => {
 
   next();
 });
+
+// Run scoring every 15 days at midnight
+new CronJob('0 0 */15 * *', calculateCreatorScores, null, true);
 
 (async () => {
   // Create a single HTTP server instance
