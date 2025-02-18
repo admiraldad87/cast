@@ -929,7 +929,7 @@ export function registerRoutes(app: Express): void {
   }
 });
 
-app.get("/api/creators", async (_req, res) => {
+app.get("/api/creators", async (req, res) => {
     try {
       const allCreators = await db.query.creators.findMany({
         with: {
@@ -937,11 +937,37 @@ app.get("/api/creators", async (_req, res) => {
             orderBy: (casts, { desc }) => [desc(casts.createdAt)],
             limit: 2,
           },
+          followers: {
+            columns: {
+              createdAt: true,
+            },
+            with: {
+              follower: {
+                columns: {
+                  id: true,
+                  username: true,
+                  avatarUrl: true
+                }
+              }
+            }
+          }
         },
         orderBy: (creators, { desc }) => [desc(creators.createdAt)],
       });
 
-      res.json(allCreators);
+      const transformedCreators = allCreators.map(creator => ({
+        ...creator,
+        followers: creator.followers?.length || 0,
+        followersList: creator.followers?.map(f => ({
+          id: f.follower.id,
+          username: f.follower.username,
+          avatarUrl: f.follower.avatarUrl,
+          followedAt: f.createdAt
+        })) || [],
+        casts: creator.casts,
+      }));
+
+      res.json(transformedCreators);
     } catch (error) {
       console.error("Error fetching creators:", error);
       res.status(500).send("Internal server error");
