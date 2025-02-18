@@ -167,7 +167,9 @@ function TransferOwnershipDialog({
                       <Check
                         className={cn(
                           "mr-2 h-4 w-4",
-                          selected?.id === user.id ? "opacity-100" : "opacity-0",
+                          selected?.id === user.id
+                            ? "opacity-100"
+                            : "opacity-0",
                         )}
                       />
                       {user.username}
@@ -206,25 +208,29 @@ export default function CreatorManagement() {
 
   const [selectedCreator, setSelectedCreator] = useState<Creator | null>(null);
   const [transferDialogOpen, setTransferDialogOpen] = useState(false);
-  const [selectedCreatorForTransfer, setSelectedCreatorForTransfer] = useState<Creator | null>(null);
+  const [selectedCreatorForTransfer, setSelectedCreatorForTransfer] =
+    useState<Creator | null>(null);
 
   const { data, isLoading } = useQuery<{
     creators: Creator[];
     total: number;
   }>({
-    queryKey: ["/api/admin/creators", { search, page, perPage, sortField, sortOrder }],
+    queryKey: [
+      "/api/admin/creators",
+      { search, page, perPage, sortField, sortOrder },
+    ],
     queryFn: async () => {
       const params = new URLSearchParams({
         search,
         page: page.toString(),
         perPage,
         sortField,
-        sortOrder
+        sortOrder,
       });
       const response = await fetch(`/api/admin/creators?${params}`);
-      if (!response.ok) throw new Error('Failed to fetch creators');
+      if (!response.ok) throw new Error("Failed to fetch creators");
       return response.json();
-    }
+    },
   });
 
   const totalPages = data ? Math.ceil(data.total / Number(perPage)) : 0;
@@ -237,7 +243,9 @@ export default function CreatorManagement() {
     //Simulate fetching creators with sorting and filtering. Replace this with actual API call.
     const fetchCreators = async () => {
       try {
-        const response = await fetch(`/api/admin/creators?search=${search}&page=${page}&perPage=${perPage}&sortField=${sortField}&sortOrder=${sortOrder}`);
+        const response = await fetch(
+          `/api/admin/creators?search=${search}&page=${page}&perPage=${perPage}&sortField=${sortField}&sortOrder=${sortOrder}`,
+        );
         if (!response.ok) {
           throw new Error(`HTTP error! status: ${response.status}`);
         }
@@ -429,13 +437,10 @@ export default function CreatorManagement() {
                           formData.append("avatar", file);
 
                           try {
-                            const response = await fetch(
-                              "/api/upload-avatar",
-                              {
-                                method: "POST",
-                                body: formData,
-                              },
-                            );
+                            const response = await fetch("/api/upload-avatar", {
+                              method: "POST",
+                              body: formData,
+                            });
 
                             if (!response.ok)
                               throw new Error("Failed to upload avatar");
@@ -531,26 +536,36 @@ export default function CreatorManagement() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="cursor-pointer" onClick={() => {
-                if (sortField === "creator_channel_name") {
-                  setSortOrder(sortOrder === "asc" ? "desc" : "asc");
-                } else {
-                  setSortField("creator_channel_name");
-                  setSortOrder("asc");
-                }
-              }}>
-                Name {sortField === "creator_channel_name" && (sortOrder === "asc" ? "↑" : "↓")}
+              <TableHead
+                className="cursor-pointer"
+                onClick={() => {
+                  if (sortField === "creator_channel_name") {
+                    setSortOrder(sortOrder === "asc" ? "desc" : "asc");
+                  } else {
+                    setSortField("creator_channel_name");
+                    setSortOrder("asc");
+                  }
+                }}
+              >
+                Name{" "}
+                {sortField === "creator_channel_name" &&
+                  (sortOrder === "asc" ? "↑" : "↓")}
               </TableHead>
               <TableHead>Owner</TableHead>
-              <TableHead className="cursor-pointer" onClick={() => {
-                if (sortField === "creator_type") {
-                  setSortOrder(sortOrder === "asc" ? "desc" : "asc");
-                } else {
-                  setSortField("creator_type");
-                  setSortOrder("asc");
-                }
-              }}>
-                Category {sortField === "creator_type" && (sortOrder === "asc" ? "↑" : "↓")}
+              <TableHead
+                className="cursor-pointer"
+                onClick={() => {
+                  if (sortField === "creator_type") {
+                    setSortOrder(sortOrder === "asc" ? "desc" : "asc");
+                  } else {
+                    setSortField("creator_type");
+                    setSortOrder("asc");
+                  }
+                }}
+              >
+                Category{" "}
+                {sortField === "creator_type" &&
+                  (sortOrder === "asc" ? "↑" : "↓")}
               </TableHead>
               <TableHead>Description</TableHead>
               <TableHead>Social Links</TableHead>
@@ -568,8 +583,12 @@ export default function CreatorManagement() {
               data?.creators.map((creator) => (
                 <TableRow key={creator.id}>
                   <TableCell>{creator.creator_channel_name}</TableCell>
-                  <TableCell>{creator.owner ? creator.owner.username : "Unclaimed"}</TableCell>
-                  <TableCell className="capitalize">{creator.creator_type || "mixed"}</TableCell>
+                  <TableCell>
+                    {creator.owner ? creator.owner.username : "Unclaimed"}
+                  </TableCell>
+                  <TableCell className="capitalize">
+                    {creator.creator_type || "mixed"}
+                  </TableCell>
                   <TableCell>{creator.creator_channel_description}</TableCell>
                   <TableCell>
                     <div className="flex items-center gap-2">
