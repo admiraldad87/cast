@@ -30,7 +30,7 @@ const TUTORIAL_STEPS = [
     title: "Claim Your Reward",
     description: "You've earned your first Bass Coins! Keep engaging to earn more rewards.",
     icon: Gift,
-    rewardAmount: 50,
+    rewardAmount: 300,
     highlight: "claimReward",
   },
 ]
@@ -39,6 +39,16 @@ export function BassCoinsOnboarding() {
   const [currentStep, setCurrentStep] = React.useState(0)
   const [isVisible, setIsVisible] = React.useState(true)
   const { toast } = useToast()
+
+  // Check if user has completed onboarding and is authenticated
+  const { data: user } = useQuery({
+    queryKey: ["/api/user"],
+    queryFn: async () => {
+      const response = await fetch("/api/user")
+      if (!response.ok) throw new Error("Failed to fetch user")
+      return response.json()
+    },
+  })
 
   // Check if user has completed onboarding
   const { data: hasCompletedOnboarding } = useQuery({
@@ -50,8 +60,8 @@ export function BassCoinsOnboarding() {
     },
   })
 
-  // If user has completed onboarding, don't show the tutorial
-  if (hasCompletedOnboarding?.completed) {
+  // If user is not authenticated or has completed onboarding, don't show the tutorial
+  if (!user || user.role === 'guest' || hasCompletedOnboarding?.completed) {
     return null
   }
 
@@ -66,14 +76,14 @@ export function BassCoinsOnboarding() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
         })
-        
+
         if (!response.ok) throw new Error("Failed to complete onboarding")
-        
+
         toast({
           title: "Congratulations! 🎉",
           description: `You've earned ${TUTORIAL_STEPS[3].rewardAmount} Bass Coins!`,
         })
-        
+
         setIsVisible(false)
       } catch (error) {
         toast({
@@ -94,57 +104,67 @@ export function BassCoinsOnboarding() {
   if (!isVisible) return null
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: 20 }}
-      className="fixed bottom-4 right-4 z-50"
-    >
-      <Card className="w-[400px] shadow-lg border-2">
-        <CardHeader className="relative pb-2">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="absolute right-2 top-2"
-            onClick={handleSkip}
-          >
-            <X className="h-4 w-4" />
-          </Button>
-          <Progress value={progress} className="mb-2" />
-          <CardTitle className="text-lg flex items-center gap-2">
-            {React.createElement(currentTutorialStep.icon, {
-              className: "h-5 w-5 text-primary"
-            })}
-            {currentTutorialStep.title}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-muted-foreground">
-            {currentTutorialStep.description}
-          </p>
-        </CardContent>
-        <CardFooter className="flex justify-between">
-          <Button
-            variant="ghost"
-            onClick={handleSkip}
-          >
-            Skip Tutorial
-          </Button>
-          <Button
-            onClick={handleNext}
-            className="gap-2"
-          >
-            {currentStep === TUTORIAL_STEPS.length - 1 ? (
-              "Claim Reward"
-            ) : (
-              <>
-                Next
-                <ArrowRight className="h-4 w-4" />
-              </>
-            )}
-          </Button>
-        </CardFooter>
-      </Card>
-    </motion.div>
+    <div className="fixed inset-0 bg-background/80 backdrop-blur-sm z-50 flex items-center justify-center">
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        exit={{ opacity: 0, scale: 0.95 }}
+        className="w-full max-w-lg mx-4"
+      >
+        <Card className="border-2 shadow-lg">
+          <CardHeader className="relative pb-2">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="absolute right-2 top-2"
+              onClick={handleSkip}
+            >
+              <X className="h-4 w-4" />
+            </Button>
+            <Progress value={progress} className="mb-2" />
+            <CardTitle className="text-2xl flex items-center gap-2">
+              {React.createElement(currentTutorialStep.icon, {
+                className: "h-6 w-6 text-primary"
+              })}
+              {currentTutorialStep.title}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-lg text-muted-foreground">
+              {currentTutorialStep.description}
+            </p>
+          </CardContent>
+          <CardFooter className="flex justify-between">
+            <Button
+              variant="ghost"
+              onClick={handleSkip}
+            >
+              Skip Tutorial
+            </Button>
+            <Button
+              onClick={handleNext}
+              className="gap-2"
+              variant={currentStep === TUTORIAL_STEPS.length - 1 ? "default" : "default"}
+              style={{
+                backgroundColor: currentStep === TUTORIAL_STEPS.length - 1 ? "rgb(249, 115, 22)" : undefined,
+                color: currentStep === TUTORIAL_STEPS.length - 1 ? "white" : undefined
+              }}
+            >
+              {currentStep === TUTORIAL_STEPS.length - 1 ? (
+                <>
+                  Claim 300 Bass Coins
+                  <Gift className="h-4 w-4" />
+                </>
+              ) : (
+                <>
+                  Next
+                  <ArrowRight className="h-4 w-4" />
+                </>
+              )}
+            </Button>
+          </CardFooter>
+        </Card>
+      </motion.div>
+    </div>
   )
 }
