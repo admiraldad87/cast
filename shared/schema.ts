@@ -11,6 +11,9 @@ export const users = pgTable("users", {
   isAdmin: boolean("is_admin").default(false),
   role: text("role").default("user"),
   onboardingCompleted: boolean("onboarding_completed").default(false),
+  emailVerified: boolean("email_verified").default(false),
+  verificationToken: text("verification_token"),
+  verificationTokenExpiry: timestamp("verification_token_expiry"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 

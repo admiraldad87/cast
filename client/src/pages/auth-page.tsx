@@ -71,22 +71,36 @@ export default function AuthPage() {
           throw new Error(result.message);
         }
         toast({
-          title: 'Success!',
-          description: 'Account created successfully. Logging you in...',
+          title: 'Account Created!',
+          description: 'Please check your email to verify your account. You will need to verify your email before logging in.',
         });
-        // Small delay to show the success message before redirecting
-        setTimeout(() => setLocation('/'), 1500);
+        // Don't auto-login after registration, wait for email verification
+        setIsRegister(false);
       } else {
-        await login({
+        const loginResult = await login({
           username: data.username,
           password: data.password,
         });
+
+        if (!loginResult.ok) {
+          throw new Error(loginResult.message);
+        }
+
+        if (!loginResult.emailVerified) {
+          toast({
+            title: 'Email Not Verified',
+            description: 'Please check your email and verify your account before logging in.',
+            variant: 'destructive',
+          });
+          return;
+        }
+
         toast({
           title: 'Success!',
           description: 'Login successful. Redirecting...',
         });
         // Small delay to show the success message before redirecting
-        setTimeout(() => setLocation('/'), 1500);
+        setTimeout(() => setLocation(redirectUrl), 1500);
       }
     } catch (error: any) {
       toast({
@@ -133,7 +147,7 @@ export default function AuthPage() {
               {redirectUrl ? (
                 <span>Please log in to continue. You'll be redirected back automatically.</span>
               ) : (
-                isRegister 
+                isRegister
                   ? 'Join our community of fishing enthusiasts'
                   : 'Sign in to access your account'
               )}
@@ -142,27 +156,27 @@ export default function AuthPage() {
           <CardContent>
             {/* Social Login Buttons */}
             <div className="space-y-3 mb-4">
-              <Button 
-                variant="outline" 
-                className="w-full" 
+              <Button
+                variant="outline"
+                className="w-full"
                 disabled
               >
                 <SiGoogle className="mr-2 h-4 w-4" />
                 Continue with Google
                 <span className="text-xs ml-2 text-muted-foreground">(Coming Soon)</span>
               </Button>
-              <Button 
-                variant="outline" 
-                className="w-full" 
+              <Button
+                variant="outline"
+                className="w-full"
                 disabled
               >
                 <SiApple className="mr-2 h-4 w-4" />
                 Continue with Apple
                 <span className="text-xs ml-2 text-muted-foreground">(Coming Soon)</span>
               </Button>
-              <Button 
-                variant="outline" 
-                className="w-full" 
+              <Button
+                variant="outline"
+                className="w-full"
                 disabled
               >
                 <SiFacebook className="mr-2 h-4 w-4" />

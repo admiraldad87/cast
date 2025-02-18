@@ -174,6 +174,93 @@ export function registerRoutes(app: Express): void {
     }
   });
 
+  // User onboarding routes
+  app.get("/api/user/onboarding-status", async (req, res) => {
+    if (!req.user?.id) {
+      return res.json({ completed: false, emailVerified: false });
+    }
+
+    try {
+      const [user] = await db
+        .select()
+        .from(users)
+        .where(eq(users.id, req.user.id))
+        .limit(1);
+
+      if (!user) {
+        return res.json({ completed: false, emailVerified: false });
+      }
+
+      res.json({
+        completed: user.onboarding_completed || false,
+        emailVerified: user.emailVerified || false
+      });
+    } catch (error) {
+      console.error("Error fetching onboarding status:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  app.post("/api/user/complete-onboarding", async (req, res) => {
+    if (!req.user?.id) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    try {
+      // Get user details to verify eligibility
+      const [user] = await db
+        .select()
+        .from(users)
+        .where(eq(users.id, req.user.id))
+        .limit(1);
+
+      if (!user) {
+        return res.status(404).send("User not found");
+      }
+
+      if (!user.emailVerified) {
+        return res.status(400).send("Email must be verified to complete onboarding");
+      }
+
+      if (user.onboarding_completed) {
+        return res.status(400).send("Onboarding already completed");
+      }
+
+      // Start a transaction for atomicity
+      const result = await db.transaction(async (tx) => {
+        // Award Bass Coins and mark onboarding as completed
+        await tx
+          .insert(bassCoinsTransactions)
+          .values({
+            userId: user.id,
+            amount: "300.00",
+            description: "Welcome bonus - Bass Coins tutorial completed",
+            transactionType: "awarded",
+          });
+
+        // Update user's onboarding status
+        const [updatedUser] = await tx
+          .update(users)
+          .set({
+            onboarding_completed: true,
+          })
+          .where(eq(users.id, user.id))
+          .returning();
+
+        return { user: updatedUser };
+      });
+
+      res.json({
+        message: "Onboarding completed successfully",
+        reward: 300,
+        user: result.user,
+      });
+    } catch (error) {
+      console.error("Error completing onboarding:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
   // Collection routes
   app.delete("/api/collections/:collectionId", async (req, res) => {
     if (!req.user?.id) {

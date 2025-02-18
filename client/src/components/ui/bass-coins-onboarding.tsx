@@ -44,25 +44,25 @@ export function BassCoinsOnboarding() {
   const { data: user } = useQuery({
     queryKey: ["/api/user"],
     queryFn: async () => {
-      const response = await fetch("/api/user")
-      if (!response.ok) throw new Error("Failed to fetch user")
-      return response.json()
+      const response = await fetch("/api/user");
+      if (!response.ok) throw new Error("Failed to fetch user");
+      return response.json();
     },
-  })
+  });
 
   // Check if user has completed onboarding
-  const { data: hasCompletedOnboarding } = useQuery({
+  const { data: onboardingStatus } = useQuery({
     queryKey: ["/api/user/onboarding-status"],
     queryFn: async () => {
-      const response = await fetch("/api/user/onboarding-status")
-      if (!response.ok) throw new Error("Failed to fetch onboarding status")
-      return response.json()
+      const response = await fetch("/api/user/onboarding-status");
+      if (!response.ok) throw new Error("Failed to fetch onboarding status");
+      return response.json();
     },
-  })
+  });
 
-  // If user is not authenticated or has completed onboarding, don't show the tutorial
-  if (!user || user.role === 'guest' || hasCompletedOnboarding?.completed) {
-    return null
+  // If user is not authenticated, not verified, or has completed onboarding, don't show the tutorial
+  if (!user || user.role === 'guest' || !onboardingStatus?.emailVerified || onboardingStatus?.completed) {
+    return null;
   }
 
   const currentTutorialStep = TUTORIAL_STEPS[currentStep]
@@ -75,33 +75,37 @@ export function BassCoinsOnboarding() {
         const response = await fetch("/api/user/complete-onboarding", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-        })
+        });
 
-        if (!response.ok) throw new Error("Failed to complete onboarding")
+        if (!response.ok) {
+          const error = await response.text();
+          throw new Error(error);
+        }
 
+        const result = await response.json();
         toast({
           title: "Congratulations! 🎉",
           description: `You've earned ${TUTORIAL_STEPS[3].rewardAmount} Bass Coins!`,
-        })
+        });
 
-        setIsVisible(false)
-      } catch (error) {
+        setIsVisible(false);
+      } catch (error: any) {
         toast({
           title: "Error",
-          description: "Failed to complete onboarding. Please try again.",
+          description: error.message || "Failed to complete onboarding. Please try again.",
           variant: "destructive",
-        })
+        });
       }
     } else {
-      setCurrentStep((prev) => prev + 1)
+      setCurrentStep((prev) => prev + 1);
     }
   }
 
   const handleSkip = () => {
-    setIsVisible(false)
+    setIsVisible(false);
   }
 
-  if (!isVisible) return null
+  if (!isVisible) return null;
 
   return (
     <div className="fixed inset-0 bg-background/80 backdrop-blur-sm z-50 flex items-center justify-center">
@@ -146,13 +150,13 @@ export function BassCoinsOnboarding() {
               className="gap-2"
               variant={currentStep === TUTORIAL_STEPS.length - 1 ? "default" : "default"}
               style={{
-                backgroundColor: currentStep === TUTORIAL_STEPS.length - 1 ? "rgb(249, 115, 22)" : undefined,
+                backgroundColor: currentStep === TUTORIAL_STEPS.length - 1 ? "#f97316" : undefined,
                 color: currentStep === TUTORIAL_STEPS.length - 1 ? "white" : undefined
               }}
             >
               {currentStep === TUTORIAL_STEPS.length - 1 ? (
                 <>
-                  Claim 300 Bass Coins
+                  Claim {TUTORIAL_STEPS[3].rewardAmount} Bass Coins
                   <Gift className="h-4 w-4" />
                 </>
               ) : (
