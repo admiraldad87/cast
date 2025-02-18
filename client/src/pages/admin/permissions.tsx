@@ -518,6 +518,7 @@ export default function PermissionsMatrix() {
                   ]}
 
                   {form.watch('type') === 'feature' && [
+                      <SelectItem key="create cast" value="create cast">ability to create cast</SelectItem>,
                     // Cast Management
                     <SelectItem key="create_cast" value="create_cast">Create Cast</SelectItem>,
                     <SelectItem key="create_collection" value="create_collection">Create Collection</SelectItem>,
