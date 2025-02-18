@@ -210,7 +210,18 @@ export default function CreatorManagement() {
     total: number;
   }>({
     queryKey: ["/api/admin/creators", { search, page, perPage, sortField, sortOrder }],
-
+    queryFn: async () => {
+      const params = new URLSearchParams({
+        search,
+        page: page.toString(),
+        perPage,
+        sortField,
+        sortOrder
+      });
+      const response = await fetch(`/api/admin/creators?${params}`);
+      if (!response.ok) throw new Error('Failed to fetch creators');
+      return response.json();
+    }
   });
 
   const totalPages = data ? Math.ceil(data.total / Number(perPage)) : 0;

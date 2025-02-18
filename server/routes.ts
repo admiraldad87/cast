@@ -2290,6 +2290,7 @@ export function registerRoutes(app: Express): void {
   });
 
   app.get("/api/admin/creators", requireAdmin, async (req, res) => {
+  // Add owner information to the query
     const search = (req.query.search as string) || "";
     const page = parseInt(req.query.page as string) || 1;
     const perPage = parseInt(req.query.perPage as string) || 10;
