@@ -230,12 +230,12 @@ export function registerRoutes(app: Express): void {
 
       // Start a transaction for atomicity
       const result = await db.transaction(async (tx) => {
-        console.log('Inserting Bass Coins transaction...');
+        console.log('Inserting Bass Coins transaction for user:', user.id);
         // Award Bass Coins
         await tx
           .insert(bassCoinsTransactions)
           .values({
-            userId: user.id,
+            userId: req.user.id, // Use req.user.id instead of user.id
             amount: "300.00",
             description: "Welcome bonus - Bass Coins tutorial completed",
             transactionType: "awarded",
