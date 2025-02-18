@@ -210,7 +210,7 @@ export default function CreatorManagement() {
     total: number;
   }>({
     queryKey: ["/api/admin/creators", { search, page, perPage, sortField, sortOrder }],
-    
+
   });
 
   const totalPages = data ? Math.ceil(data.total / Number(perPage)) : 0;
@@ -527,6 +527,7 @@ export default function CreatorManagement() {
               }}>
                 Name {sortField === "creator_channel_name" && (sortOrder === "asc" ? "↑" : "↓")}
               </TableHead>
+              <TableHead>Owner</TableHead>
               <TableHead className="cursor-pointer" onClick={() => {
                 if (sortField === "creator_type") {
                   setSortOrder(sortOrder === "asc" ? "desc" : "asc");
@@ -545,7 +546,7 @@ export default function CreatorManagement() {
           <TableBody>
             {isLoading ? (
               <TableRow>
-                <TableCell colSpan={5} className="h-24 text-center">
+                <TableCell colSpan={6} className="h-24 text-center">
                   Loading...
                 </TableCell>
               </TableRow>
@@ -553,6 +554,7 @@ export default function CreatorManagement() {
               data?.creators.map((creator) => (
                 <TableRow key={creator.id}>
                   <TableCell>{creator.creator_channel_name}</TableCell>
+                  <TableCell>{creator.owner ? creator.owner.username : "Unclaimed"}</TableCell>
                   <TableCell className="capitalize">{creator.creator_type || "mixed"}</TableCell>
                   <TableCell>{creator.creator_channel_description}</TableCell>
                   <TableCell>
