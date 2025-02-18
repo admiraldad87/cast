@@ -220,7 +220,8 @@ export default function CreatorManagement() {
   const [selectedCreatorForTransfer, setSelectedCreatorForTransfer] =
     useState<Creator | null>(null);
 
-  const { data, isLoading } = useQuery<{
+  // Update the query section
+  const { data, isLoading, error } = useQuery<{
     creators: ExtendedCreator[];
     total: number;
   }>({
@@ -236,9 +237,12 @@ export default function CreatorManagement() {
         sortField,
         sortOrder,
       });
+      console.log("Debug - Fetching creators with params:", Object.fromEntries(params));
       const response = await fetch(`/api/admin/creators?${params}`);
       if (!response.ok) throw new Error("Failed to fetch creators");
-      return response.json();
+      const data = await response.json();
+      console.log("Debug - Received creators data:", data);
+      return data;
     },
   });
 
@@ -266,6 +270,26 @@ export default function CreatorManagement() {
     };
     fetchCreators();
   }, [search, page, perPage, sortField, sortOrder]);
+
+  // Add error handling in the render
+  if (error) {
+    console.error("Error loading creators:", error);
+    return (
+      <div className="p-4 text-red-500">
+        Error loading creators: {error.message}
+      </div>
+    );
+  }
+
+  // Update the loading state to show more detail
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center p-8 space-y-4">
+        <div className="animate-spin h-8 w-8 border-4 border-primary rounded-full border-t-transparent" />
+        <div className="text-sm text-muted-foreground">Loading creators...</div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">
@@ -585,172 +609,164 @@ export default function CreatorManagement() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {isLoading ? (
-              <TableRow>
-                <TableCell colSpan={6} className="h-24 text-center">
-                  Loading...
+            {data?.creators.map((creator) => (
+              <TableRow key={creator.id}>
+                <TableCell>{creator.creator_channel_name}</TableCell>
+                <TableCell>
+                  {creator.owner_id && (
+                    <div className="text-xs space-y-1">
+                      <div>Owner ID: {creator.owner_id}</div>
+                      <div>Username: {creator.owner?.username || 'No username'}</div>
+                      <div className="text-muted-foreground">
+                        Debug: {JSON.stringify({ owner: creator.owner, owner_id: creator.owner_id }, null, 2)}
+                      </div>
+                    </div>
+                  )}
+                  {!creator.owner_id && (
+                    <span className="text-muted-foreground">Unclaimed</span>
+                  )}
+                </TableCell>
+                <TableCell className="capitalize">
+                  {creator.creator_type || "mixed"}
+                </TableCell>
+                <TableCell>{creator.creator_channel_description}</TableCell>
+                <TableCell>
+                  <div className="flex items-center gap-2">
+                    {creator.creator_channel_youtube && (
+                      <a
+                        href={creator.creator_channel_youtube}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-red-600 hover:text-red-700"
+                      >
+                        <SiYoutube className="h-5 w-5" />
+                      </a>
+                    )}
+                    {creator.creator_channel_tiktok && (
+                      <a
+                        href={creator.creator_channel_tiktok}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-black hover:text-gray-800"
+                      >
+                        <SiTiktok className="h-5 w-5" />
+                      </a>
+                    )}
+                    {creator.creator_channel_instagram && (
+                      <a
+                        href={creator.creator_channel_instagram}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-pink-600 hover:text-pink-700"
+                      >
+                        <SiInstagram className="h-5 w-5" />
+                      </a>
+                    )}
+                    {creator.creator_channel_facebook && (
+                      <a
+                        href={creator.creator_channel_facebook}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-blue-600 hover:text-blue-700"
+                      >
+                        <SiFacebook className="h-5 w-5" />
+                      </a>
+                    )}
+                    {creator.creator_channel_x && (
+                      <a
+                        href={creator.creator_channel_x}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-gray-800 hover:text-gray-900"
+                      >
+                        <BsTwitterX className="h-5 w-5" />
+                      </a>
+                    )}
+                  </div>
+                </TableCell>
+                <TableCell>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => {
+                        setSelectedCreator(creator);
+                        setEditModalOpen(true);
+                      }}
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </Button>
+                    <Button variant="ghost" size="icon" asChild>
+                      <a
+                        href={`/creator/${creator.id}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <ExternalLink className="h-4 w-4" />
+                      </a>
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="text-red-500 hover:text-red-700 hover:bg-red-100"
+                      onClick={async (e) => {
+                        e.preventDefault();
+                        if (
+                          confirm(
+                            "Are you sure you want to delete this creator?",
+                          )
+                        ) {
+                          try {
+                            const response = await fetch(
+                              `/api/admin/creators/${creator.id}`,
+                              {
+                                method: "DELETE",
+                              },
+                            );
+
+                            if (!response.ok)
+                              throw new Error("Failed to delete creator");
+
+                            await queryClient.invalidateQueries({
+                              queryKey: ["/api/admin/creators"],
+                              exact: false,
+                              refetchType: "all",
+                            });
+                            await queryClient.resetQueries({
+                              queryKey: ["/api/admin/creators"],
+                              exact: false,
+                            });
+
+                            toast({
+                              title: "Success",
+                              description: "Creator deleted successfully",
+                            });
+                          } catch (error: any) {
+                            toast({
+                              title: "Error",
+                              description: error.message,
+                              variant: "destructive",
+                            });
+                          }
+                        }
+                      }}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => {
+                        setSelectedCreatorForTransfer(creator);
+                        setTransferDialogOpen(true);
+                      }}
+                    >
+                      <UserPlus className="h-4 w-4" />
+                    </Button>
+                  </div>
                 </TableCell>
               </TableRow>
-            ) : (
-              data?.creators.map((creator) => (
-                <TableRow key={creator.id}>
-                  <TableCell>{creator.creator_channel_name}</TableCell>
-                  <TableCell>
-                    {creator.owner_id && (
-                      <div className="text-xs space-y-1">
-                        <div>Owner ID: {creator.owner_id}</div>
-                        <div>Username: {creator.owner?.username || 'No username'}</div>
-                        <div className="text-muted-foreground">
-                          Debug: {JSON.stringify({ owner: creator.owner, owner_id: creator.owner_id }, null, 2)}
-                        </div>
-                      </div>
-                    )}
-                    {!creator.owner_id && (
-                      <span className="text-muted-foreground">Unclaimed</span>
-                    )}
-                  </TableCell>
-                  <TableCell className="capitalize">
-                    {creator.creator_type || "mixed"}
-                  </TableCell>
-                  <TableCell>{creator.creator_channel_description}</TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-2">
-                      {creator.creator_channel_youtube && (
-                        <a
-                          href={creator.creator_channel_youtube}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-red-600 hover:text-red-700"
-                        >
-                          <SiYoutube className="h-5 w-5" />
-                        </a>
-                      )}
-                      {creator.creator_channel_tiktok && (
-                        <a
-                          href={creator.creator_channel_tiktok}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-black hover:text-gray-800"
-                        >
-                          <SiTiktok className="h-5 w-5" />
-                        </a>
-                      )}
-                      {creator.creator_channel_instagram && (
-                        <a
-                          href={creator.creator_channel_instagram}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-pink-600 hover:text-pink-700"
-                        >
-                          <SiInstagram className="h-5 w-5" />
-                        </a>
-                      )}
-                      {creator.creator_channel_facebook && (
-                        <a
-                          href={creator.creator_channel_facebook}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-blue-600 hover:text-blue-700"
-                        >
-                          <SiFacebook className="h-5 w-5" />
-                        </a>
-                      )}
-                      {creator.creator_channel_x && (
-                        <a
-                          href={creator.creator_channel_x}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-gray-800 hover:text-gray-900"
-                        >
-                          <BsTwitterX className="h-5 w-5" />
-                        </a>
-                      )}
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-2">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => {
-                          setSelectedCreator(creator);
-                          setEditModalOpen(true);
-                        }}
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </Button>
-                      <Button variant="ghost" size="icon" asChild>
-                        <a
-                          href={`/creator/${creator.id}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          <ExternalLink className="h-4 w-4" />
-                        </a>
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="text-red-500 hover:text-red-700 hover:bg-red-100"
-                        onClick={async (e) => {
-                          e.preventDefault();
-                          if (
-                            confirm(
-                              "Are you sure you want to delete this creator?",
-                            )
-                          ) {
-                            try {
-                              const response = await fetch(
-                                `/api/admin/creators/${creator.id}`,
-                                {
-                                  method: "DELETE",
-                                },
-                              );
-
-                              if (!response.ok)
-                                throw new Error("Failed to delete creator");
-
-                              await queryClient.invalidateQueries({
-                                queryKey: ["/api/admin/creators"],
-                                exact: false,
-                                refetchType: "all",
-                              });
-                              await queryClient.resetQueries({
-                                queryKey: ["/api/admin/creators"],
-                                exact: false,
-                              });
-
-                              toast({
-                                title: "Success",
-                                description: "Creator deleted successfully",
-                              });
-                            } catch (error: any) {
-                              toast({
-                                title: "Error",
-                                description: error.message,
-                                variant: "destructive",
-                              });
-                            }
-                          }
-                        }}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => {
-                          setSelectedCreatorForTransfer(creator);
-                          setTransferDialogOpen(true);
-                        }}
-                      >
-                        <UserPlus className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
+            ))}
           </TableBody>
         </Table>
       </div>

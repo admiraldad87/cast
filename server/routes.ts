@@ -979,12 +979,14 @@ export function registerRoutes(app: Express): void {
       const sortOrder = (req.query.sortOrder as string) || "asc";
       const offset = (page - 1) * perPage;
 
-      // Include the users join in the query
-      const query = db.query.creators.findMany({
+      console.log("Debug - Admin creators request params:", { search, page, perPage, sortField, sortOrder });
+
+      // Query creators with their owners
+      const creators = await db.query.creators.findMany({
         limit: perPage,
         offset,
         with: {
-          owner: true,  // This will join with the users table
+          owner: true,
         },
         where: search
           ? like(creators.creator_channel_name, `%${search}%`)
@@ -996,12 +998,13 @@ export function registerRoutes(app: Express): void {
         ],
       });
 
-      console.log("Debug - Fetching creators with query:", JSON.stringify(query, null, 2));
-
-      const creators = await query;
-      
-      // Log the results for debugging
-      console.log("Debug - Creator results:", JSON.stringify(creators, null, 2));
+      // Log the raw creator data
+      console.log("Debug - Raw creators data:", creators.map(c => ({ 
+        id: c.id,
+        name: c.creator_channel_name,
+        owner_id: c.owner_id,
+        owner: c.owner ? { id: c.owner.id, username: c.owner.username } : null
+      })));
 
       // Get total count for pagination
       const [{ count }] = await db
@@ -1011,16 +1014,31 @@ export function registerRoutes(app: Express): void {
           search ? like(creators.creator_channel_name, `%${search}%`) : undefined,
         );
 
-      res.json({
-        creators: creators.map(creator => ({
-          ...creator,
-          owner: creator.owner ? {
-            id: creator.owner.id,
-            username: creator.owner.username
-          } : null
-        })),
-        total: Number(count),
+      // Transform the response to include only necessary owner information 
+      const transformedCreators = creators.map(creator => ({
+        ...creator,
+        owner: creator.owner ? {
+          id: creator.owner.id,
+          username: creator.owner.username
+        } : null
+      }));
+
+      // Prepare final response
+      const response = {
+        creators: transformedCreators,
+        total: Number(count)
+      };
+
+      // Log the final response
+      console.log("Debug - Final response structure:", {
+        total: response.total,
+        creatorCount: response.creators.length,
+        sampleCreator: response.creators[0]
       });
+
+      res.json(response);
+
+
     } catch (error) {
       console.error("Error fetching creators:", error);
       res.status(500).send("Internal server error");
