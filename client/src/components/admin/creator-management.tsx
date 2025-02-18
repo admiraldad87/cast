@@ -69,6 +69,15 @@ type User = {
   email: string;
 };
 
+// Update the Creator type to include owner information
+type ExtendedCreator = Creator & {
+  owner?: {
+    id: number;
+    username: string;
+  } | null;
+  owner_id: number | null;
+};
+
 function TransferOwnershipDialog({
   creator,
   open,
@@ -212,7 +221,7 @@ export default function CreatorManagement() {
     useState<Creator | null>(null);
 
   const { data, isLoading } = useQuery<{
-    creators: Creator[];
+    creators: ExtendedCreator[];
     total: number;
   }>({
     queryKey: [
@@ -437,10 +446,13 @@ export default function CreatorManagement() {
                           formData.append("avatar", file);
 
                           try {
-                            const response = await fetch("/api/upload-avatar", {
-                              method: "POST",
-                              body: formData,
-                            });
+                            const response = await fetch(
+                              "/api/upload-avatar",
+                              {
+                                method: "POST",
+                                body: formData,
+                              },
+                            );
 
                             if (!response.ok)
                               throw new Error("Failed to upload avatar");
@@ -584,10 +596,18 @@ export default function CreatorManagement() {
                 <TableRow key={creator.id}>
                   <TableCell>{creator.creator_channel_name}</TableCell>
                   <TableCell>
-                    {console.log(
-                      `Creator ID: ${creator.id}, Owner: ${creator.owner_id}`,
+                    {creator.owner_id && (
+                      <div className="text-xs space-y-1">
+                        <div>Owner ID: {creator.owner_id}</div>
+                        <div>Username: {creator.owner?.username || 'No username'}</div>
+                        <div className="text-muted-foreground">
+                          Debug: {JSON.stringify({ owner: creator.owner, owner_id: creator.owner_id }, null, 2)}
+                        </div>
+                      </div>
                     )}
-                    {creator.owner ? creator.owner.username : "Unclaimed"}
+                    {!creator.owner_id && (
+                      <span className="text-muted-foreground">Unclaimed</span>
+                    )}
                   </TableCell>
                   <TableCell className="capitalize">
                     {creator.creator_type || "mixed"}

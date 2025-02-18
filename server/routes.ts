@@ -970,6 +970,63 @@ export function registerRoutes(app: Express): void {
     }
   });
 
+  app.get("/api/admin/creators", requireAdmin, async (req, res) => {
+    try {
+      const search = (req.query.search as string) || "";
+      const page = parseInt(req.query.page as string) || 1;
+      const perPage = parseInt(req.query.perPage as string) || 10;
+      const sortField = (req.query.sortField as string) || "creator_channel_name";
+      const sortOrder = (req.query.sortOrder as string) || "asc";
+      const offset = (page - 1) * perPage;
+
+      // Include the users join in the query
+      const query = db.query.creators.findMany({
+        limit: perPage,
+        offset,
+        with: {
+          owner: true,  // This will join with the users table
+        },
+        where: search
+          ? like(creators.creator_channel_name, `%${search}%`)
+          : undefined,
+        orderBy: (creators, { asc, desc }) => [
+          sortOrder === "asc"
+            ? asc(creators[sortField as keyof typeof creators])
+            : desc(creators[sortField as keyof typeof creators]),
+        ],
+      });
+
+      console.log("Debug - Fetching creators with query:", JSON.stringify(query, null, 2));
+
+      const creators = await query;
+      
+      // Log the results for debugging
+      console.log("Debug - Creator results:", JSON.stringify(creators, null, 2));
+
+      // Get total count for pagination
+      const [{ count }] = await db
+        .select({ count: sql<number>`count(*)` })
+        .from(creators)
+        .where(
+          search ? like(creators.creator_channel_name, `%${search}%`) : undefined,
+        );
+
+      res.json({
+        creators: creators.map(creator => ({
+          ...creator,
+          owner: creator.owner ? {
+            id: creator.owner.id,
+            username: creator.owner.username
+          } : null
+        })),
+        total: Number(count),
+      });
+    } catch (error) {
+      console.error("Error fetching creators:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
   app.post("/api/creators/:creatorId/follow", async (req, res) => {
     if (!req.user?.id) {
       console.log("Follow attempt failed: User not authenticated");
