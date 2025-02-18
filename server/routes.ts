@@ -1031,6 +1031,47 @@ app.get("/api/creators", async (_req, res) => {
     }
   });
 
+  app.delete('/api/creators/:id/unfollow', async (req, res) => {
+    if (!req.user) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    try {
+      const creatorId = parseInt(req.params.id);
+      if (isNaN(creatorId)) {
+        return res.status(400).send("Invalid creator ID");
+      }
+
+      // Update followers count within a transaction
+      await db.transaction(async (tx) => {
+        // First get the current creator
+        const [creator] = await tx
+          .select()
+          .from(creators)
+          .where(eq(creators.id, creatorId))
+          .limit(1);
+
+        if (!creator) {
+          throw new Error("Creator not found");
+        }
+
+        // Update the followers count (ensure it doesn't go below 0)
+        const [updatedCreator] = await tx
+          .update(creators)
+          .set({
+            followers: Math.max((creator.followers || 0) - 1, 0)
+          })
+          .where(eq(creators.id, creatorId))
+          .returning();
+
+        res.json({ success: true, followers: updatedCreator.followers });
+      });
+    } catch (error) {
+      console.error("Error unfollowing creator:", error);
+      res.status(500).json({ error: "Failed to unfollow creator" });
+    }
+  });
+
   app.get("/api/creators/:id/casts", async (req, res) => {
     const creatorId = parseInt(req.params.id);
     if (isNaN(creatorId)) {
