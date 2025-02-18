@@ -1,3 +1,4 @@
+
 import { db } from "../db";
 import { permissions } from "../db/schema";
 import { eq } from "drizzle-orm";
@@ -5,6 +6,10 @@ import { createInsertSchema } from "drizzle-zod";
 import * as readline from 'readline';
 import { promises as fs } from 'fs';
 import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 // Define the permission types
 const PERMISSION_TYPES = ['page', 'feature', 'resource'] as const;
