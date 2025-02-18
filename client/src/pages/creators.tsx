@@ -264,6 +264,7 @@ export default function CreatorsPage() {
 
                 {/* Followers Avatar List */}
                 <div className="flex -space-x-1 overflow-hidden mt-3 justify-center">
+                  {console.log('Creator followers data:', creator.followers, creator)}
                   {Array.from({ length: Math.min(creator.followers || 0, 8) }).map((_, index) => (
                     <div
                       key={index}
