@@ -10,6 +10,7 @@ import {
   collections,
   collectionItems,
   collectionFollows,
+  creatorFollowers,
   users,
   menuItems,
   creeks,
@@ -876,6 +877,41 @@ export function registerRoutes(app: Express): void {
     res.json(updatedCast);
   });
 
+  // Update the profile endpoint with better error handling
+  app.get("/api/creators/profile", async (req, res) => {
+    if (!req.user) {
+      console.log("Profile fetch failed: User not authenticated");
+      return res.status(401).send("Unauthorized");
+    }
+
+    try {
+      console.log(`Fetching creator profile for user ID: ${req.user.id}`);
+      
+      const [creator] = await db
+        .select()
+        .from(creators)
+        .where(eq(creators.owner_id, req.user.id))
+        .limit(1);
+
+      if (!creator) {
+        console.log(`No creator profile found for user ID: ${req.user.id}`);
+        return res.status(404).json({
+          message: "Creator profile not found", 
+          code: "PROFILE_NOT_FOUND"
+        });
+      }
+
+      console.log(`Successfully fetched creator profile: ${creator.id}`);
+      res.json(creator);
+    } catch (error) {
+      console.error("Error fetching creator profile:", error);
+      res.status(500).json({
+        message: "Failed to fetch creator profile",
+        code: "PROFILE_FETCH_ERROR" 
+      });
+    }
+  });
+
   app.get("/api/creators/stats", async (_req, res) => {
     try {
       // Get all casts with their creator IDs
@@ -934,7 +970,76 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-app.get("/api/creators", async (req, res) => {
+  app.post("/api/creators/:creatorId/follow", async (req, res) => {
+    if (!req.user?.id) {
+      console.log("Follow attempt failed: User not authenticated");
+      return res.status(401).send("Unauthorized");
+    }
+
+    try {
+      const creatorId = parseInt(req.params.creatorId);
+      if (isNaN(creatorId)) {
+        console.log("Follow attempt failed: Invalid creator ID");
+        return res.status(400).send("Invalid creator ID");
+      }
+
+      // Check if creator exists
+      const [creator] = await db
+        .select()
+        .from(creators)
+        .where(eq(creators.id, creatorId))
+        .limit(1);
+
+      if (!creator) {
+        console.log(`Follow attempt failed: Creator ${creatorId} not found`);
+        return res.status(404).send("Creator not found");
+      }
+
+      // Check if already following
+      const [existingFollow] = await db
+        .select()
+        .from(creatorFollowers)
+        .where(
+          and(
+            eq(creatorFollowers.creatorId, creatorId),
+            eq(creatorFollowers.followerId, req.user.id)
+          )
+        )
+        .limit(1);
+
+      if (existingFollow) {
+        console.log(`User ${req.user.id} is already following creator ${creatorId}`);
+        return res.status(400).json({
+          error: "Already following this creator",
+          isFollowing: true
+        });
+      }
+
+      // Start a transaction to update both tables
+      await db.transaction(async (tx) => {
+        // Create follow relationship
+        await tx
+          .insert(creatorFollowers)
+          .values({
+            creatorId,
+            followerId: req.user.id,
+            createdAt: new Date(),
+          });
+      });
+
+      console.log(`User ${req.user.id} successfully followed creator ${creatorId}`);
+      res.json({
+        success: true,
+        message: "Successfully followed creator",
+        isFollowing: true
+      });
+    } catch (error) {
+      console.error("Error in follow creator:", error);
+      res.status(500).send("Failed to follow creator");
+    }
+  });
+
+  app.get("/api/creators", async (req, res) => {
     try {
       const allCreators = await db.query.creators.findMany({
         with: {
@@ -999,74 +1104,7 @@ app.get("/api/creators", async (req, res) => {
     res.json(transformedCreators);
   });
 
-  // Add creator follow/unfollow endpoints
-  app.post("/api/creators/:creatorId/follow", async (req, res) => {
-    if (!req.user?.id) {
-      console.log("Follow attempt failed: User not authenticated");
-      return res.status(401).send("Unauthorized");
-    }
 
-    try {
-      const creatorId = parseInt(req.params.creatorId);
-      if (isNaN(creatorId)) {
-        console.log("Follow attempt failed: Invalid creator ID");
-        return res.status(400).send("Invalid creator ID");
-      }
-
-      // Check if creator exists
-      const [creator] = await db
-        .select()
-        .from(creators)
-        .where(eq(creators.id, creatorId))
-        .limit(1);
-
-      if (!creator) {
-        console.log(`Follow attempt failed: Creator ${creatorId} not found`);
-        return res.status(404).send("Creator not found");
-      }
-
-      // Check if already following
-      const [existingFollow] = await db
-        .select()
-        .from(creatorFollowers)
-        .where(
-          and(
-            eq(creatorFollowers.creatorId, creatorId),
-            eq(creatorFollowers.followerId, req.user.id)
-          )
-        )
-        .limit(1);
-
-      if (existingFollow) {
-        console.log(`User ${req.user.id} is already following creator ${creatorId}`);
-        return res.status(400).send("Already following this creator");
-      }
-
-      // Start a transaction to update both tables
-      await db.transaction(async (tx) => {
-        // Create follow relationship
-        await tx
-          .insert(creatorFollowers)
-          .values({
-            creatorId,
-            followerId: req.user.id,
-            createdAt: new Date(),
-          });
-
-        // Update creator's follower count
-        await tx
-          .update(creators)
-          .set({ followers: (creator.followers || 0) + 1 })
-          .where(eq(creators.id, creatorId));
-      });
-
-      console.log(`User ${req.user.id} successfully followed creator ${creatorId}`);
-      res.json({ success: true, message: "Successfully followed creator" });
-    } catch (error) {
-      console.error("Error in follow creator:", error);
-      res.status(500).send("Failed to follow creator");
-    }
-  });
 
   app.delete("/api/creators/:creatorId/unfollow", async (req, res) => {
     if (!req.user?.id) {
@@ -1402,14 +1440,32 @@ app.get("/api/creators", async (req, res) => {
     try {
       const [creator] = await db.query.creators.findMany({
         where: eq(creators.owner_id, req.user.id),
+        with: {
+          casts: {
+            orderBy: (casts, { desc }) => [desc(casts.createdAt)],
+            limit: 2,
+          }
+        },
         limit: 1,
       });
 
+      // Return empty profile info if no creator profile exists
       if (!creator) {
-        return res.status(404).send("Creator profile not found");
+        return res.json({
+          owner_id: req.user.id,
+          creator_channel_name: req.user.username,
+          creator_channel_description: "",
+          avatarUrl: req.user.avatarUrl || null,
+          casts: [],
+          followers: 0,
+          exists: false
+        });
       }
 
-      res.json(creator);
+      res.json({
+        ...creator, 
+        exists: true
+      });
     } catch (error) {
       console.error("Error fetching creator profile:", error);
       res.status(500).send("Failed to fetch creator profile");
