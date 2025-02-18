@@ -235,11 +235,11 @@ export function registerRoutes(app: Express): void {
         await tx
           .insert(bassCoinsTransactions)
           .values({
-            user_id: user.id,
+            userId: user.id,
             amount: "300.00",
             description: "Welcome bonus - Bass Coins tutorial completed",
-            transaction_type: "awarded",
-            created_at: new Date(),
+            transactionType: "awarded",
+            createdAt: new Date(),
           });
 
         console.log('Updating user onboarding status...');
