@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import EditModal from "@/components/collections/admin/edit-modal";
+import EditModal from "@/components/admin/menu/edit-modal";
 import {
   Plus,
   Edit,

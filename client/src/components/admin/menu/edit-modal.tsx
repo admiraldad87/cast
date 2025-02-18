@@ -1,0 +1,348 @@
+
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import * as z from "zod";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import * as LucideIcons from "lucide-react";
+import { renderIcon } from "@/utils/admin/iconUtils";
+import { useState } from "react";
+import { ScrollArea } from "@/components/ui/scroll-area";
+
+// Icon categories for organization
+const ICON_CATEGORIES = {
+  "Water & Fishing": [
+    "Fish",
+    "Waves",
+    "Water",
+    "Boat",
+    "Anchor",
+    "Hook",
+    "Swimmer",
+    "LifeBouy",
+    "Droplet",
+    "Shell",
+  ],
+  "Nature & Outdoors": [
+    "Tree",
+    "Mountain",
+    "Tent",
+    "Leaf",
+    "Fish",
+    "Birds",
+    "Flower",
+    "PawPrint",
+    "SunDim",
+    "Sunrise",
+    "Sunset",
+    "Wind",
+    "Waves",
+    "Trees",
+    "Mountain2",
+    "CloudRain",
+    "CloudSun",
+    "Footprints",
+    "Camping",
+    "Backpack",
+  ],
+  "Activities": [
+    "Map",
+    "Navigation",
+    "Compass",
+    "Globe",
+    "MapPin",
+    "Route",
+    "Binoculars",
+    "Boat",
+    "Camera",
+    "Water",
+    "PersonStanding",
+    "Bike",
+    "Flame",
+  ],
+  "Weather": [
+    "Cloud",
+    "Sun",
+    "Moon",
+    "Umbrella",
+    "Wind",
+    "CloudRain",
+    "CloudSun",
+    "CloudFog",
+    "Snowflake",
+    "ThermometerSun",
+  ],
+  "Essential": [
+    "Info",
+    "AlertCircle",
+    "Heart",
+    "Star",
+    "Clock",
+    "Calendar",
+    "Settings",
+    "Share",
+    "Search",
+    "Link",
+  ],
+  "Wildlife": [
+    "Bird",
+    "Bear",
+    "Deer",
+    "Fish",
+    "PawPrint",
+    "Bug",
+    "Snake",
+    "Eagle",
+    "Turtle",
+  ],
+  "Seasonal": [
+    "Sun",
+    "Snowflake",
+    "Cloud",
+    "Umbrella",
+    "ThermometerSun",
+    "Cloudy",
+    "CloudRain",
+    "CloudSnow",
+    "Rainbow",
+  ],
+} as const;
+
+const formSchema = z.object({
+  label: z.string().min(1, "Label is required"),
+  url: z.string().min(1, "URL is required"),
+  icon: z.string().optional(),
+  iconCategory: z.string().optional(),
+  order: z.number().optional(),
+});
+
+type FormData = z.infer<typeof formSchema>;
+
+interface EditModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  item: FormData | null;
+  onSave: (data: FormData) => void;
+}
+
+export default function EditModal({
+  isOpen,
+  onClose,
+  item,
+  onSave,
+}: EditModalProps) {
+  const form = useForm<FormData>({
+    resolver: zodResolver(formSchema),
+    defaultValues: item || {
+      label: "",
+      url: "",
+      icon: "",
+      order: undefined,
+    },
+  });
+
+  const handleSubmit = (data: FormData) => {
+    onSave(data);
+    onClose();
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="sm:max-w-[600px] w-[90vw]">
+        <DialogHeader>
+          <DialogTitle className="text-xl font-semibold">
+            {item ? "Edit Menu Item" : "Add Menu Item"}
+          </DialogTitle>
+        </DialogHeader>
+        <Form {...form}>
+          <form
+            onSubmit={form.handleSubmit(handleSubmit)}
+            className="space-y-6"
+          >
+            <FormField
+              control={form.control}
+              name="label"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Label</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Menu item label" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="url"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>URL</FormLabel>
+                  <FormControl>
+                    <Input placeholder="https://example.com" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="icon"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Select Icon</FormLabel>
+                  <FormControl>
+                    <Select
+                      onValueChange={field.onChange}
+                      value={field.value || ""}
+                    >
+                      <SelectTrigger>
+                        <SelectValue>
+                          {field.value ? (
+                            <div className="flex items-center gap-2">
+                              {renderIcon(field.value)}{" "}
+                              <span>{field.value}</span>
+                            </div>
+                          ) : (
+                            "Select an icon"
+                          )}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent className="h-[500px] w-[500px]">
+                        {!form.watch("iconCategory") ? (
+                          <ScrollArea className="h-[400px]">
+                            {Object.entries(ICON_CATEGORIES).map(
+                              ([category]) => (
+                                <div
+                                  key={category}
+                                  className="flex items-center p-2 hover:bg-accent rounded-md cursor-pointer"
+                                  onClick={() =>
+                                    form.setValue("iconCategory", category)
+                                  }
+                                >
+                                  {category}
+                                </div>
+                              ),
+                            )}
+                          </ScrollArea>
+                        ) : (
+                          <div>
+                            <div className="flex items-center border-b p-2">
+                              <button
+                                onClick={() =>
+                                  form.setValue("iconCategory", "")
+                                }
+                                className="text-sm text-muted-foreground hover:text-primary"
+                              >
+                                ← Back to Categories
+                              </button>
+                            </div>
+                            <ScrollArea className="h-[400px]">
+                              <div className="grid grid-cols-4 gap-2 p-2">
+                                {Object.entries(LucideIcons)
+                                  .filter(([name]) => {
+                                    const category = form.watch("iconCategory");
+                                    if (!category) return true;
+                                    return ICON_CATEGORIES[
+                                      category as keyof typeof ICON_CATEGORIES
+                                    ].some((icon) => name.includes(icon));
+                                  })
+                                  .slice(0, 50)
+                                  .map(([iconName, Icon]) => (
+                                    <SelectItem
+                                      key={iconName}
+                                      value={iconName}
+                                      className="flex flex-col items-center justify-center p-2 hover:bg-accent rounded-md cursor-pointer"
+                                    >
+                                      <Icon className="h-5 w-5" />
+                                      <span className="text-xs mt-1 truncate w-full text-center">
+                                        {iconName}
+                                      </span>
+                                    </SelectItem>
+                                  ))}
+                              </div>
+                              {Object.entries(LucideIcons).filter(([name]) => {
+                                const category = form.watch("iconCategory");
+                                if (!category) return true;
+                                return ICON_CATEGORIES[
+                                  category as keyof typeof ICON_CATEGORIES
+                                ].some((icon) => name.includes(icon));
+                              }).length > 50 && (
+                                <div className="flex justify-center p-2 border-t">
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => {
+                                      const currentSlice = form.watch("iconSlice") || 50;
+                                      form.setValue("iconSlice", currentSlice + 50);
+                                    }}
+                                  >
+                                    Load More Icons
+                                  </Button>
+                                </div>
+                              )}
+                            </ScrollArea>
+                          </div>
+                        )}
+                      </SelectContent>
+                    </Select>
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="order"
+              render={({ field: { value, onChange, ...field } }) => (
+                <FormItem>
+                  <FormLabel>Order</FormLabel>
+                  <FormControl>
+                    <Input
+                      type="number"
+                      placeholder="0"
+                      {...field}
+                      value={value || ""}
+                      onChange={(event) => onChange(Number(event.target.value))}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <div className="flex justify-end gap-4">
+              <Button variant="outline" type="button" onClick={onClose}>
+                Cancel
+              </Button>
+              <Button type="submit">
+                {item ? "Save Changes" : "Add Item"}
+              </Button>
+            </div>
+          </form>
+        </Form>
+      </DialogContent>
+    </Dialog>
+  );
+}
