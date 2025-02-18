@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Link, Redirect } from "wouter";
@@ -6,7 +6,7 @@ import { Video, Heart, Share, Search } from "lucide-react";
 import type { Creator, Cast } from "@db/schema";
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { useState } from "react"; 
+import { useState } from "react";
 import Masonry from "react-masonry-css";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
@@ -41,7 +41,6 @@ export default function CreatorsPage() {
       })),
   });
 
-  
   // Query to get follow status for each creator
   const { data: creatorFollowers } = useQuery<
     { creatorId: number; isFollowing: boolean }[]
@@ -62,32 +61,39 @@ export default function CreatorsPage() {
   const { toast } = useToast();
 
   const queryClient = useQueryClient();
-  
+
   const handleFollow = async (creatorId: number) => {
     if (user?.role === "guest") {
       <Redirect to="/login" />;
     } else {
       try {
-        const isFollowing = creatorFollowers?.find(f => f.creatorId === creatorId)?.isFollowing;
-        const method = isFollowing ? 'DELETE' : 'POST';
-        const endpoint = `/api/creators/${creatorId}/${isFollowing ? 'unfollow' : 'follow'}`;
-        
+        const isFollowing = creatorFollowers?.find(
+          (f) => f.creatorId === creatorId,
+        )?.isFollowing;
+        const method = isFollowing ? "DELETE" : "POST";
+        const endpoint = `/api/creators/${creatorId}/${isFollowing ? "unfollow" : "follow"}`;
+
         const response = await fetch(endpoint, { method });
-        if (!response.ok) throw new Error(`Could not ${isFollowing ? 'unfollow' : 'follow'} creator`);
-        
+        if (!response.ok)
+          throw new Error(
+            `Could not ${isFollowing ? "unfollow" : "follow"} creator`,
+          );
+
         // Update the following status in the cache
         queryClient.setQueryData(["/api/creators/following"], (old: any) => {
           if (!old) return [{ creatorId, isFollowing: !isFollowing }];
-          return old.map((f: any) => 
-            f.creatorId === creatorId ? { ...f, isFollowing: !isFollowing } : f
+          return old.map((f: any) =>
+            f.creatorId === creatorId ? { ...f, isFollowing: !isFollowing } : f,
           );
         });
 
-        toast({ description: `${isFollowing ? 'Unfollowed' : 'Now following'} the creator!` });
+        toast({
+          description: `${isFollowing ? "Unfollowed" : "Now following"} the creator!`,
+        });
       } catch (error) {
         console.error("Follow error:", error);
         toast({
-          description: `Failed to ${isFollowing ? 'unfollow' : 'follow'} creator`,
+          description: `Failed to ${isFollowing ? "unfollow" : "follow"} creator`,
           variant: "destructive",
         });
       }
