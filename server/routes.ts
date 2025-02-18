@@ -1053,10 +1053,7 @@ app.get("/api/creators", async (req, res) => {
     console.error("Error following creator:", error);
     res.status(500).json({ error: "Failed to follow creator" });
   }
-}
-    if (!req.user) {
-      return res.status(401).send("Unauthorized");
-    }
+});
 
     try {
       const creatorId = parseInt(req.params.id);
