@@ -35,18 +35,6 @@ export default function CreatorsPage() {
   const { user } = useUser(); // Add in user state
   const { data: creators, isLoading } = useQuery<CreatorWithCasts[]>({
     queryKey: ["/api/creators"],
-    onSuccess: (data) => {
-      data.forEach(creator => {
-        if (creator.followers?.length) {
-          console.log(`Followers for ${creator.creator_channel_name}:`, 
-            creator.followers.map(f => ({
-              id: f.follower?.id,
-              name: f.follower?.name
-            }))
-          );
-        }
-      });
-    },
     select: (data) =>
       data.map((creator) => ({
         ...creator,
@@ -264,7 +252,6 @@ export default function CreatorsPage() {
 
                 {/* Followers Avatar List */}
                 <div className="flex -space-x-1 overflow-hidden mt-3 justify-center">
-                  {console.log('Creator followers data:', creator.followers, creator)}
                   {Array.from({ length: Math.min(creator.followers || 0, 8) }).map((_, index) => (
                     <div
                       key={index}
