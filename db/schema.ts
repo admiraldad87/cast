@@ -45,6 +45,12 @@ export const creators = pgTable("creators", {
   }),
   followers: integer("followers").default(0),
   createdAt: timestamp("created_at").defaultNow(),
+  // Admin-only fields
+  admin_notes: text("admin_notes"),
+  internal_rating: integer("internal_rating"),
+  content_quality_score: integer("content_quality_score"),
+  last_review_date: timestamp("last_review_date"),
+  reviewed_by: integer("reviewed_by").references(() => users.id),
 });
 
 export const creatorFollowers = pgTable("creator_followers", {

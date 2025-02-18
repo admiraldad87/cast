@@ -192,9 +192,12 @@ function TransferOwnershipDialog({
   );
 }
 
+import AdminCreatorEditModal from "./creator-edit-modal";
+
 export default function CreatorManagement() {
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
+  const [editModalOpen, setEditModalOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState("10");
@@ -627,9 +630,10 @@ export default function CreatorManagement() {
                       <Button
                         variant="ghost"
                         size="icon"
-                        onClick={() =>
-                          (window.location.href = `/edit-creator?id=${creator.id}`)
-                        }
+                        onClick={() => {
+                          setSelectedCreator(creator);
+                          setEditModalOpen(true);
+                        }}
                       >
                         <Pencil className="h-4 w-4" />
                       </Button>
@@ -738,6 +742,13 @@ export default function CreatorManagement() {
             setTransferDialogOpen(open);
             if (!open) setSelectedCreatorForTransfer(null);
           }}
+        />
+      )}
+      {selectedCreator && (
+        <AdminCreatorEditModal
+          creator={selectedCreator}
+          open={editModalOpen}
+          onOpenChange={setEditModalOpen}
         />
       )}
     </div>

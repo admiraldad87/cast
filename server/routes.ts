@@ -2199,7 +2199,7 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-  app.put("/api/admin/creators/:id", requireAdmin, async (req, res) => {
+  app.put("/api/admin/creators/:id/edit", requireAdmin, async (req, res) => {
     try {
       const creatorId = parseInt(req.params.id);
       if (isNaN(creatorId)) {
