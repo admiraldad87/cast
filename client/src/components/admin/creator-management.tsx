@@ -584,6 +584,9 @@ export default function CreatorManagement() {
                 <TableRow key={creator.id}>
                   <TableCell>{creator.creator_channel_name}</TableCell>
                   <TableCell>
+                    {console.log(
+                      `Creator ID: ${creator.id}, Owner: ${creator.owner_id}`,
+                    )}
                     {creator.owner ? creator.owner.username : "Unclaimed"}
                   </TableCell>
                   <TableCell className="capitalize">
