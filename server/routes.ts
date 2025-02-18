@@ -226,9 +226,12 @@ export function registerRoutes(app: Express): void {
         return res.status(400).send("Onboarding already completed");
       }
 
+      console.log('Starting onboarding completion transaction for user:', user.id);
+
       // Start a transaction for atomicity
       const result = await db.transaction(async (tx) => {
-        // Award Bass Coins and mark onboarding as completed
+        console.log('Inserting Bass Coins transaction...');
+        // Award Bass Coins
         await tx
           .insert(bassCoinsTransactions)
           .values({
@@ -238,6 +241,7 @@ export function registerRoutes(app: Express): void {
             transactionType: "awarded",
           });
 
+        console.log('Updating user onboarding status...');
         // Update user's onboarding status
         const [updatedUser] = await tx
           .update(users)
@@ -250,14 +254,20 @@ export function registerRoutes(app: Express): void {
         return { user: updatedUser };
       });
 
+      console.log('Transaction completed successfully');
+      
       res.json({
         message: "Onboarding completed successfully",
         reward: 300,
         user: result.user,
       });
     } catch (error) {
-      console.error("Error completing onboarding:", error);
-      res.status(500).send("Internal server error");
+      console.error("Error completing onboarding:", {
+        error: error.message,
+        stack: error.stack,
+        user: req.user.id
+      });
+      res.status(500).send("Internal server error: " + error.message);
     }
   });
 
