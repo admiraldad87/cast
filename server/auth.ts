@@ -104,6 +104,12 @@ export function setupAuth(app: Express) {
           return done(null, false, { message: "Incorrect username or password." });
         }
 
+        // Check if email is verified before validating password
+        if (!user.emailVerified) {
+          console.log('User email not verified:', username);
+          return done(null, false, { message: "Please verify your email before logging in." });
+        }
+
         try {
           console.log('Found user, verifying password...');
           const isValid = await crypto.verify(password, user.password);
@@ -111,11 +117,6 @@ export function setupAuth(app: Express) {
 
           if (!isValid) {
             return done(null, false, { message: "Incorrect username or password." });
-          }
-
-          // Check if email is verified - only if user exists and password is valid
-          if (!user.emailVerified) {
-            return done(null, false, { message: "Please verify your email before logging in." });
           }
 
           return done(null, {
