@@ -61,20 +61,33 @@ export default function CreatorsPage() {
 
   const { toast } = useToast();
 
+  const queryClient = useQueryClient();
+  
   const handleFollow = async (creatorId: number) => {
     if (user?.role === "guest") {
       <Redirect to="/login" />;
     } else {
       try {
-        const response = await fetch(`/api/creators/${creatorId}/follow`, {
-          method: "POST",
+        const isFollowing = creatorFollowers?.find(f => f.creatorId === creatorId)?.isFollowing;
+        const method = isFollowing ? 'DELETE' : 'POST';
+        const endpoint = `/api/creators/${creatorId}/${isFollowing ? 'unfollow' : 'follow'}`;
+        
+        const response = await fetch(endpoint, { method });
+        if (!response.ok) throw new Error(`Could not ${isFollowing ? 'unfollow' : 'follow'} creator`);
+        
+        // Update the following status in the cache
+        queryClient.setQueryData(["/api/creators/following"], (old: any) => {
+          if (!old) return [{ creatorId, isFollowing: !isFollowing }];
+          return old.map((f: any) => 
+            f.creatorId === creatorId ? { ...f, isFollowing: !isFollowing } : f
+          );
         });
-        if (!response.ok) throw new Error("Could not follow creator");
-        toast({ description: "Now following the creator!" });
+
+        toast({ description: `${isFollowing ? 'Unfollowed' : 'Now following'} the creator!` });
       } catch (error) {
         console.error("Follow error:", error);
         toast({
-          description: "Failed to follow creator",
+          description: `Failed to ${isFollowing ? 'unfollow' : 'follow'} creator`,
           variant: "destructive",
         });
       }
