@@ -1042,7 +1042,7 @@ app.get("/api/creators", async (req, res) => {
     });
 
     // Get updated creator for response
-    const[updatedCreator] = await db
+    const [updatedCreator] = await db
       .select()
       .from(creators)
       .where(eq(creators.id, creatorId))
@@ -1053,7 +1053,10 @@ app.get("/api/creators", async (req, res) => {
     console.error("Error following creator:", error);
     res.status(500).json({ error: "Failed to follow creator" });
   }
-});
+}
+    if (!req.user) {
+      return res.status(401).send("Unauthorized");
+    }
 
     try {
       const creatorId = parseInt(req.params.id);
@@ -1134,7 +1137,7 @@ app.get("/api/creators", async (req, res) => {
     console.error("Error unfollowing creator:", error);
     res.status(500).json({ error: "Failed to unfollow creator" });
   }
-});
+}
     if (!req.user) {
       return res.status(401).send("Unauthorized");
     }
@@ -3018,7 +3021,7 @@ app.get("/api/creators", async (req, res) => {
     try {
       const permissionId = parseInt(req.params.id);
       if (isNaN(permissionId)) {
-        return        return res.status(400).send("Invalid permission ID");
+        return res.status(400).send("Invalid permission ID");
       }
 
       // Delete the permission and any related records
@@ -3979,3 +3982,4 @@ app.get("/api/creators", async (req, res) => {
     }
   }
 }
+
