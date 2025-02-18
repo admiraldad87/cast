@@ -1,34 +1,7 @@
-<replit_final_file>
 import { relations, InferModel } from "drizzle-orm";
 import { pgTable, serial, text, timestamp, integer, boolean, numeric, json } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
-
-// Menu schema
-export const menuItems = pgTable("menu_items", {
-  id: serial("id").primaryKey(),
-  label: text("label").notNull(),
-  url: text("url").notNull(),
-  icon: text("icon"),
-  menuType: text("menu_type", { enum: ["main", "header", "admin"] }).notNull().default("main"),
-  menu_parent: integer("menu_parent").references(() => menuItems.id),
-  order: integer("order").notNull().default(0),
-  active: boolean("active").notNull().default(true),
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
-});
-
-export const insertMenuItemSchema = createInsertSchema(menuItems, {
-  label: z.string().min(1, "Label is required"),
-  url: z.string().min(1, "URL is required"),
-  icon: z.string().optional(),
-  menuType: z.enum(["main", "header", "admin"]),
-  menu_parent: z.number().nullable(),
-  order: z.number().default(0),
-  active: z.boolean().default(true),
-});
-
-export type MenuItem = InferModel<typeof menuItems>;
 
 export const bassCoinsSettings = pgTable("bass_coins_settings", {
   id: serial("id").primaryKey(),

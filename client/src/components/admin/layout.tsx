@@ -33,8 +33,7 @@ interface MenuItemState {
 
 export default function AdminLayout({ children, title, description }: AdminLayoutProps) {
   const [location] = useLocation();
-  const { data: menuItems } = useMenu("admin");
-  if (!menuItems) return null;
+  const { data: menuItems } = useMenu('admin');
   const pathname = location;
   const [openStates, setOpenStates] = useState<MenuItemState>({});
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -76,7 +75,7 @@ export default function AdminLayout({ children, title, description }: AdminLayou
       const isOpen = openStates[item.id] || false;
 
       return (
-        <div key={`${item.id}-${item.url}`} className="space-y-1">
+        <div key={item.id} className="space-y-1">
           <Button
             variant="ghost"
             className="w-full justify-between"

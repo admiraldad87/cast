@@ -1,16 +1,18 @@
 import { useQuery } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Link } from "wouter";
+import { Link, Redirect } from "wouter";
 import { Video, Heart, Share, Search } from "lucide-react";
 import type { Creator, Cast } from "@db/schema";
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { useState } from "react";
+import { useState } from "react"; 
 import Masonry from "react-masonry-css";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { usePermission } from "@/hooks/use-permission";
+import { useUser } from "@/hooks/use-user";
+import type { User } from "@db/schema";
 
 const creatorTypes = [
   { value: "bass", label: "Bass Fishing" },
@@ -29,6 +31,7 @@ export default function CreatorsPage() {
   const [search, setSearch] = useState("");
   const [selectedType, setSelectedType] = useState<string>("all");
   const [showFollowing, setShowFollowing] = useState(false); // Added showFollowing state
+  const { user } = useUser(); // Add in user state
   const { data: creators, isLoading } = useQuery<CreatorWithCasts[]>({
     queryKey: ["/api/creators"],
     select: (data) =>
@@ -38,6 +41,7 @@ export default function CreatorsPage() {
       })),
   });
 
+  
   // Query to get follow status for each creator
   const { data: creatorFollowers } = useQuery<
     { creatorId: number; isFollowing: boolean }[]
@@ -58,18 +62,22 @@ export default function CreatorsPage() {
   const { toast } = useToast();
 
   const handleFollow = async (creatorId: number) => {
-    try {
-      const response = await fetch(`/api/creators/${creatorId}/follow`, {
-        method: "POST",
-      });
-      if (!response.ok) throw new Error("Could not follow creator");
-      toast({ description: "Now following the creator!" });
-    } catch (error) {
-      console.error("Follow error:", error);
-      toast({
-        description: "Failed to follow creator",
-        variant: "destructive",
-      });
+    if (user?.role === "guest") {
+      <Redirect to="/login" />;
+    } else {
+      try {
+        const response = await fetch(`/api/creators/${creatorId}/follow`, {
+          method: "POST",
+        });
+        if (!response.ok) throw new Error("Could not follow creator");
+        toast({ description: "Now following the creator!" });
+      } catch (error) {
+        console.error("Follow error:", error);
+        toast({
+          description: "Failed to follow creator",
+          variant: "destructive",
+        });
+      }
     }
   };
 

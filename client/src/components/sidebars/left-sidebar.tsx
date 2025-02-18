@@ -4,8 +4,7 @@ import { Button } from "@/components/ui/button";
 import * as LucideIcons from 'lucide-react';
 
 export default function LeftSidebar() {
-  const { data: menuItems } = useMenu("main");
-if (!menuItems) return null;
+  const { data: menuItems } = useMenu('main');
 
   if (!menuItems) return null;
 
@@ -19,7 +18,7 @@ if (!menuItems) return null;
             const Icon = item.icon ? (LucideIcons as any)[item.icon] : null;
 
             return (
-              <Link key={`${item.url}-${item.id}`} href={item.url}>
+              <Link key={item.url} href={item.url}>
                 <Button
                   variant="ghost"
                   className="w-full justify-start hover:bg-orange-50/40 rounded-xl"
