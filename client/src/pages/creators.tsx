@@ -60,11 +60,11 @@ export default function CreatorsPage() {
       return <Redirect to="/login" />;
     }
 
-    try {
-      const isCurrentlyFollowing = creatorFollowStatus?.find(
-        (f) => f.creatorId === creatorId
-      )?.isFollowing;
+    const isCurrentlyFollowing = creatorFollowStatus?.find(
+      (f) => f.creatorId === creatorId
+    )?.isFollowing;
 
+    try {
       const method = isCurrentlyFollowing ? "DELETE" : "POST";
       const endpoint = `/api/creators/${creatorId}/${isCurrentlyFollowing ? "unfollow" : "follow"}`;
 
