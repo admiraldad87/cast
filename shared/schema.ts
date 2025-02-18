@@ -3,6 +3,17 @@ import { pgTable, serial, text, timestamp, integer, boolean, numeric, json } fro
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
+export const users = pgTable("users", {
+  id: serial("id").primaryKey(),
+  username: text("username").notNull(),
+  email: text("email").notNull(),
+  password: text("password").notNull(),
+  isAdmin: boolean("is_admin").default(false),
+  role: text("role").default("user"),
+  onboardingCompleted: boolean("onboarding_completed").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 export const bassCoinsSettings = pgTable("bass_coins_settings", {
   id: serial("id").primaryKey(),
   maxDailyEarnings: numeric("max_daily_earnings", { precision: 10, scale: 2 }).notNull(),

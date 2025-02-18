@@ -2,6 +2,7 @@ import { ReactNode } from "react";
 import LeftSidebar from "../sidebars/left-sidebar";
 import RightSidebar from "../sidebars/right-sidebar";
 import MainHeader from "./main-header";
+import { BassCoinsOnboarding } from "@/components/ui/bass-coins-onboarding";
 import {
   Trees,
   Mountain,
@@ -60,19 +61,19 @@ export default function MainLayout({ children }: MainLayoutProps) {
             <LeftSidebar />
           </div>
         </div>
-
         <main className="flex-1 p-4 lg:p-6">
           <div className="rounded-xl w-full max-w-[calc(100vw-20px)] mx-auto">
             {children}
           </div>
         </main>
-
         <div className="hidden lg:block lg:w-[243px] lg:flex-shrink-0">
           <div className="sticky top-0 h-[calc(100vh-4rem)] overflow-y-auto">
             <RightSidebar />
           </div>
         </div>
       </div>
+      {/* Add Bass Coins Onboarding */}
+      <BassCoinsOnboarding />
     </div>
   );
 }
