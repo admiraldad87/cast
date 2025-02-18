@@ -1,0 +1,5 @@
+
+ALTER TABLE creators ADD COLUMN IF NOT EXISTS internal_rating INTEGER;
+ALTER TABLE creators ADD COLUMN IF NOT EXISTS content_quality_score INTEGER;
+ALTER TABLE creators ADD COLUMN IF NOT EXISTS last_review_date TIMESTAMP;
+ALTER TABLE creators ADD COLUMN IF NOT EXISTS reviewed_by INTEGER REFERENCES users(id);
