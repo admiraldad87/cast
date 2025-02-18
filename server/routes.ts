@@ -1025,6 +1025,23 @@ export function registerRoutes(app: Express): void {
             followerId: req.user.id,
             createdAt: new Date(),
           });
+
+        // Create notification for creator
+        if (creator.owner_id && creator.owner_id !== req.user.id) {
+          await tx
+            .insert(notifications)
+            .values({
+              userId: creator.owner_id,
+              type: "creator_follow",
+              message: `${req.user.username} started following you`,
+              metadata: {
+                followerId: req.user.id,
+                followerUsername: req.user.username,
+                followerAvatarUrl: req.user.avatarUrl
+              },
+              createdAt: new Date()
+            });
+        }
       });
 
       console.log(`User ${req.user.id} successfully followed creator ${creatorId}`);
