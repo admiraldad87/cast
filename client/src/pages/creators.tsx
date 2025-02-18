@@ -24,8 +24,13 @@ const creatorTypes = [
 
 type CreatorWithCasts = Creator & {
   casts?: Cast[];
-  isFollowing?: boolean; // Added isFollowing property
-  followers?: number; // Added followers property
+  isFollowing?: boolean;
+  followers?: number;
+  followersList?: {
+    id: number;
+    username: string;
+    followedAt: string;
+  }[];
 };
 
 export default function CreatorsPage() {
@@ -268,6 +273,21 @@ export default function CreatorsPage() {
                 </div>
                 <div className="text-xs text-center mt-1 text-muted-foreground">
                   {creator.followers || 0} {creator.followers === 1 ? 'Follower' : 'Followers'}
+                </div>
+
+                {/* Debug Followers Table */}
+                <div className="mt-4 p-2 bg-muted/50 rounded-lg text-xs">
+                  <div className="font-medium mb-1">Debug: Follower Details</div>
+                  <div className="space-y-1">
+                    {creator.followersList?.map((follower, index) => (
+                      <div key={index} className="flex justify-between">
+                        <span>{follower.username}</span>
+                        <span className="text-muted-foreground">{new Date(follower.followedAt).toLocaleDateString()}</span>
+                      </div>
+                    )) || (
+                      <div className="text-muted-foreground italic">No detailed follower information available</div>
+                    )}
+                  </div>
                 </div>
 
                 {/* Moved Recent Casts below the statistics */}
