@@ -937,16 +937,13 @@ app.get("/api/creators", async (req, res) => {
             orderBy: (casts, { desc }) => [desc(casts.createdAt)],
             limit: 2,
           },
-          followers: {
-            columns: {
-              createdAt: true,
-            },
+          followerRelations: {
             with: {
               follower: {
                 columns: {
                   id: true,
                   username: true,
-                  avatarUrl: true
+                  avatarUrl: true,
                 }
               }
             }
@@ -957,8 +954,8 @@ app.get("/api/creators", async (req, res) => {
 
       const transformedCreators = allCreators.map(creator => ({
         ...creator,
-        followers: creator.followers?.length || 0,
-        followersList: creator.followers?.map(f => ({
+        followers: creator.followerRelations?.length || 0,
+        followersList: creator.followerRelations?.map(f => ({
           id: f.follower.id,
           username: f.follower.username,
           avatarUrl: f.follower.avatarUrl,

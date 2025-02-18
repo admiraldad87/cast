@@ -298,6 +298,7 @@ export const creatorRelations = relations(creators, ({ one, many }) => ({
     references: [users.id],
   }),
   casts: many(casts),
+  followerRelations: many(creatorFollowers),
 }));
 
 export const castsRelations = relations(casts, ({ one, many }) => ({
