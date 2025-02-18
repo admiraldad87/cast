@@ -39,7 +39,7 @@ export default function CreatorsPage() {
       data.map((creator) => ({
         ...creator,
         isFollowing: false,
-        followers: 0, // Initialize followers to 0
+        followers: creator.followers || 0,
       })),
   });
 
@@ -255,14 +255,19 @@ export default function CreatorsPage() {
                   {Array.from({ length: Math.min(creator.followers || 0, 8) }).map((_, index) => (
                     <div
                       key={index}
-                      className="w-5 h-5 rounded-full bg-primary/10 border border-background"
-                    />
+                      className="w-5 h-5 rounded-full bg-primary/10 border border-background flex items-center justify-center"
+                    >
+                      <span className="text-[8px]">👤</span>
+                    </div>
                   ))}
                   {(creator.followers || 0) > 8 && (
-                    <div className="w-5 h-5 rounded-full bg-primary/10 border border-background flex items-center justify-center text-[10px]">
+                    <div className="w-5 h-5 rounded-full bg-primary/10 border border-background flex items-center justify-center text-[10px] font-medium">
                       +{(creator.followers || 0) - 8}
                     </div>
                   )}
+                </div>
+                <div className="text-xs text-center mt-1 text-muted-foreground">
+                  {creator.followers || 0} {creator.followers === 1 ? 'Follower' : 'Followers'}
                 </div>
 
                 {/* Moved Recent Casts below the statistics */}
