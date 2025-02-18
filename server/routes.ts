@@ -1002,12 +1002,14 @@ app.get("/api/creators", async (req, res) => {
   // Add creator follow/unfollow endpoints
   app.post("/api/creators/:creatorId/follow", async (req, res) => {
     if (!req.user?.id) {
+      console.log("Follow attempt failed: User not authenticated");
       return res.status(401).send("Unauthorized");
     }
 
     try {
       const creatorId = parseInt(req.params.creatorId);
       if (isNaN(creatorId)) {
+        console.log("Follow attempt failed: Invalid creator ID");
         return res.status(400).send("Invalid creator ID");
       }
 
@@ -1019,6 +1021,7 @@ app.get("/api/creators", async (req, res) => {
         .limit(1);
 
       if (!creator) {
+        console.log(`Follow attempt failed: Creator ${creatorId} not found`);
         return res.status(404).send("Creator not found");
       }
 
@@ -1035,69 +1038,91 @@ app.get("/api/creators", async (req, res) => {
         .limit(1);
 
       if (existingFollow) {
+        console.log(`User ${req.user.id} is already following creator ${creatorId}`);
         return res.status(400).send("Already following this creator");
       }
 
-      // Create follow relationship
-      await db.insert(creatorFollowers).values({
-        creatorId,
-        followerId: req.user.id,
-        createdAt: new Date()
+      // Start a transaction to update both tables
+      await db.transaction(async (tx) => {
+        // Create follow relationship
+        await tx
+          .insert(creatorFollowers)
+          .values({
+            creatorId,
+            followerId: req.user.id,
+            createdAt: new Date(),
+          });
+
+        // Update creator's follower count
+        await tx
+          .update(creators)
+          .set({ followers: (creator.followers || 0) + 1 })
+          .where(eq(creators.id, creatorId));
       });
 
-      // Update followers count
-      await db
-        .update(creators)
-        .set({
-          followers: sql`followers + 1`
-        })
-        .where(eq(creators.id, creatorId));
-
-      res.json({ success: true, isFollowing: true });
+      console.log(`User ${req.user.id} successfully followed creator ${creatorId}`);
+      res.json({ success: true, message: "Successfully followed creator" });
     } catch (error) {
-      console.error("Error following creator:", error);
-      res.status(500).send("Internal server error");
+      console.error("Error in follow creator:", error);
+      res.status(500).send("Failed to follow creator");
     }
   });
 
   app.delete("/api/creators/:creatorId/unfollow", async (req, res) => {
     if (!req.user?.id) {
+      console.log("Unfollow attempt failed: User not authenticated");
       return res.status(401).send("Unauthorized");
     }
 
     try {
       const creatorId = parseInt(req.params.creatorId);
       if (isNaN(creatorId)) {
+        console.log("Unfollow attempt failed: Invalid creator ID");
         return res.status(400).send("Invalid creator ID");
       }
 
-      // Delete follow relationship
-      const result = await db
-        .delete(creatorFollowers)
-        .where(
-          and(
-            eq(creatorFollowers.creatorId, creatorId),
-            eq(creatorFollowers.followerId, req.user.id)
-          )
-        )
-        .returning();
+      // Check if creator exists and get current follower count
+      const [creator] = await db
+        .select()
+        .from(creators)
+        .where(eq(creators.id, creatorId))
+        .limit(1);
 
-      if (result.length > 0) {
-        // Update followers count
-        await db
-          .update(creators)
-          .set({
-            followers: sql`GREATEST(followers - 1, 0)`
-          })
-          .where(eq(creators.id, creatorId));
+      if (!creator) {
+        console.log(`Unfollow attempt failed: Creator ${creatorId} not found`);
+        return res.status(404).send("Creator not found");
       }
 
-      res.json({ success: true, isFollowing: false });
+      // Start a transaction to update both tables
+      await db.transaction(async (tx) => {
+        // Remove follow relationship
+        const result = await tx
+          .delete(creatorFollowers)
+          .where(
+            and(
+              eq(creatorFollowers.creatorId, creatorId),
+              eq(creatorFollowers.followerId, req.user.id)
+            )
+          );
+
+        // Only update follower count if a relationship was actually deleted
+        if (result.rowCount > 0) {
+          await tx
+            .update(creators)
+            .set({ followers: Math.max(0, (creator.followers || 0) - 1) })
+            .where(eq(creators.id, creatorId));
+        }
+      });
+
+      console.log(`User ${req.user.id} successfully unfollowed creator ${creatorId}`);
+      res.json({ success: true, message: "Successfully unfollowed creator" });
     } catch (error) {
-      console.error("Error unfollowing creator:", error);
-      res.status(500).send("Internal server error");
+      console.error("Error in unfollow creator:", error);
+      res.status(500).send("Failed to unfollow creator");
     }
   });
+
+
 
   app.get("/api/creators/:id", async (req, res) => {
     const creatorId = parseInt(req.params.id);

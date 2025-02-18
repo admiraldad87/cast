@@ -36,28 +36,34 @@ type CreatorWithCasts = Creator & {
 export default function CreatorsPage() {
   const [search, setSearch] = useState("");
   const [selectedType, setSelectedType] = useState<string>("all");
-  const [showFollowing, setShowFollowing] = useState(false); 
-  const { user } = useUser(); 
+  const [showFollowing, setShowFollowing] = useState(false);
+  const { user } = useUser();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  // Query for creators
   const { data: creators, isLoading } = useQuery<CreatorWithCasts[]>({
     queryKey: ["/api/creators"],
   });
 
-  // Query to get follow status for each creator
+  // Query for follow status
   const { data: creatorFollowStatus } = useQuery<{ creatorId: number; isFollowing: boolean }[]>({
     queryKey: ["/api/creators/following"],
-    enabled: !!user, // Only fetch if user is logged in
+    enabled: !!user,
   });
 
+  // Query for creator stats
   const { data: creatorStats } = useQuery<Record<number, { totalCasts: number; totalLikes: number; totalShares: number }>>({
     queryKey: ["/api/creators/stats"],
   });
 
-  const { toast } = useToast();
-  const queryClient = useQueryClient();
-
   const handleFollow = async (creatorId: number) => {
     if (!user) {
-      return <Redirect to="/login" />;
+      toast({
+        description: "Please log in to follow creators",
+        variant: "destructive",
+      });
+      return;
     }
 
     const isCurrentlyFollowing = creatorFollowStatus?.find(
@@ -68,10 +74,19 @@ export default function CreatorsPage() {
       const method = isCurrentlyFollowing ? "DELETE" : "POST";
       const endpoint = `/api/creators/${creatorId}/${isCurrentlyFollowing ? "unfollow" : "follow"}`;
 
-      const response = await fetch(endpoint, { method });
+      const response = await fetch(endpoint, { 
+        method,
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      });
+
       if (!response.ok) {
-        throw new Error(`Failed to ${isCurrentlyFollowing ? "unfollow" : "follow"} creator`);
+        const errorData = await response.text();
+        throw new Error(errorData || 'Failed to update follow status');
       }
+
+      const result = await response.json();
 
       // Optimistically update the following status
       queryClient.setQueryData<{ creatorId: number; isFollowing: boolean }[]>(
@@ -90,21 +105,24 @@ export default function CreatorsPage() {
         }
       );
 
-      // Invalidate both queries to ensure fresh data
+      // Invalidate relevant queries to ensure fresh data
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["/api/creators"] }),
         queryClient.invalidateQueries({ queryKey: ["/api/creators/following"] })
       ]);
 
       toast({
-        description: `Successfully ${isCurrentlyFollowing ? "unfollowed" : "followed"} the creator!`,
+        description: result.message || `Successfully ${isCurrentlyFollowing ? "unfollowed" : "followed"} creator`,
       });
     } catch (error) {
       console.error("Follow error:", error);
       toast({
-        description: `Failed to ${isCurrentlyFollowing ? "unfollow" : "follow"} creator`,
+        description: error instanceof Error ? error.message : "Failed to update follow status",
         variant: "destructive",
       });
+
+      // Revert optimistic update on error
+      queryClient.invalidateQueries({ queryKey: ["/api/creators/following"] });
     }
   };
 
