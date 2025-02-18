@@ -36,91 +36,90 @@ type CreatorWithCasts = Creator & {
 export default function CreatorsPage() {
   const [search, setSearch] = useState("");
   const [selectedType, setSelectedType] = useState<string>("all");
-  const [showFollowing, setShowFollowing] = useState(false); // Added showFollowing state
-  const { user } = useUser(); // Add in user state
+  const [showFollowing, setShowFollowing] = useState(false); 
+  const { user } = useUser(); 
   const { data: creators, isLoading } = useQuery<CreatorWithCasts[]>({
     queryKey: ["/api/creators"],
-    select: (data) =>
-      data.map((creator) => ({
-        ...creator,
-        isFollowing: false,
-        followers: creator.followers || 0,
-      })),
   });
 
   // Query to get follow status for each creator
-  const { data: creatorFollowers } = useQuery<
-    { creatorId: number; isFollowing: boolean }[]
-  >({
+  const { data: creatorFollowStatus } = useQuery<{ creatorId: number; isFollowing: boolean }[]>({
     queryKey: ["/api/creators/following"],
-    enabled: !!creators,
+    enabled: !!user, // Only fetch if user is logged in
   });
 
-  const { data: creatorStats } = useQuery<
-    Record<
-      number,
-      { totalCasts: number; totalLikes: number; totalShares: number }
-    >
-  >({
+  const { data: creatorStats } = useQuery<Record<number, { totalCasts: number; totalLikes: number; totalShares: number }>>({
     queryKey: ["/api/creators/stats"],
   });
 
   const { toast } = useToast();
-
   const queryClient = useQueryClient();
 
   const handleFollow = async (creatorId: number) => {
-    if (user?.role === "guest") {
-      <Redirect to="/login" />;
-    } else {
-      try {
-        const isFollowing = creatorFollowers?.find(
-          (f) => f.creatorId === creatorId,
-        )?.isFollowing;
-        const method = isFollowing ? "DELETE" : "POST";
-        const endpoint = `/api/creators/${creatorId}/${isFollowing ? "unfollow" : "follow"}`;
+    if (!user) {
+      return <Redirect to="/login" />;
+    }
 
-        const response = await fetch(endpoint, { method });
-        if (!response.ok)
-          throw new Error(
-            `Could not ${isFollowing ? "unfollow" : "follow"} creator`,
-          );
+    try {
+      const isCurrentlyFollowing = creatorFollowStatus?.find(
+        (f) => f.creatorId === creatorId
+      )?.isFollowing;
 
-        // Update the following status in the cache
-        queryClient.setQueryData(["/api/creators/following"], (old: any) => {
-          if (!old) return [{ creatorId, isFollowing: !isFollowing }];
-          return old.map((f: any) =>
-            f.creatorId === creatorId ? { ...f, isFollowing: !isFollowing } : f,
-          );
-        });
+      const method = isCurrentlyFollowing ? "DELETE" : "POST";
+      const endpoint = `/api/creators/${creatorId}/${isCurrentlyFollowing ? "unfollow" : "follow"}`;
 
-        toast({
-          description: `${isFollowing ? "Unfollowed" : "Now following"} the creator!`,
-        });
-      } catch (error) {
-        console.error("Follow error:", error);
-        toast({
-          description: `Failed to ${isFollowing ? "unfollow" : "follow"} creator`,
-          variant: "destructive",
-        });
+      const response = await fetch(endpoint, { method });
+      if (!response.ok) {
+        throw new Error(`Failed to ${isCurrentlyFollowing ? "unfollow" : "follow"} creator`);
       }
+
+      // Optimistically update the following status
+      queryClient.setQueryData<{ creatorId: number; isFollowing: boolean }[]>(
+        ["/api/creators/following"],
+        (old) => {
+          if (!old) return [{ creatorId, isFollowing: !isCurrentlyFollowing }];
+
+          const exists = old.some(f => f.creatorId === creatorId);
+          if (exists) {
+            return old.map(f =>
+              f.creatorId === creatorId ? { ...f, isFollowing: !isCurrentlyFollowing } : f
+            );
+          } else {
+            return [...old, { creatorId, isFollowing: true }];
+          }
+        }
+      );
+
+      // Invalidate both queries to ensure fresh data
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["/api/creators"] }),
+        queryClient.invalidateQueries({ queryKey: ["/api/creators/following"] })
+      ]);
+
+      toast({
+        description: `Successfully ${isCurrentlyFollowing ? "unfollowed" : "followed"} the creator!`,
+      });
+    } catch (error) {
+      console.error("Follow error:", error);
+      toast({
+        description: `Failed to ${isCurrentlyFollowing ? "unfollow" : "follow"} creator`,
+        variant: "destructive",
+      });
     }
   };
 
   // Filter creators based on search and type
-  const filteredCreators = creators?.filter((creator) => {
+  const filteredCreators = creators?.map(creator => ({
+    ...creator,
+    isFollowing: creatorFollowStatus?.some(f => f.creatorId === creator.id && f.isFollowing) || false
+  })).filter((creator) => {
     const matchesSearch =
       !search ||
-      creator.creator_channel_name
-        .toLowerCase()
-        .includes(search.toLowerCase()) ||
-      creator.creator_channel_description
-        ?.toLowerCase()
-        .includes(search.toLowerCase());
+      creator.creator_channel_name.toLowerCase().includes(search.toLowerCase()) ||
+      creator.creator_channel_description?.toLowerCase().includes(search.toLowerCase());
 
-    const matchesType =
-      selectedType === "all" || creator.creator_type === selectedType;
-    const matchesFollowing = !showFollowing || creator.isFollowing === true; // Added following filter
+    const matchesType = selectedType === "all" || creator.creator_type === selectedType;
+    const matchesFollowing = !showFollowing || creator.isFollowing;
 
     return matchesSearch && matchesType && matchesFollowing;
   });
@@ -178,7 +177,6 @@ export default function CreatorsPage() {
           >
             Following
           </Button>{" "}
-          {/* Added Following button */}
         </div>
       </div>
 
@@ -208,7 +206,6 @@ export default function CreatorsPage() {
                     <h2 className="text-xl font-semibold truncate group-hover:text-primary transition-colors">
                       {creator.creator_channel_name}
                     </h2>
-                    {/* Moved Creator Type Tag Below Name */}
                     <span className="text-xs px-2 py-1 rounded-full bg-primary/10 text-primary">
                       {creatorTypes.find(
                         (t) => t.value === creator.creator_type,
@@ -249,8 +246,7 @@ export default function CreatorsPage() {
                   onClick={() => handleFollow(creator.id)}
                   className="w-full mt-4"
                 >
-                  {creatorFollowers?.find((f) => f.creatorId === creator.id)
-                    ?.isFollowing
+                  {creator.isFollowing
                     ? "Unfollow Creator"
                     : "Follow Creator"}
                 </Button>

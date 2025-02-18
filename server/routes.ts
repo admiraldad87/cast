@@ -910,24 +910,29 @@ export function registerRoutes(app: Express): void {
   });
 
   app.get("/api/creators/following", async (req, res) => {
-  if (!req.user) {
-    return res.status(401).send("Unauthorized");
-  }
+    if (!req.user?.id) {
+      return res.status(401).send("Unauthorized");
+    }
 
-  try {
-    const followStatus = await db.query.creatorFollowers.findMany({
-      where: eq(creatorFollowers.followerId, req.user.id),
-      columns: {
-        creatorId: true
-      }
-    });
+    try {
+      const followedCreators = await db
+        .select({
+          creatorId: creatorFollowers.creatorId,
+        })
+        .from(creatorFollowers)
+        .where(eq(creatorFollowers.followerId, req.user.id));
 
-    res.json(followStatus.map(f => ({ creatorId: f.creatorId, isFollowing: true })));
-  } catch (error) {
-    console.error("Error fetching creator follow status:", error);
-    res.status(500).send("Internal server error");
-  }
-});
+      res.json(
+        followedCreators.map(f => ({
+          creatorId: f.creatorId,
+          isFollowing: true
+        }))
+      );
+    } catch (error) {
+      console.error("Error fetching followed creators:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
 
 app.get("/api/creators", async (req, res) => {
     try {
@@ -994,6 +999,106 @@ app.get("/api/creators", async (req, res) => {
     res.json(transformedCreators);
   });
 
+  // Add creator follow/unfollow endpoints
+  app.post("/api/creators/:creatorId/follow", async (req, res) => {
+    if (!req.user?.id) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    try {
+      const creatorId = parseInt(req.params.creatorId);
+      if (isNaN(creatorId)) {
+        return res.status(400).send("Invalid creator ID");
+      }
+
+      // Check if creator exists
+      const [creator] = await db
+        .select()
+        .from(creators)
+        .where(eq(creators.id, creatorId))
+        .limit(1);
+
+      if (!creator) {
+        return res.status(404).send("Creator not found");
+      }
+
+      // Check if already following
+      const [existingFollow] = await db
+        .select()
+        .from(creatorFollowers)
+        .where(
+          and(
+            eq(creatorFollowers.creatorId, creatorId),
+            eq(creatorFollowers.followerId, req.user.id)
+          )
+        )
+        .limit(1);
+
+      if (existingFollow) {
+        return res.status(400).send("Already following this creator");
+      }
+
+      // Create follow relationship
+      await db.insert(creatorFollowers).values({
+        creatorId,
+        followerId: req.user.id,
+        createdAt: new Date()
+      });
+
+      // Update followers count
+      await db
+        .update(creators)
+        .set({
+          followers: sql`followers + 1`
+        })
+        .where(eq(creators.id, creatorId));
+
+      res.json({ success: true, isFollowing: true });
+    } catch (error) {
+      console.error("Error following creator:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  app.delete("/api/creators/:creatorId/unfollow", async (req, res) => {
+    if (!req.user?.id) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    try {
+      const creatorId = parseInt(req.params.creatorId);
+      if (isNaN(creatorId)) {
+        return res.status(400).send("Invalid creator ID");
+      }
+
+      // Delete follow relationship
+      const result = await db
+        .delete(creatorFollowers)
+        .where(
+          and(
+            eq(creatorFollowers.creatorId, creatorId),
+            eq(creatorFollowers.followerId, req.user.id)
+          )
+        )
+        .returning();
+
+      if (result.length > 0) {
+        // Update followers count
+        await db
+          .update(creators)
+          .set({
+            followers: sql`GREATEST(followers - 1, 0)`
+          })
+          .where(eq(creators.id, creatorId));
+      }
+
+      res.json({ success: true, isFollowing: false });
+    } catch (error) {
+      console.error("Error unfollowing creator:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
   app.get("/api/creators/:id", async (req, res) => {
     const creatorId = parseInt(req.params.id);
     if (isNaN(creatorId)) {
@@ -1013,87 +1118,7 @@ app.get("/api/creators", async (req, res) => {
     res.json(creator);
   });
 
-  app.post('/api/creators/:id/follow', async (req, res) => {
-    if (!req.user) {
-      return res.status(401).send("Unauthorized");
-    }
 
-    try {
-      const creatorId = parseInt(req.params.id);
-      if (isNaN(creatorId)) {
-        return res.status(400).send("Invalid creator ID");
-      }
-
-      // Update followers count within a transaction
-      await db.transaction(async (tx) => {
-        // First get the current creator
-        const [creator] = await tx
-          .select()
-          .from(creators)
-          .where(eq(creators.id, creatorId))
-          .limit(1);
-
-        if (!creator) {
-          throw new Error("Creator not found");
-        }
-
-        // Update the followers count
-        const [updatedCreator] = await tx
-          .update(creators)
-          .set({
-            followers: (creator.followers || 0) + 1
-          })
-          .where(eq(creators.id, creatorId))
-          .returning();
-
-        res.json({ success: true, followers: updatedCreator.followers });
-      });
-    } catch (error) {
-      console.error("Error following creator:", error);
-      res.status(500).json({ error: "Failed to follow creator" });
-    }
-  });
-
-  app.delete('/api/creators/:id/unfollow', async (req, res) => {
-    if (!req.user) {
-      return res.status(401).send("Unauthorized");
-    }
-
-    try {
-      const creatorId = parseInt(req.params.id);
-      if (isNaN(creatorId)) {
-        return res.status(400).send("Invalid creator ID");
-      }
-
-      // Update followers count within a transaction
-      await db.transaction(async (tx) => {
-        // First get the current creator
-        const [creator] = await tx
-          .select()
-          .from(creators)
-          .where(eq(creators.id, creatorId))
-          .limit(1);
-
-        if (!creator) {
-          throw new Error("Creator not found");
-        }
-
-        // Update the followers count (ensure it doesn't go below 0)
-        const [updatedCreator] = await tx
-          .update(creators)
-          .set({
-            followers: Math.max((creator.followers || 0) - 1, 0)
-          })
-          .where(eq(creators.id, creatorId))
-          .returning();
-
-        res.json({ success: true, followers: updatedCreator.followers });
-      });
-    } catch (error) {
-      console.error("Error unfollowing creator:", error);
-      res.status(500).json({ error: "Failed to unfollow creator" });
-    }
-  });
 
   app.get("/api/creators/:id/casts", async (req, res) => {
     const creatorId = parseInt(req.params.id);
