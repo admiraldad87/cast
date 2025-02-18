@@ -26,7 +26,7 @@ import {
   notifications,
 } from "@db/schema";
 import { checkPermission } from "./middleware/check-permission";
-import { eq, and, ne, like, sql, or, inArray } from "drizzle-orm";
+import { eq, and, ne, like, sql, or, inArray, asc, desc } from "drizzle-orm";
 import { setupAuth } from "./auth";
 import multer from "multer";
 import { randomBytes } from "crypto";
@@ -979,7 +979,9 @@ export function registerRoutes(app: Express): void {
       const sortOrder = (req.query.sortOrder as string) || "asc";
       const offset = (page - 1) * perPage;
 
-      // First get the total count for pagination
+      console.log("Debug - Admin creators request params:", { search, page, perPage, sortField, sortOrder });
+
+      // Get total count for pagination
       const [{ count }] = await db
         .select({ count: sql<number>`count(*)` })
         .from(creators)
@@ -987,52 +989,51 @@ export function registerRoutes(app: Express): void {
           search ? like(creators.creator_channel_name, `%${search}%`) : undefined,
         );
 
-      // Then get the creators with their owners
-      const creatorsList = await db
-        .select({
-          id: creators.id,
-          creator_channel_name: creators.creator_channel_name,
-          creator_channel_description: creators.creator_channel_description,
-          creator_type: creators.creator_type,
-          creator_channel_youtube: creators.creator_channel_youtube,
-          creator_channel_tiktok: creators.creator_channel_tiktok,
-          creator_channel_instagram: creators.creator_channel_instagram,
-          creator_channel_facebook: creators.creator_channel_facebook,
-          creator_channel_x: creators.creator_channel_x,
-          owner_id: creators.owner_id,
-          owner_username: users.username,
-          owner_id_raw: users.id,
-        })
-        .from(creators)
-        .leftJoin(users, eq(creators.owner_id, users.id))
-        .limit(perPage)
-        .offset(offset)
-        .orderBy(
-          sortOrder === "asc"
-            ? asc(creators[sortField as keyof typeof creators])
-            : desc(creators[sortField as keyof typeof creators]),
-        );
+      // Query creators with their owners
+      const creatorsList = await db.query.creators.findMany({
+        limit: perPage,
+        offset,
+        with: {
+          owner: true,
+        },
+        where: search
+          ? like(creators.creator_channel_name, `%${search}%`)
+          : undefined,
+        orderBy: sortOrder === "asc"
+          ? [asc(creators[sortField as keyof typeof creators])]
+          : [desc(creators[sortField as keyof typeof creators])],
+      });
 
-      // Transform the data to match the expected format  
+      // Log the raw creator data
+      console.log("Debug - Raw creators data:", creatorsList.map(c => ({
+        id: c.id,
+        name: c.creator_channel_name,
+        owner_id: c.owner_id,
+        owner: c.owner ? { id: c.owner.id, username: c.owner.username } : null
+      })));
+
+      // Transform the data
       const transformedCreators = creatorsList.map(creator => ({
         ...creator,
-        owner: creator.owner_id ? {
-          id: creator.owner_id_raw,
-          username: creator.owner_username
+        owner: creator.owner ? {
+          id: creator.owner.id,
+          username: creator.owner.username
         } : null
       }));
 
-      // Prepare and send the response
-      res.json({
+      const response = {
         creators: transformedCreators,
         total: Number(count),
         page,
         perPage
-      });
+      };
+
+      console.log("Debug - Final response:", response);
+      res.json(response);
 
     } catch (error) {
       console.error("Error fetching creators:", error);
-      res.status(500).json({ 
+      res.status(500).json({
         error: "Failed to fetch creators",
         details: error instanceof Error ? error.message : String(error)
       });
