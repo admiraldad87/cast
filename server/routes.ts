@@ -1134,7 +1134,7 @@ app.get("/api/creators", async (req, res) => {
     console.error("Error unfollowing creator:", error);
     res.status(500).json({ error: "Failed to unfollow creator" });
   }
-}
+});
     if (!req.user) {
       return res.status(401).send("Unauthorized");
     }
