@@ -1042,7 +1042,7 @@ app.get("/api/creators", async (req, res) => {
     });
 
     // Get updated creator for response
-    const [updatedCreator] = await db
+    const[updatedCreator] = await db
       .select()
       .from(creators)
       .where(eq(creators.id, creatorId))
@@ -3018,7 +3018,7 @@ app.get("/api/creators", async (req, res) => {
     try {
       const permissionId = parseInt(req.params.id);
       if (isNaN(permissionId)) {
-        return res.status(400).send("Invalid permission ID");
+        return        return res.status(400).send("Invalid permission ID");
       }
 
       // Delete the permission and any related records
@@ -3979,4 +3979,3 @@ app.get("/api/creators", async (req, res) => {
     }
   }
 }
-
