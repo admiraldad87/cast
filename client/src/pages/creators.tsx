@@ -25,6 +25,7 @@ const creatorTypes = [
 type CreatorWithCasts = Creator & {
   casts?: Cast[];
   isFollowing?: boolean; // Added isFollowing property
+  followers?: number; // Added followers property
 };
 
 export default function CreatorsPage() {
@@ -38,6 +39,7 @@ export default function CreatorsPage() {
       data.map((creator) => ({
         ...creator,
         isFollowing: false,
+        followers: 0, // Initialize followers to 0
       })),
   });
 
@@ -247,6 +249,21 @@ export default function CreatorsPage() {
                     ? "Unfollow Creator"
                     : "Follow Creator"}
                 </Button>
+
+                {/* Followers Avatar List */}
+                <div className="flex -space-x-1 overflow-hidden mt-3 justify-center">
+                  {Array.from({ length: Math.min(creator.followers || 0, 8) }).map((_, index) => (
+                    <div
+                      key={index}
+                      className="w-5 h-5 rounded-full bg-primary/10 border border-background"
+                    />
+                  ))}
+                  {(creator.followers || 0) > 8 && (
+                    <div className="w-5 h-5 rounded-full bg-primary/10 border border-background flex items-center justify-center text-[10px]">
+                      +{(creator.followers || 0) - 8}
+                    </div>
+                  )}
+                </div>
 
                 {/* Moved Recent Casts below the statistics */}
                 {creator.casts && creator.casts.length > 0 && (
