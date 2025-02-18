@@ -49,7 +49,7 @@ export default function CreatorsPage() {
   });
 
   // Query to get follow status for each creator
-  const { data: creatorFollowers, refetch: refetchFollowers } = useQuery<
+  const { data: creatorFollowers } = useQuery<
     { creatorId: number; isFollowing: boolean }[]
   >({
     queryKey: ["/api/creators/following"],
@@ -87,11 +87,12 @@ export default function CreatorsPage() {
           );
 
         // Update the following status in the cache
-        // Refetch both creators and follow status
-        await Promise.all([
-          queryClient.invalidateQueries({ queryKey: ["/api/creators"] }),
-          refetchFollowers()
-        ]);
+        queryClient.setQueryData(["/api/creators/following"], (old: any) => {
+          if (!old) return [{ creatorId, isFollowing: !isFollowing }];
+          return old.map((f: any) =>
+            f.creatorId === creatorId ? { ...f, isFollowing: !isFollowing } : f,
+          );
+        });
 
         toast({
           description: `${isFollowing ? "Unfollowed" : "Now following"} the creator!`,
