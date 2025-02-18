@@ -254,9 +254,6 @@ export const blogPermissionsRelations = relations(
   }),
 );
 
-export const insertBlogPermissionSchema = createInsertSchema(blogPermissions);
-export const selectBlogPermissionSchema = createSelectSchema(blogPermissions);
-
 export const blogCategories = pgTable("blog_categories", {
   id: serial("id").primaryKey(),
   name: text("name").unique().notNull(),
@@ -298,8 +295,9 @@ export const menuItemsRelations = relations(menuItems, ({ one, many }) => ({
   children: many(menuItems),
 }));
 
+// Update the creator relations definition
 export const creatorRelations = relations(creators, ({ one, many }) => ({
-  user: one(users, {
+  owner: one(users, {
     fields: [creators.owner_id],
     references: [users.id],
   }),
