@@ -192,7 +192,7 @@ export function registerRoutes(app: Express): void {
       }
 
       res.json({
-        completed: user.onboarding_completed || false,
+        completed: user.onboardingCompleted || false,
         emailVerified: user.emailVerified || false
       });
     } catch (error) {
@@ -203,6 +203,7 @@ export function registerRoutes(app: Express): void {
 
   app.post("/api/user/complete-onboarding", async (req, res) => {
     if (!req.user?.id) {
+      console.log("Complete onboarding failed: User not authenticated");
       return res.status(401).send("Unauthorized");
     }
 
@@ -215,14 +216,17 @@ export function registerRoutes(app: Express): void {
         .limit(1);
 
       if (!user) {
+        console.log(`Complete onboarding failed: User ${req.user.id} not found`);
         return res.status(404).send("User not found");
       }
 
-      if (!user.emailVerified) {
+      if (!user.email_verified) {
+        console.log(`Complete onboarding failed: User ${user.id} email not verified`);
         return res.status(400).send("Email must be verified to complete onboarding");
       }
 
       if (user.onboarding_completed) {
+        console.log(`Complete onboarding failed: User ${user.id} already completed onboarding`);
         return res.status(400).send("Onboarding already completed");
       }
 
@@ -232,17 +236,20 @@ export function registerRoutes(app: Express): void {
       const result = await db.transaction(async (tx) => {
         console.log('Inserting Bass Coins transaction for user:', user.id);
         // Award Bass Coins
-        await tx
+        const [bassCoinsTransaction] = await tx
           .insert(bassCoinsTransactions)
           .values({
-            userId: req.user.id, // Use req.user.id instead of user.id
+            userId: user.id,
             amount: "300.00",
             description: "Welcome bonus - Bass Coins tutorial completed",
             transactionType: "awarded",
             createdAt: new Date(),
-          });
+          })
+          .returning();
 
+        console.log('Bass Coins transaction created:', bassCoinsTransaction);
         console.log('Updating user onboarding status...');
+        
         // Update user's onboarding status
         const [updatedUser] = await tx
           .update(users)
@@ -252,7 +259,9 @@ export function registerRoutes(app: Express): void {
           .where(eq(users.id, user.id))
           .returning();
 
-        return { user: updatedUser };
+        console.log('User onboarding status updated:', updatedUser);
+
+        return { user: updatedUser, transaction: bassCoinsTransaction };
       });
 
       console.log('Transaction completed successfully');
@@ -264,11 +273,11 @@ export function registerRoutes(app: Express): void {
       });
     } catch (error) {
       console.error("Error completing onboarding:", {
-        error: error.message,
-        stack: error.stack,
-        user: req.user.id
+        error: error instanceof Error ? error.message : 'Unknown error',
+        stack: error instanceof Error ? error.stack : undefined,
+        userId: req.user?.id
       });
-      res.status(500).send("Internal server error: " + error.message);
+      res.status(500).send("Internal server error: " + (error instanceof Error ? error.message : 'Unknown error'));
     }
   });
 
