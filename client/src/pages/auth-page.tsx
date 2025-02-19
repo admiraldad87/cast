@@ -104,9 +104,8 @@ async function checkUsernameVerification(username: string, toast: any) {
           
             usernameInput.style.backgroundImage = `url('data:image/svg+xml;base64,${btoa(checkCircleIcon)}')`;
             usernameInput.style.backgroundRepeat = 'no-repeat';
-            usernameInput.style.backgroundPosition = 'calc(100% - 8px) center';
-            usernameInput.style.backgroundSize = '20px';
-            usernameInput.style.paddingRight = '36px';
+            usernameInput.style.backgroundPosition = 'right center';
+            usernameInput.style.backgroundSize = '24px';
         }
     }
   } catch (error: any) {
