@@ -93,6 +93,13 @@ async function onSubmit(data: AuthFormData) {
         toast({
           title: 'Account Created!',
           description: 'Please check your email to verify your account. You will need to verify your email before logging in.',
+          variant: 'default',
+        });
+        toast({
+          title: 'Email Verification Required',
+          description: 'Check your inbox and spam folder for the verification email.',
+          variant: 'warning',
+          duration: 6000,
         });
         // Don't auto-login after registration, wait for email verification
         setIsRegister(false);
