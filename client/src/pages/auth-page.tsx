@@ -29,6 +29,7 @@ import { Separator } from "@/components/ui/separator";
 import { motion } from "framer-motion";
 import { Loader2 } from "lucide-react";
 import { useLocation } from "wouter";
+import { cn } from "@/lib/utils";
 
 interface AuthFormData {
   username: string;
@@ -54,69 +55,15 @@ const natureElements = Array.from({ length: 25 }, (_, i) => ({
     top: `${Math.random() * 100}%`,
     left: `${Math.random() * 100}%`,
   },
-  size: 16 + Math.random() * 64, // Random size between 16 and 80
-  delay: Math.random() * 2, // Random delay between 0 and 2 seconds
-  duration: 0.3 + Math.random() * 0.7, // Random duration between 0.3 and 1 second
+  size: 16 + Math.random() * 64,
+  delay: Math.random() * 2,
+  duration: 0.3 + Math.random() * 0.7,
 }));
-
-async function checkUsernameVerification(username: string, toast: any) {
-  try {
-    /*const response = await fetch(
-      `/api/check-username?username=${encodeURIComponent(username)}`,
-    );
-
-    if (!response.ok) {
-      throw new Error("Failed to check username");
-    }
-    
-    const data = await response.json();
-    if (!data.exists) {
-      toast({
-        title: "Username does not exist",
-        variant: "destructive",
-      });
-      return;
-    }*/
-
-    const verificationResponse = await fetch(
-      `/api/verify-status?username=${encodeURIComponent(username)}`,
-    );
-
-    if (!verificationResponse.ok) {
-      throw new Error("Failed to check verification status");
-    }
-    const verificationData = await verificationResponse.json();
-
-    if (!verificationData.verified) {
-      toast({
-        title: "Email not verified",
-        description: "Please verify your email before logging in.",
-        variant: "destructive",
-      });
-    } else {
-      const checkCircleIcon = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <circle cx="12" cy="12" r="12" fill="#4CAF50"/>
-  <path d="M6 12.5L10 16.5L18 8.5" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-</svg>
-`;
-
-      const usernameInput = document.querySelector('input[name="username"]');
-      if (usernameInput) {
-        usernameInput.classList.add("verified");
-      }
-    }
-  } catch (error: any) {
-    toast({
-      title: "Error DEBUG009090",
-      description: error.message,
-      variant: "destructive",
-    });
-  }
-}
 
 export default function AuthPage() {
   const [isRegister, setIsRegister] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isVerified, setIsVerified] = useState(false);
   const [redirectUrl] = useState(() => {
     const params = new URLSearchParams(window.location.search);
     const ref =
@@ -136,7 +83,34 @@ export default function AuthPage() {
     },
   });
 
-  // Verification is handled by checkUsernameVerification
+  async function checkUsernameVerification(username: string) {
+    try {
+      const verificationResponse = await fetch(
+        `/api/verify-status?username=${encodeURIComponent(username)}`,
+      );
+
+      if (!verificationResponse.ok) {
+        throw new Error("Failed to check verification status");
+      }
+      const verificationData = await verificationResponse.json();
+
+      setIsVerified(verificationData.verified);
+
+      if (!verificationData.verified) {
+        toast({
+          title: "Email not verified",
+          description: "Please verify your email before logging in.",
+          variant: "destructive",
+        });
+      }
+    } catch (error: any) {
+      toast({
+        title: "Error DEBUG009090",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  }
 
   async function onSubmit(data: AuthFormData) {
     try {
@@ -157,45 +131,34 @@ export default function AuthPage() {
           title: "Account Created!",
           description:
             "Please check your email to verify your account. You will need to verify your email before logging in.",
-          variant: "default",
         });
         toast({
           title: "Email Verification Required",
           description:
             "Check your inbox and spam folder for the verification email.",
-          variant: "warning",
           duration: 6000,
         });
-        // Don't auto-login after registration, wait for email verification
         setIsRegister(false);
       } else {
-        // Verification is handled by checkUsernameVerification on blur
-
         const loginResult = await login({
           username: data.username,
           password: data.password,
         });
 
-        if (!loginResult.ok) {
-          throw new Error(loginResult.message);
-        }
-
-        if (!loginResult.emailVerified) {
+        if (loginResult.user.emailVerified) {
+          toast({
+            title: "Success!",
+            description: "Login successful. Redirecting...",
+          });
+          setTimeout(() => setLocation(redirectUrl), 1500);
+        } else {
           toast({
             title: "Email Not Verified",
             description:
               "Please check your email and verify your account before logging in.",
             variant: "destructive",
           });
-          return;
         }
-
-        toast({
-          title: "Success!",
-          description: "Login successful. Redirecting...",
-        });
-        // Small delay to show the success message before redirecting
-        setTimeout(() => setLocation(redirectUrl), 1500);
       }
     } catch (error: any) {
       toast({
@@ -210,7 +173,6 @@ export default function AuthPage() {
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-background relative overflow-hidden">
-      {/* Nature-themed animated background */}
       <div className="absolute inset-0 pointer-events-none select-none text-[#4D9395]/20 overflow-hidden">
         {natureElements.map(
           ({ id, Element, position, size, delay, duration }) => (
@@ -254,7 +216,6 @@ export default function AuthPage() {
             </p>
           </CardHeader>
           <CardContent>
-            {/* Social Login Buttons */}
             <div className="space-y-3 mb-4">
               <Button variant="outline" className="w-full" disabled>
                 <SiGoogle className="mr-2 h-4 w-4" />
@@ -302,13 +263,43 @@ export default function AuthPage() {
                     <FormItem>
                       <FormLabel>Username</FormLabel>
                       <FormControl>
-                        <Input
-                          {...field}
-                          onBlur={(e) => {
-                            field.onBlur();
-                            checkUsernameVerification(e.target.value, toast);
-                          }}
-                        />
+                        <div className="relative">
+                          <Input
+                            {...field}
+                            className={cn(
+                              "pr-10",
+                              isVerified &&
+                                "border-green-500 focus-visible:ring-green-500"
+                            )}
+                            onBlur={(e) => {
+                              field.onBlur();
+                              if (e.target.value) {
+                                checkUsernameVerification(e.target.value);
+                              }
+                            }}
+                          />
+                          {isVerified && (
+                            <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                              <svg
+                                width="20"
+                                height="20"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                xmlns="http://www.w3.org/2000/svg"
+                                className="text-green-500"
+                              >
+                                <circle cx="12" cy="12" r="12" fill="currentColor" />
+                                <path
+                                  d="M6 12.5L10 16.5L18 8.5"
+                                  stroke="white"
+                                  strokeWidth="2"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                />
+                              </svg>
+                            </div>
+                          )}
+                        </div>
                       </FormControl>
                       <FormMessage />
                     </FormItem>
