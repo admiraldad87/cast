@@ -1,4 +1,3 @@
-
 -- First ensure admins have access to everything
 INSERT INTO permissions (name, description, type, admin_access, creator_access, user_access, guest_access)
 VALUES 
@@ -35,4 +34,5 @@ VALUES
 ('collect_cast', 'Ability to collect casts', 'feature', true, true, true, false),
 ('comment_cast', 'Ability to comment on casts', 'feature', true, true, true, false),
 ('manage_collections', 'Ability to manage personal collections', 'feature', true, true, true, false),
-('collect_casts', 'Ability to add casts to collections', 'feature', true, true, true, false);
+('collect_casts', 'Ability to add casts to collections', 'feature', true, true, true, false),
+('collectCasts', 'Ability to collect casts (alias)', 'feature', true, true, true, false);

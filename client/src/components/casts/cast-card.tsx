@@ -7,9 +7,9 @@ import {
 } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Heart, ExternalLink } from "lucide-react";
+import { Heart } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { Cast } from "@db/schema";
+import type { Cast, Creator } from "@db/schema";
 import { useCasts } from "@/hooks/use-casts";
 import { useCollections } from "@/hooks/use-collections";
 import CollectionModal from "@/components/collections/collection-modal";
@@ -26,15 +26,18 @@ import {
 import { usePermission } from "@/hooks/use-permission";
 import { useUser } from "@/hooks/use-user";
 
+interface ExtendedCreator extends Creator {
+  name?: string;
+  username?: string;
+  avatarUrl?: string;
+  creator_channel_name?: string;
+  creator_channel_description?: string;
+  id: number;
+}
+
 interface CastCardProps {
   cast: Cast & {
-    creator?: {
-      name?: string;
-      username?: string;
-      avatarUrl?: string;
-      creator_channel_name?: string;
-      creator_channel_description?: string;
-    };
+    creator?: ExtendedCreator;
   };
   className?: string;
 }
