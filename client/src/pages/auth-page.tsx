@@ -122,37 +122,7 @@ export default function AuthPage() {
     },
   });
 
-  async function checkVerification(username: string): Promise<boolean> {
-    try {
-      const response = await fetch(
-        `/api/verify-status?username=${encodeURIComponent(username)}`,
-      );
-      if (!response.ok) {
-        console.log("Response Body:", response.body);
-        throw new Error("Failed to check verification status");
-      }
-
-      const data = await response.json();
-      if (!data.verified) {
-        toast({
-          title: "Email Not Verified",
-          description: data.message,
-          variant: "destructive",
-        });
-        return false;
-      }
-      return true;
-    } catch (error) {
-      console.log("Response Body:", responseBody);
-
-      toast({
-        title: "Verification Check Failed",
-        description: "Unable to verify email status. Please try again.",
-        variant: "destructive",
-      });
-      return false;
-    }
-  }
+  // Verification is handled by checkUsernameVerification
 
   async function onSubmit(data: AuthFormData) {
     try {
@@ -185,11 +155,7 @@ export default function AuthPage() {
         // Don't auto-login after registration, wait for email verification
         setIsRegister(false);
       } else {
-        // Check verification status before attempting login
-        const isVerified = await checkVerification(data.username);
-        if (!isVerified) {
-          return;
-        }
+        // Verification is handled by checkUsernameVerification on blur
 
         const loginResult = await login({
           username: data.username,
