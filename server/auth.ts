@@ -57,10 +57,10 @@ declare global {
       id: number;
       username: string;
       email: string;
-      isAdmin: boolean;
-      avatarUrl?: string | null;
-      emailVerified: boolean;
-      verificationToken?: string | null;
+      is_admin: boolean;
+      avatar_url?: string | null;
+      email_verified: boolean;
+      verification_token?: string | null;
     }
   }
 }
@@ -104,8 +104,15 @@ export function setupAuth(app: Express) {
           return done(null, false, { message: "Incorrect username or password." });
         }
 
+        console.log('Found user object:', {
+          id: user.id,
+          username: user.username,
+          email_verified: user.email_verified,
+          properties: Object.keys(user)
+        });
+
         // Check if email is verified before validating password
-        if (!user.emailVerified) {
+        if (!user.email_verified) {
           console.log('User email not verified:', username);
           return done(null, false, { message: "Please verify your email before logging in." });
         }
@@ -123,10 +130,10 @@ export function setupAuth(app: Express) {
             id: user.id,
             username: user.username,
             email: user.email,
-            isAdmin: user.isAdmin || false,
-            avatarUrl: user.avatarUrl,
-            emailVerified: user.emailVerified,
-            verificationToken: user.verificationToken
+            is_admin: user.is_admin || false,
+            avatar_url: user.avatar_url,
+            email_verified: user.email_verified,
+            verification_token: user.verification_token
           });
         } catch (error) {
           console.error('Password verification error:', error);
@@ -159,10 +166,10 @@ export function setupAuth(app: Express) {
         id: user.id,
         username: user.username,
         email: user.email,
-        isAdmin: user.isAdmin || false,
-        avatarUrl: user.avatarUrl,
-        emailVerified: user.emailVerified,
-        verificationToken: user.verificationToken
+        is_admin: user.is_admin || false,
+        avatar_url: user.avatar_url,
+        email_verified: user.email_verified,
+        verification_token: user.verification_token
       });
     } catch (err) {
       done(err);
@@ -196,8 +203,8 @@ export function setupAuth(app: Express) {
           username,
           password: hashedPassword,
           email,
-          emailVerified: false,
-          verificationToken: randomBytes(32).toString('hex')
+          email_verified: false,
+          verification_token: randomBytes(32).toString('hex')
         })
         .returning();
 
@@ -248,15 +255,15 @@ export function setupAuth(app: Express) {
 
   app.get("/api/user", (req, res) => {
     if (req.isAuthenticated()) {
+      console.log("Authenticated user data:", req.user);
       return res.json(req.user);
     }
     // Return guest user object when not authenticated
     return res.json({
       id: -1,
       username: 'guest',
-      isAdmin: false,
-      role: 'guest',
-      emailVerified: false
+      is_admin: false,
+      email_verified: false
     });
   });
 }

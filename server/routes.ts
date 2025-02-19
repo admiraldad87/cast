@@ -221,18 +221,19 @@ export function registerRoutes(app: Express): void {
       }
 
       console.log('User data:', { 
-        id: user.id, 
-        email_verified: user.emailVerified,
-        onboarding_completed: user.onboardingCompleted,
-        available_properties: Object.keys(user)
+        id: user.id,
+        email_verified: user.email_verified,
+        onboarding_completed: user.onboarding_completed,
+        available_properties: Object.keys(user),
+        raw_user: user
       });
 
-      if (!user.emailVerified) {
+      if (!user.email_verified) {
         console.log(`Complete onboarding failed: User ${user.id} email not verified`);
         return res.status(400).send("Email must be verified to complete onboarding");
       }
 
-      if (user.onboardingCompleted) {
+      if (user.onboarding_completed) {
         console.log(`Complete onboarding failed: User ${user.id} already completed onboarding`);
         return res.status(400).send("Onboarding already completed");
       }
@@ -242,6 +243,7 @@ export function registerRoutes(app: Express): void {
       // Start a transaction for atomicity
       const result = await db.transaction(async (tx) => {
         console.log('Inserting Bass Coins transaction for user:', user.id);
+        
         // Award Bass Coins
         const [bassCoinsTransaction] = await tx
           .insert(bassCoinsTransactions)
@@ -255,14 +257,12 @@ export function registerRoutes(app: Express): void {
           .returning();
 
         console.log('Bass Coins transaction created:', bassCoinsTransaction);
-        console.log('Updating user onboarding status...');
         
         // Update user's onboarding status
+        console.log('Starting user onboarding status update...');
         const [updatedUser] = await tx
           .update(users)
-          .set({
-            onboarding_completed: true
-          })
+          .set({ onboarding_completed: true })
           .where(eq(users.id, user.id))
           .returning();
 

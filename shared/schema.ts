@@ -8,13 +8,13 @@ export const users = pgTable("users", {
   username: text("username").notNull(),
   email: text("email").notNull(),
   password: text("password").notNull(),
-  isAdmin: boolean("is_admin").default(false),
-  role: text("role").default("user"),
-  onboardingCompleted: boolean("onboarding_completed").default(false),
-  emailVerified: boolean("email_verified").default(false),
-  verificationToken: text("verification_token"),
-  verificationTokenExpiry: timestamp("verification_token_expiry"),
-  createdAt: timestamp("created_at").defaultNow(),
+  avatar_url: text("avatar_url"),
+  created_at: timestamp("created_at").defaultNow(),
+  is_admin: boolean("is_admin").default(false),
+  email_verified: boolean("email_verified").default(false),
+  verification_token: text("verification_token"),
+  verification_token_expiry: timestamp("verification_token_expiry"),
+  onboarding_completed: boolean("onboarding_completed").default(false),
 });
 
 export const bassCoinsSettings = pgTable("bass_coins_settings", {

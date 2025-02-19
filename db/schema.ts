@@ -16,9 +16,9 @@ import { z } from "zod";
 
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
-  username: text("username").unique().notNull(),
+  username: text("username").notNull(),
+  email: text("email").notNull(),
   password: text("password").notNull(),
-  email: text("email").unique().notNull(),
   avatarUrl: text("avatar_url"),
   createdAt: timestamp("created_at").defaultNow(),
   isAdmin: boolean("is_admin").default(false),
@@ -26,7 +26,7 @@ export const users = pgTable("users", {
   verificationToken: text("verification_token"),
   passwordResetToken: text("password_reset_token"),
   passwordResetExpires: timestamp("password_reset_expires"),
-  firstCollectionBonusReceived: boolean("first_collection_bonus_received").default(false),
+  onboardingCompleted: boolean("onboarding_completed").default(false),
 });
 
 export const creators = pgTable("creators", {
