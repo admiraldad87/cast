@@ -94,17 +94,29 @@ async function checkUsernameVerification(username: string, toast: any) {
         variant: "destructive",
       });
     } else {
-      const checkCircleIcon = `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" className="w-6 h-6 text-green-500 ml-2">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m1-4a9 9 0 11-18 0 9 9 0 0118 0z" />
-        </svg>`;
-
       const usernameInput = document.querySelector('input[name="username"]');
       if (usernameInput) {
-        document.documentElement.style.setProperty(
-          '--input-verification-icon',
-          `url('data:image/svg+xml;base64,${btoa(checkCircleIcon)}')`
-        );
-        usernameInput.classList.add('verified');
+        usernameInput.style.backgroundImage = 'none';
+        usernameInput.style.paddingRight = '36px';
+        usernameInput.style.position = 'relative';
+        
+        // Remove any existing emoji
+        const existingEmoji = usernameInput.parentElement?.querySelector('.verification-emoji');
+        if (existingEmoji) {
+          existingEmoji.remove();
+        }
+
+        // Add new emoji
+        const emoji = document.createElement('span');
+        emoji.textContent = '✅';
+        emoji.className = 'verification-emoji';
+        emoji.style.position = 'absolute';
+        emoji.style.right = '10px';
+        emoji.style.top = '50%';
+        emoji.style.transform = 'translateY(-50%)';
+        emoji.style.fontSize = '1.2em';
+        emoji.style.pointerEvents = 'none';
+        usernameInput.parentElement?.appendChild(emoji);
       }
     }
   } catch (error: any) {
