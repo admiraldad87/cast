@@ -55,7 +55,27 @@ export default function AuthPage() {
     },
   });
 
-  async function onSubmit(data: AuthFormData) {
+  async function checkVerification(username: string): Promise<boolean> {
+  try {
+    const response = await fetch(`/api/verify-status?username=${encodeURIComponent(username)}`);
+    const data = await response.json();
+    
+    if (!data.verified) {
+      toast({
+        title: "Email Not Verified",
+        description: data.message,
+        variant: "destructive"
+      });
+      return false;
+    }
+    return true;
+  } catch (error) {
+    console.error("Error checking verification:", error);
+    return false;
+  }
+}
+
+async function onSubmit(data: AuthFormData) {
     try {
       setIsSubmitting(true);
       if (isRegister) {
@@ -77,6 +97,12 @@ export default function AuthPage() {
         // Don't auto-login after registration, wait for email verification
         setIsRegister(false);
       } else {
+        // Check verification status before attempting login
+        const isVerified = await checkVerification(data.username);
+        if (!isVerified) {
+          return;
+        }
+
         const loginResult = await login({
           username: data.username,
           password: data.password,
