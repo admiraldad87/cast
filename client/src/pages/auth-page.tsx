@@ -34,6 +34,42 @@ const natureElements = Array.from({ length: 25 }, (_, i) => ({
   duration: 0.3 + Math.random() * 0.7, // Random duration between 0.3 and 1 second
 }));
 
+async function checkUsernameVerification(username: string) {
+  try {
+    const response = await fetch(`/api/check-username?username=${encodeURIComponent(username)}`);
+    if (!response.ok) {
+      throw new Error('Failed to check username');
+    }
+    const data = await response.json();
+    if (!data.exists) {
+      toast({
+        title: 'Username does not exist',
+        variant: 'destructive',
+      });
+      return;
+    }
+    const verificationResponse = await fetch(`/api/verify-status?username=${encodeURIComponent(username)}`);
+    if (!verificationResponse.ok) {
+      throw new Error('Failed to check verification status');
+    }
+    const verificationData = await verificationResponse.json();
+    if (!verificationData.verified) {
+      toast({
+        title: 'Email not verified',
+        description: 'Please verify your email before logging in.',
+        variant: 'destructive',
+      });
+    }
+  } catch (error: any) {
+    toast({
+      title: 'Error',
+      description: error.message,
+      variant: 'destructive',
+    });
+  }
+}
+
+
 export default function AuthPage() {
   const [isRegister, setIsRegister] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -61,7 +97,7 @@ export default function AuthPage() {
     if (!response.ok) {
       throw new Error('Failed to check verification status');
     }
-    
+
     const data = await response.json();
     if (!data.verified) {
       toast({
@@ -83,7 +119,7 @@ export default function AuthPage() {
   }
 }
 
-async function onSubmit(data: AuthFormData) {
+  async function onSubmit(data: AuthFormData) {
     try {
       setIsSubmitting(true);
       if (isRegister) {
@@ -246,7 +282,15 @@ async function onSubmit(data: AuthFormData) {
                     <FormItem>
                       <FormLabel>Username</FormLabel>
                       <FormControl>
-                        <Input {...field} />
+                        <Input 
+                          {...field} 
+                          onBlur={(e) => {
+                            field.onBlur();
+                            if (!isRegister) {
+                              checkUsernameVerification(e.target.value);
+                            }
+                          }}
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
