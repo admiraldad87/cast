@@ -2011,7 +2011,45 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-  app.get("/api/verify-email", async (req, res) => {
+  app.get("/api/verify-status", async (req, res) => {
+  try {
+    const { username } = req.query;
+    if (!username) {
+      return res.status(400).json({ 
+        verified: false,
+        message: "Username is required"
+      });
+    }
+
+    const [user] = await db
+      .select()
+      .from(users)
+      .where(eq(users.username, username as string))
+      .limit(1);
+
+    if (!user) {
+      return res.status(404).json({
+        verified: false,
+        message: "User not found"
+      });
+    }
+
+    return res.json({
+      verified: user.emailVerified,
+      message: user.emailVerified ? 
+        "Email verified" : 
+        "Please verify your email before logging in"
+    });
+  } catch (error) {
+    console.error("Error checking verification status:", error);
+    res.status(500).json({
+      verified: false,
+      message: "Error checking verification status"
+    });
+  }
+});
+
+app.get("/api/verify-email", async (req, res) => {
     try {
       const { token } = req.query;
 

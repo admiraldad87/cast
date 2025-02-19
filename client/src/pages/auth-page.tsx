@@ -58,8 +58,11 @@ export default function AuthPage() {
   async function checkVerification(username: string): Promise<boolean> {
   try {
     const response = await fetch(`/api/verify-status?username=${encodeURIComponent(username)}`);
-    const data = await response.json();
+    if (!response.ok) {
+      throw new Error('Failed to check verification status');
+    }
     
+    const data = await response.json();
     if (!data.verified) {
       toast({
         title: "Email Not Verified",
@@ -71,6 +74,11 @@ export default function AuthPage() {
     return true;
   } catch (error) {
     console.error("Error checking verification:", error);
+    toast({
+      title: "Verification Check Failed",
+      description: "Unable to verify email status. Please try again.",
+      variant: "destructive"
+    });
     return false;
   }
 }
