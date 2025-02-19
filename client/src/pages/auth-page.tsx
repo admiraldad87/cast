@@ -61,14 +61,14 @@ const natureElements = Array.from({ length: 25 }, (_, i) => ({
 
 async function checkUsernameVerification(username: string, toast: any) {
   try {
-    const response = await fetch(
+    /*const response = await fetch(
       `/api/check-username?username=${encodeURIComponent(username)}`,
     );
 
     if (!response.ok) {
-      
       throw new Error("Failed to check username");
     }
+    
     const data = await response.json();
     if (!data.exists) {
       toast({
@@ -76,24 +76,41 @@ async function checkUsernameVerification(username: string, toast: any) {
         variant: "destructive",
       });
       return;
-    }
+    }*/
+
     const verificationResponse = await fetch(
       `/api/verify-status?username=${encodeURIComponent(username)}`,
     );
+
     if (!verificationResponse.ok) {
       throw new Error("Failed to check verification status");
     }
     const verificationData = await verificationResponse.json();
+
     if (!verificationData.verified) {
       toast({
         title: "Email not verified",
         description: "Please verify your email before logging in.",
         variant: "destructive",
       });
+    } else {
+       
+        const checkCircleIcon = `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" className="w-6 h-6 text-green-500 ml-2">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m1-4a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>`;
+
+        const usernameInput = document.querySelector('input[name="username"]');
+        if (usernameInput) {
+          
+            usernameInput.style.backgroundImage = `url('data:image/svg+xml;base64,${btoa(checkCircleIcon)}')`;
+            usernameInput.style.backgroundRepeat = 'no-repeat';
+            usernameInput.style.backgroundPosition = 'right center';
+            usernameInput.style.backgroundSize = '24px';
+        }
     }
   } catch (error: any) {
     toast({
-      title: "Error",
+      title: "Error DEBUG009090",
       description: error.message,
       variant: "destructive",
     });
@@ -292,10 +309,7 @@ export default function AuthPage() {
                           {...field}
                           onBlur={(e) => {
                             field.onBlur();
-
-                            if (!isRegister) {
-                              checkUsernameVerification(e.target.value, toast);
-                            }
+                            checkUsernameVerification(e.target.value, toast);
                           }}
                         />
                       </FormControl>
