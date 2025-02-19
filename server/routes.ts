@@ -261,7 +261,7 @@ export function registerRoutes(app: Express): void {
         const [updatedUser] = await tx
           .update(users)
           .set({
-            onboarding_completed: true,
+            onboarding_completed: true
           })
           .where(eq(users.id, user.id))
           .returning();
