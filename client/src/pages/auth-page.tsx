@@ -34,7 +34,7 @@ const natureElements = Array.from({ length: 25 }, (_, i) => ({
   duration: 0.3 + Math.random() * 0.7, // Random duration between 0.3 and 1 second
 }));
 
-async function checkUsernameVerification(username: string) {
+async function checkUsernameVerification(username: string, toast: any) {
   try {
     const response = await fetch(`/api/check-username?username=${encodeURIComponent(username)}`);
     if (!response.ok) {
@@ -287,7 +287,7 @@ export default function AuthPage() {
                           onBlur={(e) => {
                             field.onBlur();
                             if (!isRegister) {
-                              checkUsernameVerification(e.target.value);
+                              checkUsernameVerification(e.target.value, toast);
                             }
                           }}
                         />
