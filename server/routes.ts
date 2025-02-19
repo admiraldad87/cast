@@ -220,12 +220,19 @@ export function registerRoutes(app: Express): void {
         return res.status(404).send("User not found");
       }
 
-      if (!user.email_verified) {
+      console.log('User data:', { 
+        id: user.id, 
+        email_verified: user.emailVerified,
+        onboarding_completed: user.onboardingCompleted,
+        available_properties: Object.keys(user)
+      });
+
+      if (!user.emailVerified) {
         console.log(`Complete onboarding failed: User ${user.id} email not verified`);
         return res.status(400).send("Email must be verified to complete onboarding");
       }
 
-      if (user.onboarding_completed) {
+      if (user.onboardingCompleted) {
         console.log(`Complete onboarding failed: User ${user.id} already completed onboarding`);
         return res.status(400).send("Onboarding already completed");
       }
