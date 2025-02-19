@@ -68,7 +68,7 @@ async function checkUsernameVerification(username: string, toast: any) {
     if (!response.ok) {
       throw new Error("Failed to check username");
     }
-    
+
     const data = await response.json();
     if (!data.exists) {
       toast({
@@ -100,10 +100,11 @@ async function checkUsernameVerification(username: string, toast: any) {
 
       const usernameInput = document.querySelector('input[name="username"]');
       if (usernameInput) {
-        usernameInput.style.backgroundImage = `url('data:image/svg+xml;base64,${btoa(checkCircleIcon)}')`;
-        usernameInput.style.backgroundRepeat = "no-repeat";
-        usernameInput.style.backgroundPosition = "right center";
-        usernameInput.style.backgroundSize = "24px";
+        document.documentElement.style.setProperty(
+          '--input-verification-icon',
+          `url('data:image/svg+xml;base64,${btoa(checkCircleIcon)}')`
+        );
+        usernameInput.classList.add('verified');
       }
     }
   } catch (error: any) {

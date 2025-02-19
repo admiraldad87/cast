@@ -75,3 +75,12 @@
     @apply overflow-x-hidden;
   }
 }
+
+/* Username verification icon styles */
+input[name="username"].verified {
+  background-image: var(--input-verification-icon) !important;
+  background-repeat: no-repeat !important;
+  background-position: calc(100% - 8px) center !important;
+  background-size: 20px !important;
+  padding-right: 36px !important;
+}
