@@ -255,15 +255,24 @@ export function setupAuth(app: Express) {
 
   app.get("/api/user", (req, res) => {
     if (req.isAuthenticated()) {
-      console.log("Authenticated user data:", req.user);
-      return res.json(req.user);
+      // Convert database snake_case to camelCase for frontend consistency
+      const user = req.user;
+      return res.json({
+        id: user.id,
+        username: user.username,
+        email: user.email,
+        isAdmin: user.is_admin || false,
+        avatarUrl: user.avatar_url,
+        emailVerified: user.email_verified,
+        verificationToken: user.verification_token
+      });
     }
-    // Return guest user object when not authenticated
+    // Return guest user object when not authenticated - keep in camelCase for frontend
     return res.json({
       id: -1,
       username: 'guest',
-      is_admin: false,
-      email_verified: false
+      isAdmin: false,
+      emailVerified: false
     });
   });
 }
