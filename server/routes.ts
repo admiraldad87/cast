@@ -1273,11 +1273,6 @@ export function registerRoutes(app: Express): void {
     try {
       const allCreators = await db.query.creators.findMany({
         with: {
-          owner: true,
-          casts: true
-        },
-        orderBy: (creators, { desc }) => [desc(creators.createdAt)],
-      });
 
   // Tutorial Builder Routes
   app.get("/api/admin/tutorial-templates", requireAdmin, async (_req, res) => {
