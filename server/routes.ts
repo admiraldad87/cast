@@ -222,6 +222,7 @@ export function registerRoutes(app: Express): void {
         .from(users)
         .where(eq(users.id, req.user.id))
         .limit(1);
+
       if (!user) {
         return res.status(404).send("User not found");
       }
@@ -230,17 +231,16 @@ export function registerRoutes(app: Express): void {
           .status(400)
           .send("Email must be verified to complete onboarding");
       }
-      if (user.onboarding_completed) {
+      if (user.onboardingCompleted) {
         return res.status(400).send("Onboarding already completed");
       }
-      console.log(
-        "Starting onboarding completion transaction for user:",
-        user.id,
-      );
+      
+      console.log("Starting onboarding completion transaction for user:", req.user.id);
+      
       // Start a transaction for atomicity
       const result = await db.transaction(async (tx) => {
         try {
-          console.log("Inserting Bass Coins transaction for user:", user.id);
+          // First insert the Bass Coins transaction
           await tx.insert(bassCoinsTransactions).values({
             userId: req.user.id,
             amount: "300.00",
@@ -248,32 +248,32 @@ export function registerRoutes(app: Express): void {
             transactionType: "awarded",
             createdAt: new Date(),
           });
-          console.log("Updating user onboarding status...");
-          const query = tx
+
+          // Then update the user's onboarding status
+          const [updatedUser] = await tx
             .update(users)
-            .set({ onboarding_completed: true })
-            .where(eq(users.id, user.id));
-          console.log("Executing query:", query.toSQL());
-          const [updatedUser] = await query.returning();
+            .set({ onboardingCompleted: true })
+            .where(eq(users.id, req.user.id))
+            .returning();
+
           return { user: updatedUser };
-        } catch (txError) {
-          console.error("Transaction error:", txError);
-          throw new Error("Transaction failed: " + txError.message);
+        } catch (error) {
+          console.error("Transaction error:", error);
+          throw error; // Re-throw to trigger rollback
         }
       });
-      console.log("Transaction completed successfully");
+
       res.json({
         message: "Onboarding completed successfully",
         reward: 300,
         user: result.user,
       });
     } catch (error) {
-      console.error("Error completing onboarding:", {
-        error: error.message,
-        stack: error.stack,
-        user: req.user.id,
+      console.error("Error completing onboarding:", error);
+      res.status(500).json({
+        error: "Failed to complete onboarding",
+        details: error.message
       });
-      res.status(500).send("Internal server error: " + error.message);
     }
   });
   // Collection routes
