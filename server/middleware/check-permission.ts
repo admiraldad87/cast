@@ -11,17 +11,53 @@ export function checkPermission(type: string, resourceType?: string, resourceId?
         return next();
       }
 
+      if (req.user?.id) {
+        // Check individual permissions first
+        const [individualPermission] = await db
+          .select()
+          .from(permissions)
+          .leftJoin(
+            userPermissions,
+            and(
+              eq(userPermissions.permissionId, permissions.id),
+              eq(userPermissions.userId, req.user.id)
+            )
+          )
+          .where(
+            and(
+              eq(permissions.type, type),
+              resourceType ? eq(permissions.resourceType, resourceType) : undefined,
+              resourceId ? eq(permissions.resourceId, resourceId) : undefined
+            )
+          )
+          .limit(1);
+
+        if (individualPermission?.granted) {
+          return next();
+        }
+      }
+
+      // Fall back to role-based permissions
+      const userRole = req.user?.isAdmin ? 'admin' : 
+                      req.user?.role === 'guest' ? 'guest' :
+                      req.user ? 'user' : 'guest';
+
+      // Build permission query
+      const whereConditions = [eq(permissions.type, type)];
+
+      if (resourceType) {
+        whereConditions.push(eq(permissions.resourceType, resourceType));
+      }
+
+      if (resourceId) {
+        whereConditions.push(eq(permissions.resourceId, resourceId));
+      }
+
       // Find matching permission
       const [permission] = await db
         .select()
         .from(permissions)
-        .where(
-          and(
-            eq(permissions.name, type),
-            resourceType ? eq(permissions.resourceType, resourceType) : undefined,
-            resourceId ? eq(permissions.resourceId, resourceId) : undefined
-          )
-        )
+        .where(and(...whereConditions))
         .limit(1);
 
       if (!permission) {
@@ -31,14 +67,8 @@ export function checkPermission(type: string, resourceType?: string, resourceId?
         });
       }
 
-      // Determine user role
-      const userRole = req.user?.isAdmin ? 'admin' : 
-                      req.user?.isCreator ? 'creator' :
-                      req.user ? 'user' : 'guest';
-
       // Check if user has access based on their role
       const hasAccess = userRole === 'admin' ? permission.adminAccess :
-                       userRole === 'creator' ? permission.creatorAccess :
                        userRole === 'user' ? permission.userAccess :
                        permission.guestAccess;
 

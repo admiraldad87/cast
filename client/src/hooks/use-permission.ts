@@ -1,38 +1,21 @@
 import { useUser } from '@/hooks/use-user';
 import { useQuery } from '@tanstack/react-query';
 
-interface Permission {
-  id: number;
-  name: string;
-  description: string;
-  type: 'page' | 'feature' | 'resource' | 'menu' | 'individual';
-  adminAccess: boolean;
-  creatorAccess: boolean;
-  userAccess: boolean;
-  guestAccess: boolean;
-}
-
-interface User {
-  id: number;
-  isAdmin: boolean;
-  role: 'admin' | 'creator' | 'user' | 'guest';
-}
-
 export function usePermission(permissionName: string) {
-  const { user } = useUser<User>();
+  const { user } = useUser();
 
-  const { data: permissions } = useQuery<Permission[]>({
+  const { data: permissions } = useQuery({
     queryKey: ['/api/admin/permissions'],
     enabled: !!user,
   });
 
   if (!user || !permissions) return false;
 
-  // Admin bypass - always allow access for admins
+  // Admin users should have access to all features
   if (user.isAdmin) return true;
 
   // Find the requested permission
-  const permission = permissions.find((p) => p.name === permissionName);
+  const permission = permissions.find((p: any) => p.name === permissionName);
   if (!permission) {
     console.log(`Permission ${permissionName} not found`);
     return false;
