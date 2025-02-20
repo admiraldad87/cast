@@ -199,7 +199,7 @@ export function registerRoutes(app: Express): void {
       }
 
       if (!user.emailVerified) {
-        return res.staus(400).send("Email not verified");
+        return res.status(400).send("Email not verified");
       }
 
       res.json({
@@ -231,7 +231,7 @@ export function registerRoutes(app: Express): void {
           .status(400)
           .send("Email must be verified to complete onboarding");
       }
-      if (user.onboardingCompleted) {
+      if (user.onboarding_completed) {
         return res.status(400).send("Onboarding already completed");
       }
       
@@ -239,28 +239,30 @@ export function registerRoutes(app: Express): void {
       
       // Start a transaction for atomicity
       const result = await db.transaction(async (tx) => {
-        try {
-          // First insert the Bass Coins transaction
-          await tx.insert(bassCoinsTransactions).values({
-            userId: req.user.id,
+        // First insert the Bass Coins transaction
+        const [transaction] = await tx
+          .insert(bassCoinsTransactions)
+          .values({
+            user_id: req.user.id,
             amount: "300.00",
-            description: "Welcome bonus - Bass Coins tutorial completed",
-            transactionType: "awarded",
-            createdAt: new Date(),
-          });
+            description: "Welcome bonus - Bass Coins tutorial completed", 
+            transaction_type: "awarded",
+            created_at: new Date(),
+          })
+          .returning();
 
-          // Then update the user's onboarding status
-          const [updatedUser] = await tx
-            .update(users)
-            .set({ onboardingCompleted: true })
-            .where(eq(users.id, req.user.id))
-            .returning();
+        console.log("Bass Coins transaction created:", transaction);
 
-          return { user: updatedUser };
-        } catch (error) {
-          console.error("Transaction error:", error);
-          throw error; // Re-throw to trigger rollback
-        }
+        // Then update the user's onboarding status
+        const [updatedUser] = await tx
+          .update(users)
+          .set({ onboarding_completed: true })
+          .where(eq(users.id, req.user.id))
+          .returning();
+
+        console.log("User onboarding status updated:", updatedUser);
+
+        return { user: updatedUser, transaction };
       });
 
       res.json({
