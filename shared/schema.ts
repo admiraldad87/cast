@@ -3,15 +3,15 @@ import { pgTable, serial, text, timestamp, integer, boolean, numeric, json } fro
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
+// First define the users table since it's referenced by other tables
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   username: text("username").notNull(),
   email: text("email").notNull(),
   password: text("password").notNull(),
   isAdmin: boolean("is_admin").default(false),
-  role: text("role").default("user"),
-  onboardingCompleted: boolean("onboarding_completed").default(false),
   emailVerified: boolean("email_verified").default(false),
+  onboardingCompleted: boolean("onboarding_completed").default(false),
   verificationToken: text("verification_token"),
   verificationTokenExpiry: timestamp("verification_token_expiry"),
   createdAt: timestamp("created_at").defaultNow(),
@@ -44,9 +44,8 @@ export const bassCoinsTransactions = pgTable("bass_coins_transactions", {
   amount: numeric("amount", { precision: 10, scale: 2 }).notNull(),
   featureId: integer("feature_id").references(() => permissions.id),
   description: text("description").notNull(),
-  transactionType: text("transaction_type").notNull(), // 'earned', 'spent', 'awarded'
+  transactionType: text("transaction_type").notNull(),
   grantedBy: integer("granted_by").references(() => users.id),
-  metadata: json("metadata"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -66,7 +65,7 @@ export const bassCoinsAchievements = pgTable("bass_coins_achievements", {
   name: text("name").notNull(),
   description: text("description").notNull(),
   rewardAmount: numeric("reward_amount", { precision: 10, scale: 2 }).notNull(),
-  requirement: json("requirement").notNull(), // {type: 'balance'|'streak'|'transactions', value: number}
+  requirement: json("requirement").notNull(), 
   isActive: boolean("is_active").default(true),
   createdAt: timestamp("created_at").defaultNow(),
 });
@@ -88,7 +87,6 @@ export const bassCoinsFeatureStats = pgTable("bass_coins_feature_stats", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-// Relations
 export const bassCoinsFeatureRewardsRelations = relations(bassCoinsFeatureRewards, ({ one }) => ({
   feature: one(permissions, {
     fields: [bassCoinsFeatureRewards.featureId],
@@ -101,26 +99,26 @@ export const bassCoinsTransactionsRelations = relations(bassCoinsTransactions, (
     fields: [bassCoinsTransactions.userId],
     references: [users.id],
   }),
-  feature: one(permissions, {
-    fields: [bassCoinsTransactions.featureId],
-    references: [permissions.id],
-  }),
   grantedByUser: one(users, {
     fields: [bassCoinsTransactions.grantedBy],
     references: [users.id],
   }),
 }));
 
-// Types and schemas
+// Types
+export type User = typeof users.$inferSelect;
+export type InsertUser = typeof users.$inferInsert;
+export type BassCoinsTransaction = typeof bassCoinsTransactions.$inferSelect;
+export type InsertBassCoinsTransaction = typeof bassCoinsTransactions.$inferInsert;
 export type BassCoinsSettings = InferModel<typeof bassCoinsSettings>;
 export type BassCoinsFeatureReward = InferModel<typeof bassCoinsFeatureRewards>;
-export type BassCoinsTransaction = InferModel<typeof bassCoinsTransactions>;
 export type BassCoinsLeaderboard = InferModel<typeof bassCoinsLeaderboard>;
 export type BassCoinsAchievement = InferModel<typeof bassCoinsAchievements>;
 export type UserAchievement = InferModel<typeof userAchievements>;
 export type BassCoinsFeatureStats = InferModel<typeof bassCoinsFeatureStats>;
 
-// Insert schemas
-export const insertBassCoinsFeatureRewardSchema = createInsertSchema(bassCoinsFeatureRewards);
+
+// Schemas
 export const insertBassCoinsTransactionSchema = createInsertSchema(bassCoinsTransactions);
+export const insertBassCoinsFeatureRewardSchema = createInsertSchema(bassCoinsFeatureRewards);
 export const insertBassCoinsAchievementSchema = createInsertSchema(bassCoinsAchievements);
