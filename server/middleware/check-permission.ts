@@ -31,16 +31,22 @@ export function checkPermission(type: string, resourceType?: string, resourceId?
         });
       }
 
-      // Determine user role
-      const userRole = req.user?.isAdmin ? 'admin' : 
-                      req.user?.isCreator ? 'creator' :
-                      req.user ? 'user' : 'guest';
-
-      // Check if user has access based on their role
-      const hasAccess = userRole === 'admin' ? permission.adminAccess :
-                       userRole === 'creator' ? permission.creatorAccess :
-                       userRole === 'user' ? permission.userAccess :
-                       permission.guestAccess;
+      // Determine user role and access
+      let hasAccess = false;
+      
+      if (!req.user) {
+        // Guest access
+        hasAccess = permission.guestAccess;
+      } else if (req.user.isAdmin) {
+        // Admin access
+        hasAccess = permission.adminAccess;
+      } else if (req.user.isCreator) {
+        // Creator access
+        hasAccess = permission.creatorAccess;
+      } else {
+        // Regular user access
+        hasAccess = permission.userAccess;
+      }
 
       if (!hasAccess) {
         return res.status(403).json({ 
