@@ -3,7 +3,7 @@ import { pgTable, serial, text, timestamp, integer, boolean, numeric, json } fro
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
-// First define the users table since it's referenced by other tables
+// Users table (onboardingCompleted field removed)
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   username: text("username").notNull(),
@@ -11,10 +11,43 @@ export const users = pgTable("users", {
   password: text("password").notNull(),
   isAdmin: boolean("is_admin").default(false),
   emailVerified: boolean("email_verified").default(false),
-  onboardingCompleted: boolean("onboarding_completed").default(false),
   verificationToken: text("verification_token"),
   verificationTokenExpiry: timestamp("verification_token_expiry"),
   createdAt: timestamp("created_at").defaultNow(),
+});
+
+// New Tutorial System Tables
+export const tutorialTemplates = pgTable("tutorial_templates", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description"),
+  rewardAmount: numeric("reward_amount", { precision: 10, scale: 2 }),
+  isActive: boolean("is_active").default(true),
+  createdBy: integer("created_by").references(() => users.id),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const tutorialPages = pgTable("tutorial_pages", {
+  id: serial("id").primaryKey(),
+  templateId: integer("template_id").references(() => tutorialTemplates.id),
+  pageNumber: integer("page_number").notNull(),
+  title: text("title").notNull(),
+  content: text("content").notNull(),
+  highlightElement: text("highlight_element"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const userTutorialProgress = pgTable("user_tutorial_progress", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id),
+  templateId: integer("template_id").references(() => tutorialTemplates.id),
+  currentPage: integer("current_page").default(0),
+  completed: boolean("completed").default(false),
+  rewardClaimed: boolean("reward_claimed").default(false),
+  startedAt: timestamp("started_at").defaultNow(),
+  completedAt: timestamp("completed_at"),
 });
 
 export const bassCoinsSettings = pgTable("bass_coins_settings", {
@@ -40,7 +73,7 @@ export const bassCoinsFeatureRewards = pgTable("bass_coins_feature_rewards", {
 
 export const bassCoinsTransactions = pgTable("bass_coins_transactions", {
   id: serial("id").primaryKey(),
-  userId: integer("user_id").notNull().references(() => users.id),
+  userId: integer("user_id").references(() => users.id).notNull(),
   amount: numeric("amount", { precision: 10, scale: 2 }).notNull(),
   featureId: integer("feature_id").references(() => permissions.id),
   description: text("description").notNull(),
@@ -65,7 +98,7 @@ export const bassCoinsAchievements = pgTable("bass_coins_achievements", {
   name: text("name").notNull(),
   description: text("description").notNull(),
   rewardAmount: numeric("reward_amount", { precision: 10, scale: 2 }).notNull(),
-  requirement: json("requirement").notNull(), 
+  requirement: json("requirement").notNull(),
   isActive: boolean("is_active").default(true),
   createdAt: timestamp("created_at").defaultNow(),
 });
@@ -87,6 +120,16 @@ export const bassCoinsFeatureStats = pgTable("bass_coins_feature_stats", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+export const notifications = pgTable("notifications", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  type: text("type").notNull(), // Add 'tutorial_reward' as a new type
+  message: text("message").notNull(),
+  metadata: json("metadata"),
+  isRead: boolean("is_read").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 export const bassCoinsFeatureRewardsRelations = relations(bassCoinsFeatureRewards, ({ one }) => ({
   feature: one(permissions, {
     fields: [bassCoinsFeatureRewards.featureId],
@@ -105,9 +148,42 @@ export const bassCoinsTransactionsRelations = relations(bassCoinsTransactions, (
   }),
 }));
 
+export const tutorialTemplatesRelations = relations(tutorialTemplates, ({ many, one }) => ({
+  pages: many(tutorialPages),
+  creator: one(users, {
+    fields: [tutorialTemplates.createdBy],
+    references: [users.id],
+  }),
+}));
+
+export const tutorialPagesRelations = relations(tutorialPages, ({ one }) => ({
+  template: one(tutorialTemplates, {
+    fields: [tutorialPages.templateId],
+    references: [tutorialTemplates.id],
+  }),
+}));
+
+export const userTutorialProgressRelations = relations(userTutorialProgress, ({ one }) => ({
+  user: one(users, {
+    fields: [userTutorialProgress.userId],
+    references: [users.id],
+  }),
+  template: one(tutorialTemplates, {
+    fields: [userTutorialProgress.templateId],
+    references: [tutorialTemplates.id],
+  }),
+}));
+
+
 // Types
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
+export type TutorialTemplate = typeof tutorialTemplates.$inferSelect;
+export type InsertTutorialTemplate = typeof tutorialTemplates.$inferInsert;
+export type TutorialPage = typeof tutorialPages.$inferSelect;
+export type InsertTutorialPage = typeof tutorialPages.$inferInsert;
+export type UserTutorialProgress = typeof userTutorialProgress.$inferSelect;
+export type InsertUserTutorialProgress = typeof userTutorialProgress.$inferInsert;
 export type BassCoinsTransaction = typeof bassCoinsTransactions.$inferSelect;
 export type InsertBassCoinsTransaction = typeof bassCoinsTransactions.$inferInsert;
 export type BassCoinsSettings = InferModel<typeof bassCoinsSettings>;
@@ -116,9 +192,14 @@ export type BassCoinsLeaderboard = InferModel<typeof bassCoinsLeaderboard>;
 export type BassCoinsAchievement = InferModel<typeof bassCoinsAchievements>;
 export type UserAchievement = InferModel<typeof userAchievements>;
 export type BassCoinsFeatureStats = InferModel<typeof bassCoinsFeatureStats>;
-
+export type Notification = typeof notifications.$inferSelect;
+export type InsertNotification = typeof notifications.$inferInsert;
 
 // Schemas
 export const insertBassCoinsTransactionSchema = createInsertSchema(bassCoinsTransactions);
 export const insertBassCoinsFeatureRewardSchema = createInsertSchema(bassCoinsFeatureRewards);
 export const insertBassCoinsAchievementSchema = createInsertSchema(bassCoinsAchievements);
+export const insertTutorialTemplateSchema = createInsertSchema(tutorialTemplates);
+export const insertTutorialPageSchema = createInsertSchema(tutorialPages);
+export const insertUserTutorialProgressSchema = createInsertSchema(userTutorialProgress);
+export const insertNotificationSchema = createInsertSchema(notifications);

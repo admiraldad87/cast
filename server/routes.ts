@@ -873,6 +873,156 @@ export function registerRoutes(app: Express): void {
     }
   });
 
+  // Tutorial management routes
+  app.get("/api/admin/tutorial-templates", requireAdmin, async (req, res) => {
+    try {
+      const templates = await db.query.tutorialTemplates.findMany({
+        with: {
+          pages: true,
+          creator: true,
+        },
+        orderBy: (templates, { desc }) => [desc(templates.createdAt)],
+      });
+
+      res.json(templates);
+    } catch (error) {
+      console.error("Error fetching tutorial templates:", error);
+      res.status(500).send("Failed to fetch tutorial templates");
+    }
+  });
+
+  app.post("/api/admin/tutorial-templates", requireAdmin, async (req, res) => {
+    try {
+      const result = await db.transaction(async (tx) => {
+        // Create the tutorial template
+        const [template] = await tx
+          .insert(tutorialTemplates)
+          .values({
+            name: req.body.name,
+            description: req.body.description,
+            rewardAmount: req.body.rewardAmount,
+            createdBy: req.user!.id,
+            isActive: true,
+          })
+          .returning();
+
+        return { template };
+      });
+
+      res.json(result.template);
+    } catch (error) {
+      console.error("Error creating tutorial template:", error);
+      res.status(500).json({
+        error: "Failed to create tutorial template",
+        details: error instanceof Error ? error.message : "Unknown error",
+      });
+    }
+  });
+
+  app.post("/api/tutorials/:templateId/complete", async (req, res) => {
+    if (!req.user?.id) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    try {
+      const templateId = parseInt(req.params.templateId);
+      if (isNaN(templateId)) {
+        return res.status(400).send("Invalid template ID");
+      }
+
+      const result = await db.transaction(async (tx) => {
+        // Get the tutorial template
+        const [template] = await tx
+          .select()
+          .from(tutorialTemplates)
+          .where(eq(tutorialTemplates.id, templateId))
+          .limit(1);
+
+        if (!template) {
+          throw new Error("Tutorial template not found");
+        }
+
+        // Check if user has already completed this tutorial
+        const [progress] = await tx
+          .select()
+          .from(userTutorialProgress)
+          .where(
+            and(
+              eq(userTutorialProgress.userId, req.user!.id),
+              eq(userTutorialProgress.templateId, templateId),
+            ),
+          )
+          .limit(1);
+
+        if (progress?.completed) {
+          throw new Error("Tutorial already completed");
+        }
+
+        // Create or update progress
+        const [updatedProgress] = await tx
+          .insert(userTutorialProgress)
+          .values({
+            userId: req.user!.id,
+            templateId,
+            completed: true,
+            rewardClaimed: true,
+            completedAt: new Date(),
+          })
+          .onConflictDoUpdate({
+            target: [userTutorialProgress.userId, userTutorialProgress.templateId],
+            set: {
+              completed: true,
+              rewardClaimed: true,
+              completedAt: new Date(),
+            },
+          })
+          .returning();
+
+        // Award Bass Coins if there's a reward
+        if (template.rewardAmount) {
+          const [transaction] = await tx
+            .insert(bassCoinsTransactions)
+            .values({
+              userId: req.user!.id,
+              amount: template.rewardAmount,
+              description: `Completed tutorial: ${template.name}`,
+              transactionType: "awarded",
+            })
+            .returning();
+
+          // Create notification
+          await tx
+            .insert(notifications)
+            .values({
+              userId: req.user!.id,
+              type: "tutorial_reward",
+              message: `You've earned ${template.rewardAmount} Bass Coins for completing the tutorial: ${template.name}!`,
+              metadata: {
+                tutorialId: template.id,
+                tutorialName: template.name,
+                rewardAmount: template.rewardAmount,
+              },
+            });
+
+          return { progress: updatedProgress, transaction };
+        }
+
+        return { progress: updatedProgress };
+      });
+
+      res.json({
+        message: "Tutorial completed successfully",
+        ...result,
+      });
+    } catch (error) {
+      console.error("Error completing tutorial:", error);
+      res.status(500).json({
+        error: "Failed to complete tutorial",
+        details: error instanceof Error ? error.message : "Unknown error",
+      });
+    }
+  });
+
   app.get("/api/casts", async (req, res) => {
     const sort = (req.query.sort as string) || "random";
     const allCasts = await db.query.casts.findMany({
