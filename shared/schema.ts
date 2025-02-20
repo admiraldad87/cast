@@ -1,6 +1,6 @@
 import { relations, InferModel } from "drizzle-orm";
 import { pgTable, serial, text, timestamp, integer, boolean, numeric, json } from "drizzle-orm/pg-core";
-import { createInsertSchema } from "drizzle-zod";
+import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { z } from "zod";
 
 // Define permissions table first since it's referenced by other tables
@@ -189,6 +189,25 @@ export const userTutorialProgressRelations = relations(userTutorialProgress, ({ 
   }),
 }));
 
+
+// Add siteSettings table definition
+export const siteSettings = pgTable("site_settings", {
+  id: serial("id").primaryKey(),
+  maintenanceMode: boolean("maintenance_mode").default(false).notNull(),
+  maintenanceMessage: text("maintenance_message").default("Site is under maintenance").notNull(),
+  registrationEnabled: boolean("registration_enabled").default(true).notNull(),
+  cacheEnabled: boolean("cache_enabled").default(true).notNull(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+  updatedBy: integer("updated_by").references(() => users.id).notNull(),
+});
+
+// Add type definitions
+export type SiteSettings = typeof siteSettings.$inferSelect;
+export type InsertSiteSettings = typeof siteSettings.$inferInsert;
+
+// Add schema
+export const insertSiteSettingsSchema = createInsertSchema(siteSettings);
+export const selectSiteSettingsSchema = createSelectSchema(siteSettings);
 
 // Types
 export type Permission = typeof permissions.$inferSelect;

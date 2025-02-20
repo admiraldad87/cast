@@ -8,6 +8,7 @@ import {
   userTutorialProgress,
   bassCoinsTransactions,
   notifications,
+  siteSettings,
 } from "@shared/schema";
 import { requireAdmin } from "./middleware/require-admin";
 import { checkPermission } from "./middleware/check-permission";
