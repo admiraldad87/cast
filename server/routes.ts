@@ -1273,6 +1273,63 @@ export function registerRoutes(app: Express): void {
     try {
       const allCreators = await db.query.creators.findMany({
         with: {
+
+  // Tutorial Builder Routes
+  app.get("/api/admin/tutorial-templates", requireAdmin, async (_req, res) => {
+    try {
+      const templates = await db.query.tutorialTemplates.findMany({
+        with: {
+          pages: true,
+          creator: true
+        },
+        orderBy: (templates, { desc }) => [desc(templates.createdAt)]
+      });
+      res.json(templates);
+    } catch (error) {
+      console.error("Error fetching tutorial templates:", error);
+      res.status(500).send("Failed to fetch tutorial templates");
+    }
+  });
+
+  app.post("/api/admin/tutorial-templates", requireAdmin, async (req, res) => {
+    try {
+      const [template] = await db.insert(tutorialTemplates)
+        .values({
+          name: req.body.name,
+          description: req.body.description,
+          rewardAmount: req.body.rewardAmount,
+          createdBy: req.user.id,
+          isActive: true
+        })
+        .returning();
+
+      res.json(template);
+    } catch (error) {
+      console.error("Error creating tutorial template:", error);
+      res.status(500).send("Failed to create tutorial template");
+    }
+  });
+
+  app.post("/api/admin/tutorial-templates/:id/pages", requireAdmin, async (req, res) => {
+    try {
+      const templateId = parseInt(req.params.id);
+      const [page] = await db.insert(tutorialPages)
+        .values({
+          templateId,
+          pageNumber: req.body.pageNumber,
+          title: req.body.title,
+          content: req.body.content,
+          highlightElement: req.body.highlightElement
+        })
+        .returning();
+
+      res.json(page);
+    } catch (error) {
+      console.error("Error creating tutorial page:", error);
+      res.status(500).send("Failed to create tutorial page");
+    }
+  });
+
           casts: {
             orderBy: (casts, { desc }) => [desc(casts.createdAt)],
             limit: 2,
