@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { useQuery } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
-import type { Tutorial } from '@shared/schema';
+import type { Tutorial } from '@db/schema';
 import { useToast } from '@/hooks/use-toast';
 
 export default function AdminTutorialsPage() {

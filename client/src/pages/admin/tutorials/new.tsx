@@ -23,7 +23,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { insertTutorialSchema } from '@shared/schema';
+import { insertTutorialSchema } from '@db/schema';
 import type { z } from 'zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ChevronLeft } from 'lucide-react';
@@ -154,11 +154,11 @@ export default function NewTutorialPage() {
                 <FormItem>
                   <FormLabel>Total Reward (Bass Coins)</FormLabel>
                   <FormControl>
-                    <Input 
-                      type="number" 
-                      min="0" 
+                    <Input
+                      type="number"
+                      min="0"
                       step="0.01"
-                      placeholder="Enter total reward" 
+                      placeholder="Enter total reward"
                       {...field}
                       onChange={(e) => field.onChange(parseFloat(e.target.value))}
                     />
@@ -206,10 +206,7 @@ export default function NewTutorialPage() {
               >
                 Cancel
               </Button>
-              <Button 
-                type="submit" 
-                disabled={createTutorial.isPending}
-              >
+              <Button type="submit" disabled={createTutorial.isPending}>
                 {createTutorial.isPending ? 'Creating...' : 'Create Tutorial'}
               </Button>
             </div>
