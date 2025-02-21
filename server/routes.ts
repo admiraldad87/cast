@@ -976,6 +976,286 @@ export function registerRoutes(app: Express): void {
   });
 
   // Update the profile endpoint with better error handling
+  // Tutorial Management Routes
+  app.get("/api/tutorials", async (req, res) => {
+    try {
+      // Get query parameters for filtering
+      const status = req.query.status as string;
+      const requiredRole = req.query.requiredRole as string;
+      
+      // Build where clause based on filters
+      let whereClause = {};
+      if (status) {
+        whereClause = { ...whereClause, status: eq(tutorials.status, status) };
+      }
+      if (requiredRole) {
+        whereClause = { ...whereClause, requiredRole: eq(tutorials.requiredRole, requiredRole) };
+      }
+
+      const allTutorials = await db.query.tutorials.findMany({
+        where: whereClause,
+        with: {
+          creator: true,
+          steps: true,
+        },
+        orderBy: (tutorials, { desc }) => [desc(tutorials.createdAt)],
+      });
+
+      res.json(allTutorials);
+    } catch (error) {
+      console.error("Error fetching tutorials:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  app.post("/api/tutorials", checkPermission('feature', 'create_tutorial'), async (req, res) => {
+    if (!req.user) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    try {
+      // Start a transaction
+      const result = await db.transaction(async (tx) => {
+        // Create the tutorial
+        const [tutorial] = await tx
+          .insert(tutorials)
+          .values({
+            ...req.body,
+            createdBy: req.user.id,
+            updatedBy: req.user.id,
+            status: "draft",
+          })
+          .returning();
+
+        // Check for Bass Coins reward eligibility
+        const [permission] = await tx
+          .select()
+          .from(permissions)
+          .where(eq(permissions.name, "create_tutorial"))
+          .limit(1);
+
+        if (permission) {
+          const [reward] = await tx
+            .select()
+            .from(bassCoinsFeatureRewards)
+            .where(eq(bassCoinsFeatureRewards.featureId, permission.id))
+            .limit(1);
+
+          if (reward && reward.isActive) {
+            // Award Bass Coins
+            await tx.insert(bassCoinsTransactions).values({
+              userId: req.user.id,
+              amount: reward.rewardAmount,
+              description: "Created new tutorial",
+              transactionType: "earned",
+              featureId: permission.id,
+            });
+
+            // Create notification
+            await tx.insert(notifications).values({
+              userId: req.user.id,
+              type: "bass_coins",
+              message: `You earned ${reward.rewardAmount} Bass Coins for creating a tutorial!`,
+              metadata: {
+                amount: reward.rewardAmount,
+                tutorialId: tutorial.id,
+                tutorialTitle: tutorial.title,
+              },
+            });
+          }
+        }
+
+        return { tutorial };
+      });
+
+      res.json(result.tutorial);
+    } catch (error) {
+      console.error("Error creating tutorial:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  app.get("/api/tutorials/:id", async (req, res) => {
+    try {
+      const tutorialId = parseInt(req.params.id);
+      if (isNaN(tutorialId)) {
+        return res.status(400).send("Invalid tutorial ID");
+      }
+
+      const [tutorial] = await db.query.tutorials.findMany({
+        where: eq(tutorials.id, tutorialId),
+        with: {
+          creator: true,
+          steps: {
+            orderBy: (steps, { asc }) => [asc(steps.stepNumber)],
+          },
+        },
+        limit: 1,
+      });
+
+      if (!tutorial) {
+        return res.status(404).send("Tutorial not found");
+      }
+
+      // If user is logged in, include their progress
+      if (req.user) {
+        const [progress] = await db
+          .select()
+          .from(tutorialProgress)
+          .where(
+            and(
+              eq(tutorialProgress.tutorialId, tutorialId),
+              eq(tutorialProgress.userId, req.user.id),
+            ),
+          )
+          .limit(1);
+
+        res.json({ ...tutorial, userProgress: progress || null });
+      } else {
+        res.json(tutorial);
+      }
+    } catch (error) {
+      console.error("Error fetching tutorial:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  app.put("/api/tutorials/:id", checkPermission('feature', 'edit_tutorial'), async (req, res) => {
+    if (!req.user) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    try {
+      const tutorialId = parseInt(req.params.id);
+      if (isNaN(tutorialId)) {
+        return res.status(400).send("Invalid tutorial ID");
+      }
+
+      // Verify ownership or admin status
+      const [existingTutorial] = await db
+        .select()
+        .from(tutorials)
+        .where(eq(tutorials.id, tutorialId))
+        .limit(1);
+
+      if (!existingTutorial) {
+        return res.status(404).send("Tutorial not found");
+      }
+
+      if (!req.user.isAdmin && existingTutorial.createdBy !== req.user.id) {
+        return res.status(403).send("Not authorized to edit this tutorial");
+      }
+
+      const result = await db.transaction(async (tx) => {
+        // Update the tutorial
+        const [tutorial] = await tx
+          .update(tutorials)
+          .set({
+            ...req.body,
+            updatedBy: req.user.id,
+            updatedAt: new Date(),
+          })
+          .where(eq(tutorials.id, tutorialId))
+          .returning();
+
+        // Award Bass Coins if applicable
+        const [permission] = await tx
+          .select()
+          .from(permissions)
+          .where(eq(permissions.name, "edit_tutorial"))
+          .limit(1);
+
+        if (permission) {
+          const [reward] = await tx
+            .select()
+            .from(bassCoinsFeatureRewards)
+            .where(eq(bassCoinsFeatureRewards.featureId, permission.id))
+            .limit(1);
+
+          if (reward && reward.isActive) {
+            await tx.insert(bassCoinsTransactions).values({
+              userId: req.user.id,
+              amount: reward.rewardAmount,
+              description: "Updated tutorial",
+              transactionType: "earned",
+              featureId: permission.id,
+            });
+
+            await tx.insert(notifications).values({
+              userId: req.user.id,
+              type: "bass_coins",
+              message: `You earned ${reward.rewardAmount} Bass Coins for updating a tutorial!`,
+              metadata: {
+                amount: reward.rewardAmount,
+                tutorialId: tutorial.id,
+                tutorialTitle: tutorial.title,
+              },
+            });
+          }
+        }
+
+        return { tutorial };
+      });
+
+      res.json(result.tutorial);
+    } catch (error) {
+      console.error("Error updating tutorial:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  app.delete("/api/tutorials/:id", checkPermission('feature', 'delete_tutorial'), async (req, res) => {
+    if (!req.user) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    try {
+      const tutorialId = parseInt(req.params.id);
+      if (isNaN(tutorialId)) {
+        return res.status(400).send("Invalid tutorial ID");
+      }
+
+      // Verify ownership or admin status
+      const [tutorial] = await db
+        .select()
+        .from(tutorials)
+        .where(eq(tutorials.id, tutorialId))
+        .limit(1);
+
+      if (!tutorial) {
+        return res.status(404).send("Tutorial not found");
+      }
+
+      if (!req.user.isAdmin && tutorial.createdBy !== req.user.id) {
+        return res.status(403).send("Not authorized to delete this tutorial");
+      }
+
+      // Delete all related records in a transaction
+      await db.transaction(async (tx) => {
+        // Delete progress records
+        await tx
+          .delete(tutorialProgress)
+          .where(eq(tutorialProgress.tutorialId, tutorialId));
+
+        // Delete steps
+        await tx
+          .delete(tutorialSteps)
+          .where(eq(tutorialSteps.tutorialId, tutorialId));
+
+        // Delete the tutorial
+        await tx
+          .delete(tutorials)
+          .where(eq(tutorials.id, tutorialId));
+      });
+
+      res.json({ message: "Tutorial deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting tutorial:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  // Creator profile routes
   app.get("/api/creators/profile", async (req, res) => {
     if (!req.user) {
       console.log("Profile fetch failed: User not authenticated");

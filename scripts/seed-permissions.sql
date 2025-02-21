@@ -1,4 +1,3 @@
-
 -- First ensure admins have access to everything
 INSERT INTO permissions (name, description, type, admin_access, creator_access, user_access, guest_access)
 VALUES 
@@ -35,4 +34,26 @@ VALUES
 ('collect_cast', 'Ability to collect casts', 'feature', true, true, true, false),
 ('comment_cast', 'Ability to comment on casts', 'feature', true, true, true, false),
 ('manage_collections', 'Ability to manage personal collections', 'feature', true, true, true, false),
-('collect_casts', 'Ability to add casts to collections', 'feature', true, true, true, false);
+('collect_casts', 'Ability to add casts to collections', 'feature', true, true, true, false),
+-- Tutorial Management
+('create_tutorial', 'Ability to create new tutorials', 'feature', true, true, false, false),
+('edit_tutorial', 'Ability to edit tutorials', 'feature', true, true, false, false),
+('delete_tutorial', 'Ability to delete tutorials', 'feature', true, true, false, false),
+('view_tutorial_stats', 'Ability to view tutorial statistics', 'feature', true, true, false, false),
+
+-- Tutorial Pages
+('tutorials', 'Access to tutorials listing page', 'page', true, true, true, true),
+('tutorial_editor', 'Access to tutorial editor page', 'page', true, true, false, false),
+('tutorial_stats', 'Access to tutorial statistics page', 'page', true, true, false, false);
+
+-- Add Bass Coins rewards for tutorial-related actions
+INSERT INTO bass_coins_feature_rewards (feature_id, reward_amount, is_active)
+SELECT 
+  p.id,
+  CASE 
+    WHEN p.name = 'create_tutorial' THEN 10.00
+    WHEN p.name = 'edit_tutorial' THEN 5.00
+  END as reward_amount,
+  true as is_active
+FROM permissions p
+WHERE p.name IN ('create_tutorial', 'edit_tutorial');
