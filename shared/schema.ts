@@ -7,10 +7,6 @@ import {
   bassCoinsSettings,
   bassCoinsFeatureRewards,
   bassCoinsTransactions,
-  bassCoinsLeaderboard,
-  bassCoinsAchievements,
-  userAchievements,
-  bassCoinsFeatureStats,
   tutorials,
   tutorialSteps,
   tutorialProgress,
@@ -23,21 +19,36 @@ export type {
   BassCoinsSettings,
   BassCoinsFeatureReward,
   BassCoinsTransaction,
-  BassCoinsLeaderboard,
-  BassCoinsAchievement,
-  UserAchievement,
-  BassCoinsFeatureStats,
   Tutorial,
   TutorialStep,
   TutorialProgress,
 } from "@db/schema";
 
+// Add Tutorial schema
+export const insertTutorialSchema = createInsertSchema(tutorials).extend({
+  title: z.string().min(1, "Title is required"),
+  description: z.string().min(1, "Description is required"),
+  icon: z.string().optional(),
+  totalReward: z.number().min(0, "Reward must be a positive number"),
+  requiredRole: z.enum(["guest", "user", "creator", "admin"]),
+  status: z.enum(["draft", "published", "archived"]),
+});
+
+// Add TutorialStep schema
+export const insertTutorialStepSchema = createInsertSchema(tutorialSteps).extend({
+  title: z.string().min(1, "Title is required"),
+  content: z.string().min(1, "Content is required"),
+  stepType: z.enum(["text", "code", "quiz", "action"]),
+  actionTarget: z.string().optional(),
+  verificationCriteria: z.string().optional(),
+  stepReward: z.number().min(0).optional(),
+});
+
 // Re-export insert schemas
 export {
   insertBassCoinsFeatureRewardSchema,
   insertBassCoinsTransactionSchema,
-  insertBassCoinsAchievementSchema,
-  insertTutorialSchema,
-  insertTutorialStepSchema,
-  insertTutorialProgressSchema,
 } from "@db/schema";
+
+export type InsertTutorial = z.infer<typeof insertTutorialSchema>;
+export type InsertTutorialStep = z.infer<typeof insertTutorialStepSchema>;
