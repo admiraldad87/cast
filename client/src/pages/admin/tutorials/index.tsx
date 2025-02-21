@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { useQuery } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
-import type { Tutorial } from '@db/schema';
+import type { Tutorial } from '@shared/schema';
 import { useToast } from '@/hooks/use-toast';
 
 export default function AdminTutorialsPage() {
@@ -64,6 +64,11 @@ export default function AdminTutorialsPage() {
                   <span className="text-sm text-muted-foreground">
                     Required Role: {tutorial.requiredRole}
                   </span>
+                  {tutorial.isOnboarding && (
+                    <span className="px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                      Onboarding Tutorial
+                    </span>
+                  )}
                 </div>
               </div>
               <div className="flex items-center gap-4">
@@ -72,7 +77,7 @@ export default function AdminTutorialsPage() {
                 </div>
                 <Button
                   variant="outline"
-                  onClick={() => setLocation(`/admin/tutorials/${tutorial.id}`)}
+                  onClick={() => setLocation(`/admin/tutorials/${tutorial.id}/edit`)}
                 >
                   Edit Tutorial
                 </Button>
