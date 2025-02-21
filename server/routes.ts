@@ -980,6 +980,318 @@ export function registerRoutes(app: Express): void {
 
   // Update the profile endpoint with better error handling
   // Tutorial Management Routes
+  // Tutorial Step Management Routes
+  app.post("/api/tutorials/:tutorialId/steps", checkPermission('feature', 'edit_tutorial'), async (req, res) => {
+    if (!req.user) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    try {
+      const tutorialId = parseInt(req.params.tutorialId);
+      if (isNaN(tutorialId)) {
+        return res.status(400).send("Invalid tutorial ID");
+      }
+
+      // Verify tutorial exists and user has permission
+      const [tutorial] = await db
+        .select()
+        .from(tutorials)
+        .where(eq(tutorials.id, tutorialId))
+        .limit(1);
+
+      if (!tutorial) {
+        return res.status(404).send("Tutorial not found");
+      }
+
+      if (!req.user.isAdmin && tutorial.createdBy !== req.user.id) {
+        return res.status(403).send("Not authorized to edit this tutorial");
+      }
+
+      // Get the current highest step number
+      const [lastStep] = await db
+        .select()
+        .from(tutorialSteps)
+        .where(eq(tutorialSteps.tutorialId, tutorialId))
+        .orderBy(desc(tutorialSteps.stepNumber))
+        .limit(1);
+
+      const nextStepNumber = lastStep ? lastStep.stepNumber + 1 : 1;
+
+      // Create the new step
+      const [step] = await db
+        .insert(tutorialSteps)
+        .values({
+          ...req.body,
+          tutorialId,
+          stepNumber: nextStepNumber,
+        })
+        .returning();
+
+      // Update the tutorial's total reward if step has a reward
+      if (step.stepReward) {
+        await db
+          .update(tutorials)
+          .set({
+            totalReward: sql`${tutorials.totalReward} + ${step.stepReward}`,
+            updatedAt: new Date(),
+            updatedBy: req.user.id,
+          })
+          .where(eq(tutorials.id, tutorialId));
+      }
+
+      res.json(step);
+    } catch (error) {
+      console.error("Error creating tutorial step:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  app.put("/api/tutorials/:tutorialId/steps/:stepId", checkPermission('feature', 'edit_tutorial'), async (req, res) => {
+    if (!req.user) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    try {
+      const tutorialId = parseInt(req.params.tutorialId);
+      const stepId = parseInt(req.params.stepId);
+      
+      if (isNaN(tutorialId) || isNaN(stepId)) {
+        return res.status(400).send("Invalid tutorial or step ID");
+      }
+
+      // Verify tutorial exists and user has permission
+      const [tutorial] = await db
+        .select()
+        .from(tutorials)
+        .where(eq(tutorials.id, tutorialId))
+        .limit(1);
+
+      if (!tutorial) {
+        return res.status(404).send("Tutorial not found");
+      }
+
+      if (!req.user.isAdmin && tutorial.createdBy !== req.user.id) {
+        return res.status(403).send("Not authorized to edit this tutorial");
+      }
+
+      // Start a transaction to handle reward updates
+      const result = await db.transaction(async (tx) => {
+        // Get the old step to compare rewards
+        const [oldStep] = await tx
+          .select()
+          .from(tutorialSteps)
+          .where(
+            and(
+              eq(tutorialSteps.id, stepId),
+              eq(tutorialSteps.tutorialId, tutorialId)
+            )
+          )
+          .limit(1);
+
+        if (!oldStep) {
+          throw new Error("Step not found");
+        }
+
+        // Update the step
+        const [updatedStep] = await tx
+          .update(tutorialSteps)
+          .set({
+            ...req.body,
+            tutorialId, // Ensure tutorialId doesn't change
+          })
+          .where(
+            and(
+              eq(tutorialSteps.id, stepId),
+              eq(tutorialSteps.tutorialId, tutorialId)
+            )
+          )
+          .returning();
+
+        // Update tutorial total reward if step reward changed
+        if (oldStep.stepReward !== updatedStep.stepReward) {
+          const rewardDifference = (updatedStep.stepReward || 0) - (oldStep.stepReward || 0);
+          if (rewardDifference !== 0) {
+            await tx
+              .update(tutorials)
+              .set({
+                totalReward: sql`${tutorials.totalReward} + ${rewardDifference}`,
+                updatedAt: new Date(),
+                updatedBy: req.user.id,
+              })
+              .where(eq(tutorials.id, tutorialId));
+          }
+        }
+
+        return { step: updatedStep };
+      });
+
+      res.json(result.step);
+    } catch (error) {
+      console.error("Error updating tutorial step:", error);
+      if (error.message === "Step not found") {
+        res.status(404).send(error.message);
+      } else {
+        res.status(500).send("Internal server error");
+      }
+    }
+  });
+
+  app.delete("/api/tutorials/:tutorialId/steps/:stepId", checkPermission('feature', 'edit_tutorial'), async (req, res) => {
+    if (!req.user) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    try {
+      const tutorialId = parseInt(req.params.tutorialId);
+      const stepId = parseInt(req.params.stepId);
+      
+      if (isNaN(tutorialId) || isNaN(stepId)) {
+        return res.status(400).send("Invalid tutorial or step ID");
+      }
+
+      // Verify tutorial exists and user has permission
+      const [tutorial] = await db
+        .select()
+        .from(tutorials)
+        .where(eq(tutorials.id, tutorialId))
+        .limit(1);
+
+      if (!tutorial) {
+        return res.status(404).send("Tutorial not found");
+      }
+
+      if (!req.user.isAdmin && tutorial.createdBy !== req.user.id) {
+        return res.status(403).send("Not authorized to edit this tutorial");
+      }
+
+      // Start a transaction to handle step deletion and reordering
+      await db.transaction(async (tx) => {
+        // Get the step to be deleted
+        const [stepToDelete] = await tx
+          .select()
+          .from(tutorialSteps)
+          .where(
+            and(
+              eq(tutorialSteps.id, stepId),
+              eq(tutorialSteps.tutorialId, tutorialId)
+            )
+          )
+          .limit(1);
+
+        if (!stepToDelete) {
+          throw new Error("Step not found");
+        }
+
+        // Delete the step
+        await tx
+          .delete(tutorialSteps)
+          .where(
+            and(
+              eq(tutorialSteps.id, stepId),
+              eq(tutorialSteps.tutorialId, tutorialId)
+            )
+          );
+
+        // Update step numbers for remaining steps
+        await tx
+          .update(tutorialSteps)
+          .set({
+            stepNumber: sql`${tutorialSteps.stepNumber} - 1`,
+          })
+          .where(
+            and(
+              eq(tutorialSteps.tutorialId, tutorialId),
+              gt(tutorialSteps.stepNumber, stepToDelete.stepNumber)
+            )
+          );
+
+        // Update tutorial total reward if deleted step had a reward
+        if (stepToDelete.stepReward) {
+          await tx
+            .update(tutorials)
+            .set({
+              totalReward: sql`${tutorials.totalReward} - ${stepToDelete.stepReward}`,
+              updatedAt: new Date(),
+              updatedBy: req.user.id,
+            })
+            .where(eq(tutorials.id, tutorialId));
+        }
+      });
+
+      res.json({ message: "Step deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting tutorial step:", error);
+      if (error.message === "Step not found") {
+        res.status(404).send(error.message);
+      } else {
+        res.status(500).send("Internal server error");
+      }
+    }
+  });
+
+  app.post("/api/tutorials/:tutorialId/steps/reorder", checkPermission('feature', 'edit_tutorial'), async (req, res) => {
+    if (!req.user) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    try {
+      const tutorialId = parseInt(req.params.tutorialId);
+      if (isNaN(tutorialId)) {
+        return res.status(400).send("Invalid tutorial ID");
+      }
+
+      const { stepOrder } = req.body;
+      if (!Array.isArray(stepOrder)) {
+        return res.status(400).send("Invalid step order format");
+      }
+
+      // Verify tutorial exists and user has permission
+      const [tutorial] = await db
+        .select()
+        .from(tutorials)
+        .where(eq(tutorials.id, tutorialId))
+        .limit(1);
+
+      if (!tutorial) {
+        return res.status(404).send("Tutorial not found");
+      }
+
+      if (!req.user.isAdmin && tutorial.createdBy !== req.user.id) {
+        return res.status(403).send("Not authorized to edit this tutorial");
+      }
+
+      // Update step numbers in a transaction
+      await db.transaction(async (tx) => {
+        for (let i = 0; i < stepOrder.length; i++) {
+          const stepId = stepOrder[i];
+          await tx
+            .update(tutorialSteps)
+            .set({ stepNumber: i + 1 })
+            .where(
+              and(
+                eq(tutorialSteps.id, stepId),
+                eq(tutorialSteps.tutorialId, tutorialId)
+              )
+            );
+        }
+
+        // Update tutorial's updatedAt timestamp
+        await tx
+          .update(tutorials)
+          .set({
+            updatedAt: new Date(),
+            updatedBy: req.user.id,
+          })
+          .where(eq(tutorials.id, tutorialId));
+      });
+
+      res.json({ message: "Steps reordered successfully" });
+    } catch (error) {
+      console.error("Error reordering tutorial steps:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
   app.get("/api/tutorials", async (req, res) => {
     try {
       const status = req.query.status as string;
