@@ -980,6 +980,100 @@ export function registerRoutes(app: Express): void {
 
   // Update the profile endpoint with better error handling
   // Tutorial Management Routes
+  app.get("/api/admin/tutorials", requireAdmin, async (req, res) => {
+    try {
+      const allTutorials = await db.query.tutorials.findMany({
+        orderBy: (tutorials, { desc }) => [desc(tutorials.createdAt)],
+        with: {
+          steps: true,
+        }
+      });
+
+      res.json(allTutorials);
+    } catch (error) {
+      console.error("Error fetching tutorials:", error);
+      res.status(500).send("Failed to fetch tutorials");
+    }
+  });
+
+  app.post("/api/admin/tutorials", requireAdmin, async (req, res) => {
+    try {
+      const { title, description, icon, totalReward, requiredRole, status } = req.body;
+
+      const [tutorial] = await db
+        .insert(tutorials)
+        .values({
+          title,
+          description,
+          icon,
+          totalReward: totalReward?.toString(),
+          requiredRole,
+          status,
+          createdBy: req.user!.id,
+          updatedBy: req.user!.id,
+        })
+        .returning();
+
+      res.json(tutorial);
+    } catch (error) {
+      console.error("Error creating tutorial:", error);
+      res.status(500).send("Failed to create tutorial");
+    }
+  });
+
+  app.put("/api/admin/tutorials/:id", requireAdmin, async (req, res) => {
+    try {
+      const tutorialId = parseInt(req.params.id);
+      if (isNaN(tutorialId)) {
+        return res.status(400).send("Invalid tutorial ID");
+      }
+
+      const [tutorial] = await db
+        .update(tutorials)
+        .set({
+          ...req.body,
+          updatedBy: req.user!.id,
+          updatedAt: new Date(),
+        })
+        .where(eq(tutorials.id, tutorialId))
+        .returning();
+
+      if (!tutorial) {
+        return res.status(404).send("Tutorial not found");
+      }
+
+      res.json(tutorial);
+    } catch (error) {
+      console.error("Error updating tutorial:", error);
+      res.status(500).send("Failed to update tutorial");
+    }
+  });
+
+  app.delete("/api/admin/tutorials/:id", requireAdmin, async (req, res) => {
+    try {
+      const tutorialId = parseInt(req.params.id);
+      if (isNaN(tutorialId)) {
+        return res.status(400).send("Invalid tutorial ID");
+      }
+
+      // Start a transaction to delete tutorial and its steps
+      await db.transaction(async (tx) => {
+        // Delete tutorial steps first
+        await tx
+          .delete(tutorialSteps)
+          .where(eq(tutorialSteps.tutorialId, tutorialId));
+
+        // Then delete the tutorial
+        await tx.delete(tutorials).where(eq(tutorials.id, tutorialId));
+      });
+
+      res.json({ message: "Tutorial deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting tutorial:", error);
+      res.status(500).send("Failed to delete tutorial");
+    }
+  });
+
   // Tutorial Step Management Routes
   app.post("/api/tutorials/:tutorialId/steps", checkPermission('feature', 'edit_tutorial'), async (req, res) => {
     if (!req.user) {

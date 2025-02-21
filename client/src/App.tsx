@@ -20,6 +20,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect } from 'react';
 import TutorialsPage from "@/pages/tutorials";
 import NewTutorialPage from "@/pages/tutorials/new";
+import AdminTutorials from "@/pages/admin/tutorials";
+import AdminTutorialNew from "@/pages/admin/tutorials/new";
 
 function LayoutWrapper({
   component: Component,
@@ -251,6 +253,29 @@ function Router() {
             </Suspense>
           )}
         />
+
+        {/* Add Admin Tutorial routes */}
+        <Route
+          path="/admin/tutorials"
+          component={() => (
+            <ProtectedRoute
+              component={AdminTutorials}
+              requireAdmin
+              layout={AdminLayout}
+            />
+          )}
+        />
+        <Route
+          path="/admin/tutorials/new"
+          component={() => (
+            <ProtectedRoute
+              component={AdminTutorialNew}
+              requireAdmin
+              layout={AdminLayout}
+            />
+          )}
+        />
+
 
         {/* Protected routes - MainLayout */}
         <Route
