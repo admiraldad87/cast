@@ -447,7 +447,7 @@ export function registerRoutes(app: Express): void {
   });
 
   app.post("/api/collections/:collectionId/follows", 
-    checkPermission('feature', 'follow_collection'),
+    checkPermission('feature', 'collection_follow'),
     async (req, res) => {
     if (!req.user?.id) {
       return res.status(401).send("Unauthorized");
@@ -3721,7 +3721,7 @@ app.get("/api/verify-email", async (req, res) => {
   app.post(
     "/api/canfollow",
     // Add permission middleware
-    checkPermission("feature", "can follow"),
+    checkPermission("feature", "can_follow"),
     async (req, res) => {
       try {
         // Your feature logic here
