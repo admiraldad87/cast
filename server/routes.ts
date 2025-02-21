@@ -999,19 +999,24 @@ export function registerRoutes(app: Express): void {
   // Add default welcome tutorial initialization
   async function initializeWelcomeTutorial() {
     try {
-      // Check if welcome tutorial exists
+      // Check if welcome tutorial exists 
       const [existingTutorial] = await db
         .select()
         .from(tutorials)
-        .where(and(
-          eq(tutorials.isOnboarding, true),
-          eq(tutorials.title, "Welcome to Bass Coins!")
-        ))
+        .where(
+          and(
+            eq(tutorials.status, "published"),
+            eq(tutorials.title, "Welcome to Bass Coins!")
+          )
+        )
         .limit(1);
 
       if (existingTutorial) {
+        console.log("Welcome tutorial already exists");
         return; // Tutorial already exists
       }
+
+      console.log("Creating welcome tutorial...");
 
       // Create welcome tutorial
       const [tutorial] = await db
@@ -1022,92 +1027,91 @@ export function registerRoutes(app: Express): void {
           icon: "Coins",
           totalReward: "300",
           requiredRole: "user",
-          status: "published",
-          isOnboarding: true,
+          status: "published", 
           autoStart: true,
-          triggerCondition: "firstLogin",
           createdAt: new Date(),
           updatedAt: new Date(),
+          createdBy: 1, // System user
+          updatedBy: 1, // System user
         })
         .returning();
 
-      // Create tutorial steps
-      // Create tutorial steps
-      for (let i = 0; i < 4; i++) {
-        let stepData;
-        const stepNumber = i + 1;
+      if (!tutorial) {
+        throw new Error("Failed to create tutorial");
+      }
 
-        switch(i) {
-          case 0:
-            stepData = {
-              title: "Welcome to Bass Coins!",
-              content: "Earn rewards for engaging with our fishing community.",
-              stepType: "modal" as const,
-              actionTarget: "bassCoinsDisplay",
-              stepNumber,
-              tutorialId: tutorial.id,
-              verificationCriteria: {
-                type: "click",
-                element: "bassCoinsDisplay",
-              },
-            };
-            break;
-          case 1:
-            stepData = {
-              title: "Daily Activities", 
-              content: "Complete daily activities to earn Bass Coins. Watch your streak grow!",
-              stepType: "modal" as const,
-              actionTarget: "dailyActivities",
-              stepNumber,
-              tutorialId: tutorial.id,
-              verificationCriteria: {
-                type: "click",
-                element: "dailyActivities",
-              },
-            };
-            break;
-          case 2:
-            stepData = {
-              title: "Follow Creators",
-              content: "Follow your favorite fishing content creators to earn Bass Coins.",
-              stepType: "modal" as const,
-              actionTarget: "creatorsSection",
-              stepNumber,
-              tutorialId: tutorial.id,
-              verificationCriteria: {
-                type: "click",
-                element: "creatorsSection", 
-              },
-            };
-            break;
-          case 3:
-            stepData = {
-              title: "Claim Your Reward",
-              content: "You've earned your first Bass Coins! Keep engaging to earn more rewards.",
-              stepType: "modal" as const,
-              actionTarget: "claimReward",
-              stepNumber,
-              tutorialId: tutorial.id,
-              stepReward: "300",
-              verificationCriteria: {
-                type: "click",
-                element: "claimReward",
-              },
-            };
-            break;
+      // Create tutorial steps with proper types
+      const steps = [
+        {
+          title: "Welcome to Bass Coins!",
+          content: "Earn rewards for engaging with our fishing community.",
+          stepType: "modal" as const,
+          actionTarget: "bassCoinsDisplay",
+          stepNumber: 1,
+          tutorialId: tutorial.id,
+          verificationCriteria: JSON.stringify({
+            type: "click",
+            element: "bassCoinsDisplay"
+          })
+        },
+        {
+          title: "Daily Activities",
+          content: "Complete daily activities to earn Bass Coins. Watch your streak grow!",
+          stepType: "modal" as const,
+          actionTarget: "dailyActivities", 
+          stepNumber: 2,
+          tutorialId: tutorial.id,
+          verificationCriteria: JSON.stringify({
+            type: "click",
+            element: "dailyActivities"
+          })
+        },
+        {
+          title: "Follow Creators",
+          content: "Follow your favorite fishing content creators to earn Bass Coins.",
+          stepType: "modal" as const,
+          actionTarget: "creatorsSection",
+          stepNumber: 3,
+          tutorialId: tutorial.id,
+          verificationCriteria: JSON.stringify({
+            type: "click",
+            element: "creatorsSection"
+          })
+        },
+        {
+          title: "Claim Your Reward",
+          content: "You've earned your first Bass Coins! Keep engaging to earn more rewards.",
+          stepType: "modal" as const,
+          actionTarget: "claimReward",
+          stepNumber: 4,
+          tutorialId: tutorial.id,
+          verificationCriteria: JSON.stringify({
+            type: "click",
+            element: "claimReward"
+          }),
+          stepReward: "300"
         }
+      ];
 
-        await db.insert(tutorialSteps).values(stepData);
+      // Insert each step individually to ensure proper typing
+      for (const step of steps) {
+        await db.insert(tutorialSteps).values(step);
       }
 
       console.log("Welcome tutorial initialized successfully");
     } catch (error) {
-      console.error("Error initializing welcome tutorial:", error);
+      if (error instanceof Error) {
+        console.error("Error initializing welcome tutorial:", error.message);
+      } else {
+        console.error("Unknown error initializing welcome tutorial");
+      }
     }
   }
 
   // Initialize welcome tutorial when server starts
   initializeWelcomeTutorial().catch(console.error);
+
+
 
   // Add tutorial progress endpoints 
   app.get("/api/tutorials/:id/progress", async (req, res) => {
