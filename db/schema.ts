@@ -24,11 +24,9 @@ export const users = pgTable("users", {
   isAdmin: boolean("is_admin").default(false),
   emailVerified: boolean("email_verified").default(false),
   verificationToken: text("verification_token"),
-  verificationTokenExpiry: timestamp("verification_token_expiry"),
   passwordResetToken: text("password_reset_token"),
   passwordResetExpires: timestamp("password_reset_expires"),
   firstCollectionBonusReceived: boolean("first_collection_bonus_received").default(false),
-  onboardingCompleted: boolean("onboarding_completed").default(false),
 });
 
 export const creators = pgTable("creators", {

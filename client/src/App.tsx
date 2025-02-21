@@ -18,7 +18,6 @@ import { useUser } from "@/hooks/use-user";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect } from 'react';
-import TutorialBuilder from "@/pages/admin/tutorial-builder";
 
 function LayoutWrapper({
   component: Component,
@@ -248,18 +247,6 @@ function Router() {
                 layout={AdminLayout}
               />
             </Suspense>
-          )}
-        />
-
-        {/* Add Tutorial Builder route */}
-        <Route
-          path="/admin/tutorial-builder"
-          component={() => (
-            <ProtectedRoute
-              component={TutorialBuilder}
-              requireAdmin
-              layout={AdminLayout}
-            />
           )}
         />
 

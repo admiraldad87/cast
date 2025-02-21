@@ -1,17 +1,3 @@
-import { register } from 'tsconfig-paths';
-import { resolve } from 'path';
-
-// Register path aliases from tsconfig.json
-register({
-  baseUrl: '.',
-  paths: {
-    '@db': ['./db/index.ts'],
-    '@db/*': ['./db/*'],
-    '@/*': ['./client/src/*'],
-    '@shared/*': ['./shared/*']
-  }
-});
-
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { calculateCreatorScores } from './scoring';

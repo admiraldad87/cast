@@ -18,7 +18,7 @@ DO $$
 DECLARE user_mgmt_id integer;
 BEGIN
     SELECT id INTO user_mgmt_id FROM menu_items WHERE label = 'User Management' AND menu_type = 'admin';
-
+    
     -- Insert user permissions submenu
     INSERT INTO menu_items (label, url, icon, menu_type, permission_level, "order", active, parent_id)
     VALUES ('User Permissions', '/admin/user-permissions', 'Shield', 'admin', 'admin', 3100, true, user_mgmt_id);
@@ -28,8 +28,3 @@ END $$;
 INSERT INTO menu_items (label, url, icon, menu_type, permission_level, "order", active, parent_id)
 VALUES 
 ('Site Management', '/admin/site', 'Settings', 'admin', 'admin', 4000, true, null);
-
--- Insert tutorial management section
-INSERT INTO menu_items (label, url, icon, menu_type, permission_level, "order", active, parent_id)
-VALUES 
-('Tutorial Builder', '/admin/tutorial-builder', 'BookOpen', 'admin', 'admin', 5000, true, null);
