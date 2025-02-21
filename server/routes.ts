@@ -24,6 +24,9 @@ import {
   bassCoinsFeatureRewards,
   siteSettings,
   notifications,
+  tutorials,
+  tutorialSteps,
+  tutorialProgress,
 } from "@db/schema";
 import { checkPermission } from "./middleware/check-permission";
 import { eq, and, ne, like, sql, or, inArray, asc, desc } from "drizzle-orm";
@@ -979,32 +982,88 @@ export function registerRoutes(app: Express): void {
   // Tutorial Management Routes
   app.get("/api/tutorials", async (req, res) => {
     try {
-      // Get query parameters for filtering
       const status = req.query.status as string;
       const requiredRole = req.query.requiredRole as string;
       
-      // Build where clause based on filters
-      let whereClause = {};
+      let conditions = [];
       if (status) {
-        whereClause = { ...whereClause, status: eq(tutorials.status, status) };
+        conditions.push(eq(tutorials.status, status));
       }
       if (requiredRole) {
-        whereClause = { ...whereClause, requiredRole: eq(tutorials.requiredRole, requiredRole) };
+        conditions.push(eq(tutorials.requiredRole, requiredRole));
       }
 
-      const allTutorials = await db.query.tutorials.findMany({
-        where: whereClause,
-        with: {
-          creator: true,
-          steps: true,
-        },
-        orderBy: (tutorials, { desc }) => [desc(tutorials.createdAt)],
+      const allTutorials = await db
+        .select({
+          id: tutorials.id,
+          title: tutorials.title,
+          description: tutorials.description,
+          icon: tutorials.icon,
+          totalReward: tutorials.totalReward,
+          status: tutorials.status,
+          requiredRole: tutorials.requiredRole,
+          createdBy: tutorials.createdBy,
+          updatedBy: tutorials.updatedBy,
+          createdAt: tutorials.createdAt,
+          updatedAt: tutorials.updatedAt,
+        })
+        .from(tutorials)
+        .where(conditions.length > 0 ? and(...conditions) : undefined)
+        .orderBy(desc(tutorials.createdAt));
+
+      // Fetch related data
+      const tutorialsWithDetails = await Promise.all(
+        allTutorials.map(async (tutorial) => {
+          const steps = await db
+            .select({
+              id: tutorialSteps.id,
+              stepNumber: tutorialSteps.stepNumber,
+              title: tutorialSteps.title,
+              content: tutorialSteps.content,
+              stepType: tutorialSteps.stepType,
+              stepReward: tutorialSteps.stepReward,
+              actionTarget: tutorialSteps.actionTarget,
+              verificationCriteria: tutorialSteps.verificationCriteria,
+            })
+            .from(tutorialSteps)
+            .where(eq(tutorialSteps.tutorialId, tutorial.id))
+            .orderBy(asc(tutorialSteps.stepNumber));
+
+          const [creator] = await db
+            .select({
+              id: users.id,
+              username: users.username,
+              avatarUrl: users.avatarUrl,
+            })
+            .from(users)
+            .where(eq(users.id, tutorial.createdBy))
+            .limit(1);
+
+          return {
+            ...tutorial,
+            steps,
+            creator: creator || null,
+          };
+        })
+      );
+
+      console.log("Successfully fetched tutorials:", {
+        count: tutorialsWithDetails.length,
+        firstTutorial: tutorialsWithDetails[0] || null,
       });
 
-      res.json(allTutorials);
+      res.json(tutorialsWithDetails);
     } catch (error) {
-      console.error("Error fetching tutorials:", error);
-      res.status(500).send("Internal server error");
+      console.error("Error fetching tutorials:", {
+        error: error instanceof Error ? error.message : 'Unknown error',
+        stack: error instanceof Error ? error.stack : undefined,
+      });
+      res.status(500).json({
+        message: "Internal server error",
+        details: process.env.NODE_ENV === 'development' 
+          ? error instanceof Error ? error.message : 'Unknown error'
+          : undefined
+      });
     }
   });
 
