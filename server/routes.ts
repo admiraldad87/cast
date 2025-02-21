@@ -996,6 +996,210 @@ export function registerRoutes(app: Express): void {
     }
   });
 
+  // Add default welcome tutorial initialization
+  async function initializeWelcomeTutorial() {
+    try {
+      // Check if welcome tutorial exists
+      const [existingTutorial] = await db
+        .select()
+        .from(tutorials)
+        .where(and(
+          eq(tutorials.isOnboarding, true),
+          eq(tutorials.title, "Welcome to Bass Coins!")
+        ))
+        .limit(1);
+
+      if (existingTutorial) {
+        return; // Tutorial already exists
+      }
+
+      // Create welcome tutorial
+      const [tutorial] = await db
+        .insert(tutorials)
+        .values({
+          title: "Welcome to Bass Coins!",
+          description: "Learn how to earn rewards for engaging with our fishing community.",
+          icon: "Coins",
+          totalReward: "300",
+          requiredRole: "user",
+          status: "published",
+          isOnboarding: true,
+          autoStart: true,
+          triggerCondition: "firstLogin",
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .returning();
+
+      // Create tutorial steps
+      // Create tutorial steps
+      for (let i = 0; i < 4; i++) {
+        let stepData;
+        const stepNumber = i + 1;
+
+        switch(i) {
+          case 0:
+            stepData = {
+              title: "Welcome to Bass Coins!",
+              content: "Earn rewards for engaging with our fishing community.",
+              stepType: "modal" as const,
+              actionTarget: "bassCoinsDisplay",
+              stepNumber,
+              tutorialId: tutorial.id,
+              verificationCriteria: {
+                type: "click",
+                element: "bassCoinsDisplay",
+              },
+            };
+            break;
+          case 1:
+            stepData = {
+              title: "Daily Activities", 
+              content: "Complete daily activities to earn Bass Coins. Watch your streak grow!",
+              stepType: "modal" as const,
+              actionTarget: "dailyActivities",
+              stepNumber,
+              tutorialId: tutorial.id,
+              verificationCriteria: {
+                type: "click",
+                element: "dailyActivities",
+              },
+            };
+            break;
+          case 2:
+            stepData = {
+              title: "Follow Creators",
+              content: "Follow your favorite fishing content creators to earn Bass Coins.",
+              stepType: "modal" as const,
+              actionTarget: "creatorsSection",
+              stepNumber,
+              tutorialId: tutorial.id,
+              verificationCriteria: {
+                type: "click",
+                element: "creatorsSection", 
+              },
+            };
+            break;
+          case 3:
+            stepData = {
+              title: "Claim Your Reward",
+              content: "You've earned your first Bass Coins! Keep engaging to earn more rewards.",
+              stepType: "modal" as const,
+              actionTarget: "claimReward",
+              stepNumber,
+              tutorialId: tutorial.id,
+              stepReward: "300",
+              verificationCriteria: {
+                type: "click",
+                element: "claimReward",
+              },
+            };
+            break;
+        }
+
+        await db.insert(tutorialSteps).values(stepData);
+      }
+
+      console.log("Welcome tutorial initialized successfully");
+    } catch (error) {
+      console.error("Error initializing welcome tutorial:", error);
+    }
+  }
+
+  // Initialize welcome tutorial when server starts
+  initializeWelcomeTutorial().catch(console.error);
+
+  // Add tutorial progress endpoints 
+  app.get("/api/tutorials/:id/progress", async (req, res) => {
+    if (!req.user?.id) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    try {
+      const [progress] = await db
+        .select()
+        .from(tutorialProgress)
+        .where(
+          and(
+            eq(tutorialProgress.tutorialId, parseInt(req.params.id)),
+            eq(tutorialProgress.userId, req.user.id)
+          )
+        )
+        .limit(1);
+
+      res.json(progress || { completed: false, currentStep: 0 });
+    } catch (error) {
+      console.error("Error fetching tutorial progress:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  app.post("/api/tutorials/:id/complete", async (req, res) => {
+    if (!req.user?.id) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    try {
+      const tutorialId = parseInt(req.params.id);
+      
+      // Get tutorial details
+      const [tutorial] = await db
+        .select()
+        .from(tutorials)
+        .where(eq(tutorials.id, tutorialId))
+        .limit(1);
+
+      if (!tutorial) {
+        return res.status(404).send("Tutorial not found");
+      }
+
+      // Start transaction
+      const result = await db.transaction(async (tx) => {
+        // Mark tutorial as completed
+        await tx
+          .insert(tutorialProgress)
+          .values({
+            tutorialId,
+            userId: req.user.id,
+            completed: true,
+            completedAt: new Date(),
+          })
+          .onConflictDoUpdate({
+            target: [tutorialProgress.tutorialId, tutorialProgress.userId],
+            set: { completed: true, completedAt: new Date() },
+          });
+
+        // Award Bass Coins if available
+        if (tutorial.totalReward > 0) {
+          await tx
+            .insert(bassCoinsTransactions)
+            .values({
+              userId: req.user.id,
+              amount: tutorial.totalReward.toString(),
+              description: `Completed tutorial: ${tutorial.title}`,
+              transactionType: "awarded",
+              createdAt: new Date(),
+            });
+        }
+
+        // If this is the onboarding tutorial, mark onboarding as completed
+        if (tutorial.isOnboarding) {
+          await tx
+            .update(users)
+            .set({ onboarding_completed: true })
+            .where(eq(users.id, req.user.id));
+        }
+
+        return { reward: tutorial.totalReward };
+      });
+
+      res.json(result);
+    } catch (error) {
+      console.error("Error completing tutorial:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
   app.post("/api/admin/tutorials", requireAdmin, async (req, res) => {
     try {
       const { title, description, icon, totalReward, requiredRole, status } = req.body;
