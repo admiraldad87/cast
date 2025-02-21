@@ -136,7 +136,11 @@ export function registerRoutes(app: Express): void {
   // User onboarding routes
   app.get("/api/user/onboarding-status", async (req, res) => {
     if (!req.user?.id) {
-      return res.status(401).send("991 - Unauthorized");
+      return res.json({
+        completed: false,
+        emailVerified: false,
+        isGuest: true
+      });
     }
 
     try {
@@ -150,13 +154,10 @@ export function registerRoutes(app: Express): void {
         return res.status(404).send("User not found");
       }
 
-      if (!user.emailVerified) {
-        return res.status(400).send("Email not verified");
-      }
-
       res.json({
-        completed: user.onboarding_completed || false,
+        completed: user.onboardingCompleted || false,
         emailVerified: user.emailVerified || false,
+        isGuest: false
       });
     } catch (error) {
       console.error("Error fetching onboarding status:", error);
