@@ -94,7 +94,16 @@ export function setupAuth(app: Express) {
         console.log(`Login attempt for user: ${username}`);
 
         const [user] = await db
-          .select()
+          .select({
+            id: users.id,
+            username: users.username,
+            password: users.password,
+            email: users.email,
+            isAdmin: users.isAdmin,
+            emailVerified: users.emailVerified,
+            avatarUrl: users.avatarUrl,
+            verificationToken: users.verificationToken,
+          })
           .from(users)
           .where(eq(users.username, username))
           .limit(1);
@@ -152,7 +161,15 @@ export function setupAuth(app: Express) {
   passport.deserializeUser(async (id: number, done) => {
     try {
       const [user] = await db
-        .select()
+        .select({
+          id: users.id,
+          username: users.username,
+          email: users.email,
+          isAdmin: users.isAdmin,
+          avatarUrl: users.avatarUrl,
+          emailVerified: users.emailVerified,
+          verificationToken: users.verificationToken,
+        })
         .from(users)
         .where(eq(users.id, id))
         .limit(1);
