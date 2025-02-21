@@ -996,6 +996,52 @@ export function registerRoutes(app: Express): void {
     }
   });
 
+  // Add tutorial creation endpoint
+  app.post("/api/admin/tutorials", requireAdmin, async (req, res) => {
+    try {
+      const tutorialData = {
+        ...req.body,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        createdBy: req.user?.id,
+        updatedBy: req.user?.id,
+      };
+
+      // Start a transaction
+      const result = await db.transaction(async (tx) => {
+        // Create the tutorial
+        const [tutorial] = await tx
+          .insert(tutorials)
+          .values(tutorialData)
+          .returning();
+
+        if (!tutorial) {
+          throw new Error("Failed to create tutorial");
+        }
+
+        // If steps are provided, create them
+        if (req.body.steps && Array.isArray(req.body.steps)) {
+          for (const [index, step] of req.body.steps.entries()) {
+            await tx.insert(tutorialSteps).values({
+              ...step,
+              tutorialId: tutorial.id,
+              stepNumber: index + 1,
+              createdAt: new Date(),
+              updatedAt: new Date(),
+            });
+          }
+        }
+
+        return tutorial;
+      });
+
+      res.json(result);
+    } catch (error) {
+      console.error("Error creating tutorial:", error);
+      res.status(500).send("Failed to create tutorial");
+    }
+  });
+
   // Add default welcome tutorial initialization
   async function initializeWelcomeTutorial() {
     try {

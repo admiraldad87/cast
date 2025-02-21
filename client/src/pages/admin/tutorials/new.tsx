@@ -23,7 +23,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { insertTutorialSchema } from '@db/schema';
+import { Switch } from '@/components/ui/switch';
+import { insertTutorialSchema } from '../../../../shared/schema';
 import type { z } from 'zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ChevronLeft } from 'lucide-react';
@@ -44,6 +45,9 @@ export default function NewTutorialPage() {
       totalReward: 0,
       requiredRole: 'user',
       status: 'draft',
+      isOnboarding: false,
+      autoStart: false,
+      steps: [],
     },
   });
 
@@ -63,7 +67,7 @@ export default function NewTutorialPage() {
         title: 'Tutorial Created',
         description: 'Your tutorial has been created successfully.',
       });
-      setLocation(`/admin/tutorials/${data.id}`);
+      setLocation(`/admin/tutorials/${data.id}/edit`);
     },
     onError: (error: Error) => {
       toast({
@@ -140,7 +144,7 @@ export default function NewTutorialPage() {
                     <Input placeholder="Enter icon name" {...field} />
                   </FormControl>
                   <FormDescription>
-                    Enter a Lucide icon name (e.g., "Book")
+                    Enter a Lucide icon name (e.g., "Coins")
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
@@ -157,10 +161,10 @@ export default function NewTutorialPage() {
                     <Input
                       type="number"
                       min="0"
-                      step="0.01"
+                      step="1"
                       placeholder="Enter total reward"
                       {...field}
-                      onChange={(e) => field.onChange(parseFloat(e.target.value))}
+                      onChange={(e) => field.onChange(Number(e.target.value))}
                     />
                   </FormControl>
                   <FormDescription>
@@ -194,6 +198,48 @@ export default function NewTutorialPage() {
                     </SelectContent>
                   </Select>
                   <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="isOnboarding"
+              render={({ field }) => (
+                <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                  <div className="space-y-0.5">
+                    <FormLabel className="text-base">Onboarding Tutorial</FormLabel>
+                    <FormDescription>
+                      Mark this tutorial as part of the onboarding process
+                    </FormDescription>
+                  </div>
+                  <FormControl>
+                    <Switch
+                      checked={field.value}
+                      onCheckedChange={field.onChange}
+                    />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="autoStart"
+              render={({ field }) => (
+                <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                  <div className="space-y-0.5">
+                    <FormLabel className="text-base">Auto Start</FormLabel>
+                    <FormDescription>
+                      Automatically start this tutorial when conditions are met
+                    </FormDescription>
+                  </div>
+                  <FormControl>
+                    <Switch
+                      checked={field.value}
+                      onCheckedChange={field.onChange}
+                    />
+                  </FormControl>
                 </FormItem>
               )}
             />
