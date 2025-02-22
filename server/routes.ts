@@ -276,7 +276,7 @@ export function registerRoutes(app: Express): void {
           // Update user onboarding status
           const [updatedUser] = await tx
             .update(users)
-            .set({ 
+            .set({
               onboarding_completed: true,
               updatedAt: new Date()
             })
