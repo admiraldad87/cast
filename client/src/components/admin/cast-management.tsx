@@ -20,7 +20,7 @@ import {
 import { Plus, Search, Pencil, Trash2, ExternalLink, ArrowUpDown, Upload, Loader2, FileJson } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
-import type { Cast, Category, Creator } from '@/shared/schema';
+import type { Cast } from '@db/schema';
 import { useToast } from '@/hooks/use-toast';
 import {
   Dialog,
@@ -47,8 +47,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-
-// Video ID extraction function remains unchanged
 
 const castSchema = z.object({
   title: z.string().min(3, "Title must be at least 3 characters"),
@@ -113,7 +111,7 @@ export default function CastManagement() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: categories = [] } = useQuery<Category[]>({
+  const { data: categories } = useQuery({
     queryKey: ['/api/categories'],
   });
 
@@ -193,7 +191,7 @@ export default function CastManagement() {
     mutationFn: async ({ castId, data }: { castId: number; data: Partial<Cast> }) => {
       const tagsArray = typeof data.tags === 'string'
         ? data.tags.split(',').map(t => t.trim())
-        : Array.isArray(data.tags) ? data.tags : [];
+        : data.tags;
 
       const response = await fetch(`/api/admin/casts/${castId}`, {
         method: 'PUT',
@@ -204,8 +202,8 @@ export default function CastManagement() {
         body: JSON.stringify({
           ...data,
           tags: tagsArray,
-          categoryId: data.categoryId ? Number(data.categoryId) : null,
-          creatorId: data.creatorId ? Number(data.creatorId) : null,
+          categoryId: data.categoryId ? parseInt(data.categoryId as string) : null,
+          creatorId: data.creatorId ? parseInt(data.creatorId as string) : null,
         }),
       });
       if (!response.ok) {
@@ -229,7 +227,7 @@ export default function CastManagement() {
     },
   });
 
-  const { data: creators = [] } = useQuery<Creator[]>({
+  const { data: creators } = useQuery({
     queryKey: ['/api/creators'],
   });
 

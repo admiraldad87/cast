@@ -1,7 +1,6 @@
 import { useState } from "react";
-import { useLocation, useRoute, Link } from "wouter";
+import { useLocation, useRoute } from "wouter";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -25,12 +24,11 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { insertTutorialSchema, type Tutorial, type TutorialStep } from "@/shared/schema";
+import type { Tutorial, TutorialStep } from "@shared/schema";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, Plus, Trash2 } from "lucide-react";
-import type { z } from "zod";
 
-type FormData = z.infer<typeof insertTutorialSchema>;
+type FormData = Omit<Tutorial, 'id' | 'createdAt' | 'updatedAt' | 'createdBy' | 'updatedBy'>;
 
 export default function EditTutorialPage() {
   const [match, params] = useRoute("/admin/tutorials/:id/edit");
@@ -45,17 +43,15 @@ export default function EditTutorialPage() {
   });
 
   const form = useForm<FormData>({
-    resolver: zodResolver(insertTutorialSchema),
     defaultValues: {
       title: tutorial?.title || "",
       description: tutorial?.description || "",
       icon: tutorial?.icon || "",
-      totalReward: Number(tutorial?.totalReward) || 0,
+      totalReward: tutorial?.totalReward || 0,
       requiredRole: tutorial?.requiredRole || "user",
       status: tutorial?.status || "draft",
       isOnboarding: tutorial?.isOnboarding || false,
       autoStart: tutorial?.autoStart || false,
-      steps: tutorial?.steps || [],
     },
   });
 
@@ -122,15 +118,15 @@ export default function EditTutorialPage() {
         <div>
           <h1 className="text-4xl font-bold">Edit Tutorial</h1>
           <p className="text-muted-foreground mt-2 text-lg">
-            Modify tutorial content and steps
+            Modify tutorial content and settings
           </p>
         </div>
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList>
-          <TabsTrigger value="details">Tutorial Details</TabsTrigger>
-          <TabsTrigger value="steps">Steps ({tutorial.steps?.length || 0})</TabsTrigger>
+          <TabsTrigger value="details">Details</TabsTrigger>
+          <TabsTrigger value="steps">Steps</TabsTrigger>
         </TabsList>
 
         <TabsContent value="details">
@@ -175,10 +171,10 @@ export default function EditTutorialPage() {
                     <FormItem>
                       <FormLabel>Icon</FormLabel>
                       <FormControl>
-                        <Input placeholder="Enter icon name" {...field} />
+                        <Input placeholder="Enter Lucide icon name" {...field} />
                       </FormControl>
                       <FormDescription>
-                        Enter a Lucide icon name (e.g., "Coins")
+                        Name of the Lucide icon to display with this tutorial
                       </FormDescription>
                       <FormMessage />
                     </FormItem>
@@ -193,12 +189,9 @@ export default function EditTutorialPage() {
                       <FormLabel>Total Reward (Bass Coins)</FormLabel>
                       <FormControl>
                         <Input
-                          type="number"
-                          min="0"
-                          step="1"
+                          type="text"
                           placeholder="Enter total reward"
                           {...field}
-                          onChange={(e) => field.onChange(Number(e.target.value))}
                         />
                       </FormControl>
                       <FormDescription>
@@ -267,21 +260,20 @@ export default function EditTutorialPage() {
                   control={form.control}
                   name="isOnboarding"
                   render={({ field }) => (
-                    <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
-                      <div className="space-y-0.5">
-                        <FormLabel className="text-base">
-                          Onboarding Tutorial
-                        </FormLabel>
-                        <FormDescription>
-                          Mark this tutorial as part of the onboarding process
-                        </FormDescription>
-                      </div>
+                    <FormItem className="flex items-center gap-2">
                       <FormControl>
                         <Switch
                           checked={field.value}
                           onCheckedChange={field.onChange}
                         />
                       </FormControl>
+                      <div className="space-y-0.5">
+                        <FormLabel>Onboarding Tutorial</FormLabel>
+                        <FormDescription>
+                          Show this tutorial during user onboarding
+                        </FormDescription>
+                      </div>
+                      <FormMessage />
                     </FormItem>
                   )}
                 />
@@ -290,19 +282,20 @@ export default function EditTutorialPage() {
                   control={form.control}
                   name="autoStart"
                   render={({ field }) => (
-                    <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
-                      <div className="space-y-0.5">
-                        <FormLabel className="text-base">Auto Start</FormLabel>
-                        <FormDescription>
-                          Automatically start this tutorial when conditions are met
-                        </FormDescription>
-                      </div>
+                    <FormItem className="flex items-center gap-2">
                       <FormControl>
                         <Switch
                           checked={field.value}
                           onCheckedChange={field.onChange}
                         />
                       </FormControl>
+                      <div className="space-y-0.5">
+                        <FormLabel>Auto Start</FormLabel>
+                        <FormDescription>
+                          Automatically start this tutorial when conditions are met
+                        </FormDescription>
+                      </div>
+                      <FormMessage />
                     </FormItem>
                   )}
                 />
@@ -325,65 +318,69 @@ export default function EditTutorialPage() {
         </TabsContent>
 
         <TabsContent value="steps">
-          <div className="space-y-4">
-            <div className="flex justify-between items-center">
-              <h2 className="text-2xl font-bold">Tutorial Steps</h2>
-              <Button onClick={() => setLocation(`/admin/tutorials/${params?.id}/steps/new`)}>
-                <Plus className="w-4 h-4 mr-2" />
-                Add Step
-              </Button>
-            </div>
+          <Card className="p-6">
+            <div className="space-y-4">
+              <div className="flex justify-between items-center">
+                <h3 className="text-lg font-semibold">Tutorial Steps</h3>
+                <Button
+                  onClick={() =>
+                    setLocation(`/admin/tutorials/${params?.id}/steps/new`)
+                  }
+                >
+                  <Plus className="w-4 h-4 mr-2" />
+                  Add Step
+                </Button>
+              </div>
 
-            <div className="grid gap-4">
-              {tutorial.steps?.map((step, index) => (
-                <Card key={step.id} className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h3 className="text-xl font-semibold">
-                        Step {index + 1}: {step.title}
-                      </h3>
-                      <p className="text-muted-foreground mt-1">
-                        {step.content}
-                      </p>
-                      <div className="flex items-center gap-4 mt-4">
-                        <span className="text-sm text-muted-foreground">
-                          Type: {step.stepType}
-                        </span>
-                        {step.stepReward && (
-                          <span className="text-sm text-green-600 dark:text-green-400">
-                            Reward: {step.stepReward} Bass Coins
-                          </span>
-                        )}
+              <div className="space-y-4">
+                {tutorial.steps?.map((step, index) => (
+                  <Card key={step.id} className="p-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h4 className="font-medium">
+                          {index + 1}. {step.title}
+                        </h4>
+                        <p className="text-sm text-muted-foreground">
+                          {step.stepType} step
+                        </p>
+                      </div>
+                      <div className="flex gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() =>
+                            setLocation(
+                              `/admin/tutorials/${params?.id}/steps/${step.id}`,
+                            )
+                          }
+                        >
+                          Edit
+                        </Button>
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          onClick={() => {
+                            // TODO: Implement step deletion
+                          }}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <Button
-                        variant="outline"
-                        onClick={() => setLocation(`/admin/tutorials/${params?.id}/steps/${step.id}`)}
-                      >
-                        Edit Step
-                      </Button>
-                      <Button
-                        variant="destructive"
-                        size="icon"
-                        onClick={() => {
-                          // Implement step deletion
-                        }}
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
-                    </div>
-                  </div>
-                </Card>
-              ))}
+                  </Card>
+                ))}
 
-              {(!tutorial.steps || tutorial.steps.length === 0) && (
-                <Card className="p-6 text-center text-muted-foreground">
-                  No steps yet. Add your first step to get started.
-                </Card>
-              )}
+                {!tutorial.steps?.length && (
+                  <div className="text-center py-8">
+                    <p className="text-muted-foreground">
+                      No steps added yet. Click "Add Step" to create your first
+                      tutorial step.
+                    </p>
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
+          </Card>
         </TabsContent>
       </Tabs>
     </div>

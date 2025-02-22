@@ -1,70 +1,126 @@
-import { InferModel } from "drizzle-orm";
+import { relations, InferModel } from "drizzle-orm";
+import { pgTable, serial, text, timestamp, integer, boolean, numeric, json } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
-import {
-  users,
-  permissions,
-  bassCoinsSettings,
-  bassCoinsFeatureRewards,
-  bassCoinsTransactions,
-  tutorials,
-  tutorialSteps,
-  tutorialProgress,
-} from "@db/schema";
 
-// Re-export types from db/schema
-export type {
-  User,
-  Permission,
-  BassCoinsSettings,
-  BassCoinsFeatureReward,
-  BassCoinsTransaction,
-  Tutorial,
-  TutorialStep,
-  TutorialProgress,
-} from "@db/schema";
-
-// Add Tutorial schema with support for modal-based tutorials
-export const insertTutorialSchema = createInsertSchema(tutorials).extend({
-  title: z.string().min(1, "Title is required"),
-  description: z.string().min(1, "Description is required"),
-  icon: z.string().optional(),
-  totalReward: z.string().min(1, "Reward must be specified"), // Changed to string for Drizzle compatibility
-  requiredRole: z.enum(["guest", "user", "creator", "admin"]),
-  status: z.enum(["draft", "published", "archived"]),
-  isOnboarding: z.boolean().default(false),
-  autoStart: z.boolean().default(false),
-  triggerCondition: z.string().optional(),
+export const users = pgTable("users", {
+  id: serial("id").primaryKey(),
+  username: text("username").notNull(),
+  email: text("email").notNull(),
+  password: text("password").notNull(),
+  isAdmin: boolean("is_admin").default(false),
+  role: text("role").default("user"),
+  onboardingCompleted: boolean("onboarding_completed").default(false),
+  emailVerified: boolean("email_verified").default(false),
+  verificationToken: text("verification_token"),
+  verificationTokenExpiry: timestamp("verification_token_expiry"),
+  createdAt: timestamp("created_at").defaultNow(),
 });
 
-// Add TutorialStep schema
-export const tutorialStepSchema = z.object({
-  title: z.string().min(1, "Title is required"),
-  content: z.string().min(1, "Content is required"),
-  stepType: z.enum(["text", "action", "microreward", "completion"]),
-  actionTarget: z.string().optional(),
-  verificationCriteria: z.object({
-    type: z.string(),
-    element: z.string(),
-  }).optional(),
-  stepReward: z.string().optional(), // Changed to string for Drizzle compatibility
-  icon: z.string().optional(),
-  highlightElement: z.string().optional(),
-  modalConfig: z.object({
-    position: z.enum(["center", "top", "bottom", "left", "right"]).optional(),
-    size: z.enum(["small", "medium", "large"]).optional(),
-    backdrop: z.boolean().optional(),
-  }).optional(),
+export const bassCoinsSettings = pgTable("bass_coins_settings", {
+  id: serial("id").primaryKey(),
+  maxDailyEarnings: numeric("max_daily_earnings", { precision: 10, scale: 2 }).notNull(),
+  defaultFeatureReward: numeric("default_feature_reward", { precision: 10, scale: 2 }).default("1.00"),
+  rewardMultiplier: numeric("reward_multiplier", { precision: 10, scale: 2 }).default("1.00"),
+  updatedAt: timestamp("updated_at").defaultNow(),
+  updatedBy: integer("updated_by").notNull().references(() => users.id),
 });
 
-export const insertTutorialStepSchema = createInsertSchema(tutorialSteps).extend(tutorialStepSchema.shape);
+export const bassCoinsFeatureRewards = pgTable("bass_coins_feature_rewards", {
+  id: serial("id").primaryKey(),
+  featureId: integer("feature_id").notNull().references(() => permissions.id),
+  rewardAmount: numeric("reward_amount", { precision: 10, scale: 2 }).notNull(),
+  isActive: boolean("is_active").default(true),
+  cooldownMinutes: integer("cooldown_minutes").default(0),
+  dailyLimit: integer("daily_limit").default(0),
+  weeklyLimit: integer("weekly_limit").default(0),
+  monthlyLimit: integer("monthly_limit").default(0),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
 
-// Re-export insert schemas
-export {
-  insertBassCoinsFeatureRewardSchema,
-  insertBassCoinsTransactionSchema,
-} from "@db/schema";
+export const bassCoinsTransactions = pgTable("bass_coins_transactions", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  amount: numeric("amount", { precision: 10, scale: 2 }).notNull(),
+  featureId: integer("feature_id").references(() => permissions.id),
+  description: text("description").notNull(),
+  transactionType: text("transaction_type").notNull(), // 'earned', 'spent', 'awarded'
+  grantedBy: integer("granted_by").references(() => users.id),
+  metadata: json("metadata"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
 
-export type InsertTutorial = z.infer<typeof insertTutorialSchema>;
-export type InsertTutorialStep = z.infer<typeof insertTutorialStepSchema>;
-export type TutorialStepData = z.infer<typeof tutorialStepSchema>;
+export const bassCoinsLeaderboard = pgTable("bass_coins_leaderboard", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  totalEarned: numeric("total_earned", { precision: 10, scale: 2 }).notNull().default("0"),
+  weeklyEarned: numeric("weekly_earned", { precision: 10, scale: 2 }).notNull().default("0"),
+  monthlyEarned: numeric("monthly_earned", { precision: 10, scale: 2 }).notNull().default("0"),
+  streak: integer("streak").notNull().default(0),
+  lastEarnedAt: timestamp("last_earned_at"),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const bassCoinsAchievements = pgTable("bass_coins_achievements", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description").notNull(),
+  rewardAmount: numeric("reward_amount", { precision: 10, scale: 2 }).notNull(),
+  requirement: json("requirement").notNull(), // {type: 'balance'|'streak'|'transactions', value: number}
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const userAchievements = pgTable("user_achievements", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  achievementId: integer("achievement_id").notNull().references(() => bassCoinsAchievements.id),
+  earnedAt: timestamp("earned_at").defaultNow(),
+});
+
+export const bassCoinsFeatureStats = pgTable("bass_coins_feature_stats", {
+  id: serial("id").primaryKey(),
+  featureId: integer("feature_id").notNull().references(() => permissions.id),
+  totalAwarded: numeric("total_awarded", { precision: 10, scale: 2 }).notNull().default("0"),
+  timesUsed: integer("times_used").notNull().default(0),
+  uniqueUsers: integer("unique_users").notNull().default(0),
+  lastUsedAt: timestamp("last_used_at"),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Relations
+export const bassCoinsFeatureRewardsRelations = relations(bassCoinsFeatureRewards, ({ one }) => ({
+  feature: one(permissions, {
+    fields: [bassCoinsFeatureRewards.featureId],
+    references: [permissions.id],
+  }),
+}));
+
+export const bassCoinsTransactionsRelations = relations(bassCoinsTransactions, ({ one }) => ({
+  user: one(users, {
+    fields: [bassCoinsTransactions.userId],
+    references: [users.id],
+  }),
+  feature: one(permissions, {
+    fields: [bassCoinsTransactions.featureId],
+    references: [permissions.id],
+  }),
+  grantedByUser: one(users, {
+    fields: [bassCoinsTransactions.grantedBy],
+    references: [users.id],
+  }),
+}));
+
+// Types and schemas
+export type BassCoinsSettings = InferModel<typeof bassCoinsSettings>;
+export type BassCoinsFeatureReward = InferModel<typeof bassCoinsFeatureRewards>;
+export type BassCoinsTransaction = InferModel<typeof bassCoinsTransactions>;
+export type BassCoinsLeaderboard = InferModel<typeof bassCoinsLeaderboard>;
+export type BassCoinsAchievement = InferModel<typeof bassCoinsAchievements>;
+export type UserAchievement = InferModel<typeof userAchievements>;
+export type BassCoinsFeatureStats = InferModel<typeof bassCoinsFeatureStats>;
+
+// Insert schemas
+export const insertBassCoinsFeatureRewardSchema = createInsertSchema(bassCoinsFeatureRewards);
+export const insertBassCoinsTransactionSchema = createInsertSchema(bassCoinsTransactions);
+export const insertBassCoinsAchievementSchema = createInsertSchema(bassCoinsAchievements);

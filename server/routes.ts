@@ -1,4 +1,4 @@
-import type { Express, Request, Response } from "express";
+import type { Express } from "express";
 import { type Server } from "http";
 import { createServer, type Server as HTTPServer } from "http";
 import { db } from "@db";
@@ -24,9 +24,6 @@ import {
   bassCoinsFeatureRewards,
   siteSettings,
   notifications,
-  tutorials,
-  tutorialSteps,
-  tutorialProgress,
 } from "@db/schema";
 import { checkPermission } from "./middleware/check-permission";
 import { eq, and, ne, like, sql, or, inArray, asc, desc } from "drizzle-orm";
@@ -179,8 +176,13 @@ export function registerRoutes(app: Express): void {
 
   // User onboarding routes
   app.get("/api/user/onboarding-status", async (req, res) => {
-    if (!req.user?.id) {
+    /*if (!req.user?.id) {
       return res.json({ completed: false, emailVerified: false });
+    }*/
+
+    // try this out
+    if (!req.user?.id) {
+      return res.status(401).send("991 - Unauthorized");
     }
 
     try {
@@ -191,12 +193,18 @@ export function registerRoutes(app: Express): void {
         .limit(1);
 
       if (!user) {
-        return res.json({ completed: false, emailVerified: false });
+        // return res.json({ completed: false, emailVerified: false });
+        // Try this
+        return res.status(404).send("User not found");
+      }
+
+      if (!user.emailVerified) {
+        return res.staus(400).send("Email not verified");
       }
 
       res.json({
         completed: user.onboarding_completed || false,
-        emailVerified: user.emailVerified || false
+        emailVerified: user.emailVerified || false,
       });
     } catch (error) {
       console.error("Error fetching onboarding status:", error);
@@ -208,58 +216,52 @@ export function registerRoutes(app: Express): void {
     if (!req.user?.id) {
       return res.status(401).send("Unauthorized");
     }
-
     try {
-      // Get user details to verify eligibility
       const [user] = await db
         .select()
         .from(users)
         .where(eq(users.id, req.user.id))
         .limit(1);
-
       if (!user) {
         return res.status(404).send("User not found");
       }
-
       if (!user.emailVerified) {
-        return res.status(400).send("Email must be verified to complete onboarding");
+        return res
+          .status(400)
+          .send("Email must be verified to complete onboarding");
       }
-
       if (user.onboarding_completed) {
         return res.status(400).send("Onboarding already completed");
       }
-
-      console.log('Starting onboarding completion transaction for user:', user.id);
-
+      console.log(
+        "Starting onboarding completion transaction for user:",
+        user.id,
+      );
       // Start a transaction for atomicity
       const result = await db.transaction(async (tx) => {
-        console.log('Inserting Bass Coins transaction for user:', user.id);
-        // Award Bass Coins
-        await tx
-          .insert(bassCoinsTransactions)
-          .values({
-            userId: req.user.id, // Use req.user.id instead of user.id
+        try {
+          console.log("Inserting Bass Coins transaction for user:", user.id);
+          await tx.insert(bassCoinsTransactions).values({
+            userId: req.user.id,
             amount: "300.00",
             description: "Welcome bonus - Bass Coins tutorial completed",
             transactionType: "awarded",
             createdAt: new Date(),
           });
-
-        console.log('Updating user onboarding status...');
-        // Update user's onboarding status
-        const [updatedUser] = await tx
-          .update(users)
-          .set({
-            onboarding_completed: true,
-          })
-          .where(eq(users.id, user.id))
-          .returning();
-
-        return { user: updatedUser };
+          console.log("Updating user onboarding status...");
+          const query = tx
+            .update(users)
+            .set({ onboarding_completed: true })
+            .where(eq(users.id, user.id));
+          console.log("Executing query:", query.toSQL());
+          const [updatedUser] = await query.returning();
+          return { user: updatedUser };
+        } catch (txError) {
+          console.error("Transaction error:", txError);
+          throw new Error("Transaction failed: " + txError.message);
+        }
       });
-
-      console.log('Transaction completed successfully');
-      
+      console.log("Transaction completed successfully");
       res.json({
         message: "Onboarding completed successfully",
         reward: 300,
@@ -269,12 +271,11 @@ export function registerRoutes(app: Express): void {
       console.error("Error completing onboarding:", {
         error: error.message,
         stack: error.stack,
-        user: req.user.id
+        user: req.user.id,
       });
       res.status(500).send("Internal server error: " + error.message);
     }
   });
-
   // Collection routes
   app.delete("/api/collections/:collectionId", async (req, res) => {
     if (!req.user?.id) {
@@ -449,107 +450,111 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-  app.post("/api/collections/:collectionId/follows", 
-    checkPermission('feature', 'collection_follow'),
+  app.post(
+    "/api/collections/:collectionId/follows",
+    checkPermission("feature", "follow_collection"),
     async (req, res) => {
-    if (!req.user?.id) {
-      return res.status(401).send("Unauthorized");
-    }
-
-    try {
-      const collectionId = parseInt(req.params.collectionId);
-      if (isNaN(collectionId)) {
-        return res.status(400).send("Invalid collection ID");
+      if (!req.user?.id) {
+        return res.status(401).send("Unauthorized");
       }
 
-      // Check if collection exists and get owner info
-      const [collection] = await db.query.collections.findMany({
-        where: eq(collections.id, collectionId),
-        with: {
-          user: true,
-        },
-        limit: 1,
-      });
+      try {
+        const collectionId = parseInt(req.params.collectionId);
+        if (isNaN(collectionId)) {
+          return res.status(400).send("Invalid collection ID");
+        }
 
-      if (!collection) {
-        return res.status(404).send("Collection not found");
-      }
-
-      // Check if already following
-      const [existingFollow] = await db
-        .select()
-        .from(collectionFollows)
-        .where(
-          and(
-            eq(collectionFollows.collectionId, collectionId),
-            eq(collectionFollows.userId, req.user.id),
-          ),
-        )
-        .limit(1);
-
-      if (existingFollow) {
-        return res.status(400).send("Already following this collection");
-      }
-
-      // Create follow
-      const [follow] = await db
-        .insert(collectionFollows)
-        .values({
-          userId: req.user.id,
-          collectionId,
-        })
-        .returning();
-
-      // Create notification for collection owner
-      if (collection.userId !== req.user.id) {
-        // Don't notify if user follows their own collection
-        await db.insert(notifications).values({
-          userId: collection.userId,
-          type: "collection_follow",
-          message: `${req.user.username} started following your collection "${collection.name}"`,
-          metadata: {
-            collectionId: collection.id,
-            followerUsername: req.user.username,
-            followerAvatarUrl: req.user.avatarUrl,
+        // Check if collection exists and get owner info
+        const [collection] = await db.query.collections.findMany({
+          where: eq(collections.id, collectionId),
+          with: {
+            user: true,
           },
+          limit: 1,
         });
+
+        if (!collection) {
+          return res.status(404).send("Collection not found");
+        }
+
+        // Check if already following
+        const [existingFollow] = await db
+          .select()
+          .from(collectionFollows)
+          .where(
+            and(
+              eq(collectionFollows.collectionId, collectionId),
+              eq(collectionFollows.userId, req.user.id),
+            ),
+          )
+          .limit(1);
+
+        if (existingFollow) {
+          return res.status(400).send("Already following this collection");
+        }
+
+        // Create follow
+        const [follow] = await db
+          .insert(collectionFollows)
+          .values({
+            userId: req.user.id,
+            collectionId,
+          })
+          .returning();
+
+        // Create notification for collection owner
+        if (collection.userId !== req.user.id) {
+          // Don't notify if user follows their own collection
+          await db.insert(notifications).values({
+            userId: collection.userId,
+            type: "collection_follow",
+            message: `${req.user.username} started following your collection "${collection.name}"`,
+            metadata: {
+              collectionId: collection.id,
+              followerUsername: req.user.username,
+              followerAvatarUrl: req.user.avatarUrl,
+            },
+          });
+        }
+
+        res.json(follow);
+      } catch (error) {
+        console.error("Error following collection:", error);
+        res.status(500).send("Internal server error");
       }
+    },
+  );
 
-      res.json(follow);
-    } catch (error) {
-      console.error("Error following collection:", error);
-      res.status(500).send("Internal server error");
-    }
-  });
-
-  app.delete("/api/collections/:collectionId/follows",
-    checkPermission('feature', 'follow_collection'),
+  app.delete(
+    "/api/collections/:collectionId/follows",
+    checkPermission("feature", "follow_collection"),
     async (req, res) => {
-    if (!req.user?.id) {
-      return res.status(401).send("Unauthorized");
-    }
-
-    try {
-      const collectionId = parseInt(req.params.collectionId);
-      if (isNaN(collectionId)) {
-        return res.status(400).send("Invalid collection ID");
+      if (!req.user?.id) {
+        return res.status(401).send("Unauthorized");
       }
 
-      await db
-        .delete(collectionFollows)
-        .where(
-          and(
-            eq(collectionFollows.collectionId, collectionId),
-            eq(collectionFollows.userId, req.user.id),
-          ),
-        );
+      try {
+        const collectionId = parseInt(req.params.collectionId);
+        if (isNaN(collectionId)) {
+          return res.status(400).send("Invalid collection ID");
+        }
 
-      res.json({ message: "Unfollowed successfully" });
-    } catch (error) {
-      console.error("Error unfollowing collection:", error);
-      res.status(500).send("Internal server error");
-    }
-  });
+        await db
+          .delete(collectionFollows)
+          .where(
+            and(
+              eq(collectionFollows.collectionId, collectionId),
+              eq(collectionFollows.userId, req.user.id),
+            ),
+          );
+
+        res.json({ message: "Unfollowed successfully" });
+      } catch (error) {
+        console.error("Error unfollowing collection:", error);
+        res.status(500).send("Internal server error");
+      }
+    },
+  );
 
   app.post("/api/collections", async (req, res) => {
     if (!req.user?.id) {
@@ -762,7 +767,11 @@ export function registerRoutes(app: Express): void {
       // Validate permission name format
       const nameRegex = /^[a-z0-9_-]+$/;
       if (!nameRegex.test(name)) {
-        return res.status(400).send("Permission name can only contain lowercase letters, numbers, underscores, and hyphens");
+        return res
+          .status(400)
+          .send(
+            "Permission name can only contain lowercase letters, numbers, underscores, and hyphens",
+          );
       }
 
       // Check for duplicate permission names
@@ -979,1225 +988,6 @@ export function registerRoutes(app: Express): void {
   });
 
   // Update the profile endpoint with better error handling
-  // Tutorial Management Routes
-  app.get("/api/admin/tutorials/:id", requireAdmin, async (req, res) => {
-    try {
-      const tutorialId = parseInt(req.params.id);
-      if (isNaN(tutorialId)) {
-        return res.status(400).send("Invalid tutorial ID");
-      }
-
-      const [tutorial] = await db.query.tutorials.findMany({
-        where: eq(tutorials.id, tutorialId),
-        with: {
-          steps: {
-            orderBy: (steps, { asc }) => [asc(steps.stepNumber)],
-          },
-        },
-        limit: 1,
-      });
-
-      if (!tutorial) {
-        return res.status(404).send("Tutorial not found");
-      }
-
-      res.json(tutorial);
-    } catch (error) {
-      console.error("Error fetching tutorial:", error);
-      res.status(500).send("Internal server error");
-    }
-  });
-
-  // Update tutorial
-  app.put("/api/admin/tutorials/:id", requireAdmin, async (req, res) => {
-    try {
-      const tutorialId = parseInt(req.params.id);
-      if (isNaN(tutorialId)) {
-        return res.status(400).send("Invalid tutorial ID");
-      }
-
-      const [tutorial] = await db
-        .update(tutorials)
-        .set({
-          ...req.body,
-          updatedAt: new Date(),
-          updatedBy: req.user?.id,
-        })
-        .where(eq(tutorials.id, tutorialId))
-        .returning();
-
-      if (!tutorial) {
-        return res.status(404).send("Tutorial not found");
-      }
-
-      res.json(tutorial);
-    } catch (error) {
-      console.error("Error updating tutorial:", error);
-      res.status(500).send("Internal server error");
-    }
-  });
-
-  // Get tutorial step
-  app.get("/api/admin/tutorials/:tutorialId/steps/:stepId", requireAdmin, async (req, res) => {
-    try {
-      const tutorialId = parseInt(req.params.tutorialId);
-      const stepId = parseInt(req.params.stepId);
-      
-      if (isNaN(tutorialId) || isNaN(stepId)) {
-        return res.status(400).send("Invalid tutorial or step ID");
-      }
-
-      const [step] = await db.query.tutorialSteps.findMany({
-        where: and(
-          eq(tutorialSteps.tutorialId, tutorialId),
-          eq(tutorialSteps.id, stepId)
-        ),
-        limit: 1,
-      });
-
-      if (!step) {
-        return res.status(404).send("Step not found");
-      }
-
-      res.json(step);
-    } catch (error) {
-      console.error("Error fetching tutorial step:", error);
-      res.status(500).send("Internal server error");
-    }
-  });
-
-  // Update tutorial step  
-  app.put("/api/admin/tutorials/:tutorialId/steps/:stepId", requireAdmin, async (req, res) => {
-    try {
-      const tutorialId = parseInt(req.params.tutorialId);
-      const stepId = parseInt(req.params.stepId);
-      
-      if (isNaN(tutorialId) || isNaN(stepId)) {
-        return res.status(400).send("Invalid tutorial or step ID");
-      }
-
-      const [step] = await db
-        .update(tutorialSteps)
-        .set({
-          ...req.body,
-          updatedAt: new Date(),
-        })
-        .where(
-          and(
-            eq(tutorialSteps.tutorialId, tutorialId),
-            eq(tutorialSteps.id, stepId)
-          )
-        )
-        .returning();
-
-      if (!step) {
-        return res.status(404).send("Step not found");
-      }
-
-      res.json(step);
-    } catch (error) {
-      console.error("Error updating tutorial step:", error);
-      res.status(500).send("Internal server error");
-    }
-  });
-
-  // Create new tutorial step
-  app.post("/api/admin/tutorials/:tutorialId/steps", requireAdmin, async (req, res) => {
-    try {
-      const tutorialId = parseInt(req.params.tutorialId);
-      if (isNaN(tutorialId)) {
-        return res.status(400).send("Invalid tutorial ID");
-      }
-
-      // Get the current highest step number
-      const [lastStep] = await db
-        .select({ maxStepNumber: sql<number>`max(step_number)` })
-        .from(tutorialSteps)
-        .where(eq(tutorialSteps.tutorialId, tutorialId));
-
-      const nextStepNumber = (lastStep?.maxStepNumber || 0) + 1;
-
-      const [step] = await db
-        .insert(tutorialSteps)
-        .values({
-          ...req.body,
-          tutorialId,
-          stepNumber: nextStepNumber,
-        })
-        .returning();
-
-      res.json(step);
-    } catch (error) {
-      console.error("Error creating tutorial step:", error);
-      res.status(500).send("Internal server error");
-    }
-  });
-
-  // Delete tutorial step
-  app.delete("/api/admin/tutorials/:tutorialId/steps/:stepId", requireAdmin, async (req, res) => {
-    try {
-      const tutorialId = parseInt(req.params.tutorialId);
-      const stepId = parseInt(req.params.stepId);
-      
-      if (isNaN(tutorialId) || isNaN(stepId)) {
-        return res.status(400).send("Invalid tutorial or step ID");
-      }
-
-      await db
-        .delete(tutorialSteps)
-        .where(
-          and(
-            eq(tutorialSteps.tutorialId, tutorialId),
-            eq(tutorialSteps.id, stepId)
-          )
-        );
-
-      // Reorder remaining steps
-      const remainingSteps = await db
-        .select()
-        .from(tutorialSteps)
-        .where(eq(tutorialSteps.tutorialId, tutorialId))
-        .orderBy(tutorialSteps.stepNumber);
-
-      // Update step numbers
-      for (let i = 0; i < remainingSteps.length; i++) {
-        await db
-          .update(tutorialSteps)
-          .set({ stepNumber: i + 1 })
-          .where(eq(tutorialSteps.id, remainingSteps[i].id));
-      }
-
-      res.json({ message: "Step deleted successfully" });
-    } catch (error) {
-      console.error("Error deleting tutorial step:", error);
-      res.status(500).send("Internal server error");
-    }
-  });
-
-app.get("/api/admin/tutorials/:id/edit", requireAdmin, async (req, res) => {
-  try {
-    const tutorialId = parseInt(req.params.id);
-    if (isNaN(tutorialId)) {
-      return res.status(400).send("Invalid tutorial ID");
-    }
-
-    const [tutorial] = await db.query.tutorials.findMany({
-      where: eq(tutorials.id, tutorialId),
-      with: {
-        creator: true,
-        steps: {
-          orderBy: (steps, { asc }) => [asc(steps.stepNumber)],
-        },
-      },
-      limit: 1,
-    });
-
-    if (!tutorial) {
-      return res.status(404).send("Tutorial not found");
-    }
-
-    res.json(tutorial);
-  } catch (error) {
-    console.error("Error fetching tutorial for edit:", error);
-    res.status(500).send("Internal server error");
-  }
-});
-
-app.get("/api/admin/tutorials", requireAdmin, async (req, res) => {
-    try {
-      const allTutorials = await db.query.tutorials.findMany({
-        orderBy: (tutorials, { desc }) => [desc(tutorials.createdAt)],
-        with: {
-          steps: true,
-        }
-      });
-
-      res.json(allTutorials);
-    } catch (error) {
-      console.error("Error fetching tutorials:", error);
-      res.status(500).send("Failed to fetch tutorials");
-    }
-  });
-
-  // Add tutorial creation endpoint
-  app.post("/api/admin/tutorials", requireAdmin, async (req, res) => {
-    try {
-      const tutorialData = {
-        ...req.body,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-        createdBy: req.user?.id,
-        updatedBy: req.user?.id,
-      };
-
-      // Start a transaction
-      const result = await db.transaction(async (tx) => {
-        // Create the tutorial
-        const [tutorial] = await tx
-          .insert(tutorials)
-          .values(tutorialData)
-          .returning();
-
-        if (!tutorial) {
-          throw new Error("Failed to create tutorial");
-        }
-
-        // If steps are provided, create them
-        if (req.body.steps && Array.isArray(req.body.steps)) {
-          for (const [index, step] of req.body.steps.entries()) {
-            await tx.insert(tutorialSteps).values({
-              ...step,
-              tutorialId: tutorial.id,
-              stepNumber: index + 1,
-              createdAt: new Date(),
-              updatedAt: new Date(),
-            });
-          }
-        }
-
-        return tutorial;
-      });
-
-      res.json(result);
-    } catch (error) {
-      console.error("Error creating tutorial:", error);
-      res.status(500).send("Failed to create tutorial");
-    }
-  });
-
-  // Add default welcome tutorial initialization
-  async function initializeWelcomeTutorial() {
-    try {
-      // Check if welcome tutorial exists 
-      const [existingTutorial] = await db
-        .select()
-        .from(tutorials)
-        .where(
-          and(
-            eq(tutorials.status, "published"),
-            eq(tutorials.title, "Welcome to Bass Coins!")
-          )
-        )
-        .limit(1);
-
-      if (existingTutorial) {
-        console.log("Welcome tutorial already exists");
-        return; // Tutorial already exists
-      }
-
-      console.log("Creating welcome tutorial...");
-
-      // Create welcome tutorial
-      const [tutorial] = await db
-        .insert(tutorials)
-        .values({
-          title: "Welcome to Bass Coins!",
-          description: "Learn how to earn rewards for engaging with our fishing community.",
-          icon: "Coins",
-          totalReward: "300",
-          requiredRole: "user",
-          status: "published", 
-          autoStart: true,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-          createdBy: 1, // System user
-          updatedBy: 1, // System user
-        })
-        .returning();
-
-      if (!tutorial) {
-        throw new Error("Failed to create tutorial");
-      }
-
-      // Create tutorial steps with proper types
-      const steps = [
-        {
-          title: "Welcome to Bass Coins!",
-          content: "Earn rewards for engaging with our fishing community.",
-          stepType: "modal" as const,
-          actionTarget: "bassCoinsDisplay",
-          stepNumber: 1,
-          tutorialId: tutorial.id,
-          verificationCriteria: JSON.stringify({
-            type: "click",
-            element: "bassCoinsDisplay"
-          })
-        },
-        {
-          title: "Daily Activities",
-          content: "Complete daily activities to earn Bass Coins. Watch your streak grow!",
-          stepType: "modal" as const,
-          actionTarget: "dailyActivities", 
-          stepNumber: 2,
-          tutorialId: tutorial.id,
-          verificationCriteria: JSON.stringify({
-            type: "click",
-            element: "dailyActivities"
-          })
-        },
-        {
-          title: "Follow Creators",
-          content: "Follow your favorite fishing content creators to earn Bass Coins.",
-          stepType: "modal" as const,
-          actionTarget: "creatorsSection",
-          stepNumber: 3,
-          tutorialId: tutorial.id,
-          verificationCriteria: JSON.stringify({
-            type: "click",
-            element: "creatorsSection"
-          })
-        },
-        {
-          title: "Claim Your Reward",
-          content: "You've earned your first Bass Coins! Keep engaging to earn more rewards.",
-          stepType: "modal" as const,
-          actionTarget: "claimReward",
-          stepNumber: 4,
-          tutorialId: tutorial.id,
-          verificationCriteria: JSON.stringify({
-            type: "click",
-            element: "claimReward"
-          }),
-          stepReward: "300"
-        }
-      ];
-
-      // Insert each step individually to ensure proper typing
-      for (const step of steps) {
-        await db.insert(tutorialSteps).values(step);
-      }
-
-      console.log("Welcome tutorial initialized successfully");
-    } catch (error) {
-      if (error instanceof Error) {
-        console.error("Error initializing welcome tutorial:", error.message);
-      } else {
-        console.error("Unknown error initializing welcome tutorial");
-      }
-    }
-  }
-
-  // Initialize welcome tutorial when server starts
-  initializeWelcomeTutorial().catch(console.error);
-
-
-
-  // Add tutorial progress endpoints 
-  app.get("/api/tutorials/:id/progress", async (req, res) => {
-    if (!req.user?.id) {
-      return res.status(401).send("Unauthorized");
-    }
-
-    try {
-      const [progress] = await db
-        .select()
-        .from(tutorialProgress)
-        .where(
-          and(
-            eq(tutorialProgress.tutorialId, parseInt(req.params.id)),
-            eq(tutorialProgress.userId, req.user.id)
-          )
-        )
-        .limit(1);
-
-      res.json(progress || { completed: false, currentStep: 0 });
-    } catch (error) {
-      console.error("Error fetching tutorial progress:", error);
-      res.status(500).send("Internal server error");
-    }
-  });
-
-  app.post("/api/tutorials/:id/complete", async (req, res) => {
-    if (!req.user?.id) {
-      return res.status(401).send("Unauthorized");
-    }
-
-    try {
-      const tutorialId = parseInt(req.params.id);
-      
-      // Get tutorial details
-      const [tutorial] = await db
-        .select()
-        .from(tutorials)
-        .where(eq(tutorials.id, tutorialId))
-        .limit(1);
-
-      if (!tutorial) {
-        return res.status(404).send("Tutorial not found");
-      }
-
-      // Start transaction
-      const result = await db.transaction(async (tx) => {
-        // Mark tutorial as completed
-        await tx
-          .insert(tutorialProgress)
-          .values({
-            tutorialId,
-            userId: req.user.id,
-            completed: true,
-            completedAt: new Date(),
-          })
-          .onConflictDoUpdate({
-            target: [tutorialProgress.tutorialId, tutorialProgress.userId],
-            set: { completed: true, completedAt: new Date() },
-          });
-
-        // Award Bass Coins if available
-        if (tutorial.totalReward > 0) {
-          await tx
-            .insert(bassCoinsTransactions)
-            .values({
-              userId: req.user.id,
-              amount: tutorial.totalReward.toString(),
-              description: `Completed tutorial: ${tutorial.title}`,
-              transactionType: "awarded",
-              createdAt: new Date(),
-            });
-        }
-
-        // If this is the onboarding tutorial, mark onboarding as completed
-        if (tutorial.isOnboarding) {
-          await tx
-            .update(users)
-            .set({ onboarding_completed: true })
-            .where(eq(users.id, req.user.id));
-        }
-
-        return { reward: tutorial.totalReward };
-      });
-
-      res.json(result);
-    } catch (error) {
-      console.error("Error completing tutorial:", error);
-      res.status(500).send("Internal server error");
-    }
-  });
-
-  app.post("/api/admin/tutorials", requireAdmin, async (req, res) => {
-    try {
-      const { title, description, icon, totalReward, requiredRole, status } = req.body;
-
-      const [tutorial] = await db
-        .insert(tutorials)
-        .values({
-          title,
-          description,
-          icon,
-          totalReward: totalReward?.toString(),
-          requiredRole,
-          status,
-          createdBy: req.user!.id,
-          updatedBy: req.user!.id,
-        })
-        .returning();
-
-      res.json(tutorial);
-    } catch (error) {
-      console.error("Error creating tutorial:", error);
-      res.status(500).send("Failed to create tutorial");
-    }
-  });
-
-  app.put("/api/admin/tutorials/:id", requireAdmin, async (req, res) => {
-    try {
-      const tutorialId = parseInt(req.params.id);
-      if (isNaN(tutorialId)) {
-        return res.status(400).send("Invalid tutorial ID");
-      }
-
-      const [tutorial] = await db
-        .update(tutorials)
-        .set({
-          ...req.body,
-          updatedBy: req.user!.id,
-          updatedAt: new Date(),
-        })
-        .where(eq(tutorials.id, tutorialId))
-        .returning();
-
-      if (!tutorial) {
-        return res.status(404).send("Tutorial not found");
-      }
-
-      res.json(tutorial);
-    } catch (error) {
-      console.error("Error updating tutorial:", error);
-      res.status(500).send("Failed to update tutorial");
-    }
-  });
-
-  app.delete("/api/admin/tutorials/:id", requireAdmin, async (req, res) => {
-    try {
-      const tutorialId = parseInt(req.params.id);
-      if (isNaN(tutorialId)) {
-        return res.status(400).send("Invalid tutorial ID");
-      }
-
-      // Start a transaction to delete tutorial and its steps
-      await db.transaction(async (tx) => {
-        // Delete tutorial steps first
-        await tx
-          .delete(tutorialSteps)
-          .where(eq(tutorialSteps.tutorialId, tutorialId));
-
-        // Then delete the tutorial
-        await tx.delete(tutorials).where(eq(tutorials.id, tutorialId));
-      });
-
-      res.json({ message: "Tutorial deleted successfully" });
-    } catch (error) {
-      console.error("Error deleting tutorial:", error);
-      res.status(500).send("Failed to delete tutorial");
-    }
-  });
-
-  // Tutorial Step Management Routes
-  app.post("/api/tutorials/:tutorialId/steps", checkPermission('feature', 'edit_tutorial'), async (req, res) => {
-    if (!req.user) {
-      return res.status(401).send("Unauthorized");
-    }
-
-    try {
-      const tutorialId = parseInt(req.params.tutorialId);
-      if (isNaN(tutorialId)) {
-        return res.status(400).send("Invalid tutorial ID");
-      }
-
-      // Verify tutorial exists and user has permission
-      const [tutorial] = await db
-        .select()
-        .from(tutorials)
-        .where(eq(tutorials.id, tutorialId))
-        .limit(1);
-
-      if (!tutorial) {
-        return res.status(404).send("Tutorial not found");
-      }
-
-      if (!req.user.isAdmin && tutorial.createdBy !== req.user.id) {
-        return res.status(403).send("Not authorized to edit this tutorial");
-      }
-
-      // Get the current highest step number
-      const [lastStep] = await db
-        .select()
-        .from(tutorialSteps)
-        .where(eq(tutorialSteps.tutorialId, tutorialId))
-        .orderBy(desc(tutorialSteps.stepNumber))
-        .limit(1);
-
-      const nextStepNumber = lastStep ? lastStep.stepNumber + 1 : 1;
-
-      // Create the new step
-      const [step] = await db
-        .insert(tutorialSteps)
-        .values({
-          ...req.body,
-          tutorialId,
-          stepNumber: nextStepNumber,
-        })
-        .returning();
-
-      // Update the tutorial's total reward if step has a reward
-      if (step.stepReward) {
-        await db
-          .update(tutorials)
-          .set({
-            totalReward: sql`${tutorials.totalReward} + ${step.stepReward}`,
-            updatedAt: new Date(),
-            updatedBy: req.user.id,
-          })
-          .where(eq(tutorials.id, tutorialId));
-      }
-
-      res.json(step);
-    } catch (error) {
-      console.error("Error creating tutorial step:", error);
-      res.status(500).send("Internal server error");
-    }
-  });
-
-  app.put("/api/tutorials/:tutorialId/steps/:stepId", checkPermission('feature', 'edit_tutorial'), async (req, res) => {
-    if (!req.user) {
-      return res.status(401).send("Unauthorized");
-    }
-
-    try {
-      const tutorialId = parseInt(req.params.tutorialId);
-      const stepId = parseInt(req.params.stepId);
-      
-      if (isNaN(tutorialId) || isNaN(stepId)) {
-        return res.status(400).send("Invalid tutorial or step ID");
-      }
-
-      // Verify tutorial exists and user has permission
-      const [tutorial] = await db
-        .select()
-        .from(tutorials)
-        .where(eq(tutorials.id, tutorialId))
-        .limit(1);
-
-      if (!tutorial) {
-        return res.status(404).send("Tutorial not found");
-      }
-
-      if (!req.user.isAdmin && tutorial.createdBy !== req.user.id) {
-        return res.status(403).send("Not authorized to edit this tutorial");
-      }
-
-      // Start a transaction to handle reward updates
-      const result = await db.transaction(async (tx) => {
-        // Get the old step to compare rewards
-        const [oldStep] = await tx
-          .select()
-          .from(tutorialSteps)
-          .where(
-            and(
-              eq(tutorialSteps.id, stepId),
-              eq(tutorialSteps.tutorialId, tutorialId)
-            )
-          )
-          .limit(1);
-
-        if (!oldStep) {
-          throw new Error("Step not found");
-        }
-
-        // Update the step
-        const [updatedStep] = await tx
-          .update(tutorialSteps)
-          .set({
-            ...req.body,
-            tutorialId, // Ensure tutorialId doesn't change
-          })
-          .where(
-            and(
-              eq(tutorialSteps.id, stepId),
-              eq(tutorialSteps.tutorialId, tutorialId)
-            )
-          )
-          .returning();
-
-        // Update tutorial total reward if step reward changed
-        if (oldStep.stepReward !== updatedStep.stepReward) {
-          const rewardDifference = (updatedStep.stepReward || 0) - (oldStep.stepReward || 0);
-          if (rewardDifference !== 0) {
-            await tx
-              .update(tutorials)
-              .set({
-                totalReward: sql`${tutorials.totalReward} + ${rewardDifference}`,
-                updatedAt: new Date(),
-                updatedBy: req.user.id,
-              })
-              .where(eq(tutorials.id, tutorialId));
-          }
-        }
-
-        return { step: updatedStep };
-      });
-
-      res.json(result.step);
-    } catch (error) {
-      console.error("Error updating tutorial step:", error);
-      if (error.message === "Step not found") {
-        res.status(404).send(error.message);
-      } else {
-        res.status(500).send("Internal server error");
-      }
-    }
-  });
-
-  app.delete("/api/tutorials/:tutorialId/steps/:stepId", checkPermission('feature', 'edit_tutorial'), async (req, res) => {
-    if (!req.user) {
-      return res.status(401).send("Unauthorized");
-    }
-
-    try {
-      const tutorialId = parseInt(req.params.tutorialId);
-      const stepId = parseInt(req.params.stepId);
-      
-      if (isNaN(tutorialId) || isNaN(stepId)) {
-        return res.status(400).send("Invalid tutorial or step ID");
-      }
-
-      // Verify tutorial exists and user has permission
-      const [tutorial] = await db
-        .select()
-        .from(tutorials)
-        .where(eq(tutorials.id, tutorialId))
-        .limit(1);
-
-      if (!tutorial) {
-        return res.status(404).send("Tutorial not found");
-      }
-
-      if (!req.user.isAdmin && tutorial.createdBy !== req.user.id) {
-        return res.status(403).send("Not authorized to edit this tutorial");
-      }
-
-      // Start a transaction to handle step deletion and reordering
-      await db.transaction(async (tx) => {
-        // Get the step to be deleted
-        const [stepToDelete] = await tx
-          .select()
-          .from(tutorialSteps)
-          .where(
-            and(
-              eq(tutorialSteps.id, stepId),
-              eq(tutorialSteps.tutorialId, tutorialId)
-            )
-          )
-          .limit(1);
-
-        if (!stepToDelete) {
-          throw new Error("Step not found");
-        }
-
-        // Delete the step
-        await tx
-          .delete(tutorialSteps)
-          .where(
-            and(
-              eq(tutorialSteps.id, stepId),
-              eq(tutorialSteps.tutorialId, tutorialId)
-            )
-          );
-
-        // Update step numbers for remaining steps
-        await tx
-          .update(tutorialSteps)
-          .set({
-            stepNumber: sql`${tutorialSteps.stepNumber} - 1`,
-          })
-          .where(
-            and(
-              eq(tutorialSteps.tutorialId, tutorialId),
-              gt(tutorialSteps.stepNumber, stepToDelete.stepNumber)
-            )
-          );
-
-        // Update tutorial total reward if deleted step had a reward
-        if (stepToDelete.stepReward) {
-          await tx
-            .update(tutorials)
-            .set({
-              totalReward: sql`${tutorials.totalReward} - ${stepToDelete.stepReward}`,
-              updatedAt: new Date(),
-              updatedBy: req.user.id,
-            })
-            .where(eq(tutorials.id, tutorialId));
-        }
-      });
-
-      res.json({ message: "Step deleted successfully" });
-    } catch (error) {
-      console.error("Error deleting tutorial step:", error);
-      if (error.message === "Step not found") {
-        res.status(404).send(error.message);
-      } else {
-        res.status(500).send("Internal server error");
-      }
-    }
-  });
-
-  app.post("/api/tutorials/:tutorialId/steps/reorder", checkPermission('feature', 'edit_tutorial'), async (req, res) => {
-    if (!req.user) {
-      return res.status(401).send("Unauthorized");
-    }
-
-    try {
-      const tutorialId = parseInt(req.params.tutorialId);
-      if (isNaN(tutorialId)) {
-        return res.status(400).send("Invalid tutorial ID");
-      }
-
-      const { stepOrder } = req.body;
-      if (!Array.isArray(stepOrder)) {
-        return res.status(400).send("Invalid step order format");
-      }
-
-      // Verify tutorial exists and user has permission
-      const [tutorial] = await db
-        .select()
-        .from(tutorials)
-        .where(eq(tutorials.id, tutorialId))
-        .limit(1);
-
-      if (!tutorial) {
-        return res.status(404).send("Tutorial not found");
-      }
-
-      if (!req.user.isAdmin && tutorial.createdBy !== req.user.id) {
-        return res.status(403).send("Not authorized to edit this tutorial");
-      }
-
-      // Update step numbers in a transaction
-      await db.transaction(async (tx) => {
-        for (let i = 0; i < stepOrder.length; i++) {
-          const stepId = stepOrder[i];
-          await tx
-            .update(tutorialSteps)
-            .set({ stepNumber: i + 1 })
-            .where(
-              and(
-                eq(tutorialSteps.id, stepId),
-                eq(tutorialSteps.tutorialId, tutorialId)
-              )
-            );
-        }
-
-        // Update tutorial's updatedAt timestamp
-        await tx
-          .update(tutorials)
-          .set({
-            updatedAt: new Date(),
-            updatedBy: req.user.id,
-          })
-          .where(eq(tutorials.id, tutorialId));
-      });
-
-      res.json({ message: "Steps reordered successfully" });
-    } catch (error) {
-      console.error("Error reordering tutorial steps:", error);
-      res.status(500).send("Internal server error");
-    }
-  });
-
-  app.get("/api/tutorials", async (req, res) => {
-    try {
-      const status = req.query.status as string;
-      const requiredRole = req.query.requiredRole as string;
-      
-      let conditions = [];
-      if (status) {
-        conditions.push(eq(tutorials.status, status));
-      }
-      if (requiredRole) {
-        conditions.push(eq(tutorials.requiredRole, requiredRole));
-      }
-
-      const allTutorials = await db
-        .select({
-          id: tutorials.id,
-          title: tutorials.title,
-          description: tutorials.description,
-          icon: tutorials.icon,
-          totalReward: tutorials.totalReward,
-          status: tutorials.status,
-          requiredRole: tutorials.requiredRole,
-          createdBy: tutorials.createdBy,
-          updatedBy: tutorials.updatedBy,
-          createdAt: tutorials.createdAt,
-          updatedAt: tutorials.updatedAt,
-        })
-        .from(tutorials)
-        .where(conditions.length > 0 ? and(...conditions) : undefined)
-        .orderBy(desc(tutorials.createdAt));
-
-      // Fetch related data
-      const tutorialsWithDetails = await Promise.all(
-        allTutorials.map(async (tutorial) => {
-          const steps = await db
-            .select({
-              id: tutorialSteps.id,
-              stepNumber: tutorialSteps.stepNumber,
-              title: tutorialSteps.title,
-              content: tutorialSteps.content,
-              stepType: tutorialSteps.stepType,
-              stepReward: tutorialSteps.stepReward,
-              actionTarget: tutorialSteps.actionTarget,
-              verificationCriteria: tutorialSteps.verificationCriteria,
-            })
-            .from(tutorialSteps)
-            .where(eq(tutorialSteps.tutorialId, tutorial.id))
-            .orderBy(asc(tutorialSteps.stepNumber));
-
-          const [creator] = await db
-            .select({
-              id: users.id,
-              username: users.username,
-              avatarUrl: users.avatarUrl,
-            })
-            .from(users)
-            .where(eq(users.id, tutorial.createdBy))
-            .limit(1);
-
-          return {
-            ...tutorial,
-            steps,
-            creator: creator || null,
-          };
-        })
-      );
-
-      console.log("Successfully fetched tutorials:", {
-        count: tutorialsWithDetails.length,
-        firstTutorial: tutorialsWithDetails[0] || null,
-      });
-
-      res.json(tutorialsWithDetails);
-    } catch (error) {
-      console.error("Error fetching tutorials:", {
-        error: error instanceof Error ? error.message : 'Unknown error',
-        stack: error instanceof Error ? error.stack : undefined,
-      });
-      res.status(500).json({
-        message: "Internal server error",
-        details: process.env.NODE_ENV === 'development' 
-          ? error instanceof Error ? error.message : 'Unknown error'
-          : undefined
-      });
-    }
-  });
-
-  app.post("/api/tutorials", checkPermission('feature', 'create_tutorial'), async (req, res) => {
-    if (!req.user) {
-      return res.status(401).send("Unauthorized");
-    }
-
-    try {
-      // Start a transaction
-      const result = await db.transaction(async (tx) => {
-        // Create the tutorial
-        const [tutorial] = await tx
-          .insert(tutorials)
-          .values({
-            ...req.body,
-            createdBy: req.user.id,
-            updatedBy: req.user.id,
-            status: "draft",
-          })
-          .returning();
-
-        // Check for Bass Coins reward eligibility
-        const [permission] = await tx
-          .select()
-          .from(permissions)
-          .where(eq(permissions.name, "create_tutorial"))
-          .limit(1);
-
-        if (permission) {
-          const [reward] = await tx
-            .select()
-            .from(bassCoinsFeatureRewards)
-            .where(eq(bassCoinsFeatureRewards.featureId, permission.id))
-            .limit(1);
-
-          if (reward && reward.isActive) {
-            // Award Bass Coins
-            await tx.insert(bassCoinsTransactions).values({
-              userId: req.user.id,
-              amount: reward.rewardAmount,
-              description: "Created new tutorial",
-              transactionType: "earned",
-              featureId: permission.id,
-            });
-
-            // Create notification
-            await tx.insert(notifications).values({
-              userId: req.user.id,
-              type: "bass_coins",
-              message: `You earned ${reward.rewardAmount} Bass Coins for creating a tutorial!`,
-              metadata: {
-                amount: reward.rewardAmount,
-                tutorialId: tutorial.id,
-                tutorialTitle: tutorial.title,
-              },
-            });
-          }
-        }
-
-        return { tutorial };
-      });
-
-      res.json(result.tutorial);
-    } catch (error) {
-      console.error("Error creating tutorial:", error);
-      res.status(500).send("Internal server error");
-    }
-  });
-
-  app.get("/api/tutorials/:id", async (req, res) => {
-    try {
-      const tutorialId = parseInt(req.params.id);
-      if (isNaN(tutorialId)) {
-        return res.status(400).send("Invalid tutorial ID");
-      }
-
-      const [tutorial] = await db.query.tutorials.findMany({
-        where: eq(tutorials.id, tutorialId),
-        with: {
-          creator: true,
-          steps: {
-            orderBy: (steps, { asc }) => [asc(steps.stepNumber)],
-          },
-        },
-        limit: 1,
-      });
-
-      if (!tutorial) {
-        return res.status(404).send("Tutorial not found");
-      }
-
-      // If user is logged in, include their progress
-      if (req.user) {
-        const [progress] = await db
-          .select()
-          .from(tutorialProgress)
-          .where(
-            and(
-              eq(tutorialProgress.tutorialId, tutorialId),
-              eq(tutorialProgress.userId, req.user.id),
-            ),
-          )
-          .limit(1);
-
-        res.json({ ...tutorial, userProgress: progress || null });
-      } else {
-        res.json(tutorial);
-      }
-    } catch (error) {
-      console.error("Error fetching tutorial:", error);
-      res.status(500).send("Internal server error");
-    }
-  });
-
-  app.put("/api/tutorials/:id", checkPermission('feature', 'edit_tutorial'), async (req, res) => {
-    if (!req.user) {
-      return res.status(401).send("Unauthorized");
-    }
-
-    try {
-      const tutorialId = parseInt(req.params.id);
-      if (isNaN(tutorialId)) {
-        return res.status(400).send("Invalid tutorial ID");
-      }
-
-      // Verify ownership or admin status
-      const [existingTutorial] = await db
-        .select()
-        .from(tutorials)
-        .where(eq(tutorials.id, tutorialId))
-        .limit(1);
-
-      if (!existingTutorial) {
-        return res.status(404).send("Tutorial not found");
-      }
-
-      if (!req.user.isAdmin && existingTutorial.createdBy !== req.user.id) {
-        return res.status(403).send("Not authorized to edit this tutorial");
-      }
-
-      const result = await db.transaction(async (tx) => {
-        // Update the tutorial
-        const [tutorial] = await tx
-          .update(tutorials)
-          .set({
-            ...req.body,
-            updatedBy: req.user.id,
-            updatedAt: new Date(),
-          })
-          .where(eq(tutorials.id, tutorialId))
-          .returning();
-
-        // Award Bass Coins if applicable
-        const [permission] = await tx
-          .select()
-          .from(permissions)
-          .where(eq(permissions.name, "edit_tutorial"))
-          .limit(1);
-
-        if (permission) {
-          const [reward] = await tx
-            .select()
-            .from(bassCoinsFeatureRewards)
-            .where(eq(bassCoinsFeatureRewards.featureId, permission.id))
-            .limit(1);
-
-          if (reward && reward.isActive) {
-            await tx.insert(bassCoinsTransactions).values({
-              userId: req.user.id,
-              amount: reward.rewardAmount,
-              description: "Updated tutorial",
-              transactionType: "earned",
-              featureId: permission.id,
-            });
-
-            await tx.insert(notifications).values({
-              userId: req.user.id,
-              type: "bass_coins",
-              message: `You earned ${reward.rewardAmount} Bass Coins for updating a tutorial!`,
-              metadata: {
-                amount: reward.rewardAmount,
-                tutorialId: tutorial.id,
-                tutorialTitle: tutorial.title,
-              },
-            });
-          }
-        }
-
-        return { tutorial };
-      });
-
-      res.json(result.tutorial);
-    } catch (error) {
-      console.error("Error updating tutorial:", error);
-      res.status(500).send("Internal server error");
-    }
-  });
-
-  app.delete("/api/tutorials/:id", checkPermission('feature', 'delete_tutorial'), async (req, res) => {
-    if (!req.user) {
-      return res.status(401).send("Unauthorized");
-    }
-
-    try {
-      const tutorialId = parseInt(req.params.id);
-      if (isNaN(tutorialId)) {
-        return res.status(400).send("Invalid tutorial ID");
-      }
-
-      // Verify ownership or admin status
-      const [tutorial] = await db
-        .select()
-        .from(tutorials)
-        .where(eq(tutorials.id, tutorialId))
-        .limit(1);
-
-      if (!tutorial) {
-        return res.status(404).send("Tutorial not found");
-      }
-
-      if (!req.user.isAdmin && tutorial.createdBy !== req.user.id) {
-        return res.status(403).send("Not authorized to delete this tutorial");
-      }
-
-      // Delete all related records in a transaction
-      await db.transaction(async (tx) => {
-        // Delete progress records
-        await tx
-          .delete(tutorialProgress)
-          .where(eq(tutorialProgress.tutorialId, tutorialId));
-
-        // Delete steps
-        await tx
-          .delete(tutorialSteps)
-          .where(eq(tutorialSteps.tutorialId, tutorialId));
-
-        // Delete the tutorial
-        await tx
-          .delete(tutorials)
-          .where(eq(tutorials.id, tutorialId));
-      });
-
-      res.json({ message: "Tutorial deleted successfully" });
-    } catch (error) {
-      console.error("Error deleting tutorial:", error);
-      res.status(500).send("Internal server error");
-    }
-  });
-
-  // Creator profile routes
   app.get("/api/creators/profile", async (req, res) => {
     if (!req.user) {
       console.log("Profile fetch failed: User not authenticated");
@@ -2206,7 +996,7 @@ app.get("/api/admin/tutorials", requireAdmin, async (req, res) => {
 
     try {
       console.log(`Fetching creator profile for user ID: ${req.user.id}`);
-      
+
       const [creator] = await db
         .select()
         .from(creators)
@@ -2216,8 +1006,8 @@ app.get("/api/admin/tutorials", requireAdmin, async (req, res) => {
       if (!creator) {
         console.log(`No creator profile found for user ID: ${req.user.id}`);
         return res.status(404).json({
-          message: "Creator profile not found", 
-          code: "PROFILE_NOT_FOUND"
+          message: "Creator profile not found",
+          code: "PROFILE_NOT_FOUND",
         });
       }
 
@@ -2227,7 +1017,7 @@ app.get("/api/admin/tutorials", requireAdmin, async (req, res) => {
       console.error("Error fetching creator profile:", error);
       res.status(500).json({
         message: "Failed to fetch creator profile",
-        code: "PROFILE_FETCH_ERROR" 
+        code: "PROFILE_FETCH_ERROR",
       });
     }
   });
@@ -2247,7 +1037,11 @@ app.get("/api/admin/tutorials", requireAdmin, async (req, res) => {
           if (!cast.creatorId) return acc;
 
           if (!acc[cast.creatorId]) {
-            acc[cast.creatorId] = { totalCasts: 0, totalLikes: 0, totalShares: 0 };
+            acc[cast.creatorId] = {
+              totalCasts: 0,
+              totalLikes: 0,
+              totalShares: 0,
+            };
           }
 
           acc[cast.creatorId].totalCasts++;
@@ -2255,7 +1049,10 @@ app.get("/api/admin/tutorials", requireAdmin, async (req, res) => {
           acc[cast.creatorId].totalShares += cast.shares || 0;
           return acc;
         },
-        {} as Record<number, { totalCasts: number; totalLikes: number; totalShares: number }>,
+        {} as Record<
+          number,
+          { totalCasts: number; totalLikes: number; totalShares: number }
+        >,
       );
 
       res.json(stats);
@@ -2279,10 +1076,10 @@ app.get("/api/admin/tutorials", requireAdmin, async (req, res) => {
         .where(eq(creatorFollowers.followerId, req.user.id));
 
       res.json(
-        followedCreators.map(f => ({
+        followedCreators.map((f) => ({
           creatorId: f.creatorId,
-          isFollowing: true
-        }))
+          isFollowing: true,
+        })),
       );
     } catch (error) {
       console.error("Error fetching followed creators:", error);
@@ -2295,18 +1092,27 @@ app.get("/api/admin/tutorials", requireAdmin, async (req, res) => {
       const search = (req.query.search as string) || "";
       const page = parseInt(req.query.page as string) || 1;
       const perPage = parseInt(req.query.perPage as string) || 10;
-      const sortField = (req.query.sortField as string) || "creator_channel_name";
+      const sortField =
+        (req.query.sortField as string) || "creator_channel_name";
       const sortOrder = (req.query.sortOrder as string) || "asc";
       const offset = (page - 1) * perPage;
 
-      console.log("Debug - Admin creators request params:", { search, page, perPage, sortField, sortOrder });
+      console.log("Debug - Admin creators request params:", {
+        search,
+        page,
+        perPage,
+        sortField,
+        sortOrder,
+      });
 
       // Get total count for pagination
       const [{ count }] = await db
         .select({ count: sql<number>`count(*)` })
         .from(creators)
         .where(
-          search ? like(creators.creator_channel_name, `%${search}%`) : undefined,
+          search
+            ? like(creators.creator_channel_name, `%${search}%`)
+            : undefined,
         );
 
       // Query creators with their owners
@@ -2319,43 +1125,50 @@ app.get("/api/admin/tutorials", requireAdmin, async (req, res) => {
         where: search
           ? like(creators.creator_channel_name, `%${search}%`)
           : undefined,
-        orderBy: sortOrder === "asc"
-          ? [asc(creators[sortField as keyof typeof creators])]
-          : [desc(creators[sortField as keyof typeof creators])],
+        orderBy:
+          sortOrder === "asc"
+            ? [asc(creators[sortField as keyof typeof creators])]
+            : [desc(creators[sortField as keyof typeof creators])],
       });
 
       // Log the raw creator data
-      console.log("Debug - Raw creators data:", creatorsList.map(c => ({
-        id: c.id,
-        name: c.creator_channel_name,
-        owner_id: c.owner_id,
-        owner: c.owner ? { id: c.owner.id, username: c.owner.username } : null
-      })));
+      console.log(
+        "Debug - Raw creators data:",
+        creatorsList.map((c) => ({
+          id: c.id,
+          name: c.creator_channel_name,
+          owner_id: c.owner_id,
+          owner: c.owner
+            ? { id: c.owner.id, username: c.owner.username }
+            : null,
+        })),
+      );
 
       // Transform the data
-      const transformedCreators = creatorsList.map(creator => ({
+      const transformedCreators = creatorsList.map((creator) => ({
         ...creator,
-        owner: creator.owner ? {
-          id: creator.owner.id,
-          username: creator.owner.username
-        } : null
+        owner: creator.owner
+          ? {
+              id: creator.owner.id,
+              username: creator.owner.username,
+            }
+          : null,
       }));
 
       const response = {
         creators: transformedCreators,
         total: Number(count),
         page,
-        perPage
+        perPage,
       };
 
       console.log("Debug - Final response:", response);
       res.json(response);
-
     } catch (error) {
       console.error("Error fetching creators:", error);
       res.status(500).json({
         error: "Failed to fetch creators",
-        details: error instanceof Error ? error.message : String(error)
+        details: error instanceof Error ? error.message : String(error),
       });
     }
   });
@@ -2392,53 +1205,53 @@ app.get("/api/admin/tutorials", requireAdmin, async (req, res) => {
         .where(
           and(
             eq(creatorFollowers.creatorId, creatorId),
-            eq(creatorFollowers.followerId, req.user.id)
-          )
+            eq(creatorFollowers.followerId, req.user.id),
+          ),
         )
         .limit(1);
 
       if (existingFollow) {
-        console.log(`User ${req.user.id} is already following creator ${creatorId}`);
+        console.log(
+          `User ${req.user.id} is already following creator ${creatorId}`,
+        );
         return res.status(400).json({
           error: "Already following this creator",
-          isFollowing: true
+          isFollowing: true,
         });
       }
 
       // Start a transaction to update both tables
       await db.transaction(async (tx) => {
         // Create follow relationship
-        await tx
-          .insert(creatorFollowers)
-          .values({
-            creatorId,
-            followerId: req.user.id,
-            createdAt: new Date(),
-          });
+        await tx.insert(creatorFollowers).values({
+          creatorId,
+          followerId: req.user.id,
+          createdAt: new Date(),
+        });
 
         // Create notification for creator
         if (creator.owner_id && creator.owner_id !== req.user.id) {
-          await tx
-            .insert(notifications)
-            .values({
-              userId: creator.owner_id,
-              type: "creator_follow",
-              message: `${req.user.username} started following you`,
-              metadata: {
-                followerId: req.user.id,
-                followerUsername: req.user.username,
-                followerAvatarUrl: req.user.avatarUrl
-              },
-              createdAt: new Date()
-            });
+          await tx.insert(notifications).values({
+            userId: creator.owner_id,
+            type: "creator_follow",
+            message: `${req.user.username} started following you`,
+            metadata: {
+              followerId: req.user.id,
+              followerUsername: req.user.username,
+              followerAvatarUrl: req.user.avatarUrl,
+            },
+            createdAt: new Date(),
+          });
         }
       });
 
-      console.log(`User ${req.user.id} successfully followed creator ${creatorId}`);
+      console.log(
+        `User ${req.user.id} successfully followed creator ${creatorId}`,
+      );
       res.json({
         success: true,
         message: "Successfully followed creator",
-        isFollowing: true
+        isFollowing: true,
       });
     } catch (error) {
       console.error("Error in follow creator:", error);
@@ -2461,23 +1274,24 @@ app.get("/api/admin/tutorials", requireAdmin, async (req, res) => {
                   id: true,
                   username: true,
                   avatarUrl: true,
-                }
-              }
-            }
-          }
+                },
+              },
+            },
+          },
         },
         orderBy: (creators, { desc }) => [desc(creators.createdAt)],
       });
 
-      const transformedCreators = allCreators.map(creator => ({
+      const transformedCreators = allCreators.map((creator) => ({
         ...creator,
         followers: creator.followerRelations?.length || 0,
-        followersList: creator.followerRelations?.map(f => ({
-          id: f.follower.id,
-          username: f.follower.username,
-          avatarUrl: f.follower.avatarUrl,
-          followedAt: f.createdAt
-        })) || [],
+        followersList:
+          creator.followerRelations?.map((f) => ({
+            id: f.follower.id,
+            username: f.follower.username,
+            avatarUrl: f.follower.avatarUrl,
+            followedAt: f.createdAt,
+          })) || [],
         casts: creator.casts,
       }));
 
@@ -2510,8 +1324,6 @@ app.get("/api/admin/tutorials", requireAdmin, async (req, res) => {
 
     res.json(transformedCreators);
   });
-
-
 
   app.delete("/api/creators/:creatorId/unfollow", async (req, res) => {
     if (!req.user?.id) {
@@ -2546,8 +1358,8 @@ app.get("/api/admin/tutorials", requireAdmin, async (req, res) => {
           .where(
             and(
               eq(creatorFollowers.creatorId, creatorId),
-              eq(creatorFollowers.followerId, req.user.id)
-            )
+              eq(creatorFollowers.followerId, req.user.id),
+            ),
           );
 
         // Only update follower count if a relationship was actually deleted
@@ -2559,15 +1371,15 @@ app.get("/api/admin/tutorials", requireAdmin, async (req, res) => {
         }
       });
 
-      console.log(`User ${req.user.id} successfully unfollowed creator ${creatorId}`);
+      console.log(
+        `User ${req.user.id} successfully unfollowed creator ${creatorId}`,
+      );
       res.json({ success: true, message: "Successfully unfollowed creator" });
     } catch (error) {
       console.error("Error in unfollow creator:", error);
       res.status(500).send("Failed to unfollow creator");
     }
   });
-
-
 
   app.get("/api/creators/:id", async (req, res) => {
     const creatorId = parseInt(req.params.id);
@@ -2587,8 +1399,6 @@ app.get("/api/admin/tutorials", requireAdmin, async (req, res) => {
 
     res.json(creator);
   });
-
-
 
   app.get("/api/creators/:id/casts", async (req, res) => {
     const creatorId = parseInt(req.params.id);
@@ -2851,7 +1661,7 @@ app.get("/api/admin/tutorials", requireAdmin, async (req, res) => {
           casts: {
             orderBy: (casts, { desc }) => [desc(casts.createdAt)],
             limit: 2,
-          }
+          },
         },
         limit: 1,
       });
@@ -2865,13 +1675,13 @@ app.get("/api/admin/tutorials", requireAdmin, async (req, res) => {
           avatarUrl: req.user.avatarUrl || null,
           casts: [],
           followers: 0,
-          exists: false
+          exists: false,
         });
       }
 
       res.json({
-        ...creator, 
-        exists: true
+        ...creator,
+        exists: true,
       });
     } catch (error) {
       console.error("Error fetching creator profile:", error);
@@ -3234,44 +2044,44 @@ app.get("/api/admin/tutorials", requireAdmin, async (req, res) => {
   });
 
   app.get("/api/verify-status", async (req, res) => {
-  try {
-    const { username } = req.query;
-    if (!username) {
-      return res.status(400).json({ 
+    try {
+      const { username } = req.query;
+      if (!username) {
+        return res.status(400).json({
+          verified: false,
+          message: "Username is required",
+        });
+      }
+
+      const [user] = await db
+        .select()
+        .from(users)
+        .where(eq(users.username, username as string))
+        .limit(1);
+
+      if (!user) {
+        return res.status(404).json({
+          verified: false,
+          message: "User not found",
+        });
+      }
+
+      return res.json({
+        verified: user.emailVerified,
+        message: user.emailVerified
+          ? "Email verified"
+          : "Please verify your email before logging in",
+      });
+    } catch (error) {
+      console.error("Error checking verification status:", error);
+      res.status(500).json({
         verified: false,
-        message: "Username is required"
+        message: "Error checking verification status",
       });
     }
+  });
 
-    const [user] = await db
-      .select()
-      .from(users)
-      .where(eq(users.username, username as string))
-      .limit(1);
-
-    if (!user) {
-      return res.status(404).json({
-        verified: false,
-        message: "User not found"
-      });
-    }
-
-    return res.json({
-      verified: user.emailVerified,
-      message: user.emailVerified ? 
-        "Email verified" : 
-        "Please verify your email before logging in"
-    });
-  } catch (error) {
-    console.error("Error checking verification status:", error);
-    res.status(500).json({
-      verified: false,
-      message: "Error checking verification status"
-    });
-  }
-});
-
-app.get("/api/verify-email", async (req, res) => {
+  app.get("/api/verify-email", async (req, res) => {
     try {
       const { token } = req.query;
 
@@ -3718,7 +2528,7 @@ app.get("/api/verify-email", async (req, res) => {
   });
 
   app.get("/api/admin/creators", requireAdmin, async (req, res) => {
-  // Add owner information to the query
+    // Add owner information to the query
     const search = (req.query.search as string) || "";
     const page = parseInt(req.query.page as string) || 1;
     const perPage = parseInt(req.query.perPage as string) || 10;
@@ -4943,7 +3753,7 @@ app.get("/api/verify-email", async (req, res) => {
   app.post(
     "/api/canfollow",
     // Add permission middleware
-    checkPermission("feature", "can_follow"),
+    checkPermission("feature", "can follow"),
     async (req, res) => {
       try {
         // Your feature logic here

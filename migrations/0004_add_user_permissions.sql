@@ -15,4 +15,4 @@ CREATE TABLE IF NOT EXISTS user_permissions (
 
 -- Add login permission
 INSERT INTO permissions (name, description, type, admin_access, creator_access, user_access, guest_access)
-VALUES ('login', 'Controls whether a user can log into the system', 'individual', true, true, true, false);
+VALUES ('can_login', 'Controls whether a user can log into the system', 'individual', true, true, true, false);

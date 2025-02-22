@@ -2,9 +2,7 @@ import { ReactNode } from "react";
 import LeftSidebar from "../sidebars/left-sidebar";
 import RightSidebar from "../sidebars/right-sidebar";
 import MainHeader from "./main-header";
-import { TutorialModal } from "@/components/ui/tutorial-modal";
-import { useQuery } from "@tanstack/react-query";
-import { Tutorial, User } from "../../../shared/schema";
+import { BassCoinsOnboarding } from "@/components/ui/bass-coins-onboarding";
 import {
   Trees,
   Mountain,
@@ -17,33 +15,11 @@ import {
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { useIsMobile } from "@/hooks/use-mobile";
-
 interface MainLayoutProps {
   children: ReactNode;
 }
-
-interface ExtendedUser extends User {
-  onboarding_completed?: boolean;
-}
-
 export default function MainLayout({ children }: MainLayoutProps) {
   const isMobile = useIsMobile();
-
-  // Get user data and onboarding status
-  const { data: user } = useQuery<ExtendedUser>({
-    queryKey: ["/api/user"],
-  });
-
-  // Get active tutorials
-  const { data: tutorials } = useQuery<(Tutorial & { completed?: boolean })[]>({
-    queryKey: ["/api/tutorials"],
-    select: (data) => data?.filter(t => t.status === "published" && !t.completed),
-  });
-
-  // Find onboarding tutorial
-  const onboardingTutorial = tutorials?.find(t => t.isOnboarding);
-  const showOnboarding = user && !user.onboarding_completed && onboardingTutorial;
-
   return (
     <div className="min-h-screen relative">
       <div className="fixed inset-0 pointer-events-none select-none text-[#4D9395]/20 overflow-hidden -z-10">
@@ -96,15 +72,8 @@ export default function MainLayout({ children }: MainLayoutProps) {
           </div>
         </div>
       </div>
-
-      {/* Show onboarding tutorial if needed */}
-      {showOnboarding && onboardingTutorial && (
-        <TutorialModal
-          tutorial={onboardingTutorial}
-          isVisible={true}
-          onClose={() => {}} // Don't allow closing onboarding
-        />
-      )}
+      {/* Add Bass Coins Onboarding */}
+      <BassCoinsOnboarding />
     </div>
   );
 }
