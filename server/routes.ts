@@ -1009,6 +1009,35 @@ export function registerRoutes(app: Express): void {
   }
 });
 
+app.get("/api/admin/tutorials/:id/edit", requireAdmin, async (req, res) => {
+  try {
+    const tutorialId = parseInt(req.params.id);
+    if (isNaN(tutorialId)) {
+      return res.status(400).send("Invalid tutorial ID");
+    }
+
+    const [tutorial] = await db.query.tutorials.findMany({
+      where: eq(tutorials.id, tutorialId),
+      with: {
+        creator: true,
+        steps: {
+          orderBy: (steps, { asc }) => [asc(steps.stepNumber)],
+        },
+      },
+      limit: 1,
+    });
+
+    if (!tutorial) {
+      return res.status(404).send("Tutorial not found");
+    }
+
+    res.json(tutorial);
+  } catch (error) {
+    console.error("Error fetching tutorial for edit:", error);
+    res.status(500).send("Internal server error");
+  }
+});
+
 app.get("/api/admin/tutorials", requireAdmin, async (req, res) => {
     try {
       const allTutorials = await db.query.tutorials.findMany({
