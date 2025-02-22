@@ -6,7 +6,7 @@ import { Progress } from "@/components/ui/progress"
 import { ArrowRight, X } from "lucide-react"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { useToast } from "@/hooks/use-toast"
-import type { Tutorial, TutorialStepData } from "@shared/schema"
+import type { Tutorial, TutorialStepData } from "../../../shared/schema"
 import * as Icons from "lucide-react"
 
 interface TutorialModalProps {

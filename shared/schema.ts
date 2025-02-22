@@ -42,13 +42,13 @@ export const insertTutorialSchema = createInsertSchema(tutorials).extend({
 export const tutorialStepSchema = z.object({
   title: z.string().min(1, "Title is required"),
   content: z.string().min(1, "Content is required"),
-  stepType: z.enum(["text", "code", "quiz", "action", "modal"]),
-  actionTarget: z.string().optional(),
+  stepType: z.enum(["text", "action", "microreward", "completion"]), // Updated step types
+  actionTarget: z.string().optional(), // For action steps, what element to target
   verificationCriteria: z.object({
     type: z.string(),
     element: z.string(),
   }).optional(),
-  stepReward: z.number().min(0).optional(),
+  stepReward: z.number().min(0).optional(), // For microreward steps
   icon: z.string().optional(), // Lucide icon name for the step
   highlightElement: z.string().optional(), // CSS selector for highlighting UI elements
   modalConfig: z.object({

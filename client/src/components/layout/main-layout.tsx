@@ -4,7 +4,7 @@ import RightSidebar from "../sidebars/right-sidebar";
 import MainHeader from "./main-header";
 import { TutorialModal } from "@/components/ui/tutorial-modal";
 import { useQuery } from "@tanstack/react-query";
-import { Tutorial, User } from "@shared/schema";
+import { Tutorial, User } from "../../../shared/schema";
 import {
   Trees,
   Mountain,

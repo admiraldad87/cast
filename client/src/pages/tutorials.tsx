@@ -4,7 +4,7 @@ import { Card } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { Plus, Book, ChevronRight } from 'lucide-react';
 import { Link } from 'wouter';
-import { Tutorial } from '@shared/schema';
+import { Tutorial } from '../../../shared/schema';
 
 export default function TutorialsPage() {
   const { toast } = useToast();
