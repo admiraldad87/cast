@@ -1,4 +1,4 @@
-import type { Express } from "express";
+import type { Express, Request, Response } from "express";
 import { type Server } from "http";
 import { createServer, type Server as HTTPServer } from "http";
 import { db } from "@db";
@@ -1173,17 +1173,6 @@ export function registerRoutes(app: Express): void {
       res.status(500).send("Internal server error");
     }
   });
-
-    if (!tutorial) {
-      return res.status(404).send("Tutorial not found");
-    }
-
-    res.json(tutorial);
-  } catch (error) {
-    console.error("Error fetching tutorial:", error);
-    res.status(500).send("Internal server error");
-  }
-});
 
 app.get("/api/admin/tutorials/:id/edit", requireAdmin, async (req, res) => {
   try {
