@@ -217,11 +217,17 @@ export function registerRoutes(app: Express): void {
       return res.status(401).send("Unauthorized");
     }
     try {
+      console.log("DEBUG: Starting onboarding completion process");
+      console.log("DEBUG: User ID:", req.user.id);
+      
       const [user] = await db
         .select()
         .from(users)
         .where(eq(users.id, req.user.id))
         .limit(1);
+      
+      console.log("DEBUG: User fetch result:", JSON.stringify(user, null, 2));
+      
       if (!user) {
         return res.status(404).send("User not found");
       }
@@ -233,14 +239,21 @@ export function registerRoutes(app: Express): void {
       if (user.onboarding_completed) {
         return res.status(400).send("Onboarding already completed");
       }
-      console.log(
-        "Starting onboarding completion transaction for user:",
-        user.id,
-      );
+
+      console.log("DEBUG: Starting transaction for user:", user.id);
+      
       // Start a transaction for atomicity
       const result = await db.transaction(async (tx) => {
         try {
-          console.log("Inserting Bass Coins transaction for user:", user.id);
+          console.log("DEBUG: Beginning Bass Coins transaction insert");
+          console.log("DEBUG: Transaction values:", {
+            userId: req.user.id,
+            amount: "300.00",
+            description: "Welcome bonus - Bass Coins tutorial completed",
+            transactionType: "awarded",
+            createdAt: new Date()
+          });
+
           await tx.insert(bassCoinsTransactions).values({
             userId: req.user.id,
             amount: "300.00",
@@ -248,17 +261,35 @@ export function registerRoutes(app: Express): void {
             transactionType: "awarded",
             createdAt: new Date(),
           });
-          console.log("Updating user onboarding status...");
-          const query = tx
+
+          console.log("DEBUG: Bass Coins transaction inserted successfully");
+          console.log("DEBUG: Beginning user onboarding status update");
+
+          const updateQuery = tx
             .update(users)
             .set({ onboarding_completed: true })
             .where(eq(users.id, user.id));
-          console.log("Executing query:", query.toSQL());
-          const [updatedUser] = await query.returning();
+
+          const sqlString = updateQuery.toSQL();
+          console.log("DEBUG: Generated SQL:", {
+            sql: sqlString.sql,
+            params: sqlString.params,
+            paramTypes: sqlString.params.map(p => typeof p)
+          });
+
+          const [updatedUser] = await updateQuery.returning();
+          console.log("DEBUG: User update successful:", JSON.stringify(updatedUser, null, 2));
+
           return { user: updatedUser };
         } catch (txError) {
-          console.error("Transaction error:", txError);
-          throw new Error("Transaction failed: " + txError.message);
+          console.error("DEBUG: Transaction error details:", {
+            error: txError,
+            message: txError.message,
+            stack: txError.stack,
+            sql: txError.sql,
+            code: txError.code
+          });
+          throw new Error(`Transaction failed: ${txError.message}\nSQL: ${txError.sql || 'N/A'}\nCode: ${txError.code || 'N/A'}`);
         }
       });
       console.log("Transaction completed successfully");
