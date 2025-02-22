@@ -1,10 +1,10 @@
-import { useState } from 'react';
-import { useLocation } from 'wouter';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useToast } from '@/hooks/use-toast';
-import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { useState } from "react";
+import { useLocation } from "wouter";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useToast } from "@/hooks/use-toast";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import {
   Form,
   FormControl,
@@ -13,21 +13,21 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
-} from '@/components/ui/form';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
+} from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
-import { Switch } from '@/components/ui/switch';
-import { insertTutorialSchema } from '@/shared/schema';
-import type { z } from 'zod';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ChevronLeft } from 'lucide-react';
+} from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { schema } from "@/shared/schema";
+import type { z } from "zod";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { ChevronLeft } from "lucide-react";
 
 type FormData = z.infer<typeof insertTutorialSchema>;
 
@@ -39,12 +39,12 @@ export default function NewTutorialPage() {
   const form = useForm<FormData>({
     resolver: zodResolver(insertTutorialSchema),
     defaultValues: {
-      title: '',
-      description: '',
-      icon: '',
+      title: "",
+      description: "",
+      icon: "",
       totalReward: 0,
-      requiredRole: 'user',
-      status: 'draft',
+      requiredRole: "user",
+      status: "draft",
       isOnboarding: false,
       autoStart: false,
       steps: [],
@@ -53,27 +53,27 @@ export default function NewTutorialPage() {
 
   const createTutorial = useMutation({
     mutationFn: async (data: FormData) => {
-      const response = await fetch('/api/admin/tutorials', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const response = await fetch("/api/admin/tutorials", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
-      if (!response.ok) throw new Error('Failed to create tutorial');
+      if (!response.ok) throw new Error("Failed to create tutorial");
       return response.json();
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ['/api/admin/tutorials'] });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/tutorials"] });
       toast({
-        title: 'Tutorial Created',
-        description: 'Your tutorial has been created successfully.',
+        title: "Tutorial Created",
+        description: "Your tutorial has been created successfully.",
       });
       setLocation(`/admin/tutorials/${data.id}/edit`);
     },
     onError: (error: Error) => {
       toast({
-        title: 'Error',
+        title: "Error",
         description: error.message,
-        variant: 'destructive',
+        variant: "destructive",
       });
     },
   });
@@ -88,7 +88,7 @@ export default function NewTutorialPage() {
         <Button
           variant="ghost"
           size="icon"
-          onClick={() => setLocation('/admin/tutorials')}
+          onClick={() => setLocation("/admin/tutorials")}
         >
           <ChevronLeft className="w-5 h-5" />
         </Button>
@@ -168,7 +168,8 @@ export default function NewTutorialPage() {
                     />
                   </FormControl>
                   <FormDescription>
-                    The total amount of Bass Coins awarded for completing this tutorial
+                    The total amount of Bass Coins awarded for completing this
+                    tutorial
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
@@ -208,7 +209,9 @@ export default function NewTutorialPage() {
               render={({ field }) => (
                 <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
                   <div className="space-y-0.5">
-                    <FormLabel className="text-base">Onboarding Tutorial</FormLabel>
+                    <FormLabel className="text-base">
+                      Onboarding Tutorial
+                    </FormLabel>
                     <FormDescription>
                       Mark this tutorial as part of the onboarding process
                     </FormDescription>
@@ -248,12 +251,12 @@ export default function NewTutorialPage() {
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => setLocation('/admin/tutorials')}
+                onClick={() => setLocation("/admin/tutorials")}
               >
                 Cancel
               </Button>
               <Button type="submit" disabled={createTutorial.isPending}>
-                {createTutorial.isPending ? 'Creating...' : 'Create Tutorial'}
+                {createTutorial.isPending ? "Creating..." : "Create Tutorial"}
               </Button>
             </div>
           </form>
