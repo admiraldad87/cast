@@ -981,22 +981,198 @@ export function registerRoutes(app: Express): void {
   // Update the profile endpoint with better error handling
   // Tutorial Management Routes
   app.get("/api/admin/tutorials/:id", requireAdmin, async (req, res) => {
-  try {
-    const tutorialId = parseInt(req.params.id);
-    if (isNaN(tutorialId)) {
-      return res.status(400).send("Invalid tutorial ID");
-    }
+    try {
+      const tutorialId = parseInt(req.params.id);
+      if (isNaN(tutorialId)) {
+        return res.status(400).send("Invalid tutorial ID");
+      }
 
-    const [tutorial] = await db.query.tutorials.findMany({
-      where: eq(tutorials.id, tutorialId),
-      with: {
-        creator: true,
-        steps: {
-          orderBy: (steps, { asc }) => [asc(steps.stepNumber)],
+      const [tutorial] = await db.query.tutorials.findMany({
+        where: eq(tutorials.id, tutorialId),
+        with: {
+          steps: {
+            orderBy: (steps, { asc }) => [asc(steps.stepNumber)],
+          },
         },
-      },
-      limit: 1,
-    });
+        limit: 1,
+      });
+
+      if (!tutorial) {
+        return res.status(404).send("Tutorial not found");
+      }
+
+      res.json(tutorial);
+    } catch (error) {
+      console.error("Error fetching tutorial:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  // Update tutorial
+  app.put("/api/admin/tutorials/:id", requireAdmin, async (req, res) => {
+    try {
+      const tutorialId = parseInt(req.params.id);
+      if (isNaN(tutorialId)) {
+        return res.status(400).send("Invalid tutorial ID");
+      }
+
+      const [tutorial] = await db
+        .update(tutorials)
+        .set({
+          ...req.body,
+          updatedAt: new Date(),
+          updatedBy: req.user?.id,
+        })
+        .where(eq(tutorials.id, tutorialId))
+        .returning();
+
+      if (!tutorial) {
+        return res.status(404).send("Tutorial not found");
+      }
+
+      res.json(tutorial);
+    } catch (error) {
+      console.error("Error updating tutorial:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  // Get tutorial step
+  app.get("/api/admin/tutorials/:tutorialId/steps/:stepId", requireAdmin, async (req, res) => {
+    try {
+      const tutorialId = parseInt(req.params.tutorialId);
+      const stepId = parseInt(req.params.stepId);
+      
+      if (isNaN(tutorialId) || isNaN(stepId)) {
+        return res.status(400).send("Invalid tutorial or step ID");
+      }
+
+      const [step] = await db.query.tutorialSteps.findMany({
+        where: and(
+          eq(tutorialSteps.tutorialId, tutorialId),
+          eq(tutorialSteps.id, stepId)
+        ),
+        limit: 1,
+      });
+
+      if (!step) {
+        return res.status(404).send("Step not found");
+      }
+
+      res.json(step);
+    } catch (error) {
+      console.error("Error fetching tutorial step:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  // Update tutorial step  
+  app.put("/api/admin/tutorials/:tutorialId/steps/:stepId", requireAdmin, async (req, res) => {
+    try {
+      const tutorialId = parseInt(req.params.tutorialId);
+      const stepId = parseInt(req.params.stepId);
+      
+      if (isNaN(tutorialId) || isNaN(stepId)) {
+        return res.status(400).send("Invalid tutorial or step ID");
+      }
+
+      const [step] = await db
+        .update(tutorialSteps)
+        .set({
+          ...req.body,
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(tutorialSteps.tutorialId, tutorialId),
+            eq(tutorialSteps.id, stepId)
+          )
+        )
+        .returning();
+
+      if (!step) {
+        return res.status(404).send("Step not found");
+      }
+
+      res.json(step);
+    } catch (error) {
+      console.error("Error updating tutorial step:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  // Create new tutorial step
+  app.post("/api/admin/tutorials/:tutorialId/steps", requireAdmin, async (req, res) => {
+    try {
+      const tutorialId = parseInt(req.params.tutorialId);
+      if (isNaN(tutorialId)) {
+        return res.status(400).send("Invalid tutorial ID");
+      }
+
+      // Get the current highest step number
+      const [lastStep] = await db
+        .select({ maxStepNumber: sql<number>`max(step_number)` })
+        .from(tutorialSteps)
+        .where(eq(tutorialSteps.tutorialId, tutorialId));
+
+      const nextStepNumber = (lastStep?.maxStepNumber || 0) + 1;
+
+      const [step] = await db
+        .insert(tutorialSteps)
+        .values({
+          ...req.body,
+          tutorialId,
+          stepNumber: nextStepNumber,
+        })
+        .returning();
+
+      res.json(step);
+    } catch (error) {
+      console.error("Error creating tutorial step:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  // Delete tutorial step
+  app.delete("/api/admin/tutorials/:tutorialId/steps/:stepId", requireAdmin, async (req, res) => {
+    try {
+      const tutorialId = parseInt(req.params.tutorialId);
+      const stepId = parseInt(req.params.stepId);
+      
+      if (isNaN(tutorialId) || isNaN(stepId)) {
+        return res.status(400).send("Invalid tutorial or step ID");
+      }
+
+      await db
+        .delete(tutorialSteps)
+        .where(
+          and(
+            eq(tutorialSteps.tutorialId, tutorialId),
+            eq(tutorialSteps.id, stepId)
+          )
+        );
+
+      // Reorder remaining steps
+      const remainingSteps = await db
+        .select()
+        .from(tutorialSteps)
+        .where(eq(tutorialSteps.tutorialId, tutorialId))
+        .orderBy(tutorialSteps.stepNumber);
+
+      // Update step numbers
+      for (let i = 0; i < remainingSteps.length; i++) {
+        await db
+          .update(tutorialSteps)
+          .set({ stepNumber: i + 1 })
+          .where(eq(tutorialSteps.id, remainingSteps[i].id));
+      }
+
+      res.json({ message: "Step deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting tutorial step:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
 
     if (!tutorial) {
       return res.status(404).send("Tutorial not found");
