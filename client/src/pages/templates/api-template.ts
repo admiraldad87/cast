@@ -1,7 +1,6 @@
-
 import express from 'express';
-import { db } from '../../db';
-import { checkPermission } from '../middleware/check-permission';
+import { db } from '@/db';
+import { checkPermission } from '@/middleware/check-permission';
 
 const router = express.Router();
 

@@ -4,11 +4,11 @@ import { Card } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { Plus, Book, ChevronRight } from 'lucide-react';
 import { Link } from 'wouter';
-import { Tutorial } from '../../../shared/schema';
+import type { Tutorial } from '@/shared/schema';
 
 export default function TutorialsPage() {
   const { toast } = useToast();
-  
+
   const { data: tutorials, isLoading } = useQuery<Tutorial[]>({
     queryKey: ['/api/tutorials'],
   });
