@@ -245,34 +245,48 @@ export function registerRoutes(app: Express): void {
       // Start a transaction for atomicity
       const result = await db.transaction(async (tx) => {
         try {
-          console.log("DEBUG: Beginning Bass Coins transaction insert");
-          console.log("DEBUG: Transaction values:", {
-            userId: req.user.id,
-            amount: "300.00",
-            description: "Welcome bonus - Bass Coins tutorial completed",
-            transactionType: "awarded",
-            createdAt: new Date()
-          });
+          // First verify the user hasn't already completed onboarding
+          const [existingUser] = await tx
+            .select()
+            .from(users)
+            .where(
+              and(
+                eq(users.id, req.user.id),
+                eq(users.onboarding_completed, true)
+              )
+            )
+            .limit(1);
 
-          await tx.insert(bassCoinsTransactions).values({
-            userId: req.user.id,
-            amount: "300.00",
-            description: "Welcome bonus - Bass Coins tutorial completed",
-            transactionType: "awarded",
-            createdAt: new Date(),
-          });
+          if (existingUser) {
+            throw new Error("Onboarding already completed");
+          }
 
-          console.log("DEBUG: Bass Coins transaction inserted successfully");
-          console.log("DEBUG: Beginning user onboarding status update");
+          // Insert Bass Coins transaction
+          const [transaction] = await tx
+            .insert(bassCoinsTransactions)
+            .values({
+              userId: req.user.id,
+              amount: "300.00",
+              description: "Welcome bonus - Bass Coins tutorial completed",
+              transactionType: "awarded",
+              createdAt: new Date(),
+            })
+            .returning();
 
+          // Update user onboarding status
           const [updatedUser] = await tx
             .update(users)
-            .set({ onboarding_completed: true })
-            .where(eq(users.id, user.id))
+            .set({ 
+              onboarding_completed: true,
+              updatedAt: new Date()
+            })
+            .where(eq(users.id, req.user.id))
             .returning();
-          console.log("DEBUG: User update successful:", JSON.stringify(updatedUser, null, 2));
 
-          return { user: updatedUser };
+          return { 
+            user: updatedUser,
+            transaction: transaction 
+          };
         } catch (txError) {
           console.error("DEBUG: Transaction error details:", {
             error: txError,
