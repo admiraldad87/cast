@@ -265,19 +265,11 @@ export function registerRoutes(app: Express): void {
           console.log("DEBUG: Bass Coins transaction inserted successfully");
           console.log("DEBUG: Beginning user onboarding status update");
 
-          const updateQuery = tx
+          const [updatedUser] = await tx
             .update(users)
             .set({ onboarding_completed: true })
-            .where(eq(users.id, user.id));
-
-          const sqlString = updateQuery.toSQL();
-          console.log("DEBUG: Generated SQL:", {
-            sql: sqlString.sql,
-            params: sqlString.params,
-            paramTypes: sqlString.params.map(p => typeof p)
-          });
-
-          const [updatedUser] = await updateQuery.returning();
+            .where(eq(users.id, user.id))
+            .returning();
           console.log("DEBUG: User update successful:", JSON.stringify(updatedUser, null, 2));
 
           return { user: updatedUser };
