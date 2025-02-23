@@ -21,12 +21,7 @@ export function usePermission(permissionName: string) {
     return false;
   }
 
-  console.log('Permission check:', {
-    permissionName,
-    permission,
-    isAdmin: user.isAdmin,
-    userAccess: permission.userAccess
-  });
+  
 
   // Non-admin users should have access if userAccess is true
   return permission.userAccess;
