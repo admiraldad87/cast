@@ -2,13 +2,13 @@
 # TODO List for Site Improvements
 
 ## Performance Optimizations
-- Implement Redis caching for frequently accessed data
-- Add image optimization and lazy loading for cast thumbnails 
+X Implement Redis caching for frequently accessed data
+X Add image optimization and lazy loading for cast thumbnails 
 - Implement infinite scroll pagination for casts/collections lists
-- Add request rate limiting for API endpoints
+X Add request rate limiting for API endpoints
 
 ## User Experience
-- Add dark/light theme toggle
+X Add dark/light theme toggle
 - Implement email notifications system for user interactions
 - Add "Forgot Password" functionality
 - Add social media login options
