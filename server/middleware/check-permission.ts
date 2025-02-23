@@ -67,6 +67,13 @@ export function checkPermission(type: string, resourceType?: string, resourceId?
         });
       }
 
+      console.log('Permission check:', {
+        permissionName,
+        permission,
+        isAdmin: userRole === 'admin',
+        userAccess: permission.userAccess
+      });
+
       // Check if user has access based on their role
       const hasAccess = userRole === 'admin' ? permission.adminAccess :
                        userRole === 'user' ? permission.userAccess :
