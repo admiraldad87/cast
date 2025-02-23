@@ -19,11 +19,9 @@
 
 ## Creator Features
 - Add analytics dashboard for creators
-- Implement content scheduling system
-- Add bulk cast upload functionality
-- Create creator verification system
-- Add creator monetization features
-- Implement creator collaboration tools
+- Add bulk cast upload functionality (import from youtube - after login)
+- Create creator verification system (a random code, that we verify on their public youtube or tiktok bio)
+- Implement creator collaboration tools (ability to tag other creators in the cast)
 
 ## Content Management
 - Add content moderation system
@@ -40,9 +38,7 @@
 - Add CAPTCHA for registration/login
 
 ## Bass Coins System
-- Add Bass Coins leaderboard
 - Implement achievements system
-- Create Bass Coins shop/rewards system
 - Add transaction history page
 - Implement Bass Coins gifting system
 
