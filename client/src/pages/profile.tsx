@@ -118,7 +118,7 @@ export default function ProfilePage() {
             <h3 className="text-lg font-medium mb-4 flex items-center gap-2">
               Theme Preferences
             </h3>
-            <ThemeToggle />
+            <ThemeSelector />
           </div>
 
           <Form {...form}>
