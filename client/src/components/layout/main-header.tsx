@@ -3,7 +3,15 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { useUser } from "@/hooks/use-user";
 import { useProfile } from "@/hooks/use-profile";
-import { Menu, LogOut, Settings, ShieldAlert, Sun, Moon } from "lucide-react";
+import {
+  Menu,
+  LogOut,
+  Settings,
+  ShieldAlert,
+  Sun,
+  Moon,
+  Bell
+} from "lucide-react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import MobileMenu from "./mobile-menu";
 import { useMenu } from "@/hooks/use-menu";
@@ -32,7 +40,7 @@ export default function MainHeader() {
     }
   };
 
-  const isGuest = user?.role === 'guest';
+  const isGuest = user?.role === "guest";
 
   return (
     <header className="sticky top-0 h-14 z-50 w-full bg-white items-center">
@@ -159,7 +167,7 @@ export default function MainHeader() {
                       size="icon"
                       onClick={() => toggleTheme()}
                     >
-                      {theme === 'dark' ? (
+                      {theme === "dark" ? (
                         <Sun className="h-5 w-5" />
                       ) : (
                         <Moon className="h-5 w-5" />
