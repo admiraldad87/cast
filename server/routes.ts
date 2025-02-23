@@ -25,12 +25,15 @@ import {
   siteSettings,
   notifications,
   tutorials,
-  tutorialSteps,
-  userTutorialProgress,
   type Tutorial,
   type TutorialStep,
   type UserTutorialProgress,
 } from "@db/schema";
+
+import {
+  tutorialSteps,
+  userTutorialProgress,
+} from "@shared/schema";
 import { checkPermission } from "./middleware/check-permission";
 import { eq, and, ne, like, sql, or, inArray, asc, desc } from "drizzle-orm";
 import { setupAuth } from "./auth";
