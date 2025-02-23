@@ -34,5 +34,4 @@ VALUES
 ('delete_cast', 'Ability to delete own casts', 'feature', true, true, false, false),
 ('collect_cast', 'Ability to collect casts', 'feature', true, true, true, false),
 ('comment_cast', 'Ability to comment on casts', 'feature', true, true, true, false),
-('manage_collections', 'Ability to manage personal collections', 'feature', true, true, true, false),
-('collect_casts', 'Ability to add casts to collections', 'feature', true, true, true, false);
+('manage_collections', 'Ability to manage personal collections', 'feature', true, true, true, false);

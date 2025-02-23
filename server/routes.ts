@@ -174,110 +174,6 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-  // User onboarding routes
-  app.get("/api/user/onboarding-status", async (req, res) => {
-    /*if (!req.user?.id) {
-      return res.json({ completed: false, emailVerified: false });
-    }*/
-
-    // try this out
-    if (!req.user?.id) {
-      return res.status(401).send("991 - Unauthorized");
-    }
-
-    try {
-      const [user] = await db
-        .select()
-        .from(users)
-        .where(eq(users.id, req.user.id))
-        .limit(1);
-
-      if (!user) {
-        // return res.json({ completed: false, emailVerified: false });
-        // Try this
-        return res.status(404).send("User not found");
-      }
-
-      if (!user.emailVerified) {
-        return res.staus(400).send("Email not verified");
-      }
-
-      res.json({
-        completed: user.onboarding_completed || false,
-        emailVerified: user.emailVerified || false,
-      });
-    } catch (error) {
-      console.error("Error fetching onboarding status:", error);
-      res.status(500).send("Internal server error");
-    }
-  });
-
-  app.post("/api/user/complete-onboarding", async (req, res) => {
-    if (!req.user?.id) {
-      return res.status(401).send("Unauthorized");
-    }
-
-    try {
-      const [user] = await db
-        .select()
-        .from(users)
-        .where(eq(users.id, req.user.id))
-        .limit(1);
-      
-      if (!user) {
-        return res.status(404).send("User not found");
-      }
-      if (!user.emailVerified) {
-        return res.status(400).send("Email must be verified to complete onboarding");
-      }
-      if (user.onboarding_completed) {
-        return res.status(400).send("Onboarding already completed");
-      }
-
-      const result = await db.transaction(async (tx) => {
-        // Award Bass Coins
-        const [transaction] = await tx
-          .insert(bassCoinsTransactions)
-          .values({
-            userId: req.user.id,
-            amount: "300.00",
-            description: "Welcome bonus - Onboarding completed",
-            transactionType: "awarded",
-            createdAt: new Date(),
-          })
-          .returning();
-
-        // Mark onboarding as completed
-        const [updatedUser] = await tx
-          .update(users)
-          .set({ onboarding_completed: true })
-          .where(eq(users.id, req.user.id))
-          .returning();
-
-        // Create notification
-        await tx
-          .insert(notifications)
-          .values({
-            userId: req.user.id,
-            type: "bass_coins",
-            message: "Welcome! You've earned 300 Bass Coins for completing the onboarding tutorial! 🎉",
-            metadata: { event: "onboarding_completed", amount: 300 },
-            createdAt: new Date(),
-          });
-
-        return { user: updatedUser, transaction };
-      });
-
-      res.json({
-        message: "Onboarding completed successfully",
-        reward: 300,
-        user: result.user,
-      });
-    } catch (error) {
-      console.error("Error completing onboarding:", error);
-      res.status(500).send("Failed to complete onboarding");
-    }
-});
   // Collection routes
   app.delete("/api/collections/:collectionId", async (req, res) => {
     if (!req.user?.id) {
@@ -452,111 +348,107 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-  app.post(
-    "/api/collections/:collectionId/follows",
-    checkPermission("feature", "follow_collection"),
+  app.post("/api/collections/:collectionId/follows", 
+    checkPermission('feature', 'follow_collection'),
     async (req, res) => {
-      if (!req.user?.id) {
-        return res.status(401).send("Unauthorized");
+    if (!req.user?.id) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    try {
+      const collectionId = parseInt(req.params.collectionId);
+      if (isNaN(collectionId)) {
+        return res.status(400).send("Invalid collection ID");
       }
 
-      try {
-        const collectionId = parseInt(req.params.collectionId);
-        if (isNaN(collectionId)) {
-          return res.status(400).send("Invalid collection ID");
-        }
+      // Check if collection exists and get owner info
+      const [collection] = await db.query.collections.findMany({
+        where: eq(collections.id, collectionId),
+        with: {
+          user: true,
+        },
+        limit: 1,
+      });
 
-        // Check if collection exists and get owner info
-        const [collection] = await db.query.collections.findMany({
-          where: eq(collections.id, collectionId),
-          with: {
-            user: true,
+      if (!collection) {
+        return res.status(404).send("Collection not found");
+      }
+
+      // Check if already following
+      const [existingFollow] = await db
+        .select()
+        .from(collectionFollows)
+        .where(
+          and(
+            eq(collectionFollows.collectionId, collectionId),
+            eq(collectionFollows.userId, req.user.id),
+          ),
+        )
+        .limit(1);
+
+      if (existingFollow) {
+        return res.status(400).send("Already following this collection");
+      }
+
+      // Create follow
+      const [follow] = await db
+        .insert(collectionFollows)
+        .values({
+          userId: req.user.id,
+          collectionId,
+        })
+        .returning();
+
+      // Create notification for collection owner
+      if (collection.userId !== req.user.id) {
+        // Don't notify if user follows their own collection
+        await db.insert(notifications).values({
+          userId: collection.userId,
+          type: "collection_follow",
+          message: `${req.user.username} started following your collection "${collection.name}"`,
+          metadata: {
+            collectionId: collection.id,
+            followerUsername: req.user.username,
+            followerAvatarUrl: req.user.avatarUrl,
           },
-          limit: 1,
         });
-
-        if (!collection) {
-          return res.status(404).send("Collection not found");
-        }
-
-        // Check if already following
-        const [existingFollow] = await db
-          .select()
-          .from(collectionFollows)
-          .where(
-            and(
-              eq(collectionFollows.collectionId, collectionId),
-              eq(collectionFollows.userId, req.user.id),
-            ),
-          )
-          .limit(1);
-
-        if (existingFollow) {
-          return res.status(400).send("Already following this collection");
-        }
-
-        // Create follow
-        const [follow] = await db
-          .insert(collectionFollows)
-          .values({
-            userId: req.user.id,
-            collectionId,
-          })
-          .returning();
-
-        // Create notification for collection owner
-        if (collection.userId !== req.user.id) {
-          // Don't notify if user follows their own collection
-          await db.insert(notifications).values({
-            userId: collection.userId,
-            type: "collection_follow",
-            message: `${req.user.username} started following your collection "${collection.name}"`,
-            metadata: {
-              collectionId: collection.id,
-              followerUsername: req.user.username,
-              followerAvatarUrl: req.user.avatarUrl,
-            },
-          });
-        }
-
-        res.json(follow);
-      } catch (error) {
-        console.error("Error following collection:", error);
-        res.status(500).send("Internal server error");
       }
-    },
-  );
 
-  app.delete(
-    "/api/collections/:collectionId/follows",
-    checkPermission("feature", "follow_collection"),
+      res.json(follow);
+    } catch (error) {
+      console.error("Error following collection:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  app.delete("/api/collections/:collectionId/follows",
+    checkPermission('feature', 'follow_collection'),
     async (req, res) => {
-      if (!req.user?.id) {
-        return res.status(401).send("Unauthorized");
+    if (!req.user?.id) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    try {
+      const collectionId = parseInt(req.params.collectionId);
+      if (isNaN(collectionId)) {
+        return res.status(400).send("Invalid collection ID");
       }
 
-      try {
-        const collectionId = parseInt(req.params.collectionId);
-        if (isNaN(collectionId)) {
-          return res.status(400).send("Invalid collection ID");
-        }
+      await db
+        .delete(collectionFollows)
+        .where(
+          and(
+            eq(collectionFollows.collectionId, collectionId),
+            eq(collectionFollows.userId, req.user.id),
+          ),
+        );
 
-        await db
-          .delete(collectionFollows)
-          .where(
-            and(
-              eq(collectionFollows.collectionId, collectionId),
-              eq(collectionFollows.userId, req.user.id),
-            ),
-          );
-
-        res.json({ message: "Unfollowed successfully" });
-      } catch (error) {
-        console.error("Error unfollowing collection:", error);
-        res.status(500).send("Internal server error");
-      }
-    },
-  );
+      res.json({ message: "Unfollowed successfully" });
+    } catch (error) {
+      console.error("Error unfollowing collection:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
 
   app.post("/api/collections", async (req, res) => {
     if (!req.user?.id) {
@@ -769,11 +661,7 @@ export function registerRoutes(app: Express): void {
       // Validate permission name format
       const nameRegex = /^[a-z0-9_-]+$/;
       if (!nameRegex.test(name)) {
-        return res
-          .status(400)
-          .send(
-            "Permission name can only contain lowercase letters, numbers, underscores, and hyphens",
-          );
+        return res.status(400).send("Permission name can only contain lowercase letters, numbers, underscores, and hyphens");
       }
 
       // Check for duplicate permission names
@@ -998,7 +886,7 @@ export function registerRoutes(app: Express): void {
 
     try {
       console.log(`Fetching creator profile for user ID: ${req.user.id}`);
-
+      
       const [creator] = await db
         .select()
         .from(creators)
@@ -1008,8 +896,8 @@ export function registerRoutes(app: Express): void {
       if (!creator) {
         console.log(`No creator profile found for user ID: ${req.user.id}`);
         return res.status(404).json({
-          message: "Creator profile not found",
-          code: "PROFILE_NOT_FOUND",
+          message: "Creator profile not found", 
+          code: "PROFILE_NOT_FOUND"
         });
       }
 
@@ -1019,7 +907,7 @@ export function registerRoutes(app: Express): void {
       console.error("Error fetching creator profile:", error);
       res.status(500).json({
         message: "Failed to fetch creator profile",
-        code: "PROFILE_FETCH_ERROR",
+        code: "PROFILE_FETCH_ERROR" 
       });
     }
   });
@@ -1039,11 +927,7 @@ export function registerRoutes(app: Express): void {
           if (!cast.creatorId) return acc;
 
           if (!acc[cast.creatorId]) {
-            acc[cast.creatorId] = {
-              totalCasts: 0,
-              totalLikes: 0,
-              totalShares: 0,
-            };
+            acc[cast.creatorId] = { totalCasts: 0, totalLikes: 0, totalShares: 0 };
           }
 
           acc[cast.creatorId].totalCasts++;
@@ -1051,10 +935,7 @@ export function registerRoutes(app: Express): void {
           acc[cast.creatorId].totalShares += cast.shares || 0;
           return acc;
         },
-        {} as Record<
-          number,
-          { totalCasts: number; totalLikes: number; totalShares: number }
-        >,
+        {} as Record<number, { totalCasts: number; totalLikes: number; totalShares: number }>,
       );
 
       res.json(stats);
@@ -1078,10 +959,10 @@ export function registerRoutes(app: Express): void {
         .where(eq(creatorFollowers.followerId, req.user.id));
 
       res.json(
-        followedCreators.map((f) => ({
+        followedCreators.map(f => ({
           creatorId: f.creatorId,
-          isFollowing: true,
-        })),
+          isFollowing: true
+        }))
       );
     } catch (error) {
       console.error("Error fetching followed creators:", error);
@@ -1094,27 +975,18 @@ export function registerRoutes(app: Express): void {
       const search = (req.query.search as string) || "";
       const page = parseInt(req.query.page as string) || 1;
       const perPage = parseInt(req.query.perPage as string) || 10;
-      const sortField =
-        (req.query.sortField as string) || "creator_channel_name";
+      const sortField = (req.query.sortField as string) || "creator_channel_name";
       const sortOrder = (req.query.sortOrder as string) || "asc";
       const offset = (page - 1) * perPage;
 
-      console.log("Debug - Admin creators request params:", {
-        search,
-        page,
-        perPage,
-        sortField,
-        sortOrder,
-      });
+      console.log("Debug - Admin creators request params:", { search, page, perPage, sortField, sortOrder });
 
       // Get total count for pagination
       const [{ count }] = await db
         .select({ count: sql<number>`count(*)` })
         .from(creators)
         .where(
-          search
-            ? like(creators.creator_channel_name, `%${search}%`)
-            : undefined,
+          search ? like(creators.creator_channel_name, `%${search}%`) : undefined,
         );
 
       // Query creators with their owners
@@ -1127,50 +999,43 @@ export function registerRoutes(app: Express): void {
         where: search
           ? like(creators.creator_channel_name, `%${search}%`)
           : undefined,
-        orderBy:
-          sortOrder === "asc"
-            ? [asc(creators[sortField as keyof typeof creators])]
-            : [desc(creators[sortField as keyof typeof creators])],
+        orderBy: sortOrder === "asc"
+          ? [asc(creators[sortField as keyof typeof creators])]
+          : [desc(creators[sortField as keyof typeof creators])],
       });
 
       // Log the raw creator data
-      console.log(
-        "Debug - Raw creators data:",
-        creatorsList.map((c) => ({
-          id: c.id,
-          name: c.creator_channel_name,
-          owner_id: c.owner_id,
-          owner: c.owner
-            ? { id: c.owner.id, username: c.owner.username }
-            : null,
-        })),
-      );
+      console.log("Debug - Raw creators data:", creatorsList.map(c => ({
+        id: c.id,
+        name: c.creator_channel_name,
+        owner_id: c.owner_id,
+        owner: c.owner ? { id: c.owner.id, username: c.owner.username } : null
+      })));
 
       // Transform the data
-      const transformedCreators = creatorsList.map((creator) => ({
+      const transformedCreators = creatorsList.map(creator => ({
         ...creator,
-        owner: creator.owner
-          ? {
-              id: creator.owner.id,
-              username: creator.owner.username,
-            }
-          : null,
+        owner: creator.owner ? {
+          id: creator.owner.id,
+          username: creator.owner.username
+        } : null
       }));
 
       const response = {
         creators: transformedCreators,
         total: Number(count),
         page,
-        perPage,
+        perPage
       };
 
       console.log("Debug - Final response:", response);
       res.json(response);
+
     } catch (error) {
       console.error("Error fetching creators:", error);
       res.status(500).json({
         error: "Failed to fetch creators",
-        details: error instanceof Error ? error.message : String(error),
+        details: error instanceof Error ? error.message : String(error)
       });
     }
   });
@@ -1207,53 +1072,53 @@ export function registerRoutes(app: Express): void {
         .where(
           and(
             eq(creatorFollowers.creatorId, creatorId),
-            eq(creatorFollowers.followerId, req.user.id),
-          ),
+            eq(creatorFollowers.followerId, req.user.id)
+          )
         )
         .limit(1);
 
       if (existingFollow) {
-        console.log(
-          `User ${req.user.id} is already following creator ${creatorId}`,
-        );
+        console.log(`User ${req.user.id} is already following creator ${creatorId}`);
         return res.status(400).json({
           error: "Already following this creator",
-          isFollowing: true,
+          isFollowing: true
         });
       }
 
       // Start a transaction to update both tables
       await db.transaction(async (tx) => {
         // Create follow relationship
-        await tx.insert(creatorFollowers).values({
-          creatorId,
-          followerId: req.user.id,
-          createdAt: new Date(),
-        });
+        await tx
+          .insert(creatorFollowers)
+          .values({
+            creatorId,
+            followerId: req.user.id,
+            createdAt: new Date(),
+          });
 
         // Create notification for creator
         if (creator.owner_id && creator.owner_id !== req.user.id) {
-          await tx.insert(notifications).values({
-            userId: creator.owner_id,
-            type: "creator_follow",
-            message: `${req.user.username} started following you`,
-            metadata: {
-              followerId: req.user.id,
-              followerUsername: req.user.username,
-              followerAvatarUrl: req.user.avatarUrl,
-            },
-            createdAt: new Date(),
-          });
+          await tx
+            .insert(notifications)
+            .values({
+              userId: creator.owner_id,
+              type: "creator_follow",
+              message: `${req.user.username} started following you`,
+              metadata: {
+                followerId: req.user.id,
+                followerUsername: req.user.username,
+                followerAvatarUrl: req.user.avatarUrl
+              },
+              createdAt: new Date()
+            });
         }
       });
 
-      console.log(
-        `User ${req.user.id} successfully followed creator ${creatorId}`,
-      );
+      console.log(`User ${req.user.id} successfully followed creator ${creatorId}`);
       res.json({
         success: true,
         message: "Successfully followed creator",
-        isFollowing: true,
+        isFollowing: true
       });
     } catch (error) {
       console.error("Error in follow creator:", error);
@@ -1276,24 +1141,23 @@ export function registerRoutes(app: Express): void {
                   id: true,
                   username: true,
                   avatarUrl: true,
-                },
-              },
-            },
-          },
+                }
+              }
+            }
+          }
         },
         orderBy: (creators, { desc }) => [desc(creators.createdAt)],
       });
 
-      const transformedCreators = allCreators.map((creator) => ({
+      const transformedCreators = allCreators.map(creator => ({
         ...creator,
         followers: creator.followerRelations?.length || 0,
-        followersList:
-          creator.followerRelations?.map((f) => ({
-            id: f.follower.id,
-            username: f.follower.username,
-            avatarUrl: f.follower.avatarUrl,
-            followedAt: f.createdAt,
-          })) || [],
+        followersList: creator.followerRelations?.map(f => ({
+          id: f.follower.id,
+          username: f.follower.username,
+          avatarUrl: f.follower.avatarUrl,
+          followedAt: f.createdAt
+        })) || [],
         casts: creator.casts,
       }));
 
@@ -1326,6 +1190,8 @@ export function registerRoutes(app: Express): void {
 
     res.json(transformedCreators);
   });
+
+
 
   app.delete("/api/creators/:creatorId/unfollow", async (req, res) => {
     if (!req.user?.id) {
@@ -1360,8 +1226,8 @@ export function registerRoutes(app: Express): void {
           .where(
             and(
               eq(creatorFollowers.creatorId, creatorId),
-              eq(creatorFollowers.followerId, req.user.id),
-            ),
+              eq(creatorFollowers.followerId, req.user.id)
+            )
           );
 
         // Only update follower count if a relationship was actually deleted
@@ -1373,15 +1239,15 @@ export function registerRoutes(app: Express): void {
         }
       });
 
-      console.log(
-        `User ${req.user.id} successfully unfollowed creator ${creatorId}`,
-      );
+      console.log(`User ${req.user.id} successfully unfollowed creator ${creatorId}`);
       res.json({ success: true, message: "Successfully unfollowed creator" });
     } catch (error) {
       console.error("Error in unfollow creator:", error);
       res.status(500).send("Failed to unfollow creator");
     }
   });
+
+
 
   app.get("/api/creators/:id", async (req, res) => {
     const creatorId = parseInt(req.params.id);
@@ -1401,6 +1267,8 @@ export function registerRoutes(app: Express): void {
 
     res.json(creator);
   });
+
+
 
   app.get("/api/creators/:id/casts", async (req, res) => {
     const creatorId = parseInt(req.params.id);
@@ -1663,7 +1531,7 @@ export function registerRoutes(app: Express): void {
           casts: {
             orderBy: (casts, { desc }) => [desc(casts.createdAt)],
             limit: 2,
-          },
+          }
         },
         limit: 1,
       });
@@ -1677,13 +1545,13 @@ export function registerRoutes(app: Express): void {
           avatarUrl: req.user.avatarUrl || null,
           casts: [],
           followers: 0,
-          exists: false,
+          exists: false
         });
       }
 
       res.json({
-        ...creator,
-        exists: true,
+        ...creator, 
+        exists: true
       });
     } catch (error) {
       console.error("Error fetching creator profile:", error);
@@ -2042,44 +1910,6 @@ export function registerRoutes(app: Express): void {
     } catch (error) {
       console.error("Error creating user:", error);
       res.status(500).send("Failed to create user");
-    }
-  });
-
-  app.get("/api/verify-status", async (req, res) => {
-    try {
-      const { username } = req.query;
-      if (!username) {
-        return res.status(400).json({
-          verified: false,
-          message: "Username is required",
-        });
-      }
-
-      const [user] = await db
-        .select()
-        .from(users)
-        .where(eq(users.username, username as string))
-        .limit(1);
-
-      if (!user) {
-        return res.status(404).json({
-          verified: false,
-          message: "User not found",
-        });
-      }
-
-      return res.json({
-        verified: user.emailVerified,
-        message: user.emailVerified
-          ? "Email verified"
-          : "Please verify your email before logging in",
-      });
-    } catch (error) {
-      console.error("Error checking verification status:", error);
-      res.status(500).json({
-        verified: false,
-        message: "Error checking verification status",
-      });
     }
   });
 
@@ -2530,7 +2360,7 @@ export function registerRoutes(app: Express): void {
   });
 
   app.get("/api/admin/creators", requireAdmin, async (req, res) => {
-    // Add owner information to the query
+  // Add owner information to the query
     const search = (req.query.search as string) || "";
     const page = parseInt(req.query.page as string) || 1;
     const perPage = parseInt(req.query.perPage as string) || 10;
@@ -4263,3 +4093,4 @@ export function registerRoutes(app: Express): void {
     }
   }
 }
+

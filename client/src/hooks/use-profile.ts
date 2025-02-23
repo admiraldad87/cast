@@ -29,7 +29,7 @@ export function useProfile() {
         const data = JSON.parse(responseText);
         return data;
       } catch (error) {
-        // Silently handle the error since this is expected for non-authenticated users
+        console.error("Profile fetch error:", error);
         throw error;
       }
     },

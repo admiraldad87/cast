@@ -1,25 +1,23 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { User } from "@db/schema";
-import { useLocation } from "wouter";
+import { useLocation } from 'wouter';
 
 type LoginResponse = {
   message: string;
   user: User;
 };
 
-type RequestResult =
-  | {
-      ok: true;
-    }
-  | {
-      ok: false;
-      message: string;
-    };
+type RequestResult = {
+  ok: true;
+} | {
+  ok: false;
+  message: string;
+};
 
 async function handleRequest(
   url: string,
   method: string,
-  body?: any,
+  body?: any
 ): Promise<RequestResult> {
   try {
     const response = await fetch(url, {
@@ -45,8 +43,8 @@ async function handleRequest(
 }
 
 async function fetchUser(): Promise<User | null> {
-  const response = await fetch("/api/user", {
-    credentials: "include",
+  const response = await fetch('/api/user', {
+    credentials: 'include'
   });
 
   if (!response.ok) {
@@ -54,10 +52,10 @@ async function fetchUser(): Promise<User | null> {
       // Return a default guest user if not logged in
       return {
         id: -1,
-        username: "guest",
+        username: 'guest',
         isAdmin: false,
-        role: "guest",
-        emailVerified: false,
+        role: 'guest',
+        emailVerified: false
       };
     }
 
@@ -75,31 +73,27 @@ export function useUser() {
   const queryClient = useQueryClient();
   const location = useLocation();
 
-  const {
-    data: user,
-    error,
-    isLoading,
-  } = useQuery<User | null, Error>({
-    queryKey: ["user"],
+  const { data: user, error, isLoading } = useQuery<User | null, Error>({
+    queryKey: ['user'],
     queryFn: fetchUser,
     staleTime: Infinity,
     retry: false,
     onError: (error: any) => {
-      console.error("Data fetching error:", error);
+      console.error('Data fetching error:', error);
       if (error?.response?.status === 401) {
         const currentPath = location[0] || window.location.pathname;
         window.location.href = `/login?ref=${encodeURIComponent(currentPath)}`;
       }
-    },
+    }
   });
 
   const loginMutation = useMutation({
-    mutationFn: async (userData: Pick<User, "username" | "password">) => {
-      const response = await fetch("/api/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
+    mutationFn: async (userData: Pick<User, 'username' | 'password'>) => {
+      const response = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(userData),
-        credentials: "include",
+        credentials: 'include',
       });
 
       if (!response.ok) {
@@ -108,19 +102,17 @@ export function useUser() {
       }
 
       const data: LoginResponse = await response.json();
-      console.dir(data); // Log the response data for debugging
       return data;
     },
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["user"] });
-      const storedRedirect = sessionStorage.getItem("redirectUrl");
-      const redirectUrl = storedRedirect || "/";
-      sessionStorage.removeItem("redirectUrl");
-      // window.location.href = redirectUrl;
-      // console.log('you shoukd be able to see the errror now');
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['user'] });
+      const storedRedirect = sessionStorage.getItem('redirectUrl');
+      const redirectUrl = storedRedirect || '/';
+      sessionStorage.removeItem('redirectUrl');
+      window.location.href = redirectUrl;
     },
     onError: (error: any) => {
-      console.error("Login error:", error);
+      console.error('Login error:', error);
       if (error?.response?.status === 401) {
         const currentPath = window.location.pathname;
         window.location.href = `/login?ref=${encodeURIComponent(currentPath)}`;
@@ -129,17 +121,17 @@ export function useUser() {
   });
 
   const logoutMutation = useMutation({
-    mutationFn: () => handleRequest("/api/logout", "POST"),
+    mutationFn: () => handleRequest('/api/logout', 'POST'),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["user"] });
+      queryClient.invalidateQueries({ queryKey: ['user'] });
     },
   });
 
   const registerMutation = useMutation({
-    mutationFn: (userData: Pick<User, "username" | "password" | "email">) =>
-      handleRequest("/api/register", "POST", userData),
+    mutationFn: (userData: Pick<User, 'username' | 'password' | 'email'>) => 
+      handleRequest('/api/register', 'POST', userData),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["user"] });
+      queryClient.invalidateQueries({ queryKey: ['user'] });
     },
   });
 

@@ -1,3 +1,4 @@
+
 /* Flip Card Styles */
 .flip-card {
   perspective: 1000px;
@@ -19,8 +20,7 @@
   transform: rotateY(180deg);
 }
 
-.flip-card-front,
-.flip-card-back {
+.flip-card-front, .flip-card-back {
   position: absolute;
   width: 100%;
   height: 100%;
@@ -34,15 +34,8 @@
 
 
 @keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: scale(0.5);
-  }
-
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
+  from { opacity: 0; transform: scale(0.5); }
+  to { opacity: 1; transform: scale(1); }
 }
 
 @keyframes fadeIn {
@@ -50,7 +43,6 @@
     opacity: 0;
     transform: scale(0.9);
   }
-
   to {
     opacity: 0.2;
     transform: scale(1);
@@ -82,14 +74,4 @@
   html {
     @apply overflow-x-hidden;
   }
-}
-
-/* Username verification icon styles */
-input[name="username"].verified {
-
-  background-image: url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQiIGhlaWdodD0iMjQiIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KICA8Y2lyY2xlIGN4PSIxMiIgY3k9IjEyIiByPSIxMiIgZmlsbD0iIzRDQUY1MCIvPgogIDxwYXRoIGQ9Ik02IDEyLjVMMTAgMTYuNUwxOCA4LjUiIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+Cjwvc3ZnPgo=') !important;
-  background-repeat: no-repeat !important;
-  background-position: calc(100% - 8px) center !important;
-  background-size: 20px !important;
-  padding-right: 36px !important;
 }

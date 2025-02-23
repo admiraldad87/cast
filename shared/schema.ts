@@ -3,20 +3,6 @@ import { pgTable, serial, text, timestamp, integer, boolean, numeric, json } fro
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
-export const users = pgTable("users", {
-  id: serial("id").primaryKey(),
-  username: text("username").notNull(),
-  email: text("email").notNull(),
-  password: text("password").notNull(),
-  isAdmin: boolean("is_admin").default(false),
-  role: text("role").default("user"),
-  onboardingCompleted: boolean("onboarding_completed").default(false),
-  emailVerified: boolean("email_verified").default(false),
-  verificationToken: text("verification_token"),
-  verificationTokenExpiry: timestamp("verification_token_expiry"),
-  createdAt: timestamp("created_at").defaultNow(),
-});
-
 export const bassCoinsSettings = pgTable("bass_coins_settings", {
   id: serial("id").primaryKey(),
   maxDailyEarnings: numeric("max_daily_earnings", { precision: 10, scale: 2 }).notNull(),
@@ -124,3 +110,90 @@ export type BassCoinsFeatureStats = InferModel<typeof bassCoinsFeatureStats>;
 export const insertBassCoinsFeatureRewardSchema = createInsertSchema(bassCoinsFeatureRewards);
 export const insertBassCoinsTransactionSchema = createInsertSchema(bassCoinsTransactions);
 export const insertBassCoinsAchievementSchema = createInsertSchema(bassCoinsAchievements);
+
+// Add Tutorial related tables
+export const tutorials = pgTable("tutorials", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(),
+  description: text("description"),
+  icon: text("icon"),
+  totalReward: numeric("total_reward", { precision: 10, scale: 2 }).default("0"),
+  requiredRole: text("required_role").default("user"),
+  status: text("status").default("draft"),
+  isOnboarding: boolean("is_onboarding").default(false),
+  autoStart: boolean("auto_start").default(false),
+  skippable: boolean("skippable").default(true),
+  triggerPage: text("trigger_page"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+  createdBy: integer("created_by").references(() => users.id),
+  updatedBy: integer("updated_by").references(() => users.id),
+});
+
+export const tutorialSteps = pgTable("tutorial_steps", {
+  id: serial("id").primaryKey(),
+  tutorialId: integer("tutorial_id").notNull().references(() => tutorials.id),
+  title: text("title").notNull(),
+  content: text("content").notNull(),
+  stepType: text("step_type").default("text"), // text, quiz, completion
+  stepReward: numeric("step_reward", { precision: 10, scale: 2 }).default("0"),
+  order: integer("order").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const userTutorialProgress = pgTable("user_tutorial_progress", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  tutorialId: integer("tutorial_id").notNull().references(() => tutorials.id),
+  currentStepId: integer("current_step_id").references(() => tutorialSteps.id),
+  completed: boolean("completed").default(false),
+  skipped: boolean("skipped").default(false),
+  startedAt: timestamp("started_at").defaultNow(),
+  completedAt: timestamp("completed_at"),
+});
+
+// Add relations
+export const tutorialRelations = relations(tutorials, ({ many, one }) => ({
+  steps: many(tutorialSteps),
+  createdByUser: one(users, {
+    fields: [tutorials.createdBy],
+    references: [users.id],
+  }),
+  updatedByUser: one(users, {
+    fields: [tutorials.updatedBy],
+    references: [users.id],
+  }),
+}));
+
+export const tutorialStepRelations = relations(tutorialSteps, ({ one }) => ({
+  tutorial: one(tutorials, {
+    fields: [tutorialSteps.tutorialId],
+    references: [tutorials.id],
+  }),
+}));
+
+export const userTutorialProgressRelations = relations(userTutorialProgress, ({ one }) => ({
+  user: one(users, {
+    fields: [userTutorialProgress.userId],
+    references: [users.id],
+  }),
+  tutorial: one(tutorials, {
+    fields: [userTutorialProgress.tutorialId],
+    references: [tutorials.id],
+  }),
+  currentStep: one(tutorialSteps, {
+    fields: [userTutorialProgress.currentStepId],
+    references: [tutorialSteps.id],
+  }),
+}));
+
+// Export types
+export type Tutorial = InferModel<typeof tutorials>;
+export type TutorialStep = InferModel<typeof tutorialSteps>;
+export type UserTutorialProgress = InferModel<typeof userTutorialProgress>;
+
+// Export insert schemas
+export const insertTutorialSchema = createInsertSchema(tutorials);
+export const insertTutorialStepSchema = createInsertSchema(tutorialSteps);
+export const insertUserTutorialProgressSchema = createInsertSchema(userTutorialProgress);
