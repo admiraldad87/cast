@@ -31,7 +31,6 @@ import {
 } from "@db/schema";
 
 import {
-  tutorialSteps,
   userTutorialProgress,
 } from "@shared/schema";
 import { checkPermission } from "./middleware/check-permission";
