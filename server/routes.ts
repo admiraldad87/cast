@@ -23,12 +23,17 @@ import {
   bassCoinsTransactions,
   bassCoinsFeatureRewards,
   siteSettings,
-  notifications,
+  notifications
+} from "@db/schema";
+
+import {
   tutorials,
+  tutorialSteps,
+  userTutorialProgress,
   type Tutorial,
   type TutorialStep,
-  type UserTutorialProgress,
-} from "@db/schema";
+  type UserTutorialProgress
+} from "@shared/schema";
 
 import { checkPermission } from "./middleware/check-permission";
 import { eq, and, ne, like, sql, or, inArray, asc, desc } from "drizzle-orm";
@@ -39,7 +44,7 @@ import path from "path";
 import fs from "fs/promises";
 import express from "express";
 import crypto from "crypto";
-import { statistics } from "@shared/schema";
+import { statistics } from "@db/schema";
 import { startOfDay, subDays } from "date-fns";
 import { format } from "date-fns";
 
