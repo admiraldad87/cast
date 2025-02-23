@@ -3,6 +3,42 @@ import { pgTable, serial, text, timestamp, integer, boolean, numeric, json } fro
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
+// Users table definition
+export const users = pgTable("users", {
+  id: serial("id").primaryKey(),
+  username: text("username").notNull().unique(),
+  email: text("email").notNull().unique(),
+  password: text("password").notNull(),
+  isAdmin: boolean("is_admin").default(false),
+  avatarUrl: text("avatar_url"),
+  emailVerified: boolean("email_verified").default(false),
+  verificationToken: text("verification_token"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+  role: text("role").default("user"),
+  firstCollectionBonusReceived: boolean("first_collection_bonus_received").default(false)
+});
+
+// Permissions table definition
+export const permissions = pgTable("permissions", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull().unique(),
+  description: text("description"),
+  type: text("type").notNull(), // 'page', 'feature', 'resource', 'menu', 'individual'
+  adminAccess: boolean("admin_access").default(true),
+  creatorAccess: boolean("creator_access").default(false),
+  userAccess: boolean("user_access").default(false),
+  guestAccess: boolean("guest_access").default(false),
+  bassCoinsEnabled: boolean("bass_coins_enabled").default(false),
+  defaultReward: numeric("default_reward", { precision: 10, scale: 2 }),
+  minReward: numeric("min_reward", { precision: 10, scale: 2 }),
+  maxReward: numeric("max_reward", { precision: 10, scale: 2 }),
+  cooldownMinutes: integer("cooldown_minutes").default(0),
+  dailyLimit: integer("daily_limit").default(0),
+  weeklyLimit: integer("weekly_limit").default(0),
+  monthlyLimit: integer("monthly_limit").default(0),
+});
+
 export const bassCoinsSettings = pgTable("bass_coins_settings", {
   id: serial("id").primaryKey(),
   maxDailyEarnings: numeric("max_daily_earnings", { precision: 10, scale: 2 }).notNull(),
@@ -74,7 +110,6 @@ export const bassCoinsFeatureStats = pgTable("bass_coins_feature_stats", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-// Relations
 export const bassCoinsFeatureRewardsRelations = relations(bassCoinsFeatureRewards, ({ one }) => ({
   feature: one(permissions, {
     fields: [bassCoinsFeatureRewards.featureId],
@@ -97,7 +132,6 @@ export const bassCoinsTransactionsRelations = relations(bassCoinsTransactions, (
   }),
 }));
 
-// Types and schemas
 export type BassCoinsSettings = InferModel<typeof bassCoinsSettings>;
 export type BassCoinsFeatureReward = InferModel<typeof bassCoinsFeatureRewards>;
 export type BassCoinsTransaction = InferModel<typeof bassCoinsTransactions>;
@@ -106,54 +140,51 @@ export type BassCoinsAchievement = InferModel<typeof bassCoinsAchievements>;
 export type UserAchievement = InferModel<typeof userAchievements>;
 export type BassCoinsFeatureStats = InferModel<typeof bassCoinsFeatureStats>;
 
-// Insert schemas
 export const insertBassCoinsFeatureRewardSchema = createInsertSchema(bassCoinsFeatureRewards);
 export const insertBassCoinsTransactionSchema = createInsertSchema(bassCoinsTransactions);
 export const insertBassCoinsAchievementSchema = createInsertSchema(bassCoinsAchievements);
 
-// Add Tutorial related tables
 export const tutorials = pgTable("tutorials", {
   id: serial("id").primaryKey(),
   title: text("title").notNull(),
   description: text("description"),
   icon: text("icon"),
-  totalReward: numeric("total_reward", { precision: 10, scale: 2 }).default("0"),
-  requiredRole: text("required_role").default("user"),
+  totalReward: numeric("totalReward", { precision: 10, scale: 2 }).default("0"),
+  requiredRole: text("requiredRole").default("user"),
   status: text("status").default("draft"),
-  isOnboarding: boolean("is_onboarding").default(false),
-  autoStart: boolean("auto_start").default(false),
+  isOnboarding: boolean("isOnboarding").default(false),
+  autoStart: boolean("autoStart").default(false),
   skippable: boolean("skippable").default(true),
-  triggerPage: text("trigger_page"),
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
-  createdBy: integer("created_by").references(() => users.id),
-  updatedBy: integer("updated_by").references(() => users.id),
+  triggerPage: text("triggerPage"),
+  createdAt: timestamp("createdAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow(),
+  createdBy: integer("createdBy").references(() => users.id),
+  updatedBy: integer("updatedBy").references(() => users.id),
 });
 
 export const tutorialSteps = pgTable("tutorial_steps", {
   id: serial("id").primaryKey(),
-  tutorialId: integer("tutorial_id").notNull().references(() => tutorials.id),
+  tutorialId: integer("tutorialId").notNull().references(() => tutorials.id),
   title: text("title").notNull(),
   content: text("content").notNull(),
-  stepType: text("step_type").default("text"), // text, quiz, completion
-  stepReward: numeric("step_reward", { precision: 10, scale: 2 }).default("0"),
+  stepType: text("stepType").default("text"),
+  stepReward: numeric("stepReward", { precision: 10, scale: 2 }).default("0"),
   order: integer("order").notNull(),
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
+  createdAt: timestamp("createdAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow(),
 });
 
 export const userTutorialProgress = pgTable("user_tutorial_progress", {
   id: serial("id").primaryKey(),
-  userId: integer("user_id").notNull().references(() => users.id),
-  tutorialId: integer("tutorial_id").notNull().references(() => tutorials.id),
-  currentStepId: integer("current_step_id").references(() => tutorialSteps.id),
+  userId: integer("userId").notNull().references(() => users.id),
+  tutorialId: integer("tutorialId").notNull().references(() => tutorials.id),
+  currentStepId: integer("currentStepId").references(() => tutorialSteps.id),
   completed: boolean("completed").default(false),
   skipped: boolean("skipped").default(false),
-  startedAt: timestamp("started_at").defaultNow(),
-  completedAt: timestamp("completed_at"),
+  startedAt: timestamp("startedAt").defaultNow(),
+  completedAt: timestamp("completedAt"),
 });
 
-// Add relations
 export const tutorialRelations = relations(tutorials, ({ many, one }) => ({
   steps: many(tutorialSteps),
   createdByUser: one(users, {
@@ -188,12 +219,12 @@ export const userTutorialProgressRelations = relations(userTutorialProgress, ({ 
   }),
 }));
 
-// Export types
 export type Tutorial = InferModel<typeof tutorials>;
 export type TutorialStep = InferModel<typeof tutorialSteps>;
 export type UserTutorialProgress = InferModel<typeof userTutorialProgress>;
+export type User = InferModel<typeof users>;
 
-// Export insert schemas
 export const insertTutorialSchema = createInsertSchema(tutorials);
 export const insertTutorialStepSchema = createInsertSchema(tutorialSteps);
 export const insertUserTutorialProgressSchema = createInsertSchema(userTutorialProgress);
+export const insertUserSchema = createInsertSchema(users);

@@ -970,6 +970,9 @@ export function registerRoutes(app: Express): void {
     }
   });
 
+  // Tutorial Management Routes
+  // Note: Tutorial-related routes have been removed until proper schema is set up
+
   app.get("/api/admin/creators", requireAdmin, async (req, res) => {
     try {
       const search = (req.query.search as string) || "";
