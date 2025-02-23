@@ -10,6 +10,7 @@ import { Loader2, Key, Upload } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import type { User } from '@db/schema';
 import { useQueryClient } from '@tanstack/react-query';
+import ThemeToggle from './ThemeToggle'; // Assumed import path
 
 export default function ProfilePage() {
   const { user, isLoading } = useUser();
@@ -111,6 +112,13 @@ export default function ProfilePage() {
                 onChange={handleAvatarUpload}
               />
             </div>
+          </div>
+
+          <div className="mb-6 pb-6 border-b">
+            <h3 className="text-lg font-medium mb-4 flex items-center gap-2">
+              Theme Preferences
+            </h3>
+            <ThemeToggle />
           </div>
 
           <Form {...form}>
