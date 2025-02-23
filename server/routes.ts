@@ -24,6 +24,12 @@ import {
   bassCoinsFeatureRewards,
   siteSettings,
   notifications,
+  tutorials,
+  tutorialSteps,
+  userTutorialProgress,
+  type Tutorial,
+  type TutorialStep,
+  type UserTutorialProgress,
 } from "@db/schema";
 import { checkPermission } from "./middleware/check-permission";
 import { eq, and, ne, like, sql, or, inArray, asc, desc } from "drizzle-orm";
@@ -34,7 +40,7 @@ import path from "path";
 import fs from "fs/promises";
 import express from "express";
 import crypto from "crypto";
-import { statistics } from "@db/schema";
+import { statistics } from "@shared/schema";
 import { startOfDay, subDays } from "date-fns";
 import { format } from "date-fns";
 
@@ -971,7 +977,262 @@ export function registerRoutes(app: Express): void {
   });
 
   // Tutorial Management Routes
-  // Note: Tutorial-related routes have been removed until proper schema is set up
+  app.get("/api/admin/tutorials", requireAdmin, async (_req, res) => {
+    try {
+      const allTutorials = await db.query.tutorials.findMany({
+        with: {
+          steps: true,
+          createdByUser: true,
+        },
+        orderBy: (tutorials, { desc }) => [desc(tutorials.createdAt)],
+      });
+      res.json(allTutorials);
+    } catch (error) {
+      console.error("Error fetching tutorials:", error);
+      res.status(500).send("Failed to fetch tutorials");
+    }
+  });
+
+  app.get("/api/admin/tutorials/:id", requireAdmin, async (req, res) => {
+    try {
+      const tutorialId = parseInt(req.params.id);
+      if (isNaN(tutorialId)) {
+        return res.status(400).send("Invalid tutorial ID");
+      }
+
+      const tutorial = await db.query.tutorials.findFirst({
+        where: eq(tutorials.id, tutorialId),
+        with: {
+          steps: {
+            orderBy: (steps, { asc }) => [asc(steps.order)],
+          },
+        },
+      });
+
+      if (!tutorial) {
+        return res.status(404).send("Tutorial not found");
+      }
+
+      res.json(tutorial);
+    } catch (error) {
+      console.error("Error fetching tutorial:", error);
+      res.status(500).send("Failed to fetch tutorial");
+    }
+  });
+
+  app.post("/api/admin/tutorials", requireAdmin, async (req, res) => {
+    if (!req.user) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    try {
+      const { steps, ...tutorialData } = req.body;
+      
+      // Start a transaction for creating the tutorial and its steps
+      const result = await db.transaction(async (tx) => {
+        // Create the tutorial
+        const [tutorial] = await tx
+          .insert(tutorials)
+          .values({
+            ...tutorialData,
+            createdBy: req.user.id,
+            updatedBy: req.user.id,
+          })
+          .returning();
+
+        // Create steps if provided
+        if (steps && Array.isArray(steps)) {
+          await tx.insert(tutorialSteps).values(
+            steps.map((step, index) => ({
+              ...step,
+              tutorialId: tutorial.id,
+              order: index + 1,
+            }))
+          );
+        }
+
+        return tutorial;
+      });
+
+      // Fetch the complete tutorial with steps
+      const completeData = await db.query.tutorials.findFirst({
+        where: eq(tutorials.id, result.id),
+        with: {
+          steps: {
+            orderBy: (steps, { asc }) => [asc(steps.order)],
+          },
+        },
+      });
+
+      res.status(201).json(completeData);
+    } catch (error) {
+      console.error("Error creating tutorial:", error);
+      res.status(500).send("Failed to create tutorial");
+    }
+  });
+
+  // Add "About Bass Coins" tutorial
+  app.post("/api/admin/tutorials/seed", requireAdmin, async (req, res) => {
+    if (!req.user) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    try {
+      const tutorial = await db.transaction(async (tx) => {
+        // Create the tutorial
+        const [newTutorial] = await tx
+          .insert(tutorials)
+          .values({
+            title: "About Bass Coins",
+            description: "Learn about Bass Coins, our virtual currency system",
+            icon: "coins",
+            totalReward: "50",
+            requiredRole: "user",
+            status: "published",
+            isOnboarding: true,
+            autoStart: true,
+            skippable: true,
+            triggerPage: "/",
+            createdBy: req.user.id,
+            updatedBy: req.user.id,
+          })
+          .returning();
+
+        // Create the steps
+        const steps = [
+          {
+            title: "Welcome to Bass Coins",
+            content: "Bass Coins are our virtual currency that you can earn by participating in various activities on the platform.",
+            stepType: "text",
+            stepReward: "10",
+            tutorialId: newTutorial.id,
+            order: 1,
+          },
+          {
+            title: "Earning Bass Coins",
+            content: "You can earn Bass Coins by creating collections, following creators, completing tutorials, and more!",
+            stepType: "text",
+            stepReward: "10",
+            tutorialId: newTutorial.id,
+            order: 2,
+          },
+          {
+            title: "Tracking Your Balance",
+            content: "Check your Bass Coins balance anytime by clicking on the coins icon in the top navigation bar.",
+            stepType: "text",
+            stepReward: "10",
+            tutorialId: newTutorial.id,
+            order: 3,
+          },
+          {
+            title: "Using Bass Coins",
+            content: "Bass Coins can be used to unlock special features, support creators, and access exclusive content.",
+            stepType: "text",
+            stepReward: "10",
+            tutorialId: newTutorial.id,
+            order: 4,
+          },
+          {
+            title: "Congratulations!",
+            content: "You've completed the Bass Coins tutorial! Here's a bonus reward for learning about our virtual currency system.",
+            stepType: "completion",
+            stepReward: "10",
+            tutorialId: newTutorial.id,
+            order: 5,
+          },
+        ];
+
+        await tx.insert(tutorialSteps).values(steps);
+
+        return newTutorial;
+      });
+
+      const completeData = await db.query.tutorials.findFirst({
+        where: eq(tutorials.id, tutorial.id),
+        with: {
+          steps: {
+            orderBy: (steps, { asc }) => [asc(steps.order)],
+          },
+        },
+      });
+
+      res.status(201).json(completeData);
+    } catch (error) {
+      console.error("Error seeding tutorial:", error);
+      res.status(500).send("Failed to seed tutorial");
+    }
+  });
+
+  app.post("/api/tutorials/:id/complete", async (req, res) => {
+    if (!req.user) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    try {
+      const tutorialId = parseInt(req.params.id);
+      if (isNaN(tutorialId)) {
+        return res.status(400).send("Invalid tutorial ID");
+      }
+
+      // Get tutorial details
+      const tutorial = await db.query.tutorials.findFirst({
+        where: eq(tutorials.id, tutorialId),
+      });
+
+      if (!tutorial) {
+        return res.status(404).send("Tutorial not found");
+      }
+
+      // Mark tutorial as completed in a transaction
+      await db.transaction(async (tx) => {
+        // Update progress
+        await tx
+          .insert(userTutorialProgress)
+          .values({
+            userId: req.user.id,
+            tutorialId,
+            completed: true,
+            completedAt: new Date(),
+          })
+          .onConflictDoUpdate({
+            target: [userTutorialProgress.userId, userTutorialProgress.tutorialId],
+            set: {
+              completed: true,
+              completedAt: new Date(),
+              skipped: false,
+            },
+          });
+
+        // Award Bass Coins if applicable
+        if (tutorial.totalReward && parseFloat(tutorial.totalReward.toString()) > 0) {
+          // Create Bass Coins transaction
+          await tx.insert(bassCoinsTransactions).values({
+            userId: req.user.id,
+            amount: tutorial.totalReward.toString(),
+            description: `Completed tutorial: ${tutorial.title}`,
+            transactionType: "earned",
+          });
+
+          // Create notification
+          await tx.insert(notifications).values({
+            userId: req.user.id,
+            type: "bass_coins",
+            message: `You earned ${tutorial.totalReward} Bass Coins for completing "${tutorial.title}"!`,
+            metadata: {
+              tutorialId: tutorial.id,
+              tutorialTitle: tutorial.title,
+              rewardAmount: tutorial.totalReward.toString(),
+            },
+          });
+        }
+      });
+
+      res.json({ message: "Tutorial completed successfully" });
+    } catch (error) {
+      console.error("Error completing tutorial:", error);
+      res.status(500).send("Failed to complete tutorial");
+    }
+  });
 
   app.get("/api/admin/creators", requireAdmin, async (req, res) => {
     try {
