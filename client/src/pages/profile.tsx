@@ -10,7 +10,7 @@ import { Loader2, Key, Upload } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import type { User } from '@db/schema';
 import { useQueryClient } from '@tanstack/react-query';
-import ThemeToggle from './ThemeToggle'; // Assumed import path
+import { ThemeSelector } from '@/components/ui/theme-selector';
 
 export default function ProfilePage() {
   const { user, isLoading } = useUser();
