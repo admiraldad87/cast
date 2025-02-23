@@ -290,12 +290,16 @@ function Router() {
   );
 }
 
+import { ThemeProvider } from "@/hooks/use-theme";
+
 function App() {
   return (
-    <QueryClientProvider client={queryClient}>
+    <ThemeProvider>
+      <QueryClientProvider client={queryClient}>
       <Router />
       <Toaster />
     </QueryClientProvider>
+    </ThemeProvider>
   );
 }
 

@@ -3,7 +3,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { useUser } from "@/hooks/use-user";
 import { useProfile } from "@/hooks/use-profile";
-import { Menu, LogOut, Settings, ShieldAlert } from "lucide-react";
+import { Menu, LogOut, Settings, ShieldAlert, Sun, Moon } from "lucide-react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import MobileMenu from "./mobile-menu";
 import { useMenu } from "@/hooks/use-menu";
@@ -16,11 +16,13 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { useTheme } from "@/hooks/use-theme";
 
 export default function MainHeader() {
   const { user, logout } = useUser();
   const { profile } = useProfile();
   const { data: headerMenuItems } = useMenu("header");
+  const { theme, toggleTheme } = useTheme();
 
   const handleLogout = async () => {
     try {
@@ -150,6 +152,23 @@ export default function MainHeader() {
                       </Tooltip>
                     )}
                   </TooltipProvider>
+
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => toggleTheme()}
+                    >
+                      {theme === 'dark' ? (
+                        <Sun className="h-5 w-5" />
+                      ) : (
+                        <Moon className="h-5 w-5" />
+                      )}
+                    </Button>
+                    <Button variant="ghost" size="icon">
+                      <Bell className="h-5 w-5" />
+                    </Button>
+                  </div>
 
                   <div className="text-right">
                     <p className="text-sm font-medium leading-none">
