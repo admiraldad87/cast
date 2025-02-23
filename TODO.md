@@ -3,8 +3,11 @@
 
 ## Performance Optimizations
 X Implement Redis caching for frequently accessed data
-X Add image optimization and lazy loading for cast thumbnails 
+
+X Add image optimization a
+nd lazy loading for cast thumbnails 
 - Implement infinite scroll pagination for casts/collections lists
+
 X Add request rate limiting for API endpoints
 
 ## User Experience
