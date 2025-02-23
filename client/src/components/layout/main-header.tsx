@@ -43,7 +43,7 @@ export default function MainHeader() {
   const isGuest = user?.role === "guest";
 
   return (
-    <header className="sticky top-0 h-14 z-50 w-full bg-background border-b items-center">
+    <header className="sticky top-0 h-14 z-50 w-full bg-white dark:bg-background border-b items-center">
       <div className="w-full flex px-4 items-center">
         {/* Mobile menu button - only show for non-guests */}
         {!isGuest && (
