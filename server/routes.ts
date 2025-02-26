@@ -1983,8 +1983,11 @@ export function registerRoutes(app: Express): void {
   // Bass Coins feature routes
   // Get balance endpoint
   app.get("/api/user/bass-coins", async (req, res) => {
-    if (!req.user?.id) {
-      return res.status(401).send("Unauthorized");
+    if (!req.user?.id || req.user.id === -1) {
+      return res.status(401).json({
+        error: "Authentication Required",
+        message: "Please sign in to view your Bass Coins balance"
+      });
     }
 
     try {
@@ -2008,8 +2011,11 @@ export function registerRoutes(app: Express): void {
 
   // Create transaction endpoint
   app.post("/api/bass-coins/transactions", async (req, res) => {
-    if (!req.user?.id) {
-      return res.status(401).send("Unauthorized");
+    if (!req.user?.id || req.user.id === -1) {
+      return res.status(401).json({
+        error: "Authentication Required",
+        message: "Please sign in to perform Bass Coins transactions"
+      });
     }
 
     try {
@@ -3656,8 +3662,11 @@ export function registerRoutes(app: Express): void {
   });
 
   app.get("/api/user/bass-coins/transactions", async (req, res) => {
-    if (!req.user) {
-      return res.status(401).send("Unauthorized");
+    if (!req.user?.id || req.user.id === -1) {
+      return res.status(401).json({
+        error: "Authentication Required",
+        message: "Please sign in to view your Bass Coins transactions"
+      });
     }
 
     try {
