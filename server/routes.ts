@@ -364,9 +364,11 @@ export function registerRoutes(app: Express): void {
   app.post("/api/collections/:collectionId/follows", 
     checkPermission('feature', 'follow_collection'),
     async (req, res) => {
-    if (!req.user?.id) {
-      
-      return res.status(401).send("Unauthorized");
+    if (!req.user?.id || req.user.id === -1) {
+      return res.status(401).json({
+        error: "Authentication Required",
+        message: "Please sign in to follow collections"
+      });
     }
 
     try {
@@ -438,8 +440,11 @@ export function registerRoutes(app: Express): void {
   app.delete("/api/collections/:collectionId/follows",
     checkPermission('feature', 'follow_collection'),
     async (req, res) => {
-    if (!req.user?.id) {
-      return res.status(401).send("Unauthorized");
+    if (!req.user?.id || req.user.id === -1) {
+      return res.status(401).json({
+        error: "Authentication Required",
+        message: "Please sign in to unfollow collections"
+      });
     }
 
     try {
@@ -532,8 +537,11 @@ export function registerRoutes(app: Express): void {
   app.delete(
     "/api/collections/:collectionId/items/:castId",
     async (req, res) => {
-      if (!req.user?.id) {
-        return res.status(401).send("Unauthorized");
+      if (!req.user?.id || req.user.id === -1) {
+        return res.status(401).json({
+          error: "Authentication Required",
+          message: "Please sign in to remove items from collections"
+        });
       }
 
       try {
@@ -578,8 +586,11 @@ export function registerRoutes(app: Express): void {
   );
 
   app.post("/api/collections/:collectionId/items", async (req, res) => {
-    if (!req.user?.id) {
-      return res.status(401).send("Unauthorized");
+    if (!req.user?.id || req.user.id === -1) {
+      return res.status(401).json({
+        error: "Authentication Required",
+        message: "Please sign in to add items to collections"
+      });
     }
 
     try {
