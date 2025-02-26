@@ -128,19 +128,24 @@ export default function CreatorPage() {
         {/* Creator cast grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {creatorCasts?.map((cast) => {
-            // Transform creator to match expected format in CreatorCastCard
-            const adaptedCreator = {
+            const creatorInfo = {
               name: creator.creator_channel_name,
-              username: creator.owner_id ? String(creator.owner_id) : undefined,
+              username: undefined,
               avatarUrl: creator.avatarUrl || undefined,
               creator_channel_name: creator.creator_channel_name,
-              creator_channel_description: creator.creator_channel_description === null ? undefined : creator.creator_channel_description
+              creator_channel_description: undefined
+            };
+            
+            // We need to create a new cast object with a creator property matching what the component expects
+            const castWithCreator = {
+              ...cast,
+              creator: creatorInfo
             };
             
             return (
               <CreatorCastCard 
                 key={cast.id} 
-                cast={{...cast, creator: adaptedCreator}} 
+                cast={castWithCreator} 
                 showCreatorInfo={false}
                 className="h-full"
               />
