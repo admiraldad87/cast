@@ -40,27 +40,21 @@ export function checkPermission(type: string, resourceType?: string, resourceId?
       }
 
       // Fall back to role-based permissions
-      const userRole = req.user?.isAdmin ? 'admin' : 
-                      req.user?.role === 'guest' ? 'guest' :
-                      req.user ? 'user' : 'guest';
+      // Look for role property from the API, or determine based on user properties
+      const userRole = !req.user ? 'guest' : 
+                      req.user.isAdmin ? 'admin' : 
+                      (req.user as any).role === 'guest' ? 'guest' : 'user';
 
-      // Build permission query
-      const whereConditions = [eq(permissions.type, type)];
-
-      if (resourceType) {
-        whereConditions.push(eq(permissions.resourceType, resourceType));
-      }
-
-      if (resourceId) {
-        whereConditions.push(eq(permissions.resourceId, resourceId));
-      }
-
-      // Find matching permission
-      const [permission] = await db
-        .select()
-        .from(permissions)
-        .where(and(...whereConditions))
-        .limit(1);
+      // Use raw SQL for the permission query to avoid type issues
+      const permissionResult = await db.execute(sql`
+        SELECT * FROM permissions
+        WHERE type = ${type}
+        ${resourceType ? sql` AND resource_type = ${resourceType}` : sql``}
+        ${resourceId ? sql` AND resource_id = ${resourceId}` : sql``}
+        LIMIT 1
+      `);
+      
+      const permission = permissionResult.rows?.[0];
 
       if (!permission) {
         return res.status(403).json({ 

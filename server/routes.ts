@@ -236,8 +236,11 @@ export function registerRoutes(app: Express): void {
   });
 
   app.get("/api/collections", async (req, res) => {
-    if (!req.user?.id) {
-      return res.status(401).send("Unauthorized");
+    if (!req.user?.id || req.user.id === -1) {
+      return res.status(401).json({
+        error: "Authentication Required",
+        message: "Please sign in to view collections"
+      });
     }
 
     try {
@@ -462,8 +465,11 @@ export function registerRoutes(app: Express): void {
   });
 
   app.post("/api/collections", async (req, res) => {
-    if (!req.user?.id) {
-      return res.status(401).send("Unauthorized");
+    if (!req.user?.id || req.user.id === -1) {
+      return res.status(401).json({
+        error: "Authentication Required",
+        message: "Please sign in to create collections"
+      });
     }
 
     try {
