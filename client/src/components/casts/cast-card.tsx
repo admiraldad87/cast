@@ -84,33 +84,7 @@ export default function CastCard({ cast, className }: CastCardProps) {
                 )}
               </div>
             </div>
-            {cast.url && (
-              <div className="flex gap-2">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  asChild
-                  className="px-3 py-1 h-7 bg-primary text-primary-foreground hover:bg-orange-500 hover:text-white transition-colors duration-300 shadow-sm hover:shadow"
-                >
-                  <a href={cast.url} target="_blank" rel="noopener noreferrer">
-                    View Cast
-                  </a>
-                </Button>
-                {cast.url && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="px-3 py-1 h-7 bg-secondary text-secondary-foreground"
-                  >
-                    {cast.url.includes("youtube.com") || cast.url.includes("youtu.be")
-                      ? "YouTube"
-                      : cast.url.includes("tiktok.com")
-                      ? "TikTok"
-                      : "External"}
-                  </Button>
-                )}
-              </div>
-            )}
+            {/* Moved buttons to CardContent */}
           </div>
 
           {/* Title and description */}
@@ -139,6 +113,31 @@ export default function CastCard({ cast, className }: CastCardProps) {
                 loading="lazy"
                 onLoad={() => setImageLoaded(true)}
               />
+            )}
+            {cast.url && (
+              <div className="absolute bottom-2 left-2 flex gap-2">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  asChild
+                  className="px-3 py-1 h-7 bg-primary/80 text-primary-foreground hover:bg-orange-500 hover:text-white transition-colors duration-300 shadow-sm hover:shadow backdrop-blur-sm"
+                >
+                  <a href={cast.url} target="_blank" rel="noopener noreferrer">
+                    View Cast
+                  </a>
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="px-3 py-1 h-7 bg-secondary/80 text-secondary-foreground backdrop-blur-sm"
+                >
+                  {cast.url.includes("youtube.com") || cast.url.includes("youtu.be")
+                    ? "YouTube"
+                    : cast.url.includes("tiktok.com")
+                    ? "TikTok"
+                    : "External"}
+                </Button>
+              </div>
             )}
           </div>
         </CardContent>
