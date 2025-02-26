@@ -2,9 +2,11 @@ import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'wouter';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Card, CardContent } from '@/components/ui/card';
-import CastCard from '@/components/casts/cast-card';
-import { Heart, Video, Link as LinkIcon, Users } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import CreatorCastCard from '@/components/creators/creator-cast-card';
+import { Heart, Video, Link as LinkIcon, Users, Filter } from 'lucide-react';
 import type { Creator, Cast } from '@db/schema';
+import { useState } from 'react';
 
 export default function CreatorPage() {
   const { id } = useParams<{ id: string }>();
@@ -40,6 +42,8 @@ export default function CreatorPage() {
   if (creator.creator_channel_instagram) socialLinks.push(creator.creator_channel_instagram);
   if (creator.creator_channel_facebook) socialLinks.push(creator.creator_channel_facebook);
   if (creator.creator_channel_x) socialLinks.push(creator.creator_channel_x);
+
+  const [sortBy, setSortBy] = useState('latest');
 
   return (
     <div className="space-y-8 pb-8">
@@ -106,11 +110,29 @@ export default function CreatorPage() {
 
       {/* Content Section */}
       <div className="max-w-6xl mx-auto px-4">
+        {/* Filters and sorting */}
+        <div className="flex justify-between items-center mb-6">
+          <h2 className="text-2xl font-semibold">Latest Casts</h2>
+          <div className="flex items-center gap-2">
+            <Button 
+              variant="outline" 
+              size="sm"
+              className="inline-flex items-center gap-1.5 px-3"
+              onClick={() => setSortBy(sortBy === 'latest' ? 'popular' : 'latest')}
+            >
+              <Filter className="h-4 w-4" />
+              Sort by: {sortBy === 'latest' ? 'Latest' : 'Popular'}
+            </Button>
+          </div>
+        </div>
+
+        {/* Creator cast grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {creatorCasts?.map((cast) => (
-            <CastCard 
+            <CreatorCastCard 
               key={cast.id} 
               cast={{...cast, creator}} 
+              showCreatorInfo={false}
               className="h-full"
             />
           ))}
