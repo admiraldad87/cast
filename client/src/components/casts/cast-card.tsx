@@ -7,7 +7,8 @@ import {
 } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Heart, ExternalLink } from "lucide-react";
+import { Heart, ExternalLink, Video } from "lucide-react";
+import { SiYoutube, SiTiktok } from "react-icons/si";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Cast } from "@db/schema";
 import { useCasts } from "@/hooks/use-casts";
@@ -127,17 +128,15 @@ export default function CastCard({ cast, className }: CastCardProps) {
             )}
             {cast.url && (
               <div className="absolute top-2 right-2">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="px-3 py-1 h-7 bg-secondary/80 text-secondary-foreground backdrop-blur-sm"
-                >
-                  {cast.url.includes("youtube.com") || cast.url.includes("youtu.be")
-                    ? "YouTube"
-                    : cast.url.includes("tiktok.com")
-                    ? "TikTok"
-                    : "External"}
-                </Button>
+                <div className="p-2 rounded-full bg-black/50 backdrop-blur-sm">
+                  {cast.url.includes("youtube.com") || cast.url.includes("youtu.be") ? (
+                    <SiYoutube className="h-5 w-5 text-white" />
+                  ) : cast.url.includes("tiktok.com") ? (
+                    <SiTiktok className="h-5 w-5 text-white" />
+                  ) : (
+                    <Video className="h-5 w-5 text-white" />
+                  )}
+                </div>
               </div>
             )}
           </div>
