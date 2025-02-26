@@ -84,7 +84,18 @@ export default function CastCard({ cast, className }: CastCardProps) {
                 )}
               </div>
             </div>
-            {/* Moved buttons to CardContent */}
+            {cast.url && (
+              <Button
+                variant="ghost"
+                size="sm"
+                asChild
+                className="px-3 py-1 h-7 bg-primary text-primary-foreground hover:bg-orange-500 hover:text-white transition-colors duration-300 shadow-sm hover:shadow"
+              >
+                <a href={cast.url} target="_blank" rel="noopener noreferrer">
+                  View Cast
+                </a>
+              </Button>
+            )}
           </div>
 
           {/* Title and description */}
@@ -115,17 +126,7 @@ export default function CastCard({ cast, className }: CastCardProps) {
               />
             )}
             {cast.url && (
-              <div className="absolute bottom-2 left-2 flex gap-2">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  asChild
-                  className="px-3 py-1 h-7 bg-primary/80 text-primary-foreground hover:bg-orange-500 hover:text-white transition-colors duration-300 shadow-sm hover:shadow backdrop-blur-sm"
-                >
-                  <a href={cast.url} target="_blank" rel="noopener noreferrer">
-                    View Cast
-                  </a>
-                </Button>
+              <div className="absolute top-2 right-2">
                 <Button
                   variant="ghost"
                   size="sm"
