@@ -7,7 +7,7 @@ import {
 } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Heart, ExternalLink, Clock, Eye, MessageCircle } from "lucide-react";
+import { Heart, ExternalLink, Clock, Eye, MessageCircle, Video } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Cast } from "@db/schema";
 import { useCasts } from "@/hooks/use-casts";
@@ -15,6 +15,7 @@ import { useCollections } from "@/hooks/use-collections";
 import CollectionModal from "@/components/collections/collection-modal";
 import { Badge } from "@/components/ui/badge";
 import { formatDistanceToNow } from "date-fns";
+import { SiYoutube, SiTiktok } from "react-icons/si";
 
 interface CreatorCastCardProps {
   cast: Cast & {
@@ -70,16 +71,19 @@ export default function CreatorCastCard({
               onLoad={() => setImageLoaded(true)}
             />
           )}
-          
-          {/* Video icon overlay for YouTube videos */}
-          {isYoutubeUrl && (
-            <div className="absolute top-2 right-2">
-              <Badge variant="secondary" className="bg-red-600 text-white">
-                YouTube
-              </Badge>
-            </div>
-          )}
-          
+            {cast.url && (
+              <div className="absolute top-2 right-2">
+                <div className="p-2 rounded-full bg-black/50 backdrop-blur-sm">
+                  {cast.url.includes("youtube.com") || cast.url.includes("youtu.be") ? (
+                    <SiYoutube className="h-5 w-5 text-white" />
+                  ) : cast.url.includes("tiktok.com") ? (
+                    <SiTiktok className="h-5 w-5 text-white" />
+                  ) : (
+                    <Video className="h-5 w-5 text-white" />
+                  )}
+                </div>
+              </div>
+            )}
           {/* 'Add to Collection' badge if available */}
           {isInCollection && (
             <div className="absolute bottom-2 right-2">
@@ -123,7 +127,7 @@ export default function CreatorCastCard({
               </p>
             )}
           </div>
-          
+
           {/* Stats and actions */}
           <div className="flex items-center justify-between mt-3 text-sm text-muted-foreground">
             <div className="flex items-center gap-3">
@@ -132,14 +136,14 @@ export default function CreatorCastCard({
                 <Heart className="h-4 w-4 mr-1" /> 
                 <span>{cast.likes || 0}</span>
               </div>
-              
+
               {/* Date */}
               <div className="flex items-center">
                 <Clock className="h-4 w-4 mr-1" /> 
                 <span>{formattedDate}</span>
               </div>
             </div>
-            
+
             {/* Action buttons */}
             <div className="flex gap-2">
               <Button
@@ -150,7 +154,7 @@ export default function CreatorCastCard({
               >
                 <MessageCircle className="h-4 w-4" />
               </Button>
-              
+
               <Button
                 variant="outline"
                 size="sm"
