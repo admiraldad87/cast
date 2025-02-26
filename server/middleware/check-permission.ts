@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { db } from '../db';
 import { permissions } from '@db/schema';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 
 export function checkPermission(type: string, resourceType?: string, resourceId?: number) {
   return async (req: Request, res: Response, next: NextFunction) => {
@@ -12,28 +12,30 @@ export function checkPermission(type: string, resourceType?: string, resourceId?
       }
 
       if (req.user?.id) {
-        // Check individual permissions first
-        const [individualPermission] = await db
-          .select()
-          .from(permissions)
-          .leftJoin(
-            userPermissions,
-            and(
-              eq(userPermissions.permissionId, permissions.id),
-              eq(userPermissions.userId, req.user.id)
-            )
-          )
-          .where(
-            and(
-              eq(permissions.type, type),
-              resourceType ? eq(permissions.resourceType, resourceType) : undefined,
-              resourceId ? eq(permissions.resourceId, resourceId) : undefined
-            )
-          )
-          .limit(1);
-
-        if (individualPermission?.granted) {
-          return next();
+        try {
+          // Check individual permissions first
+          const result = await db.execute(sql`
+            SELECT p.*, up.granted 
+            FROM permissions p
+            LEFT JOIN user_permissions up ON 
+              up.permission_id = p.id AND 
+              up.user_id = ${req.user.id}
+            WHERE 
+              p.type = ${type}
+              ${resourceType ? sql` AND p.resource_type = ${resourceType}` : sql``}
+              ${resourceId ? sql` AND p.resource_id = ${resourceId}` : sql``}
+            LIMIT 1
+          `);
+          
+          const individualPermission = result.rows?.[0];
+          
+          // If user has been explicitly granted this permission
+          if (individualPermission && individualPermission.granted === true) {
+            return next();
+          }
+        } catch (err) {
+          console.error("Error checking individual permissions:", err);
+          // Continue to role-based check if individual check fails
         }
       }
 
