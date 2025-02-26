@@ -10,6 +10,7 @@ import { useState } from 'react';
 
 export default function CreatorPage() {
   const { id } = useParams<{ id: string }>();
+  const [sortBy, setSortBy] = useState('latest');
 
   const { data: creator, isLoading: creatorLoading } = useQuery<Creator>({
     queryKey: [`/api/creators/${id}`],
@@ -42,8 +43,6 @@ export default function CreatorPage() {
   if (creator.creator_channel_instagram) socialLinks.push(creator.creator_channel_instagram);
   if (creator.creator_channel_facebook) socialLinks.push(creator.creator_channel_facebook);
   if (creator.creator_channel_x) socialLinks.push(creator.creator_channel_x);
-
-  const [sortBy, setSortBy] = useState('latest');
 
   return (
     <div className="space-y-8 pb-8">
@@ -128,14 +127,25 @@ export default function CreatorPage() {
 
         {/* Creator cast grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {creatorCasts?.map((cast) => (
-            <CreatorCastCard 
-              key={cast.id} 
-              cast={{...cast, creator}} 
-              showCreatorInfo={false}
-              className="h-full"
-            />
-          ))}
+          {creatorCasts?.map((cast) => {
+            // Transform creator to match expected format in CreatorCastCard
+            const adaptedCreator = {
+              name: creator.creator_channel_name,
+              username: creator.owner_id ? String(creator.owner_id) : undefined,
+              avatarUrl: creator.avatarUrl || undefined,
+              creator_channel_name: creator.creator_channel_name,
+              creator_channel_description: creator.creator_channel_description === null ? undefined : creator.creator_channel_description
+            };
+            
+            return (
+              <CreatorCastCard 
+                key={cast.id} 
+                cast={{...cast, creator: adaptedCreator}} 
+                showCreatorInfo={false}
+                className="h-full"
+              />
+            );
+          })}
         </div>
 
         {(!creatorCasts || creatorCasts.length === 0) && (
