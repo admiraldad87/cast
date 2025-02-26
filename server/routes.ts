@@ -362,6 +362,7 @@ export function registerRoutes(app: Express): void {
     checkPermission('feature', 'follow_collection'),
     async (req, res) => {
     if (!req.user?.id) {
+      
       return res.status(401).send("Unauthorized");
     }
 

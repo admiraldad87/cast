@@ -1,11 +1,11 @@
-import { useUser } from '@/hooks/use-user';
-import { useQuery } from '@tanstack/react-query';
+import { useUser } from "@/hooks/use-user";
+import { useQuery } from "@tanstack/react-query";
 
 export function usePermission(permissionName: string) {
   const { user } = useUser();
 
   const { data: permissions } = useQuery({
-    queryKey: ['/api/admin/permissions'],
+    queryKey: ["/api/admin/permissions"],
     enabled: !!user,
   });
 
@@ -20,8 +20,6 @@ export function usePermission(permissionName: string) {
     console.log(`Permission ${permissionName} not found`);
     return false;
   }
-
-  
 
   // Non-admin users should have access if userAccess is true
   return permission.userAccess;

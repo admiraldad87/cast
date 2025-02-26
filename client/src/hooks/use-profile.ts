@@ -10,31 +10,33 @@ export function useProfile() {
     queryKey: [`/api/creators/profile`],
     queryFn: async () => {
       try {
-          const res = await fetch("/api/creators/profile", {
-            credentials: "include",
-            headers: {
-              "Accept": "application/json"
-            }
+        const res = await fetch("/api/creators/profile", {
+          credentials: "include",
+          headers: {
+            Accept: "application/json",
+          },
         });
         const responseText = await res.text();
-      
+
         if (res.status === 404) {
           return null;
         }
 
         if (!res.ok) {
-           throw new Error(responseText);
+          throw new Error(responseText);
         }
 
         const data = JSON.parse(responseText);
         return data;
       } catch (error) {
-        console.error("Profile fetch error:", error);
+        if (!user?.isGuest) {
+          //  console.error("Profile fetch error:", error);
+        }
         throw error;
       }
     },
     enabled: !!user,
-      retry: 1
+    retry: 1,
   });
 
   const updateProfile = useMutation({
@@ -61,4 +63,5 @@ export function useProfile() {
     profile,
     isLoading,
     updateProfile: updateProfile.mutateAsync,
-  };}
+  };
+}

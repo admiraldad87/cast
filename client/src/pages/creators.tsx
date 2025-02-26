@@ -302,7 +302,7 @@ export default function CreatorsPage() {
                     {creator.followers || 0} {creator.followers === 1 ? 'Follower' : 'Followers'}
                   </div>
 
-                  {/* Debug Followers Table */}
+                  {/* Debug Followers Table }
                   <div className="mt-4 p-2 bg-muted/50 rounded-lg text-xs">
                     <div className="font-medium mb-1">Debug: Follower Details</div>
                     <div className="space-y-1">
