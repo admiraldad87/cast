@@ -1571,6 +1571,42 @@ export function registerRoutes(app: Express): void {
     });
     res.json(creatorCasts);
   });
+  
+  app.get("/api/creators/:id/comments", async (req, res) => {
+    const creatorId = parseInt(req.params.id);
+    if (isNaN(creatorId)) {
+      return res.status(400).send("Invalid creator ID");
+    }
+    
+    try {
+      // First get all casts by this creator
+      const creatorCasts = await db.select({ id: casts.id })
+        .from(casts)
+        .where(eq(casts.creatorId, creatorId));
+      
+      if (!creatorCasts.length) {
+        return res.json([]);
+      }
+      
+      // Get all cast IDs
+      const castIds = creatorCasts.map(cast => cast.id);
+      
+      // Get comments for all these casts
+      const allComments = await db.query.comments.findMany({
+        where: inArray(comments.castId, castIds),
+        with: {
+          user: true,
+          cast: true
+        },
+        orderBy: (comments, { desc }) => [desc(comments.createdAt)],
+      });
+      
+      res.json(allComments);
+    } catch (error) {
+      console.error("Error fetching creator comments:", error);
+      res.status(500).send("Failed to fetch creator comments");
+    }
+  });
 
   app.get("/api/video-metadata", async (req, res) => {
     try {
