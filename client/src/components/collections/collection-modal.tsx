@@ -87,11 +87,11 @@ export default function CollectionModal({
   async function handleRemoveFromCollection(collectionId: number) {
     try {
       setIsSubmitting(true);
-      await removeFromCollection({
+      const result = await removeFromCollection.mutateAsync({
         collectionId,
         castId: cast.id,
       });
-      onClose();
+      console.log("Successfully removed from collection:", result);
     } catch (error) {
       console.error("Failed to remove from collection:", error);
     } finally {
@@ -188,6 +188,18 @@ export default function CollectionModal({
                           collection.items?.some(item => item.castId === cast.id)
                         )
                         .map(collection => (
+                          <div key={collection.id} className="flex justify-between items-center p-2 border rounded">
+                            <span>{collection.name}</span>
+                            <Button 
+                              variant="destructive" 
+                              size="sm" 
+                              onClick={() => handleRemoveFromCollection(collection.id)}
+                              disabled={isSubmitting}
+                            >
+                              Remove
+                            </Button>
+                          </div>
+                        ))}
                           <div key={collection.id} className="flex items-center justify-between p-2 border rounded-md">
                             <span>{collection.name}</span>
                             <Button 
