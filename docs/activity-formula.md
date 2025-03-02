@@ -13,7 +13,7 @@ The Content Quality Score (CQS) is the primary metric used to evaluate a creator
 ```
 ContentQualityScore = (0.30 * ConsistencyScore) + 
                       (0.25 * EngagementRate) + 
-                      (0.20 * CompletionRate) + 
+                      (0.20 * ClickThroughRate) + 
                       (0.15 * CreatorActivityScore) + 
                       (0.10 * InternalRating)
 ```
@@ -82,12 +82,12 @@ function getEngagementRate(likes, views, comments) {
 }
 ```
 
-#### Completion Rate (20%)
+#### Click-Through Rate (20%)
 
-Measures the percentage of viewers who watch content to completion. Value ranges from 0-100.
+Measures the percentage of viewers who click through to watch the external content. Value ranges from 0-100.
 
 ```
-CompletionRate = averageCompletionPercentage * 100
+ClickThroughRate = (clickThroughs / views) * 100
 ```
 
 #### Creator Activity Score (15%)
@@ -186,7 +186,7 @@ Example implementation:
 // Adding a new "Community Contribution" metric
 ContentQualityScore = (0.25 * ConsistencyScore) + 
                       (0.20 * EngagementRate) + 
-                      (0.20 * CompletionRate) + 
+                      (0.20 * ClickThroughRate) + 
                       (0.15 * CreatorActivityScore) + 
                       (0.10 * InternalRating) +
                       (0.10 * CommunityContribution)
