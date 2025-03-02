@@ -20,6 +20,7 @@ export async function calculateCreatorScores() {
     // Calculate engagement metrics
     const totalLikes = creatorCasts.reduce((sum, cast) => sum + (cast.likes || 0), 0);
     const totalViews = creatorCasts.reduce((sum, cast) => sum + (cast.views || 0), 0);
+    const totalClickThroughs = creatorCasts.reduce((sum, cast) => sum + (cast.clickThroughs || 0), 0);
     
     // Get comment count
     const [{ commentCount }] = await db
@@ -49,7 +50,8 @@ export async function calculateCreatorScores() {
       totalLikes,
       totalViews,
       commentCount,
-      followerGrowth: followerCount
+      followerGrowth: followerCount,
+      totalClickThroughs
     });
 
     // Calculate internal rating (0-10)
@@ -67,6 +69,8 @@ export async function calculateCreatorScores() {
       engagement_rate: getEngagementRate(totalLikes, totalViews, commentCount),
       total_likes: totalLikes,
       total_views: totalViews,
+      total_click_throughs: totalClickThroughs,
+      click_through_rate: (totalViews > 0) ? (totalClickThroughs / totalViews) * 100 : 0,
       calculated_at: new Date()
     });
 
@@ -85,26 +89,31 @@ function calculateContentQualityScore({
   totalLikes,
   totalViews,
   commentCount,
-  followerGrowth
+  followerGrowth,
+  totalClickThroughs
 }: {
   totalCasts: number;
   totalLikes: number;
   totalViews: number;
   commentCount: number;
   followerGrowth: number;
+  totalClickThroughs: number;
 }): number {
-  const engagementWeight = 0.4;
-  const consistencyWeight = 0.3;
-  const growthWeight = 0.3;
+  const engagementWeight = 0.35;
+  const consistencyWeight = 0.25;
+  const growthWeight = 0.20;
+  const clickThroughWeight = 0.20;
 
   const engagementScore = ((totalLikes + commentCount) / (totalViews || 1)) * 100;
   const consistencyScore = Math.min((totalCasts / 15) * 100, 100); // Ideal: 1 cast per day
   const growthScore = Math.min((followerGrowth / 100) * 100, 100);
+  const clickThroughScore = (totalViews > 0) ? Math.min((totalClickThroughs / totalViews) * 100, 100) : 0;
 
   return Math.min(
     (engagementScore * engagementWeight) +
     (consistencyScore * consistencyWeight) +
-    (growthScore * growthWeight),
+    (growthScore * growthWeight) +
+    (clickThroughScore * clickThroughWeight),
     100
   );
 }

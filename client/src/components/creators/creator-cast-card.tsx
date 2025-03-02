@@ -160,6 +160,19 @@ export default function CreatorCastCard({
                 size="sm"
                 className="p-1 h-7"
                 asChild
+                onClick={() => {
+                  // Track click-through
+                  fetch('/api/casts/track', {
+                    method: 'POST',
+                    headers: {
+                      'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                      castId: cast.id,
+                      eventType: 'click-through'
+                    }),
+                  }).catch(err => console.error('Error tracking click-through:', err));
+                }}
               >
                 <a href={cast.url} target="_blank" rel="noopener noreferrer">
                   <Eye className="h-4 w-4" />

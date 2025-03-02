@@ -100,6 +100,8 @@ export const casts = pgTable("casts", {
   tags: text("tags").array(),
   createdAt: timestamp("created_at").defaultNow(),
   likes: integer("likes").default(0),
+  views: integer("views").default(0),
+  clickThroughs: integer("click_throughs").default(0),
 });
 
 export const collections = pgTable("collections", {

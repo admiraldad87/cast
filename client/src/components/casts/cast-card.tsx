@@ -91,6 +91,19 @@ export default function CastCard({ cast, className }: CastCardProps) {
                 size="sm"
                 asChild
                 className="px-3 py-1 h-7 bg-primary text-primary-foreground hover:bg-orange-500 hover:text-white transition-colors duration-300 shadow-sm hover:shadow"
+                onClick={() => {
+                  // Track click-through
+                  fetch('/api/casts/track', {
+                    method: 'POST',
+                    headers: {
+                      'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                      castId: cast.id,
+                      eventType: 'click-through'
+                    }),
+                  }).catch(err => console.error('Error tracking click-through:', err));
+                }}
               >
                 <a href={cast.url} target="_blank" rel="noopener noreferrer">
                   View Cast
@@ -123,7 +136,20 @@ export default function CastCard({ cast, className }: CastCardProps) {
                   imageLoaded ? "opacity-100" : "opacity-0"
                 }`}
                 loading="lazy"
-                onLoad={() => setImageLoaded(true)}
+                onLoad={() => {
+                  setImageLoaded(true);
+                  // Track view
+                  fetch('/api/casts/track', {
+                    method: 'POST',
+                    headers: {
+                      'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                      castId: cast.id,
+                      eventType: 'view'
+                    }),
+                  }).catch(err => console.error('Error tracking view:', err));
+                }}
               />
             )}
             {cast.url && (

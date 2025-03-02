@@ -784,6 +784,46 @@ export function registerRoutes(app: Express): void {
     }
   });
 
+  // Track Cast View and Click-through events
+  app.post("/api/casts/track", async (req, res) => {
+    try {
+      const { castId, eventType } = req.body;
+      
+      if (!castId || !eventType) {
+        return res.status(400).json({ error: "Missing required parameters" });
+      }
+      
+      // Verify the cast exists
+      const cast = await db.select().from(casts).where(eq(casts.id, castId)).limit(1);
+      
+      if (cast.length === 0) {
+        return res.status(404).json({ error: "Cast not found" });
+      }
+      
+      // Update view or click-through count
+      if (eventType === "view") {
+        await db.update(casts)
+          .set({ 
+            views: sql`COALESCE(views, 0) + 1`
+          })
+          .where(eq(casts.id, castId));
+      } else if (eventType === "click-through") {
+        await db.update(casts)
+          .set({ 
+            clickThroughs: sql`COALESCE(click_throughs, 0) + 1`
+          })
+          .where(eq(casts.id, castId));
+      } else {
+        return res.status(400).json({ error: "Invalid event type" });
+      }
+      
+      return res.json({ success: true });
+    } catch (error) {
+      console.error("Error tracking cast event:", error);
+      return res.status(500).json({ error: "An error occurred while tracking cast event" });
+    }
+  });
+
   app.get("/api/casts", async (req, res) => {
     const sort = (req.query.sort as string) || "random";
     const allCasts = await db.query.casts.findMany({
