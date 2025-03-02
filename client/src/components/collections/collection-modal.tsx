@@ -199,12 +199,12 @@ export default function CollectionModal({
                 <p className="mb-4">You need to login or create an account to save casts to your collections.</p>
                 <div className="grid grid-cols-2 gap-4">
                   <Button asChild variant="outline" onClick={onClose}>
-                    <Link to="/auth?mode=login">
+                    <Link to="/login">
                       Login
                     </Link>
                   </Button>
                   <Button asChild className="bg-[#FF6B00] hover:bg-[#FF6B00]/90" onClick={onClose}>
-                    <Link to="/auth?mode=register">
+                    <Link to="/login">
                       Register
                     </Link>
                   </Button>

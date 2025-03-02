@@ -45,10 +45,11 @@ export default function CastCard({ cast, className }: CastCardProps) {
   const [isUnlikeDialogOpen, setIsUnlikeDialogOpen] = useState(false);
   const [imageLoaded, setImageLoaded] = useState(false);
   const { likeCast } = useCasts();
-  const { isCastInCollection } = useCollections();
+  const { isCastInCollection, removeFromCollection, collections } = useCollections();
   const isInCollection = isCastInCollection(cast.id);
   const canCollectCasts = usePermission("collectCasts");
   const { user } = useUser();
+  const [isRemoving, setIsRemoving] = useState(false);
 
   const isYoutubeUrl =
     cast.url?.includes("youtube.com") || cast.url?.includes("youtu.be");
@@ -196,13 +197,32 @@ export default function CastCard({ cast, className }: CastCardProps) {
                   Add to Different Collection
                 </Button>
                 <AlertDialogAction
-                  onClick={() => {
-                    // TODO: Implement remove from collection
-                    setIsUnlikeDialogOpen(false);
+                  onClick={async () => {
+                    setIsRemoving(true);
+                    try {
+                      // Get the collection ID that contains this cast
+                      const collectionsWithCast = collections?.filter(collection => 
+                        collection.items?.some(item => item.castId === cast.id)
+                      );
+                      
+                      if (collectionsWithCast && collectionsWithCast.length > 0) {
+                        // Remove from the first collection that contains the cast
+                        await removeFromCollection({
+                          collectionId: collectionsWithCast[0].id,
+                          castId: cast.id,
+                        });
+                      }
+                    } catch (error) {
+                      console.error("Failed to remove from collection:", error);
+                    } finally {
+                      setIsRemoving(false);
+                      setIsUnlikeDialogOpen(false);
+                    }
                   }}
                   className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  disabled={isRemoving}
                 >
-                  Remove
+                  {isRemoving ? "Removing..." : "Remove"}
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
