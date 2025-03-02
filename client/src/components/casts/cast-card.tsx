@@ -27,7 +27,7 @@ import {
 import { usePermission } from "@/hooks/use-permission";
 import { useUser, ExtendedUser } from "@/hooks/use-user";
 
-interface ExtendedCast extends Cast {
+interface ExtendedCast extends Omit<Cast, 'thumbnailUrl'> {
   creator?: {
     name?: string;
     username?: string;

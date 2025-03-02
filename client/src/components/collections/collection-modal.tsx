@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useCollections } from "@/hooks/use-collections";
 import { useUser, ExtendedUser } from "@/hooks/use-user";
+import type { Cast } from "@db/schema";
 import { Link } from "wouter";
 import {
   Dialog,
@@ -55,12 +56,7 @@ interface ExtendedCast {
 interface CollectionModalProps {
   isOpen: boolean;
   onClose: () => void;
-  cast: Cast & {
-    creator?: {
-      name?: string;
-      avatarUrl?: string;
-    };
-  };
+  cast: ExtendedCast;
 }
 
 type NewCollectionData = {
