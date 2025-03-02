@@ -85,18 +85,11 @@ export function useUser() {
   const queryClient = useQueryClient();
   const location = useLocation();
 
-  const { data: user, error, isLoading } = useQuery<User | null, Error>({
+  const { data: user, error, isLoading } = useQuery<ExtendedUser | null, Error>({
     queryKey: ['user'],
     queryFn: fetchUser,
     staleTime: Infinity,
-    retry: false,
-    onError: (error: any) => {
-      console.error('Data fetching error:', error);
-      if (error?.response?.status === 401) {
-        const currentPath = location[0] || window.location.pathname;
-        window.location.href = `/login?ref=${encodeURIComponent(currentPath)}`;
-      }
-    }
+    retry: false
   });
 
   const loginMutation = useMutation({

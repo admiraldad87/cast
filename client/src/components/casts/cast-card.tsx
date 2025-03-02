@@ -25,7 +25,7 @@ import {
   AlertDialogAction,
 } from "@/components/ui/alert-dialog";
 import { usePermission } from "@/hooks/use-permission";
-import { useUser } from "@/hooks/use-user";
+import { useUser, ExtendedUser } from "@/hooks/use-user";
 
 interface CastCardProps {
   cast: Cast & {

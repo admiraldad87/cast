@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useCollections } from "@/hooks/use-collections";
-import { useUser } from "@/hooks/use-user";
+import { useUser, ExtendedUser } from "@/hooks/use-user";
 import { Link } from "wouter";
 import {
   Dialog,
