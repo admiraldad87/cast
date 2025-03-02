@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Link, Redirect } from "wouter";
+import { Link, Redirect, useParams, useLocation } from "wouter";
 import { Video, Heart, Share, Search } from "lucide-react";
 import type { Creator, Cast } from "@db/schema";
 import { Input } from "@/components/ui/input";
@@ -14,7 +14,6 @@ import { usePermission } from "@/hooks/use-permission";
 import { useUser } from "@/hooks/use-user";
 import type { User } from "@db/schema";
 import { CelebrationAnimation } from "@/components/celebration-animation";
-import { useNavigate } from "react-router-dom";
 
 const creatorTypes = [
   { value: "bass", label: "Bass Fishing" },
@@ -404,7 +403,6 @@ const CreatorDetailPage = () => {
   const { toast } = useToast();
   const { data: user } = useQuery({ queryKey: ["/api/user"] });
   const queryClient = useQueryClient();
-  const { useMutation } = '@tanstack/react-query';
 
   // Fetch creator details
   const { data: creator, isLoading: creatorLoading } = useQuery({
