@@ -1,6 +1,6 @@
 import { relations, InferModel } from "drizzle-orm";
 import { pgTable, serial, text, timestamp, integer, boolean, numeric, json } from "drizzle-orm/pg-core";
-import { createInsertSchema } from "drizzle-zod";
+import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { z } from "zod";
 
 // Users table definition
@@ -227,4 +227,32 @@ export type User = InferModel<typeof users>;
 export const insertTutorialSchema = createInsertSchema(tutorials);
 export const insertTutorialStepSchema = createInsertSchema(tutorialSteps);
 export const insertUserTutorialProgressSchema = createInsertSchema(userTutorialProgress);
+// Import from db/schema to prevent circular dependencies
+import { creators } from '@db/schema';
+
+// Creator scoring history table
+export const creatorScoringHistory = pgTable("creator_scoring_history", {
+  id: serial("id").primaryKey(),
+  creatorId: integer("creator_id").references(() => creators.id),
+  internalRating: numeric("internal_rating", { precision: 5, scale: 2 }),
+  contentQualityScore: numeric("content_quality_score", { precision: 5, scale: 2 }),
+  engagementRate: numeric("engagement_rate", { precision: 5, scale: 2 }),
+  totalLikes: integer("total_likes"),
+  totalViews: integer("total_views"),
+  totalClickThroughs: integer("total_click_throughs").default(0),
+  clickThroughRate: numeric("click_through_rate", { precision: 5, scale: 2 }).default("0"),
+  calculatedAt: timestamp("calculated_at").defaultNow(),
+});
+
+export const creatorScoringHistoryRelations = relations(creatorScoringHistory, ({ one }) => ({
+  creator: one(creators, {
+    fields: [creatorScoringHistory.creatorId],
+    references: [creators.id],
+  }),
+}));
+
+export type CreatorScoringHistory = InferModel<typeof creatorScoringHistory>;
+export const insertCreatorScoringHistorySchema = createInsertSchema(creatorScoringHistory);
+export const selectCreatorScoringHistorySchema = createSelectSchema(creatorScoringHistory);
+
 export const insertUserSchema = createInsertSchema(users);

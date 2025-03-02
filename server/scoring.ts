@@ -1,6 +1,7 @@
 
 import { db } from '@db';
 import { creators, casts, comments, creatorFollowers } from '@db/schema';
+import { creatorScoringHistory } from '@shared/schema';
 import { eq, and, gte, sql } from 'drizzle-orm';
 import { subDays } from 'date-fns';
 
@@ -62,16 +63,16 @@ export async function calculateCreatorScores() {
     });
 
     // Store scoring history
-    await db.insert(sql`creator_scoring_history`).values({
-      creator_id: creator.id,
-      internal_rating: internalRating,
-      content_quality_score: contentQualityScore,
-      engagement_rate: getEngagementRate(totalLikes, totalViews, commentCount),
-      total_likes: totalLikes,
-      total_views: totalViews,
-      total_click_throughs: totalClickThroughs,
-      click_through_rate: (totalViews > 0) ? (totalClickThroughs / totalViews) * 100 : 0,
-      calculated_at: new Date()
+    await db.insert(creatorScoringHistory).values({
+      creatorId: creator.id,
+      internalRating: internalRating,
+      contentQualityScore: contentQualityScore,
+      engagementRate: getEngagementRate(totalLikes, totalViews, commentCount),
+      totalLikes: totalLikes,
+      totalViews: totalViews,
+      totalClickThroughs: totalClickThroughs,
+      clickThroughRate: (totalViews > 0) ? (totalClickThroughs / totalViews) * 100 : 0,
+      calculatedAt: new Date()
     });
 
     // Update creator scores
