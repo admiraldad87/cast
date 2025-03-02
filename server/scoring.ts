@@ -6,82 +6,132 @@ import { eq, and, gte, sql } from 'drizzle-orm';
 import { subDays } from 'date-fns';
 
 export async function calculateCreatorScores() {
-  const allCreators = await db.select().from(creators);
+  console.log("Calculating creator scores...");
+  try {
+    const allCreators = await db.select().from(creators);
+    console.log(`Found ${allCreators.length} creators`);
+    
+    // Check for existence of required tables
+    try {
+      const tableCheck = await db.execute(sql`SELECT * FROM creator_scoring_history LIMIT 1`);
+      console.log("Creator scoring history table exists:", tableCheck);
+    } catch (error) {
+      console.error("Error checking creator_scoring_history table:", error);
+    }
   
-  for (const creator of allCreators) {
-    const fifteenDaysAgo = subDays(new Date(), 15);
-    
-    // Get creator's casts
-    const creatorCasts = await db.select().from(casts)
-      .where(and(
-        eq(casts.creatorId, creator.id),
-        gte(casts.createdAt, fifteenDaysAgo)
-      ));
+    for (const creator of allCreators) {
+      console.log(`Processing creator ID: ${creator.id}`);
+      const fifteenDaysAgo = subDays(new Date(), 15);
       
-    // Calculate engagement metrics
-    const totalLikes = creatorCasts.reduce((sum, cast) => sum + (cast.likes || 0), 0);
-    const totalViews = creatorCasts.reduce((sum, cast) => sum + (cast.views || 0), 0);
-    const totalClickThroughs = creatorCasts.reduce((sum, cast) => sum + (cast.clickThroughs || 0), 0);
-    
-    // Get comment count
-    const [{ commentCount }] = await db
-      .select({ 
-        commentCount: sql<number>`count(*)` 
-      })
-      .from(comments)
-      .where(and(
-        eq(comments.castId, sql`ANY(${creatorCasts.map(c => c.id)})`),
-        gte(comments.createdAt, fifteenDaysAgo)
-      ));
+      // Get creator's casts
+      const creatorCasts = await db.select().from(casts)
+        .where(and(
+          eq(casts.creatorId, creator.id),
+          gte(casts.createdAt, fifteenDaysAgo)
+        ));
       
-    // Get follower growth
-    const [{ followerCount }] = await db
-      .select({
-        followerCount: sql<number>`count(*)`
-      })
-      .from(creatorFollowers)
-      .where(and(
-        eq(creatorFollowers.creatorId, creator.id),
-        gte(creatorFollowers.createdAt, fifteenDaysAgo)
-      ));
+      console.log(`Found ${creatorCasts.length} casts for creator ${creator.id}`);
+        
+      // Calculate engagement metrics
+      const totalLikes = creatorCasts.reduce((sum, cast) => sum + (cast.likes || 0), 0);
+      const totalViews = creatorCasts.reduce((sum, cast) => sum + (cast.views || 0), 0);
+      const totalClickThroughs = creatorCasts.reduce((sum, cast) => sum + (cast.clickThroughs || 0), 0);
+      
+      // Get comment count
+      let commentCount = 0;
+      if (creatorCasts.length > 0) {
+        const commentResult = await db
+          .select({ 
+            commentCount: sql<number>`count(*)` 
+          })
+          .from(comments)
+          .where(and(
+            eq(comments.castId, sql`ANY(${creatorCasts.map(c => c.id)})`),
+            gte(comments.createdAt, fifteenDaysAgo)
+          ));
+          
+        commentCount = commentResult[0]?.commentCount || 0;
+      }
+      
+      // Get follower growth
+      let followerCount = 0;
+      const followerResult = await db
+        .select({
+          followerCount: sql<number>`count(*)`
+        })
+        .from(creatorFollowers)
+        .where(and(
+          eq(creatorFollowers.creatorId, creator.id),
+          gte(creatorFollowers.createdAt, fifteenDaysAgo)
+        ));
+        
+      followerCount = followerResult[0]?.followerCount || 0;
 
-    // Calculate content quality score (0-100)
-    const contentQualityScore = calculateContentQualityScore({
-      totalCasts: creatorCasts.length,
-      totalLikes,
-      totalViews,
-      commentCount,
-      followerGrowth: followerCount,
-      totalClickThroughs
-    });
+      console.log(`Metrics for creator ${creator.id}:`, {
+        totalLikes,
+        totalViews,
+        totalClickThroughs,
+        commentCount,
+        followerCount
+      });
 
-    // Calculate internal rating (0-10)
-    const internalRating = calculateInternalRating({
-      contentQualityScore,
-      consistencyScore: getConsistencyScore(creatorCasts),
-      engagementRate: getEngagementRate(totalLikes, totalViews, commentCount)
-    });
+      // Calculate content quality score (0-100)
+      const contentQualityScore = calculateContentQualityScore({
+        totalCasts: creatorCasts.length,
+        totalLikes,
+        totalViews,
+        commentCount,
+        followerGrowth: followerCount,
+        totalClickThroughs
+      });
 
-    // Store scoring history
-    await db.insert(creatorScoringHistory).values({
-      creatorId: creator.id,
-      internalRating: internalRating,
-      contentQualityScore: contentQualityScore,
-      engagementRate: getEngagementRate(totalLikes, totalViews, commentCount),
-      totalLikes: totalLikes,
-      totalViews: totalViews,
-      totalClickThroughs: totalClickThroughs,
-      clickThroughRate: (totalViews > 0) ? (totalClickThroughs / totalViews) * 100 : 0,
-      calculatedAt: new Date()
-    });
+      // Calculate internal rating (0-10)
+      const internalRating = calculateInternalRating({
+        contentQualityScore,
+        consistencyScore: getConsistencyScore(creatorCasts),
+        engagementRate: getEngagementRate(totalLikes, totalViews, commentCount)
+      });
 
-    // Update creator scores
-    await db.update(creators)
-      .set({
-        internal_rating: internalRating,
-        content_quality_score: contentQualityScore
-      })
-      .where(eq(creators.id, creator.id));
+      console.log(`Scores for creator ${creator.id}:`, {
+        contentQualityScore,
+        internalRating
+      });
+
+      try {
+        // Convert numeric values to strings for proper PostgreSQL compatibility
+        const engagementRateValue = getEngagementRate(totalLikes, totalViews, commentCount);
+        const clickThroughRateValue = (totalViews > 0) ? (totalClickThroughs / totalViews) * 100 : 0;
+        
+        // Store scoring history - converting numeric values to strings
+        await db.insert(creatorScoringHistory).values({
+          creatorId: creator.id,
+          internalRating: String(internalRating),
+          contentQualityScore: String(contentQualityScore),
+          engagementRate: String(engagementRateValue),
+          totalLikes,
+          totalViews,
+          totalClickThroughs,
+          clickThroughRate: String(clickThroughRateValue),
+          calculatedAt: new Date()
+        });
+
+        // Update creator scores
+        await db.update(creators)
+          .set({
+            internal_rating: String(internalRating),
+            content_quality_score: String(contentQualityScore)
+          })
+          .where(eq(creators.id, creator.id));
+          
+        console.log(`Successfully updated scores for creator ${creator.id}`);
+      } catch (error) {
+        console.error(`Error updating scores for creator ${creator.id}:`, error);
+      }
+    }
+    
+    console.log("Creator scoring calculation completed successfully");
+  } catch (error) {
+    console.error("Error in calculateCreatorScores:", error);
   }
 }
 
