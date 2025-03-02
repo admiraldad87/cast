@@ -50,6 +50,9 @@ export default function CastCard({ cast, className }: CastCardProps) {
   const canCollectCasts = usePermission("collectCasts");
   const { user } = useUser();
   const [isRemoving, setIsRemoving] = useState(false);
+  
+  // Safe check for user role
+  const isGuest = user?.role === 'guest' || !user;
 
   const isYoutubeUrl =
     cast.url?.includes("youtube.com") || cast.url?.includes("youtu.be");
@@ -144,7 +147,7 @@ export default function CastCard({ cast, className }: CastCardProps) {
         </CardContent>
 
         <CardFooter className="pt-2 pb-2 px-3">
-          {user?.role === "guest" ? (
+          {isGuest ? (
             <Button
               variant="ghost"
               size="sm"

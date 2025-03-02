@@ -83,7 +83,7 @@ export default function CollectionModal({
   const [open, setOpen] = useState(false); 
   const [deletingCollectionId, setDeletingCollectionId] = useState<number | null>(null); 
 
-  const isGuest = user?.id === -1;
+  const isGuest = !user || user.role === 'guest';
   const safeCast = cast || { thumbnailUrl: "" };
 
   const form = useForm<NewCollectionData>({

@@ -2,6 +2,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { User } from "@db/schema";
 import { useLocation } from 'wouter';
 
+// Extended user type with role property
+export type ExtendedUser = User & {
+  role?: 'guest' | 'user' | 'creator' | 'admin';
+};
+
 type LoginResponse = {
   message: string;
   user: User;
@@ -42,7 +47,7 @@ async function handleRequest(
   }
 }
 
-async function fetchUser(): Promise<User | null> {
+async function fetchUser(): Promise<ExtendedUser | null> {
   const response = await fetch('/api/user', {
     credentials: 'include'
   });
@@ -56,7 +61,7 @@ async function fetchUser(): Promise<User | null> {
         isAdmin: false,
         role: 'guest',
         emailVerified: false
-      };
+      } as ExtendedUser;
     }
 
     if (response.status >= 500) {
@@ -66,7 +71,14 @@ async function fetchUser(): Promise<User | null> {
     throw new Error(`${response.status}: ${await response.text()}`);
   }
 
-  return response.json();
+  // Add role information to the user object
+  const userData = await response.json();
+  const userWithRole: ExtendedUser = {
+    ...userData,
+    role: userData.isAdmin ? 'admin' : 'user'
+  };
+  
+  return userWithRole;
 }
 
 export function useUser() {

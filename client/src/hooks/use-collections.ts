@@ -18,20 +18,38 @@ export function useCollections() {
   })[]>({
     queryKey: ['/api/collections', filter],
     queryFn: async () => {
+      // Check if user is guest (id === -1) - don't fetch collections for guests
+      if (user?.role === 'guest') {
+        return [];
+      }
+      
       const params = new URLSearchParams();
       if (filter === 'all') params.set('all', 'true');
       if (filter === 'following') params.set('following', 'true');
 
-      const res = await fetch(`/api/collections?${params}`, {
-        credentials: 'include'
-      });
-      if (!res.ok) throw new Error('Failed to fetch collections');
-      const data = await res.json();
-      return data.map((collection: any) => ({
-        ...collection,
-        isMyCollection: collection.userId === user?.id
-      }));
-    }
+      try {
+        const res = await fetch(`/api/collections?${params}`, {
+          credentials: 'include'
+        });
+        
+        if (!res.ok) {
+          if (res.status === 401) {
+            return []; // Return empty array for unauthorized users
+          }
+          throw new Error('Failed to fetch collections');
+        }
+        
+        const data = await res.json();
+        return data.map((collection: any) => ({
+          ...collection,
+          isMyCollection: collection.userId === user?.id
+        }));
+      } catch (error) {
+        console.error("Collection fetch error:", error);
+        return []; // Return empty array on error
+      }
+    },
+    enabled: user?.role !== 'guest' // Don't run the query for guests
   });
 
   const createCollection = useMutation({
