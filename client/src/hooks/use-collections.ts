@@ -189,7 +189,7 @@ export function useCollections() {
         description: error.message,
         variant: 'destructive',
       });
-    },return res.json();
+    },
   });
 
   const isCastInCollection = (castId: number): boolean => {
