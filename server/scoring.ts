@@ -40,15 +40,20 @@ export async function calculateCreatorScores() {
       // Get comment count
       let commentCount = 0;
       if (creatorCasts.length > 0) {
+        // SQL array must be properly formatted with curly braces
+        const castIds = creatorCasts.map(c => c.id);
         const commentResult = await db
           .select({ 
             commentCount: sql<number>`count(*)` 
           })
           .from(comments)
-          .where(and(
-            eq(comments.castId, sql`ANY(${creatorCasts.map(c => c.id)})`),
-            gte(comments.createdAt, fifteenDaysAgo)
-          ));
+          .where(
+            and(
+              // Not using ANY with array parameter - we'll query each ID individually
+              // This avoids array formatting issues
+              sql`${comments.castId} IN (${sql.join(castIds, sql`, `)})`
+            )
+          );
           
         commentCount = commentResult[0]?.commentCount || 0;
       }
@@ -115,11 +120,12 @@ export async function calculateCreatorScores() {
           calculatedAt: new Date()
         });
 
-        // Update creator scores
+        // Update creator scores - using parseInt to convert floating point to integer
+        // This is required because the schema defines these fields as integers
         await db.update(creators)
           .set({
-            internal_rating: String(internalRating),
-            content_quality_score: String(contentQualityScore)
+            internal_rating: parseInt(String(internalRating)),
+            content_quality_score: parseInt(String(contentQualityScore))
           })
           .where(eq(creators.id, creator.id));
           
