@@ -1,7 +1,8 @@
 import React, { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useCollections } from "@/hooks/use-collections";
-import type { Cast } from "../../hooks/use-collections";
+import { useUser } from "@/hooks/use-user";
+import { Link } from "wouter";
 import {
   Dialog,
   DialogContent,
@@ -18,7 +19,7 @@ import {
   SelectContent,
   SelectItem,
 } from "@/components/ui/select";
-import { Plus, Loader2 } from "lucide-react"; 
+import { Plus, Loader2, LogIn } from "lucide-react"; 
 import {
   Form,
   FormField,
@@ -39,6 +40,12 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Label } from "@/components/ui/label";
+
+// Define minimal Cast interface for the component's needs
+interface Cast {
+  id: number;
+  thumbnailUrl?: string;
+};
 
 
 interface CollectionModalProps {
@@ -63,6 +70,7 @@ export default function CollectionModal({
   onClose,
   cast,
 }: CollectionModalProps) {
+  const { user } = useUser();
   const {
     collections,
     addToCollection,
@@ -75,6 +83,7 @@ export default function CollectionModal({
   const [open, setOpen] = useState(false); 
   const [deletingCollectionId, setDeletingCollectionId] = useState<number | null>(null); 
 
+  const isGuest = user?.id === -1;
   const safeCast = cast || { thumbnailUrl: "" };
 
   const form = useForm<NewCollectionData>({
@@ -88,11 +97,13 @@ export default function CollectionModal({
   async function handleRemoveFromCollection(collectionId: number) {
     try {
       setIsSubmitting(true);
-      const result = await removeFromCollection({
+      await removeFromCollection({
         collectionId,
         castId: cast.id,
       });
-      console.log("Successfully removed from collection:", result);
+      // After removal is successful, we want to close the modal or refresh the UI
+      // We don't need to close the modal but want to update the UI
+      // The query will be invalidated by the useCollections hook
     } catch (error) {
       console.error("Failed to remove from collection:", error);
     } finally {
@@ -164,55 +175,158 @@ export default function CollectionModal({
         <DialogContent className="sm:max-w-[425px]">
           <DialogHeader>
             <DialogTitle>
-              {mode === "create" ? "Create New Collection" : "Manage Collection"}
+              {isGuest 
+                ? "Login Required" 
+                : (mode === "create" ? "Create New Collection" : "Manage Collection")
+              }
             </DialogTitle>
             <DialogDescription>
-              {mode === "create"
-                ? "Create a new collection to organize your casts."
-                : "Manage your existing collections."}
+              {isGuest
+                ? "You need to login to manage your collections"
+                : (mode === "create"
+                  ? "Create a new collection to organize your casts."
+                  : "Manage your existing collections.")
+              }
             </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4 py-4">
-            {mode === "view" ? (
-              <>
-                {/* Show collections that already contain this cast */}
-                {collections && collections.some(collection => 
-                  collection.items?.some(item => item.castId === cast.id)
-                ) && (
-                  <div className="grid grid-cols-4 items-start gap-4 mb-4">
-                    <Label className="text-right mt-2">
-                      In collections
+          
+          {isGuest ? (
+            <div className="grid gap-4 py-4">
+              <div className="text-center p-4">
+                <div className="mb-4 text-amber-500 flex justify-center">
+                  <LogIn className="h-12 w-12" />
+                </div>
+                <p className="mb-4">You need to login or create an account to save casts to your collections.</p>
+                <div className="grid grid-cols-2 gap-4">
+                  <Button asChild variant="outline" onClick={onClose}>
+                    <Link to="/auth?mode=login">
+                      Login
+                    </Link>
+                  </Button>
+                  <Button asChild className="bg-[#FF6B00] hover:bg-[#FF6B00]/90" onClick={onClose}>
+                    <Link to="/auth?mode=register">
+                      Register
+                    </Link>
+                  </Button>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="grid gap-4 py-4">
+              {mode === "view" ? (
+                <>
+                  {/* Show collections that already contain this cast */}
+                  {collections && collections.some(collection => 
+                    collection.items?.some(item => item.castId === cast.id)
+                  ) && (
+                    <div className="grid grid-cols-4 items-start gap-4 mb-4">
+                      <Label className="text-right mt-2">
+                        In collections
+                      </Label>
+                      <div className="col-span-3 space-y-2">
+                        {collections
+                          .filter(collection => 
+                            collection.items?.some(item => item.castId === cast.id)
+                          )
+                          .map(collection => (
+                            <div key={collection.id} className="flex justify-between items-center p-2 border rounded">
+                              <span>{collection.name}</span>
+                              <Button 
+                                variant="destructive" 
+                                size="sm" 
+                                onClick={() => handleRemoveFromCollection(collection.id)}
+                                disabled={isSubmitting}
+                              >
+                                Remove
+                              </Button>
+                            </div>
+                          ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-4 items-center gap-4">
+                    <Label htmlFor="collection" className="text-right">
+                      Add to
                     </Label>
-                    <div className="col-span-3 space-y-2">
-                      {collections
-                        .filter(collection => 
-                          collection.items?.some(item => item.castId === cast.id)
-                        )
-                        .map(collection => (
-                          <div key={collection.id} className="flex justify-between items-center p-2 border rounded">
-                            <span>{collection.name}</span>
-                            <Button 
-                              variant="destructive" 
-                              size="sm" 
-                              onClick={() => handleRemoveFromCollection(collection.id)}
-                              disabled={isSubmitting}
+                    <div className="col-span-3">
+                      <Select onValueChange={handleAddToCollection}>
+                        <SelectTrigger className="w-full">
+                          <SelectValue placeholder="Add To Your Existing Collection" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {collections?.map((collection) => (
+                            <SelectItem
+                              key={collection.id}
+                              value={collection.id.toString()}
                             >
-                              Remove
-                            </Button>
-                          </div>
-                        ))}
+                              {collection.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </div>
                   </div>
-                )}
-
-                <div className="grid grid-cols-4 items-center gap-4">
-                  <Label htmlFor="collection" className="text-right">
-                    Add to
-                  </Label>
-                  <div className="col-span-3">
+                  <Button
+                    variant="outline"
+                    onClick={() => setMode("create")}
+                    className="w-full bg-[#FF6B00] text-white hover:bg-[#FF6B00]/90"
+                  >
+                    <Plus className="mr-2 h-4 w-4" />
+                    Create New Collection
+                  </Button>
+                </>
+              ) : mode === "create" ? (
+                <Form {...form}>
+                  <form
+                    onSubmit={form.handleSubmit(handleCreateCollection)}
+                    className="space-y-4"
+                  >
+                    <FormField
+                      control={form.control}
+                      name="name"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Collection Name</FormLabel>
+                          <FormControl>
+                            <Input {...field} placeholder="My Awesome Collection" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <div className="flex gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="w-full"
+                        onClick={() => setMode("view")}
+                      >
+                        Back
+                      </Button>
+                      <Button
+                        type="submit"
+                        className="w-full"
+                        disabled={isSubmitting}
+                      >
+                        {isSubmitting ? (
+                          <>
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            Creating...
+                          </>
+                        ) : (
+                          "Create Collection"
+                        )}
+                      </Button>
+                    </div>
+                  </form>
+                </Form>
+              ) : (
+                <div className="grid gap-4">
+                  {hasCollections && (
                     <Select onValueChange={handleAddToCollection}>
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder="Add To Your Existing Collection" />
+                      <SelectTrigger>
+                        <SelectValue placeholder="Choose a collection" />
                       </SelectTrigger>
                       <SelectContent>
                         {collections?.map((collection) => (
@@ -225,92 +339,19 @@ export default function CollectionModal({
                         ))}
                       </SelectContent>
                     </Select>
-                  </div>
+                  )}
+                  <Button
+                    variant="outline"
+                    onClick={() => setMode("create")}
+                    className="w-full"
+                  >
+                    <Plus className="mr-2 h-4 w-4" />
+                    Create New Collection
+                  </Button>
                 </div>
-                <Button
-                  variant="outline"
-                  onClick={() => setMode("create")}
-                  className="w-full bg-[#FF6B00] text-white hover:bg-[#FF6B00]/90"
-                >
-                  <Plus className="mr-2 h-4 w-4" />
-                  Create New Collection
-                </Button>
-              </>
-            ) : mode === "create" ? (
-              <Form {...form}>
-                <form
-                  onSubmit={form.handleSubmit(handleCreateCollection)}
-                  className="space-y-4"
-                >
-                  <FormField
-                    control={form.control}
-                    name="name"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Collection Name</FormLabel>
-                        <FormControl>
-                          <Input {...field} placeholder="My Awesome Collection" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <div className="flex gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="w-full"
-                      onClick={() => setMode("view")}
-                    >
-                      Back
-                    </Button>
-                    <Button
-                      type="submit"
-                      className="w-full"
-                      disabled={isSubmitting}
-                    >
-                      {isSubmitting ? (
-                        <>
-                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          Creating...
-                        </>
-                      ) : (
-                        "Create Collection"
-                      )}
-                    </Button>
-                  </div>
-                </form>
-              </Form>
-            ) : (
-              <div className="grid gap-4">
-                {hasCollections && (
-                  <Select onValueChange={handleAddToCollection}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Choose a collection" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {collections?.map((collection) => (
-                        <SelectItem
-                          key={collection.id}
-                          value={collection.id.toString()}
-                        >
-                          {collection.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
-                <Button
-                  variant="outline"
-                  onClick={() => setMode("create")}
-                  className="w-full"
-                >
-                  <Plus className="mr-2 h-4 w-4" />
-                  Create New Collection
-                </Button>
-              </div>
-            )}
-          </div>
+              )}
+            </div>
+          )}
         </DialogContent>
       </Dialog>
 
