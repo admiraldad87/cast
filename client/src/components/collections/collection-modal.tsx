@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useCollections } from "@/hooks/use-collections";
+import type { Cast } from "../../hooks/use-collections";
 import {
   Dialog,
   DialogContent,
@@ -87,7 +88,7 @@ export default function CollectionModal({
   async function handleRemoveFromCollection(collectionId: number) {
     try {
       setIsSubmitting(true);
-      const result = await removeFromCollection.mutateAsync({
+      const result = await removeFromCollection({
         collectionId,
         castId: cast.id,
       });
@@ -200,19 +201,6 @@ export default function CollectionModal({
                             </Button>
                           </div>
                         ))}
-                          <div key={collection.id} className="flex items-center justify-between p-2 border rounded-md">
-                            <span>{collection.name}</span>
-                            <Button 
-                              variant="destructive" 
-                              size="sm"
-                              onClick={() => handleRemoveFromCollection(collection.id)}
-                              disabled={isSubmitting}
-                            >
-                              Remove
-                            </Button>
-                          </div>
-                        ))
-                      }
                     </div>
                   </div>
                 )}
