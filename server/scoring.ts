@@ -120,12 +120,21 @@ export async function calculateCreatorScores() {
           calculatedAt: new Date()
         });
 
-        // Update creator scores - using parseInt to convert floating point to integer
+        // Update creator scores - using Math.round to properly convert floating point to integer
         // This is required because the schema defines these fields as integers
+        // Logging values for debugging
+        const roundedRating = Math.round(internalRating);
+        const roundedQuality = Math.round(contentQualityScore);
+        
+        console.log(`Updating creator ${creator.id} with scores:`, {
+          internal_rating: roundedRating,
+          content_quality_score: roundedQuality
+        });
+        
         await db.update(creators)
           .set({
-            internal_rating: parseInt(String(internalRating)),
-            content_quality_score: parseInt(String(contentQualityScore))
+            internal_rating: roundedRating,
+            content_quality_score: roundedQuality
           })
           .where(eq(creators.id, creator.id));
           
