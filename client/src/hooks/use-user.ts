@@ -54,14 +54,9 @@ async function fetchUser(): Promise<ExtendedUser | null> {
 
   if (!response.ok) {
     if (response.status === 401) {
-      // Return a default guest user if not logged in
-      return {
-        id: -1,
-        username: 'guest',
-        isAdmin: false,
-        role: 'guest',
-        emailVerified: false
-      } as ExtendedUser;
+      console.log('Profile fetch failed: User not authenticated');
+      // Return null for guest users - don't create shared guest profile
+      return null;
     }
 
     if (response.status >= 500) {

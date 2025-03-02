@@ -14,6 +14,7 @@ import type { Cast } from "@db/schema";
 import { useCasts } from "@/hooks/use-casts";
 import { useCollections } from "@/hooks/use-collections";
 import CollectionModal from "@/components/collections/collection-modal";
+import { Link } from "wouter";
 import {
   AlertDialog,
   AlertDialogContent,
@@ -155,10 +156,12 @@ export default function CastCard({ cast, className }: CastCardProps) {
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => (window.location.href = "/login")}
+              asChild
               className="ml-auto gap-2"
             >
-              <Heart className='h-4 w-4' />
+              <Link to="/login">
+                <Heart className='h-4 w-4' />
+              </Link>
             </Button>
           ) : (
             <Button
