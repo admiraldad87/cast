@@ -239,6 +239,10 @@ export function useCollections() {
     addToCollection: addToCollection.mutateAsync,
     removeFromCollection: removeFromCollection.mutateAsync,
     deleteCollection: deleteCollection.mutateAsync,
-    isCastInCollection,
+    isCastInCollection: (castId: number) => {
+      return collections?.some(collection => 
+        collection.items?.some(item => item.castId === castId)
+      ) || false;
+    }ction,
   };
 }

@@ -175,7 +175,7 @@ export default function CollectionModal({
             {mode === "view" ? (
               <>
                 {/* Show collections that already contain this cast */}
-                {collections?.some(collection => 
+                {collections && collections.some(collection => 
                   collection.items?.some(item => item.castId === cast.id)
                 ) && (
                   <div className="grid grid-cols-4 items-start gap-4 mb-4">
@@ -184,7 +184,7 @@ export default function CollectionModal({
                     </Label>
                     <div className="col-span-3 space-y-2">
                       {collections
-                        ?.filter(collection => 
+                        .filter(collection => 
                           collection.items?.some(item => item.castId === cast.id)
                         )
                         .map(collection => (
