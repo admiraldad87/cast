@@ -189,25 +189,7 @@ export function useCollections() {
         description: error.message,
         variant: 'destructive',
       });
-    },t());
-      }
-
-      return res.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/collections'] });
-      toast({
-        title: 'Success',
-        description: 'Removed from collection',
-      });
-    },
-    onError: (error: Error) => {
-      toast({
-        title: 'Error',
-        description: error.message,
-        variant: 'destructive',
-      });
-    },
+    },return res.json();
   });
 
   const isCastInCollection = (castId: number): boolean => {
