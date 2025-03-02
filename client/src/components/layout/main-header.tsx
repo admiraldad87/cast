@@ -30,7 +30,7 @@ export default function MainHeader() {
   const { user, logout } = useUser();
   const { profile } = useProfile();
   const { data: headerMenuItems } = useMenu("header");
-  const { theme, toggleTheme } = useTheme();
+  const { theme, setTheme } = useTheme();
 
   const handleLogout = async () => {
     try {
@@ -40,7 +40,7 @@ export default function MainHeader() {
     }
   };
 
-  const isGuest = user?.role === "guest";
+  const isGuest = !user || user?.role === "guest";
 
   return (
     <header className="sticky top-0 h-14 z-50 w-full bg-white dark:bg-background border-b items-center">

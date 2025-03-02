@@ -153,16 +153,15 @@ export default function CastCard({ cast, className }: CastCardProps) {
 
         <CardFooter className="pt-2 pb-2 px-3">
           {isGuest ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              asChild
-              className="ml-auto gap-2"
-            >
-              <Link to="/login">
+            <Link to="/login">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="ml-auto gap-2"
+              >
                 <Heart className='h-4 w-4' />
-              </Link>
-            </Button>
+              </Button>
+            </Link>
           ) : (
             <Button
               variant="ghost"
