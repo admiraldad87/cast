@@ -215,7 +215,7 @@ export default function CollectionModal({
                         <SelectValue placeholder="Add To Your Existing Collection" />
                       </SelectTrigger>
                       <SelectContent>
-                        {collections.map((collection) => (
+                        {collections?.map((collection) => (
                           <SelectItem
                             key={collection.id}
                             value={collection.id.toString()}
@@ -289,7 +289,7 @@ export default function CollectionModal({
                       <SelectValue placeholder="Choose a collection" />
                     </SelectTrigger>
                     <SelectContent>
-                      {collections.map((collection) => (
+                      {collections?.map((collection) => (
                         <SelectItem
                           key={collection.id}
                           value={collection.id.toString()}
