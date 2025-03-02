@@ -188,23 +188,6 @@ export function useCollections() {
         title: 'Error',
         description: error.message,
         variant: 'destructive',
-      });t());
-      }
-
-      return { success: true };
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/collections'] });
-      toast({
-        title: 'Success',
-        description: 'Removed from collection',
-      });
-    },
-    onError: (error: Error) => {
-      toast({
-        title: 'Error',
-        description: error.message,
-        variant: 'destructive',
       });
     },
   });
