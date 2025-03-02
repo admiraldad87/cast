@@ -37,6 +37,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Label } from "@/components/ui/label";
 
 
 interface CollectionModalProps {
@@ -83,11 +84,11 @@ export default function CollectionModal({
     },
   });
 
-  async function handleRemoveFromCollection(collectionId: string) {
+  async function handleRemoveFromCollection(collectionId: number) {
     try {
       setIsSubmitting(true);
       await removeFromCollection({
-        collectionId: parseInt(collectionId),
+        collectionId,
         castId: cast.id,
       });
       onClose();
@@ -172,24 +173,60 @@ export default function CollectionModal({
           </DialogHeader>
           <div className="grid gap-4 py-4">
             {mode === "view" ? (
-              <div className="grid gap-4">
-                {hasCollections ? (
-                  <Select onValueChange={handleAddToCollection}>
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Add To Your Existing Collection" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {collections.map((collection) => (
-                        <SelectItem
-                          key={collection.id}
-                          value={collection.id.toString()}
-                        >
-                          {collection.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                ) : null}
+              <>
+                {/* Show collections that already contain this cast */}
+                {collections?.some(collection => 
+                  collection.items?.some(item => item.castId === cast.id)
+                ) && (
+                  <div className="grid grid-cols-4 items-start gap-4 mb-4">
+                    <Label className="text-right mt-2">
+                      In collections
+                    </Label>
+                    <div className="col-span-3 space-y-2">
+                      {collections
+                        ?.filter(collection => 
+                          collection.items?.some(item => item.castId === cast.id)
+                        )
+                        .map(collection => (
+                          <div key={collection.id} className="flex items-center justify-between p-2 border rounded-md">
+                            <span>{collection.name}</span>
+                            <Button 
+                              variant="destructive" 
+                              size="sm"
+                              onClick={() => handleRemoveFromCollection(collection.id)}
+                              disabled={isSubmitting}
+                            >
+                              Remove
+                            </Button>
+                          </div>
+                        ))
+                      }
+                    </div>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-4 items-center gap-4">
+                  <Label htmlFor="collection" className="text-right">
+                    Add to
+                  </Label>
+                  <div className="col-span-3">
+                    <Select onValueChange={handleAddToCollection}>
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="Add To Your Existing Collection" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {collections.map((collection) => (
+                          <SelectItem
+                            key={collection.id}
+                            value={collection.id.toString()}
+                          >
+                            {collection.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
                 <Button
                   variant="outline"
                   onClick={() => setMode("create")}
@@ -198,7 +235,7 @@ export default function CollectionModal({
                   <Plus className="mr-2 h-4 w-4" />
                   Create New Collection
                 </Button>
-              </div>
+              </>
             ) : mode === "create" ? (
               <Form {...form}>
                 <form
