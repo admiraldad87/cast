@@ -88,14 +88,13 @@ export function useCollections() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/collections'] });
       toast({
-        title: '🎉 Following Collection',
-        description: 'You will now see updates from this collection',
-        variant: 'default',
+        title: 'Success',
+        description: 'Followed collection successfully',
       });
     },
     onError: (error: Error) => {
       toast({
-        title: '❌ Error Following Collection',
+        title: 'Error',
         description: error.message,
         variant: 'destructive',
       });
@@ -239,10 +238,6 @@ export function useCollections() {
     addToCollection: addToCollection.mutateAsync,
     removeFromCollection: removeFromCollection.mutateAsync,
     deleteCollection: deleteCollection.mutateAsync,
-    isCastInCollection: (castId: number) => {
-      return collections?.some(collection => 
-        collection.items?.some(item => item.castId === castId)
-      ) || false;
-    }ction,
+    isCastInCollection,
   };
 }
