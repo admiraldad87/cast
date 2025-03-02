@@ -2,11 +2,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { User } from "@db/schema";
 import { useLocation } from 'wouter';
 
-// Extended user type with role property
-export type ExtendedUser = User & {
-  role?: 'guest' | 'user' | 'creator' | 'admin';
-};
-
 type LoginResponse = {
   message: string;
   user: User;
@@ -47,16 +42,21 @@ async function handleRequest(
   }
 }
 
-async function fetchUser(): Promise<ExtendedUser | null> {
+async function fetchUser(): Promise<User | null> {
   const response = await fetch('/api/user', {
     credentials: 'include'
   });
 
   if (!response.ok) {
     if (response.status === 401) {
-      console.log('Profile fetch failed: User not authenticated');
-      // Return null for guest users - don't create shared guest profile
-      return null;
+      // Return a default guest user if not logged in
+      return {
+        id: -1,
+        username: 'guest',
+        isAdmin: false,
+        role: 'guest',
+        emailVerified: false
+      };
     }
 
     if (response.status >= 500) {
@@ -66,25 +66,25 @@ async function fetchUser(): Promise<ExtendedUser | null> {
     throw new Error(`${response.status}: ${await response.text()}`);
   }
 
-  // Add role information to the user object
-  const userData = await response.json();
-  const userWithRole: ExtendedUser = {
-    ...userData,
-    role: userData.isAdmin ? 'admin' : 'user'
-  };
-  
-  return userWithRole;
+  return response.json();
 }
 
 export function useUser() {
   const queryClient = useQueryClient();
   const location = useLocation();
 
-  const { data: user, error, isLoading } = useQuery<ExtendedUser | null, Error>({
+  const { data: user, error, isLoading } = useQuery<User | null, Error>({
     queryKey: ['user'],
     queryFn: fetchUser,
     staleTime: Infinity,
-    retry: false
+    retry: false,
+    onError: (error: any) => {
+      console.error('Data fetching error:', error);
+      if (error?.response?.status === 401) {
+        const currentPath = location[0] || window.location.pathname;
+        window.location.href = `/login?ref=${encodeURIComponent(currentPath)}`;
+      }
+    }
   });
 
   const loginMutation = useMutation({

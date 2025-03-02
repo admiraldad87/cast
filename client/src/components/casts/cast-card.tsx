@@ -14,7 +14,6 @@ import type { Cast } from "@db/schema";
 import { useCasts } from "@/hooks/use-casts";
 import { useCollections } from "@/hooks/use-collections";
 import CollectionModal from "@/components/collections/collection-modal";
-import { Link } from "wouter";
 import {
   AlertDialog,
   AlertDialogContent,
@@ -26,22 +25,18 @@ import {
   AlertDialogAction,
 } from "@/components/ui/alert-dialog";
 import { usePermission } from "@/hooks/use-permission";
-import { useUser, ExtendedUser } from "@/hooks/use-user";
-
-interface ExtendedCast extends Omit<Cast, 'thumbnailUrl'> {
-  creator?: {
-    name?: string;
-    username?: string;
-    avatarUrl?: string;
-    creator_channel_name?: string;
-    creator_channel_description?: string;
-  };
-  // Make thumbnailUrl accept null values to match DB schema
-  thumbnailUrl: string | null;
-}
+import { useUser } from "@/hooks/use-user";
 
 interface CastCardProps {
-  cast: ExtendedCast;
+  cast: Cast & {
+    creator?: {
+      name?: string;
+      username?: string;
+      avatarUrl?: string;
+      creator_channel_name?: string;
+      creator_channel_description?: string;
+    };
+  };
   className?: string;
 }
 
@@ -50,14 +45,10 @@ export default function CastCard({ cast, className }: CastCardProps) {
   const [isUnlikeDialogOpen, setIsUnlikeDialogOpen] = useState(false);
   const [imageLoaded, setImageLoaded] = useState(false);
   const { likeCast } = useCasts();
-  const { isCastInCollection, removeFromCollection, collections } = useCollections();
+  const { isCastInCollection } = useCollections();
   const isInCollection = isCastInCollection(cast.id);
   const canCollectCasts = usePermission("collectCasts");
   const { user } = useUser();
-  const [isRemoving, setIsRemoving] = useState(false);
-  
-  // Safe check for user role
-  const isGuest = (user as ExtendedUser)?.role === 'guest' || !user;
 
   const isYoutubeUrl =
     cast.url?.includes("youtube.com") || cast.url?.includes("youtu.be");
@@ -70,7 +61,7 @@ export default function CastCard({ cast, className }: CastCardProps) {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <a
-                href={cast.creator ? `/creator/${cast.creatorId}` : "#"}
+                href={`/creator/${cast.creator?.id}`}
                 className="hover:opacity-80 transition-opacity"
               >
                 <Avatar className="h-7 w-7">
@@ -82,7 +73,7 @@ export default function CastCard({ cast, className }: CastCardProps) {
               </a>
               <div className="flex flex-col">
                 <a
-                  href={cast.creator ? `/creator/${cast.creatorId}` : "#"}
+                  href={`/creator/${cast.creator?.id}`}
                   className="font-medium text-sm hover:text-primary transition-colors"
                 >
                   {cast.creator?.creator_channel_name}
@@ -152,16 +143,15 @@ export default function CastCard({ cast, className }: CastCardProps) {
         </CardContent>
 
         <CardFooter className="pt-2 pb-2 px-3">
-          {isGuest ? (
-            <Link to="/login">
-              <Button
-                variant="ghost"
-                size="sm"
-                className="ml-auto gap-2"
-              >
-                <Heart className='h-4 w-4' />
-              </Button>
-            </Link>
+          {user?.role === "guest" ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => (window.location.href = "/login")}
+              className="ml-auto gap-2"
+            >
+              <Heart className='h-4 w-4' />
+            </Button>
           ) : (
             <Button
               variant="ghost"
@@ -206,32 +196,13 @@ export default function CastCard({ cast, className }: CastCardProps) {
                   Add to Different Collection
                 </Button>
                 <AlertDialogAction
-                  onClick={async () => {
-                    setIsRemoving(true);
-                    try {
-                      // Get the collection ID that contains this cast
-                      const collectionsWithCast = collections?.filter(collection => 
-                        collection.items?.some(item => item.castId === cast.id)
-                      );
-                      
-                      if (collectionsWithCast && collectionsWithCast.length > 0) {
-                        // Remove from the first collection that contains the cast
-                        await removeFromCollection({
-                          collectionId: collectionsWithCast[0].id,
-                          castId: cast.id,
-                        });
-                      }
-                    } catch (error) {
-                      console.error("Failed to remove from collection:", error);
-                    } finally {
-                      setIsRemoving(false);
-                      setIsUnlikeDialogOpen(false);
-                    }
+                  onClick={() => {
+                    // TODO: Implement remove from collection
+                    setIsUnlikeDialogOpen(false);
                   }}
                   className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                  disabled={isRemoving}
                 >
-                  {isRemoving ? "Removing..." : "Remove"}
+                  Remove
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>

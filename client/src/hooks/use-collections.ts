@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Collection, CollectionItem, User } from '@db/schema';
 import { useToast } from '@/hooks/use-toast';
-import { useUser, ExtendedUser } from '@/hooks/use-user';
+import { useUser } from '@/hooks/use-user';
 import { useState } from 'react';
 
 export function useCollections() {
@@ -18,38 +18,20 @@ export function useCollections() {
   })[]>({
     queryKey: ['/api/collections', filter],
     queryFn: async () => {
-      // Check if user is guest - don't fetch collections for guests
-      if ((user as ExtendedUser)?.role === 'guest' || !user) {
-        return [];
-      }
-      
       const params = new URLSearchParams();
       if (filter === 'all') params.set('all', 'true');
       if (filter === 'following') params.set('following', 'true');
 
-      try {
-        const res = await fetch(`/api/collections?${params}`, {
-          credentials: 'include'
-        });
-        
-        if (!res.ok) {
-          if (res.status === 401) {
-            return []; // Return empty array for unauthorized users
-          }
-          throw new Error('Failed to fetch collections');
-        }
-        
-        const data = await res.json();
-        return data.map((collection: any) => ({
-          ...collection,
-          isMyCollection: collection.userId === user?.id
-        }));
-      } catch (error) {
-        console.error("Collection fetch error:", error);
-        return []; // Return empty array on error
-      }
-    },
-    enabled: (user as ExtendedUser)?.role !== 'guest' && !!user // Don't run the query for guests
+      const res = await fetch(`/api/collections?${params}`, {
+        credentials: 'include'
+      });
+      if (!res.ok) throw new Error('Failed to fetch collections');
+      const data = await res.json();
+      return data.map((collection: any) => ({
+        ...collection,
+        isMyCollection: collection.userId === user?.id
+      }));
+    }
   });
 
   const createCollection = useMutation({
@@ -106,13 +88,14 @@ export function useCollections() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/collections'] });
       toast({
-        title: 'Success',
-        description: 'Followed collection successfully',
+        title: '🎉 Following Collection',
+        description: 'You will now see updates from this collection',
+        variant: 'default',
       });
     },
     onError: (error: Error) => {
       toast({
-        title: 'Error',
+        title: '❌ Error Following Collection',
         description: error.message,
         variant: 'destructive',
       });
