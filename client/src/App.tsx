@@ -18,6 +18,7 @@ import { useUser } from "@/hooks/use-user";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect } from 'react';
+import CreatorDetailPage from "@/pages/creator-detail"; // Added import
 
 function LayoutWrapper({
   component: Component,
@@ -280,8 +281,7 @@ function Router() {
         />
         <Route
           path="/creator/:id"
-          component={() => <PublicRoute component={Creator} />}
-        />
+          component={() => <PublicRoute component={CreatorDetailPage} />} /> {/* Added route for Creator Detail */}
 
         {/* Fallback - MainLayout */}
         <Route component={() => <PublicRoute component={NotFound} />} />
@@ -296,9 +296,9 @@ function App() {
   return (
     <ThemeProvider>
       <QueryClientProvider client={queryClient}>
-      <Router />
-      <Toaster />
-    </QueryClientProvider>
+        <Router />
+        <Toaster />
+      </QueryClientProvider>
     </ThemeProvider>
   );
 }
