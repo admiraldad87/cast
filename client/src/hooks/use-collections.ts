@@ -18,8 +18,8 @@ export function useCollections() {
   })[]>({
     queryKey: ['/api/collections', filter],
     queryFn: async () => {
-      // Check if user is guest (id === -1) - don't fetch collections for guests
-      if (user?.role === 'guest') {
+      // Check if user is guest - don't fetch collections for guests
+      if ((user as ExtendedUser)?.role === 'guest' || !user) {
         return [];
       }
       
@@ -49,7 +49,7 @@ export function useCollections() {
         return []; // Return empty array on error
       }
     },
-    enabled: user?.role !== 'guest' // Don't run the query for guests
+    enabled: (user as ExtendedUser)?.role !== 'guest' && !!user // Don't run the query for guests
   });
 
   const createCollection = useMutation({

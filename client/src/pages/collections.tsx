@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useState } from "react";
 import { PlusCircle } from 'lucide-react';
-import { useUser } from "@/hooks/use-user";
+import { useUser, ExtendedUser } from "@/hooks/use-user";
 import { usePermission } from "@/hooks/use-permission";
 import {
   Dialog,

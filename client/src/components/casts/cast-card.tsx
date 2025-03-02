@@ -27,16 +27,20 @@ import {
 import { usePermission } from "@/hooks/use-permission";
 import { useUser, ExtendedUser } from "@/hooks/use-user";
 
-interface CastCardProps {
-  cast: Cast & {
-    creator?: {
-      name?: string;
-      username?: string;
-      avatarUrl?: string;
-      creator_channel_name?: string;
-      creator_channel_description?: string;
-    };
+interface ExtendedCast extends Cast {
+  creator?: {
+    name?: string;
+    username?: string;
+    avatarUrl?: string;
+    creator_channel_name?: string;
+    creator_channel_description?: string;
   };
+  // Make thumbnailUrl accept null values to match DB schema
+  thumbnailUrl: string | null;
+}
+
+interface CastCardProps {
+  cast: ExtendedCast;
   className?: string;
 }
 
@@ -52,7 +56,7 @@ export default function CastCard({ cast, className }: CastCardProps) {
   const [isRemoving, setIsRemoving] = useState(false);
   
   // Safe check for user role
-  const isGuest = user?.role === 'guest' || !user;
+  const isGuest = (user as ExtendedUser)?.role === 'guest' || !user;
 
   const isYoutubeUrl =
     cast.url?.includes("youtube.com") || cast.url?.includes("youtu.be");
@@ -65,7 +69,7 @@ export default function CastCard({ cast, className }: CastCardProps) {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <a
-                href={`/creator/${cast.creator?.id}`}
+                href={cast.creator ? `/creator/${cast.creatorId}` : "#"}
                 className="hover:opacity-80 transition-opacity"
               >
                 <Avatar className="h-7 w-7">
@@ -77,7 +81,7 @@ export default function CastCard({ cast, className }: CastCardProps) {
               </a>
               <div className="flex flex-col">
                 <a
-                  href={`/creator/${cast.creator?.id}`}
+                  href={cast.creator ? `/creator/${cast.creatorId}` : "#"}
                   className="font-medium text-sm hover:text-primary transition-colors"
                 >
                   {cast.creator?.creator_channel_name}

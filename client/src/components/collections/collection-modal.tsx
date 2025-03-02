@@ -41,10 +41,14 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Label } from "@/components/ui/label";
 
-// Define minimal Cast interface for the component's needs
-interface Cast {
+// Define extended Cast interface for the component's needs
+interface ExtendedCast {
   id: number;
-  thumbnailUrl?: string;
+  thumbnailUrl?: string | null;
+  creator?: {
+    name?: string;
+    avatarUrl?: string;
+  };
 };
 
 
@@ -83,7 +87,8 @@ export default function CollectionModal({
   const [open, setOpen] = useState(false); 
   const [deletingCollectionId, setDeletingCollectionId] = useState<number | null>(null); 
 
-  const isGuest = !user || user.role === 'guest';
+  // Check if user is guest - either null or has role 'guest'
+  const isGuest = !user || (user as ExtendedUser)?.role === 'guest';
   const safeCast = cast || { thumbnailUrl: "" };
 
   const form = useForm<NewCollectionData>({
