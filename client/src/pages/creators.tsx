@@ -14,7 +14,6 @@ import { usePermission } from "@/hooks/use-permission";
 import { useUser } from "@/hooks/use-user";
 import type { User } from "@db/schema";
 import { CelebrationAnimation } from "@/components/celebration-animation";
-import { useParams } from "react-router-dom";
 import { useNavigate } from "react-router-dom";
 
 const creatorTypes = [
@@ -405,6 +404,7 @@ const CreatorDetailPage = () => {
   const { toast } = useToast();
   const { data: user } = useQuery({ queryKey: ["/api/user"] });
   const queryClient = useQueryClient();
+  const { useMutation } = '@tanstack/react-query';
 
   // Fetch creator details
   const { data: creator, isLoading: creatorLoading } = useQuery({
