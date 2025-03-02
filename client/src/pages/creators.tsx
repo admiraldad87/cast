@@ -364,9 +364,8 @@ export default function CreatorsPage() {
   );
 }
 
-import { useParams } from "react-router-dom";
 import { useQueryClient, useMutation } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
 import { UserIcon } from 'lucide-react'
