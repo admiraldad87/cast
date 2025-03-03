@@ -19,6 +19,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect } from 'react';
 import CreatorDetailPage from "@/pages/creator-detail"; // Added import
+import AchievementsPage from "@/pages/achievements"; // Added achievements page
 
 function LayoutWrapper({
   component: Component,
@@ -281,6 +282,10 @@ function Router() {
         <Route
           path="/edit-creator"
           component={() => <ProtectedRoute component={EditCreator} />}
+        />
+        <Route
+          path="/achievements"
+          component={() => <ProtectedRoute component={AchievementsPage} />}
         />
 
         {/* Public routes - MainLayout */}
