@@ -10,8 +10,27 @@ import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
 import CreatorCastCard from "@/components/creators/creator-cast-card";
 import { format, parseISO } from "date-fns";
-import { Eye, Heart, MessageCircle, Share2, Users, Star, TrendingUp, Trophy, Clock, Calendar, Video } from "lucide-react";
+import { Eye, Heart, MessageCircle, Share2, Users, Star, TrendingUp, Trophy, Clock, Calendar, Video, Award } from "lucide-react";
 import type { Cast, Creator } from "@db/schema";
+
+// Achievement type definition
+type Achievement = {
+  id: number;
+  name: string;
+  description: string;
+  icon: string;
+  tier: 'bronze' | 'silver' | 'gold' | 'platinum';
+  category: 'engagement' | 'content' | 'community' | 'streak';
+  requirement: {
+    type: string;
+    value: number;
+  };
+  rewardAmount: number;
+  earned: boolean;
+  progress: number;
+  earnedAt: string | null;
+  isActive: boolean;
+};
 
 const CreatorDetailPage = () => {
   const { id } = useParams();
@@ -286,6 +305,12 @@ const CreatorDetailPage = () => {
           <TabsList>
             <TabsTrigger value="casts">Casts</TabsTrigger>
             <TabsTrigger value="about">About</TabsTrigger>
+            <TabsTrigger value="achievements">
+              <div className="flex items-center gap-1">
+                <Award className="w-4 h-4" />
+                <span>Achievements</span>
+              </div>
+            </TabsTrigger>
             {/* Only show Stats tab to admins or the creator owner */}
             {(user?.isAdmin || user?.id === creator.owner_id) && (
               <TabsTrigger value="stats">Stats</TabsTrigger>
