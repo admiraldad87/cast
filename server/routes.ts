@@ -1727,6 +1727,28 @@ export function registerRoutes(app: Express): void {
 
   app.use("/uploads", express.static("uploads"));
 
+  // Achievement routes
+  app.get("/api/achievements", async (req, res) => {
+    if (!req.user?.id) {
+      return res.status(401).json({
+        error: "Authentication Required",
+        message: "Please sign in to view achievements"
+      });
+    }
+    
+    try {
+      const { AchievementService } = require('./achievements');
+      const achievements = await AchievementService.getUserAchievements(req.user.id);
+      res.json(achievements);
+    } catch (error) {
+      console.error("Error fetching user achievements:", error);
+      res.status(500).json({ 
+        error: "Error fetching achievements", 
+        message: error instanceof Error ? error.message : String(error) 
+      });
+    }
+  });
+
   // Notification routes
   app.get("/api/notifications", async (req, res) => {
     if (!req.user?.id) {
