@@ -132,6 +132,35 @@ export const bassCoinsTransactionsRelations = relations(bassCoinsTransactions, (
   }),
 }));
 
+export const bassCoinsLeaderboardRelations = relations(bassCoinsLeaderboard, ({ one }) => ({
+  user: one(users, {
+    fields: [bassCoinsLeaderboard.userId],
+    references: [users.id],
+  }),
+}));
+
+export const bassCoinsAchievementsRelations = relations(bassCoinsAchievements, ({ many }) => ({
+  userAchievements: many(userAchievements),
+}));
+
+export const userAchievementsRelations = relations(userAchievements, ({ one }) => ({
+  user: one(users, {
+    fields: [userAchievements.userId],
+    references: [users.id],
+  }),
+  achievement: one(bassCoinsAchievements, {
+    fields: [userAchievements.achievementId],
+    references: [bassCoinsAchievements.id],
+  }),
+}));
+
+export const bassCoinsFeatureStatsRelations = relations(bassCoinsFeatureStats, ({ one }) => ({
+  feature: one(permissions, {
+    fields: [bassCoinsFeatureStats.featureId],
+    references: [permissions.id],
+  }),
+}));
+
 export type BassCoinsSettings = InferModel<typeof bassCoinsSettings>;
 export type BassCoinsFeatureReward = InferModel<typeof bassCoinsFeatureRewards>;
 export type BassCoinsTransaction = InferModel<typeof bassCoinsTransactions>;
@@ -143,6 +172,14 @@ export type BassCoinsFeatureStats = InferModel<typeof bassCoinsFeatureStats>;
 export const insertBassCoinsFeatureRewardSchema = createInsertSchema(bassCoinsFeatureRewards);
 export const insertBassCoinsTransactionSchema = createInsertSchema(bassCoinsTransactions);
 export const insertBassCoinsAchievementSchema = createInsertSchema(bassCoinsAchievements);
+export const insertUserAchievementSchema = createInsertSchema(userAchievements);
+export const insertBassCoinsLeaderboardSchema = createInsertSchema(bassCoinsLeaderboard);
+export const insertBassCoinsFeatureStatsSchema = createInsertSchema(bassCoinsFeatureStats);
+
+export const selectBassCoinsAchievementSchema = createSelectSchema(bassCoinsAchievements);
+export const selectUserAchievementSchema = createSelectSchema(userAchievements);
+export const selectBassCoinsLeaderboardSchema = createSelectSchema(bassCoinsLeaderboard);
+export const selectBassCoinsFeatureStatsSchema = createSelectSchema(bassCoinsFeatureStats);
 
 export const tutorials = pgTable("tutorials", {
   id: serial("id").primaryKey(),
