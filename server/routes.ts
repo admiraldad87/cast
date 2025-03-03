@@ -32,7 +32,11 @@ import {
   userTutorialProgress,
   type Tutorial,
   type TutorialStep,
-  type UserTutorialProgress
+  type UserTutorialProgress,
+  bassCoinsAchievements,
+  userAchievements,
+  bassCoinsLeaderboard,
+  bassCoinsFeatureStats
 } from "@shared/schema";
 
 import { checkPermission } from "./middleware/check-permission";
@@ -4225,11 +4229,13 @@ export function registerRoutes(app: Express): void {
   // Admin Achievement Management Routes
   app.get("/api/admin/achievements", requireAdmin, async (req, res) => {
     try {
-      const achievements = await db.query.bassCoinsAchievements.findMany({
-        orderBy: (a, { desc }) => [desc(a.tier), a.category, a.name],
-      });
+      // Use raw SQL query to fetch achievements to avoid schema import issues
+      const result = await db.execute(sql`
+        SELECT * FROM bass_coins_achievements
+        ORDER BY tier, category, name
+      `);
       
-      res.json(achievements);
+      res.json(result.rows);
     } catch (error) {
       console.error("Error fetching admin achievements:", error);
       res.status(500).json({ error: "Internal server error" });
@@ -4240,18 +4246,31 @@ export function registerRoutes(app: Express): void {
     try {
       const achievement = req.body;
       
-      const result = await db.insert(bassCoinsAchievements).values({
-        name: achievement.name,
-        description: achievement.description,
-        icon: achievement.icon || null,
-        tier: achievement.tier,
-        category: achievement.category,
-        rewardAmount: achievement.rewardAmount,
-        requirement: achievement.requirement,
-        isActive: achievement.isActive
-      }).returning();
+      // Use raw SQL to create a new achievement
+      const result = await db.execute(sql`
+        INSERT INTO bass_coins_achievements (
+          name, 
+          description, 
+          icon, 
+          tier, 
+          category, 
+          reward_amount, 
+          requirement, 
+          is_active
+        ) VALUES (
+          ${achievement.name},
+          ${achievement.description},
+          ${achievement.icon || null},
+          ${achievement.tier},
+          ${achievement.category},
+          ${achievement.rewardAmount},
+          ${JSON.stringify(achievement.requirement)},
+          ${achievement.isActive}
+        )
+        RETURNING *
+      `);
       
-      res.status(201).json(result[0]);
+      res.status(201).json(result.rows[0]);
     } catch (error) {
       console.error("Error creating achievement:", error);
       res.status(500).json({ error: "Internal server error" });
@@ -4263,25 +4282,27 @@ export function registerRoutes(app: Express): void {
       const { id } = req.params;
       const achievement = req.body;
       
-      const result = await db.update(bassCoinsAchievements)
-        .set({
-          name: achievement.name,
-          description: achievement.description,
-          icon: achievement.icon || null,
-          tier: achievement.tier,
-          category: achievement.category,
-          rewardAmount: achievement.rewardAmount,
-          requirement: achievement.requirement,
-          isActive: achievement.isActive
-        })
-        .where(eq(bassCoinsAchievements.id, parseInt(id)))
-        .returning();
+      // Use raw SQL to update achievement
+      const result = await db.execute(sql`
+        UPDATE bass_coins_achievements
+        SET 
+          name = ${achievement.name},
+          description = ${achievement.description},
+          icon = ${achievement.icon || null},
+          tier = ${achievement.tier},
+          category = ${achievement.category},
+          reward_amount = ${achievement.rewardAmount},
+          requirement = ${JSON.stringify(achievement.requirement)},
+          is_active = ${achievement.isActive}
+        WHERE id = ${parseInt(id)}
+        RETURNING *
+      `);
       
-      if (result.length === 0) {
+      if (result.rows.length === 0) {
         return res.status(404).json({ error: "Achievement not found" });
       }
       
-      res.json(result[0]);
+      res.json(result.rows[0]);
     } catch (error) {
       console.error("Error updating achievement:", error);
       res.status(500).json({ error: "Internal server error" });
@@ -4292,8 +4313,16 @@ export function registerRoutes(app: Express): void {
     try {
       const { id } = req.params;
       
-      await db.delete(bassCoinsAchievements)
-        .where(eq(bassCoinsAchievements.id, parseInt(id)));
+      // Use raw SQL to delete achievement
+      const result = await db.execute(sql`
+        DELETE FROM bass_coins_achievements
+        WHERE id = ${parseInt(id)}
+        RETURNING id
+      `);
+      
+      if (result.rows.length === 0) {
+        return res.status(404).json({ error: "Achievement not found" });
+      }
       
       res.status(204).end();
     } catch (error) {
