@@ -22,6 +22,20 @@ import { AchievementService } from "./achievements";
 
 export function registerRoutes(app: Express): void {
   
+  // Endpoint for getting current authenticated user
+  app.get("/api/user", (req, res) => {
+    // If user is authenticated, return user info
+    if (req.user) {
+      return res.json(req.user);
+    }
+    
+    // Otherwise return 401 unauthorized
+    return res.status(401).json({
+      error: "Authentication Required",
+      message: "You must be logged in to access this resource"
+    });
+  });
+  
   // Endpoint for fetching user achievements
   app.get("/api/achievements", async (req, res) => {
     try {

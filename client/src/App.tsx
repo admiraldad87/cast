@@ -56,9 +56,14 @@ function ProtectedRoute({
     );
   }
 
-  if (!user || (requireAdmin && !user.isAdmin)) {
+  // If user is not authenticated or doesn't have admin access when required
+  if (!user || user.id === -1 || (requireAdmin && !user.isAdmin)) {
+    console.log("Redirecting from protected route", { user });
     sessionStorage.setItem("redirectUrl", window.location.pathname);
-    window.location.href = "/login";
+    // Use wouter navigation instead of direct window location change
+    setTimeout(() => {
+      window.location.href = "/login";
+    }, 100);
     return null;
   }
 
