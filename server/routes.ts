@@ -61,4 +61,45 @@ export function registerRoutes(app: Express): void {
       });
     }
   });
+  
+  // Endpoint for fetching creator achievements
+  app.get("/api/creators/:id/achievements", async (req, res) => {
+    try {
+      const creatorId = parseInt(req.params.id);
+      
+      if (isNaN(creatorId)) {
+        return res.status(400).json({
+          error: "Invalid Request",
+          message: "Invalid creator ID"
+        });
+      }
+      
+      // Get creator from database
+      const creator = await db.query.creators.findFirst({
+        where: eq(schema.creators.id, creatorId),
+      });
+      
+      if (!creator) {
+        return res.status(404).json({
+          error: "Not Found",
+          message: "Creator not found"
+        });
+      }
+      
+      // If creator has an owner, get achievements for that user
+      if (creator.owner_id) {
+        const achievements = await AchievementService.getUserAchievements(creator.owner_id);
+        return res.json(achievements);
+      }
+      
+      // If no owner, return empty array
+      return res.json([]);
+    } catch (error) {
+      console.error('Error fetching creator achievements:', error);
+      res.status(500).json({
+        error: "Server Error",
+        message: "Failed to fetch creator achievements"
+      });
+    }
+  });
 }
