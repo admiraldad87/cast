@@ -375,6 +375,151 @@ export class AchievementService {
   }
 
   /**
+   * Get a list of achievements for a user with their progress
+   * @param userId User ID to get achievements for
+   * @returns Array of achievements with completion status
+   */
+  public static async getUserAchievements(userId: number): Promise<any[]> {
+    try {
+      // Get all available achievements
+      const achievementsResult = await db.query.bassCoinsAchievements.findMany({
+        where: eq(bassCoinsAchievements.isActive, true),
+        orderBy: (achievements, { asc }) => [
+          asc(achievements.category),
+          asc(achievements.tier)
+        ]
+      });
+
+      // Get user's earned achievements
+      const userAchievementsResult = await db.query.userAchievements.findMany({
+        where: eq(userAchievements.userId, userId)
+      });
+
+      // Map user achievements to their IDs for easier lookup
+      const earnedAchievementIds = new Set(
+        userAchievementsResult.map(ua => ua.achievementId)
+      );
+
+      // For each achievement, calculate progress
+      const achievementsWithProgress = await Promise.all(
+        achievementsResult.map(async (achievement) => {
+          const isEarned = earnedAchievementIds.has(achievement.id);
+          
+          // If already earned, progress is 100%
+          if (isEarned) {
+            return {
+              ...achievement,
+              earned: true,
+              progress: 100,
+              earnedAt: userAchievementsResult.find(ua => ua.achievementId === achievement.id)?.earnedAt
+            };
+          }
+          
+          // Otherwise calculate progress based on requirement type
+          const requirement = achievement.requirement as { type: string; value: number };
+          let progress = 0;
+          
+          try {
+            if (requirement && requirement.type && requirement.value) {
+              // Calculate progress percentage
+              const currentValue = await this.getRequirementProgress(userId, requirement.type);
+              progress = Math.min(100, Math.floor((currentValue / requirement.value) * 100));
+            }
+          } catch (e) {
+            console.error(`Error calculating progress for achievement ${achievement.id}:`, e);
+          }
+          
+          return {
+            ...achievement,
+            earned: false,
+            progress,
+            earnedAt: null
+          };
+        })
+      );
+      
+      return achievementsWithProgress;
+    } catch (error) {
+      console.error('Error getting user achievements:', error);
+      return [];
+    }
+  }
+  
+  /**
+   * Get the current progress value for a specific requirement type
+   * @param userId User ID to check progress for
+   * @param requirementType The type of requirement to check
+   * @returns Current value for the requirement
+   */
+  private static async getRequirementProgress(userId: number, requirementType: string): Promise<number> {
+    switch (requirementType) {
+      case 'followers':
+        // Count number of creators followed
+        const followResult = await db.execute(sql`
+          SELECT COUNT(*) as count FROM creator_followers
+          WHERE follower_id = ${userId}
+        `);
+        return parseInt(followResult.rows[0]?.count || '0');
+        
+      case 'transactions':
+        // Count number of transactions
+        const transactionsResult = await db.execute(sql`
+          SELECT COUNT(*) as count FROM bass_coins_transactions
+          WHERE user_id = ${userId}
+        `);
+        return parseInt(transactionsResult.rows[0]?.count || '0');
+        
+      case 'balance':
+        // Get current balance
+        const balanceResult = await db.execute(sql`
+          SELECT COALESCE(SUM(CASE 
+            WHEN transaction_type = 'awarded' OR transaction_type = 'earned' THEN amount::numeric
+            WHEN transaction_type = 'spent' THEN -amount::numeric
+            ELSE 0
+          END), 0) as sum
+          FROM bass_coins_transactions
+          WHERE user_id = ${userId}
+        `);
+        return parseInt(balanceResult.rows[0]?.sum || '0');
+        
+      case 'posts':
+        // Count number of casts
+        const castsResult = await db.execute(sql`
+          SELECT COUNT(*) as count FROM casts
+          WHERE user_id = ${userId}
+        `);
+        return parseInt(castsResult.rows[0]?.count || '0');
+        
+      case 'comments':
+        // Count number of comments
+        const commentsResult = await db.execute(sql`
+          SELECT COUNT(*) as count FROM comments
+          WHERE user_id = ${userId}
+        `);
+        return parseInt(commentsResult.rows[0]?.count || '0');
+        
+      case 'collections':
+        // Count number of collections
+        const collectionsResult = await db.execute(sql`
+          SELECT COUNT(*) as count FROM collections
+          WHERE user_id = ${userId}
+        `);
+        return parseInt(collectionsResult.rows[0]?.count || '0');
+        
+      case 'streak':
+        // Get current streak from leaderboard
+        const streakResult = await db.execute(sql`
+          SELECT current_streak as count FROM bass_coins_leaderboard
+          WHERE user_id = ${userId}
+        `);
+        return parseInt(streakResult.rows[0]?.count || '0');
+        
+      default:
+        return 0;
+    }
+  }
+
+  /**
    * Update the user's streak and check for streak-based achievements
    * @param userId User ID to update streak for
    */

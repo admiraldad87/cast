@@ -1468,6 +1468,18 @@ export function registerRoutes(app: Express): void {
         }
       });
 
+      // Track achievement for following a creator
+      try {
+        const { AchievementService } = require('./achievements');
+        // Don't await - let it run in the background
+        AchievementService.trackPermissionUsage(req.user.id, 'follow_creator', {
+          creatorId: creatorId,
+          creatorName: creator.creator_channel_name
+        }).catch(err => console.error('Failed to track creator follow achievement:', err));
+      } catch (err) {
+        console.error('Error checking achievements after creator follow:', err);
+      }
+      
       console.log(`User ${req.user.id} successfully followed creator ${creatorId}`);
       res.json({
         success: true,
