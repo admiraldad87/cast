@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import { db } from '../db';
 import { permissions } from '@db/schema';
 import { and, eq, sql } from 'drizzle-orm';
+import { AchievementService } from '../achievements';
 
 export function checkPermission(type: string, resourceType?: string, resourceId?: number) {
   return async (req: Request, res: Response, next: NextFunction) => {

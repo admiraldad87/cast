@@ -1,12 +1,97 @@
 import { db } from './db';
 import { eq, sql, and, gte, gt, count } from 'drizzle-orm';
-import { users, bassCoinsAchievements, userAchievements, bassCoinsTransactions } from '../shared/schema';
-import { casts, comments, collections, collectionItems, creatorFollowers } from '../db/schema';
+import { 
+  users, 
+  bassCoinsAchievements, 
+  userAchievements, 
+  bassCoinsTransactions,
+  bassCoinsFeatureStats
+} from '../shared/schema';
+import { 
+  casts, 
+  comments, 
+  collections, 
+  collectionItems, 
+  creatorFollowers,
+  permissions
+} from '../db/schema';
 
 /**
  * AchievementService - Manages verification and awarding of achievements
  */
 export class AchievementService {
+  /**
+   * Track feature usage when a user uses a permission-based feature
+   * This will update the feature stats and trigger achievement checks
+   * 
+   * @param userId The user ID that used the feature
+   * @param permissionName The name of the permission used
+   * @param metadata Optional metadata about the usage
+   */
+  public static async trackPermissionUsage(
+    userId: number, 
+    permissionName: string, 
+    metadata: Record<string, any> = {}
+  ): Promise<void> {
+    try {
+      console.log(`Tracking permission usage for user ${userId}: ${permissionName}`);
+      
+      // First get the permission record to get its ID
+      const permissionResult = await db.execute(sql`
+        SELECT id FROM permissions
+        WHERE name = ${permissionName}
+      `);
+      
+      if (!permissionResult.rows.length) {
+        console.error(`Permission ${permissionName} not found`);
+        return;
+      }
+      
+      const permissionId = permissionResult.rows[0].id;
+      
+      // Check if there's an existing feature stats record
+      const statsResult = await db.execute(sql`
+        SELECT * FROM bass_coins_feature_stats
+        WHERE user_id = ${userId} AND permission_id = ${permissionId}
+      `);
+      
+      if (statsResult.rows.length) {
+        // Update existing record
+        await db.execute(sql`
+          UPDATE bass_coins_feature_stats
+          SET 
+            usage_count = usage_count + 1,
+            last_used_at = CURRENT_TIMESTAMP,
+            metadata = COALESCE(metadata, '{}'::jsonb) || ${JSON.stringify(metadata)}::jsonb
+          WHERE user_id = ${userId} AND permission_id = ${permissionId}
+        `);
+      } else {
+        // Create a new record
+        await db.execute(sql`
+          INSERT INTO bass_coins_feature_stats 
+          (user_id, permission_id, feature_name, usage_count, last_used_at, metadata)
+          VALUES (
+            ${userId}, 
+            ${permissionId}, 
+            ${permissionName}, 
+            1, 
+            CURRENT_TIMESTAMP, 
+            ${JSON.stringify(metadata)}
+          )
+        `);
+      }
+      
+      // Check for any achievements that might be earned through this permission usage
+      await this.checkAchievements(userId);
+      
+      // Update the user's streak
+      await this.updateStreak(userId);
+      
+    } catch (error) {
+      console.error('Error tracking permission usage:', error);
+    }
+  }
+
   /**
    * Check if a user has earned any new achievements
    * @param userId The user ID to check
@@ -193,6 +278,90 @@ export class AchievementService {
           
           const transactionCount = parseInt(result.rows[0]?.count || '0');
           return transactionCount >= value;
+        }
+        
+        case 'feature_usage': {
+          // Check how many times a user has used a specific feature
+          // First, get the feature name from value (stored in metadata)
+          const achievementDetails = await db.execute(sql`
+            SELECT metadata FROM bass_coins_achievements
+            WHERE requirement->>'type' = 'feature_usage' AND id = ${requirement.value}
+          `);
+          
+          if (!achievementDetails.rows.length) {
+            return false;
+          }
+          
+          const metadata = achievementDetails.rows[0].metadata || {};
+          const featureName = metadata.featureName;
+          const requiredCount = metadata.count || 1;
+          
+          if (!featureName) {
+            return false;
+          }
+          
+          // Check feature stats for this user and feature
+          const result = await db.execute(sql`
+            SELECT usage_count FROM bass_coins_feature_stats
+            WHERE user_id = ${userId} AND feature_name = ${featureName}
+          `);
+          
+          const usageCount = parseInt(result.rows[0]?.usage_count || '0');
+          return usageCount >= requiredCount;
+        }
+        
+        case 'distinct_features': {
+          // Check how many different features a user has used
+          const result = await db.execute(sql`
+            SELECT COUNT(DISTINCT feature_name) as count 
+            FROM bass_coins_feature_stats
+            WHERE user_id = ${userId} AND usage_count > 0
+          `);
+          
+          const distinctCount = parseInt(result.rows[0]?.count || '0');
+          return distinctCount >= value;
+        }
+        
+        case 'permission_usage': {
+          // Check if user has used a specific permission-based feature
+          // First, get the permission name from value (stored in metadata)
+          const achievementDetails = await db.execute(sql`
+            SELECT metadata FROM bass_coins_achievements
+            WHERE requirement->>'type' = 'permission_usage' AND id = ${requirement.value}
+          `);
+          
+          if (!achievementDetails.rows.length) {
+            return false;
+          }
+          
+          const metadata = achievementDetails.rows[0].metadata || {};
+          const permissionName = metadata.permissionName;
+          const requiredCount = metadata.count || 1;
+          
+          if (!permissionName) {
+            return false;
+          }
+          
+          // Get the permission ID
+          const permissionResult = await db.execute(sql`
+            SELECT id FROM permissions
+            WHERE name = ${permissionName}
+          `);
+          
+          if (!permissionResult.rows.length) {
+            return false;
+          }
+          
+          const permissionId = permissionResult.rows[0].id;
+          
+          // Check feature stats for this user and permission
+          const result = await db.execute(sql`
+            SELECT usage_count FROM bass_coins_feature_stats
+            WHERE user_id = ${userId} AND permission_id = ${permissionId}
+          `);
+          
+          const usageCount = parseInt(result.rows[0]?.usage_count || '0');
+          return usageCount >= requiredCount;
         }
 
         default:
