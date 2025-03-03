@@ -528,6 +528,18 @@ export function registerRoutes(app: Express): void {
         return { collection, isFirstCollection };
       });
 
+      // After successful transaction, check for achievements
+      try {
+        const { AchievementService } = require('./achievements');
+        // Don't await - let it run in the background
+        AchievementService.trackPermissionUsage(req.user.id, 'create-collection', {
+          collectionId: result.collection.id,
+          collectionName: result.collection.name
+        }).catch(err => console.error('Failed to track collection achievement:', err));
+      } catch (err) {
+        console.error('Error checking achievements after collection creation:', err);
+      }
+
       res.json({
         ...result.collection,
         isFirstCollectionBonus: result.isFirstCollection,
@@ -914,6 +926,18 @@ export function registerRoutes(app: Express): void {
         );
       } else {
         console.log(`No active reward found for permission ${permission.id}`);
+      }
+
+      // Track this cast creation for achievements
+      try {
+        const { AchievementService } = require('./achievements');
+        // Don't await - let it run in the background
+        AchievementService.trackPermissionUsage(req.user.id, 'create_cast', {
+          castId: cast.id,
+          castTitle: cast.title
+        }).catch(err => console.error('Failed to track cast creation achievement:', err));
+      } catch (err) {
+        console.error('Error checking achievements after cast creation:', err);
       }
 
       res.json(cast);
