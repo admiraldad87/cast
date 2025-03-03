@@ -233,6 +233,16 @@ function Router() {
           )}
         />
         <Route
+          path="/admin/achievements"
+          component={() => (
+            <ProtectedRoute
+              component={AchievementsAdmin}
+              requireAdmin
+              layout={AdminLayout}
+            />
+          )}
+        />
+        <Route
           path="/admin/site-settings"
           component={() => (
             <Suspense
@@ -315,6 +325,7 @@ import AdminMenu from "@/pages/admin/menu";
 import AdminPage from "@/pages/admin";
 import CreeksPage from "./pages/creeks";
 import AdminBassCoins from "@/pages/admin/bass-coins";
+import AchievementsAdmin from "@/pages/admin/achievements";
 
 
 export default App;

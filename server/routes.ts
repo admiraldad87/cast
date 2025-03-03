@@ -4221,6 +4221,86 @@ export function registerRoutes(app: Express): void {
       res.status(500).send("Internal server error");
     }
   });
+  
+  // Admin Achievement Management Routes
+  app.get("/api/admin/achievements", requireAdmin, async (req, res) => {
+    try {
+      const achievements = await db.query.bassCoinsAchievements.findMany({
+        orderBy: (a, { desc }) => [desc(a.tier), a.category, a.name],
+      });
+      
+      res.json(achievements);
+    } catch (error) {
+      console.error("Error fetching admin achievements:", error);
+      res.status(500).json({ error: "Internal server error" });
+    }
+  });
+  
+  app.post("/api/admin/achievements", requireAdmin, async (req, res) => {
+    try {
+      const achievement = req.body;
+      
+      const result = await db.insert(bassCoinsAchievements).values({
+        name: achievement.name,
+        description: achievement.description,
+        icon: achievement.icon || null,
+        tier: achievement.tier,
+        category: achievement.category,
+        rewardAmount: achievement.rewardAmount,
+        requirement: achievement.requirement,
+        isActive: achievement.isActive
+      }).returning();
+      
+      res.status(201).json(result[0]);
+    } catch (error) {
+      console.error("Error creating achievement:", error);
+      res.status(500).json({ error: "Internal server error" });
+    }
+  });
+  
+  app.put("/api/admin/achievements/:id", requireAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const achievement = req.body;
+      
+      const result = await db.update(bassCoinsAchievements)
+        .set({
+          name: achievement.name,
+          description: achievement.description,
+          icon: achievement.icon || null,
+          tier: achievement.tier,
+          category: achievement.category,
+          rewardAmount: achievement.rewardAmount,
+          requirement: achievement.requirement,
+          isActive: achievement.isActive
+        })
+        .where(eq(bassCoinsAchievements.id, parseInt(id)))
+        .returning();
+      
+      if (result.length === 0) {
+        return res.status(404).json({ error: "Achievement not found" });
+      }
+      
+      res.json(result[0]);
+    } catch (error) {
+      console.error("Error updating achievement:", error);
+      res.status(500).json({ error: "Internal server error" });
+    }
+  });
+  
+  app.delete("/api/admin/achievements/:id", requireAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      
+      await db.delete(bassCoinsAchievements)
+        .where(eq(bassCoinsAchievements.id, parseInt(id)));
+      
+      res.status(204).end();
+    } catch (error) {
+      console.error("Error deleting achievement:", error);
+      res.status(500).json({ error: "Internal server error" });
+    }
+  });
 
   app.get("/api/bass-coins/feature-stats", async (req, res) => {
     try {
