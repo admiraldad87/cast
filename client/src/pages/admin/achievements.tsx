@@ -51,9 +51,7 @@ import { apiRequest } from '@/lib/queryClient';
 const formSchema = z.object({
   name: z.string().min(2, { message: "Name must be at least 2 characters." }),
   description: z.string().min(5, { message: "Description must be at least 5 characters." }),
-  rewardAmount: z.string().transform(val => parseFloat(val)).refine(val => !isNaN(val) && val >= 0, { 
-    message: "Reward amount must be a positive number."
-  }),
+  rewardAmount: z.coerce.number().nonnegative({ message: "Reward amount must be a positive number." }),
   icon: z.string().optional(),
   tier: z.enum(["bronze", "silver", "gold", "platinum"]),
   category: z.enum(["engagement", "content", "community", "streak"]),
@@ -68,9 +66,7 @@ const formSchema = z.object({
     "follows",
     "engagement"
   ]),
-  requirementValue: z.string().transform(val => parseInt(val)).refine(val => !isNaN(val) && val > 0, {
-    message: "Requirement value must be a positive number."
-  }),
+  requirementValue: z.coerce.number().positive({ message: "Requirement value must be a positive number." }),
   isActive: z.boolean().default(true),
 });
 
@@ -114,12 +110,12 @@ export default function AchievementsAdmin() {
     defaultValues: {
       name: "",
       description: "",
-      rewardAmount: "0",
+      rewardAmount: 0,
       icon: "",
       tier: "bronze",
       category: "engagement",
       requirementType: "balance",
-      requirementValue: "1",
+      requirementValue: 1,
       isActive: true,
     },
   });
@@ -245,12 +241,12 @@ export default function AchievementsAdmin() {
     form.reset({
       name: achievement.name,
       description: achievement.description,
-      rewardAmount: achievement.rewardAmount.toString(),
+      rewardAmount: achievement.rewardAmount,
       icon: achievement.icon || "",
       tier: achievement.tier,
       category: achievement.category,
-      requirementType: achievement.requirement.type,
-      requirementValue: achievement.requirement.value.toString(),
+      requirementType: achievement.requirement.type as any, // Type assertion to avoid type issues
+      requirementValue: achievement.requirement.value,
       isActive: achievement.isActive,
     });
     setIsOpen(true);

@@ -4224,19 +4224,171 @@ export function registerRoutes(app: Express): void {
 
   app.get("/api/bass-coins/feature-stats", async (req, res) => {
     try {
-      const stats = await db.query.bassCoinsFeatureStats.findMany({
-        with: {
-          feature: true,
-        },
-        orderBy: (stats, { desc }) => [
-          desc(stats.totalAwarded),
-          desc(stats.timesUsed),
-        ],
-      });
+      // Using raw SQL query as the schema import is causing issues
+      const result = await db.execute(sql`
+        SELECT fs.*, p.name as feature_name, p.description as feature_description
+        FROM bass_coins_feature_stats fs
+        JOIN permissions p ON fs.feature_id = p.id
+        ORDER BY fs.total_awarded DESC, fs.times_used DESC
+      `);
 
-      res.json(stats);
+      res.json(result.rows);
     } catch (error) {
       console.error("Error fetching feature stats:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+  
+  // Admin Bass Coins Achievement Routes
+  app.get("/api/admin/bass-coins/achievements", requireAdmin, async (req, res) => {
+    try {
+      // Using raw SQL query to get all achievements
+      const result = await db.execute(sql`
+        SELECT * FROM bass_coins_achievements
+        ORDER BY category, tier, name
+      `);
+      
+      res.json(result.rows);
+    } catch (error) {
+      console.error("Error fetching admin achievements:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+  
+  app.post("/api/admin/bass-coins/achievements", requireAdmin, async (req, res) => {
+    try {
+      const { name, description, rewardAmount, requirement, icon, tier, category, isActive } = req.body;
+      
+      // Validate required fields
+      if (!name || !description || rewardAmount === undefined || !requirement || !tier || !category) {
+        return res.status(400).json({ error: "Missing required fields" });
+      }
+      
+      // Insert new achievement using raw SQL
+      const result = await db.execute(sql`
+        INSERT INTO bass_coins_achievements (
+          name, description, reward_amount, requirement, icon, tier, category, is_active
+        ) VALUES (
+          ${name}, ${description}, ${rewardAmount}, ${JSON.stringify(requirement)}, ${icon}, ${tier}, ${category}, ${isActive}
+        )
+        RETURNING *
+      `);
+      
+      res.status(201).json(result.rows[0]);
+    } catch (error) {
+      console.error("Error creating achievement:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+  
+  app.get("/api/admin/bass-coins/achievements/:id", requireAdmin, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "Invalid achievement ID" });
+      }
+      
+      // Get achievement by ID using raw SQL
+      const result = await db.execute(sql`
+        SELECT * FROM bass_coins_achievements WHERE id = ${id}
+      `);
+      
+      if (result.rows.length === 0) {
+        return res.status(404).json({ error: "Achievement not found" });
+      }
+      
+      res.json(result.rows[0]);
+    } catch (error) {
+      console.error("Error fetching achievement:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+  
+  app.put("/api/admin/bass-coins/achievements/:id", requireAdmin, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "Invalid achievement ID" });
+      }
+      
+      const { name, description, rewardAmount, requirement, icon, tier, category, isActive } = req.body;
+      
+      // Validate required fields
+      if (!name || !description || rewardAmount === undefined || !requirement || !tier || !category) {
+        return res.status(400).json({ error: "Missing required fields" });
+      }
+      
+      // Update achievement using raw SQL
+      const result = await db.execute(sql`
+        UPDATE bass_coins_achievements SET
+          name = ${name},
+          description = ${description},
+          reward_amount = ${rewardAmount},
+          requirement = ${JSON.stringify(requirement)},
+          icon = ${icon},
+          tier = ${tier},
+          category = ${category},
+          is_active = ${isActive}
+        WHERE id = ${id}
+        RETURNING *
+      `);
+      
+      if (result.rows.length === 0) {
+        return res.status(404).json({ error: "Achievement not found" });
+      }
+      
+      res.json(result.rows[0]);
+    } catch (error) {
+      console.error("Error updating achievement:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+  
+  app.delete("/api/admin/bass-coins/achievements/:id", requireAdmin, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "Invalid achievement ID" });
+      }
+      
+      // Delete achievement using raw SQL
+      const result = await db.execute(sql`
+        DELETE FROM bass_coins_achievements
+        WHERE id = ${id}
+        RETURNING id
+      `);
+      
+      if (result.rows.length === 0) {
+        return res.status(404).json({ error: "Achievement not found" });
+      }
+      
+      res.json({ success: true, id });
+    } catch (error) {
+      console.error("Error deleting achievement:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+  
+  // Get users who earned a specific achievement
+  app.get("/api/admin/bass-coins/achievements/:id/users", requireAdmin, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "Invalid achievement ID" });
+      }
+      
+      // Get users who earned this achievement using raw SQL
+      const result = await db.execute(sql`
+        SELECT ua.id, ua.earned_at, u.id as user_id, u.username, u.email, u.avatar_url
+        FROM user_achievements ua
+        JOIN users u ON ua.user_id = u.id
+        WHERE ua.achievement_id = ${id}
+        ORDER BY ua.earned_at DESC
+      `);
+      
+      res.json(result.rows);
+    } catch (error) {
+      console.error("Error fetching achievement users:", error);
       res.status(500).send("Internal server error");
     }
   });

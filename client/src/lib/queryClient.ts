@@ -1,22 +1,69 @@
 import { QueryClient } from "@tanstack/react-query";
 
+interface ApiRequestOptions {
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  headers?: Record<string, string>;
+  data?: any;
+  credentials?: RequestCredentials;
+}
+
+/**
+ * Make an API request to the server
+ * @param url The URL to make the request to
+ * @param options Request options
+ * @returns The response JSON
+ */
+export async function apiRequest(url: string, options: ApiRequestOptions = {}) {
+  const { 
+    method = 'GET', 
+    headers = {}, 
+    data = undefined, 
+    credentials = 'include' 
+  } = options;
+  
+  const requestOptions: RequestInit = {
+    method,
+    headers: {
+      'Content-Type': 'application/json',
+      ...headers,
+    },
+    credentials,
+    ...(data !== undefined && { body: JSON.stringify(data) }),
+  };
+
+  const response = await fetch(url, requestOptions);
+
+  if (!response.ok) {
+    // Try to get detailed error message from response
+    let errorMessage;
+    try {
+      const errorData = await response.json();
+      errorMessage = errorData.message || errorData.error || `${response.status}: ${response.statusText}`;
+    } catch (e) {
+      errorMessage = await response.text() || `${response.status}: ${response.statusText}`;
+    }
+
+    if (response.status === 401) {
+      const currentPath = window.location.pathname;
+      window.location.href = `/login?ref=${encodeURIComponent(currentPath)}`;
+    }
+    
+    throw new Error(errorMessage);
+  }
+
+  // For DELETE requests that don't return content
+  if (response.status === 204 || response.headers.get('content-length') === '0') {
+    return null;
+  }
+
+  return response.json();
+}
+
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       queryFn: async ({ queryKey }) => {
-        const res = await fetch(queryKey[0] as string, {
-          credentials: "include",
-        });
-
-        if (!res.ok) {
-          if (res.status >= 500) {
-            throw new Error(`${res.status}: ${res.statusText}`);
-          }
-
-          throw new Error(`${res.status}: ${await res.text()}`);
-        }
-
-        return res.json();
+        return apiRequest(queryKey[0] as string);
       },
       refetchInterval: false,
       refetchOnWindowFocus: false,
