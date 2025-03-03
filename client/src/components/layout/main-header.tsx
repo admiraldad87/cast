@@ -159,6 +159,23 @@ export default function MainHeader() {
                         </TooltipContent>
                       </Tooltip>
                     )}
+                    
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Link href="/achievements">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-6 w-6 hover:bg-green-100"
+                          >
+                            <LucideIcons.Award className="h-4 w-4 text-green-600" />
+                          </Button>
+                        </Link>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>My Achievements</p>
+                      </TooltipContent>
+                    </Tooltip>
                   </TooltipProvider>
 
                   <div className="flex items-center gap-2">
