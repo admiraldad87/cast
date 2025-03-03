@@ -39,24 +39,25 @@ export function AchievementDisplay() {
   const { data: achievements, isLoading, error } = useQuery<Achievement[]>({
     queryKey: ['/api/achievements'],
     queryFn: async () => {
-      const response = await fetch('/api/achievements', {
-        credentials: 'include'
-      });
-      if (!response.ok) {
-        throw new Error('Failed to fetch achievements');
+      try {
+        const response = await fetch('/api/achievements', {
+          credentials: 'include'
+        });
+        if (!response.ok) {
+          throw new Error('Failed to fetch achievements');
+        }
+        const data = await response.json();
+        console.log('Achievements loaded successfully:', data);
+        return data;
+      } catch (error) {
+        console.error('Error loading achievements:', error);
+        toast({
+          title: 'Error loading achievements',
+          description: error instanceof Error ? error.message : 'Something went wrong',
+          variant: 'destructive',
+        });
+        throw error;
       }
-      return response.json();
-    },
-    onSuccess: (data) => {
-      console.log('Achievements loaded successfully:', data);
-    },
-    onError: (error) => {
-      console.error('Error loading achievements:', error);
-      toast({
-        title: 'Error loading achievements',
-        description: error instanceof Error ? error.message : 'Something went wrong',
-        variant: 'destructive',
-      });
     },
   });
 
