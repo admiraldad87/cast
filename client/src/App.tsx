@@ -135,6 +135,7 @@ function Router() {
         {/* Auth page - no layout */}
         <Route path="/login" component={AuthPage} />
         <Route path="/maintenance" component={MaintenancePage} />
+        <Route path="/debug" component={DebugPage} />
 
         {/* Admin routes - AdminLayout */}
         <Route
@@ -339,3 +340,5 @@ import AchievementsAdmin from "@/pages/admin/achievements";
 
 
 export default App;
+<line_number>2</line_number>
+import DebugPage from './pages/debug';

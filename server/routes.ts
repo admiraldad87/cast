@@ -19,8 +19,11 @@ import multer from "multer";
 import path from "path";
 import passport from "passport";
 import { AchievementService } from "./achievements";
+import { registerDebugRoutes } from "./routes/debug";
 
 export function registerRoutes(app: Express): void {
+  // Register debug routes
+  registerDebugRoutes(app);
   
   // Endpoint for getting current authenticated user
   app.get("/api/user", (req, res) => {

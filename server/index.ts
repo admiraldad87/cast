@@ -6,10 +6,14 @@ import { setupVite, serveStatic, log } from "./vite";
 import { createServer } from "http";
 import { AddressInfo } from "net";
 import { setupAuth } from "./auth";
+import { setupLogger } from "./middleware/logger";
 
 const app = express();
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
+
+// Set up logging middleware
+setupLogger(app);
 
 // Set up authentication - must be before registering routes
 setupAuth(app);
