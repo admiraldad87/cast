@@ -18,6 +18,7 @@ import { useMenu } from "@/hooks/use-menu";
 import * as LucideIcons from "lucide-react";
 import { BassCoinsDisplay } from "@/components/ui/bass-coins-display";
 import { NotificationsDropdown } from "@/components/ui/notifications-dropdown";
+import { MaintenanceMiniIndicator } from "@/components/ui/maintenance-mini-indicator";
 import {
   Tooltip,
   TooltipContent,
@@ -30,7 +31,7 @@ export default function MainHeader() {
   const { user, logout } = useUser();
   const { profile } = useProfile();
   const { data: headerMenuItems } = useMenu("header");
-  const { theme, toggleTheme } = useTheme();
+  const { theme, setTheme } = useTheme(); // Fixed to use setTheme instead of toggleTheme
 
   const handleLogout = async () => {
     try {
@@ -40,7 +41,8 @@ export default function MainHeader() {
     }
   };
 
-  const isGuest = user?.role === "guest";
+  // Check if the user is a guest (user not logged in or has guest role)
+  const isGuest = !user || user.id < 0;
 
   return (
     <header className="sticky top-0 h-14 z-50 w-full bg-white dark:bg-background border-b items-center">
@@ -142,22 +144,27 @@ export default function MainHeader() {
                     </Tooltip>
 
                     {user.isAdmin && (
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Link href="/admin">
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-6 w-6 hover:bg-amber-100"
-                            >
-                              <ShieldAlert className="h-4 w-4 text-amber-600" />
-                            </Button>
-                          </Link>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          <p>Admin Panel</p>
-                        </TooltipContent>
-                      </Tooltip>
+                      <>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Link href="/admin">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-6 w-6 hover:bg-amber-100"
+                              >
+                                <ShieldAlert className="h-4 w-4 text-amber-600" />
+                              </Button>
+                            </Link>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p>Admin Panel</p>
+                          </TooltipContent>
+                        </Tooltip>
+                        
+                        {/* Maintenance indicator for admins */}
+                        <MaintenanceMiniIndicator />
+                      </>
                     )}
                     
                     <Tooltip>

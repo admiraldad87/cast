@@ -20,6 +20,7 @@ import * as Di from 'react-icons/di';
 import { cn } from "@/lib/utils";
 import { useMenu } from "@/hooks/use-menu";
 import { ChevronDown } from "lucide-react";
+import { MaintenanceIndicator } from "./maintenance-indicator";
 
 interface AdminLayoutProps {
   children: ReactNode;
@@ -178,6 +179,11 @@ export default function AdminLayout({ children, title, description }: AdminLayou
 
         <main className="w-full lg:ml-64">
           <div className="container mx-auto py-10 px-4">
+            {/* Maintenance mode indicator for admins */}
+            <div className="mb-6">
+              <MaintenanceIndicator showControls={true} />
+            </div>
+            
             {(title || description) && (
               <div className="mb-6">
                 {title && <h1 className="text-2xl font-bold mb-2">{title}</h1>}
