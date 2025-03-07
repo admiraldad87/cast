@@ -5,6 +5,7 @@ import { AuthProvider } from './contexts/auth-context'; //Import updated
 import { ThemeProvider } from './hooks/use-theme';
 import MaintenanceCheck from './components/maintenance-check';
 import DebugPage from './pages/debug';
+import MaintenanceTestPage from './pages/maintenance-test';
 // Import other page components as needed
 
 // Create a client
@@ -25,6 +26,7 @@ export default function App() {
           <MaintenanceCheck>
             <Switch>
               <Route path="/debug" component={DebugPage} />
+              <Route path="/maintenance-test" component={MaintenanceTestPage} />
               {/* Add other routes here */}
               <Route>
                 <div className="flex min-h-screen items-center justify-center">
