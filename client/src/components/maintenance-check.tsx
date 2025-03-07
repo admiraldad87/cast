@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { apiRequest } from '../lib/queryClient';
+import { useLocation } from 'wouter';
 import MaintenancePage from '../pages/maintenance';
 
 interface MaintenanceCheckProps {
@@ -10,12 +10,14 @@ export default function MaintenanceCheck({ children }: MaintenanceCheckProps) {
   const [isInMaintenance, setIsInMaintenance] = useState(false);
   const [message, setMessage] = useState("");
   const [isLoading, setIsLoading] = useState(true);
+  const [location] = useLocation();
 
   useEffect(() => {
     async function checkMaintenanceStatus() {
       try {
-        // Check if the current path is /login - if so, bypass maintenance mode
-        const isLoginPage = window.location.pathname === '/login';
+        // Check if the current path is /login or /admin - bypass maintenance mode
+        const isLoginPage = location === '/login';
+        const isAdminPage = location.startsWith('/admin');
         
         console.log('Checking maintenance status...');
         const response = await fetch('/api/site-settings', {
@@ -36,9 +38,12 @@ export default function MaintenanceCheck({ children }: MaintenanceCheckProps) {
           const data = await response.json();
           console.log('Maintenance status data:', data);
           
-          if (data && data.maintenanceMode && !isLoginPage) {
+          // Show maintenance page only if in maintenance mode AND not on login or admin pages
+          if (data && data.maintenanceMode && !isLoginPage && !isAdminPage) {
             setIsInMaintenance(true);
             setMessage(data.maintenanceMessage || "Site is currently undergoing maintenance. Please check back soon.");
+          } else {
+            setIsInMaintenance(false);
           }
         } catch (jsonError) {
           console.error('Error parsing JSON:', jsonError);
@@ -51,7 +56,7 @@ export default function MaintenanceCheck({ children }: MaintenanceCheckProps) {
     }
 
     checkMaintenanceStatus();
-  }, []);
+  }, [location]); // Re-check when location changes
 
   if (isLoading) {
     return (

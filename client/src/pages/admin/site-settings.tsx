@@ -27,7 +27,8 @@ export default function SiteSettings() {
   const { data: settings, isLoading, error: fetchError } = useQuery<SiteSettings>({
     queryKey: ['site-settings'],
     queryFn: async () => {
-      const response = await fetch('/api/admin/site-settings');
+      // Use the standard site settings endpoint to be consistent
+      const response = await fetch('/api/site-settings');
       if (!response.ok) {
         const errorData = await response.json();
         throw new Error(errorData.message || 'Failed to fetch site settings');
@@ -40,7 +41,8 @@ export default function SiteSettings() {
 
   const mutation = useMutation({
     mutationFn: async (newSettings: Partial<SiteSettings>) => {
-      const response = await fetch('/api/admin/site-settings', {
+      // Use the standard site settings endpoint to be consistent
+      const response = await fetch('/api/site-settings', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(newSettings),
@@ -114,14 +116,25 @@ export default function SiteSettings() {
             <p className="text-muted-foreground mt-2">Manage global site configuration</p>
           </div>
           
-          <Button 
-            variant="outline"
-            onClick={() => window.open('/', '_blank')}
-            className="gap-2"
-          >
-            <span>Test Site</span>
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
-          </Button>
+          <div className="flex gap-2">
+            <Button 
+              variant={settings?.maintenanceMode ? "default" : "outline"}
+              onClick={() => window.open('/maintenance-test', '_blank')}
+              className="gap-2"
+            >
+              <span>Test Maintenance</span>
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>
+            </Button>
+            
+            <Button 
+              variant="outline"
+              onClick={() => window.open('/', '_blank')}
+              className="gap-2"
+            >
+              <span>Test Site</span>
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
+            </Button>
+          </div>
         </div>
 
         {/* Maintenance Mode Checkbox */}
