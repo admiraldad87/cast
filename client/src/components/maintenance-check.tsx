@@ -65,7 +65,7 @@ export default function MaintenanceCheck({ children }: MaintenanceCheckProps) {
     }
 
     checkMaintenanceStatus();
-  }, [location]); // Re-check when location changes
+  }, [location, user]); // Re-check when location or user changes
 
   if (isLoading) {
     return (

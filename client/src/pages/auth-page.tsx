@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -43,9 +43,32 @@ export default function AuthPage() {
     sessionStorage.removeItem('redirectUrl');
     return decodeURIComponent(ref);
   });
+  
+  // For checking if site is in maintenance mode
+  const [isMaintenanceMode, setIsMaintenanceMode] = useState(false);
   const { login, register } = useUser();
   const { toast } = useToast();
   const [, setLocation] = useLocation();
+  
+  // Check for maintenance mode
+  useEffect(() => {
+    async function checkMaintenanceStatus() {
+      try {
+        const response = await fetch('/api/site-settings');
+        if (!response.ok) {
+          console.error('Failed to check maintenance status');
+          return;
+        }
+        
+        const data = await response.json();
+        setIsMaintenanceMode(data.maintenanceMode || false);
+      } catch (error) {
+        console.error('Error checking maintenance status:', error);
+      }
+    }
+    
+    checkMaintenanceStatus();
+  }, []);
 
   const form = useForm<AuthFormData>({
     defaultValues: {
@@ -70,23 +93,60 @@ export default function AuthPage() {
         if (!result.ok) {
           throw new Error(result.message);
         }
+        // Login after successful registration
+        await login({
+          username: data.username,
+          password: data.password
+        });
+        
+        // Get user info to check if they're an admin
+        const userResponse = await fetch('/api/me');
+        const userData = await userResponse.json();
+        const isAdmin = userData?.isAdmin || false;
+        
         toast({
           title: 'Success!',
           description: 'Account created successfully. Logging you in...',
         });
+        
         // Small delay to show the success message before redirecting
-        setTimeout(() => setLocation('/'), 1500);
+        // In maintenance mode, regular users will be blocked but admins can access
+        setTimeout(() => {
+          if (isMaintenanceMode && isAdmin) {
+            setLocation('/admin');
+          } else if (redirectUrl !== '/') {
+            setLocation(redirectUrl);
+          } else {
+            setLocation('/');
+          }
+        }, 1500);
       } else {
         await login({
           username: data.username,
           password: data.password,
         });
+        // Get user info to check if they're an admin
+        const userResponse = await fetch('/api/me');
+        const userData = await userResponse.json();
+        const isAdmin = userData?.isAdmin || false;
+        
         toast({
           title: 'Success!',
           description: 'Login successful. Redirecting...',
         });
+        
         // Small delay to show the success message before redirecting
-        setTimeout(() => setLocation('/'), 1500);
+        // If the site is in maintenance mode and the user is an admin, redirect to admin dashboard
+        // Otherwise, redirect to the original URL or homepage
+        setTimeout(() => {
+          if (isMaintenanceMode && isAdmin) {
+            setLocation('/admin');
+          } else if (redirectUrl !== '/') {
+            setLocation(redirectUrl);
+          } else {
+            setLocation('/');
+          }
+        }, 1500);
       }
     } catch (error: any) {
       toast({
@@ -124,6 +184,19 @@ export default function AuthPage() {
       </div>
 
       <div className="relative w-full max-w-md mx-4 z-10">
+        {isMaintenanceMode && (
+          <div className="bg-amber-100 border border-amber-300 text-amber-800 px-4 py-3 rounded mb-4 shadow-sm">
+            <div className="flex items-center">
+              <svg className="h-5 w-5 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd"></path>
+              </svg>
+              <p>
+                <span className="font-semibold">Notice:</span> Site is currently in maintenance mode. Only administrators can access all site features.
+              </p>
+            </div>
+          </div>
+        )}
+        
         <Card className="border-2">
           <CardHeader className="space-y-1">
             <CardTitle className="text-2xl text-center">
