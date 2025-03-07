@@ -2,7 +2,7 @@ import { Route, Switch } from 'wouter';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from './components/ui/toaster';
 import { AuthProvider } from './contexts/auth-context'; //Import updated
-import { ThemeProvider } from './contexts/theme-context';
+import { ThemeProvider } from './hooks/use-theme';
 import MaintenanceCheck from './components/maintenance-check';
 import DebugPage from './pages/debug';
 // Import other page components as needed

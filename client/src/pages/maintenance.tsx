@@ -1,7 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 
-export default function MaintenancePage() {
+interface MaintenancePageProps {
+  message?: string;
+}
+
+export default function MaintenancePage({ message }: MaintenancePageProps) {
   const { data: settings, isError, isLoading } = useQuery({
     queryKey: ["site-settings"],
     queryFn: async () => {
@@ -13,9 +17,10 @@ export default function MaintenancePage() {
     },
     retry: 1,
     refetchOnWindowFocus: false,
+    enabled: !message, // Don't fetch if we already have a message
   });
 
-  if (isLoading) {
+  if (isLoading && !message) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="animate-spin h-8 w-8 border-4 border-primary rounded-full border-t-transparent" />
@@ -39,7 +44,7 @@ export default function MaintenancePage() {
           <p className="text-xl text-muted-foreground">
             {isError
               ? "We're currently performing some updates to make your experience even better. Please check back soon."
-              : settings?.maintenanceMessage ||
+              : message || settings?.maintenanceMessage ||
                 "We're currently performing some updates to make your experience even better. Please check back soon."}
           </p>
 

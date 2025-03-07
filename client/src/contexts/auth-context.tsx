@@ -26,13 +26,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // Check if user is logged in on component mount
     const checkAuth = async () => {
       try {
-        const response = await fetch('/api/auth/me', {
+        const response = await fetch('/api/user', {
           credentials: 'include',
         });
         
         if (response.ok) {
           const userData = await response.json();
+          console.log('Auth data received:', userData);
           setUser(userData);
+        } else {
+          console.log('Auth check response not OK:', response.status);
         }
       } catch (error) {
         console.error('Authentication check failed', error);
@@ -98,4 +101,4 @@ export function useAuth() {
   return context;
 }
 
-export default AuthContext;
+// No default export to prevent Fast Refresh issues

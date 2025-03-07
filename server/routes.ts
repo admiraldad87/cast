@@ -25,6 +25,25 @@ export function registerRoutes(app: Express): void {
   // Register debug routes
   registerDebugRoutes(app);
   
+  // Endpoint for getting site settings
+  app.get("/api/site-settings", async (req, res) => {
+    try {
+      const settings = await db.query.siteSettings.findFirst();
+      return res.json(settings || {
+        maintenanceMode: false,
+        maintenanceMessage: "Site is under maintenance",
+        registrationEnabled: true,
+        cacheEnabled: true
+      });
+    } catch (error) {
+      console.error('Error fetching site settings:', error);
+      return res.status(500).json({
+        error: "Server Error",
+        message: "Failed to fetch site settings"
+      });
+    }
+  });
+  
   // Endpoint for getting current authenticated user
   app.get("/api/user", (req, res) => {
     // If user is authenticated, return user info
