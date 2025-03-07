@@ -7,6 +7,8 @@ import MaintenanceCheck from './components/maintenance-check';
 import DebugPage from './pages/debug';
 import MaintenanceTestPage from './pages/maintenance-test';
 import AuthPage from './pages/auth-page';
+import AdminPage from './pages/admin/index';
+import AdminSiteSettings from './pages/admin/site-settings';
 // Import other page components as needed
 
 // Create a client
@@ -29,6 +31,9 @@ export default function App() {
               <Route path="/login" component={AuthPage} />
               <Route path="/debug" component={DebugPage} />
               <Route path="/maintenance-test" component={MaintenanceTestPage} />
+              {/* Admin routes */}
+              <Route path="/admin" component={AdminPage} />
+              <Route path="/admin/site-settings" component={AdminSiteSettings} />
               {/* Add other routes here */}
               <Route>
                 <div className="flex min-h-screen items-center justify-center">

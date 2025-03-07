@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import AdminRoute from '@/components/admin/admin-route';
 
 interface SiteSettings {
   maintenanceMode: boolean;
@@ -108,136 +109,142 @@ export default function SiteSettings() {
   }
 
 
-    return (
-      <div className="space-y-8">
-        <div className="border-b pb-8 flex justify-between items-center">
-          <div>
-            <h1 className="text-4xl font-bold">Site Settings</h1>
-            <p className="text-muted-foreground mt-2">Manage global site configuration</p>
-          </div>
-          
-          <div className="flex gap-2">
-            <Button 
-              variant={settings?.maintenanceMode ? "default" : "outline"}
-              onClick={() => window.open('/maintenance-test', '_blank')}
-              className="gap-2"
-            >
-              <span>Test Maintenance</span>
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>
-            </Button>
-            
-            <Button 
-              variant="outline"
-              onClick={() => window.open('/', '_blank')}
-              className="gap-2"
-            >
-              <span>Test Site</span>
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
-            </Button>
-          </div>
-        </div>
-
-        {/* Maintenance Mode Checkbox */}
-        <div className="flex items-center justify-between">
-          <div className="space-y-1">
-            <Label>Maintenance Mode</Label>
-            <p className="text-sm text-muted-foreground">
-              Turn on maintenance mode for the site
-            </p>
-          </div>
-          <Checkbox
-            checked={settings?.maintenanceMode || false}
-            onCheckedChange={(checked) => {
-              if (typeof checked === 'boolean') {
-                updateSettings({ maintenanceMode: checked });
-              }
-            }}
-          />
+  const content = (
+    <div className="space-y-8">
+      <div className="border-b pb-8 flex justify-between items-center">
+        <div>
+          <h1 className="text-4xl font-bold">Site Settings</h1>
+          <p className="text-muted-foreground mt-2">Manage global site configuration</p>
         </div>
         
-        {/* Maintenance Message */}
-        <div className="space-y-2">
-          <Label htmlFor="maintenanceMessage">Maintenance Message</Label>
-          <div className="flex space-x-2">
-            <Input
-              id="maintenanceMessage"
-              placeholder="Enter message to display during maintenance"
-              value={message}
-              onChange={handleMessageChange}
-              className="flex-1"
-            />
-            <Button 
-              onClick={saveMessage} 
-              disabled={!messageChanged || mutation.isPending}
-              size="sm"
-            >
-              {mutation.isPending ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Saving
-                </>
-              ) : (
-                'Save'
-              )}
-            </Button>
-          </div>
+        <div className="flex gap-2">
+          <Button 
+            variant={settings?.maintenanceMode ? "default" : "outline"}
+            onClick={() => window.open('/maintenance-test', '_blank')}
+            className="gap-2"
+          >
+            <span>Test Maintenance</span>
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>
+          </Button>
+          
+          <Button 
+            variant="outline"
+            onClick={() => window.open('/', '_blank')}
+            className="gap-2"
+          >
+            <span>Test Site</span>
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
+          </Button>
+        </div>
+      </div>
+
+      {/* Maintenance Mode Checkbox */}
+      <div className="flex items-center justify-between">
+        <div className="space-y-1">
+          <Label>Maintenance Mode</Label>
           <p className="text-sm text-muted-foreground">
-            This message will be displayed to users when maintenance mode is enabled
+            Turn on maintenance mode for the site
           </p>
         </div>
-
-        {/* User Registration Checkbox */}
-        <div className="flex items-center justify-between">
-          <div className="space-y-1">
-            <Label>User Registration</Label>
-            <p className="text-sm text-muted-foreground">
-              Allow new users to register
-            </p>
-          </div>
-          <Checkbox
-            checked={settings?.registrationEnabled || false}
-            onCheckedChange={(checked) => {
-              if (typeof checked === 'boolean') {
-                updateSettings({ registrationEnabled: checked });
-              }
-            }}
-          />
-        </div>
-
-        {/* Site Caching Checkbox */}
-        <div className="flex items-center justify-between">
-          <div className="space-y-1">
-            <Label>Site Caching</Label>
-            <p className="text-sm text-muted-foreground">
-              Enable site-wide caching
-            </p>
-          </div>
-          <Checkbox
-            checked={settings?.cacheEnabled || false}
-            onCheckedChange={(checked) => {
-              if (typeof checked === 'boolean') {
-                updateSettings({ cacheEnabled: checked });
-              }
-            }}
-          />
-        </div>
-        
-        {/* Last update information */}
-        {settings?.updatedAt && (
-          <Card className="bg-muted/50 mt-8">
-            <CardContent className="pt-6">
-              <div className="text-sm text-muted-foreground">
-                <span className="font-medium">Last updated:</span>{' '}
-                {new Date(settings.updatedAt).toLocaleString()}
-                {settings.updatedBy && (
-                  <span className="ml-2">
-                    by user ID: {settings.updatedBy}
-                  </span>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-        )}
+        <Checkbox
+          checked={settings?.maintenanceMode || false}
+          onCheckedChange={(checked) => {
+            if (typeof checked === 'boolean') {
+              updateSettings({ maintenanceMode: checked });
+            }
+          }}
+        />
       </div>
-    );
+      
+      {/* Maintenance Message */}
+      <div className="space-y-2">
+        <Label htmlFor="maintenanceMessage">Maintenance Message</Label>
+        <div className="flex space-x-2">
+          <Input
+            id="maintenanceMessage"
+            placeholder="Enter message to display during maintenance"
+            value={message}
+            onChange={handleMessageChange}
+            className="flex-1"
+          />
+          <Button 
+            onClick={saveMessage} 
+            disabled={!messageChanged || mutation.isPending}
+            size="sm"
+          >
+            {mutation.isPending ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Saving
+              </>
+            ) : (
+              'Save'
+            )}
+          </Button>
+        </div>
+        <p className="text-sm text-muted-foreground">
+          This message will be displayed to users when maintenance mode is enabled
+        </p>
+      </div>
+
+      {/* User Registration Checkbox */}
+      <div className="flex items-center justify-between">
+        <div className="space-y-1">
+          <Label>User Registration</Label>
+          <p className="text-sm text-muted-foreground">
+            Allow new users to register
+          </p>
+        </div>
+        <Checkbox
+          checked={settings?.registrationEnabled || false}
+          onCheckedChange={(checked) => {
+            if (typeof checked === 'boolean') {
+              updateSettings({ registrationEnabled: checked });
+            }
+          }}
+        />
+      </div>
+
+      {/* Site Caching Checkbox */}
+      <div className="flex items-center justify-between">
+        <div className="space-y-1">
+          <Label>Site Caching</Label>
+          <p className="text-sm text-muted-foreground">
+            Enable site-wide caching
+          </p>
+        </div>
+        <Checkbox
+          checked={settings?.cacheEnabled || false}
+          onCheckedChange={(checked) => {
+            if (typeof checked === 'boolean') {
+              updateSettings({ cacheEnabled: checked });
+            }
+          }}
+        />
+      </div>
+      
+      {/* Last update information */}
+      {settings?.updatedAt && (
+        <Card className="bg-muted/50 mt-8">
+          <CardContent className="pt-6">
+            <div className="text-sm text-muted-foreground">
+              <span className="font-medium">Last updated:</span>{' '}
+              {new Date(settings.updatedAt).toLocaleString()}
+              {settings.updatedBy && (
+                <span className="ml-2">
+                  by user ID: {settings.updatedBy}
+                </span>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+
+  return (
+    <AdminRoute title="Site Settings" description="Manage global site configuration">
+      {content}
+    </AdminRoute>
+  );
 }

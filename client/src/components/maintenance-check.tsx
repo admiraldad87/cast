@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLocation } from 'wouter';
 import MaintenancePage from '../pages/maintenance';
+import { useUser } from '@/hooks/use-user';
 
 interface MaintenanceCheckProps {
   children: React.ReactNode;
@@ -11,6 +12,7 @@ export default function MaintenanceCheck({ children }: MaintenanceCheckProps) {
   const [message, setMessage] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [location] = useLocation();
+  const { user } = useUser();
 
   useEffect(() => {
     async function checkMaintenanceStatus() {
@@ -39,8 +41,14 @@ export default function MaintenanceCheck({ children }: MaintenanceCheckProps) {
           const data = await response.json();
           console.log('Maintenance status data:', data);
           
-          // Show maintenance page only if in maintenance mode AND not on login or admin pages
-          if (data && data.maintenanceMode && !isLoginPage && !isAdminPage) {
+          // Allow access if:
+          // 1. User is admin, or
+          // 2. The page is login page, or
+          // 3. The page is an admin page (and admin check will happen in that page)
+          const isAdmin = user && user.isAdmin;
+          console.log('User admin status:', isAdmin);
+          
+          if (data && data.maintenanceMode && !isLoginPage && !isAdminPage && !isAdmin) {
             setIsInMaintenance(true);
             setMessage(data.maintenanceMessage || "Site is currently undergoing maintenance. Please check back soon.");
           } else {
