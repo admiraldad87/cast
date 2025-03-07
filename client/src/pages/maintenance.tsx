@@ -64,7 +64,8 @@ export default function MaintenancePage({ message }: MaintenancePageProps) {
               variant="outline"
               className="hover:bg-primary hover:text-primary-foreground transition-colors"
               onClick={() => {
-                setLocation("/login");
+                // Use the standard window.location.href here to ensure full page reload
+                window.location.href = "/login";
               }}
             >
               Administrator Login

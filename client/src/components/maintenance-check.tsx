@@ -18,6 +18,7 @@ export default function MaintenanceCheck({ children }: MaintenanceCheckProps) {
         // Check if the current path is /login or /admin - bypass maintenance mode
         const isLoginPage = location === '/login';
         const isAdminPage = location.startsWith('/admin');
+        console.log('Current location:', location, 'isLoginPage:', isLoginPage, 'isAdminPage:', isAdminPage);
         
         console.log('Checking maintenance status...');
         const response = await fetch('/api/site-settings', {

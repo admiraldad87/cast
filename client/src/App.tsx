@@ -6,6 +6,7 @@ import { ThemeProvider } from './hooks/use-theme';
 import MaintenanceCheck from './components/maintenance-check';
 import DebugPage from './pages/debug';
 import MaintenanceTestPage from './pages/maintenance-test';
+import AuthPage from './pages/auth-page';
 // Import other page components as needed
 
 // Create a client
@@ -25,6 +26,7 @@ export default function App() {
         <AuthProvider>
           <MaintenanceCheck>
             <Switch>
+              <Route path="/login" component={AuthPage} />
               <Route path="/debug" component={DebugPage} />
               <Route path="/maintenance-test" component={MaintenanceTestPage} />
               {/* Add other routes here */}
