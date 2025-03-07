@@ -14,6 +14,9 @@ export default function MaintenanceCheck({ children }: MaintenanceCheckProps) {
   useEffect(() => {
     async function checkMaintenanceStatus() {
       try {
+        // Check if the current path is /login - if so, bypass maintenance mode
+        const isLoginPage = window.location.pathname === '/login';
+        
         console.log('Checking maintenance status...');
         const response = await fetch('/api/site-settings', {
           headers: {
@@ -33,7 +36,7 @@ export default function MaintenanceCheck({ children }: MaintenanceCheckProps) {
           const data = await response.json();
           console.log('Maintenance status data:', data);
           
-          if (data && data.maintenanceMode) {
+          if (data && data.maintenanceMode && !isLoginPage) {
             setIsInMaintenance(true);
             setMessage(data.maintenanceMessage || "Site is currently undergoing maintenance. Please check back soon.");
           }
