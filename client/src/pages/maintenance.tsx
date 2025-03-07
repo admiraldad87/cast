@@ -1,13 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { useRouter } from 'next/router'; // Assuming Next.js is used
+import { useLocation } from 'wouter';
 
 interface MaintenancePageProps {
   message?: string;
 }
 
 export default function MaintenancePage({ message }: MaintenancePageProps) {
-  const router = useRouter();
+  const [location] = useLocation();
   const { data: settings, isError, isLoading } = useQuery({
     queryKey: ["site-settings"],
     queryFn: async () => {
@@ -30,7 +30,7 @@ export default function MaintenancePage({ message }: MaintenancePageProps) {
     );
   }
 
-  const isLoginPage = router.pathname === '/login'; // Added check for login page
+  const isLoginPage = location === '/login'; // Added check for login page
 
   if (settings?.maintenanceMode && !isLoginPage) { // Check maintenance mode and exclude login page
     return (
