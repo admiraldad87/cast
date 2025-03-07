@@ -1,6 +1,7 @@
 import { Express, Request, Response } from "express";
 import { db } from "./db";
 import * as schema from "../shared/schema";
+import * as dbSchema from "../db/schema";
 import {
   eq,
   desc,
@@ -40,6 +41,89 @@ export function registerRoutes(app: Express): void {
       return res.status(500).json({
         error: "Server Error",
         message: "Failed to fetch site settings"
+      });
+    }
+  });
+  
+  // Admin endpoint for getting and updating site settings
+  app.get("/api/admin/site-settings", async (req, res) => {
+    try {
+      // Check if user is admin
+      if (req.user && (req.user as any).isAdmin) {
+        const settings = await db.query.siteSettings.findFirst();
+        return res.json(settings || {
+          maintenanceMode: false,
+          maintenanceMessage: "Site is under maintenance",
+          registrationEnabled: true,
+          cacheEnabled: true
+        });
+      } else {
+        return res.status(403).json({
+          error: "Permission Denied",
+          message: "You do not have permission to access site settings"
+        });
+      }
+    } catch (error) {
+      console.error('Error fetching admin site settings:', error);
+      return res.status(500).json({
+        error: "Server Error",
+        message: "Failed to fetch site settings"
+      });
+    }
+  });
+  
+  // Admin endpoint for updating site settings
+  app.put("/api/admin/site-settings", async (req, res) => {
+    try {
+      // Check if user is admin
+      if (!req.user || !(req.user as any).isAdmin) {
+        return res.status(403).json({
+          error: "Permission Denied",
+          message: "You do not have permission to update site settings"
+        });
+      }
+      
+      const { maintenanceMode, maintenanceMessage, registrationEnabled, cacheEnabled } = req.body;
+      
+      // Get existing settings or create new
+      let settings = await db.query.siteSettings.findFirst();
+      
+      if (settings) {
+        // Update existing settings
+        await db
+          .update(dbSchema.siteSettings)
+          .set({
+            maintenanceMode: maintenanceMode !== undefined ? maintenanceMode : settings.maintenanceMode,
+            maintenanceMessage: maintenanceMessage !== undefined ? maintenanceMessage : settings.maintenanceMessage,
+            registrationEnabled: registrationEnabled !== undefined ? registrationEnabled : settings.registrationEnabled,
+            cacheEnabled: cacheEnabled !== undefined ? cacheEnabled : settings.cacheEnabled,
+            updatedAt: new Date(),
+            updatedBy: (req.user as any).id
+          })
+          .where(eq(dbSchema.siteSettings.id, settings.id))
+          .returning();
+      } else {
+        // Create new settings
+        await db
+          .insert(dbSchema.siteSettings)
+          .values({
+            maintenanceMode: maintenanceMode !== undefined ? maintenanceMode : false,
+            maintenanceMessage: maintenanceMessage !== undefined ? maintenanceMessage : "Site is under maintenance",
+            registrationEnabled: registrationEnabled !== undefined ? registrationEnabled : true,
+            cacheEnabled: cacheEnabled !== undefined ? cacheEnabled : true,
+            updatedBy: (req.user as any).id
+          });
+      }
+      
+      // Get updated settings
+      const updatedSettings = await db.query.siteSettings.findFirst();
+      
+      return res.json(updatedSettings);
+    } catch (error) {
+      console.error('Error updating site settings:', error);
+      return res.status(500).json({
+        error: "Server Error",
+        message: "Failed to update site settings"
       });
     }
   });
@@ -98,7 +182,7 @@ export function registerRoutes(app: Express): void {
       
       // Get creator from database
       const creator = await db.query.creators.findFirst({
-        where: eq(schema.creators.id, creatorId),
+        where: eq(dbSchema.creators.id, creatorId),
       });
       
       if (!creator) {
