@@ -4,6 +4,8 @@ import { Toaster } from './components/ui/toaster';
 import { AuthProvider } from './contexts/auth-context'; //Import updated
 import { ThemeProvider } from './hooks/use-theme';
 import MaintenanceCheck from './components/maintenance-check';
+import MainLayout from './components/layout/main-layout';
+import Home from './pages/home';
 import DebugPage from './pages/debug';
 import MaintenanceTestPage from './pages/maintenance-test';
 import AuthPage from './pages/auth-page';
@@ -34,7 +36,13 @@ export default function App() {
               {/* Admin routes */}
               <Route path="/admin" component={AdminPage} />
               <Route path="/admin/site-settings" component={AdminSiteSettings} />
-              {/* Add other routes here */}
+              {/* Main routes */}
+              <Route path="/">
+                <MainLayout>
+                  <Home />
+                </MainLayout>
+              </Route>
+              {/* Catch-all route for 404 */}
               <Route>
                 <div className="flex min-h-screen items-center justify-center">
                   <h1 className="text-4xl font-bold">Page Not Found</h1>
