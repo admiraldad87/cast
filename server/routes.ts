@@ -25,6 +25,60 @@ import { registerDebugRoutes } from "./routes/debug";
 export function registerRoutes(app: Express): void {
   // Register debug routes
   registerDebugRoutes(app);
+
+  // Menu items endpoint
+  app.get("/api/menu", async (req, res) => {
+    try {
+      const menuType = req.query.type as string || 'main';
+      
+      const menuItems = await db.query.menuItems.findMany({
+        where: eq(dbSchema.menuItems.menuType, menuType),
+        orderBy: asc(dbSchema.menuItems.order)
+      });
+      
+      return res.json(menuItems);
+    } catch (error) {
+      console.error('Error fetching menu items:', error);
+      return res.status(500).json({
+        error: "Server Error",
+        message: "Failed to fetch menu items"
+      });
+    }
+  });
+  
+  // Casts endpoint
+  app.get("/api/casts", async (req, res) => {
+    try {
+      const sort = req.query.sort as string || 'latest';
+      
+      let casts;
+      if (sort === 'random') {
+        casts = await db.query.casts.findMany({
+          with: {
+            creator: true,
+            category: true
+          },
+          orderBy: sql`RANDOM()`
+        });
+      } else {
+        casts = await db.query.casts.findMany({
+          with: {
+            creator: true,
+            category: true
+          },
+          orderBy: desc(dbSchema.casts.createdAt)
+        });
+      }
+      
+      return res.json(casts);
+    } catch (error) {
+      console.error('Error fetching casts:', error);
+      return res.status(500).json({
+        error: "Server Error",
+        message: "Failed to fetch casts"
+      });
+    }
+  });
   
   // Endpoint for getting site settings
   app.get("/api/site-settings", async (req, res) => {
@@ -142,6 +196,54 @@ export function registerRoutes(app: Express): void {
     });
   });
   
+  // Endpoint for getting current user profile
+  app.get("/api/me", (req, res) => {
+    // If user is authenticated, return user info
+    if (req.user) {
+      return res.json(req.user);
+    }
+    
+    // For guest users, return a guest profile
+    return res.json({
+      id: -1,
+      username: "guest",
+      isAdmin: false,
+      role: "guest",
+      emailVerified: false
+    });
+  });
+  
+  // Endpoint for getting creator profile
+  app.get("/api/creators/profile", async (req, res) => {
+    try {
+      // If user is authenticated
+      if (req.user) {
+        const userId = (req.user as any).id;
+        
+        // Check if user has a creator profile
+        const creator = await db.query.creators.findFirst({
+          where: eq(dbSchema.creators.owner_id, userId),
+          with: {
+            owner: true
+          }
+        });
+        
+        if (creator) {
+          return res.json(creator);
+        }
+      }
+      
+      // Return null if no creator profile found
+      return res.json(null);
+    } catch (error) {
+      console.error('Error fetching creator profile:', error);
+      return res.status(500).json({
+        error: "Server Error",
+        message: "Failed to fetch creator profile"
+      });
+    }
+  });
+  
   // Endpoint for fetching user achievements
   app.get("/api/achievements", async (req, res) => {
     try {
@@ -205,6 +307,63 @@ export function registerRoutes(app: Express): void {
       res.status(500).json({
         error: "Server Error",
         message: "Failed to fetch creator achievements"
+      });
+    }
+  });
+  
+  // Endpoint for getting user's notifications
+  app.get("/api/notifications", async (req, res) => {
+    try {
+      // If user is not authenticated, return empty array
+      if (!req.user) {
+        return res.json([]);
+      }
+      
+      const userId = (req.user as any).id;
+      
+      // Get notifications for user
+      const notifications = await db.query.notifications.findMany({
+        where: eq(dbSchema.notifications.userId, userId),
+        orderBy: desc(dbSchema.notifications.createdAt),
+        limit: 10
+      });
+      
+      return res.json(notifications);
+    } catch (error) {
+      console.error('Error fetching notifications:', error);
+      return res.status(500).json({
+        error: "Server Error",
+        message: "Failed to fetch notifications"
+      });
+    }
+  });
+  
+  // Endpoint for getting user's bass coins balance
+  app.get("/api/user/bass-coins", async (req, res) => {
+    try {
+      // If user is not authenticated, return 0 balance
+      if (!req.user) {
+        return res.json({ balance: 0 });
+      }
+      
+      const userId = (req.user as any).id;
+      
+      // Get bass coins balance for user
+      const balance = await db.query.bassCoinsBalance.findFirst({
+        where: eq(dbSchema.bassCoinsBalance.userId, userId)
+      });
+      
+      if (balance) {
+        return res.json({ balance: balance.amount });
+      }
+      
+      // If no balance found, return 0
+      return res.json({ balance: 0 });
+    } catch (error) {
+      console.error('Error fetching bass coins balance:', error);
+      return res.status(500).json({
+        error: "Server Error",
+        message: "Failed to fetch bass coins balance"
       });
     }
   });
