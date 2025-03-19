@@ -410,6 +410,41 @@ export function registerRoutes(app: Express): void {
     }
   });
   
+  // Endpoint for getting top creators
+  app.get("/api/creators/top", async (req, res) => {
+    try {
+      // Get top creators ordered by internal_rating
+      const topCreators = await db.query.creators.findMany({
+        orderBy: desc(dbSchema.creators.internal_rating),
+        limit: 5,
+        with: {
+          // Include the latest cast for each creator
+          casts: {
+            limit: 1,
+            orderBy: desc(dbSchema.casts.createdAt)
+          }
+        }
+      });
+      
+      // Format the response to include latestCast
+      const formattedCreators = topCreators.map(creator => {
+        return {
+          ...creator,
+          latestCast: creator.casts?.[0] || null,
+          casts: undefined // Don't include all casts
+        };
+      });
+      
+      return res.json(formattedCreators);
+    } catch (error) {
+      console.error('Error fetching top creators:', error);
+      return res.status(500).json({
+        error: "Server Error",
+        message: "Failed to fetch top creators"
+      });
+    }
+  });
+
   // Endpoint for getting user's bass coins balance
   app.get("/api/user/bass-coins", async (req, res) => {
     try {
