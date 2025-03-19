@@ -152,6 +152,51 @@ export function registerRoutes(app: Express): void {
     }
   });
   
+  // Endpoint for tracking cast views and click-throughs
+  app.post("/api/casts/track", async (req, res) => {
+    try {
+      const { castId, eventType } = req.body;
+      
+      if (!castId || !eventType) {
+        return res.status(400).json({
+          error: "Invalid Request",
+          message: "castId and eventType are required"
+        });
+      }
+      
+      // Make sure the cast exists
+      const cast = await db.query.casts.findFirst({
+        where: eq(dbSchema.casts.id, castId)
+      });
+      
+      if (!cast) {
+        return res.status(404).json({
+          error: "Not Found",
+          message: "Cast not found"
+        });
+      }
+      
+      // Update the appropriate counter
+      if (eventType === 'view') {
+        await db.update(dbSchema.casts)
+          .set({ views: sql`${dbSchema.casts.views} + 1` })
+          .where(eq(dbSchema.casts.id, castId));
+      } else if (eventType === 'click-through') {
+        await db.update(dbSchema.casts)
+          .set({ clickThroughs: sql`${dbSchema.casts.clickThroughs} + 1` })
+          .where(eq(dbSchema.casts.id, castId));
+      }
+      
+      return res.json({ success: true });
+    } catch (error) {
+      console.error('Error tracking cast event:', error);
+      return res.status(500).json({
+        error: "Server Error",
+        message: "Failed to track cast event"
+      });
+    }
+  });
+  
   // Endpoint for getting site settings
   app.get("/api/site-settings", async (req, res) => {
     try {
@@ -292,16 +337,31 @@ export function registerRoutes(app: Express): void {
       if (req.user) {
         const userId = (req.user as any).id;
         
-        // Check if user has a creator profile
-        const creator = await db.query.creators.findFirst({
-          where: eq(dbSchema.creators.owner_id, userId),
-          with: {
-            owner: true
-          }
-        });
+        // Check if user has a creator profile - select specific columns to avoid the updated_at column error
+        const creator = await db
+          .select({
+            id: dbSchema.creators.id,
+            creator_channel_name: dbSchema.creators.creator_channel_name,
+            creator_channel_description: dbSchema.creators.creator_channel_description,
+            creator_channel_youtube: dbSchema.creators.creator_channel_youtube,
+            creator_channel_tiktok: dbSchema.creators.creator_channel_tiktok,
+            creator_channel_instagram: dbSchema.creators.creator_channel_instagram,
+            creator_channel_facebook: dbSchema.creators.creator_channel_facebook,
+            creator_channel_x: dbSchema.creators.creator_channel_x,
+            creator_type: dbSchema.creators.creator_type,
+            avatarUrl: dbSchema.creators.avatarUrl,
+            owner_id: dbSchema.creators.owner_id,
+            followers: dbSchema.creators.followers,
+            internal_rating: dbSchema.creators.internal_rating,
+            admin_notes: dbSchema.creators.admin_notes,
+            createdAt: dbSchema.creators.createdAt
+          })
+          .from(dbSchema.creators)
+          .where(eq(dbSchema.creators.owner_id, userId))
+          .execute();
         
-        if (creator) {
-          return res.json(creator);
+        if (creator && creator.length > 0) {
+          return res.json(creator[0]);
         }
       }
       
