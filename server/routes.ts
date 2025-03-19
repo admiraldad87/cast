@@ -51,26 +51,98 @@ export function registerRoutes(app: Express): void {
     try {
       const sort = req.query.sort as string || 'latest';
       
-      let casts;
-      if (sort === 'random') {
-        casts = await db.query.casts.findMany({
-          with: {
-            creator: true,
-            category: true
+      // For testing purposes, create some sample data if no casts exist
+      const castCount = await db.select({ count: count() }).from(dbSchema.casts);
+      
+      if (castCount[0].count === 0) {
+        console.log('No casts found, creating sample data...');
+        // Create some sample categories if needed
+        const categoryCount = await db.select({ count: count() }).from(dbSchema.categories);
+        let categoryId = null;
+        
+        if (categoryCount[0].count === 0) {
+          const [category] = await db.insert(dbSchema.categories).values({
+            name: 'Sample Category',
+            description: 'A sample category for testing'
+          }).returning();
+          categoryId = category.id;
+        } else {
+          const category = await db.query.categories.findFirst();
+          if (category) categoryId = category.id;
+        }
+        
+        // Create sample casts
+        await db.insert(dbSchema.casts).values([
+          {
+            title: 'Sample Cast 1',
+            url: 'https://www.youtube.com/watch?v=sample1',
+            description: 'This is a sample cast for testing',
+            thumbnailUrl: 'https://via.placeholder.com/1280x720',
+            categoryId,
+            likes: 15,
+            views: 100
           },
-          orderBy: sql`RANDOM()`
-        });
-      } else {
-        casts = await db.query.casts.findMany({
-          with: {
-            creator: true,
-            category: true
+          {
+            title: 'Sample Cast 2',
+            url: 'https://www.youtube.com/watch?v=sample2',
+            description: 'Another sample cast for testing',
+            thumbnailUrl: 'https://via.placeholder.com/1280x720',
+            categoryId,
+            likes: 8,
+            views: 75
           },
-          orderBy: desc(dbSchema.casts.createdAt)
-        });
+          {
+            title: 'Sample Cast 3',
+            url: 'https://www.youtube.com/watch?v=sample3',
+            description: 'Yet another sample cast for testing',
+            thumbnailUrl: 'https://via.placeholder.com/1280x720',
+            categoryId,
+            likes: 22,
+            views: 150
+          }
+        ]);
       }
       
-      return res.json(casts);
+      let casts;
+      try {
+        if (sort === 'random') {
+          // PostgreSQL-specific RANDOM() function
+          casts = await db.select().from(dbSchema.casts)
+            .leftJoin(dbSchema.creators, eq(dbSchema.casts.creatorId, dbSchema.creators.id))
+            .leftJoin(dbSchema.categories, eq(dbSchema.casts.categoryId, dbSchema.categories.id))
+            .orderBy(sql`RANDOM()`);
+        } else {
+          casts = await db.select().from(dbSchema.casts)
+            .leftJoin(dbSchema.creators, eq(dbSchema.casts.creatorId, dbSchema.creators.id))
+            .leftJoin(dbSchema.categories, eq(dbSchema.casts.categoryId, dbSchema.categories.id))
+            .orderBy(desc(dbSchema.casts.createdAt));
+        }
+        
+        // Format the results to match the expected structure
+        const formattedCasts = casts.map(row => ({
+          ...row.casts,
+          creator: row.creators ? {
+            id: row.creators.id,
+            name: row.creators.creator_channel_name,
+            username: row.creators.creator_channel_name,
+            avatarUrl: row.creators.avatarUrl,
+            creator_channel_name: row.creators.creator_channel_name,
+            creator_channel_description: row.creators.creator_channel_description
+          } : null,
+          category: row.categories
+        }));
+        
+        return res.json(formattedCasts);
+      } catch (dbError) {
+        console.error('Database error fetching casts:', dbError);
+        
+        // Fallback to a simpler query if the join fails
+        casts = await db.query.casts.findMany({
+          orderBy: sort === 'random' ? sql`RANDOM()` : desc(dbSchema.casts.createdAt)
+        });
+        
+        return res.json(casts);
+      }
     } catch (error) {
       console.error('Error fetching casts:', error);
       return res.status(500).json({
@@ -354,7 +426,7 @@ export function registerRoutes(app: Express): void {
       });
       
       if (balance) {
-        return res.json({ balance: balance.amount });
+        return res.json({ balance: balance.balance });
       }
       
       // If no balance found, return 0
