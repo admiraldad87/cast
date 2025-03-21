@@ -1,542 +1,4708 @@
-import { Express, Request, Response } from "express";
-import { db } from "./db";
-import * as schema from "../shared/schema";
-import * as dbSchema from "../db/schema";
+import type { Express } from "express";
+import { type Server } from "http";
+import { createServer, type Server as HTTPServer } from "http";
+import { db } from "@db";
 import {
-  eq,
-  desc,
-  and,
-  like,
-  sql,
-  asc,
-  or,
-  count,
-  exists,
-  inArray,
-  isNull,
-  not,
-} from "drizzle-orm";
+  casts,
+  creators,
+  categories,
+  comments,
+  collections,
+  collectionItems,
+  collectionFollows,
+  creatorFollowers,
+  users,
+  menuItems,
+  creeks,
+  counties,
+  permissions,
+  blogCategories,
+  blogs,
+  blogPermissions,
+  featurePermissions,
+  bassCoinsTransactions,
+  bassCoinsFeatureRewards,
+  siteSettings,
+  notifications
+} from "@db/schema";
+
+import {
+  tutorials,
+  tutorialSteps,
+  userTutorialProgress,
+  type Tutorial,
+  type TutorialStep,
+  type UserTutorialProgress
+} from "@shared/schema";
+
+import { checkPermission } from "./middleware/check-permission";
+import { eq, and, ne, like, sql, or, inArray, asc, desc } from "drizzle-orm";
+import { setupAuth } from "./auth";
 import multer from "multer";
+import { randomBytes } from "crypto";
 import path from "path";
-import passport from "passport";
-import { AchievementService } from "./achievements";
-import { registerDebugRoutes } from "./routes/debug";
+import fs from "fs/promises";
+import express from "express";
+import crypto from "crypto";
+import { statistics } from "@db/schema";
+import { startOfDay, subDays } from "date-fns";
+import { format } from "date-fns";
+
+// Add type for req.user
+declare global {
+  namespace Express {
+    interface User {
+      id: number;
+      username: string;
+      email: string;
+      isAdmin: boolean;
+      avatarUrl?: string;
+      emailVerified?: boolean;
+      verificationToken?: string;
+    }
+  }
+}
+
+// Configure multer for handling file uploads
+const storage = multer.diskStorage({
+  destination: "uploads/",
+  filename: (_req, file, cb) => {
+    const uniqueSuffix = randomBytes(16).toString("hex");
+    cb(null, uniqueSuffix + path.extname(file.originalname));
+  },
+});
+
+const upload = multer({
+  storage,
+  limits: {
+    fileSize: 5 * 1024 * 1024, // 5MB limit
+  },
+  fileFilter: (_req, file, cb) => {
+    if (!file.mimetype.startsWith("image/")) {
+      cb(new Error("Only images are allowed"));
+      return;
+    }
+    cb(null, true);
+  },
+});
+
+// Ensure uploads directory exists
+fs.mkdir("uploads", { recursive: true }).catch((err) => {
+  if (err.code !== "EEXIST") {
+    console.error("Failed to create uploads directory:", err);
+  }
+});
 
 export function registerRoutes(app: Express): void {
-  // Register debug routes
-  registerDebugRoutes(app);
+  setupAuth(app);
 
-  // Menu items endpoint
-  app.get("/api/menu", async (req, res) => {
-    try {
-      const menuType = req.query.type as string || 'main';
-      const isGuest = !req.user || req.user.id === -1;
-      
-      const menuItems = await db.query.menuItems.findMany({
-        where: and(
-          eq(dbSchema.menuItems.menuType, menuType),
-          or(
-            eq(dbSchema.menuItems.permissionLevel, "guest"),
-            not(eq(dbSchema.menuItems.permissionLevel, "guest"))
-          )
-        ),
-        orderBy: asc(dbSchema.menuItems.order)
-      });
-      
-      return res.json(menuItems);
-    } catch (error) {
-      console.error('Error fetching menu items:', error);
-      return res.status(500).json({
-        error: "Server Error",
-        message: "Failed to fetch menu items"
-      });
+  // Add maintenance mode middleware after auth setup but before routes
+  app.use(async (req, res, next) => {
+    // Skip maintenance check for all development assets and essential endpoints
+    if (
+      req.path.startsWith("/@") || // Vite dev server routes
+      req.path.startsWith("/node_modules/") ||
+      req.path.includes(".hot-update.") ||
+      req.path.startsWith("/src/") || // Vite source maps
+      req.path.startsWith("/assets/") ||
+      req.path === "/api/admin/site-settings" ||
+      req.path === "/maintenance" ||
+      req.path === "/login" ||
+      req.path.endsWith(".js") ||
+      req.path.endsWith(".css") ||
+      req.path.endsWith(".json") ||
+      req.path.endsWith(".ico") ||
+      req.path.endsWith(".png") ||
+      req.path.endsWith(".svg") ||
+      req.path.includes("@vite/client") ||
+      req.path.includes("@fs/")
+    ) {
+      return next();
     }
-  });
-  
-  // Casts endpoint
-  app.get("/api/casts", async (req, res) => {
+
     try {
-      const sort = req.query.sort as string || 'latest';
-      
-      // For testing purposes, create some sample data if no casts exist
-      const castCount = await db.select({ count: count() }).from(dbSchema.casts);
-      
-      if (castCount[0].count === 0) {
-        console.log('No casts found, creating sample data...');
-        // Create some sample categories if needed
-        const categoryCount = await db.select({ count: count() }).from(dbSchema.categories);
-        let categoryId = null;
-        
-        if (categoryCount[0].count === 0) {
-          const [category] = await db.insert(dbSchema.categories).values({
-            name: 'Sample Category',
-            description: 'A sample category for testing'
-          }).returning();
-          categoryId = category.id;
-        } else {
-          const category = await db.query.categories.findFirst();
-          if (category) categoryId = category.id;
+      // Allow admins to bypass maintenance mode
+      if (req.user?.isAdmin) {
+        return next();
+      }
+
+      const [settings] = await db
+        .select()
+        .from(siteSettings)
+        .orderBy(sql`id desc`)
+        .limit(1);
+
+      if (settings?.maintenanceMode) {
+        // Handle API requests
+        if (req.path.startsWith("/api/")) {
+          return res.status(503).json({
+            error: "Site is under maintenance",
+            message: settings.maintenanceMessage || "Site is under maintenance",
+          });
         }
-        
-        // Create sample casts
-        await db.insert(dbSchema.casts).values([
-          {
-            title: 'Sample Cast 1',
-            url: 'https://www.youtube.com/watch?v=sample1',
-            description: 'This is a sample cast for testing',
-            thumbnailUrl: 'https://via.placeholder.com/1280x720',
-            categoryId,
-            likes: 15,
-            views: 100
-          },
-          {
-            title: 'Sample Cast 2',
-            url: 'https://www.youtube.com/watch?v=sample2',
-            description: 'Another sample cast for testing',
-            thumbnailUrl: 'https://via.placeholder.com/1280x720',
-            categoryId,
-            likes: 8,
-            views: 75
-          },
-          {
-            title: 'Sample Cast 3',
-            url: 'https://www.youtube.com/watch?v=sample3',
-            description: 'Yet another sample cast for testing',
-            thumbnailUrl: 'https://via.placeholder.com/1280x720',
-            categoryId,
-            likes: 22,
-            views: 150
-          }
-        ]);
-      }
-      
-      let casts;
-      try {
-        // First, try a simple query to check if we can get casts at all
-        const basicCasts = await db.query.casts.findMany({
-          with: {
-            creator: true,
-            category: true
-          },
-          orderBy: sort === 'random' ? sql`RANDOM()` : desc(dbSchema.casts.createdAt)
-        });
 
-        console.log('Found casts:', basicCasts.length);
-        
-        // Format the results just once with the correct structure
-        const formattedCasts = basicCasts.map(cast => ({
-          ...cast,
-          creator: cast.creator ? {
-            id: cast.creator.id,
-            name: cast.creator.creator_channel_name,
-            username: cast.creator.creator_channel_name,
-            avatarUrl: cast.creator.avatarUrl,
-            creator_channel_name: cast.creator.creator_channel_name,
-            creator_channel_description: cast.creator.creator_channel_description
-          } : null,
-          category: cast.category
-        }));
-        
-        return res.json(formattedCasts);
-      } catch (dbError) {
-        console.error('Database error fetching casts:', dbError);
-        
-        // Fallback to a simpler query if the join fails
-        casts = await db.query.casts.findMany({
-          orderBy: sort === 'random' ? sql`RANDOM()` : desc(dbSchema.casts.createdAt)
-        });
-        
-        return res.json(casts);
+        // Redirect all other requests to maintenance page
+        if (req.path !== "/maintenance") {
+          return res.redirect("/maintenance");
+        }
       }
+
+      next();
     } catch (error) {
-      console.error('Error fetching casts:', error);
-      return res.status(500).json({
-        error: "Server Error",
-        message: "Failed to fetch casts"
-      });
+      console.error("Error checking maintenance mode:", error);
+      next();
     }
   });
-  
-  // Endpoint for tracking cast views and click-throughs
+
+  // Site settings routes
+  app.get("/api/admin/site-settings", async (req, res) => {
+    try {
+      const [settings] = await db
+        .select()
+        .from(siteSettings)
+        .orderBy(sql`id desc`)
+        .limit(1);
+
+      res.json(settings || { maintenanceMode: false });
+    } catch (error) {
+      console.error("Error fetching site settings:", error);
+      res.status(500).send("Failed to fetch site settings");
+    }
+  });
+
+  app.put("/api/admin/site-settings", requireAdmin, async (req, res) => {
+    try {
+      const [settings] = await db
+        .insert(siteSettings)
+        .values(req.body)
+        .returning();
+
+      res.json(settings);
+    } catch (error) {
+      console.error("Error updating site settings:", error);
+      res.status(500).send("Failed to update site settings");
+    }
+  });
+
+  // Collection routes
+  app.delete("/api/collections/:collectionId", async (req, res) => {
+    if (!req.user?.id) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    try {
+      const collectionId = parseInt(req.params.collectionId);
+      if (isNaN(collectionId)) {
+        return res.status(400).send("Invalid collection ID");
+      }
+
+      // Verify the collection belongs to the user
+      const [collection] = await db
+        .select()
+        .from(collections)
+        .where(
+          and(
+            eq(collections.id, collectionId),
+            eq(collections.userId, req.user.id),
+          ),
+        )
+        .limit(1);
+
+      if (!collection) {
+        return res.status(403).send("Forbidden");
+      }
+
+      // Start a transaction to delete follows, items, and the collection
+      await db.transaction(async (tx) => {
+        // Delete collection follows first
+        await tx
+          .delete(collectionFollows)
+          .where(eq(collectionFollows.collectionId, collectionId));
+
+        // Delete collection items
+        await tx
+          .delete(collectionItems)
+          .where(eq(collectionItems.collectionId, collectionId));
+
+        // Finally delete the collection
+        await tx.delete(collections).where(eq(collections.id, collectionId));
+      });
+
+      res.json({ message: "Collection deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting collection:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  app.get("/api/collections", async (req, res) => {
+    if (!req.user?.id || req.user.id === -1) {
+      return res.status(401).json({
+        error: "Authentication Required",
+        message: "Please sign in to view collections"
+      });
+    }
+
+    try {
+      const showAll = req.query.all === "true";
+      const showFollowing = req.query.following === "true";
+
+      let collectionsQuery = db.query.collections.findMany({
+        where: showAll
+          ? undefined
+          : showFollowing
+            ? undefined
+            : eq(collections.userId, req.user.id),
+        with: {
+          items: {
+            with: {
+              cast: true,
+            },
+          },
+          user: true,
+        },
+        orderBy: (collections, { desc }) => [desc(collections.updatedAt)],
+      });
+
+      const userCollections = await collectionsQuery;
+
+      // Get user's followed collections
+      const userFollows = await db
+        .select()
+        .from(collectionFollows)
+        .where(eq(collectionFollows.userId, req.user.id));
+
+      // If showing only followed collections, filter the results
+      let filteredCollections = userCollections;
+      if (showFollowing) {
+        filteredCollections = userCollections.filter((collection) =>
+          userFollows.some((follow) => follow.collectionId === collection.id),
+        );
+      }
+
+      // Add isFollowing flag to each collection
+      const collectionsWithFollowStatus = filteredCollections.map(
+        (collection) => ({
+          ...collection,
+          isFollowing: userFollows.some(
+            (follow) => follow.collectionId === collection.id,
+          ),
+        }),
+      );
+
+      res.json(collectionsWithFollowStatus);
+    } catch (error) {
+      console.error("Error fetching collections:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  // Collection follow endpoints
+  // Updated GET endpoint for permissions
+  app.get("/api/admin/permissions", async (req, res) => {
+    try {
+      const type = req.query.type as string;
+      const whereClause = type ? eq(permissions.type, type) : undefined;
+
+      const allPermissions = await db.query.permissions.findMany({
+        where: whereClause,
+        orderBy: (permissions, { asc }) => [asc(permissions.name)],
+      });
+
+      // Transform permissions to include proper Bass Coins fields
+      const transformedPermissions = allPermissions.map((permission) => ({
+        ...permission,
+        // Ensure Bass Coins fields are properly formatted for the frontend
+        bassCoinsEnabled: Boolean(permission.bassCoinsEnabled),
+        defaultReward: permission.defaultReward
+          ? Number(permission.defaultReward)
+          : null,
+        minReward: permission.minReward ? Number(permission.minReward) : null,
+        maxReward: permission.maxReward ? Number(permission.maxReward) : null,
+        cooldownMinutes: permission.cooldownMinutes || 0,
+        dailyLimit: permission.dailyLimit || 0,
+        weeklyLimit: permission.weeklyLimit || 0,
+        monthlyLimit: permission.monthlyLimit || 0,
+      }));
+
+      res.json(transformedPermissions);
+    } catch (error) {
+      console.error("Error fetching permissions:", error);
+      res.status(500).send("Failed to fetch permissions");
+    }
+  });
+
+  // Add PUT endpoint for updating permissions with Bass Coins configuration
+  app.put("/api/admin/permissions/:id", requireAdmin, async (req, res) => {
+    try {
+      const permissionId = parseInt(req.params.id);
+      if (isNaN(permissionId)) {
+        return res.status(400).send("Invalid permission ID");
+      }
+
+      // Only update the fields that are actually provided in the request
+      const updateFields = { ...req.body };
+      delete updateFields.id; // Remove id from update payload
+
+      const [permission] = await db
+        .update(permissions)
+        .set(updateFields)
+        .where(eq(permissions.id, permissionId))
+        .returning();
+
+      if (!permission) {
+        return res.status(404).send("Permission not found");
+      }
+
+      res.json(permission);
+    } catch (error) {
+      console.error("Error updating permission:", error);
+      res.status(500).send("Failed to update permission");
+    }
+  });
+
+  app.post("/api/collections/:collectionId/follows", 
+    checkPermission('feature', 'follow_collection'),
+    async (req, res) => {
+    if (!req.user?.id || req.user.id === -1) {
+      return res.status(401).json({
+        error: "Authentication Required",
+        message: "Please sign in to follow collections"
+      });
+    }
+
+    try {
+      const collectionId = parseInt(req.params.collectionId);
+      if (isNaN(collectionId)) {
+        return res.status(400).send("Invalid collection ID");
+      }
+
+      // Check if collection exists and get owner info
+      const [collection] = await db.query.collections.findMany({
+        where: eq(collections.id, collectionId),
+        with: {
+          user: true,
+        },
+        limit: 1,
+      });
+
+      if (!collection) {
+        return res.status(404).send("Collection not found");
+      }
+
+      // Check if already following
+      const [existingFollow] = await db
+        .select()
+        .from(collectionFollows)
+        .where(
+          and(
+            eq(collectionFollows.collectionId, collectionId),
+            eq(collectionFollows.userId, req.user.id),
+          ),
+        )
+        .limit(1);
+
+      if (existingFollow) {
+        return res.status(400).send("Already following this collection");
+      }
+
+      // Create follow
+      const [follow] = await db
+        .insert(collectionFollows)
+        .values({
+          userId: req.user.id,
+          collectionId,
+        })
+        .returning();
+
+      // Create notification for collection owner
+      if (collection.userId !== req.user.id) {
+        // Don't notify if user follows their own collection
+        await db.insert(notifications).values({
+          userId: collection.userId,
+          type: "collection_follow",
+          message: `${req.user.username} started following your collection "${collection.name}"`,
+          metadata: {
+            collectionId: collection.id,
+            followerUsername: req.user.username,
+            followerAvatarUrl: req.user.avatarUrl,
+          },
+        });
+      }
+
+      res.json(follow);
+    } catch (error) {
+      console.error("Error following collection:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  app.delete("/api/collections/:collectionId/follows",
+    checkPermission('feature', 'follow_collection'),
+    async (req, res) => {
+    if (!req.user?.id || req.user.id === -1) {
+      return res.status(401).json({
+        error: "Authentication Required",
+        message: "Please sign in to unfollow collections"
+      });
+    }
+
+    try {
+      const collectionId = parseInt(req.params.collectionId);
+      if (isNaN(collectionId)) {
+        return res.status(400).send("Invalid collection ID");
+      }
+
+      await db
+        .delete(collectionFollows)
+        .where(
+          and(
+            eq(collectionFollows.collectionId, collectionId),
+            eq(collectionFollows.userId, req.user.id),
+          ),
+        );
+
+      res.json({ message: "Unfollowed successfully" });
+    } catch (error) {
+      console.error("Error unfollowing collection:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  app.post("/api/collections", async (req, res) => {
+    if (!req.user?.id || req.user.id === -1) {
+      return res.status(401).json({
+        error: "Authentication Required",
+        message: "Please sign in to create collections"
+      });
+    }
+
+    try {
+      // Start a transaction
+      const result = await db.transaction(async (tx) => {
+        // Check if user already has any collections
+        const [userCollections] = await tx
+          .select({ count: sql<number>`count(*)` })
+          .from(collections)
+          .where(eq(collections.userId, req.user.id));
+
+        // Check if this is their first collection and they haven't received the bonus
+        const [user] = await tx
+          .select()
+          .from(users)
+          .where(eq(users.id, req.user.id))
+          .limit(1);
+
+        const isFirstCollection =
+          userCollections.count === 0 && !user.firstCollectionBonusReceived;
+
+        // Create the collection
+        const [collection] = await tx
+          .insert(collections)
+          .values({
+            ...req.body,
+            userId: req.user.id,
+          })
+          .returning();
+
+        if (isFirstCollection) {
+          // Award Bass Coins bonus
+          await tx.insert(bassCoinsTransactions).values({
+            userId: req.user.id,
+            amount: 500,
+            description: "First collection bonus!",
+            transactionType: "awarded",
+          });
+
+          // Mark the bonus as received
+          await tx
+            .update(users)
+            .set({ firstCollectionBonusReceived: true })
+            .where(eq(users.id, req.user.id));
+        }
+
+        return { collection, isFirstCollection };
+      });
+
+      res.json({
+        ...result.collection,
+        isFirstCollectionBonus: result.isFirstCollection,
+      });
+    } catch (error) {
+      console.error("Error creating collection:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  app.delete(
+    "/api/collections/:collectionId/items/:castId",
+    async (req, res) => {
+      if (!req.user?.id || req.user.id === -1) {
+        return res.status(401).json({
+          error: "Authentication Required",
+          message: "Please sign in to remove items from collections"
+        });
+      }
+
+      try {
+        const collectionId = parseInt(req.params.collectionId);
+        const castId = parseInt(req.params.castId);
+
+        if (isNaN(collectionId) || isNaN(castId)) {
+          return res.status(400).send("Invalid collection or cast ID");
+        }
+
+        // Verify the collection belongs to the user
+        const [collection] = await db
+          .select()
+          .from(collections)
+          .where(
+            and(
+              eq(collections.id, collectionId),
+              eq(collections.userId, req.user.id),
+            ),
+          )
+          .limit(1);
+
+        if (!collection) {
+          return res.status(403).send("Forbidden");
+        }
+
+        await db
+          .delete(collectionItems)
+          .where(
+            and(
+              eq(collectionItems.collectionId, collectionId),
+              eq(collectionItems.castId, castId),
+            ),
+          );
+
+        res.json({ message: "Item removed from collection" });
+      } catch (error) {
+        console.error("Error removing item from collection:", error);
+        res.status(500).send("Internal server error");
+      }
+    },
+  );
+
+  app.post("/api/collections/:collectionId/items", async (req, res) => {
+    if (!req.user?.id || req.user.id === -1) {
+      return res.status(401).json({
+        error: "Authentication Required",
+        message: "Please sign in to add items to collections"
+      });
+    }
+
+    try {
+      const collectionId = parseInt(req.params.collectionId);
+      if (isNaN(collectionId)) {
+        return res.status(400).send("Invalid collection ID");
+      }
+
+      const castId = parseInt(req.body.castId);
+      if (isNaN(castId)) {
+        return res.status(400).send("Invalid cast ID");
+      }
+
+      // Verify the collection belongs to the user
+      const [collection] = await db
+        .select()
+        .from(collections)
+        .where(
+          and(
+            eq(collections.id, collectionId),
+            eq(collections.userId, req.user.id),
+          ),
+        )
+        .limit(1);
+
+      if (!collection) {
+        return res.status(403).send("Forbidden");
+      }
+
+      // Check if the item is already in the collection
+      const [existingItem] = await db
+        .select()
+        .from(collectionItems)
+        .where(
+          and(
+            eq(collectionItems.collectionId, collectionId),
+            eq(collectionItems.castId, castId),
+          ),
+        )
+        .limit(1);
+
+      if (existingItem) {
+        return res.status(400).send("Item already in collection");
+      }
+
+      const [item] = await db
+        .insert(collectionItems)
+        .values({
+          collectionId,
+          castId,
+        })
+        .returning();
+
+      // Update the collection's updatedAt timestamp
+      await db
+        .update(collections)
+        .set({ updatedAt: new Date() })
+        .where(eq(collections.id, collectionId));
+
+      res.json(item);
+    } catch (error) {
+      console.error("Error adding item to collection:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  // Category Management Routes
+  app.get("/api/categories", async (_req, res) => {
+    const allCategories = await db.query.categories.findMany({
+      orderBy: (categories, { asc }) => [asc(categories.name)],
+    });
+    res.json(allCategories);
+  });
+
+  app.post("/api/admin/permissions", requireAdmin, async (req, res) => {
+    try {
+      const {
+        name,
+        description,
+        type,
+        selectionMode,
+        adminAccess = true,
+        creatorAccess = false,
+        userAccess = false,
+        guestAccess = false,
+        bassCoinsEnabled = false,
+        defaultReward,
+        minReward,
+        maxReward,
+        cooldownMinutes,
+        dailyLimit,
+        weeklyLimit,
+        monthlyLimit,
+      } = req.body;
+
+      // Validate permission name format
+      const nameRegex = /^[a-z0-9_-]+$/;
+      if (!nameRegex.test(name)) {
+        return res.status(400).send("Permission name can only contain lowercase letters, numbers, underscores, and hyphens");
+      }
+
+      // Check for duplicate permission names
+      const [existingPermission] = await db
+        .select()
+        .from(permissions)
+        .where(eq(permissions.name, name))
+        .limit(1);
+
+      if (existingPermission) {
+        return res.status(400).send("Permission with this name already exists");
+      }
+
+      // Create the permission
+      const [permission] = await db
+        .insert(permissions)
+        .values({
+          name,
+          description: description || null,
+          type,
+          adminAccess,
+          creatorAccess,
+          userAccess,
+          guestAccess,
+          bassCoinsEnabled,
+          defaultReward: defaultReward?.toString() || null,
+          minReward: minReward?.toString() || null,
+          maxReward: maxReward?.toString() || null,
+          cooldownMinutes: cooldownMinutes || 0,
+          dailyLimit: dailyLimit || 0,
+          weeklyLimit: weeklyLimit || 0,
+          monthlyLimit: monthlyLimit || 0,
+        })
+        .returning();
+
+      res.json(permission);
+    } catch (error) {
+      console.error("Error creating permission:", error);
+      res.status(500).send("Failed to create permission");
+    }
+  });
+
+  app.post("/api/admin/categories", requireAdmin, async (req, res) => {
+    try {
+      const [category] = await db
+        .insert(categories)
+        .values(req.body)
+        .returning();
+      res.json(category);
+    } catch (error) {
+      console.error("Error creating category:", error);
+      res.status(500).send("Failed to create category");
+    }
+  });
+
+  app.put("/api/admin/categories/:id", requireAdmin, async (req, res) => {
+    try {
+      const categoryId = parseInt(req.params.id);
+      if (isNaN(categoryId)) {
+        return res.status(400).send("Invalid category ID");
+      }
+
+      const [category] = await db
+        .update(categories)
+        .set(req.body)
+        .where(eq(categories.id, categoryId))
+        .returning();
+
+      if (!category) {
+        return res.status(404).send("Category not found");
+      }
+
+      res.json(category);
+    } catch (error) {
+      console.error("Error updating category:", error);
+      res.status(500).send("Failed to update category");
+    }
+  });
+
+  app.delete("/api/admin/categories/:id", requireAdmin, async (req, res) => {
+    try {
+      const categoryId = parseInt(req.params.id);
+      if (isNaN(categoryId)) {
+        return res.status(400).send("Invalid category ID");
+      }
+
+      await db.delete(categories).where(eq(categories.id, categoryId));
+      res.json({ message: "Category deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting category:", error);
+      res.status(500).send("Failed to delete category");
+    }
+  });
+
+  // Track Cast View and Click-through events
   app.post("/api/casts/track", async (req, res) => {
     try {
       const { castId, eventType } = req.body;
       
       if (!castId || !eventType) {
-        return res.status(400).json({
-          error: "Invalid Request",
-          message: "castId and eventType are required"
-        });
+        return res.status(400).json({ error: "Missing required parameters" });
       }
       
-      // Make sure the cast exists
-      const cast = await db.query.casts.findFirst({
-        where: eq(dbSchema.casts.id, castId)
-      });
+      // Verify the cast exists
+      const cast = await db.select().from(casts).where(eq(casts.id, castId)).limit(1);
       
-      if (!cast) {
-        return res.status(404).json({
-          error: "Not Found",
-          message: "Cast not found"
-        });
+      if (cast.length === 0) {
+        return res.status(404).json({ error: "Cast not found" });
       }
       
-      // Update the appropriate counter
-      if (eventType === 'view') {
-        await db.update(dbSchema.casts)
-          .set({ views: sql`${dbSchema.casts.views} + 1` })
-          .where(eq(dbSchema.casts.id, castId));
-      } else if (eventType === 'click-through') {
-        await db.update(dbSchema.casts)
-          .set({ clickThroughs: sql`${dbSchema.casts.clickThroughs} + 1` })
-          .where(eq(dbSchema.casts.id, castId));
+      // Update view or click-through count
+      if (eventType === "view") {
+        await db.update(casts)
+          .set({ 
+            views: sql`COALESCE(views, 0) + 1`
+          })
+          .where(eq(casts.id, castId));
+      } else if (eventType === "click-through") {
+        await db.update(casts)
+          .set({ 
+            clickThroughs: sql`COALESCE(click_throughs, 0) + 1`
+          })
+          .where(eq(casts.id, castId));
+      } else {
+        return res.status(400).json({ error: "Invalid event type" });
       }
       
       return res.json({ success: true });
     } catch (error) {
-      console.error('Error tracking cast event:', error);
-      return res.status(500).json({
-        error: "Server Error",
-        message: "Failed to track cast event"
-      });
+      console.error("Error tracking cast event:", error);
+      return res.status(500).json({ error: "An error occurred while tracking cast event" });
     }
   });
-  
-  // Endpoint for getting site settings
-  app.get("/api/site-settings", async (req, res) => {
-    try {
-      const settings = await db.query.siteSettings.findFirst();
-      return res.json(settings || {
-        maintenanceMode: false,
-        maintenanceMessage: "Site is under maintenance",
-        registrationEnabled: true,
-        cacheEnabled: true
-      });
-    } catch (error) {
-      console.error('Error fetching site settings:', error);
-      return res.status(500).json({
-        error: "Server Error",
-        message: "Failed to fetch site settings"
-      });
-    }
-  });
-  
-  // Admin endpoint for getting and updating site settings
-  app.get("/api/admin/site-settings", async (req, res) => {
-    try {
-      // Check if user is admin
-      if (req.user && (req.user as any).isAdmin) {
-        const settings = await db.query.siteSettings.findFirst();
-        return res.json(settings || {
-          maintenanceMode: false,
-          maintenanceMessage: "Site is under maintenance",
-          registrationEnabled: true,
-          cacheEnabled: true
-        });
-      } else {
-        return res.status(403).json({
-          error: "Permission Denied",
-          message: "You do not have permission to access site settings"
-        });
-      }
-    } catch (error) {
-      console.error('Error fetching admin site settings:', error);
-      return res.status(500).json({
-        error: "Server Error",
-        message: "Failed to fetch site settings"
-      });
-    }
-  });
-  
-  // Admin endpoint for updating site settings
-  app.put("/api/admin/site-settings", async (req, res) => {
-    try {
-      // Check if user is admin
-      if (!req.user || !(req.user as any).isAdmin) {
-        return res.status(403).json({
-          error: "Permission Denied",
-          message: "You do not have permission to update site settings"
-        });
-      }
-      
-      const { maintenanceMode, maintenanceMessage, registrationEnabled, cacheEnabled } = req.body;
-      
-      // Get existing settings or create new
-      let settings = await db.query.siteSettings.findFirst();
-      
-      if (settings) {
-        // Update existing settings
-        await db
-          .update(dbSchema.siteSettings)
-          .set({
-            maintenanceMode: maintenanceMode !== undefined ? maintenanceMode : settings.maintenanceMode,
-            maintenanceMessage: maintenanceMessage !== undefined ? maintenanceMessage : settings.maintenanceMessage,
-            registrationEnabled: registrationEnabled !== undefined ? registrationEnabled : settings.registrationEnabled,
-            cacheEnabled: cacheEnabled !== undefined ? cacheEnabled : settings.cacheEnabled,
-            updatedAt: new Date(),
-            updatedBy: (req.user as any).id
-          })
-          .where(eq(dbSchema.siteSettings.id, settings.id))
-          .returning();
-      } else {
-        // Create new settings
-        await db
-          .insert(dbSchema.siteSettings)
-          .values({
-            maintenanceMode: maintenanceMode !== undefined ? maintenanceMode : false,
-            maintenanceMessage: maintenanceMessage !== undefined ? maintenanceMessage : "Site is under maintenance",
-            registrationEnabled: registrationEnabled !== undefined ? registrationEnabled : true,
-            cacheEnabled: cacheEnabled !== undefined ? cacheEnabled : true,
-            updatedBy: (req.user as any).id
-          });
-      }
-      
-      // Get updated settings
-      const updatedSettings = await db.query.siteSettings.findFirst();
-      
-      return res.json(updatedSettings);
-    } catch (error) {
-      console.error('Error updating site settings:', error);
-      return res.status(500).json({
-        error: "Server Error",
-        message: "Failed to update site settings"
-      });
-    }
-  });
-  
-  // Endpoint for getting current authenticated user
-  app.get("/api/user", (req, res) => {
-    // If user is authenticated, return user info
-    if (req.user) {
-      return res.json(req.user);
-    }
-    
-    // Otherwise return 401 unauthorized
-    return res.status(401).json({
-      error: "Authentication Required",
-      message: "You must be logged in to access this resource"
+
+  app.get("/api/casts", async (req, res) => {
+    const sort = (req.query.sort as string) || "random";
+    const allCasts = await db.query.casts.findMany({
+      with: {
+        creator: true,
+        category: true,
+      },
+      orderBy: (casts, { desc }) => [
+        sort === "random" ? sql`RANDOM()` : desc(casts.createdAt),
+      ],
     });
+    res.json(allCasts);
   });
-  
-  // Endpoint for getting current user profile
-  app.get("/api/me", (req, res) => {
-    // If user is authenticated, return user info
-    if (req.user) {
-      return res.json(req.user);
+
+  app.post("/api/casts", async (req, res) => {
+    if (!req.user) {
+      return res.status(401).send("Unauthorized");
     }
-    
-    // For guest users, return a guest profile
-    return res.json({
-      id: -1,
-      username: "guest",
-      isAdmin: false,
-      role: "guest",
-      emailVerified: false
-    });
+
+    try {
+      // Check feature permission
+      const [permission] = await db
+        .select()
+        .from(permissions)
+        .where(
+          and(
+            eq(permissions.name, "create_cast"),
+            eq(permissions.type, "feature"),
+          ),
+        )
+        .limit(1);
+
+      if (!permission) {
+        return res.status(403).send("Feature not configured");
+      }
+
+      const hasAccess = req.user.isAdmin
+        ? permission.adminAccess
+        : permission.userAccess;
+
+      if (!hasAccess) {
+        return res.status(403).send("Not authorized to create casts");
+      }
+
+      // Check if URL already exists
+      const [existingCast] = await db
+        .select()
+        .from(casts)
+        .where(eq(casts.url, req.body.url))
+        .limit(1);
+
+      if (existingCast) {
+        return res.status(400).send("This video has already been shared");
+      }
+
+      // Create the cast
+      const [cast] = await db
+        .insert(casts)
+        .values({
+          ...req.body,
+          userId: req.user.id,
+        })
+        .returning();
+
+      // Check and award Bass Coins
+      const [reward] = await db
+        .select()
+        .from(bassCoinsFeatureRewards)
+        .where(eq(bassCoinsFeatureRewards.featureId, permission.id))
+        .limit(1);
+
+      if (reward && reward.isActive) {
+        await db.insert(bassCoinsTransactions).values({
+          userId: req.user.id,
+          amount: reward.rewardAmount,
+          featureId: permission.id,
+          description: "Created new cast",
+          transactionType: "earned",
+          createdAt: new Date(),
+        });
+
+        console.log(
+          `Awarded ${reward.rewardAmount} bass coins to user ${req.user.id} for creating cast`,
+        );
+      } else {
+        console.log(`No active reward found for permission ${permission.id}`);
+      }
+
+      res.json(cast);
+    } catch (error: any) {
+      if (error.code === "23505" && error.constraint === "casts_url_key") {
+        return res.status(400).send("This video has already been shared");
+      }
+      throw error;
+    }
   });
-  
-  // Endpoint for getting creator profile
+
+  app.post("/api/casts/:id/like", async (req, res) => {
+    if (!req.user) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    const [cast] = await db
+      .select()
+      .from(casts)
+      .where(eq(casts.id, parseInt(req.params.id)))
+      .limit(1);
+
+    if (!cast) {
+      return res.status(404).send("Cast not found");
+    }
+
+    const [updatedCast] = await db
+      .update(casts)
+      .set({ likes: (cast.likes || 0) + 1 })
+      .where(eq(casts.id, cast.id))
+      .returning();
+
+    res.json(updatedCast);
+  });
+
+  // Update the profile endpoint with better error handling
   app.get("/api/creators/profile", async (req, res) => {
-    try {
-      // If user is authenticated
-      if (req.user) {
-        const userId = (req.user as any).id;
-        
-        // Check if user has a creator profile - select specific columns to avoid the updated_at column error
-        const creator = await db
-          .select({
-            id: dbSchema.creators.id,
-            creator_channel_name: dbSchema.creators.creator_channel_name,
-            creator_channel_description: dbSchema.creators.creator_channel_description,
-            creator_channel_youtube: dbSchema.creators.creator_channel_youtube,
-            creator_channel_tiktok: dbSchema.creators.creator_channel_tiktok,
-            creator_channel_instagram: dbSchema.creators.creator_channel_instagram,
-            creator_channel_facebook: dbSchema.creators.creator_channel_facebook,
-            creator_channel_x: dbSchema.creators.creator_channel_x,
-            creator_type: dbSchema.creators.creator_type,
-            avatarUrl: dbSchema.creators.avatarUrl,
-            owner_id: dbSchema.creators.owner_id,
-            followers: dbSchema.creators.followers,
-            internal_rating: dbSchema.creators.internal_rating,
-            admin_notes: dbSchema.creators.admin_notes,
-            createdAt: dbSchema.creators.createdAt
-          })
-          .from(dbSchema.creators)
-          .where(eq(dbSchema.creators.owner_id, userId))
-          .execute();
-        
-        if (creator && creator.length > 0) {
-          return res.json(creator[0]);
-        }
-      }
-      
-      // Return null if no creator profile found
-      return res.json(null);
-    } catch (error) {
-      console.error('Error fetching creator profile:', error);
-      return res.status(500).json({
-        error: "Server Error",
-        message: "Failed to fetch creator profile"
-      });
+    if (!req.user) {
+      console.log("Profile fetch failed: User not authenticated");
+      return res.status(401).send("Unauthorized");
     }
-  });
-  
-  // Endpoint for fetching user achievements
-  app.get("/api/achievements", async (req, res) => {
+
     try {
-      // Check if user is authenticated
-      if (!req.user) {
-        return res.status(401).json({
-          error: "Authentication Required",
-          message: "You must be logged in to view achievements",
+      console.log(`Fetching creator profile for user ID: ${req.user.id}`);
+      
+      const [creator] = await db
+        .select()
+        .from(creators)
+        .where(eq(creators.owner_id, req.user.id))
+        .limit(1);
+
+      if (!creator) {
+        console.log(`No creator profile found for user ID: ${req.user.id}`);
+        return res.status(404).json({
+          message: "Creator profile not found", 
+          code: "PROFILE_NOT_FOUND"
         });
       }
 
-      const userId = req.user.id;
-      
-      // Get user achievements using the AchievementService
-      const achievements = await AchievementService.getUserAchievements(userId);
-      
-      res.json(achievements);
+      console.log(`Successfully fetched creator profile: ${creator.id}`);
+      res.json(creator);
     } catch (error) {
-      console.error('Error fetching achievements:', error);
+      console.error("Error fetching creator profile:", error);
       res.status(500).json({
-        error: "Server Error",
-        message: "Failed to fetch achievements"
+        message: "Failed to fetch creator profile",
+        code: "PROFILE_FETCH_ERROR" 
       });
     }
   });
-  
-  // Endpoint for fetching creator achievements
-  app.get("/api/creators/:id/achievements", async (req, res) => {
+
+  app.get("/api/creators/stats", async (_req, res) => {
     try {
-      const creatorId = parseInt(req.params.id);
+      // Get all casts with their creator IDs
+      const allCasts = await db.query.casts.findMany({
+        with: {
+          creator: true,
+        },
+      });
+
+      // Aggregate stats for each creator
+      const stats = allCasts.reduce(
+        (acc, cast) => {
+          if (!cast.creatorId) return acc;
+
+          if (!acc[cast.creatorId]) {
+            acc[cast.creatorId] = { totalCasts: 0, totalLikes: 0, totalShares: 0 };
+          }
+
+          acc[cast.creatorId].totalCasts++;
+          acc[cast.creatorId].totalLikes += cast.likes || 0;
+          acc[cast.creatorId].totalShares += cast.shares || 0;
+          return acc;
+        },
+        {} as Record<number, { totalCasts: number; totalLikes: number; totalShares: number }>,
+      );
+
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching creator stats:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  app.get("/api/creators/following", async (req, res) => {
+    if (!req.user?.id) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    try {
+      const followedCreators = await db
+        .select({
+          creatorId: creatorFollowers.creatorId,
+        })
+        .from(creatorFollowers)
+        .where(eq(creatorFollowers.followerId, req.user.id));
+
+      res.json(
+        followedCreators.map(f => ({
+          creatorId: f.creatorId,
+          isFollowing: true
+        }))
+      );
+    } catch (error) {
+      console.error("Error fetching followed creators:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  // Tutorial Management Routes
+  app.get("/api/admin/tutorials", requireAdmin, async (_req, res) => {
+    try {
+      const allTutorials = await db.query.tutorials.findMany({
+        with: {
+          steps: true,
+          createdByUser: true,
+        },
+        orderBy: (tutorials, { desc }) => [desc(tutorials.createdAt)],
+      });
+      res.json(allTutorials);
+    } catch (error) {
+      console.error("Error fetching tutorials:", error);
+      res.status(500).send("Failed to fetch tutorials");
+    }
+  });
+
+  app.get("/api/admin/tutorials/:id", requireAdmin, async (req, res) => {
+    try {
+      const tutorialId = parseInt(req.params.id);
+      if (isNaN(tutorialId)) {
+        return res.status(400).send("Invalid tutorial ID");
+      }
+
+      const tutorial = await db.query.tutorials.findFirst({
+        where: eq(tutorials.id, tutorialId),
+        with: {
+          steps: {
+            orderBy: (steps, { asc }) => [asc(steps.order)],
+          },
+        },
+      });
+
+      if (!tutorial) {
+        return res.status(404).send("Tutorial not found");
+      }
+
+      res.json(tutorial);
+    } catch (error) {
+      console.error("Error fetching tutorial:", error);
+      res.status(500).send("Failed to fetch tutorial");
+    }
+  });
+
+  app.post("/api/admin/tutorials", requireAdmin, async (req, res) => {
+    if (!req.user) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    try {
+      const { steps, ...tutorialData } = req.body;
       
+      // Start a transaction for creating the tutorial and its steps
+      const result = await db.transaction(async (tx) => {
+        // Create the tutorial
+        const [tutorial] = await tx
+          .insert(tutorials)
+          .values({
+            ...tutorialData,
+            createdBy: req.user.id,
+            updatedBy: req.user.id,
+          })
+          .returning();
+
+        // Create steps if provided
+        if (steps && Array.isArray(steps)) {
+          await tx.insert(tutorialSteps).values(
+            steps.map((step, index) => ({
+              ...step,
+              tutorialId: tutorial.id,
+              order: index + 1,
+            }))
+          );
+        }
+
+        return tutorial;
+      });
+
+      // Fetch the complete tutorial with steps
+      const completeData = await db.query.tutorials.findFirst({
+        where: eq(tutorials.id, result.id),
+        with: {
+          steps: {
+            orderBy: (steps, { asc }) => [asc(steps.order)],
+          },
+        },
+      });
+
+      res.status(201).json(completeData);
+    } catch (error) {
+      console.error("Error creating tutorial:", error);
+      res.status(500).send("Failed to create tutorial");
+    }
+  });
+
+  // Add "About Bass Coins" tutorial
+  app.post("/api/admin/tutorials/seed", requireAdmin, async (req, res) => {
+    if (!req.user) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    try {
+      const tutorial = await db.transaction(async (tx) => {
+        // Create the tutorial
+        const [newTutorial] = await tx
+          .insert(tutorials)
+          .values({
+            title: "About Bass Coins",
+            description: "Learn about Bass Coins, our virtual currency system",
+            icon: "coins",
+            totalReward: "50",
+            requiredRole: "user",
+            status: "published",
+            isOnboarding: true,
+            autoStart: true,
+            skippable: true,
+            triggerPage: "/",
+            createdBy: req.user.id,
+            updatedBy: req.user.id,
+          })
+          .returning();
+
+        // Create the steps
+        const steps = [
+          {
+            title: "Welcome to Bass Coins",
+            content: "Bass Coins are our virtual currency that you can earn by participating in various activities on the platform.",
+            stepType: "text",
+            stepReward: "10",
+            tutorialId: newTutorial.id,
+            order: 1,
+          },
+          {
+            title: "Earning Bass Coins",
+            content: "You can earn Bass Coins by creating collections, following creators, completing tutorials, and more!",
+            stepType: "text",
+            stepReward: "10",
+            tutorialId: newTutorial.id,
+            order: 2,
+          },
+          {
+            title: "Tracking Your Balance",
+            content: "Check your Bass Coins balance anytime by clicking on the coins icon in the top navigation bar.",
+            stepType: "text",
+            stepReward: "10",
+            tutorialId: newTutorial.id,
+            order: 3,
+          },
+          {
+            title: "Using Bass Coins",
+            content: "Bass Coins can be used to unlock special features, support creators, and access exclusive content.",
+            stepType: "text",
+            stepReward: "10",
+            tutorialId: newTutorial.id,
+            order: 4,
+          },
+          {
+            title: "Congratulations!",
+            content: "You've completed the Bass Coins tutorial! Here's a bonus reward for learning about our virtual currency system.",
+            stepType: "completion",
+            stepReward: "10",
+            tutorialId: newTutorial.id,
+            order: 5,
+          },
+        ];
+
+        await tx.insert(tutorialSteps).values(steps);
+
+        return newTutorial;
+      });
+
+      const completeData = await db.query.tutorials.findFirst({
+        where: eq(tutorials.id, tutorial.id),
+        with: {
+          steps: {
+            orderBy: (steps, { asc }) => [asc(steps.order)],
+          },
+        },
+      });
+
+      res.status(201).json(completeData);
+    } catch (error) {
+      console.error("Error seeding tutorial:", error);
+      res.status(500).send("Failed to seed tutorial");
+    }
+  });
+
+  app.post("/api/tutorials/:id/complete", async (req, res) => {
+    if (!req.user) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    try {
+      const tutorialId = parseInt(req.params.id);
+      if (isNaN(tutorialId)) {
+        return res.status(400).send("Invalid tutorial ID");
+      }
+
+      // Get tutorial details
+      const tutorial = await db.query.tutorials.findFirst({
+        where: eq(tutorials.id, tutorialId),
+      });
+
+      if (!tutorial) {
+        return res.status(404).send("Tutorial not found");
+      }
+
+      // Mark tutorial as completed in a transaction
+      await db.transaction(async (tx) => {
+        // Update progress
+        await tx
+          .insert(userTutorialProgress)
+          .values({
+            userId: req.user.id,
+            tutorialId,
+            completed: true,
+            completedAt: new Date(),
+          })
+          .onConflictDoUpdate({
+            target: [userTutorialProgress.userId, userTutorialProgress.tutorialId],
+            set: {
+              completed: true,
+              completedAt: new Date(),
+              skipped: false,
+            },
+          });
+
+        // Award Bass Coins if applicable
+        if (tutorial.totalReward && parseFloat(tutorial.totalReward.toString()) > 0) {
+          // Create Bass Coins transaction
+          await tx.insert(bassCoinsTransactions).values({
+            userId: req.user.id,
+            amount: tutorial.totalReward.toString(),
+            description: `Completed tutorial: ${tutorial.title}`,
+            transactionType: "earned",
+          });
+
+          // Create notification
+          await tx.insert(notifications).values({
+            userId: req.user.id,
+            type: "bass_coins",
+            message: `You earned ${tutorial.totalReward} Bass Coins for completing "${tutorial.title}"!`,
+            metadata: {
+              tutorialId: tutorial.id,
+              tutorialTitle: tutorial.title,
+              rewardAmount: tutorial.totalReward.toString(),
+            },
+          });
+        }
+      });
+
+      res.json({ message: "Tutorial completed successfully" });
+    } catch (error) {
+      console.error("Error completing tutorial:", error);
+      res.status(500).send("Failed to complete tutorial");
+    }
+  });
+
+  app.get("/api/admin/creators", requireAdmin, async (req, res) => {
+    try {
+      const search = (req.query.search as string) || "";
+      const page = parseInt(req.query.page as string) || 1;
+      const perPage = parseInt(req.query.perPage as string) || 10;
+      const sortField = (req.query.sortField as string) || "creator_channel_name";
+      const sortOrder = (req.query.sortOrder as string) || "asc";
+      const offset = (page - 1) * perPage;
+
+      console.log("Debug - Admin creators request params:", { search, page, perPage, sortField, sortOrder });
+
+      // Get total count for pagination
+      const [{ count }] = await db
+        .select({ count: sql<number>`count(*)` })
+        .from(creators)
+        .where(
+          search ? like(creators.creator_channel_name, `%${search}%`) : undefined,
+        );
+
+      // Query creators with their owners
+      const creatorsList = await db.query.creators.findMany({
+        limit: perPage,
+        offset,
+        with: {
+          owner: true,
+        },
+        where: search
+          ? like(creators.creator_channel_name, `%${search}%`)
+          : undefined,
+        orderBy: sortOrder === "asc"
+          ? [asc(creators[sortField as keyof typeof creators])]
+          : [desc(creators[sortField as keyof typeof creators])],
+      });
+
+      // Log the raw creator data
+      console.log("Debug - Raw creators data:", creatorsList.map(c => ({
+        id: c.id,
+        name: c.creator_channel_name,
+        owner_id: c.owner_id,
+        owner: c.owner ? { id: c.owner.id, username: c.owner.username } : null
+      })));
+
+      // Transform the data
+      const transformedCreators = creatorsList.map(creator => ({
+        ...creator,
+        owner: creator.owner ? {
+          id: creator.owner.id,
+          username: creator.owner.username
+        } : null
+      }));
+
+      const response = {
+        creators: transformedCreators,
+        total: Number(count),
+        page,
+        perPage
+      };
+
+      console.log("Debug - Final response:", response);
+      res.json(response);
+
+    } catch (error) {
+      console.error("Error fetching creators:", error);
+      res.status(500).json({
+        error: "Failed to fetch creators",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  app.post("/api/creators/:creatorId/follow", async (req, res) => {
+    if (!req.user?.id) {
+      console.log("Follow attempt failed: User not authenticated");
+      return res.status(401).send("Unauthorized");
+    }
+
+    try {
+      const creatorId = parseInt(req.params.creatorId);
       if (isNaN(creatorId)) {
-        return res.status(400).json({
-          error: "Invalid Request",
-          message: "Invalid creator ID"
-        });
+        console.log("Follow attempt failed: Invalid creator ID");
+        return res.status(400).send("Invalid creator ID");
       }
-      
-      // Get creator from database
-      const creator = await db.query.creators.findFirst({
-        where: eq(dbSchema.creators.id, creatorId),
-      });
-      
+
+      // Check if creator exists
+      const [creator] = await db
+        .select()
+        .from(creators)
+        .where(eq(creators.id, creatorId))
+        .limit(1);
+
       if (!creator) {
-        return res.status(404).json({
-          error: "Not Found",
-          message: "Creator not found"
+        console.log(`Follow attempt failed: Creator ${creatorId} not found`);
+        return res.status(404).send("Creator not found");
+      }
+
+      // Check if already following
+      const [existingFollow] = await db
+        .select()
+        .from(creatorFollowers)
+        .where(
+          and(
+            eq(creatorFollowers.creatorId, creatorId),
+            eq(creatorFollowers.followerId, req.user.id)
+          )
+        )
+        .limit(1);
+
+      if (existingFollow) {
+        console.log(`User ${req.user.id} is already following creator ${creatorId}`);
+        return res.status(400).json({
+          error: "Already following this creator",
+          isFollowing: true
         });
       }
-      
-      // If creator has an owner, get achievements for that user
-      if (creator.owner_id) {
-        const achievements = await AchievementService.getUserAchievements(creator.owner_id);
-        return res.json(achievements);
-      }
-      
-      // If no owner, return empty array
-      return res.json([]);
-    } catch (error) {
-      console.error('Error fetching creator achievements:', error);
-      res.status(500).json({
-        error: "Server Error",
-        message: "Failed to fetch creator achievements"
+
+      // Start a transaction to update both tables
+      await db.transaction(async (tx) => {
+        // Create follow relationship
+        await tx
+          .insert(creatorFollowers)
+          .values({
+            creatorId,
+            followerId: req.user.id,
+            createdAt: new Date(),
+          });
+
+        // Create notification for creator
+        if (creator.owner_id && creator.owner_id !== req.user.id) {
+          await tx
+            .insert(notifications)
+            .values({
+              userId: creator.owner_id,
+              type: "creator_follow",
+              message: `${req.user.username} started following you`,
+              metadata: {
+                followerId: req.user.id,
+                followerUsername: req.user.username,
+                followerAvatarUrl: req.user.avatarUrl
+              },
+              createdAt: new Date()
+            });
+        }
       });
+
+      console.log(`User ${req.user.id} successfully followed creator ${creatorId}`);
+      res.json({
+        success: true,
+        message: "Successfully followed creator",
+        isFollowing: true
+      });
+    } catch (error) {
+      console.error("Error in follow creator:", error);
+      res.status(500).send("Failed to follow creator");
     }
   });
-  
-  // Endpoint for getting user's notifications
-  app.get("/api/notifications", async (req, res) => {
+
+  app.get("/api/creators", async (req, res) => {
     try {
-      // If user is not authenticated, return empty array
-      if (!req.user) {
+      const allCreators = await db.query.creators.findMany({
+        with: {
+          casts: {
+            orderBy: (casts, { desc }) => [desc(casts.createdAt)],
+            limit: 2,
+          },
+          followerRelations: {
+            with: {
+              follower: {
+                columns: {
+                  id: true,
+                  username: true,
+                  avatarUrl: true,
+                }
+              }
+            }
+          }
+        },
+        orderBy: (creators, { desc }) => [desc(creators.createdAt)],
+      });
+
+      const transformedCreators = allCreators.map(creator => ({
+        ...creator,
+        followers: creator.followerRelations?.length || 0,
+        followersList: creator.followerRelations?.map(f => ({
+          id: f.follower.id,
+          username: f.follower.username,
+          avatarUrl: f.follower.avatarUrl,
+          followedAt: f.createdAt
+        })) || [],
+        casts: creator.casts,
+      }));
+
+      res.json(transformedCreators);
+    } catch (error) {
+      console.error("Error fetching creators:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  app.get("/api/creators/top", async (_req, res) => {
+    const topCreators = await db.query.creators.findMany({
+      where: (creators, { ne }) => ne(creators.creator_channel_name, "admin"), // Exclude admin user
+      with: {
+        casts: {
+          orderBy: (casts, { desc }) => [desc(casts.createdAt)],
+          limit: 1,
+        },
+      },
+      orderBy: (creators, { desc }) => [desc(creators.createdAt)],
+      limit: 5,
+    });
+
+    // Transform the response to include latestCast
+    const transformedCreators = topCreators.map((creator) => ({
+      ...creator,
+      latestCast: creator.casts[0] || null,
+      casts: undefined, // Remove the casts array from the response
+    }));
+
+    res.json(transformedCreators);
+  });
+
+
+
+  app.delete("/api/creators/:creatorId/unfollow", async (req, res) => {
+    if (!req.user?.id) {
+      console.log("Unfollow attempt failed: User not authenticated");
+      return res.status(401).send("Unauthorized");
+    }
+
+    try {
+      const creatorId = parseInt(req.params.creatorId);
+      if (isNaN(creatorId)) {
+        console.log("Unfollow attempt failed: Invalid creator ID");
+        return res.status(400).send("Invalid creator ID");
+      }
+
+      // Check if creator exists and get current follower count
+      const [creator] = await db
+        .select()
+        .from(creators)
+        .where(eq(creators.id, creatorId))
+        .limit(1);
+
+      if (!creator) {
+        console.log(`Unfollow attempt failed: Creator ${creatorId} not found`);
+        return res.status(404).send("Creator not found");
+      }
+
+      // Start a transaction to update both tables
+      await db.transaction(async (tx) => {
+        // Remove follow relationship
+        const result = await tx
+          .delete(creatorFollowers)
+          .where(
+            and(
+              eq(creatorFollowers.creatorId, creatorId),
+              eq(creatorFollowers.followerId, req.user.id)
+            )
+          );
+
+        // Only update follower count if a relationship was actually deleted
+        if (result.rowCount > 0) {
+          await tx
+            .update(creators)
+            .set({ followers: Math.max(0, (creator.followers || 0) - 1) })
+            .where(eq(creators.id, creatorId));
+        }
+      });
+
+      console.log(`User ${req.user.id} successfully unfollowed creator ${creatorId}`);
+      res.json({ success: true, message: "Successfully unfollowed creator" });
+    } catch (error) {
+      console.error("Error in unfollow creator:", error);
+      res.status(500).send("Failed to unfollow creator");
+    }
+  });
+
+
+
+  app.get("/api/creators/:id", async (req, res) => {
+    const creatorId = parseInt(req.params.id);
+    if (isNaN(creatorId)) {
+      return res.status(400).send("Invalid creator ID");
+    }
+
+    const [creator] = await db
+      .select()
+      .from(creators)
+      .where(eq(creators.id, creatorId))
+      .limit(1);
+
+    if (!creator) {
+      return res.status(404).send("Creator not found");
+    }
+
+    res.json(creator);
+  });
+
+
+
+  app.get("/api/creators/:id/casts", async (req, res) => {
+    const creatorId = parseInt(req.params.id);
+    if (isNaN(creatorId)) {
+      return res.status(400).send("Invalid creator ID");
+    }
+
+    const creatorCasts = await db.query.casts.findMany({
+      where: eq(casts.creatorId, creatorId),
+      with: {
+        creator: true,
+      },
+      orderBy: (casts, { desc }) => [desc(casts.createdAt)],
+    });
+    res.json(creatorCasts);
+  });
+  
+  app.get("/api/creators/:id/comments", async (req, res) => {
+    const creatorId = parseInt(req.params.id);
+    if (isNaN(creatorId)) {
+      return res.status(400).send("Invalid creator ID");
+    }
+    
+    try {
+      // First get all casts by this creator
+      const creatorCasts = await db.select({ id: casts.id })
+        .from(casts)
+        .where(eq(casts.creatorId, creatorId));
+      
+      if (!creatorCasts.length) {
         return res.json([]);
       }
       
-      const userId = (req.user as any).id;
+      // Get all cast IDs
+      const castIds = creatorCasts.map(cast => cast.id);
       
-      // Get notifications for user
-      const notifications = await db.query.notifications.findMany({
-        where: eq(dbSchema.notifications.userId, userId),
-        orderBy: desc(dbSchema.notifications.createdAt),
-        limit: 10
+      // Get comments for all these casts
+      const allComments = await db.query.comments.findMany({
+        where: inArray(comments.castId, castIds),
+        with: {
+          user: true,
+          cast: true
+        },
+        orderBy: (comments, { desc }) => [desc(comments.createdAt)],
       });
       
-      return res.json(notifications);
+      res.json(allComments);
     } catch (error) {
-      console.error('Error fetching notifications:', error);
-      return res.status(500).json({
-        error: "Server Error",
-        message: "Failed to fetch notifications"
-      });
+      console.error("Error fetching creator comments:", error);
+      res.status(500).send("Failed to fetch creator comments");
     }
   });
-  
-  // Endpoint for getting top creators
-  app.get("/api/creators/top", async (req, res) => {
+
+  app.get("/api/video-metadata", async (req, res) => {
     try {
-      // Get top creators ordered by internal_rating
-      const topCreators = await db.query.creators.findMany({
-        orderBy: desc(dbSchema.creators.internal_rating),
-        limit: 5,
-        with: {
-          // Include the latest cast for each creator
-          casts: {
-            limit: 1,
-            orderBy: desc(dbSchema.casts.createdAt)
-          }
-        }
+      const { platform, id } = req.query;
+
+      if (!platform || !id) {
+        return res.status(400).send("Missing platform or video ID");
+      }
+
+      let metadata;
+      switch (platform) {
+        case "youtube":
+          metadata = await fetchYouTubeMetadata(id as string);
+          break;
+        case "tiktok":
+          metadata = await fetchTikTokMetadata(id as string);
+          break;
+        default:
+          return res.status(400).send("Unsupported platform");
+      }
+
+      res.json(metadata);
+    } catch (error: any) {
+      console.error("Error fetching video metadata:", error);
+      res.status(500).send(error.message);
+    }
+  });
+
+  app.post("/api/upload-thumbnail", upload.single("thumbnail"), (req, res) => {
+    if (!req.file) {
+      return res.status(400).send("No file uploaded");
+    }
+
+    // Return the URL that can be used to access the file
+    const fileUrl = `/uploads/${req.file.filename}`;
+    res.json({ url: fileUrl });
+  });
+
+  app.use("/uploads", express.static("uploads"));
+
+  // Notification routes
+  app.get("/api/notifications", async (req, res) => {
+    if (!req.user?.id) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    try {
+      const userNotifications = await db.query.notifications.findMany({
+        where: eq(notifications.userId, req.user.id),
+        orderBy: (notifications, { desc }) => [desc(notifications.createdAt)],
+        limit: 50, // Limit to most recent 50 notifications
       });
-      
-      // Format the response to include latestCast
-      const formattedCreators = topCreators.map(creator => {
-        return {
-          ...creator,
-          latestCast: creator.casts?.[0] || null,
-          casts: undefined // Don't include all casts
-        };
-      });
-      
-      return res.json(formattedCreators);
+
+      res.json(userNotifications);
     } catch (error) {
-      console.error('Error fetching top creators:', error);
-      return res.status(500).json({
-        error: "Server Error",
-        message: "Failed to fetch top creators"
+      console.error("Error fetching notifications:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  app.delete("/api/notifications/:id", async (req, res) => {
+    if (!req.user?.id) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    try {
+      const notificationId = parseInt(req.params.id);
+      if (isNaN(notificationId)) {
+        return res.status(400).send("Invalid notification ID");
+      }
+
+      await db
+        .delete(notifications)
+        .where(
+          and(
+            eq(notifications.id, notificationId),
+            eq(notifications.userId, req.user.id),
+          ),
+        );
+
+      res.json({ message: "Notification deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting notification:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  // Add helper function for checking Bass Coins milestones
+  async function checkBassCoinsMinestones(userId: number) {
+    try {
+      // Get user's current balance
+      const [balanceResult] = await db.execute<{ sum: string }>(sql`
+        SELECT COALESCE(SUM(CASE 
+          WHEN transaction_type = 'awarded' OR transaction_type = 'earned' THEN amount::numeric
+          WHEN transaction_type = 'spent' THEN -amount::numeric
+          ELSE 0
+        END), 0) as sum
+        FROM bass_coins_transactions
+        WHERE user_id = ${userId}
+      `);
+
+      const currentBalance = parseFloat(balanceResult.sum);
+      const milestone = Math.floor(currentBalance / 1000) * 1000;
+
+      if (milestone > 0 && currentBalance >= milestone) {
+        // Check if we've already notified for this milestone
+        const [existingNotification] = await db
+          .select()
+          .from(notifications)
+          .where(
+            and(
+              eq(notifications.userId, userId),
+              eq(notifications.type, "bass_coins"),
+              sql`notifications.metadata->>'milestone' = ${milestone.toString()}`,
+            ),
+          )
+          .limit(1);
+
+        if (!existingNotification) {
+          // Create milestone notification
+          await db.insert(notifications).values({
+            userId,
+            type: "bass_coins",
+            message: `Congratulations! You've reached ${milestone} Bass Coins! 🎉`,
+            metadata: {
+              milestone,
+              balance: currentBalance,
+            },
+          });
+        }
+      }
+    } catch (error) {
+      console.error("Error checking Bass Coins milestones:", error);
+    }
+  }
+
+  app.post("/api/notifications/read", async (req, res) => {
+    if (!req.user?.id) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    try {
+      const { notificationIds } = req.body;
+
+      if (!Array.isArray(notificationIds)) {
+        return res.status(400).send("Invalid notification IDs");
+      }
+
+      await db
+        .update(notifications)
+        .set({ isRead: true })
+        .where(
+          and(
+            eq(notifications.userId, req.user.id),
+            inArray(notifications.id, notificationIds),
+          ),
+        );
+
+      res.json({ message: "Notifications marked as read" });
+    } catch (error) {
+      console.error("Error marking notifications as read:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  app.delete("/api/notifications/:id", async (req, res) => {
+    if (!req.user?.id) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    try {
+      const notificationId = parseInt(req.params.id);
+      if (isNaN(notificationId)) {
+        return res.status(400).send("Invalid notification ID");
+      }
+
+      await db
+        .delete(notifications)
+        .where(
+          and(
+            eq(notifications.id, notificationId),
+            eq(notifications.userId, req.user.id),
+          ),
+        );
+
+      res.json({ message: "Notification deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting notification:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  // Comments routes
+  app.get("/api/casts/:castId/comments", async (req, res) => {
+    const castComments = await db.query.comments.findMany({
+      where: eq(comments.castId, parseInt(req.params.castId)),
+      with: {
+        user: true,
+      },
+      orderBy: (comments, { desc }) => [desc(comments.createdAt)],
+    });
+    res.json(castComments);
+  });
+
+  app.post("/api/casts/:castId/comments", async (req, res) => {
+    if (!req.user) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    const { content } = req.body;
+    if (!content) {
+      return res.status(400).send("Comment content is required");
+    }
+
+    const [comment] = await db
+      .insert(comments)
+      .values({
+        content,
+        userId: req.user.id,
+        castId: parseInt(req.params.castId),
+      })
+      .returning();
+
+    const commentWithUser = await db.query.comments.findFirst({
+      where: eq(comments.id, comment.id),
+      with: {
+        user: true,
+      },
+    });
+
+    res.json(commentWithUser);
+  });
+
+  // Add new profile routes
+  app.get("/api/creators/profile", async (req, res) => {
+    if (!req.user) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    try {
+      const [creator] = await db.query.creators.findMany({
+        where: eq(creators.owner_id, req.user.id),
+        with: {
+          casts: {
+            orderBy: (casts, { desc }) => [desc(casts.createdAt)],
+            limit: 2,
+          }
+        },
+        limit: 1,
+      });
+
+      // Return empty profile info if no creator profile exists
+      if (!creator) {
+        return res.json({
+          owner_id: req.user.id,
+          creator_channel_name: req.user.username,
+          creator_channel_description: "",
+          avatarUrl: req.user.avatarUrl || null,
+          casts: [],
+          followers: 0,
+          exists: false
+        });
+      }
+
+      res.json({
+        ...creator, 
+        exists: true
+      });
+    } catch (error) {
+      console.error("Error fetching creator profile:", error);
+      res.status(500).send("Failed to fetch creator profile");
+    }
+  });
+
+  app.put("/api/creators/profile", async (req, res) => {
+    if (!req.user) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    try {
+      // Find existing creator profile
+      const [existingCreator] = await db
+        .select()
+        .from(creators)
+        .where(eq(creators.owner_id, req.user.id))
+        .limit(1);
+
+      if (!existingCreator) {
+        // Create new creator profile
+        const [newCreator] = await db
+          .insert(creators)
+          .values({
+            owner_id: req.user.id,
+            creator_channel_name:
+              req.body.creator_channel_name || req.user.username,
+            creator_channel_description:
+              req.body.creator_channel_description || null,
+            avatarUrl: req.body.avatarUrl || null,
+            creator_channel_youtube: req.body.creator_channel_youtube || null,
+            creator_channel_tiktok: req.body.creator_channel_tiktok || null,
+            creator_channel_instagram:
+              req.body.creator_channel_instagram || null,
+            creator_channel_facebook: req.body.creator_channel_facebook || null,
+            creator_channel_x: req.body.creator_channel_x || null,
+          })
+          .returning();
+
+        return res.json(newCreator);
+      }
+
+      // Only update the creator record, not the user record
+      const [updatedCreator] = await db
+        .update(creators)
+        .set({
+          creator_channel_name:
+            req.body.creator_channel_name ||
+            existingCreator.creator_channel_name,
+          creator_channel_description:
+            req.body.creator_channel_description !== undefined
+              ? req.body.creator_channel_description
+              : existingCreator.creator_channel_description,
+          avatarUrl: req.body.avatarUrl || existingCreator.avatarUrl,
+          creator_channel_youtube:
+            req.body.creator_channel_youtube !== undefined
+              ? req.body.creator_channel_youtube
+              : existingCreator.creator_channel_youtube,
+          creator_channel_tiktok:
+            req.body.creator_channel_tiktok !== undefined
+              ? req.body.creator_channel_tiktok
+              : existingCreator.creator_channel_tiktok,
+          creator_channel_instagram:
+            req.body.creator_channel_instagram !== undefined
+              ? req.body.creator_channel_instagram
+              : existingCreator.creator_channel_instagram,
+          creator_channel_facebook:
+            req.body.creator_channel_facebook !== undefined
+              ? req.body.creator_channel_facebook
+              : existingCreator.creator_channel_facebook,
+          creator_channel_x:
+            req.body.creator_channel_x !== undefined
+              ? req.body.creator_channel_x
+              : existingCreator.creator_channel_x,
+        })
+        .where(eq(creators.id, existingCreator.id))
+        .returning();
+
+      res.json(updatedCreator);
+    } catch (error) {
+      console.error("Error updating creator profile:", error);
+      res.status(500).send("Failed to update creator profile");
+    }
+  });
+
+  // Update the upload avatar endpoint
+  app.post("/api/upload-avatar", upload.single("avatar"), async (req, res) => {
+    if (!req.file) {
+      return res.status(400).send("No file uploaded");
+    }
+
+    try {
+      const avatarUrl = `/uploads/${req.file.filename}`;
+      const uploadType = req.query.type as string; // 'user' or 'creator'
+
+      if (uploadType === "creator") {
+        // Handle creator avatar upload
+        const creatorId = parseInt(req.query.creatorId as string);
+        if (isNaN(creatorId)) {
+          return res.status(400).send("Invalid creator ID");
+        }
+
+        // Update creator avatar without touching user data
+        const [updatedCreator] = await db
+          .update(creators)
+          .set({ avatarUrl })
+          .where(eq(creators.id, creatorId))
+          .returning();
+
+        if (!updatedCreator) {
+          return res.status(404).send("Creator not found");
+        }
+
+        return res.json({ url: avatarUrl });
+      } else {
+        // Handle user avatar upload
+        if (!req.user?.id) {
+          return res.status(401).send("Unauthorized");
+        }
+
+        // Update only user avatar
+        const [updatedUser] = await db
+          .update(users)
+          .set({ avatarUrl })
+          .where(eq(users.id, req.user.id))
+          .returning();
+
+        if (!updatedUser) {
+          return res.status(404).send("User not found");
+        }
+
+        res.json({ url: avatarUrl });
+      }
+    } catch (error) {
+      console.error("Error updating avatar:", error);
+      res.status(500).send("Failed to update avatar");
+    }
+  });
+
+  app.use("/uploads", express.static("uploads"));
+
+  // Bass Coins feature routes
+  // Get balance endpoint
+  app.get("/api/user/bass-coins", async (req, res) => {
+    if (!req.user?.id || req.user.id === -1) {
+      return res.status(401).json({
+        error: "Authentication Required",
+        message: "Please sign in to view your Bass Coins balance"
+      });
+    }
+
+    try {
+      const result = await db.execute(sql`
+        SELECT COALESCE(SUM(CASE 
+          WHEN transaction_type = 'awarded' OR transaction_type = 'earned' THEN amount::numeric
+          WHEN transaction_type = 'spent' THEN -amount::numeric
+          ELSE 0
+        END), 0) as sum
+        FROM bass_coins_transactions
+        WHERE user_id = ${req.user.id}
+      `);
+
+      const balance = result.rows[0]?.sum ?? "0";
+      res.json({ balance });
+    } catch (error) {
+      console.error("Error fetching Bass Coins balance:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  // Create transaction endpoint
+  app.post("/api/bass-coins/transactions", async (req, res) => {
+    if (!req.user?.id || req.user.id === -1) {
+      return res.status(401).json({
+        error: "Authentication Required",
+        message: "Please sign in to perform Bass Coins transactions"
+      });
+    }
+
+    try {
+      const [transaction] = await db
+        .insert(bassCoinsTransactions)
+        .values({
+          ...req.body,
+          userId: req.user.id,
+        })
+        .returning();
+
+      // Check for milestones after transaction
+      await checkBassCoinsMinestones(req.user.id);
+
+      res.json(transaction);
+    } catch (error) {
+      console.error("Error creating Bass Coins transaction:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  // Helper function for checking Bass Coins milestones
+  async function checkBassCoinsMinestones(userId: number) {
+    try {
+      // Get user's current balance
+      const [balanceResult] = await db.execute<{ sum: string }>(sql`
+        SELECT COALESCE(SUM(CASE 
+          WHEN transaction_type = 'awarded' OR transaction_type = 'earned' THEN amount::numeric
+          WHEN transaction_type = 'spent' THEN -amount::numeric
+          ELSE 0
+        END), 0) as sum
+        FROM bass_coins_transactions
+        WHERE user_id = ${userId}
+      `);
+
+      const currentBalance = parseFloat(balanceResult.sum);
+      const milestone = Math.floor(currentBalance / 1000) * 1000;
+
+      if (milestone > 0 && currentBalance >= milestone) {
+        // Check if we've already notified for this milestone
+        const [existingNotification] = await db
+          .select()
+          .from(notifications)
+          .where(
+            and(
+              eq(notifications.userId, userId),
+              eq(notifications.type, "bass_coins"),
+              sql`notifications.metadata->>'milestone' = ${milestone.toString()}`,
+            ),
+          )
+          .limit(1);
+
+        if (!existingNotification) {
+          // Create milestone notification
+          await db.insert(notifications).values({
+            userId,
+            type: "bass_coins",
+            message: `Congratulations! You've reached ${milestone} Bass Coins! 🎉`,
+            metadata: {
+              milestone,
+              balance: currentBalance,
+            },
+          });
+        }
+      }
+    } catch (error) {
+      console.error("Error checking Bass Coins milestones:", error);
+    }
+  }
+
+  // Admin routes
+  // Update the requireAdmin middleware with comprehensive session debugging
+  function requireAdmin(
+    req: Express.Request,
+    res: Express.Response,
+    next: Express.NextFunction,
+  ) {
+    if (!req.user) {
+      return res.status(403).send("Forbidden - Not authenticated");
+    }
+
+    if (!req.user.isAdmin) {
+      return res.status(403).send("Forbidden - Not authorized");
+    }
+
+    next();
+  }
+
+  // Admin: User Management
+  app.get("/api/admin/users", requireAdmin, async (req, res) => {
+    const search = (req.query.search as string) || "";
+    const page = parseInt(req.query.page as string) || 1;
+    const perPage = parseInt(req.query.perPage as string) || 10;
+    const offset = (page - 1) * perPage;
+
+    try {
+      const allUsers = await db
+        .select()
+        .from(users)
+        .where(search ? like(users.username, `%${search}%`) : undefined)
+        .limit(perPage)
+        .offset(offset);
+
+      // Get total count for pagination
+      const [{ count }] = await db
+        .select({ count: sql<number>`count(*)` })
+        .from(users)
+        .where(search ? like(users.username, `%${search}%`) : undefined);
+
+      res.json({
+        users: allUsers,
+        total: Number(count),
+      });
+    } catch (error) {
+      console.error("Error fetching users:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  app.put("/api/admin/users/:id", requireAdmin, async (req, res) => {
+    const userId = parseInt(req.params.id);
+    if (isNaN(userId)) {
+      return res.status(400).send("Invalid user ID");
+    }
+
+    try {
+      const [updatedUser] = await db
+        .update(users)
+        .set(req.body)
+        .where(eq(users.id, userId))
+        .returning();
+
+      res.json(updatedUser);
+    } catch (error) {
+      console.error("Error updating user:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  app.post("/api/admin/users", requireAdmin, async (req, res) => {
+    try {
+      const { username, email, password } = req.body;
+
+      // Check if user already exists
+      const [existingUser] = await db
+        .select()
+        .from(users)
+        .where(eq(users.email, email))
+        .limit(1);
+
+      if (existingUser) {
+        return res.status(400).send("Email already registered");
+      }
+
+      // Generate verification token
+      const verificationToken = randomBytes(32).toString("hex");
+
+      // Create user
+      const [user] = await db
+        .insert(users)
+        .values({
+          username,
+          email,
+          password: await crypto
+            .pbkdf2Sync(
+              password,
+              process.env.SALT || "temporary-salt",
+              10000,
+              64,
+              "sha512",
+            )
+            .toString("hex"),
+          verificationToken,
+          emailVerified: false,
+        })
+        .returning();
+
+      // Log the verification URL (for development)
+      console.log(
+        `Verification URL for ${email}: /verify-email?token=${verificationToken}`,
+      );
+
+      res.json(user);
+    } catch (error) {
+      console.error("Error creating user:", error);
+      res.status(500).send("Failed to create user");
+    }
+  });
+
+  app.get("/api/verify-email", async (req, res) => {
+    try {
+      const { token } = req.query;
+
+      if (!token) {
+        return res.status(400).send("Verification token is required");
+      }
+
+      const [user] = await db
+        .select()
+        .from(users)
+        .where(eq(users.verificationToken, token as string))
+        .limit(1);
+
+      if (!user) {
+        return res.status(400).send("Invalid verification token");
+      }
+
+      await db
+        .update(users)
+        .set({
+          emailVerified: true,
+          verificationToken: null,
+        })
+        .where(eq(users.id, user.id));
+
+      res.redirect("/login?verified=true");
+    } catch (error) {
+      console.error("Error verifying email:", error);
+      res.status(500).send("Failed to verify email");
+    }
+  });
+
+  app.put(
+    "/api/admin/users/:id/toggle-admin",
+    requireAdmin,
+    async (req, res) => {
+      const userId = parseInt(req.params.id);
+      if (isNaN(userId)) {
+        return res.status(400).send("Invalid user ID");
+      }
+
+      try {
+        const [user] = await db
+          .select()
+          .from(users)
+          .where(eq(users.id, userId))
+          .limit(1);
+
+        if (!user) {
+          return res.status(404).send("User not found");
+        }
+
+        const [updatedUser] = await db
+          .update(users)
+          .set({ isAdmin: !user.isAdmin })
+          .where(eq(users.id, userId))
+          .returning();
+
+        res.json(updatedUser);
+      } catch (error) {
+        console.error("Error toggling admin status:", error);
+        res.status(500).send("Internal server error");
+      }
+    },
+  );
+
+  // Admin: Cast Management
+  app.get("/api/admin/casts", requireAdmin, async (req, res) => {
+    const search = (req.query.search as string) || "";
+    const page = parseInt(req.query.page as string) || 1;
+    const perPage = parseInt(req.query.perPage as string) || 10;
+    const sortBy = (req.query.sortBy as string) || "createdAt";
+    const sortOrder = (req.query.sortOrder as "asc" | "desc") || "desc";
+    const categoryId = req.query.categoryId
+      ? parseInt(req.query.categoryId as string)
+      : undefined;
+    const offset = (page - 1) * perPage;
+
+    try {
+      let query = db.query.casts;
+      let whereConditions = [];
+
+      if (search) {
+        whereConditions.push(like(casts.title, `%${search}%`));
+      }
+
+      if (categoryId) {
+        whereConditions.push(eq(casts.categoryId, categoryId));
+      }
+
+      const whereClause =
+        whereConditions.length > 0 ? and(...whereConditions) : undefined;
+
+      const sort = req.query.sort as string;
+      const allCasts = await query.findMany({
+        where: whereClause,
+        with: {
+          creator: true,
+          category: true,
+        },
+        limit: perPage,
+        offset,
+        orderBy: (casts, { asc, desc }) => [
+          sort === "random"
+            ? sql`RANDOM()`
+            : sortOrder === "asc"
+              ? asc(casts[sortBy as keyof typeof casts])
+              : desc(casts[sortBy as keyof typeof casts]),
+        ],
+      });
+
+      // Get total count for pagination
+      const [{ count }] = await db
+        .select({ count: sql<number>`count(*)` })
+        .from(casts)
+        .where(whereClause);
+
+      res.json({
+        casts: allCasts,
+        total: Number(count),
+      });
+    } catch (error) {
+      console.error("Error fetching casts:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  // Add the delete endpoint
+  app.delete("/api/admin/casts/:id", requireAdmin, async (req, res) => {
+    const castId = parseInt(req.params.id);
+    if (isNaN(castId)) {
+      return res.status(400).send("Invalid cast ID");
+    }
+
+    try {
+      // First check if the cast exists
+      const [existingCast] = await db
+        .select()
+        .from(casts)
+        .where(eq(casts.id, castId))
+        .limit(1);
+
+      if (!existingCast) {
+        return res.status(404).send("Cast not found");
+      }
+
+      // Delete related records first
+      try {
+        await db
+          .delete(collectionItems)
+          .where(eq(collectionItems.castId, castId));
+      } catch (error) {
+        console.log("Warning: Could not delete collection items", error);
+        // Continuewith deletion even if this fails
+      }
+
+      try {
+        await db.delete(comments).where(eq(comments.castId, castId));
+      } catch (error) {
+        console.log("Warning: Could not delete comments", error);
+        // Continue with deletion even if this fails
+      }
+
+      // Finally delete the cast
+      await db.delete(casts).where(eq(casts.id, castId));
+
+      res.json({ message: "Cast deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting cast:", error);
+      res.status(500).send("Failed to delete cast. Please try again later.");
+    }
+  });
+
+  // Add or update a cast
+  app.post("/api/admin/casts/bulk", requireAdmin, async (req, res) => {
+    try {
+      const { videos, creatorId } = req.body;
+
+      if (!videos) {
+        return res.status(400).json({ error: "Videos array is required" });
+      }
+
+      const results = {
+        success: [],
+        failed: [],
+      };
+
+      // Handle nested array structure and ensure we get a flat array of video IDs
+      if (!Array.isArray(videos)) {
+        throw new Error("Videos must be an array");
+      }
+
+      const videoIds = Array.isArray(videos[0]) ? videos[0] : videos;
+
+      if (
+        !Array.isArray(videoIds) ||
+        !videoIds.every((id) => typeof id === "string")
+      ) {
+        throw new Error("Invalid video IDs format - expected array of strings");
+      }
+
+      for (const videoId of videoIds) {
+        try {
+          // Fetch video metadata from YouTube
+          const metadata = await fetchYouTubeMetadata(videoId);
+
+          if (!metadata) {
+            throw new Error("Failed to fetch video metadata");
+          }
+
+          // Create cast entry
+          const [cast] = await db
+            .insert(casts)
+            .values({
+              title: metadata.title,
+              description: metadata.description,
+              url: `https://youtube.com/watch?v=${videoId}`,
+              thumbnailUrl: metadata.thumbnailUrl,
+              userId: req.user.id,
+              creatorId: creatorId ? parseInt(creatorId) : null,
+            })
+            .returning();
+
+          results.success.push({ videoId, cast });
+        } catch (error) {
+          console.error(`Error processing video ${videoId}:`, error);
+          results.failed.push({
+            videoId,
+            error:
+              error instanceof Error ? error.message : "Unknown error occurred",
+          });
+        }
+      }
+
+      res.json(results);
+    } catch (error) {
+      console.error("Error in bulk import:", error);
+      res.status(500).json({
+        error: "Failed to process bulk import",
+        details:
+          error instanceof Error ? error.message : "Unknown error occurred",
       });
     }
   });
 
-  // Endpoint for getting user's bass coins balance
-  app.get("/api/user/bass-coins", async (req, res) => {
+  app.post("/api/admin/casts", requireAdmin, async (req, res) => {
     try {
-      // If user is not authenticated, return 0 balance
-      if (!req.user) {
-        return res.json({ balance: 0 });
+      const { title, url, description, categoryId } = req.body;
+
+      // Check if URL already exists
+      const [existingCast] = await db
+        .select()
+        .from(casts)
+        .where(eq(casts.url, url))
+        .limit(1);
+
+      if (existingCast) {
+        return res.status(400).send("This video has already been shared");
       }
-      
-      const userId = (req.user as any).id;
-      
-      // Get bass coins balance for user
-      const balance = await db.query.bassCoinsBalance.findFirst({
-        where: eq(dbSchema.bassCoinsBalance.userId, userId)
-      });
-      
-      if (balance) {
-        return res.json({ balance: balance.balance });
-      }
-      
-      // If no balance found, return 0
-      return res.json({ balance: 0 });
+
+      const [cast] = await db
+        .insert(casts)
+        .values({
+          title,
+          url,
+          description,
+          categoryId: categoryId ? parseInt(categoryId) : null,
+          userId: req.user.id,
+        })
+        .returning();
+
+      res.json(cast);
     } catch (error) {
-      console.error('Error fetching bass coins balance:', error);
-      return res.status(500).json({
-        error: "Server Error",
-        message: "Failed to fetch bass coins balance"
+      console.error("Error creating cast:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  app.put("/api/admin/casts/:id", requireAdmin, async (req, res) => {
+    const castId = parseInt(req.params.id);
+    if (isNaN(castId)) {
+      return res.status(400).send("Invalid cast ID");
+    }
+
+    try {
+      const [updatedCast] = await db
+        .update(casts)
+        .set({
+          ...req.body,
+          categoryId: req.body.categoryId
+            ? parseInt(req.body.categoryId)
+            : null,
+        })
+        .where(eq(casts.id, castId))
+        .returning();
+
+      if (!updatedCast) {
+        return res.status(404).send("Cast not found");
+      }
+
+      res.json(updatedCast);
+    } catch (error) {
+      console.error("Error updating cast:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  // Admin: Creator Management
+  // Update admin creator avatar endpoint to be independent
+  app.put("/api/admin/creators/:id/avatar", requireAdmin, async (req, res) => {
+    try {
+      const creatorId = parseInt(req.params.id);
+      const { avatarUrl } = req.body;
+
+      if (isNaN(creatorId)) {
+        return res.status(400).send("Invalid creator ID");
+      }
+
+      // Only update the creator's avatar
+      const [updatedCreator] = await db
+        .update(creators)
+        .set({ avatarUrl })
+        .where(eq(creators.id, creatorId))
+        .returning();
+
+      if (!updatedCreator) {
+        return res.status(404).send("Creator not found");
+      }
+
+      res.json(updatedCreator);
+    } catch (error) {
+      console.error("Error updating creator avatar:", error);
+      res.status(500).send("Failed to update creator avatar");
+    }
+  });
+
+  app.post("/api/admin/creators", requireAdmin, async (req, res) => {
+    try {
+      const creatorData = {
+        ...req.body,
+        owner_id: null, // Allow creating creators without an owner
+      };
+
+      const [creator] = await db
+        .insert(creators)
+        .values(creatorData)
+        .returning();
+
+      res.json(creator);
+    } catch (error) {
+      console.error("Error creating creator:", error);
+      res.status(500).send("Failed to create creator");
+    }
+  });
+
+  app.put("/api/admin/creators/:id/edit", requireAdmin, async (req, res) => {
+    try {
+      const creatorId = parseInt(req.params.id);
+      if (isNaN(creatorId)) {
+        return res.status(400).send("Invalid creator ID");
+      }
+
+      // Validate creator_type if provided
+      if (
+        req.body.creator_type &&
+        !["bass", "cat", "pan", "mixed"].includes(req.body.creator_type)
+      ) {
+        return res.status(400).send("Invalid creator type");
+      }
+
+      const [updatedCreator] = await db
+        .update(creators)
+        .set({
+          ...req.body,
+          creator_type: req.body.creator_type || "mixed", // Ensure default if not provided
+        })
+        .where(eq(creators.id, creatorId))
+        .returning();
+
+      if (!updatedCreator) {
+        return res.status(404).send("Creator not found");
+      }
+
+      res.json(updatedCreator);
+    } catch (error) {
+      console.error("Error updating creator:", error);
+      res.status(500).send("Failed to update creator");
+    }
+  });
+
+  app.delete("/api/admin/creators/:id", requireAdmin, async (req, res) => {
+    const creatorId = parseInt(req.params.id);
+    if (isNaN(creatorId)) {
+      return res.status(400).send("Invalid creator ID");
+    }
+
+    try {
+      const result = await db.transaction(async (tx) => {
+        // First check if creator exists
+        const [creator] = await tx
+          .select()
+          .from(creators)
+          .where(eq(creators.id, creatorId))
+          .limit(1);
+
+        if (!creator) {
+          throw new Error("Creator not found");
+        }
+
+        // Delete all related data
+        const creatorCasts = await tx
+          .select()
+          .from(casts)
+          .where(eq(casts.creatorId, creatorId));
+
+        for (const cast of creatorCasts) {
+          await tx.delete(comments).where(eq(comments.castId, cast.id));
+          await tx
+            .delete(collectionItems)
+            .where(eq(collectionItems.castId, cast.id));
+        }
+
+        await tx.delete(casts).where(eq(casts.creatorId, creatorId));
+
+        // Finally delete the creator
+        await tx.delete(creators).where(eq(creators.id, creatorId));
+
+        return creator;
+      });
+
+      if (result) {
+        res.json({ message: "Creator deleted successfully", creator: result });
+      } else {
+        res.status(404).send("Creator not found");
+      }
+    } catch (error) {
+      console.error("Error deleting creator:", error);
+      if (error.message === "Creator not found") {
+        res.status(404).send(error.message);
+      } else {
+        res.status(500).send("Failed to delete creator");
+      }
+    }
+  });
+
+  app.get("/api/admin/creators", requireAdmin, async (req, res) => {
+  // Add owner information to the query
+    const search = (req.query.search as string) || "";
+    const page = parseInt(req.query.page as string) || 1;
+    const perPage = parseInt(req.query.perPage as string) || 10;
+    const offset = (page - 1) * perPage;
+
+    try {
+      const allCreators = await db.query.creators.findMany({
+        where: search
+          ? like(creators.creator_channel_name, `%${search}%`)
+          : undefined,
+        limit: perPage,
+        offset,
+      });
+
+      // Get total count for pagination
+      const [{ count }] = await db
+        .select({ count: sql<number>`count(*)` })
+        .from(creators)
+        .where(
+          search
+            ? like(creators.creator_channel_name, `%${search}%`)
+            : undefined,
+        );
+
+      res.json({
+        creators: allCreators,
+        total: Number(count),
+      });
+    } catch (error) {
+      console.error("Error fetching creators:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  // Admin user verification endpoint
+  app.post("/api/admin/users/:id/verify", requireAdmin, async (req, res) => {
+    const userId = parseInt(req.params.id);
+    if (isNaN(userId)) {
+      return res.status(400).send("Invalid user ID");
+    }
+
+    try {
+      const [user] = await db
+        .update(users)
+        .set({
+          emailVerified: true,
+          verificationToken: null,
+        })
+        .where(eq(users.id, userId))
+        .returning();
+
+      if (!user) {
+        return res.status(404).send("User not found");
+      }
+
+      res.json(user);
+    } catch (error) {
+      console.error("Error verifying user:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  // Add this endpoint after the other creator management endpoints
+  // Transfer creator ownership
+  app.put(
+    "/api/admin/creators/:id/transfer-ownership",
+    requireAdmin,
+    async (req, res) => {
+      try {
+        const creatorId = parseInt(req.params.id);
+        const newOwnerId = req.body.newOwnerId
+          ? parseInt(req.body.newOwnerId)
+          : null;
+
+        if (isNaN(creatorId)) {
+          return res.status(400).send("Invalid creator ID");
+        }
+
+        // Validate new owner exists if provided
+        if (newOwnerId !== null) {
+          const [newOwner] = await db
+            .select()
+            .from(users)
+            .where(eq(users.id, newOwnerId))
+            .limit(1);
+
+          if (!newOwner) {
+            return res.status(404).send("New owner not found");
+          }
+        }
+
+        // Update creator ownership
+        const [updatedCreator] = await db
+          .update(creators)
+          .set({
+            owner_id: newOwnerId,
+            // Update timestamp to reflect the change
+            createdAt: new Date(),
+          })
+          .where(eq(creators.id, creatorId))
+          .returning();
+
+        if (!updatedCreator) {
+          return res.status(404).send("Creator not found");
+        }
+
+        res.json(updatedCreator);
+      } catch (error) {
+        console.error("Error transferring creator ownership:", error);
+        res.status(500).send("Failed to transfer creator ownership");
+      }
+    },
+  );
+
+  // Menu Management Routes
+  app.get("/api/admin/menu", requireAdmin, async (_req, res) => {
+    try {
+      const allMenuItems = await db.query.menuItems.findMany({
+        orderBy: (menuItems, { asc }) => [asc(menuItems.order)],
+      });
+      res.json(allMenuItems);
+    } catch (error) {
+      console.error("Error fetching menu items:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  app.post("/api/admin/menu", requireAdmin, async (req, res) => {
+    try {
+      const menuData = {
+        label: req.body.label,
+        url: req.body.url,
+        icon: req.body.icon || null,
+        menuType: req.body.menuType || "admin",
+        permissionLevel: req.body.permissionLevel || "admin",
+        order: req.body.order || 0,
+        active: req.body.active !== undefined ? req.body.active : true,
+        parentId: req.body.parentId || null,
+      };
+
+      // Ensure unique label for the menu type
+      const existingItem = await db.query.menuItems.findFirst({
+        where: (items, { and, eq }) =>
+          and(
+            eq(items.label, menuData.label),
+            eq(items.menuType, menuData.menuType),
+          ),
+      });
+
+      if (existingItem) {
+        return res.status(400).json({
+          error: "Menu item with this label already exists in this menu",
+        });
+      }
+
+      const [menuItem] = await db
+        .insert(menuItems)
+        .values(menuData)
+        .returning();
+
+      res.json(menuItem);
+    } catch (error) {
+      console.error("Error creating menu item:", error);
+      res.status(500).send("Failed to create menu item");
+    }
+  });
+
+  app.get("/api/admin/menu", requireAdmin, async (_req, res) => {
+    try {
+      const allMenuItems = await db.query.menuItems.findMany({
+        orderBy: (menuItems, { asc }) => [asc(menuItems.order)],
+      });
+      res.json(allMenuItems);
+    } catch (error) {
+      console.error("Error fetching menu items:", error);
+      res.status(500).send("Failed to fetch menu items");
+    }
+  });
+
+  app.put("/api/admin/menu/:id", requireAdmin, async (req, res) => {
+    const menuItemId = parseInt(req.params.id);
+    if (isNaN(menuItemId)) {
+      return res.status(400).send("Invalid menu item ID");
+    }
+
+    try {
+      // Handle order-only updates
+      if (req.body.order !== undefined && Object.keys(req.body).length === 1) {
+        const [updatedMenuItem] = await db
+          .update(menuItems)
+          .set({ order: req.body.order })
+          .where(eq(menuItems.id, menuItemId))
+          .returning();
+
+        return res.json(updatedMenuItem);
+      }
+
+      // Handle full menu item updates
+      const menuData = {
+        label: req.body.label,
+        url: req.body.url,
+        icon: req.body.icon || null,
+        menuType: req.body.menuType,
+        permissionLevel: req.body.permissionLevel || "admin",
+        order: req.body.order || 0,
+        active: req.body.active !== undefined ? req.body.active : true,
+        parentId: req.body.parentId || null,
+      };
+      console.log("Updating menu item with data:", menuData);
+      const [updatedMenuItem] = await db
+        .update(menuItems)
+        .set(menuData)
+        .where(eq(menuItems.id, menuItemId))
+        .returning();
+
+      if (!updatedMenuItem) {
+        return res.status(404).send("Menu item not found");
+      }
+
+      res.json(updatedMenuItem);
+    } catch (error) {
+      console.error("Error updating menu item:", error);
+      res.status(500).send("Failed to update menu item");
+    }
+  });
+
+  // Update the menu reorder endpoint
+  app.put("/api/admin/menu/reorder", requireAdmin, async (req, res) => {
+    try {
+      const { items } = req.body;
+
+      if (!Array.isArray(items)) {
+        return res.status(400).send("Items must be an array");
+      }
+
+      // Validate items array
+      for (const item of items) {
+        if (!Number.isInteger(item.id) || !Number.isInteger(item.order)) {
+          return res
+            .status(400)
+            .send("Each item must have a valid id and order number");
+        }
+
+        // Verify the menu item exists
+        const [exists] = await db
+          .select()
+          .from(menuItems)
+          .where(eq(menuItems.id, item.id))
+          .limit(1);
+
+        if (!exists) {
+          return res.status(400).send(`Menu item with id ${item.id} not found`);
+        }
+      }
+
+      // Perform updates in a transaction
+      await db.transaction(async (tx) => {
+        for (const item of items) {
+          await tx
+            .update(menuItems)
+            .set({ order: item.order })
+            .where(eq(menuItems.id, item.id));
+        }
+      });
+
+      // Return updated items
+      const updatedItems = await db.query.menuItems.findMany({
+        where: (menuItems, { inArray }) =>
+          inArray(
+            menuItems.id,
+            items.map((i) => i.id),
+          ),
+        orderBy: (menuItems, { asc }) => [asc(menuItems.order)],
+      });
+
+      res.json(updatedItems);
+    } catch (error) {
+      console.error("Error reordering menu items:", error);
+      res.status(500).send("Failed to reorder menu items");
+    }
+  });
+
+  app.delete("/api/admin/menu/:id", requireAdmin, async (req, res) => {
+    const menuItemId = parseInt(req.params.id);
+    if (isNaN(menuItemId)) {
+      return res.status(400).send("Invalid menu item ID");
+    }
+
+    try {
+      await db.delete(menuItems).where(eq(menuItems.id, menuItemId));
+      res.json({ message: "Menu item deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting menu item:", error);
+      res.status(500).send("Failed to delete menu item");
+    }
+  });
+
+  app.get("/api/menu", async (req, res) => {
+    try {
+      const menuType = (req.query.type as string) || "main";
+
+      const menuItemsList = await db.query.menuItems.findMany({
+        where: eq(menuItems.menuType, menuType),
+        orderBy: (menuItems, { asc }) => [asc(menuItems.order)],
+      });
+
+      if (!menuItemsList) {
+        return res.status(404).json({ error: "No menu items found" });
+      }
+
+      res.json(menuItemsList);
+    } catch (error) {
+      console.error("Error fetching menu items:", error);
+      res.status(500).json({ error: "Failed to fetch menu items" });
+    }
+  });
+  // Add these routes inside the registerRoutes function before the last closing brace
+
+  // Blog Category Routes
+  app.get("/api/admin/blog-categories", requireAdmin, async (_req, res) => {
+    try {
+      const allCategories = await db.query.blogCategories.findMany({
+        orderBy: (categories, { asc }) => [asc(categories.name)],
+      });
+      res.json(allCategories);
+    } catch (error) {
+      console.error("Error fetching blog categories:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  app.post("/api/admin/blog-categories", requireAdmin, async (req, res) => {
+    try {
+      const [category] = await db
+        .insert(blogCategories)
+        .values(req.body)
+        .returning();
+      res.json(category);
+    } catch (error) {
+      console.error("Error creating blog category:", error);
+      res.status(500).send("Failed to create blog category");
+    }
+  });
+
+  app.put("/api/admin/blog-categories/:id", requireAdmin, async (req, res) => {
+    try {
+      const categoryId = parseInt(req.params.id);
+      if (isNaN(categoryId)) {
+        return res.status(400).send("Invalid category ID");
+      }
+
+      const [category] = await db
+        .update(blogCategories)
+        .set(req.body)
+        .where(eq(blogCategories.id, categoryId))
+        .returning();
+
+      if (!category) {
+        return res.status(404).send("Category not found");
+      }
+
+      res.json(category);
+    } catch (error) {
+      console.error("Error updating blog category:", error);
+      res.status(500).send("Failed to update blog category");
+    }
+  });
+
+  // Blog Management Routes
+  app.get("/api/admin/blogs", requireAdmin, async (req, res) => {
+    try {
+      const search = (req.query.search as string) || "";
+      const status = (req.query.status as string) || undefined;
+      const categoryId = req.query.categoryId
+        ? parseInt(req.query.categoryId as string)
+        : undefined;
+      const page = parseInt(req.query.page as string) || 1;
+      const perPage = parseInt(req.query.perPage as string) || 10;
+      const offset = (page - 1) * perPage;
+
+      let whereConditions = [];
+      if (search) {
+        whereConditions.push(
+          or(
+            like(blogs.title, `%${search}%`),
+            like(blogs.content, `%${search}%`),
+          ),
+        );
+      }
+      if (status) {
+        whereConditions.push(eq(blogs.status, status));
+      }
+      if (categoryId) {
+        whereConditions.push(eq(blogs.categoryId, categoryId));
+      }
+
+      const whereClause =
+        whereConditions.length > 0 ? and(...whereConditions) : undefined;
+
+      const allBlogs = await db.query.blogs.findMany({
+        where: whereClause,
+        with: {
+          category: true,
+          author: true,
+        },
+        limit: perPage,
+        offset,
+        orderBy: (blogs, { desc }) => [desc(blogs.createdAt)],
+      });
+
+      // Get total count for pagination
+      const [{ count }] = await db
+        .select({ count: sql<number>`count(*)` })
+        .from(blogs)
+        .where(whereClause);
+
+      res.json({
+        blogs: allBlogs,
+        total: Number(count),
+      });
+    } catch (error) {
+      console.error("Error fetching blogs:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  app.post("/api/admin/blogs", requireAdmin, async (req, res) => {
+    if (!req.user) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    try {
+      // Create the blog post
+      const [blog] = await db
+        .insert(blogs)
+        .values({
+          ...req.body,
+          authorId: req.user.id,
+        })
+        .returning();
+
+      // Create default permissions for the blog
+      await db.insert(blogPermissions).values({
+        blogId: blog.id,
+        adminAccess: true,
+        creatorAccess: false,
+        userAccess: false,
+        guestAccess: false,
+      });
+
+      res.json(blog);
+    } catch (error) {
+      console.error("Error creating blog:", error);
+      res.status(500).send("Failed to create blog");
+    }
+  });
+
+  app.put("/api/admin/blogs/:id", requireAdmin, async (req, res) => {
+    try {
+      const blogId = parseInt(req.params.id);
+      if (isNaN(blogId)) {
+        return res.status(400).send("Invalid blog ID");
+      }
+
+      const [blog] = await db
+        .update(blogs)
+        .set(req.body)
+        .where(eq(blogs.id, blogId))
+        .returning();
+
+      if (!blog) {
+        return res.status(404).send("Blog not found");
+      }
+
+      res.json(blog);
+    } catch (error) {
+      console.error("Error updating blog:", error);
+      res.status(500).send("Failed to update blog");
+    }
+  });
+
+  // Blog Permissions Routes
+  app.get(
+    "/api/admin/blog-permissions/:blogId",
+    requireAdmin,
+    async (req, res) => {
+      try {
+        const blogId = parseInt(req.params.blogId);
+        if (isNaN(blogId)) {
+          return res.status(400).send("Invalid blog ID");
+        }
+
+        const [permissions] = await db
+          .select()
+          .from(blogPermissions)
+          .where(eq(blogPermissions.blogId, blogId))
+          .limit(1);
+
+        if (!permissions) {
+          return res.status(404).send("Blog permissions not found");
+        }
+
+        res.json(permissions);
+      } catch (error) {
+        console.error("Error fetching blog permissions:", error);
+        res.status(500).send("Internal server error");
+      }
+    },
+  );
+
+  app.put(
+    "/api/admin/blog-permissions/:blogId",
+    requireAdmin,
+    async (req, res) => {
+      try {
+        const blogId = parseInt(req.params.blogId);
+        if (isNaN(blogId)) {
+          return res.status(400).send("Invalid blog ID");
+        }
+
+        const [permissions] = await db
+          .update(blogPermissions)
+          .set(req.body)
+          .where(eq(blogPermissions.blogId, blogId))
+          .returning();
+
+        if (!permissions) {
+          return res.status(404).send("Blog permissions not found");
+        }
+
+        res.json(permissions);
+      } catch (error) {
+        console.error("Error updating blog permissions:", error);
+        res.status(500).send("Failed to update blog permissions");
+      }
+    },
+  );
+
+  // Feature Permissions Routes
+  app.get("/api/admin/feature-permissions", requireAdmin, async (_req, res) => {
+    try {
+      const allPermissions = await db
+        .select()
+        .from(featurePermissions)
+        .orderBy(featurePermissions.featureName);
+
+      res.json(allPermissions);
+    } catch (error) {
+      console.error("Error fetching feature permissions:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  app.post("/api/admin/feature-permissions", requireAdmin, async (req, res) => {
+    try {
+      const [permission] = await db
+        .insert(featurePermissions)
+        .values(req.body)
+        .returning();
+
+      res.json(permission);
+    } catch (error) {
+      console.error("Error creating feature permission:", error);
+      res.status(500).send("Failed to create feature permission");
+    }
+  });
+
+  app.put(
+    "/api/admin/feature-permissions/:id",
+    requireAdmin,
+    async (req, res) => {
+      try {
+        const permissionId = parseInt(req.params.id);
+        if (isNaN(permissionId)) {
+          return res.status(400).send("Invalid permission ID");
+        }
+
+        const [permission] = await db
+          .update(featurePermissions)
+          .set(req.body)
+          .where(eq(featurePermissions.id, permissionId))
+          .returning();
+
+        if (!permission) {
+          return res.status(404).send("Permission not found");
+        }
+
+        res.json(permission);
+      } catch (error) {
+        console.error("Error updating feature permission:", error);
+        res.status(500).send("Failed to update feature permission");
+      }
+    },
+  );
+
+  // Creek Management Routes
+  app.get("/api/admin/creeks", requireAdmin, async (req, res) => {
+    try {
+      const page = parseInt(req.query.page as string) || 1;
+      const perPage = parseInt(req.query.perPage as string) || 50;
+      const search = (req.query.search as string) || "";
+      const offset = (page - 1) * perPage;
+
+      const searchCondition = search
+        ? or(
+            sql`LOWER(${creeks.name}) LIKE ${"%" + search.toLowerCase() + "%"}`,
+            sql`${creeks.usgsId} LIKE ${"%" + search + "%"}`,
+          )
+        : sql`1=1`;
+
+      const [{ count }] = await db
+        .select({ count: sql<number>`count(*)` })
+        .from(creeks)
+        .where(searchCondition);
+
+      const paginatedCreeks = await db.query.creeks.findMany({
+        where: searchCondition,
+        with: {
+          county: true,
+        },
+        orderBy: (creeks, { desc }) => [desc(creeks.createdAt)],
+        limit: perPage,
+        offset: offset,
+      });
+
+      res.json({
+        creeks: paginatedCreeks,
+        total: Number(count),
+        currentPage: page,
+        totalPages: Math.ceil(Number(count) / perPage),
+      });
+    } catch (error) {
+      console.error("Error fetching creeks:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  app.post("/api/admin/creeks", requireAdmin, async (req, res) => {
+    try {
+      const { usgsUrl } = req.body;
+      const usgsId = usgsUrl.match(/monitoring-location\/(\d+)/)?.[1];
+
+      if (!usgsId) {
+        return res.status(400).send("Invalid USGS URL");
+      }
+
+      // Fetch USGS data
+      const usgsResponse = await fetch(
+        `https://waterservices.usgs.gov/nwis/iv/?format=json&sites=${usgsId}&parameterCd=00065,00060`,
+      );
+      const usgsData = await usgsResponse.json();
+
+      const timeSeries = usgsData.value.timeSeries;
+      const siteInfo = timeSeries[0]?.sourceInfo;
+
+      if (!siteInfo) {
+        return res.status(404).send("USGS site data not found");
+      }
+
+      // Extract values
+      const gaugeHeight = timeSeries.find(
+        (ts) => ts.variable.variableCode[0].value === "00065",
+      )?.values[0]?.value[0]?.value;
+      const discharge = timeSeries.find(
+        (ts) => ts.variable.variableCode[0].value === "00060",
+      )?.values[0]?.value[0]?.value;
+
+      // Debug information
+      const debugInfo = {
+        usgsId,
+        siteName: siteInfo.siteName,
+        countyCode: siteInfo.siteProperty.find((p) => p.name === "countyCd")
+          ?.value,
+        timestamp: new Date(),
+        gaugeHeight,
+        discharge,
+        coordinates: {
+          latitude: siteInfo.geoLocation.geogLocation.latitude,
+          longitude: siteInfo.geoLocation.geogLocation.longitude,
+        },
+        rawTimeSeries: timeSeries,
+      };
+
+      console.log("USGS Debug Data:", JSON.stringify(debugInfo, null, 2));
+
+      const [creek] = await db
+        .insert(creeks)
+        .values({
+          usgsId,
+          name: siteInfo.siteName,
+          countyCode: siteInfo.siteProperty.find((p) => p.name === "countyCd")
+            ?.value,
+          lastReadTime: new Date(),
+          lastReadHeight: gaugeHeight,
+          lastReadDischarge: discharge,
+          latitude: siteInfo.geoLocation.geogLocation.latitude,
+          longitude: siteInfo.geoLocation.geogLocation.longitude,
+          active: true,
+        })
+        .returning();
+
+      res.json({ creek, debug: debugInfo });
+    } catch (error) {
+      console.error("Error creating creek:", error);
+      res.status(500).send("Failed to create creek");
+    }
+  });
+
+  app.put("/api/admin/creeks/:id", requireAdmin, async (req, res) => {
+    try {
+      const creekId = parseInt(req.params.id);
+      if (isNaN(creekId)) {
+        return res.status(400).send("Invalid creek ID");
+      }
+
+      const [updatedCreek] = await db
+        .update(creeks)
+        .set({
+          ...req.body,
+          countyId: req.body.countyId ? parseInt(req.body.countyId) : null,
+          lastUpdated: new Date(), // Fixed the newDate to new Date
+        })
+        .where(eq(creeks.id, creekId))
+        .returning();
+
+      if (!updatedCreek) {
+        return res.status(404).send("Creek not found");
+      }
+
+      res.json(updatedCreek);
+    } catch (error) {
+      console.error("Error updating creek:", error);
+      res.status(500).send("Failed to update creek");
+    }
+  });
+
+  app.delete("/api/admin/creeks/:id", requireAdmin, async (req, res) => {
+    try {
+      const creekId = parseInt(req.params.id);
+      if (isNaN(creekId)) {
+        return res.status(400).send("Invalid creek ID");
+      }
+
+      await db.delete(creeks).where(eq(creeks.id, creekId));
+      res.json({ message: "Creek deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting creek:", error);
+      res.status(500).send("Failed to delete creek");
+    }
+  });
+
+  // Add this route to fetch counties for the dropdown
+  app.get("/api/counties", async (_req, res) => {
+    try {
+      const allCounties = await db.query.counties.findMany({
+        orderBy: (counties, { asc }) => [
+          asc(counties.stateName),
+          asc(counties.countyName),
+        ],
+      });
+      res.json(allCounties);
+    } catch (error) {
+      console.error("Error fetching counties:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  app.delete("/api/admin/permissions/:id", requireAdmin, async (req, res) => {
+    try {
+      const permissionId = parseInt(req.params.id);
+      if (isNaN(permissionId)) {
+        return res.status(400).send("Invalid permission ID");
+      }
+
+      // Delete the permission and any related records
+      await db.transaction(async (tx) => {
+        // Delete any feature rewards
+        await tx
+          .delete(bassCoinsFeatureRewards)
+          .where(eq(bassCoinsFeatureRewards.featureId, permissionId));
+
+        // Delete the permission
+        await tx.delete(permissions).where(eq(permissions.id, permissionId));
+      });
+
+      res.json({ message: "Permission deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting permission:", error);
+      res.status(500).send("Failed to delete permission");
+    }
+  });
+
+  app.get("/api/admin/permissions", requireAdmin, async (req, res) => {
+    try {
+      const type = req.query.type || "page";
+      const perms = await db
+        .select()
+        .from(permissions)
+        .where(eq(permissions.type, type as string));
+      res.json(perms);
+    } catch (error) {
+      console.error("Error fetching permissions:", error);
+      res.status(500).send("Failed to fetch permissions");
+    }
+  });
+
+  async function fetchYouTubeMetadata(videoId: string) {
+    const API_KEY = process.env.YOUTUBE_API_KEY;
+    const response = await fetch(
+      `https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${videoId}&key=${API_KEY}`,
+    );
+
+    if (!response.ok) throw new Error("Failed to fetch YouTube data");
+
+    const data = await response.json();
+    if (!data.items?.[0]) throw new Error("Video not found");
+
+    const snippet = data.items[0].snippet;
+    return {
+      title: snippet.title,
+      description: snippet.description,
+      thumbnailUrl:
+        snippet.thumbnails.high?.url || snippet.thumbnails.default?.url,
+    };
+  }
+
+  async function fetchTikTokMetadata(videoId: string) {
+    try {
+      // Fetch the TikTok video page
+      const response = await fetch(
+        `https://www.tiktok.com/oembed?url=https://www.tiktok.com/video/${videoId}`,
+        {
+          headers: {
+            "User-Agent":
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36",
+          },
+        },
+      );
+
+      if (!response.ok) throw new Error("Failed to fetch TikTok data");
+
+      const data = await response.json();
+      return {
+        title: data.title || "TikTok Video",
+        description: data.author_name ? `Video by ${data.author_name}` : "",
+        thumbnailUrl:
+          data.thumbnail_url ||
+          `https://www.tiktok.com/api/img/?itemId=${videoId}`,
+      };
+    } catch (error) {
+      console.error("Error fetching TikTok metadata:", error);
+      // Fallback to basic metadata if scraping fails
+      return {
+        title: "TikTok Video",
+        description: "Video from TikTok",
+        thumbnailUrl: `https://www.tiktok.com/api/img/?itemId=${videoId}`,
+      };
+    }
+  }
+  // Update the bulk import endpoint with better session handling and debugging
+  app.post("/api/admin/creeks/bulk", requireAdmin, async (req, res) => {
+    console.log("Bulk import request received with body:", req.body);
+
+    try {
+      const { sites } = req.body;
+
+      if (!Array.isArray(sites)) {
+        return res.status(400).json({
+          error: "Invalid request format. Expected array of site IDs",
+          received: sites,
+        });
+      }
+
+      console.log(`Starting import of ${sites.length} creeks:`, sites);
+
+      const results = {
+        success: [],
+        failed: [],
+      };
+
+      for (const siteId of sites) {
+        try {
+          console.log(`Processing site ${siteId}...`);
+
+          // Check if creek already exists
+          const [existingCreek] = await db
+            .select()
+            .from(creeks)
+            .where(eq(creeks.usgsId, siteId))
+            .limit(1);
+
+          if (existingCreek) {
+            console.log(`Creek ${siteId} already exists, skipping...`);
+            results.failed.push({
+              siteId,
+              error: "Creek already exists",
+            });
+            continue;
+          }
+
+          // Fetch site info from USGS
+          console.log(`Fetching USGS data for site ${siteId}...`);
+          const response = await fetch(
+            `https://waterservices.usgs.gov/nwis/iv/?format=json&sites=${siteId}&parameterCd=00065,00060`,
+          );
+
+          if (!response.ok) {
+            throw new Error(`USGS API error: ${response.statusText}`);
+          }
+
+          const data = await response.json();
+          const timeSeries = data.value.timeSeries;
+
+          if (!timeSeries || timeSeries.length === 0) {
+            throw new Error("No data available for site");
+          }
+
+          const siteInfo = timeSeries[0].sourceInfo;
+          console.log(`Got USGS data for ${siteId}:`, siteInfo.siteName);
+
+          // Create creek record
+          const [creek] = await db
+            .insert(creeks)
+            .values({
+              usgsId: siteId,
+              name: siteInfo.siteName,
+              description: `USGS monitoring location ${siteId}`,
+              latitude: String(siteInfo.geoLocation.geogLocation.latitude),
+              longitude: String(siteInfo.geoLocation.geogLocation.longitude),
+              lastUpdated: new Date(),
+              metadata: data,
+              active: true,
+            })
+            .returning();
+
+          console.log(`Successfully imported creek ${siteId}: ${creek.name}`);
+          results.success.push({
+            siteId,
+            creekId: creek.id,
+            name: creek.name,
+          });
+        } catch (error) {
+          console.error(`Error importing site ${siteId}:`, error);
+          results.failed.push({
+            siteId,
+            error: error instanceof Error ? error.message : String(error),
+          });
+        }
+      }
+
+      console.log("Import complete. Results:", results);
+      res.json(results);
+    } catch (error) {
+      console.error("Bulk import error:", error);
+      res.status(500).json({
+        error: "Failed to process bulk import",
+        details: error instanceof Error ? error.message : String(error),
       });
     }
   });
+  app.post("/api/user/bass-coins/award", requireAdmin, async (req, res) => {
+    try {
+      const { userId, amount, reason } = req.body;
+
+      if (!userId || !amount || !reason) {
+        return res.status(400).send("Missing required fields");
+      }
+
+      // Check daily limit
+      const today = startOfDay(new Date());
+      const dailyTotal = await db
+        .select({
+          total: sql<number>`sum(amount)`,
+        })
+        .from(bassCoinsTransactions)
+        .where(
+          and(
+            eq(bassCoinsTransactions.userId, userId),
+            sql`date(created_at) = ${format(today, "yyyy-MM-dd")}`,
+          ),
+        );
+
+      const dailyLimit = 1000; // TODO: Make this configurable in admin settings
+      if ((dailyTotal[0]?.total || 0) + amount > dailyLimit) {
+        return res
+          .status(400)
+          .send(`Daily limit of ${dailyLimit} Bass Coins would be exceeded`);
+      }
+
+      // Record the transaction
+      const [transaction] = await db
+        .insert(bassCoinsTransactions)
+        .values({
+          userId,
+          amount,
+          reason,
+          awardedById: req.user.id,
+          createdAt: new Date(),
+        })
+        .returning();
+
+      res.json(transaction);
+    } catch (error) {
+      console.error("Error awarding Bass Coins:", error);
+      res.status(500).send("Failed to award Bass Coins");
+    }
+  });
+
+  app.get("/api/user/bass-coins/transactions", async (req, res) => {
+    if (!req.user?.id || req.user.id === -1) {
+      return res.status(401).json({
+        error: "Authentication Required",
+        message: "Please sign in to view your Bass Coins transactions"
+      });
+    }
+
+    try {
+      const transactions = await db.query.bassCoinsTransactions.findMany({
+        where: eq(bassCoinsTransactions.userId, req.user.id),
+        orderBy: (bassCoinsTransactions, { desc }) => [
+          desc(bassCoinsTransactions.createdAt),
+        ],
+        with: {
+          awardedBy: true,
+        },
+      });
+
+      res.json(transactions);
+    } catch (error) {
+      console.error("Error fetching Bass Coins transactions:", error);
+      res.status(500).send("Failed to fetch transactions");
+    }
+  });
+
+  app.get("/api/user/bass-coins", async (req, res) => {
+    if (!req.user?.id || req.user.id === -1) {
+      return res.status(401).json({
+        error: "Authentication Required",
+        message: "Please sign in to view your Bass Coins balance"
+      });
+    }
+
+    try {
+      const [result] = await db
+        .select({
+          balance: sql<number>`coalesce(sum(amount), 0)`,
+        })
+        .from(bassCoinsTransactions)
+        .where(eq(bassCoinsTransactions.userId, req.user.id));
+
+      res.json({ balance: result.balance || 0 });
+    } catch (error) {
+      console.error("Error fetching Bass Coins balance:", error);
+      res.status(500).send("Failed to fetch balance");
+    }
+  });
+
+  // Add this endpoint after the other Bass Coins related endpoints
+  app.put(
+    "/api/admin/permissions/:id/reward",
+    requireAdmin,
+    async (req, res) => {
+      try {
+        const permissionId = parseInt(req.params.id);
+        const { rewardAmount } = req.body;
+
+        if (isNaN(permissionId)) {
+          return res.status(400).send("Invalid permission ID");
+        }
+
+        // Validate reward amount
+        const numericReward = Number(rewardAmount);
+        if (isNaN(numericReward) || numericReward < 0) {
+          return res
+            .status(400)
+            .send("Invalid reward amount. Must be a non-negative number.");
+        }
+
+        // Format reward amount to 2 decimal places
+        const formattedReward = numericReward.toFixed(2);
+
+        // First check if permission exists and is a feature type
+        const permission = await db
+          .select()
+          .from(permissions)
+          .where(
+            and(
+              eq(permissions.id, permissionId),
+              eq(permissions.type, "feature"),
+            ),
+          )
+          .limit(1)
+          .then((rows) => rows[0]);
+
+        if (!permission) {
+          return res.status(404).send("Feature permission not found");
+        }
+
+        try {
+          // Check if reward exists
+          const existingReward = await db
+            .select()
+            .from(bassCoinsFeatureRewards)
+            .where(eq(bassCoinsFeatureRewards.featureId, permissionId))
+            .limit(1)
+            .then((rows) => rows[0]);
+
+          let updatedReward;
+          if (existingReward) {
+            // Update existing reward
+            [updatedReward] = await db
+              .update(bassCoinsFeatureRewards)
+              .set({
+                rewardAmount: formattedReward,
+                updatedAt: new Date(),
+              })
+              .where(eq(bassCoinsFeatureRewards.featureId, permissionId))
+              .returning();
+          } else {
+            // Create new reward
+            [updatedReward] = await db
+              .insert(bassCoinsFeatureRewards)
+              .values({
+                featureId: permissionId,
+                rewardAmount: formattedReward,
+                isActive: true,
+                cooldownMinutes: 0,
+              })
+              .returning();
+          }
+
+          // Get the updated permission with reward
+          const [permissionWithReward] = await db
+            .select()
+            .from(permissions)
+            .leftJoin(
+              bassCoinsFeatureRewards,
+              eq(bassCoinsFeatureRewards.featureId, permissions.id),
+            )
+            .where(eq(permissions.id, permissionId))
+            .limit(1);
+
+          res.json(permissionWithReward);
+        } catch (dbError) {
+          console.error("Database error while updating reward:", dbError);
+          throw new Error("Failed to update reward in database");
+        }
+      } catch (error: any) {
+        console.error("Error updating Bass Coins reward:", error);
+        res.status(500).send(error.message || "Failed to update reward");
+      }
+    },
+  );
+
+  // Site Settings Routes
+  app.get("/api/admin/site-settings", requireAdmin, async (req, res) => {
+    if (!req.user?.isAdmin) {
+      return res.status(403).send("Access denied - Admin privileges required");
+    }
+
+    try {
+      let settings = await db.query.siteSettings.findFirst({
+        orderBy: (siteSettings, { desc }) => [desc(siteSettings.id)],
+      });
+
+      if (!settings) {
+        // Create default settings if none exist
+        settings = await db
+          .insert(siteSettings)
+          .values({
+            maintenanceMode: false,
+            maintenanceMessage: "Site is under maintenance",
+            registrationEnabled: true,
+            cacheEnabled: false,
+            updatedBy: req.user.id,
+          })
+          .returning()
+          .then((rows) => rows[0]);
+      }
+
+      res.json(settings);
+    } catch (error) {
+      console.error("Error fetching site settings:", error);
+      res.status(500).send("Failed to fetch site settings");
+    }
+  });
+
+  app.put("/api/admin/site-settings", requireAdmin, async (req, res) => {
+    if (!req.user?.isAdmin) {
+      return res.status(403).send("Access denied - Admin privileges required");
+    }
+
+    try {
+      let settings = await db.query.siteSettings.findFirst({
+        orderBy: (siteSettings, { desc }) => [desc(siteSettings.id)],
+      });
+
+      if (!settings) {
+        settings = await db
+          .insert(siteSettings)
+          .values({
+            ...req.body,
+            updatedBy: req.user.id,
+          })
+          .returning()
+          .then((rows) => rows[0]);
+      } else {
+        settings = await db
+          .update(siteSettings)
+          .set({
+            ...req.body,
+            updatedBy: req.user.id,
+            updatedAt: new Date(),
+          })
+          .where(eq(siteSettings.id, settings.id))
+          .returning()
+          .then((rows) => rows[0]);
+      }
+
+      res.json(settings);
+    } catch (error) {
+      console.error("Error updating site settings:", error);
+      res.status(500).send("Failed to update site settings");
+    }
+  });
+
+  // Add a permission to follow people (Defunct function we are just testing with)
+  app.post(
+    "/api/canfollow",
+    // Add permission middleware
+    checkPermission("feature", "can follow"),
+    async (req, res) => {
+      try {
+        // Your feature logic here
+      } catch (error) {
+        console.error("Error in your feature:", error);
+        res.status(500).send("Failed to process request");
+      }
+    },
+  );
+
+  // Add the statistics endpoint here
+  app.get("/api/admin/statistics/current", requireAdmin, async (req, res) => {
+    try {
+      // Get total users
+      const [{ totalUsers }] = await db
+        .select({ totalUsers: sql<number>`count(*)` })
+        .from(users);
+
+      // Get total casts
+      const [{ totalCasts }] = await db
+        .select({ totalCasts: sql<number>`count(*)` })
+        .from(casts);
+
+      // Get total likes
+      const [{ totalLikes }] = await db
+        .select({ totalLikes: sql<number>`sum(likes)` })
+        .from(casts);
+
+      // Get total comments
+      const [{ totalComments }] = await db
+        .select({ totalComments: sql<number>`count(*)` })
+        .from(comments);
+
+      // Get active users (users who commented or created casts in last 7 days)
+      const sevenDaysAgo = new Date();
+      sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+
+      const [{ activeUsers }] = await db
+        .select({ activeUsers: sql<number>`count(distinct user_id)` })
+        .from(comments)
+        .where(sql`created_at > ${sevenDaysAgo}`);
+
+      // Calculate engagement rate
+      const engagementRate =
+        totalUsers > 0 ? ((activeUsers / totalUsers) * 100).toFixed(2) : 0;
+
+      // Get top categories with cast counts
+      const topCategories = await db
+        .select({
+          name: categories.name,
+          count: sql<number>`count(*)`,
+        })
+        .from(casts)
+        .leftJoin(categories, eq(casts.categoryId, categories.id))
+        .groupBy(categories.name)
+        .limit(5);
+
+      // Get growth statistics
+      const [{ sevenDayUsers }] = await db
+        .select({ sevenDayUsers: sql<number>`count(*)` })
+        .from(users)
+        .where(sql`created_at > ${sevenDaysAgo}`);
+
+      const [{ sevenDayCasts }] = await db
+        .select({ sevenDayCasts: sql<number>`count(*)` })
+        .from(casts)
+        .where(sql`created_at > ${sevenDaysAgo}`);
+
+      const fourteenDaysAgo = new Date();
+      fourteenDaysAgo.setDate(fourteenDaysAgo.getDate() - 14);
+
+      const [{ fourteenDayUsers }] = await db
+        .select({ fourteenDayUsers: sql<number>`count(*)` })
+        .from(users)
+        .where(sql`created_at > ${fourteenDaysAgo}`);
+
+      const [{ fourteenDayCasts }] = await db
+        .select({ fourteenDayCasts: sql<number>`count(*)` })
+        .from(casts)
+        .where(sql`created_at > ${fourteenDaysAgo}`);
+
+      const statistics = {
+        current: {
+          totalUsers,
+          totalCasts,
+          totalLikes: totalLikes || 0,
+          totalComments,
+          activeUsers,
+          engagementRate: parseFloat(engagementRate as string),
+          topCategories: Object.fromEntries(
+            topCategories.map((cat) => [
+              cat.name || "Uncategorized",
+              cat.count,
+            ]),
+          ),
+          sevenDayGrowth: {
+            users: sevenDayUsers,
+            casts: sevenDayCasts,
+          },
+          fourteenDayGrowth: {
+            users: fourteenDayUsers,
+            casts: fourteenDayCasts,
+          },
+        },
+        historical: [], // We'll implement historical data in a future iteration
+      };
+
+      res.json(statistics);
+    } catch (error) {
+      console.error("Error fetching statistics:", error);
+      res.status(500).json({ message: "Failed to fetch statistics" });
+    }
+  });
+  // Add site settings routes
+  app.get("/api/admin/site-settings", async (req, res) => {
+    try {
+      const [settings] = await db
+        .select()
+        .from(siteSettings)
+        .orderBy(sql`id desc`)
+        .limit(1);
+
+      res.json(settings || { maintenanceMode: false });
+    } catch (error) {
+      console.error("Error fetching site settings:", error);
+      res.status(500).send("Failed to fetch site settings");
+    }
+  });
+
+  app.put("/api/admin/site-settings", requireAdmin, async (req, res) => {
+    try {
+      const [settings] = await db
+        .insert(siteSettings)
+        .values(req.body)
+        .returning();
+
+      res.json(settings);
+    } catch (error) {
+      console.error("Error updating site settings:", error);
+      res.status(500).send("Failed to update site settings");
+    }
+  });
+
+  // Add maintenance mode middleware after auth setup but before routes
+  app.use(async (req, res, next) => {
+    // Skip maintenance check for all development assets and essential endpoints
+    if (
+      req.path.startsWith("/@") || // Vite dev server routes
+      req.path.startsWith("/node_modules/") ||
+      req.path.includes(".hot-update.") ||
+      req.path.startsWith("/src/") || // Vite source maps
+      req.path.startsWith("/assets/") ||
+      req.path === "/api/admin/site-settings" ||
+      req.path === "/maintenance" ||
+      req.path === "/login" ||
+      req.path.endsWith(".js") ||
+      req.path.endsWith(".css") ||
+      req.path.endsWith(".json") ||
+      req.path.endsWith(".ico") ||
+      req.path.endsWith(".png") ||
+      req.path.endsWith(".svg") ||
+      req.path.includes("@vite/client") ||
+      req.path.includes("@fs/")
+    ) {
+      return next();
+    }
+
+    try {
+      // Allow admins to bypass maintenance mode
+      if (req.user?.isAdmin) {
+        return next();
+      }
+
+      const [settings] = await db
+        .select()
+        .from(siteSettings)
+        .orderBy(sql`id desc`)
+        .limit(1);
+
+      if (settings?.maintenanceMode) {
+        // Handle API requests
+        if (req.path.startsWith("/api/")) {
+          return res.status(503).json({
+            error: "Site is under maintenance",
+            message: settings.maintenanceMessage || "Site is under maintenance",
+          });
+        }
+
+        // Redirect all other requests to maintenance page
+        if (req.path !== "/maintenance") {
+          return res.redirect("/maintenance");
+        }
+      }
+
+      next();
+    } catch (error) {
+      console.error("Error checking maintenance mode:", error);
+      next();
+    }
+  });
+
+  // Bass Coins Management Routes
+  app.get("/api/bass-coins/leaderboard", async (req, res) => {
+    try {
+      const leaderboard = await db.query.bassCoinsLeaderboard.findMany({
+        with: {
+          user: true,
+        },
+        orderBy: (board, { desc }) => [
+          desc(board.totalEarned),
+          desc(board.streak),
+        ],
+        limit: 100,
+      });
+
+      res.json(leaderboard);
+    } catch (error) {
+      console.error("Error fetching leaderboard:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  app.get("/api/bass-coins/achievements", async (req, res) => {
+    if (!req.user?.id || req.user.id === -1) {
+      return res.status(401).json({
+        error: "Authentication Required",
+        message: "Please sign in to view your Bass Coins achievements"
+      });
+    }
+
+    try {
+      // Get all achievements
+      const achievements = await db.query.bassCoinsAchievements.findMany({
+        where: eq(bassCoinsAchievements.isActive, true),
+      });
+
+      // Get user's earned achievements
+      const userAchievements = await db.query.userAchievements.findMany({
+        where: eq(userAchievements.userId, req.user.id),
+        with: {
+          achievement: true,
+        },
+      });
+
+      // Combine and format response
+      const formattedAchievements = achievements.map((achievement) => ({
+        ...achievement,
+        earned: userAchievements.some(
+          (ua) => ua.achievementId === achievement.id,
+        ),
+        earnedAt: userAchievements.find(
+          (ua) => ua.achievementId === achievement.id,
+        )?.earnedAt,
+      }));
+
+      res.json(formattedAchievements);
+    } catch (error) {
+      console.error("Error fetching achievements:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+  
+  // Admin Achievement Management Routes
+  app.get("/api/admin/achievements", requireAdmin, async (req, res) => {
+    try {
+      const achievements = await db.query.bassCoinsAchievements.findMany({
+        orderBy: (a, { desc }) => [desc(a.tier), a.category, a.name],
+      });
+      
+      res.json(achievements);
+    } catch (error) {
+      console.error("Error fetching admin achievements:", error);
+      res.status(500).json({ error: "Internal server error" });
+    }
+  });
+  
+  app.post("/api/admin/achievements", requireAdmin, async (req, res) => {
+    try {
+      const achievement = req.body;
+      
+      const result = await db.insert(bassCoinsAchievements).values({
+        name: achievement.name,
+        description: achievement.description,
+        icon: achievement.icon || null,
+        tier: achievement.tier,
+        category: achievement.category,
+        rewardAmount: achievement.rewardAmount,
+        requirement: achievement.requirement,
+        isActive: achievement.isActive
+      }).returning();
+      
+      res.status(201).json(result[0]);
+    } catch (error) {
+      console.error("Error creating achievement:", error);
+      res.status(500).json({ error: "Internal server error" });
+    }
+  });
+  
+  app.put("/api/admin/achievements/:id", requireAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const achievement = req.body;
+      
+      const result = await db.update(bassCoinsAchievements)
+        .set({
+          name: achievement.name,
+          description: achievement.description,
+          icon: achievement.icon || null,
+          tier: achievement.tier,
+          category: achievement.category,
+          rewardAmount: achievement.rewardAmount,
+          requirement: achievement.requirement,
+          isActive: achievement.isActive
+        })
+        .where(eq(bassCoinsAchievements.id, parseInt(id)))
+        .returning();
+      
+      if (result.length === 0) {
+        return res.status(404).json({ error: "Achievement not found" });
+      }
+      
+      res.json(result[0]);
+    } catch (error) {
+      console.error("Error updating achievement:", error);
+      res.status(500).json({ error: "Internal server error" });
+    }
+  });
+  
+  app.delete("/api/admin/achievements/:id", requireAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      
+      await db.delete(bassCoinsAchievements)
+        .where(eq(bassCoinsAchievements.id, parseInt(id)));
+      
+      res.status(204).end();
+    } catch (error) {
+      console.error("Error deleting achievement:", error);
+      res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
+  app.get("/api/bass-coins/feature-stats", async (req, res) => {
+    try {
+      // Using raw SQL query as the schema import is causing issues
+      const result = await db.execute(sql`
+        SELECT fs.*, p.name as feature_name, p.description as feature_description
+        FROM bass_coins_feature_stats fs
+        JOIN permissions p ON fs.feature_id = p.id
+        ORDER BY fs.total_awarded DESC, fs.times_used DESC
+      `);
+
+      res.json(result.rows);
+    } catch (error) {
+      console.error("Error fetching feature stats:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+  
+  // Admin Bass Coins Achievement Routes
+  app.get("/api/admin/bass-coins/achievements", requireAdmin, async (req, res) => {
+    try {
+      // Using raw SQL query to get all achievements
+      const result = await db.execute(sql`
+        SELECT * FROM bass_coins_achievements
+        ORDER BY category, tier, name
+      `);
+      
+      res.json(result.rows);
+    } catch (error) {
+      console.error("Error fetching admin achievements:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+  
+  app.post("/api/admin/bass-coins/achievements", requireAdmin, async (req, res) => {
+    try {
+      const { name, description, rewardAmount, requirement, icon, tier, category, isActive } = req.body;
+      
+      // Validate required fields
+      if (!name || !description || rewardAmount === undefined || !requirement || !tier || !category) {
+        return res.status(400).json({ error: "Missing required fields" });
+      }
+      
+      // Insert new achievement using raw SQL
+      const result = await db.execute(sql`
+        INSERT INTO bass_coins_achievements (
+          name, description, reward_amount, requirement, icon, tier, category, is_active
+        ) VALUES (
+          ${name}, ${description}, ${rewardAmount}, ${JSON.stringify(requirement)}, ${icon}, ${tier}, ${category}, ${isActive}
+        )
+        RETURNING *
+      `);
+      
+      res.status(201).json(result.rows[0]);
+    } catch (error) {
+      console.error("Error creating achievement:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+  
+  app.get("/api/admin/bass-coins/achievements/:id", requireAdmin, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "Invalid achievement ID" });
+      }
+      
+      // Get achievement by ID using raw SQL
+      const result = await db.execute(sql`
+        SELECT * FROM bass_coins_achievements WHERE id = ${id}
+      `);
+      
+      if (result.rows.length === 0) {
+        return res.status(404).json({ error: "Achievement not found" });
+      }
+      
+      res.json(result.rows[0]);
+    } catch (error) {
+      console.error("Error fetching achievement:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+  
+  app.put("/api/admin/bass-coins/achievements/:id", requireAdmin, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "Invalid achievement ID" });
+      }
+      
+      const { name, description, rewardAmount, requirement, icon, tier, category, isActive } = req.body;
+      
+      // Validate required fields
+      if (!name || !description || rewardAmount === undefined || !requirement || !tier || !category) {
+        return res.status(400).json({ error: "Missing required fields" });
+      }
+      
+      // Update achievement using raw SQL
+      const result = await db.execute(sql`
+        UPDATE bass_coins_achievements SET
+          name = ${name},
+          description = ${description},
+          reward_amount = ${rewardAmount},
+          requirement = ${JSON.stringify(requirement)},
+          icon = ${icon},
+          tier = ${tier},
+          category = ${category},
+          is_active = ${isActive}
+        WHERE id = ${id}
+        RETURNING *
+      `);
+      
+      if (result.rows.length === 0) {
+        return res.status(404).json({ error: "Achievement not found" });
+      }
+      
+      res.json(result.rows[0]);
+    } catch (error) {
+      console.error("Error updating achievement:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+  
+  app.delete("/api/admin/bass-coins/achievements/:id", requireAdmin, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "Invalid achievement ID" });
+      }
+      
+      // Delete achievement using raw SQL
+      const result = await db.execute(sql`
+        DELETE FROM bass_coins_achievements
+        WHERE id = ${id}
+        RETURNING id
+      `);
+      
+      if (result.rows.length === 0) {
+        return res.status(404).json({ error: "Achievement not found" });
+      }
+      
+      res.json({ success: true, id });
+    } catch (error) {
+      console.error("Error deleting achievement:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+  
+  // Get users who earned a specific achievement
+  app.get("/api/admin/bass-coins/achievements/:id/users", requireAdmin, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "Invalid achievement ID" });
+      }
+      
+      // Get users who earned this achievement using raw SQL
+      const result = await db.execute(sql`
+        SELECT ua.id, ua.earned_at, u.id as user_id, u.username, u.email, u.avatar_url
+        FROM user_achievements ua
+        JOIN users u ON ua.user_id = u.id
+        WHERE ua.achievement_id = ${id}
+        ORDER BY ua.earned_at DESC
+      `);
+      
+      res.json(result.rows);
+    } catch (error) {
+      console.error("Error fetching achievement users:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  // Update existing feature reward endpoint to track stats
+  app.post("/api/bass-coins/rewards", requireAdmin, async (req, res) => {
+    try {
+      const reward = await db.transaction(async (tx) => {
+        // Create feature reward
+        const [newReward] = await tx
+          .insert(bassCoinsFeatureRewards)
+          .values(req.body)
+          .returning();
+
+        // Initialize feature stats
+        await tx.insert(bassCoinsFeatureStats).values({
+          featureId: newReward.featureId,
+          totalAwarded: "0",
+          timesUsed: 0,
+          uniqueUsers: 0,
+        });
+
+        return newReward;
+      });
+
+      res.json(reward);
+    } catch (error) {
+      console.error("Error creating feature reward:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
+  // Helper function to update feature stats
+  async function updateFeatureStats(
+    featureId: number,
+    amount: string,
+    userId: number,
+  ) {
+    try {
+      await db.transaction(async (tx) => {
+        // Get current stats
+        const [stats] = await tx
+          .select()
+          .from(bassCoinsFeatureStats)
+          .where(eq(bassCoinsFeatureStats.featureId, featureId))
+          .limit(1);
+
+        if (stats) {
+          // Update total awarded
+          const newTotal = (
+            parseFloat(stats.totalAwarded) + parseFloat(amount)
+          ).toString();
+
+          // Check if user has used this feature before
+          const [userTransaction] = await tx
+            .select()
+            .from(bassCoinsTransactions)
+            .where(
+              and(
+                eq(bassCoinsTransactions.featureId, featureId),
+                eq(bassCoinsTransactions.userId, userId),
+              ),
+            )
+            .limit(1);
+
+          await tx
+            .update(bassCoinsFeatureStats)
+            .set({
+              totalAwarded: newTotal,
+              timesUsed: stats.timesUsed + 1,
+              uniqueUsers: userTransaction
+                ? stats.uniqueUsers
+                : stats.uniqueUsers + 1,
+              lastUsedAt: new Date(),
+            })
+            .where(eq(bassCoinsFeatureStats.featureId, featureId));
+        } else {
+          // Create new stats record
+          await tx.insert(bassCoinsFeatureStats).values({
+            featureId,
+            totalAwarded: amount,
+            timesUsed: 1,
+            uniqueUsers: 1,
+            lastUsedAt: new Date(),
+          });
+        }
+      });
+    } catch (error) {
+      console.error("Error updating feature stats:", error);
+    }
+  }
+
+  // Modify the existing transaction creation to include stats tracking
+  const existingTransactionPost = app.post(
+    "/api/bass-coins/transactions",
+    async (req, res) => {
+      if (!req.user?.id || req.user.id === -1) {
+        return res.status(401).json({
+          error: "Authentication Required",
+          message: "Please sign in to perform Bass Coins transactions"
+        });
+      }
+
+      try {
+        const [transaction] = await db
+          .insert(bassCoinsTransactions)
+          .values({
+            ...req.body,
+            userId: req.user.id,
+          })
+          .returning();
+
+        // Update feature stats if it's a feature-based transaction
+        if (transaction.featureId) {
+          await updateFeatureStats(
+            transaction.featureId,
+            transaction.amount,
+            transaction.userId,
+          );
+        }
+
+        // Check for milestones
+        await checkBassCoinsMinestones(req.user.id);
+
+        // Check for achievements
+        await checkAchievements(req.user.id);
+
+        res.json(transaction);
+      } catch (error) {
+        console.error("Error creating Bass Coins transaction:", error);
+        res.status(500).send("Internal server error");
+      }
+    },
+  );
+
+  // Helper function to check achievements
+  async function checkAchievements(userId: number) {
+    try {
+      // Get all active achievements
+      const achievements = await db.query.bassCoinsAchievements.findMany({
+        where: eq(bassCoinsAchievements.isActive, true),
+      });
+
+      // Get user's current balance and stats
+      const [balanceResult] = await db.execute<{ sum: string }>(sql`
+        SELECT COALESCE(SUM(CASE 
+          WHEN transaction_type = 'awarded' OR transaction_type = 'earned' THEN amount::numeric
+          WHEN transaction_type = 'spent' THEN -amount::numeric
+          ELSE 0
+        END), 0) as sum
+        FROM bass_coins_transactions
+        WHERE user_id = ${userId}
+      `);
+
+      const currentBalance = parseFloat(balanceResult.sum);
+
+      // Check each achievement
+      for (const achievement of achievements) {
+        const requirement = achievement.requirement as {
+          type: string;
+          value: number;
+        };
+
+        let achieved = false;
+        switch (requirement.type) {
+          case "balance":
+            achieved = currentBalance >= requirement.value;
+            break;
+          case "streak":
+            // Get user's current streak from leaderboard
+            const [userStreak] = await db
+              .select()
+              .from(bassCoinsLeaderboard)
+              .where(eq(bassCoinsLeaderboard.userId, userId))
+              .limit(1);
+            achieved = userStreak?.streak >= requirement.value;
+            break;
+          case "transactions":
+            // Count total transactions
+            const [transactionCount] = await db
+              .select({ count: sql<number>`count(*)` })
+              .from(bassCoinsTransactions)
+              .where(eq(bassCoinsTransactions.userId, userId));
+            achieved = transactionCount.count >= requirement.value;
+            break;
+        }
+
+        if (achieved) {
+          // Check if already earned
+          const [existingAchievement] = await db
+            .select()
+            .from(userAchievements)
+            .where(
+              and(
+                eq(userAchievements.userId, userId),
+                eq(userAchievements.achievementId, achievement.id),
+              ),
+            )
+            .limit(1);
+
+          if (!existingAchievement) {
+            // Award achievement and Bass Coins
+            await db.transaction(async (tx) => {
+              // Record achievement
+              await tx.insert(userAchievements).values({
+                userId,
+                achievementId: achievement.id,
+              });
+
+              // Award Bass Coins
+              await tx.insert(bassCoinsTransactions).values({
+                userId,
+                amount: achievement.rewardAmount,
+                description: `Achievement unlocked: ${achievement.name}`,
+                transactionType: "awarded",
+              });
+
+              // Create notification
+              await tx.insert(notifications).values({
+                userId,
+                type: "achievement",
+                message: `🏆 Achievement Unlocked: ${achievement.name}\nYou've earned ${achievement.rewardAmount} Bass Coins!`,
+                metadata: {
+                  achievementId: achievement.id,
+                  rewardAmount: achievement.rewardAmount,
+                },
+              });
+            });
+          }
+        }
+      }
+    } catch (error) {
+      console.error("Error checking achievements:", error);
+    }
+  }
 }
+

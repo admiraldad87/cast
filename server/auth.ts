@@ -113,10 +113,10 @@ export function setupAuth(app: Express) {
             return done(null, false, { message: "Incorrect username or password." });
           }
 
-          // Temporarily bypass email verification for testing
-          // if (!user.emailVerified) {
-          //   return done(null, false, { message: "Please verify your email before logging in." });
-          // }
+          // Check if email is verified - only if user exists and password is valid
+          if (!user.emailVerified) {
+            return done(null, false, { message: "Please verify your email before logging in." });
+          }
 
           return done(null, {
             id: user.id,
@@ -195,7 +195,7 @@ export function setupAuth(app: Express) {
           username,
           password: hashedPassword,
           email,
-          emailVerified: true, // Set to true for testing
+          emailVerified: false,
           verificationToken: randomBytes(32).toString('hex')
         })
         .returning();

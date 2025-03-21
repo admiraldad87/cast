@@ -2,7 +2,6 @@ import { Request, Response, NextFunction } from 'express';
 import { db } from '../db';
 import { permissions } from '@db/schema';
 import { and, eq, sql } from 'drizzle-orm';
-import { AchievementService } from '../achievements';
 
 export function checkPermission(type: string, resourceType?: string, resourceId?: number) {
   return async (req: Request, res: Response, next: NextFunction) => {
@@ -74,31 +73,6 @@ export function checkPermission(type: string, resourceType?: string, resourceId?
           error: 'Access denied', 
           message: 'You do not have permission to access this resource' 
         });
-      }
-      
-      // If the user is authenticated, track this permission usage for achievements
-      if (req.user?.id && req.user.id > 0) {
-        // Extract resource info for metadata
-        const resourceData: Record<string, any> = {};
-        if (resourceType) resourceData.resourceType = resourceType;
-        if (resourceId) resourceData.resourceId = resourceId;
-        if (req.method) resourceData.method = req.method;
-        if (req.originalUrl) resourceData.url = req.originalUrl;
-        
-        // Use try/catch to prevent tracking errors from breaking the flow
-        try {
-          // Don't await - we want this to run in the background
-          AchievementService.trackPermissionUsage(
-            req.user.id,
-            permission.name,
-            resourceData
-          ).catch(err => {
-            console.error('Background achievement tracking error:', err);
-          });
-        } catch (trackingError) {
-          console.error('Failed to track permission usage for achievements:', trackingError);
-          // Don't block the request if tracking fails
-        }
       }
 
       next();

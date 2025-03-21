@@ -10,27 +10,8 @@ import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
 import CreatorCastCard from "@/components/creators/creator-cast-card";
 import { format, parseISO } from "date-fns";
-import { Eye, Heart, MessageCircle, Share2, Users, Star, TrendingUp, Trophy, Clock, Calendar, Video, Award } from "lucide-react";
+import { Eye, Heart, MessageCircle, Share2, Users, Star, TrendingUp, Trophy, Clock, Calendar, Video } from "lucide-react";
 import type { Cast, Creator } from "@db/schema";
-
-// Achievement type definition
-type Achievement = {
-  id: number;
-  name: string;
-  description: string;
-  icon: string;
-  tier: 'bronze' | 'silver' | 'gold' | 'platinum';
-  category: 'engagement' | 'content' | 'community' | 'streak';
-  requirement: {
-    type: string;
-    value: number;
-  };
-  rewardAmount: number;
-  earned: boolean;
-  progress: number;
-  earnedAt: string | null;
-  isActive: boolean;
-};
 
 const CreatorDetailPage = () => {
   const { id } = useParams();
@@ -70,15 +51,6 @@ const CreatorDetailPage = () => {
   const { data: followingData } = useQuery<any[]>({
     queryKey: ["/api/creators/following"],
     enabled: !!user && user.id !== -1,
-  });
-  
-  // Fetch creator achievements
-  const { 
-    data: achievements,
-    isLoading: achievementsLoading
-  } = useQuery<Achievement[]>({
-    queryKey: [`/api/creators/${id}/achievements`],
-    enabled: !!id,
   });
 
   const isFollowing = followingData?.some(
@@ -314,12 +286,6 @@ const CreatorDetailPage = () => {
           <TabsList>
             <TabsTrigger value="casts">Casts</TabsTrigger>
             <TabsTrigger value="about">About</TabsTrigger>
-            <TabsTrigger value="achievements">
-              <div className="flex items-center gap-1">
-                <Award className="w-4 h-4" />
-                <span>Achievements</span>
-              </div>
-            </TabsTrigger>
             {/* Only show Stats tab to admins or the creator owner */}
             {(user?.isAdmin || user?.id === creator.owner_id) && (
               <TabsTrigger value="stats">Stats</TabsTrigger>
@@ -555,101 +521,6 @@ const CreatorDetailPage = () => {
                 </CardContent>
               </Card>
             </div>
-          </div>
-        </TabsContent>
-
-        {/* Achievements Tab */}
-        <TabsContent value="achievements">
-          <div className="space-y-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-2xl font-bold">Achievements</h2>
-                <p className="text-muted-foreground">Milestones and badges earned by this creator</p>
-              </div>
-            </div>
-            
-            {achievementsLoading ? (
-              <div className="flex items-center justify-center min-h-[300px]">
-                <p>Loading achievements...</p>
-              </div>
-            ) : achievements && achievements.length > 0 ? (
-              <div className="grid gap-6">
-                {/* Achievement Categories */}
-                {['engagement', 'content', 'community', 'streak'].map((category) => {
-                  const categoryAchievements = achievements.filter(a => a.category === category);
-                  if (categoryAchievements.length === 0) return null;
-                  
-                  return (
-                    <div key={category} className="space-y-4">
-                      <h3 className="text-lg font-semibold capitalize">
-                        {category} {category === 'streak' ? 'Consistency' : 'Achievements'}
-                      </h3>
-                      
-                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                        {categoryAchievements.map((achievement) => (
-                          <Card 
-                            key={achievement.id}
-                            className={`transition-all hover:shadow-md ${achievement.earned ? 'border-primary/50' : 'opacity-70'}`}
-                          >
-                            <CardContent className="p-4">
-                              <div className="flex items-start gap-3">
-                                <div className={`p-2 rounded-full ${
-                                  achievement.tier === 'bronze' ? 'bg-amber-800/20 text-amber-800' :
-                                  achievement.tier === 'silver' ? 'bg-slate-300/30 text-slate-600' :
-                                  achievement.tier === 'gold' ? 'bg-amber-300/30 text-amber-700' :
-                                  'bg-slate-700/20 text-slate-700'
-                                }`}>
-                                  {achievement.icon ? (
-                                    <span className="text-xl">{achievement.icon}</span>
-                                  ) : (
-                                    <Trophy className="h-6 w-6" />
-                                  )}
-                                </div>
-                                
-                                <div className="flex-1">
-                                  <div className="flex items-center justify-between">
-                                    <h4 className="font-medium text-sm">{achievement.name}</h4>
-                                    <Badge variant={achievement.earned ? "default" : "outline"} className="text-[10px]">
-                                      {achievement.tier}
-                                    </Badge>
-                                  </div>
-                                  <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{achievement.description}</p>
-                                  
-                                  <div className="mt-2">
-                                    <div className="flex justify-between text-xs mb-1">
-                                      <span>Progress</span>
-                                      <span>{achievement.progress}%</span>
-                                    </div>
-                                    <Progress value={achievement.progress} className="h-1.5" />
-                                  </div>
-                                  
-                                  {achievement.earned && (
-                                    <div className="mt-2 flex items-center gap-1.5 text-xs text-primary">
-                                      <Trophy className="h-3 w-3" />
-                                      <span>Earned {achievement.earnedAt ? format(new Date(achievement.earnedAt), 'MMM d, yyyy') : ''}</span>
-                                    </div>
-                                  )}
-                                </div>
-                              </div>
-                            </CardContent>
-                          </Card>
-                        ))}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <Card>
-                <CardContent className="p-8 text-center">
-                  <div className="flex flex-col items-center">
-                    <Trophy className="h-12 w-12 text-muted-foreground/50 mb-4" />
-                    <p className="text-muted-foreground">No achievements found for this creator.</p>
-                    <p className="text-xs text-muted-foreground mt-2">Achievements are earned through active participation and content creation.</p>
-                  </div>
-                </CardContent>
-              </Card>
-            )}
           </div>
         </TabsContent>
 

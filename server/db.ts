@@ -2,11 +2,7 @@
 import { Pool, neonConfig } from '@neondatabase/serverless';
 import { drizzle } from 'drizzle-orm/neon-serverless';
 import ws from "ws";
-import * as dbSchema from "../db/schema";
-import * as sharedSchema from "../shared/schema";
-
-// Combine both schemas
-const schema = { ...dbSchema, ...sharedSchema };
+import * as schema from "../db/schema";
 
 neonConfig.webSocketConstructor = ws;
 
