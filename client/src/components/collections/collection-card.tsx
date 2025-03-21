@@ -7,10 +7,11 @@ import {
 } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Trash, BookmarkPlus, BookmarkMinus, Eye } from "lucide-react";
+import { Trash, BookmarkPlus, BookmarkMinus, Eye, EyeOff, LockClosedIcon, Globe } from "lucide-react";
 import { useCollections } from "@/hooks/use-collections";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 interface CollectionCardProps {
   collection: any;
@@ -59,6 +60,8 @@ export default function CollectionCard({
     }
   };
 
+  const isPublic = collection.isPublic !== false; // Default to true if not specified
+
   return (
     <Card 
       className={`overflow-hidden transition-all hover:shadow-md ${className}`}
@@ -69,12 +72,33 @@ export default function CollectionCard({
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Avatar className={`h-10 w-10 ${placeholderColor}`}>
+              {collection.coverUrl ? (
+                <AvatarImage src={collection.coverUrl} alt={collection.name} />
+              ) : null}
               <AvatarFallback>
                 {collection.name[0]?.toUpperCase() || "C"}
               </AvatarFallback>
             </Avatar>
-            <div>
-              <h3 className="font-semibold text-lg">{collection.name}</h3>
+            <div className="flex flex-col">
+              <div className="flex items-center gap-2">
+                <h3 className="font-semibold text-lg">{collection.name}</h3>
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <span className="text-muted-foreground">
+                        {isPublic ? (
+                          <Globe className="h-4 w-4" />
+                        ) : (
+                          <EyeOff className="h-4 w-4" />
+                        )}
+                      </span>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      {isPublic ? "Public collection" : "Private collection"}
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              </div>
               {collection.user && (
                 <span className="text-xs text-muted-foreground">
                   by {collection.user.username}
@@ -93,7 +117,7 @@ export default function CollectionCard({
                 <Trash className="h-4 w-4" />
               </Button>
             )}
-            {canFollow && !isOwner && (
+            {canFollow && !isOwner && isPublic && (
               <Button
                 variant={collection.isFollowing ? "default" : "outline"}
                 size="sm"
