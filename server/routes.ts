@@ -112,18 +112,30 @@ export function registerRoutes(app: Express): void {
       
       let casts;
       try {
-        if (sort === 'random') {
-          // PostgreSQL-specific RANDOM() function
-          casts = await db.select().from(dbSchema.casts)
-            .leftJoin(dbSchema.creators, eq(dbSchema.casts.creatorId, dbSchema.creators.id))
-            .leftJoin(dbSchema.categories, eq(dbSchema.casts.categoryId, dbSchema.categories.id))
-            .orderBy(sql`RANDOM()`);
-        } else {
-          casts = await db.select().from(dbSchema.casts)
-            .leftJoin(dbSchema.creators, eq(dbSchema.casts.creatorId, dbSchema.creators.id))
-            .leftJoin(dbSchema.categories, eq(dbSchema.casts.categoryId, dbSchema.categories.id))
-            .orderBy(desc(dbSchema.casts.createdAt));
-        }
+        // First, try a simple query to check if we can get casts at all
+        const basicCasts = await db.query.casts.findMany({
+          with: {
+            creator: true,
+            category: true
+          },
+          orderBy: sort === 'random' ? sql`RANDOM()` : desc(dbSchema.casts.createdAt)
+        });
+
+        console.log('Found casts:', basicCasts.length);
+        
+        // Map the results to match expected format
+        casts = basicCasts.map(cast => ({
+          ...cast,
+          creator: cast.creator ? {
+            id: cast.creator.id,
+            name: cast.creator.creator_channel_name,
+            username: undefined,
+            avatarUrl: cast.creator.avatarUrl,
+            creator_channel_name: cast.creator.creator_channel_name,
+            creator_channel_description: cast.creator.creator_channel_description
+          } : null,
+          category: cast.category
+        }));
         
         // Format the results to match the expected structure
         const formattedCasts = casts.map(row => ({
