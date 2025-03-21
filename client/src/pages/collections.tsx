@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import CollectionCard from "@/components/collections/collection-card";
+import CreateCollectionModal from "@/components/collections/create-collection-modal";
 
 export default function Collections() {
   const { collections, isLoading, deleteCollection } = useCollections();
@@ -21,9 +22,8 @@ export default function Collections() {
   const { user } = useUser();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [collectionToDelete, setCollectionToDelete] = useState<number | null>(null);
+  const [createModalOpen, setCreateModalOpen] = useState(false);
   const canFollowCollections = usePermission('follow_collection');
-
-  console.log('Collections page:', { canFollowCollections, user });
 
   if (isLoading) {
     return (
@@ -61,7 +61,7 @@ export default function Collections() {
                 variant="outline"
                 size="sm"
                 className="flex items-center gap-1"
-                onClick={() => { /* Create collection modal - future enhancement */ }}
+                onClick={() => setCreateModalOpen(true)}
               >
                 <PlusCircle className="h-4 w-4" />
                 New Collection
@@ -95,6 +95,7 @@ export default function Collections() {
         </div>
       </div>
 
+      {/* Delete confirmation dialog */}
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <DialogContent>
           <DialogHeader>
@@ -113,6 +114,12 @@ export default function Collections() {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Create collection modal */}
+      <CreateCollectionModal 
+        isOpen={createModalOpen} 
+        onClose={() => setCreateModalOpen(false)} 
+      />
     </>
   );
 }
