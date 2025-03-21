@@ -123,32 +123,18 @@ export function registerRoutes(app: Express): void {
 
         console.log('Found casts:', basicCasts.length);
         
-        // Map the results to match expected format
-        casts = basicCasts.map(cast => ({
+        // Format the results just once with the correct structure
+        const formattedCasts = basicCasts.map(cast => ({
           ...cast,
           creator: cast.creator ? {
             id: cast.creator.id,
             name: cast.creator.creator_channel_name,
-            username: undefined,
+            username: cast.creator.creator_channel_name,
             avatarUrl: cast.creator.avatarUrl,
             creator_channel_name: cast.creator.creator_channel_name,
             creator_channel_description: cast.creator.creator_channel_description
           } : null,
           category: cast.category
-        }));
-        
-        // Format the results to match the expected structure
-        const formattedCasts = casts.map(row => ({
-          ...row.casts,
-          creator: row.creators ? {
-            id: row.creators.id,
-            name: row.creators.creator_channel_name,
-            username: row.creators.creator_channel_name,
-            avatarUrl: row.creators.avatarUrl,
-            creator_channel_name: row.creators.creator_channel_name,
-            creator_channel_description: row.creators.creator_channel_description
-          } : null,
-          category: row.categories
         }));
         
         return res.json(formattedCasts);
