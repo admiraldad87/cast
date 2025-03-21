@@ -37,7 +37,7 @@ export function registerRoutes(app: Express): void {
           eq(dbSchema.menuItems.menuType, menuType),
           or(
             eq(dbSchema.menuItems.permissionLevel, "guest"),
-            isGuest ? undefined : eq(dbSchema.menuItems.permissionLevel, "user")
+            not(eq(dbSchema.menuItems.permissionLevel, "guest"))
           )
         ),
         orderBy: asc(dbSchema.menuItems.order)
@@ -56,9 +56,7 @@ export function registerRoutes(app: Express): void {
   // Casts endpoint
   app.get("/api/casts", async (req, res) => {
     try {
-      // Always allow basic read access for guests
       const sort = req.query.sort as string || 'latest';
-      const isGuest = !req.user || req.user.id === -1;
       
       // For testing purposes, create some sample data if no casts exist
       const castCount = await db.select({ count: count() }).from(dbSchema.casts);
