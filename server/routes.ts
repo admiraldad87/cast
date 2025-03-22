@@ -304,6 +304,77 @@ export function registerRoutes(app: Express): void {
       res.status(500).send("Internal server error");
     }
   });
+  
+  // Get a single collection by ID
+  app.get("/api/collections/:id", async (req, res) => {
+    if (!req.user?.id || req.user.id === -1) {
+      return res.status(401).json({
+        error: "Authentication Required",
+        message: "Please sign in to view this collection"
+      });
+    }
+
+    try {
+      const collectionId = parseInt(req.params.id);
+      if (isNaN(collectionId)) {
+        return res.status(400).json({ error: "Invalid collection ID" });
+      }
+
+      // Get the collection
+      const [collection] = await db.query.collections.findMany({
+        where: eq(collections.id, collectionId),
+        with: {
+          items: {
+            with: {
+              cast: {
+                with: {
+                  creator: true,
+                }
+              },
+            },
+            orderBy: (items, { desc }) => [desc(items.id)],
+          },
+          user: true,
+        },
+        limit: 1,
+      });
+
+      if (!collection) {
+        return res.status(404).json({ error: "Collection not found" });
+      }
+
+      // Check if the user has permission to view this collection
+      // User can view if:
+      // 1. Collection is public
+      // 2. User is the owner of the collection
+      if (!collection.isPublic && collection.userId !== req.user.id) {
+        return res.status(403).json({ error: "You don't have permission to view this private collection" });
+      }
+
+      // Get whether user is following this collection
+      const [userFollow] = await db
+        .select()
+        .from(collectionFollows)
+        .where(
+          and(
+            eq(collectionFollows.collectionId, collectionId),
+            eq(collectionFollows.userId, req.user.id)
+          )
+        )
+        .limit(1);
+
+      const collectionWithStatus = {
+        ...collection,
+        isFollowing: !!userFollow,
+        isOwner: collection.userId === req.user.id,
+      };
+
+      res.json(collectionWithStatus);
+    } catch (error) {
+      console.error("Error fetching collection:", error);
+      res.status(500).json({ error: "Internal server error" });
+    }
+  });
 
   // Collection follow endpoints
   // Updated GET endpoint for permissions

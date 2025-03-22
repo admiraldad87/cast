@@ -4,6 +4,43 @@ import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
 import { useState } from 'react';
 
+export function useCollection(id: number) {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const { user } = useUser();
+
+  return useQuery<Collection & { 
+    items: (CollectionItem & { 
+      cast: any // Need to include cast and creator details
+    })[],
+    user: User,
+    isOwner: boolean,
+    isFollowing: boolean
+  }>({
+    queryKey: [`/api/collections/${id}`],
+    queryFn: async () => {
+      const res = await fetch(`/api/collections/${id}`, {
+        credentials: 'include'
+      });
+      
+      if (!res.ok) {
+        // Handle common error cases with better error messages
+        if (res.status === 401) {
+          throw new Error('Please sign in to view this collection');
+        } else if (res.status === 403) {
+          throw new Error('This is a private collection you don\'t have access to');
+        } else if (res.status === 404) {
+          throw new Error('Collection not found');
+        }
+        throw new Error('Failed to fetch collection');
+      }
+      
+      const data = await res.json();
+      return data;
+    }
+  });
+}
+
 export function useCollections() {
   const [filter, setFilter] = useState<"all" | "mine" | "following">("all");
   const queryClient = useQueryClient();
