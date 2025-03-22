@@ -19,6 +19,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect } from 'react';
 import CreatorDetailPage from "@/pages/creator-detail"; // Added import
+import CollectionDetailPage from "@/pages/collection-detail"; // Added import for collections
 
 function LayoutWrapper({
   component: Component,
@@ -265,6 +266,10 @@ function Router() {
         <Route
           path="/collections"
           component={() => <ProtectedRoute component={Collections} />}
+        />
+        <Route
+          path="/collections/:id"
+          component={() => <ProtectedRoute component={CollectionDetailPage} />}
         />
         <Route
           path="/add-cast"

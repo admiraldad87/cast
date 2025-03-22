@@ -18,6 +18,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { Badge } from "@/components/ui/badge";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
+import { queryClient } from "@/lib/queryClient";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 
 export default function CollectionDetailPage() {
@@ -250,11 +251,8 @@ export default function CollectionDetailPage() {
                   }
                   
                   // Invalidate the cache for this specific collection
-                  const queryClient = window._queryClient;
-                  if (queryClient) {
-                    queryClient.invalidateQueries({ queryKey: [`/api/collections/${collectionId}`] });
-                    queryClient.invalidateQueries({ queryKey: ['/api/collections'] });
-                  }
+                  queryClient.invalidateQueries({ queryKey: [`/api/collections/${collectionId}`] });
+                  queryClient.invalidateQueries({ queryKey: ['/api/collections'] });
                   
                   toast({
                     title: collection?.isFollowing ? 'Unfollowed' : 'Following',
