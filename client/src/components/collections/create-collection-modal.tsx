@@ -71,7 +71,9 @@ export default function CreateCollectionModal({ isOpen, onClose }: CreateCollect
       });
 
       if (!response.ok) {
-        throw new Error("Failed to upload image");
+        const errorText = await response.text();
+        console.error("Upload response error:", errorText);
+        throw new Error(`Failed to upload image: ${response.status} ${response.statusText}`);
       }
 
       const data = await response.json();
