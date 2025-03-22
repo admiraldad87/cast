@@ -247,12 +247,18 @@ export function registerRoutes(app: Express): void {
       const showAll = req.query.all === "true";
       const showFollowing = req.query.following === "true";
 
+      // Base query for collections - respect privacy settings
       let collectionsQuery = db.query.collections.findMany({
         where: showAll
-          ? undefined
+          ? or(
+              // Show all public collections
+              eq(collections.isPublic, true),
+              // And user's own collections regardless of privacy
+              eq(collections.userId, req.user.id)
+            )
           : showFollowing
-            ? undefined
-            : eq(collections.userId, req.user.id),
+            ? undefined // For following, we'll filter after query
+            : eq(collections.userId, req.user.id), // For "my collections", show all
         with: {
           items: {
             with: {
@@ -273,10 +279,12 @@ export function registerRoutes(app: Express): void {
         .where(eq(collectionFollows.userId, req.user.id));
 
       // If showing only followed collections, filter the results
+      // Make sure to only show collections that are public or owned by the user
       let filteredCollections = userCollections;
       if (showFollowing) {
         filteredCollections = userCollections.filter((collection) =>
-          userFollows.some((follow) => follow.collectionId === collection.id),
+          userFollows.some((follow) => follow.collectionId === collection.id) && 
+          (collection.isPublic || collection.userId === req.user.id)
         );
       }
 

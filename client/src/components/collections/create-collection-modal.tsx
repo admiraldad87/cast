@@ -15,7 +15,24 @@ import { useToast } from "@/hooks/use-toast";
 const formSchema = z.object({
   name: z.string().min(1, "Collection name is required").max(100, "Name cannot exceed 100 characters"),
   description: z.string().max(500, "Description cannot exceed 500 characters").optional(),
-  coverUrl: z.string().url("Invalid URL format").optional().or(z.literal("")),
+  coverUrl: z.string()
+    .refine(val => {
+      // Accept empty strings
+      if (!val) return true;
+      // Accept URLs that start with http:// or https://
+      if (val.startsWith('http://') || val.startsWith('https://')) {
+        try {
+          new URL(val);
+          return true;
+        } catch (e) {
+          return false;
+        }
+      }
+      // Accept local file paths (like /uploads/...)
+      return val.startsWith('/uploads/');
+    }, "Please enter a valid URL or use the upload button")
+    .optional()
+    .or(z.literal("")),
   isPublic: z.boolean().default(true),
 });
 
