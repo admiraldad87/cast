@@ -4329,8 +4329,15 @@ export function registerRoutes(app: Express): void {
   app.post("/api/admin/achievements", requireAdmin, async (req, res) => {
     try {
       const achievement = req.body;
+      console.log("Achievement creation request body:", achievement);
       
-      const result = await db.insert(bassCoinsAchievements).values({
+      // Check specific properties for debugging
+      if (achievement.requirement && achievement.requirement.type === "posts") {
+        console.log("Fixing 'posts' requirement type to 'casts'");
+        achievement.requirement.type = "casts";
+      }
+      
+      const values = {
         name: achievement.name,
         description: achievement.description,
         icon: achievement.icon || null,
@@ -4339,12 +4346,19 @@ export function registerRoutes(app: Express): void {
         rewardAmount: achievement.rewardAmount,
         requirement: achievement.requirement,
         isActive: achievement.isActive
-      }).returning();
+      };
       
+      console.log("Inserting achievement with values:", values);
+      
+      const result = await db.insert(bassCoinsAchievements).values(values).returning();
+      
+      console.log("Achievement created successfully:", result[0]);
       res.status(201).json(result[0]);
     } catch (error) {
       console.error("Error creating achievement:", error);
-      res.status(500).json({ error: "Internal server error" });
+      console.error("Error details:", error.message);
+      if (error.stack) console.error("Stack trace:", error.stack);
+      res.status(500).json({ error: "Internal server error", details: error.message });
     }
   });
   
