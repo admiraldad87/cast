@@ -4286,25 +4286,25 @@ export function registerRoutes(app: Express): void {
 
     try {
       // Get all achievements
-      const achievements = await db.query.bassCoinsAchievements.findMany({
-        where: eq(bassCoinsAchievements.isActive, true),
-      });
+      // Get all active achievements
+      const achievements = await db
+        .select()
+        .from(bassCoinsAchievements)
+        .where(eq(bassCoinsAchievements.isActive, true));
 
       // Get user's earned achievements
-      const userAchievements = await db.query.userAchievements.findMany({
-        where: eq(userAchievements.userId, req.user.id),
-        with: {
-          achievement: true,
-        },
-      });
+      const userEarnedAchievements = await db
+        .select()
+        .from(userAchievements)
+        .where(eq(userAchievements.userId, req.user.id));
 
       // Combine and format response
       const formattedAchievements = achievements.map((achievement) => ({
         ...achievement,
-        earned: userAchievements.some(
+        earned: userEarnedAchievements.some(
           (ua) => ua.achievementId === achievement.id,
         ),
-        earnedAt: userAchievements.find(
+        earnedAt: userEarnedAchievements.find(
           (ua) => ua.achievementId === achievement.id,
         )?.earnedAt,
       }));
@@ -4319,9 +4319,11 @@ export function registerRoutes(app: Express): void {
   // Admin Achievement Management Routes
   app.get("/api/admin/achievements", requireAdmin, async (req, res) => {
     try {
-      const achievements = await db.query.bassCoinsAchievements.findMany({
-        orderBy: (a, { desc }) => [desc(a.tier), a.category, a.name],
-      });
+      // Using direct select instead of query builder
+      const achievements = await db
+        .select()
+        .from(bassCoinsAchievements)
+        .orderBy(desc(bassCoinsAchievements.createdAt));
       
       res.json(achievements);
     } catch (error) {
@@ -4728,9 +4730,10 @@ export function registerRoutes(app: Express): void {
   async function checkAchievements(userId: number) {
     try {
       // Get all active achievements
-      const achievements = await db.query.bassCoinsAchievements.findMany({
-        where: eq(bassCoinsAchievements.isActive, true),
-      });
+      const achievements = await db
+        .select()
+        .from(bassCoinsAchievements)
+        .where(eq(bassCoinsAchievements.isActive, true));
 
       // Get user's current balance and stats
       const [balanceResult] = await db.execute<{ sum: string }>(sql`
