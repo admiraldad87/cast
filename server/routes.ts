@@ -30,6 +30,10 @@ import {
   tutorials,
   tutorialSteps,
   userTutorialProgress,
+  bassCoinsAchievements,
+  bassCoinsLeaderboard,
+  userAchievements,
+  bassCoinsFeatureStats,
   type Tutorial,
   type TutorialStep,
   type UserTutorialProgress
