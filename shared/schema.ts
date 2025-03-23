@@ -89,6 +89,9 @@ export const bassCoinsAchievements = pgTable("bass_coins_achievements", {
   description: text("description").notNull(),
   rewardAmount: numeric("reward_amount", { precision: 10, scale: 2 }).notNull(),
   requirement: json("requirement").notNull(), // {type: 'balance'|'streak'|'transactions', value: number}
+  icon: text("icon"),
+  tier: text("tier").notNull(),
+  category: text("category").notNull(), // 'engagement' | 'content' | 'community' | 'streak'
   isActive: boolean("is_active").default(true),
   createdAt: timestamp("created_at").defaultNow(),
 });
