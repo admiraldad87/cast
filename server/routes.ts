@@ -4367,6 +4367,12 @@ export function registerRoutes(app: Express): void {
       const { id } = req.params;
       const achievement = req.body;
       
+      // Fix post requirement type if necessary
+      if (achievement.requirement && achievement.requirement.type === "posts") {
+        console.log("Fixing 'posts' requirement type to 'casts' in update");
+        achievement.requirement.type = "casts";
+      }
+      
       const result = await db.update(bassCoinsAchievements)
         .set({
           name: achievement.name,
@@ -4500,6 +4506,12 @@ export function registerRoutes(app: Express): void {
       // Validate required fields
       if (!name || !description || rewardAmount === undefined || !requirement || !tier || !category) {
         return res.status(400).json({ error: "Missing required fields" });
+      }
+      
+      // Fix post requirement type if necessary
+      if (requirement && requirement.type === "posts") {
+        console.log("Fixing 'posts' requirement type to 'casts' in bass-coins achievement update");
+        requirement.type = "casts";
       }
       
       // Update achievement using raw SQL
@@ -4737,7 +4749,10 @@ export function registerRoutes(app: Express): void {
         };
 
         let achieved = false;
-        switch (requirement.type) {
+        // Convert 'posts' type to 'casts' for compatibility
+        const adjustedType = requirement.type === 'posts' ? 'casts' : requirement.type;
+
+        switch (adjustedType) {
           case "balance":
             achieved = currentBalance >= requirement.value;
             break;
@@ -4757,6 +4772,14 @@ export function registerRoutes(app: Express): void {
               .from(bassCoinsTransactions)
               .where(eq(bassCoinsTransactions.userId, userId));
             achieved = transactionCount.count >= requirement.value;
+            break;
+          case "casts":
+            // Count user's casts
+            const [castCount] = await db
+              .select({ count: sql<number>`count(*)` })
+              .from(casts)
+              .where(eq(casts.userId, userId));
+            achieved = castCount.count >= requirement.value;
             break;
         }
 

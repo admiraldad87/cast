@@ -104,7 +104,10 @@ export class AchievementService {
     try {
       const { type, value } = requirement;
 
-      switch (type) {
+      // Handle 'posts' type by treating it as 'casts'
+      const adjustedType = type === 'posts' ? 'casts' : type;
+
+      switch (adjustedType) {
         case 'balance': {
           // Check user's current balance
           const result = await db.execute(sql`
