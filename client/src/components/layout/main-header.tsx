@@ -161,13 +161,6 @@ export default function MainHeader() {
                     )}
                   </TooltipProvider>
 
-                  <div className="flex items-center gap-2">
-                    
-                    <Button variant="ghost" size="icon">
-                      <Bell className="h-5 w-5" />
-                    </Button>
-                  </div>
-
                   <div className="text-right">
                     <p className="text-sm font-medium leading-none">
                       {user.username}
