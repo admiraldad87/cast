@@ -420,7 +420,7 @@ export default function CreatorManagement() {
                         value="url"
                         className="flex items-center gap-2"
                       >
-                        <Link className="h-4 w-4" />
+                        <ExternalLink className="h-4 w-4" />
                         URL
                       </TabsTrigger>
                       <TabsTrigger
