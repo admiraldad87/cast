@@ -40,7 +40,7 @@ export default function AdminCreatorEditModal({
       creator_channel_x: formData.get("creator_channel_x"),
       admin_notes: formData.get("admin_notes"),
       internal_rating: formData.get("internal_rating"),
-      content_quality_score: formData.get("content_quality_score"),
+      // content_quality_score removed - should be calculated by the system algorithm only
     };
 
     try {
@@ -99,7 +99,7 @@ export default function AdminCreatorEditModal({
 
             <div className="grid gap-2">
               <Label htmlFor="creator_type">Category</Label>
-              <Select name="creator_type" defaultValue={creator.creator_type}>
+              <Select name="creator_type" defaultValue={creator.creator_type?.toString() || "mixed"}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
@@ -136,7 +136,7 @@ export default function AdminCreatorEditModal({
               </div>
 
               <div className="grid gap-2">
-                <Label htmlFor="content_quality_score">Content Quality Score</Label>
+                <Label htmlFor="content_quality_score">Content Quality Score (Algorithm-based)</Label>
                 <Input
                   id="content_quality_score"
                   name="content_quality_score"
@@ -144,7 +144,10 @@ export default function AdminCreatorEditModal({
                   min="1"
                   max="100"
                   defaultValue={creator.content_quality_score || "50"}
+                  disabled
+                  className="bg-muted cursor-not-allowed opacity-70"
                 />
+                <p className="text-xs text-muted-foreground">This score is calculated automatically by the system</p>
               </div>
             </div>
 
