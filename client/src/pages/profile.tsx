@@ -1,21 +1,29 @@
 import { useUser } from '@/hooks/use-user';
 import { useForm } from 'react-hook-form';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Key, Upload } from 'lucide-react';
+import { Loader2, Key, Upload, Users, BarChart3 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import type { User } from '@db/schema';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient, useQuery } from '@tanstack/react-query';
 import { ThemeSelector } from '@/components/ui/theme-selector';
+import { useLocation } from 'wouter';
 
 export default function ProfilePage() {
   const { user, isLoading } = useUser();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [, navigate] = useLocation();
+  
+  // Fetch creator profile if user has one
+  const { data: creatorProfile, isLoading: creatorProfileLoading } = useQuery({
+    queryKey: ['/api/creators/profile'],
+    enabled: !!user && user.id !== -1,
+  });
 
   const form = useForm<Partial<User>>({
     defaultValues: {

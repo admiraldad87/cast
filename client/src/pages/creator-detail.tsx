@@ -10,7 +10,7 @@ import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
 import CreatorCastCard from "@/components/creators/creator-cast-card";
 import { format, parseISO } from "date-fns";
-import { Eye, Heart, MessageCircle, Share2, Users, Star, TrendingUp, Trophy, Clock, Calendar, Video } from "lucide-react";
+import { Eye, Heart, MessageCircle, Share2, Users, Star, TrendingUp, Trophy, Clock, Calendar, Video, BarChart3 } from "lucide-react";
 import type { Cast, Creator } from "@db/schema";
 
 const CreatorDetailPage = () => {
@@ -217,23 +217,39 @@ const CreatorDetailPage = () => {
               </p>
             </div>
             
-            {/* Follow Button & Stats */}
+            {/* Action Buttons & Stats */}
             <div className="flex flex-col items-center gap-2">
-              <Button
-                onClick={handleFollowClick}
-                className="w-full md:w-auto"
-                size="lg"
-                variant={isFollowing ? "outline" : "default"}
-                disabled={followMutation.isPending || unfollowMutation.isPending}
-              >
-                {followMutation.isPending
-                  ? "Following..."
-                  : unfollowMutation.isPending
-                    ? "Unfollowing..."
-                    : isFollowing
-                      ? "Unfollow"
-                      : "Follow"}
-              </Button>
+              {/* Show Dashboard button for owners or admins */}
+              {user && (user.id === creator.owner_id || user.isAdmin) && (
+                <Button
+                  onClick={() => navigate(`/creator-dashboard/${creator.id}`)}
+                  className="w-full md:w-auto"
+                  size="lg"
+                  variant="secondary"
+                >
+                  <BarChart3 className="w-4 h-4 mr-2" />
+                  Manage Dashboard
+                </Button>
+              )}
+              
+              {/* Only show Follow button to non-owners */}
+              {(!user || (user.id !== creator.owner_id)) && (
+                <Button
+                  onClick={handleFollowClick}
+                  className="w-full md:w-auto"
+                  size="lg"
+                  variant={isFollowing ? "outline" : "default"}
+                  disabled={followMutation.isPending || unfollowMutation.isPending}
+                >
+                  {followMutation.isPending
+                    ? "Following..."
+                    : unfollowMutation.isPending
+                      ? "Unfollowing..."
+                      : isFollowing
+                        ? "Unfollow"
+                        : "Follow"}
+                </Button>
+              )}
               
               <div className="flex items-center text-sm text-muted-foreground">
                 <Users className="w-4 h-4 mr-1" />
