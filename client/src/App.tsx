@@ -57,7 +57,7 @@ function ProtectedRoute({
     );
   }
 
-  if (!user || (requireAdmin && !user.isAdmin)) {
+  if (!user || (requireAdmin && !(user as any).isAdmin)) {
     sessionStorage.setItem("redirectUrl", window.location.pathname);
     window.location.href = "/login";
     return null;
