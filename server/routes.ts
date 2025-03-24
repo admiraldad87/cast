@@ -1379,75 +1379,7 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-  app.get("/api/admin/creators", requireAdmin, async (req, res) => {
-    try {
-      const search = (req.query.search as string) || "";
-      const page = parseInt(req.query.page as string) || 1;
-      const perPage = parseInt(req.query.perPage as string) || 10;
-      const sortField = (req.query.sortField as string) || "creator_channel_name";
-      const sortOrder = (req.query.sortOrder as string) || "asc";
-      const offset = (page - 1) * perPage;
-
-      console.log("Debug - Admin creators request params:", { search, page, perPage, sortField, sortOrder });
-
-      // Get total count for pagination
-      const [{ count }] = await db
-        .select({ count: sql<number>`count(*)` })
-        .from(creators)
-        .where(
-          search ? like(creators.creator_channel_name, `%${search}%`) : undefined,
-        );
-
-      // Query creators with their owners
-      const creatorsList = await db.query.creators.findMany({
-        limit: perPage,
-        offset,
-        with: {
-          owner: true,
-        },
-        where: search
-          ? like(creators.creator_channel_name, `%${search}%`)
-          : undefined,
-        orderBy: sortOrder === "asc"
-          ? [asc(creators[sortField as keyof typeof creators])]
-          : [desc(creators[sortField as keyof typeof creators])],
-      });
-
-      // Log the raw creator data
-      console.log("Debug - Raw creators data:", creatorsList.map(c => ({
-        id: c.id,
-        name: c.creator_channel_name,
-        owner_id: c.owner_id,
-        owner: c.owner ? { id: c.owner.id, username: c.owner.username } : null
-      })));
-
-      // Transform the data
-      const transformedCreators = creatorsList.map(creator => ({
-        ...creator,
-        owner: creator.owner ? {
-          id: creator.owner.id,
-          username: creator.owner.username
-        } : null
-      }));
-
-      const response = {
-        creators: transformedCreators,
-        total: Number(count),
-        page,
-        perPage
-      };
-
-      console.log("Debug - Final response:", response);
-      res.json(response);
-
-    } catch (error) {
-      console.error("Error fetching creators:", error);
-      res.status(500).json({
-        error: "Failed to fetch creators",
-        details: error instanceof Error ? error.message : String(error)
-      });
-    }
-  });
+  // This endpoint has been moved to line 2824
 
   app.post("/api/creators/:creatorId/follow", async (req, res) => {
     if (!req.user?.id) {
@@ -2822,21 +2754,14 @@ export function registerRoutes(app: Express): void {
   });
 
   app.get("/api/admin/creators", requireAdmin, async (req, res) => {
-  // Add owner information to the query
     const search = (req.query.search as string) || "";
     const page = parseInt(req.query.page as string) || 1;
     const perPage = parseInt(req.query.perPage as string) || 10;
+    const sortField = (req.query.sortField as string) || "creator_channel_name";
+    const sortOrder = (req.query.sortOrder as string) || "asc";
     const offset = (page - 1) * perPage;
 
     try {
-      const allCreators = await db.query.creators.findMany({
-        where: search
-          ? like(creators.creator_channel_name, `%${search}%`)
-          : undefined,
-        limit: perPage,
-        offset,
-      });
-
       // Get total count for pagination
       const [{ count }] = await db
         .select({ count: sql<number>`count(*)` })
@@ -2847,13 +2772,44 @@ export function registerRoutes(app: Express): void {
             : undefined,
         );
 
-      res.json({
-        creators: allCreators,
-        total: Number(count),
+      // Query creators with their owners
+      const creatorsList = await db.query.creators.findMany({
+        limit: perPage,
+        offset,
+        with: {
+          owner: true,
+        },
+        where: search
+          ? like(creators.creator_channel_name, `%${search}%`)
+          : undefined,
+        orderBy: sortOrder === "asc"
+          ? [asc(creators[sortField as keyof typeof creators])]
+          : [desc(creators[sortField as keyof typeof creators])],
       });
+
+      // Transform the data
+      const transformedCreators = creatorsList.map(creator => ({
+        ...creator,
+        owner: creator.owner ? {
+          id: creator.owner.id,
+          username: creator.owner.username
+        } : null
+      }));
+
+      const response = {
+        creators: transformedCreators,
+        total: Number(count),
+        page,
+        perPage
+      };
+
+      res.json(response);
     } catch (error) {
       console.error("Error fetching creators:", error);
-      res.status(500).send("Internal server error");
+      res.status(500).json({
+        error: "Failed to fetch creators",
+        details: error instanceof Error ? error.message : String(error)
+      });
     }
   });
 
