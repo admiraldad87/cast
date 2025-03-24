@@ -20,6 +20,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect } from 'react';
 import CreatorDetailPage from "@/pages/creator-detail"; // Added import
 import CollectionDetailPage from "@/pages/collection-detail"; // Added import for collections
+import CreatorDashboard from "@/pages/creator-dashboard"; // Added import for creator dashboard
 
 function LayoutWrapper({
   component: Component,
@@ -286,6 +287,10 @@ function Router() {
         <Route
           path="/edit-creator"
           component={() => <ProtectedRoute component={EditCreator} />}
+        />
+        <Route
+          path="/creator-dashboard/:id?"
+          component={() => <ProtectedRoute component={CreatorDashboard} />}
         />
 
         {/* Public routes - MainLayout */}
