@@ -94,7 +94,91 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto">
+    <div className="max-w-2xl mx-auto space-y-6">
+      {/* Creator Card Section */}
+      {user && user.id !== -1 && (
+        <>
+          {creatorProfile ? (
+            <Card className="border-primary/20">
+              <CardHeader className="pb-3">
+                <div className="flex justify-between items-center">
+                  <div>
+                    <CardTitle className="flex items-center gap-2">
+                      <Users className="h-5 w-5 text-primary" />
+                      Your Creator Page
+                    </CardTitle>
+                    <CardDescription>
+                      Manage your creator page and view analytics
+                    </CardDescription>
+                  </div>
+                  <Button 
+                    onClick={() => navigate(`/creator-dashboard/${creatorProfile.id}`)}
+                    variant="default"
+                    className="gap-2"
+                  >
+                    <BarChart3 className="h-4 w-4" />
+                    Dashboard
+                  </Button>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="flex items-center gap-4">
+                  <Avatar className="h-16 w-16 border-2 border-muted">
+                    <AvatarImage src={creatorProfile.avatarUrl || undefined} />
+                    <AvatarFallback>{creatorProfile.creator_channel_name?.[0]?.toUpperCase()}</AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <h3 className="font-medium text-lg">{creatorProfile.creator_channel_name}</h3>
+                    <p className="text-sm text-muted-foreground line-clamp-2">
+                      {creatorProfile.creator_channel_description || "No description"}
+                    </p>
+                  </div>
+                </div>
+                <div className="mt-4 flex justify-between">
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={() => navigate(`/creator/${creatorProfile.id}`)}
+                  >
+                    View Public Page
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={() => navigate(`/edit-creator?id=${creatorProfile.id}`)}
+                  >
+                    Edit Profile
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          ) : (
+            <Card className="border-dashed border-2 border-muted">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Users className="h-5 w-5 text-muted-foreground" />
+                  Become a Creator
+                </CardTitle>
+                <CardDescription>
+                  Create your own creator page to share content
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-muted-foreground mb-4">
+                  You don't have a creator profile yet. Create one to start sharing your content and building your audience.
+                </p>
+                <Button
+                  onClick={() => navigate('/creators?action=create')}
+                  className="w-full"
+                >
+                  Create Creator Profile
+                </Button>
+              </CardContent>
+            </Card>
+          )}
+        </>
+      )}
+      
       <Card>
         <CardHeader>
           <CardTitle>Account Settings</CardTitle>
