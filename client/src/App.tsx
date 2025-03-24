@@ -96,7 +96,7 @@ function MaintenanceCheck({ children }: { children: React.ReactNode }) {
   });
 
   useEffect(() => {
-    if (settings?.maintenanceMode && user?.isAdmin) {
+    if (settings?.maintenanceMode && (user as any)?.isAdmin) {
       toast({
         title: "Maintenance Mode Active",
         description: "The site is currently in maintenance mode. Only administrators can access it.",
@@ -104,7 +104,7 @@ function MaintenanceCheck({ children }: { children: React.ReactNode }) {
         duration: 5000,
       });
     }
-  }, [settings?.maintenanceMode, user?.isAdmin, toast]);
+  }, [settings?.maintenanceMode, user, toast]);
 
   if (isLoading) {
     return (
@@ -117,7 +117,7 @@ function MaintenanceCheck({ children }: { children: React.ReactNode }) {
   // Check if current path should be accessible during maintenance
   const isPublicPath = publicPaths.some(path => location.startsWith(path));
 
-  if (settings?.maintenanceMode && !user?.isAdmin && !isPublicPath) {
+  if (settings?.maintenanceMode && !(user as any)?.isAdmin && !isPublicPath) {
     return <MaintenancePage />;
   }
 

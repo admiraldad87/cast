@@ -22,13 +22,13 @@ export default function ProfilePage() {
   // Fetch creator profile if user has one
   const { data: creatorProfile, isLoading: creatorProfileLoading } = useQuery({
     queryKey: ['/api/creators/profile'],
-    enabled: !!user && user.id !== -1,
+    enabled: !!user && (user as any).id !== -1,
   });
 
   const form = useForm<Partial<User>>({
     defaultValues: {
-      username: user?.username ?? '',
-      email: user?.email ?? '',
+      username: (user as any)?.username ?? '',
+      email: (user as any)?.email ?? '',
     },
   });
 
@@ -96,7 +96,7 @@ export default function ProfilePage() {
   return (
     <div className="max-w-2xl mx-auto space-y-6">
       {/* Creator Card Section */}
-      {user && user.id !== -1 && (
+      {user && (user as any).id !== -1 && (
         <>
           {creatorProfile ? (
             <Card className="border-primary/20">
@@ -112,7 +112,7 @@ export default function ProfilePage() {
                     </CardDescription>
                   </div>
                   <Button 
-                    onClick={() => navigate(`/creator-dashboard/${creatorProfile.id}`)}
+                    onClick={() => navigate(`/creator-dashboard/${(creatorProfile as any).id}`)}
                     variant="default"
                     className="gap-2"
                   >
@@ -124,13 +124,13 @@ export default function ProfilePage() {
               <CardContent>
                 <div className="flex items-center gap-4">
                   <Avatar className="h-16 w-16 border-2 border-muted">
-                    <AvatarImage src={creatorProfile.avatarUrl || undefined} />
-                    <AvatarFallback>{creatorProfile.creator_channel_name?.[0]?.toUpperCase()}</AvatarFallback>
+                    <AvatarImage src={(creatorProfile as any).avatarUrl || undefined} />
+                    <AvatarFallback>{(creatorProfile as any).creator_channel_name?.[0]?.toUpperCase()}</AvatarFallback>
                   </Avatar>
                   <div>
-                    <h3 className="font-medium text-lg">{creatorProfile.creator_channel_name}</h3>
+                    <h3 className="font-medium text-lg">{(creatorProfile as any).creator_channel_name}</h3>
                     <p className="text-sm text-muted-foreground line-clamp-2">
-                      {creatorProfile.creator_channel_description || "No description"}
+                      {(creatorProfile as any).creator_channel_description || "No description"}
                     </p>
                   </div>
                 </div>
@@ -138,14 +138,14 @@ export default function ProfilePage() {
                   <Button 
                     variant="outline" 
                     size="sm"
-                    onClick={() => navigate(`/creator/${creatorProfile.id}`)}
+                    onClick={() => navigate(`/creator/${(creatorProfile as any).id}`)}
                   >
                     View Public Page
                   </Button>
                   <Button 
                     variant="outline" 
                     size="sm"
-                    onClick={() => navigate(`/edit-creator?id=${creatorProfile.id}`)}
+                    onClick={() => navigate(`/edit-creator?id=${(creatorProfile as any).id}`)}
                   >
                     Edit Profile
                   </Button>
@@ -187,8 +187,8 @@ export default function ProfilePage() {
           <div className="flex items-center justify-center mb-6">
             <div className="relative group">
               <Avatar className="h-24 w-24 border-4 border-background shadow-xl">
-                <AvatarImage src={user?.avatarUrl || undefined} />
-                <AvatarFallback>{user?.username?.[0]?.toUpperCase()}</AvatarFallback>
+                <AvatarImage src={(user as any)?.avatarUrl || undefined} />
+                <AvatarFallback>{(user as any)?.username?.[0]?.toUpperCase()}</AvatarFallback>
               </Avatar>
               <label 
                 htmlFor="avatar-upload" 
