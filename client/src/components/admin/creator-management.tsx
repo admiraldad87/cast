@@ -611,7 +611,17 @@ export default function CreatorManagement() {
           <TableBody>
             {data?.creators.map((creator) => (
               <TableRow key={creator.id}>
-                <TableCell>{creator.creator_channel_name}</TableCell>
+                <TableCell>
+                  <div className="flex items-center gap-2">
+                    <Avatar className="h-8 w-8">
+                      <AvatarImage src={creator.avatarUrl || undefined} />
+                      <AvatarFallback>
+                        {creator.creator_channel_name[0]?.toUpperCase() || '?'}
+                      </AvatarFallback>
+                    </Avatar>
+                    <span>{creator.creator_channel_name}</span>
+                  </div>
+                </TableCell>
                 <TableCell>
                   {creator.owner_id && (
                     <div className="text-xs space-y-1">
