@@ -10,41 +10,53 @@ import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
 import CreatorCastCard from "@/components/creators/creator-cast-card";
 import { format, parseISO } from "date-fns";
-import { Eye, Heart, MessageCircle, Share2, Users, Star, TrendingUp, Trophy, Clock, Calendar, Video, BarChart3 } from "lucide-react";
+import { Eye, Heart, MessageCircle, Share2, Users, Star, TrendingUp, Trophy, Clock, Calendar, Video, BarChart3, CheckCircle } from "lucide-react";
 // Extending the base types to handle null values properly
 import type { Cast as BaseCast, Creator as BaseCreator } from "@db/schema";
 
-// Enhanced types with proper null handling
-interface Cast extends BaseCast {
-  likes?: number;
-  views?: number;
-  comments?: number;
-  thumbnailUrl?: string;
-  creatorId?: number;
-  url?: string;
-  description?: string;
-  title?: string;
-  createdAt?: string;
+// Type without extending BaseCast to avoid conflicts
+interface Cast {
+  id: number;
+  likes: number | null;
+  views: number | null;
+  comments: number | null;
+  thumbnailUrl: string | null;
+  creatorId: number | null;
+  url: string;
+  description: string | null;
+  title: string;
+  createdAt: Date | null | string;
+  userId: number | null;
+  categoryId: number | null;
+  tags: string[] | null;
+  clickThroughs: number | null;
 }
 
-interface Creator extends BaseCreator {
+// Type without extending BaseCreator to avoid conflicts
+interface Creator {
+  id: number;
   followers: number;
   avatarUrl: string | null;
   admin_notes: string | null;
-  owner_id?: number;
-  creator_type?: string;
-  content_quality_score?: number;
+  owner_id: number | null;
+  creator_type: string | null;
+  content_quality_score: number | null;
   creator_channel_name: string;
-  creator_channel_description?: string;
-  creator_channel_youtube?: string;
-  creator_channel_tiktok?: string;
-  creator_channel_instagram?: string;
-  creator_channel_facebook?: string;
-  creator_channel_x?: string;
-  createdAt?: string;
-  owner?: {
+  creator_channel_description: string | null;
+  creator_channel_youtube: string | null;
+  creator_channel_tiktok: string | null;
+  creator_channel_instagram: string | null;
+  creator_channel_facebook: string | null;
+  creator_channel_x: string | null;
+  createdAt: Date | null | string;
+  last_review_date: Date | null;
+  reviewed_by: number | null;
+  internal_rating: number | null;
+  owner: {
     username: string;
-  };
+  } | null;
+  verified?: boolean;
+  verification_date?: Date | null;
 }
 
 const CreatorDetailPage = () => {
@@ -263,6 +275,19 @@ const CreatorDetailPage = () => {
                 >
                   <BarChart3 className="w-4 h-4 mr-2" />
                   Manage Dashboard
+                </Button>
+              )}
+              
+              {/* Show Claim This Page button for authenticated users when creator has no owner */}
+              {user && creator.owner_id === null && !creator.verified && (
+                <Button
+                  onClick={() => navigate(`/verify-creator/${creator.id}`)}
+                  className="w-full md:w-auto"
+                  size="lg"
+                  variant="outline"
+                >
+                  <CheckCircle className="w-4 h-4 mr-2" />
+                  Claim This Page
                 </Button>
               )}
               

@@ -172,6 +172,30 @@ export type BassCoinsAchievement = InferModel<typeof bassCoinsAchievements>;
 export type UserAchievement = InferModel<typeof userAchievements>;
 export type BassCoinsFeatureStats = InferModel<typeof bassCoinsFeatureStats>;
 
+// Creator verification system
+export const creatorVerificationRequests = pgTable("creator_verification_requests", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  creatorId: integer("creator_id").notNull().references(() => creators.id, { onDelete: "cascade" }),
+  verificationCode: text("verification_code").notNull(),
+  status: text("status", { enum: ["pending", "approved", "rejected"] }).default("pending").notNull(),
+  socialMediaLinks: json("social_media_links").default({}).notNull(),
+  adminNotes: text("admin_notes"),
+  verifiedAt: timestamp("verified_at"),
+  rejectedAt: timestamp("rejected_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const creatorVerificationRequestsRelations = relations(creatorVerificationRequests, ({ one }) => ({
+  user: one(users, { fields: [creatorVerificationRequests.userId], references: [users.id] }),
+  creator: one(creators, { fields: [creatorVerificationRequests.creatorId], references: [creators.id] }),
+}));
+
+export type CreatorVerificationRequest = InferModel<typeof creatorVerificationRequests>;
+export const insertCreatorVerificationRequestSchema = createInsertSchema(creatorVerificationRequests);
+export const selectCreatorVerificationRequestSchema = createSelectSchema(creatorVerificationRequests);
+
 export const insertBassCoinsFeatureRewardSchema = createInsertSchema(bassCoinsFeatureRewards);
 export const insertBassCoinsTransactionSchema = createInsertSchema(bassCoinsTransactions);
 export const insertBassCoinsAchievementSchema = createInsertSchema(bassCoinsAchievements);

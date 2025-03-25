@@ -245,6 +245,16 @@ function Router() {
           )}
         />
         <Route
+          path="/admin/verification-requests"
+          component={() => (
+            <ProtectedRoute
+              component={VerificationRequestsPage}
+              requireAdmin
+              layout={AdminLayout}
+            />
+          )}
+        />
+        <Route
           path="/admin/site-settings"
           component={() => (
             <Suspense
@@ -292,6 +302,10 @@ function Router() {
           path="/creator-dashboard/:id?"
           component={() => <ProtectedRoute component={CreatorDashboard} />}
         />
+        <Route
+          path="/verify-creator/:id"
+          component={() => <ProtectedRoute component={VerifyCreatorPage} />}
+        />
 
         {/* Public routes - MainLayout */}
         <Route path="/" component={() => <PublicRoute component={Home} />} />
@@ -336,6 +350,8 @@ import AdminPage from "@/pages/admin";
 import CreeksPage from "./pages/creeks";
 import AdminBassCoins from "@/pages/admin/bass-coins";
 import AchievementsAdmin from "@/pages/admin/achievements";
+import VerificationRequestsPage from "@/pages/admin/verification-requests";
+import VerifyCreatorPage from "@/pages/verify-creator";
 
 
 export default App;

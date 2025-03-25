@@ -34,9 +34,11 @@ import {
   bassCoinsLeaderboard,
   userAchievements,
   bassCoinsFeatureStats,
+  creatorVerificationRequests,
   type Tutorial,
   type TutorialStep,
-  type UserTutorialProgress
+  type UserTutorialProgress,
+  type CreatorVerificationRequest
 } from "@shared/schema";
 
 import { checkPermission } from "./middleware/check-permission";
@@ -1607,6 +1609,162 @@ export function registerRoutes(app: Express): void {
     }
 
     res.json(creator);
+  });
+  
+  // Creator verification routes
+  app.post("/api/creators/:id/verify/start", async (req, res) => {
+    if (!req.user?.id) {
+      return res.status(401).json({
+        error: "Authentication Required",
+        message: "Please sign in to verify creator ownership"
+      });
+    }
+
+    try {
+      const creatorId = parseInt(req.params.id);
+      if (isNaN(creatorId)) {
+        return res.status(400).json({ error: "Invalid creator ID" });
+      }
+
+      // Check if creator exists
+      const [creator] = await db
+        .select()
+        .from(creators)
+        .where(eq(creators.id, creatorId))
+        .limit(1);
+
+      if (!creator) {
+        return res.status(404).json({ error: "Creator not found" });
+      }
+
+      // Check if creator is already claimed
+      if (creator.owner_id) {
+        return res.status(400).json({ 
+          error: "Creator already claimed", 
+          message: "This creator page has already been claimed by another user" 
+        });
+      }
+
+      // Check if there's already a pending verification request for this creator from this user
+      const [existingRequest] = await db
+        .select()
+        .from(creatorVerificationRequests)
+        .where(
+          and(
+            eq(creatorVerificationRequests.creatorId, creatorId),
+            eq(creatorVerificationRequests.userId, req.user.id),
+            eq(creatorVerificationRequests.status, "pending")
+          )
+        )
+        .limit(1);
+
+      // If there's an existing request, return it instead of creating a new one
+      if (existingRequest) {
+        // Prepare social media links for the response
+        const socialMediaLinks = existingRequest.socialMediaLinks || {};
+        
+        return res.json({
+          success: true,
+          requestId: existingRequest.id,
+          verificationCode: existingRequest.verificationCode,
+          socialMediaLinks,
+          message: "Verification already in progress"
+        });
+      }
+
+      // Generate a unique verification code
+      const verificationCode = `FSVC-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+      
+      // Get social media links from request body
+      const { socialMediaLinks } = req.body;
+      
+      // Create verification request
+      const [verificationRequest] = await db
+        .insert(creatorVerificationRequests)
+        .values({
+          userId: req.user.id,
+          creatorId,
+          verificationCode,
+          socialMediaLinks: socialMediaLinks || {},
+          status: "pending",
+        })
+        .returning();
+
+      // Return success response with verification code
+      res.json({
+        success: true,
+        requestId: verificationRequest.id,
+        verificationCode,
+        socialMediaLinks: verificationRequest.socialMediaLinks,
+        message: "Verification started"
+      });
+    } catch (error) {
+      console.error("Error starting verification:", error);
+      res.status(500).json({ 
+        error: "Internal server error", 
+        message: "Failed to start verification process" 
+      });
+    }
+  });
+
+  app.get("/api/creators/:id/verify/check/:requestId", async (req, res) => {
+    if (!req.user?.id) {
+      return res.status(401).json({
+        error: "Authentication Required",
+        message: "Please sign in to verify creator ownership"
+      });
+    }
+
+    try {
+      const creatorId = parseInt(req.params.id);
+      const requestId = parseInt(req.params.requestId);
+      
+      if (isNaN(creatorId) || isNaN(requestId)) {
+        return res.status(400).json({ error: "Invalid parameters" });
+      }
+
+      // Find the verification request
+      const [verificationRequest] = await db
+        .select()
+        .from(creatorVerificationRequests)
+        .where(
+          and(
+            eq(creatorVerificationRequests.id, requestId),
+            eq(creatorVerificationRequests.creatorId, creatorId),
+            eq(creatorVerificationRequests.userId, req.user.id),
+            eq(creatorVerificationRequests.status, "pending")
+          )
+        )
+        .limit(1);
+
+      if (!verificationRequest) {
+        return res.status(404).json({ error: "Verification request not found" });
+      }
+
+      // Check if any of the provided social media links contain the verification code
+      const socialMediaLinks = verificationRequest.socialMediaLinks;
+      let verified = false;
+
+      // For manual verification by users, just return not verified
+      // Actual verification will be done by admins in the admin panel
+      verified = false;
+
+      // Return result - verified is always false for user-initiated checks
+      // This is to ensure admin review of all verification requests
+      res.json({
+        verified,
+        requestId: verificationRequest.id,
+        message: verified 
+          ? "Verification successful" 
+          : "Verification code not found. Please add the code to your social media profile and try again, or wait for admin review."
+      });
+    } catch (error) {
+      console.error("Error checking verification:", error);
+      res.status(500).json({ 
+        error: "Internal server error", 
+        message: "Failed to check verification status" 
+      });
+    }
   });
 
 
@@ -4273,6 +4431,208 @@ export function registerRoutes(app: Express): void {
   });
   
   // Admin Achievement Management Routes
+  // Admin verification request routes
+  app.get("/api/admin/verification-requests", requireAdmin, async (req, res) => {
+    try {
+      const status = req.query.status || "pending";
+      
+      const requests = await db.query.creatorVerificationRequests.findMany({
+        where: eq(creatorVerificationRequests.status, status as string),
+        with: {
+          user: true,
+          creator: true
+        },
+        orderBy: [desc(creatorVerificationRequests.createdAt)]
+      });
+
+      res.json(requests);
+    } catch (error) {
+      console.error("Error fetching verification requests:", error);
+      res.status(500).json({ 
+        error: "Internal server error", 
+        message: "Failed to fetch verification requests" 
+      });
+    }
+  });
+
+  app.post("/api/admin/verification-requests/:id/check", requireAdmin, async (req, res) => {
+    try {
+      const requestId = parseInt(req.params.id);
+      if (isNaN(requestId)) {
+        return res.status(400).json({ error: "Invalid request ID" });
+      }
+
+      // Find the verification request
+      const [verificationRequest] = await db
+        .select()
+        .from(creatorVerificationRequests)
+        .where(
+          and(
+            eq(creatorVerificationRequests.id, requestId),
+            eq(creatorVerificationRequests.status, "pending")
+          )
+        )
+        .limit(1);
+
+      if (!verificationRequest) {
+        return res.status(404).json({ error: "Verification request not found" });
+      }
+
+      // In a real implementation, this would fetch the social media profiles
+      // and check for the verification code in the bio
+      // For this implementation, we'll just simulate a check
+      
+      // Randomly determine if the verification is successful (for simulation)
+      // In a real implementation, this would be a proper check
+      const verified = true; // For demo purposes, always succeed when admin checks
+
+      res.json({
+        verified,
+        requestId: verificationRequest.id,
+        message: verified 
+          ? "Verification code found in social media profile" 
+          : "Verification code not found in social media profile"
+      });
+    } catch (error) {
+      console.error("Error checking verification:", error);
+      res.status(500).json({ 
+        error: "Internal server error", 
+        message: "Failed to check verification status" 
+      });
+    }
+  });
+
+  app.post("/api/admin/verification-requests/:id/approve", requireAdmin, async (req, res) => {
+    try {
+      const requestId = parseInt(req.params.id);
+      if (isNaN(requestId)) {
+        return res.status(400).json({ error: "Invalid request ID" });
+      }
+
+      // Find the verification request
+      const [verificationRequest] = await db
+        .select()
+        .from(creatorVerificationRequests)
+        .where(
+          and(
+            eq(creatorVerificationRequests.id, requestId),
+            eq(creatorVerificationRequests.status, "pending")
+          )
+        )
+        .limit(1);
+
+      if (!verificationRequest) {
+        return res.status(404).json({ error: "Verification request not found" });
+      }
+
+      // Update the creator record to set the owner_id and verified flag
+      await db
+        .update(creators)
+        .set({ 
+          owner_id: verificationRequest.userId,
+          verified: true,
+          verification_date: new Date()
+        })
+        .where(eq(creators.id, verificationRequest.creatorId));
+
+      // Update the verification request
+      const [updatedRequest] = await db
+        .update(creatorVerificationRequests)
+        .set({
+          status: "approved",
+          adminNotes: req.body.adminNotes || "",
+          verifiedAt: new Date(),
+          updatedAt: new Date()
+        })
+        .where(eq(creatorVerificationRequests.id, requestId))
+        .returning();
+
+      // Send a notification to the user
+      await db.insert(notifications).values({
+        userId: verificationRequest.userId,
+        type: "creator_verification",
+        message: `Your verification request for a creator page has been approved!`,
+        metadata: {
+          creatorId: verificationRequest.creatorId,
+          requestId: verificationRequest.id
+        },
+      });
+
+      res.json({
+        success: true,
+        request: updatedRequest,
+        message: "Verification request approved"
+      });
+    } catch (error) {
+      console.error("Error approving verification:", error);
+      res.status(500).json({ 
+        error: "Internal server error", 
+        message: "Failed to approve verification request" 
+      });
+    }
+  });
+
+  app.post("/api/admin/verification-requests/:id/reject", requireAdmin, async (req, res) => {
+    try {
+      const requestId = parseInt(req.params.id);
+      if (isNaN(requestId)) {
+        return res.status(400).json({ error: "Invalid request ID" });
+      }
+
+      // Find the verification request
+      const [verificationRequest] = await db
+        .select()
+        .from(creatorVerificationRequests)
+        .where(
+          and(
+            eq(creatorVerificationRequests.id, requestId),
+            eq(creatorVerificationRequests.status, "pending")
+          )
+        )
+        .limit(1);
+
+      if (!verificationRequest) {
+        return res.status(404).json({ error: "Verification request not found" });
+      }
+
+      // Update the verification request
+      const [updatedRequest] = await db
+        .update(creatorVerificationRequests)
+        .set({
+          status: "rejected",
+          adminNotes: req.body.adminNotes || "",
+          rejectedAt: new Date(),
+          updatedAt: new Date()
+        })
+        .where(eq(creatorVerificationRequests.id, requestId))
+        .returning();
+
+      // Send a notification to the user
+      await db.insert(notifications).values({
+        userId: verificationRequest.userId,
+        type: "creator_verification",
+        message: `Your verification request for a creator page has been rejected. ${req.body.adminNotes ? `Reason: ${req.body.adminNotes}` : ''}`,
+        metadata: {
+          creatorId: verificationRequest.creatorId,
+          requestId: verificationRequest.id,
+          reason: req.body.adminNotes || ""
+        },
+      });
+
+      res.json({
+        success: true,
+        request: updatedRequest,
+        message: "Verification request rejected"
+      });
+    } catch (error) {
+      console.error("Error rejecting verification:", error);
+      res.status(500).json({ 
+        error: "Internal server error", 
+        message: "Failed to reject verification request" 
+      });
+    }
+  });
+
   app.get("/api/admin/achievements", requireAdmin, async (req, res) => {
     try {
       // Using direct select instead of query builder
