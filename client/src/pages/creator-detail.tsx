@@ -11,7 +11,41 @@ import { useToast } from "@/hooks/use-toast";
 import CreatorCastCard from "@/components/creators/creator-cast-card";
 import { format, parseISO } from "date-fns";
 import { Eye, Heart, MessageCircle, Share2, Users, Star, TrendingUp, Trophy, Clock, Calendar, Video, BarChart3 } from "lucide-react";
-import type { Cast, Creator } from "@db/schema";
+// Extending the base types to handle null values properly
+import type { Cast as BaseCast, Creator as BaseCreator } from "@db/schema";
+
+// Enhanced types with proper null handling
+interface Cast extends BaseCast {
+  likes?: number;
+  views?: number;
+  comments?: number;
+  thumbnailUrl?: string;
+  creatorId?: number;
+  url?: string;
+  description?: string;
+  title?: string;
+  createdAt?: string;
+}
+
+interface Creator extends BaseCreator {
+  followers: number;
+  avatarUrl: string | null;
+  admin_notes: string | null;
+  owner_id?: number;
+  creator_type?: string;
+  content_quality_score?: number;
+  creator_channel_name: string;
+  creator_channel_description?: string;
+  creator_channel_youtube?: string;
+  creator_channel_tiktok?: string;
+  creator_channel_instagram?: string;
+  creator_channel_facebook?: string;
+  creator_channel_x?: string;
+  createdAt?: string;
+  owner?: {
+    username: string;
+  };
+}
 
 const CreatorDetailPage = () => {
   const { id } = useParams();
@@ -23,7 +57,7 @@ const CreatorDetailPage = () => {
   // Get current user data to check authentication
   const { data: user } = useQuery({
     queryKey: ["/api/user"],
-  });
+  }) as { data: any };
 
   // Fetch creator details
   const {
@@ -220,7 +254,7 @@ const CreatorDetailPage = () => {
             {/* Action Buttons & Stats */}
             <div className="flex flex-col items-center gap-2">
               {/* Show Dashboard button for owners or admins */}
-              {user && (user.id === creator.owner_id || user.isAdmin) && (
+              {user && (user.id === creator.owner_id || (user as any).isAdmin) && (
                 <Button
                   onClick={() => navigate(`/creator-dashboard/${creator.id}`)}
                   className="w-full md:w-auto"
@@ -303,7 +337,7 @@ const CreatorDetailPage = () => {
             <TabsTrigger value="casts">Casts</TabsTrigger>
             <TabsTrigger value="about">About</TabsTrigger>
             {/* Only show Stats tab to admins or the creator owner */}
-            {(user?.isAdmin || user?.id === creator.owner_id) && (
+            {((user as any)?.isAdmin || (user as any)?.id === creator.owner_id) && (
               <TabsTrigger value="stats">Stats</TabsTrigger>
             )}
           </TabsList>
@@ -384,13 +418,16 @@ const CreatorDetailPage = () => {
               {creatorCasts.map((cast) => (
                 <CreatorCastCard 
                   key={cast.id} 
-                  cast={{...cast, creator: {
-                    name: creator.creator_channel_name,
-                    avatarUrl: creator.avatarUrl,
-                    username: creator.owner?.username,
-                    creator_channel_name: creator.creator_channel_name,
-                    creator_channel_description: creator.creator_channel_description,
-                  }}} 
+                  cast={{
+                    ...cast, 
+                    creator: {
+                      name: creator.creator_channel_name,
+                      avatarUrl: creator.avatarUrl || "",
+                      username: "unknown", // Provide a fallback username
+                      creator_channel_name: creator.creator_channel_name,
+                      creator_channel_description: creator.creator_channel_description || ""
+                    }
+                  }} 
                   showCreatorInfo={false}
                 />
               ))}
@@ -528,7 +565,7 @@ const CreatorDetailPage = () => {
                       {creatorCasts?.length || 0}
                     </span>
                   </div>
-                  {user?.isAdmin && creator.admin_notes && (
+                  {(user as any)?.isAdmin && creator.admin_notes && (
                     <div className="mt-4 p-2 bg-muted rounded-md">
                       <p className="text-xs font-medium">Admin Notes:</p>
                       <p className="text-xs text-muted-foreground">{creator.admin_notes}</p>
@@ -612,7 +649,7 @@ const CreatorDetailPage = () => {
                     <div>
                       <p className="text-sm font-medium">Trending Status</p>
                       <p className="text-xs text-muted-foreground">
-                        {(totalLikes > 50 || creator.followers > 20) 
+                        {(totalLikes > 50 || (creator.followers || 0) > 20) 
                           ? "This creator is trending in their category" 
                           : "Not currently trending"}
                       </p>
@@ -624,8 +661,8 @@ const CreatorDetailPage = () => {
                     <div>
                       <p className="text-sm font-medium">Creator Level</p>
                       <p className="text-xs text-muted-foreground">
-                        {creator.followers > 50 ? "Gold Creator" : 
-                          creator.followers > 20 ? "Silver Creator" : "Bronze Creator"}
+                        {(creator.followers || 0) > 50 ? "Gold Creator" : 
+                          (creator.followers || 0) > 20 ? "Silver Creator" : "Bronze Creator"}
                       </p>
                     </div>
                   </div>
@@ -635,8 +672,8 @@ const CreatorDetailPage = () => {
                     <div>
                       <p className="text-sm font-medium">Activity Level</p>
                       <p className="text-xs text-muted-foreground">
-                        {creatorCasts?.length > 10 ? "Very Active" : 
-                          creatorCasts?.length > 5 ? "Active" : "Occasionally Active"}
+                        {(creatorCasts?.length || 0) > 10 ? "Very Active" : 
+                          (creatorCasts?.length || 0) > 5 ? "Active" : "Occasionally Active"}
                       </p>
                     </div>
                   </div>
