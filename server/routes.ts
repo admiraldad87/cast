@@ -1612,7 +1612,7 @@ export function registerRoutes(app: Express): void {
   });
   
   // Creator verification routes
-  app.post("/api/creators/:id/verify/start", async (req, res) => {
+  app.post("/api/creators/:id/verify/start", checkPermission('feature', 'verify-creator'), async (req, res) => {
     if (!req.user?.id) {
       return res.status(401).json({
         error: "Authentication Required",
@@ -1707,7 +1707,7 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-  app.get("/api/creators/:id/verify/check/:requestId", async (req, res) => {
+  app.get("/api/creators/:id/verify/check/:requestId", checkPermission('feature', 'verify-creator'), async (req, res) => {
     if (!req.user?.id) {
       return res.status(401).json({
         error: "Authentication Required",
@@ -4546,7 +4546,7 @@ export function registerRoutes(app: Express): void {
   
   // Admin Achievement Management Routes
   // Admin verification request routes
-  app.get("/api/admin/verification-requests", requireAdmin, async (req, res) => {
+  app.get("/api/admin/verification-requests", checkPermission('feature', 'manage-verification-requests'), async (req, res) => {
     try {
       const status = req.query.status || "pending";
       
@@ -4569,7 +4569,7 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-  app.post("/api/admin/verification-requests/:id/check", requireAdmin, async (req, res) => {
+  app.post("/api/admin/verification-requests/:id/check", checkPermission('feature', 'manage-verification-requests'), async (req, res) => {
     try {
       const requestId = parseInt(req.params.id);
       if (isNaN(requestId)) {
@@ -4696,7 +4696,7 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-  app.post("/api/admin/verification-requests/:id/approve", requireAdmin, async (req, res) => {
+  app.post("/api/admin/verification-requests/:id/approve", checkPermission('feature', 'manage-verification-requests'), async (req, res) => {
     try {
       const requestId = parseInt(req.params.id);
       if (isNaN(requestId)) {
@@ -4766,7 +4766,7 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-  app.post("/api/admin/verification-requests/:id/reject", requireAdmin, async (req, res) => {
+  app.post("/api/admin/verification-requests/:id/reject", checkPermission('feature', 'manage-verification-requests'), async (req, res) => {
     try {
       const requestId = parseInt(req.params.id);
       if (isNaN(requestId)) {
@@ -4827,7 +4827,7 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-  app.get("/api/admin/achievements", requireAdmin, async (req, res) => {
+  app.get("/api/admin/achievements", checkPermission('feature', 'manage-achievements'), async (req, res) => {
     try {
       // Using direct select instead of query builder
       const achievements = await db
