@@ -8,13 +8,13 @@ import { and, eq, sql } from 'drizzle-orm';
  * Strictly enforces permissions based on the permission matrix in the database
  * 
  * @param type The permission type (page, feature, resource)
- * @param resourceType Optional resource type for more specific permissions
+ * @param resourceName The name of the resource or feature to check permission for
  * @param resourceId Optional resource ID for instance-specific permissions
  */
-export function checkPermission(type: string, resourceType?: string, resourceId?: number) {
+export function checkPermission(type: string, resourceName?: string, resourceId?: number) {
   return async (req: Request, res: Response, next: NextFunction) => {
     try {
-      console.log(`Checking permission: ${type}${resourceType ? `, resource: ${resourceType}` : ''}${resourceId ? `, ID: ${resourceId}` : ''}`);
+      console.log(`Checking permission: ${type}${resourceName ? `, resource: ${resourceName}` : ''}${resourceId ? `, ID: ${resourceId}` : ''}`);
       
       // Determine user role - this is crucial for permission checks
       const userRole = !req.user || req.user.id === -1 ? 'guest' : 
@@ -24,18 +24,33 @@ export function checkPermission(type: string, resourceType?: string, resourceId?
       console.log(`User role determined as: ${userRole}`);
 
       // First check for the specified permission in the database
-      const permissionResult = await db.execute(sql`
-        SELECT * FROM permissions
-        WHERE type = ${type}
-        ${resourceType ? sql` AND resource_type = ${resourceType}` : sql``}
-        ${resourceId ? sql` AND resource_id = ${resourceId}` : sql``}
-        LIMIT 1
-      `);
+      let permissionQuery = `
+        SELECT * FROM permissions 
+        WHERE type = $1
+      `;
+
+      let queryParams = [type];
+
+      // If resourceName is provided, it may be the name or the resource_type
+      if (resourceName) {
+        permissionQuery += ` AND (name = $2 OR resource_type = $2)`;
+        queryParams.push(resourceName);
+      }
+
+      // If resourceId is provided, add it to the query
+      if (resourceId !== undefined) {
+        permissionQuery += ` AND resource_id = $${queryParams.length + 1}`;
+        queryParams.push(resourceId);
+      }
+
+      permissionQuery += ` LIMIT 1`;
+
+      const permissionResult = await db.execute(sql.raw(permissionQuery, ...queryParams));
       
       const permission = permissionResult.rows?.[0];
 
       if (!permission) {
-        console.log(`No permission found for: ${type}`);
+        console.log(`No permission found for: ${type} ${resourceName || ''}`);
         return res.status(403).json({ 
           error: 'Access denied', 
           message: 'No permission configuration found for this resource' 
@@ -43,7 +58,7 @@ export function checkPermission(type: string, resourceType?: string, resourceId?
       }
 
       // Admin bypass - always allow access for admins if adminAccess is true
-      if (userRole === 'admin' && permission.adminAccess) {
+      if (userRole === 'admin' && permission.admin_access) {
         console.log('Admin access granted');
         return next();
       }
@@ -51,33 +66,42 @@ export function checkPermission(type: string, resourceType?: string, resourceId?
       // For authenticated users (not guests), check individual permissions first
       if (req.user?.id && req.user.id !== -1) {
         try {
-          // Check if user has a specific individual permission override
-          const result = await db.execute(sql`
+          const userPermQuery = `
             SELECT p.*, up.granted 
             FROM permissions p
             LEFT JOIN user_permissions up ON 
               up.permission_id = p.id AND 
-              up.user_id = ${req.user.id}
+              up.user_id = $1
             WHERE 
-              p.id = ${permission.id}
+              p.id = $2
             LIMIT 1
-          `);
-          
-          const individualPermission = result.rows?.[0];
-          
-          // If user has been explicitly granted this permission
-          if (individualPermission && individualPermission.granted === true) {
-            console.log('Individual permission granted');
-            return next();
-          }
-          
-          // If user has been explicitly denied this permission
-          if (individualPermission && individualPermission.granted === false) {
-            console.log('Individual permission explicitly denied');
-            return res.status(403).json({ 
-              error: 'Access denied', 
-              message: 'Your account does not have permission to access this resource' 
-            });
+          `;
+
+          // Check if the user_permissions table exists
+          const checkTableResult = await db.execute(sql.raw(`
+            SELECT to_regclass('public.user_permissions') IS NOT NULL as exists
+          `));
+
+          // Only perform the join if the table exists
+          if (checkTableResult.rows?.[0]?.exists) {
+            const result = await db.execute(sql.raw(userPermQuery, req.user.id, permission.id));
+            
+            const individualPermission = result.rows?.[0];
+            
+            // If user has been explicitly granted this permission
+            if (individualPermission && individualPermission.granted === true) {
+              console.log('Individual permission granted');
+              return next();
+            }
+            
+            // If user has been explicitly denied this permission
+            if (individualPermission && individualPermission.granted === false) {
+              console.log('Individual permission explicitly denied');
+              return res.status(403).json({ 
+                error: 'Access denied', 
+                message: 'Your account does not have permission to access this resource' 
+              });
+            }
           }
         } catch (err) {
           console.error("Error checking individual permissions:", err);
@@ -88,11 +112,13 @@ export function checkPermission(type: string, resourceType?: string, resourceId?
       // Check role-based access from the permission matrix
       let hasAccess = false;
       if (userRole === 'creator') {
-        hasAccess = permission.creatorAccess;
+        hasAccess = permission.creator_access;
       } else if (userRole === 'user') {
-        hasAccess = permission.userAccess;
+        hasAccess = permission.user_access;
       } else if (userRole === 'guest') {
-        hasAccess = permission.guestAccess;
+        hasAccess = permission.guest_access;
+      } else if (userRole === 'admin') {
+        hasAccess = permission.admin_access;
       }
       
       console.log(`Role-based access for ${userRole}: ${hasAccess ? 'granted' : 'denied'}`);
