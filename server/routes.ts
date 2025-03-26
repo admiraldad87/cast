@@ -418,7 +418,7 @@ export function registerRoutes(app: Express): void {
   });
 
   // Add PUT endpoint for updating permissions with Bass Coins configuration
-  app.put("/api/admin/permissions/:id", requireAdmin, async (req, res) => {
+  app.put("/api/admin/permissions/:id", checkPermission("feature", "manage-permissions"), async (req, res) => {
     try {
       const permissionId = parseInt(req.params.id);
       if (isNaN(permissionId)) {
