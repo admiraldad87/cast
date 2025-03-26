@@ -750,7 +750,7 @@ export function registerRoutes(app: Express): void {
     res.json(allCategories);
   });
 
-  app.post("/api/admin/permissions", requireAdmin, async (req, res) => {
+  app.post("/api/admin/permissions", checkPermission("feature", "manage-permissions"), async (req, res) => {
     try {
       const {
         name,
@@ -2889,7 +2889,7 @@ export function registerRoutes(app: Express): void {
 
   // Admin: Creator Management
   // Update admin creator avatar endpoint to be independent
-  app.put("/api/admin/creators/:id/avatar", requireAdmin, async (req, res) => {
+  app.put("/api/admin/creators/:id/avatar", checkPermission("feature", "manage-creators"), async (req, res) => {
     try {
       const creatorId = parseInt(req.params.id);
       const { avatarUrl } = req.body;
@@ -2916,7 +2916,7 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-  app.post("/api/admin/creators", requireAdmin, async (req, res) => {
+  app.post("/api/admin/creators", checkPermission("feature", "manage-creators"), async (req, res) => {
     try {
       const creatorData = {
         ...req.body,
@@ -2935,7 +2935,7 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-  app.put("/api/admin/creators/:id/edit", requireAdmin, async (req, res) => {
+  app.put("/api/admin/creators/:id/edit", checkPermission("feature", "manage-creators"), async (req, res) => {
     try {
       const creatorId = parseInt(req.params.id);
       if (isNaN(creatorId)) {
@@ -2970,7 +2970,7 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-  app.delete("/api/admin/creators/:id", requireAdmin, async (req, res) => {
+  app.delete("/api/admin/creators/:id", checkPermission("feature", "manage-creators"), async (req, res) => {
     const creatorId = parseInt(req.params.id);
     if (isNaN(creatorId)) {
       return res.status(400).send("Invalid creator ID");
@@ -3818,7 +3818,7 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-  app.delete("/api/admin/permissions/:id", requireAdmin, async (req, res) => {
+  app.delete("/api/admin/permissions/:id", checkPermission("feature", "manage-permissions"), async (req, res) => {
     try {
       const permissionId = parseInt(req.params.id);
       if (isNaN(permissionId)) {
