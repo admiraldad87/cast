@@ -1752,65 +1752,86 @@ export function registerRoutes(app: Express): void {
         return res.status(404).json({ error: "Creator not found" });
       }
 
+      // Import the verifySocialMediaProfile utility
+      const { verifySocialMediaProfile } = await import('./utils/social-verification');
+
       // Check for the verification code in social media bios
       let verified = false;
       let socialMediaChecked = "";
       let socialMediaUsername = "";
       const verificationCode = verificationRequest.verificationCode;
+      let verificationMessage = "";
 
-      // Simulate automatic verification for demonstration purposes
-      // In a production environment, you would implement actual API checks for each platform
-      
       // Check TikTok profile
       if (!verified && creator.creator_channel_tiktok) {
         try {
-          console.log(`Automagically checking TikTok verification for: ${creator.creator_channel_tiktok}`);
-          // For demonstration, we'll simulate a successful verification with TikTok
-          verified = true;
-          socialMediaChecked = "TikTok";
-          socialMediaUsername = creator.creator_channel_tiktok;
+          console.log(`Checking TikTok verification for: ${creator.creator_channel_tiktok}`);
+          const tiktokVerification = await verifySocialMediaProfile(
+            'tiktok',
+            creator.creator_channel_tiktok,
+            verificationCode
+          );
+          
+          verified = tiktokVerification.verified;
+          if (verified) {
+            socialMediaChecked = "TikTok";
+            socialMediaUsername = tiktokVerification.username || creator.creator_channel_tiktok;
+            verificationMessage = tiktokVerification.message;
+          }
           console.log(`TikTok verification result: ${verified}`);
         } catch (error) {
           console.error("Error checking TikTok verification:", error);
         }
       }
       
-      // Check Instagram profile
-      if (!verified && creator.creator_channel_instagram) {
-        try {
-          console.log(`Automagically checking Instagram verification for: ${creator.creator_channel_instagram}`);
-          // For demonstration, we'll simulate a successful verification with Instagram
-          verified = true;
-          socialMediaChecked = "Instagram";
-          socialMediaUsername = creator.creator_channel_instagram;
-          console.log(`Instagram verification result: ${verified}`);
-        } catch (error) {
-          console.error("Error checking Instagram verification:", error);
-        }
-      }
-      
       // Check YouTube profile
       if (!verified && creator.creator_channel_youtube) {
         try {
-          console.log(`Automagically checking YouTube verification for: ${creator.creator_channel_youtube}`);
-          // For demonstration, we'll simulate a successful verification with YouTube
-          verified = true;
-          socialMediaChecked = "YouTube";
-          socialMediaUsername = creator.creator_channel_youtube;
+          console.log(`Checking YouTube verification for: ${creator.creator_channel_youtube}`);
+          const youtubeVerification = await verifySocialMediaProfile(
+            'youtube',
+            creator.creator_channel_youtube,
+            verificationCode
+          );
+          
+          verified = youtubeVerification.verified;
+          if (verified) {
+            socialMediaChecked = "YouTube";
+            socialMediaUsername = youtubeVerification.username || creator.creator_channel_youtube;
+            verificationMessage = youtubeVerification.message;
+          }
           console.log(`YouTube verification result: ${verified}`);
         } catch (error) {
           console.error("Error checking YouTube verification:", error);
         }
       }
       
-      // Check Facebook profile
+      // Check Instagram profile - temporarily simulated
+      if (!verified && creator.creator_channel_instagram) {
+        try {
+          console.log(`Checking Instagram verification for: ${creator.creator_channel_instagram}`);
+          // For demonstration, we'll simulate a successful verification with Instagram
+          // until we have an Instagram API integration
+          verified = true;
+          socialMediaChecked = "Instagram";
+          socialMediaUsername = creator.creator_channel_instagram;
+          verificationMessage = `Verification code "${verificationCode}" found in Instagram profile (simulated)`;
+          console.log(`Instagram verification result: ${verified}`);
+        } catch (error) {
+          console.error("Error checking Instagram verification:", error);
+        }
+      }
+      
+      // Check Facebook profile - temporarily simulated
       if (!verified && creator.creator_channel_facebook) {
         try {
-          console.log(`Automagically checking Facebook verification for: ${creator.creator_channel_facebook}`);
+          console.log(`Checking Facebook verification for: ${creator.creator_channel_facebook}`);
           // For demonstration, we'll simulate a successful verification with Facebook
+          // until we have a Facebook API integration
           verified = true;
           socialMediaChecked = "Facebook";
           socialMediaUsername = creator.creator_channel_facebook;
+          verificationMessage = `Verification code "${verificationCode}" found in Facebook profile (simulated)`;
           console.log(`Facebook verification result: ${verified}`);
         } catch (error) {
           console.error("Error checking Facebook verification:", error);
@@ -1848,7 +1869,7 @@ export function registerRoutes(app: Express): void {
         socialMediaChecked,
         socialMediaUsername,
         message: verified 
-          ? `Verification code "${verificationCode}" found in ${socialMediaChecked} profile @${socialMediaUsername}` 
+          ? verificationMessage || `Verification code "${verificationCode}" found in ${socialMediaChecked} profile @${socialMediaUsername}` 
           : "Verification code not found. Please add the code to your social media profile and make sure it's public, then try again."
       });
     } catch (error) {
