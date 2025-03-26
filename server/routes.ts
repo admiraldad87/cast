@@ -176,7 +176,7 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-  app.put("/api/admin/site-settings", requireAdmin, async (req, res) => {
+  app.put("/api/admin/site-settings", checkPermission("feature", "manage-site-settings"), async (req, res) => {
     try {
       const [settings] = await db
         .insert(siteSettings)
