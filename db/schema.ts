@@ -51,6 +51,10 @@ export const creators = pgTable("creators", {
   content_quality_score: integer("content_quality_score"),
   last_review_date: timestamp("last_review_date"),
   reviewed_by: integer("reviewed_by").references(() => users.id),
+  // Verification fields
+  verified: boolean("verified").default(false),
+  verification_date: timestamp("verification_date"),
+  verified_by: integer("verified_by").references(() => users.id),
 });
 
 export const creatorFollowers = pgTable("creator_followers", {
