@@ -29,7 +29,7 @@ export function checkPermission(type: string, resourceName?: string, resourceId?
         WHERE type = $1
       `;
 
-      let queryParams = [type];
+      let queryParams: any[] = [type];
 
       // If resourceName is provided, it may be the name or the resource_type
       if (resourceName) {
@@ -40,12 +40,12 @@ export function checkPermission(type: string, resourceName?: string, resourceId?
       // If resourceId is provided, add it to the query
       if (resourceId !== undefined) {
         permissionQuery += ` AND resource_id = $${queryParams.length + 1}`;
-        queryParams.push(resourceId);
+        queryParams.push(resourceId.toString()); // Convert to string to avoid type error
       }
 
       permissionQuery += ` LIMIT 1`;
-
-      const permissionResult = await db.execute(sql.raw(permissionQuery, ...queryParams));
+      
+      const permissionResult = await db.execute(sql.raw(permissionQuery), ...queryParams);
       
       const permission = permissionResult.rows?.[0];
 
@@ -84,7 +84,9 @@ export function checkPermission(type: string, resourceName?: string, resourceId?
 
           // Only perform the join if the table exists
           if (checkTableResult.rows?.[0]?.exists) {
-            const result = await db.execute(sql.raw(userPermQuery, req.user.id, permission.id));
+            const result = await db.execute(
+              sql.raw(userPermQuery, req.user.id, permission.id)
+            );
             
             const individualPermission = result.rows?.[0];
             
@@ -112,13 +114,13 @@ export function checkPermission(type: string, resourceName?: string, resourceId?
       // Check role-based access from the permission matrix
       let hasAccess = false;
       if (userRole === 'creator') {
-        hasAccess = permission.creator_access;
+        hasAccess = !!permission.creator_access;
       } else if (userRole === 'user') {
-        hasAccess = permission.user_access;
+        hasAccess = !!permission.user_access;
       } else if (userRole === 'guest') {
-        hasAccess = permission.guest_access;
+        hasAccess = !!permission.guest_access;
       } else if (userRole === 'admin') {
-        hasAccess = permission.admin_access;
+        hasAccess = !!permission.admin_access;
       }
       
       console.log(`Role-based access for ${userRole}: ${hasAccess ? 'granted' : 'denied'}`);
