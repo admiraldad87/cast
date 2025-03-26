@@ -4842,7 +4842,7 @@ export function registerRoutes(app: Express): void {
     }
   });
   
-  app.post("/api/admin/achievements", requireAdmin, async (req, res) => {
+  app.post("/api/admin/achievements", checkPermission('feature', 'manage-achievements'), async (req, res) => {
     try {
       const achievement = req.body;
       console.log("Achievement creation request body:", achievement);
@@ -4878,7 +4878,7 @@ export function registerRoutes(app: Express): void {
     }
   });
   
-  app.put("/api/admin/achievements/:id", requireAdmin, async (req, res) => {
+  app.put("/api/admin/achievements/:id", checkPermission('feature', 'manage-achievements'), async (req, res) => {
     try {
       const { id } = req.params;
       const achievement = req.body;
@@ -4914,7 +4914,7 @@ export function registerRoutes(app: Express): void {
     }
   });
   
-  app.delete("/api/admin/achievements/:id", requireAdmin, async (req, res) => {
+  app.delete("/api/admin/achievements/:id", checkPermission('feature', 'manage-achievements'), async (req, res) => {
     try {
       const { id } = req.params;
       
@@ -4946,7 +4946,7 @@ export function registerRoutes(app: Express): void {
   });
   
   // Admin Bass Coins Achievement Routes
-  app.get("/api/admin/bass-coins/achievements", requireAdmin, async (req, res) => {
+  app.get("/api/admin/bass-coins/achievements", checkPermission('feature', 'manage-achievements'), async (req, res) => {
     try {
       // Using raw SQL query to get all achievements
       const result = await db.execute(sql`
@@ -4961,7 +4961,7 @@ export function registerRoutes(app: Express): void {
     }
   });
   
-  app.post("/api/admin/bass-coins/achievements", requireAdmin, async (req, res) => {
+  app.post("/api/admin/bass-coins/achievements", checkPermission('feature', 'manage-achievements'), async (req, res) => {
     try {
       const { name, description, rewardAmount, requirement, icon, tier, category, isActive } = req.body;
       
@@ -4987,7 +4987,7 @@ export function registerRoutes(app: Express): void {
     }
   });
   
-  app.get("/api/admin/bass-coins/achievements/:id", requireAdmin, async (req, res) => {
+  app.get("/api/admin/bass-coins/achievements/:id", checkPermission('feature', 'manage-achievements'), async (req, res) => {
     try {
       const id = parseInt(req.params.id);
       if (isNaN(id)) {
@@ -5010,7 +5010,7 @@ export function registerRoutes(app: Express): void {
     }
   });
   
-  app.put("/api/admin/bass-coins/achievements/:id", requireAdmin, async (req, res) => {
+  app.put("/api/admin/bass-coins/achievements/:id", checkPermission('feature', 'manage-achievements'), async (req, res) => {
     try {
       const id = parseInt(req.params.id);
       if (isNaN(id)) {
@@ -5056,7 +5056,7 @@ export function registerRoutes(app: Express): void {
     }
   });
   
-  app.delete("/api/admin/bass-coins/achievements/:id", requireAdmin, async (req, res) => {
+  app.delete("/api/admin/bass-coins/achievements/:id", checkPermission('feature', 'manage-achievements'), async (req, res) => {
     try {
       const id = parseInt(req.params.id);
       if (isNaN(id)) {
@@ -5082,7 +5082,7 @@ export function registerRoutes(app: Express): void {
   });
   
   // Get users who earned a specific achievement
-  app.get("/api/admin/bass-coins/achievements/:id/users", requireAdmin, async (req, res) => {
+  app.get("/api/admin/bass-coins/achievements/:id/users", checkPermission('feature', 'manage-achievements'), async (req, res) => {
     try {
       const id = parseInt(req.params.id);
       if (isNaN(id)) {
@@ -5106,7 +5106,7 @@ export function registerRoutes(app: Express): void {
   });
 
   // Update existing feature reward endpoint to track stats
-  app.post("/api/bass-coins/rewards", requireAdmin, async (req, res) => {
+  app.post("/api/bass-coins/rewards", checkPermission('feature', 'manage-bass-coins'), async (req, res) => {
     try {
       const reward = await db.transaction(async (tx) => {
         // Create feature reward
