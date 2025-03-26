@@ -157,13 +157,21 @@ export default function VerificationRequestsPage() {
       if (data.verified) {
         toast({
           title: "Verification confirmed",
-          description: "The verification code was found in the social media profile.",
+          description: data.message || "The verification code was found in the social media profile.",
         });
+        
+        // If it's a TikTok verification, show an info dialog
+        if (data.socialMediaChecked === "TikTok") {
+          // Update the admin notes with verification info
+          setAdminNotes(prev => 
+            `${prev ? prev + "\n\n" : ""}TikTok verification checked on ${new Date().toLocaleString()}:\n${data.message}`
+          );
+        }
       } else {
         toast({
           variant: "default",
           title: "Verification not found",
-          description: "The verification code was not found in the social media profile.",
+          description: data.message || "The verification code was not found in the social media profile.",
         });
       }
     },

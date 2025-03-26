@@ -418,6 +418,15 @@ export default function VerifyCreatorPage() {
                     Add this verification code to one of your social media profiles. You can put it in your bio, about section, or description.
                   </p>
                   
+                  <Alert className="bg-yellow-50 border-yellow-200 text-left">
+                    <AlertTriangle className="h-4 w-4 text-yellow-600" />
+                    <AlertTitle>Important</AlertTitle>
+                    <AlertDescription>
+                      Your social media profile must be <strong>publicly available</strong> for our verification system to work. 
+                      Make sure your profile is set to public before proceeding.
+                    </AlertDescription>
+                  </Alert>
+                  
                   {Object.entries(verificationData.socialMediaLinks).map(([platform, url]) => {
                     if (!url) return null;
                     return (
