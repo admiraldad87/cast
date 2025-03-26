@@ -817,7 +817,7 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-  app.post("/api/admin/categories", requireAdmin, async (req, res) => {
+  app.post("/api/admin/categories", checkPermission("feature", "manage-categories"), async (req, res) => {
     try {
       const [category] = await db
         .insert(categories)
@@ -830,7 +830,7 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-  app.put("/api/admin/categories/:id", requireAdmin, async (req, res) => {
+  app.put("/api/admin/categories/:id", checkPermission("feature", "manage-categories"), async (req, res) => {
     try {
       const categoryId = parseInt(req.params.id);
       if (isNaN(categoryId)) {
@@ -854,7 +854,7 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-  app.delete("/api/admin/categories/:id", requireAdmin, async (req, res) => {
+  app.delete("/api/admin/categories/:id", checkPermission("feature", "manage-categories"), async (req, res) => {
     try {
       const categoryId = parseInt(req.params.id);
       if (isNaN(categoryId)) {
@@ -1167,7 +1167,7 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-  app.post("/api/admin/tutorials", requireAdmin, async (req, res) => {
+  app.post("/api/admin/tutorials", checkPermission("feature", "manage-tutorials"), async (req, res) => {
     if (!req.user) {
       return res.status(401).send("Unauthorized");
     }
@@ -1219,7 +1219,7 @@ export function registerRoutes(app: Express): void {
   });
 
   // Add "About Bass Coins" tutorial
-  app.post("/api/admin/tutorials/seed", requireAdmin, async (req, res) => {
+  app.post("/api/admin/tutorials/seed", checkPermission("feature", "manage-tutorials"), async (req, res) => {
     if (!req.user) {
       return res.status(401).send("Unauthorized");
     }
@@ -2509,7 +2509,7 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-  app.put("/api/admin/users/:id", requireAdmin, async (req, res) => {
+  app.put("/api/admin/users/:id", checkPermission("feature", "manage-users"), async (req, res) => {
     const userId = parseInt(req.params.id);
     if (isNaN(userId)) {
       return res.status(400).send("Invalid user ID");
@@ -2529,7 +2529,7 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-  app.post("/api/admin/users", requireAdmin, async (req, res) => {
+  app.post("/api/admin/users", checkPermission("feature", "manage-users"), async (req, res) => {
     try {
       const { username, email, password } = req.body;
 
@@ -2708,7 +2708,7 @@ export function registerRoutes(app: Express): void {
   });
 
   // Add the delete endpoint
-  app.delete("/api/admin/casts/:id", requireAdmin, async (req, res) => {
+  app.delete("/api/admin/casts/:id", checkPermission("feature", "manage-casts"), async (req, res) => {
     const castId = parseInt(req.params.id);
     if (isNaN(castId)) {
       return res.status(400).send("Invalid cast ID");
@@ -3086,7 +3086,7 @@ export function registerRoutes(app: Express): void {
   });
 
   // Admin user verification endpoint
-  app.post("/api/admin/users/:id/verify", requireAdmin, async (req, res) => {
+  app.post("/api/admin/users/:id/verify", checkPermission("feature", "manage-users"), async (req, res) => {
     const userId = parseInt(req.params.id);
     if (isNaN(userId)) {
       return res.status(400).send("Invalid user ID");
