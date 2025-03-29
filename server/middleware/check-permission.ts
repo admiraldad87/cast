@@ -40,12 +40,12 @@ export function checkPermission(type: string, resourceName?: string, resourceId?
       // If resourceId is provided, add it to the query
       if (resourceId !== undefined) {
         permissionQuery += ` AND resource_id = $${queryParams.length + 1}`;
-        queryParams.push(resourceId.toString()); // Convert to string to avoid type error
+        queryParams.push(resourceId); // Keep as number, don't convert to string
       }
 
       permissionQuery += ` LIMIT 1`;
       
-      const permissionResult = await db.execute(sql.raw(permissionQuery), ...queryParams);
+      const permissionResult = await db.execute(sql.raw(permissionQuery, ...queryParams));
       
       const permission = permissionResult.rows?.[0];
 
@@ -85,7 +85,7 @@ export function checkPermission(type: string, resourceName?: string, resourceId?
           // Only perform the join if the table exists
           if (checkTableResult.rows?.[0]?.exists) {
             const result = await db.execute(
-              sql.raw(userPermQuery, req.user.id, permission.id)
+              sql.raw(userPermQuery), req.user.id, permission.id
             );
             
             const individualPermission = result.rows?.[0];
