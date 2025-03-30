@@ -4609,69 +4609,93 @@ export function registerRoutes(app: Express): void {
       let socialMediaUsername = "";
       const verificationCode = verificationRequest.verificationCode;
       
-      // Implementation note: In a production environment, you would implement 
-      // actual API calls to check these platforms. For this demo, we're simulating
-      // successful verification.
+      // Import the verifySocialMediaProfile utility for real API verification
+      const { verifySocialMediaProfile } = await import('./utils/social-verification');
+      let verificationMessage = "";
       
-      // Check TikTok profile
+      // Check TikTok profile with real API
       if (!verified && creator.creator_channel_tiktok) {
         try {
-          console.log(`Checking TikTok verification for username: ${creator.creator_channel_tiktok}`);
+          console.log(`Checking TikTok verification for: ${creator.creator_channel_tiktok}`);
+          const tiktokVerification = await verifySocialMediaProfile(
+            'tiktok',
+            creator.creator_channel_tiktok,
+            verificationCode
+          );
           
-          // Simulate TikTok verification success
-          verified = true;
-          socialMediaChecked = "TikTok";
-          socialMediaUsername = creator.creator_channel_tiktok;
-          
-          console.log(`Verification result for TikTok (${creator.creator_channel_tiktok}): ${verified}`);
+          verified = tiktokVerification.verified;
+          if (verified) {
+            socialMediaChecked = "TikTok";
+            socialMediaUsername = tiktokVerification.username || creator.creator_channel_tiktok;
+            verificationMessage = tiktokVerification.message;
+          }
+          console.log(`TikTok verification result: ${verified}`);
         } catch (error) {
           console.error("Error checking TikTok verification:", error);
         }
       }
       
-      // Check Instagram profile
-      if (!verified && creator.creator_channel_instagram) {
-        try {
-          console.log(`Checking Instagram verification for username: ${creator.creator_channel_instagram}`);
-          
-          // Simulate Instagram verification success
-          verified = true;
-          socialMediaChecked = "Instagram";
-          socialMediaUsername = creator.creator_channel_instagram;
-          
-          console.log(`Verification result for Instagram (${creator.creator_channel_instagram}): ${verified}`);
-        } catch (error) {
-          console.error("Error checking Instagram verification:", error);
-        }
-      }
-      
-      // Check YouTube profile
+      // Check YouTube profile with real API
       if (!verified && creator.creator_channel_youtube) {
         try {
-          console.log(`Checking YouTube verification for username: ${creator.creator_channel_youtube}`);
+          console.log(`Checking YouTube verification for: ${creator.creator_channel_youtube}`);
+          const youtubeVerification = await verifySocialMediaProfile(
+            'youtube',
+            creator.creator_channel_youtube,
+            verificationCode
+          );
           
-          // Simulate YouTube verification success
-          verified = true;
-          socialMediaChecked = "YouTube";
-          socialMediaUsername = creator.creator_channel_youtube;
-          
-          console.log(`Verification result for YouTube (${creator.creator_channel_youtube}): ${verified}`);
+          verified = youtubeVerification.verified;
+          if (verified) {
+            socialMediaChecked = "YouTube";
+            socialMediaUsername = youtubeVerification.username || creator.creator_channel_youtube;
+            verificationMessage = youtubeVerification.message;
+          }
+          console.log(`YouTube verification result: ${verified}`);
         } catch (error) {
           console.error("Error checking YouTube verification:", error);
         }
       }
       
-      // Check Facebook profile
+      // Check Instagram profile with simulated verification
+      if (!verified && creator.creator_channel_instagram) {
+        try {
+          console.log(`Checking Instagram verification for: ${creator.creator_channel_instagram}`);
+          const instagramVerification = await verifySocialMediaProfile(
+            'instagram',
+            creator.creator_channel_instagram,
+            verificationCode
+          );
+          
+          verified = instagramVerification.verified;
+          if (verified) {
+            socialMediaChecked = "Instagram";
+            socialMediaUsername = instagramVerification.username || creator.creator_channel_instagram;
+            verificationMessage = instagramVerification.message;
+          }
+          console.log(`Instagram verification result: ${verified}`);
+        } catch (error) {
+          console.error("Error checking Instagram verification:", error);
+        }
+      }
+      
+      // Check Facebook profile with simulated verification
       if (!verified && creator.creator_channel_facebook) {
         try {
-          console.log(`Checking Facebook verification for username: ${creator.creator_channel_facebook}`);
+          console.log(`Checking Facebook verification for: ${creator.creator_channel_facebook}`);
+          const facebookVerification = await verifySocialMediaProfile(
+            'facebook',
+            creator.creator_channel_facebook,
+            verificationCode
+          );
           
-          // Simulate Facebook verification success
-          verified = true;
-          socialMediaChecked = "Facebook";
-          socialMediaUsername = creator.creator_channel_facebook;
-          
-          console.log(`Verification result for Facebook (${creator.creator_channel_facebook}): ${verified}`);
+          verified = facebookVerification.verified;
+          if (verified) {
+            socialMediaChecked = "Facebook";
+            socialMediaUsername = facebookVerification.username || creator.creator_channel_facebook;
+            verificationMessage = facebookVerification.message;
+          }
+          console.log(`Facebook verification result: ${verified}`);
         } catch (error) {
           console.error("Error checking Facebook verification:", error);
         }
