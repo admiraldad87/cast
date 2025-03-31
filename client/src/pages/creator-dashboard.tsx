@@ -56,24 +56,6 @@ export default function CreatorDashboard() {
     }
   }, [userLoading, profileLoading, creatorId, navigate, toast]);
 
-  // Check if user is authorized to view this page
-  const isAuthorized = 
-    !userLoading && 
-    (user && (typeof user === 'object' && 'isAdmin' in user && user.isAdmin === true) || 
-    (profile && creatorId && profile.id.toString() === creatorId.toString()));
-  
-  // Redirect if not authorized
-  useEffect(() => {
-    if (!userLoading && !profileLoading && !isAuthorized && creatorId) {
-      toast({
-        title: "Access Denied",
-        description: "You don't have permission to view this creator's dashboard",
-        variant: "destructive",
-      });
-      navigate("/");
-    }
-  }, [isAuthorized, userLoading, profileLoading, creatorId, navigate, toast]);
-
   // Fetch creator details
   const {
     data: creator,
@@ -83,18 +65,36 @@ export default function CreatorDashboard() {
     queryKey: [`/api/creators/${creatorId}`],
     enabled: !!creatorId,
   });
-
+  
   // Fetch creator casts
   const { data: creatorCasts, isLoading: castsLoading } = useQuery<Cast[]>({
     queryKey: [`/api/creators/${creatorId}/casts`],
     enabled: !!creatorId,
   });
-
+  
   // Analytics data for charts
   const { data: analyticsData, isLoading: analyticsLoading } = useQuery<any>({
     queryKey: [`/api/creators/${creatorId}/analytics`, { timeRange }],
     enabled: !!creatorId,
   });
+  
+  // Check if user is authorized to view this page (only after creator data is loaded)
+  const isAuthorized = 
+    !userLoading && 
+    (user && typeof user === 'object' && 'isAdmin' in user && user.isAdmin === true || 
+    (creator && user && typeof user === 'object' && creator.owner_id === user.id));
+  
+  // Redirect if not authorized
+  useEffect(() => {
+    if (!userLoading && !profileLoading && !creatorLoading && creator && !isAuthorized && creatorId) {
+      toast({
+        title: "Access Denied",
+        description: "You don't have permission to view this creator's dashboard",
+        variant: "destructive",
+      });
+      navigate("/");
+    }
+  }, [isAuthorized, userLoading, profileLoading, creatorLoading, creator, creatorId, navigate, toast]);
 
   if (userLoading || profileLoading || creatorLoading) {
     return (
@@ -123,7 +123,8 @@ export default function CreatorDashboard() {
   // Some casts might not have a comment count field yet
   const totalComments = creatorCasts?.reduce((sum, cast) => {
     // Use an estimated comment count if the actual count is not available
-    const comments = 'commentCount' in cast ? (cast.commentCount as number || 0) : 0;
+    // @ts-ignore - Cast may have commentCount field added dynamically
+    const comments = cast.commentCount || 0;
     return sum + comments;
   }, 0) || 0;
   const totalFollowers = creator.followers || 0;
@@ -160,16 +161,16 @@ export default function CreatorDashboard() {
         <div className="flex flex-col md:flex-row gap-4 items-center md:items-start flex-1">
           {/* Avatar */}
           <Avatar className="w-20 h-20 border-4 border-background">
-            <AvatarImage src={creator.avatarUrl || undefined} alt={creator.creator_channel_name} />
-            <AvatarFallback>{creator.creator_channel_name?.[0]?.toUpperCase()}</AvatarFallback>
+            <AvatarImage src={creator.avatarUrl || undefined} alt={creator.creator_channel_name || "Creator"} />
+            <AvatarFallback>{creator.creator_channel_name?.[0]?.toUpperCase() || "C"}</AvatarFallback>
           </Avatar>
           
           {/* Info */}
           <div>
             <div className="flex flex-col md:flex-row md:items-center gap-2">
-              <h1 className="text-2xl font-bold">{creator.creator_channel_name}</h1>
+              <h1 className="text-2xl font-bold">{creator.creator_channel_name || "Creator Channel"}</h1>
               <Badge variant="outline" className="w-fit">
-                {creator.creator_type?.charAt(0).toUpperCase() + creator.creator_type?.slice(1) || "Mixed"} Fishing
+                {creator.creator_type ? (creator.creator_type.charAt(0).toUpperCase() + creator.creator_type.slice(1)) : "Mixed"} Fishing
               </Badge>
             </div>
             <p className="text-muted-foreground mt-1 mb-2">
@@ -414,89 +415,87 @@ export default function CreatorDashboard() {
                     </div>
                     <div className="flex-1">
                       <h3 className="font-medium line-clamp-1">{cast.title}</h3>
-                      <div className="flex items-center text-sm text-muted-foreground gap-3 mt-1">
-                        <span className="flex items-center">
-                          <Eye className="h-4 w-4 mr-1" /> {cast.views || 0}
-                        </span>
-                        <span className="flex items-center">
-                          <Heart className="h-4 w-4 mr-1" /> {cast.likes || 0}
-                        </span>
-                        <span className="flex items-center">
-                          <MessageCircle className="h-4 w-4 mr-1" /> {cast.commentCount || 0}
-                        </span>
+                      <div className="flex items-center gap-4 mt-1 text-sm text-muted-foreground">
+                        <div className="flex items-center gap-1">
+                          <Eye className="h-3.5 w-3.5" />
+                          <span>{cast.views?.toLocaleString() || 0} views</span>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <Heart className="h-3.5 w-3.5" />
+                          <span>{cast.likes?.toLocaleString() || 0} likes</span>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <MessageCircle className="h-3.5 w-3.5" />
+                          {/* @ts-ignore - Cast may have commentCount field added dynamically */}
+                          <span>{cast.commentCount?.toLocaleString() || 0} comments</span>
+                        </div>
                       </div>
-                      <Button 
-                        variant="link" 
-                        className="p-0 h-auto text-sm mt-1"
-                        onClick={() => window.open(`/cast/${cast.id}`, '_blank')}
-                      >
-                        View Details
-                      </Button>
                     </div>
                   </div>
                 ))}
+                
+                {recentAnalytics.topPerformingCasts?.length === 0 && (
+                  <div className="text-center py-8 text-muted-foreground">
+                    <p>No casts available yet.</p>
+                  </div>
+                )}
               </div>
             </CardContent>
-            <CardFooter>
-              <Button variant="outline" className="w-full" onClick={() => setActiveTab("casts")}>
-                View All Casts
-              </Button>
-            </CardFooter>
           </Card>
         </TabsContent>
-
+        
         {/* Performance Tab Content */}
-        <TabsContent value="performance" className="space-y-6">
-          <Card className="col-span-4">
+        <TabsContent value="performance">
+          <Card>
             <CardHeader>
-              <CardTitle>Analytics data will be displayed here</CardTitle>
-              <CardDescription>This section will show detailed performance metrics over time</CardDescription>
+              <CardTitle>Performance Metrics</CardTitle>
+              <CardDescription>Detailed stats and trends for your content</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="h-[300px] flex items-center justify-center border rounded-md">
-                <p className="text-muted-foreground">Performance analytics charts will display here</p>
+              <div className="text-center py-12 text-muted-foreground">
+                <BarChart3 className="h-10 w-10 mx-auto mb-3 text-muted-foreground" />
+                <h3 className="text-lg font-medium mb-1">Performance Analytics Coming Soon</h3>
+                <p>Detailed performance metrics and charts will be available in a future update.</p>
               </div>
             </CardContent>
           </Card>
         </TabsContent>
-
+        
         {/* Audience Tab Content */}
         <TabsContent value="audience">
-          <Card className="col-span-4">
+          <Card>
             <CardHeader>
               <CardTitle>Audience Insights</CardTitle>
-              <CardDescription>Learn about your audience demographics and behavior</CardDescription>
+              <CardDescription>Understand who's engaging with your content</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="h-[300px] flex items-center justify-center border rounded-md">
-                <p className="text-muted-foreground">Audience insights will display here</p>
+              <div className="text-center py-12 text-muted-foreground">
+                <Users className="h-10 w-10 mx-auto mb-3 text-muted-foreground" />
+                <h3 className="text-lg font-medium mb-1">Audience Insights Coming Soon</h3>
+                <p>Detailed audience demographics and engagement stats will be available in a future update.</p>
               </div>
             </CardContent>
           </Card>
         </TabsContent>
-
+        
         {/* Casts Tab Content */}
         <TabsContent value="casts">
           <Card>
-            <CardHeader>
-              <div className="flex justify-between items-center">
-                <div>
-                  <CardTitle>All Casts</CardTitle>
-                  <CardDescription>Manage and analyze your content</CardDescription>
-                </div>
-                <Button onClick={() => navigate("/add-cast")}>Add New Cast</Button>
+            <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div>
+                <CardTitle>Your Casts</CardTitle>
+                <CardDescription>Manage and track all your content</CardDescription>
               </div>
+              <Button onClick={() => navigate("/create-cast")} className="self-start">
+                Create New Cast
+              </Button>
             </CardHeader>
             <CardContent>
-              {castsLoading ? (
-                <div className="flex items-center justify-center h-[200px]">
-                  <div className="animate-spin h-8 w-8 border-4 border-primary rounded-full border-t-transparent"></div>
-                </div>
-              ) : creatorCasts && creatorCasts.length > 0 ? (
-                <div className="border rounded-md divide-y">
+              {creatorCasts && creatorCasts.length > 0 ? (
+                <div className="grid grid-cols-1 gap-4">
                   {creatorCasts.map((cast) => (
-                    <div key={cast.id} className="p-4 flex flex-col md:flex-row gap-4 md:items-center">
-                      <div className="bg-muted aspect-video w-full md:w-32 rounded-md overflow-hidden flex-shrink-0">
+                    <div key={cast.id} className="flex p-4 border rounded-lg items-start gap-4 hover:bg-muted/50 transition-colors">
+                      <div className="bg-muted aspect-video w-32 rounded-md overflow-hidden flex-shrink-0">
                         {cast.thumbnailUrl ? (
                           <img 
                             src={cast.thumbnailUrl} 
@@ -510,47 +509,41 @@ export default function CreatorDashboard() {
                         )}
                       </div>
                       <div className="flex-1">
-                        <h3 className="font-medium">{cast.title}</h3>
-                        <p className="text-sm text-muted-foreground line-clamp-2 mt-1">
-                          {cast.description || "No description"}
+                        <h3 className="font-medium mb-1">{cast.title}</h3>
+                        <p className="text-sm text-muted-foreground line-clamp-2 mb-2">
+                          {cast.description || "No description available"}
                         </p>
-                        <div className="flex items-center text-sm text-muted-foreground gap-3 mt-2">
-                          <span className="flex items-center">
-                            <Calendar className="h-3 w-3 mr-1" /> 
-                            {cast.createdAt ? format(new Date(cast.createdAt), 'MMM d, yyyy') : 'Unknown date'}
-                          </span>
-                          <span className="flex items-center">
-                            <Eye className="h-3 w-3 mr-1" /> {cast.views || 0} views
-                          </span>
+                        <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+                          <div className="flex items-center gap-1">
+                            <Calendar className="h-3.5 w-3.5" />
+                            <span>{cast.createdAt ? format(new Date(cast.createdAt), 'MMM d, yyyy') : 'Unknown date'}</span>
+                          </div>
+                          <div className="flex items-center gap-1">
+                            <Eye className="h-3.5 w-3.5" />
+                            <span>{cast.views?.toLocaleString() || 0} views</span>
+                          </div>
+                          <div className="flex items-center gap-1">
+                            <Heart className="h-3.5 w-3.5" />
+                            <span>{cast.likes?.toLocaleString() || 0} likes</span>
+                          </div>
                         </div>
                       </div>
-                      <div className="flex md:flex-col items-center gap-2 md:w-36">
-                        <Button 
-                          variant="outline" 
-                          className="w-full text-xs"
-                          size="sm"
-                          onClick={() => window.open(`/cast/${cast.id}`, '_blank')}
-                        >
-                          View
-                        </Button>
-                        <Button 
-                          variant="outline" 
-                          className="w-full text-xs"
-                          size="sm"
-                          onClick={() => navigate(`/edit-cast/${cast.id}`)}
-                        >
-                          Edit
+                      <div>
+                        <Button variant="ghost" size="sm" onClick={() => navigate(`/edit-cast/${cast.id}`)}>
+                          <Edit className="h-4 w-4" />
                         </Button>
                       </div>
                     </div>
                   ))}
                 </div>
               ) : (
-                <div className="text-center py-12 border rounded-md">
-                  <Video className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                  <h3 className="text-lg font-medium">No Casts Yet</h3>
-                  <p className="text-muted-foreground mt-1 mb-4">Start creating content to grow your audience</p>
-                  <Button onClick={() => navigate("/add-cast")}>Create Your First Cast</Button>
+                <div className="text-center py-12 text-muted-foreground">
+                  <Video className="h-10 w-10 mx-auto mb-3 text-muted-foreground" />
+                  <h3 className="text-lg font-medium mb-1">No Casts Yet</h3>
+                  <p className="mb-4">You haven't created any casts yet. Get started by creating your first cast.</p>
+                  <Button onClick={() => navigate("/create-cast")}>
+                    Create Your First Cast
+                  </Button>
                 </div>
               )}
             </CardContent>
