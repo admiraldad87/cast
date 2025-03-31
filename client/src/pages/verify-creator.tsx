@@ -129,24 +129,58 @@ export default function VerifyCreatorPage() {
       const socialMediaLinks: Record<string, string> = {};
       if (data.platform && data.profileUrl) {
         socialMediaLinks[data.platform] = data.profileUrl;
+        
+        // Add some validation specific to each platform
+        switch (data.platform) {
+          case 'tiktok':
+            // Check if it contains at least @ or tiktok.com
+            if (!data.profileUrl.includes('@') && !data.profileUrl.includes('tiktok.com')) {
+              throw new Error("Please enter a valid TikTok profile URL containing your username (e.g. https://www.tiktok.com/@username or @username)");
+            }
+            break;
+          case 'youtube':
+            if (!data.profileUrl.includes('youtube.com') && !data.profileUrl.includes('@')) {
+              throw new Error("Please enter a valid YouTube channel URL (e.g. https://www.youtube.com/@channelname)");
+            }
+            break;
+          case 'instagram':
+            if (!data.profileUrl.includes('instagram.com') && !data.profileUrl.includes('@')) {
+              throw new Error("Please enter a valid Instagram profile URL (e.g. https://www.instagram.com/username)");
+            }
+            break;
+          case 'facebook':
+            if (!data.profileUrl.includes('facebook.com')) {
+              throw new Error("Please enter a valid Facebook profile URL (e.g. https://www.facebook.com/username)");
+            }
+            break;
+        }
       }
       
-      const response = await fetch(`/api/creators/${id}/verify/start`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ socialMediaLinks }),
-      });
+      console.log(`Starting verification for ${data.platform} with URL: ${data.profileUrl}`);
+      
+      try {
+        const response = await fetch(`/api/creators/${id}/verify/start`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ socialMediaLinks }),
+        });
 
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || "Failed to start verification");
+        if (!response.ok) {
+          const errorData = await response.json();
+          console.error("Verification start error:", errorData);
+          throw new Error(errorData.message || `Failed to start verification (${response.status})`);
+        }
+
+        return response.json();
+      } catch (error) {
+        console.error("Verification request failed:", error);
+        throw error;
       }
-
-      return response.json();
     },
     onSuccess: (data: VerificationResponse) => {
+      console.log("Verification started successfully:", data);
       setVerificationData(data);
       setVerificationStep('verification');
       toast({
@@ -155,6 +189,7 @@ export default function VerifyCreatorPage() {
       });
     },
     onError: (error) => {
+      console.error("Verification error:", error);
       toast({
         variant: "destructive",
         title: "Verification error",
@@ -171,22 +206,35 @@ export default function VerifyCreatorPage() {
         throw new Error("No verification request in progress");
       }
       
-      const response = await fetch(`/api/creators/${id}/verify/check/${verificationData.requestId}`, {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-        },
-      });
+      console.log(`Checking verification status for request ID: ${verificationData.requestId}`);
+      
+      try {
+        const response = await fetch(`/api/creators/${id}/verify/check/${verificationData.requestId}`, {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+          },
+        });
 
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || "Failed to check verification status");
+        console.log(`Verification check response status: ${response.status}`);
+        
+        if (!response.ok) {
+          const errorData = await response.json();
+          console.error("Verification check error:", errorData);
+          throw new Error(errorData.message || `Failed to check verification status (${response.status})`);
+        }
+
+        const responseData = await response.json();
+        console.log("Verification check response:", responseData);
+        return responseData;
+      } catch (error) {
+        console.error("Verification check request failed:", error);
+        throw error;
       }
-
-      return response.json();
     },
     onSuccess: (data) => {
       if (data.verified) {
+        console.log("Verification successful:", data);
         setVerificationStep('success');
         toast({
           title: "Verification successful!",
@@ -195,14 +243,16 @@ export default function VerifyCreatorPage() {
         // Refresh creator data
         queryClient.invalidateQueries({ queryKey: [`/api/creators/${id}`] });
       } else {
+        console.log("Verification pending:", data);
         toast({
           variant: "default",
           title: "Verification pending",
-          description: "We couldn't find your verification code yet. Make sure it's visible in your profile and try again.",
+          description: data.message || "We couldn't find your verification code yet. Make sure it's visible in your profile and try again.",
         });
       }
     },
     onError: (error) => {
+      console.error("Verification check error:", error);
       toast({
         variant: "destructive",
         title: "Verification check failed",

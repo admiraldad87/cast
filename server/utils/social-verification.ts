@@ -22,6 +22,15 @@ export function extractUsername(url: string, platform: 'tiktok' | 'youtube' | 'i
         // https://www.tiktok.com/@username
         // https://tiktok.com/@username
         // https://tiktok.com/username (without @)
+        // Also handle URLs with @ in them directly
+
+        // First, check if the URL itself contains an @username pattern
+        const fullUrlMatch = url.match(/@([a-zA-Z0-9_.]+)/);
+        if (fullUrlMatch) {
+          return fullUrlMatch[1];
+        }
+        
+        // Next, try the regular path patterns
         let tiktokMatch = urlObj.pathname.match(/^\/@([^\/]+)/);
         if (!tiktokMatch) {
           // Try without @ in the URL path
@@ -34,6 +43,8 @@ export function extractUsername(url: string, platform: 'tiktok' | 'youtube' | 'i
           const commonPaths = ['explore', 'trending', 'live', 'messages', 'upload', 'notifications'];
           return commonPaths.includes(username) ? null : username;
         }
+        
+        console.log("Could not extract TikTok username from URL:", url);
         return null;
       
       case 'youtube':
