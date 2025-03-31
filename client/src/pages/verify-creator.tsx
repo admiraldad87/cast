@@ -14,6 +14,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
 import { Cross, Check, AlertTriangle, Copy, ExternalLink } from "lucide-react";
+import { SiYoutube, SiTiktok, SiInstagram, SiFacebook } from "react-icons/si";
 
 // Creator interface for the page
 interface Creator {
@@ -32,15 +33,11 @@ interface Creator {
 
 // Form schema
 const formSchema = z.object({
-  youtube: z.string().url("Please enter a valid YouTube URL").optional().or(z.literal("")),
-  tiktok: z.string().url("Please enter a valid TikTok URL").optional().or(z.literal("")),
-  instagram: z.string().url("Please enter a valid Instagram URL").optional().or(z.literal("")),
-  facebook: z.string().url("Please enter a valid Facebook URL").optional().or(z.literal("")),
-  twitter: z.string().url("Please enter a valid Twitter URL").optional().or(z.literal("")),
-}).refine(data => 
-  data.youtube || data.tiktok || data.instagram || data.facebook || data.twitter, 
-  { message: "At least one social media link is required" }
-);
+  platform: z.enum(["youtube", "tiktok", "instagram", "facebook"], {
+    required_error: "Please select a social media platform",
+  }),
+  profileUrl: z.string().url("Please enter a valid URL").min(1, "Profile URL is required"),
+});
 
 // Type for verification response
 type VerificationResponse = {
@@ -92,40 +89,54 @@ export default function VerifyCreatorPage() {
     enabled: !!id,
   });
 
-  // Form for social media links
-  const form = useForm({
+  // Form for social media platform selection and URL
+  const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      youtube: "",
-      tiktok: "",
-      instagram: "",
-      facebook: "",
-      twitter: "",
+      platform: undefined as any, // This allows the platform to be initialized as undefined
+      profileUrl: "",
     },
   });
   
-  // Update form values when creator data is loaded
-  React.useEffect(() => {
-    if (creator) {
-      form.reset({
-        youtube: creator.creator_channel_youtube || "",
-        tiktok: creator.creator_channel_tiktok || "",
-        instagram: creator.creator_channel_instagram || "",
-        facebook: creator.creator_channel_facebook || "",
-        twitter: creator.creator_channel_x || "",
-      });
+  // Pre-fill profile URL when platform is selected based on creator data
+  const onPlatformSelect = (platform: "youtube" | "tiktok" | "instagram" | "facebook") => {
+    if (!creator) return;
+    
+    let profileUrl = "";
+    switch (platform) {
+      case "youtube":
+        profileUrl = creator.creator_channel_youtube || "";
+        break;
+      case "tiktok":
+        profileUrl = creator.creator_channel_tiktok || "";
+        break;
+      case "instagram":
+        profileUrl = creator.creator_channel_instagram || "";
+        break;
+      case "facebook":
+        profileUrl = creator.creator_channel_facebook || "";
+        break;
     }
-  }, [creator, form]);
+    
+    form.setValue("platform", platform);
+    form.setValue("profileUrl", profileUrl);
+  };
 
   // Start verification process mutation
   const startVerificationMutation = useMutation({
     mutationFn: async (data: z.infer<typeof formSchema>) => {
+      // Transform the platform and profileUrl into the expected format
+      const socialMediaLinks: Record<string, string> = {};
+      if (data.platform && data.profileUrl) {
+        socialMediaLinks[data.platform] = data.profileUrl;
+      }
+      
       const response = await fetch(`/api/creators/${id}/verify/start`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ socialMediaLinks: data }),
+        body: JSON.stringify({ socialMediaLinks }),
       });
 
       if (!response.ok) {
@@ -312,73 +323,101 @@ export default function VerifyCreatorPage() {
               <Separator />
 
               <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                  <div>
+                    <h4 className="text-base font-medium mb-3">Select a platform to verify with:</h4>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                      <Button
+                        type="button"
+                        variant={form.watch("platform") === "youtube" ? "default" : "outline"}
+                        className="flex flex-col items-center justify-center h-24 p-2 gap-2"
+                        onClick={() => onPlatformSelect("youtube")}
+                      >
+                        <SiYoutube className="h-8 w-8 text-red-600" />
+                        <span>YouTube</span>
+                      </Button>
+                      
+                      <Button
+                        type="button"
+                        variant={form.watch("platform") === "tiktok" ? "default" : "outline"}
+                        className="flex flex-col items-center justify-center h-24 p-2 gap-2"
+                        onClick={() => onPlatformSelect("tiktok")}
+                      >
+                        <SiTiktok className="h-8 w-8 text-black" />
+                        <span>TikTok</span>
+                      </Button>
+                      
+                      <Button
+                        type="button"
+                        variant={form.watch("platform") === "instagram" ? "default" : "outline"}
+                        className="flex flex-col items-center justify-center h-24 p-2 gap-2"
+                        onClick={() => onPlatformSelect("instagram")}
+                      >
+                        <SiInstagram className="h-8 w-8 text-pink-600" />
+                        <span>Instagram</span>
+                      </Button>
+                      
+                      <Button
+                        type="button"
+                        variant={form.watch("platform") === "facebook" ? "default" : "outline"}
+                        className="flex flex-col items-center justify-center h-24 p-2 gap-2"
+                        onClick={() => onPlatformSelect("facebook")}
+                      >
+                        <SiFacebook className="h-8 w-8 text-blue-600" />
+                        <span>Facebook</span>
+                      </Button>
+                    </div>
+                  </div>
+                  
                   <FormField
                     control={form.control}
-                    name="youtube"
+                    name="platform"
                     render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>YouTube Channel URL</FormLabel>
+                      <FormItem className="hidden">
                         <FormControl>
-                          <Input 
-                            placeholder="https://www.youtube.com/@YourChannelName" 
-                            {...field}
-                          />
+                          <input type="hidden" {...field} />
                         </FormControl>
-                        <FormDescription>
-                          The full URL to your YouTube channel
-                        </FormDescription>
                         <FormMessage />
                       </FormItem>
                     )}
                   />
 
-                  <FormField
-                    control={form.control}
-                    name="tiktok"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>TikTok Profile URL</FormLabel>
-                        <FormControl>
-                          <Input 
-                            placeholder="https://www.tiktok.com/@username" 
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormDescription>
-                          The full URL to your TikTok profile
-                        </FormDescription>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="instagram"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Instagram Profile URL</FormLabel>
-                        <FormControl>
-                          <Input 
-                            placeholder="https://www.instagram.com/username" 
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormDescription>
-                          The full URL to your Instagram profile
-                        </FormDescription>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                  {form.watch("platform") && (
+                    <FormField
+                      control={form.control}
+                      name="profileUrl"
+                      render={({ field }) => {
+                        const platform = form.watch("platform");
+                        return (
+                          <FormItem>
+                            <FormLabel>{platform.charAt(0).toUpperCase() + platform.slice(1)} Profile URL</FormLabel>
+                            <FormControl>
+                              <Input 
+                                placeholder={`https://www.${platform}.com/${platform === "youtube" ? "@YourChannelName" : "username"}`}
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormDescription>
+                              The full URL to your {platform} profile
+                            </FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        );
+                      }}
+                    />
+                  )}
 
                   <div className="flex justify-end mt-6">
                     <Button 
                       type="submit" 
-                      disabled={startVerificationMutation.isPending}
+                      disabled={startVerificationMutation.isPending || !form.watch("platform")}
                     >
-                      {startVerificationMutation.isPending ? "Starting..." : "Start Verification"}
+                      {startVerificationMutation.isPending ? "Starting..." : (() => {
+                        const platform = form.watch("platform");
+                        return platform 
+                          ? `Verify with ${platform.charAt(0).toUpperCase() + platform.slice(1)}` 
+                          : "Verify with Selected Platform";
+                      })()}
                     </Button>
                   </div>
                 </form>
