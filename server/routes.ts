@@ -1722,6 +1722,14 @@ export function registerRoutes(app: Express): void {
       if (isNaN(creatorId) || isNaN(requestId)) {
         return res.status(400).json({ error: "Invalid parameters" });
       }
+      
+      // Import tracking utilities
+      const { getClientIP, truncateUserAgent, getIPLocationInfo } = await import('./utils/ip-tracker');
+      
+      // Get IP address and user agent for tracking
+      const ipAddress = getClientIP(req);
+      const userAgent = truncateUserAgent(req.headers['user-agent']);
+      const geoLocation = getIPLocationInfo(ipAddress);
 
       // Find the verification request
       const [verificationRequest] = await db
@@ -1740,6 +1748,18 @@ export function registerRoutes(app: Express): void {
       if (!verificationRequest) {
         return res.status(404).json({ error: "Verification request not found" });
       }
+
+      // Increment attempt counter and update tracking info
+      await db
+        .update(creatorVerificationRequests)
+        .set({
+          attemptCount: (verificationRequest.attemptCount || 0) + 1,
+          lastAttemptAt: new Date(),
+          ipAddress,
+          userAgent,
+          geoLocation
+        })
+        .where(eq(creatorVerificationRequests.id, requestId));
 
       // Get creator details
       const [creator] = await db

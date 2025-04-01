@@ -55,6 +55,11 @@ export const creators = pgTable("creators", {
   verified: boolean("verified").default(false),
   verification_date: timestamp("verification_date"),
   verified_by: integer("verified_by").references(() => users.id),
+  // Platform-specific verification flags
+  tiktok_verified: boolean("tiktok_verified").default(false),
+  youtube_verified: boolean("youtube_verified").default(false),
+  instagram_verified: boolean("instagram_verified").default(false),
+  facebook_verified: boolean("facebook_verified").default(false),
 });
 
 export const creatorFollowers = pgTable("creator_followers", {

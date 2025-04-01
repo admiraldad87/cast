@@ -284,31 +284,84 @@ export async function verifyYouTubeProfile(username: string, verificationCode: s
  * @param platform The social media platform
  * @param profileUrl The profile URL
  * @param verificationCode The verification code to look for
- * @returns Whether the verification code was found
+ * @param ipAddress Client IP address for verification tracking
+ * @param userAgent Client user agent for verification tracking
+ * @returns Whether the verification code was found with detailed tracking data
  */
 export async function verifySocialMediaProfile(
   platform: 'tiktok' | 'youtube' | 'instagram' | 'facebook',
   profileUrl: string,
-  verificationCode: string
+  verificationCode: string,
+  ipAddress?: string,
+  userAgent?: string
 ): Promise<{
   verified: boolean,
   username: string | null,
-  message: string
+  message: string,
+  timestamp: string,
+  verificationData: Record<string, any>,
+  ipData?: Record<string, any>
 }> {
   // Extract username from URL
   const username = extractUsername(profileUrl, platform);
+  const timestamp = new Date().toISOString();
+  
+  // Create detailed verification tracking data
+  const trackingData: Record<string, any> = {
+    platform,
+    profileUrl,
+    timestamp,
+    ipAddress,
+    userAgent: userAgent ? userAgent.substring(0, 255) : undefined, // Truncate long user agents
+    username,
+    verificationCode,
+  };
+  
+  // Get IP geolocation data 
+  let ipData: Record<string, any> = {};
+  if (ipAddress) {
+    try {
+      // Basic IP data - in a production app you might use a service like ipinfo.io or MaxMind
+      ipData = {
+        ip: ipAddress,
+        timestamp,
+        // We don't do a lookup here to avoid external API dependency
+        // but you would typically use a GeoIP service in production
+      };
+      
+      // Add some basic data if it's a localhost IP
+      if (ipAddress === '127.0.0.1' || ipAddress === '::1') {
+        ipData.country = 'Local';
+        ipData.city = 'Localhost';
+        ipData.region = 'Development';
+      }
+      
+    } catch (error) {
+      console.error('Error getting IP data:', error);
+    }
+  }
   
   if (!username) {
+    const errorData = {
+      error: 'username_extraction_failed',
+      profileUrl,
+      timestamp,
+    };
+    
     return {
       verified: false,
       username: null,
-      message: `Could not extract username from ${platform} URL: ${profileUrl}`
+      message: `Could not extract username from ${platform} URL: ${profileUrl}`,
+      timestamp,
+      verificationData: { ...trackingData, ...errorData },
+      ipData
     };
   }
   
   // Verify based on platform
   let verified = false;
   let message = '';
+  let verificationData: Record<string, any> = { ...trackingData };
   
   try {
     switch (platform) {
@@ -317,6 +370,12 @@ export async function verifySocialMediaProfile(
         message = verified 
           ? `Successfully verified TikTok profile @${username} with code "${verificationCode}"`
           : `Could not find verification code "${verificationCode}" in TikTok profile @${username}. Please make sure the code is in your bio and your profile is public.`;
+        verificationData.platformSpecific = { 
+          username,
+          profileUrl,
+          verified,
+          platform: 'tiktok'
+        };
         break;
         
       case 'youtube':
@@ -324,31 +383,78 @@ export async function verifySocialMediaProfile(
         message = verified 
           ? `Successfully verified YouTube channel @${username} with code "${verificationCode}"`
           : `Could not find verification code "${verificationCode}" in YouTube channel @${username}. Please make sure the code is in your channel description and your channel is public.`;
+        verificationData.platformSpecific = { 
+          username,
+          profileUrl,
+          verified,
+          platform: 'youtube'
+        };
         break;
         
       case 'instagram':
         // For now, we'll simulate verification for Instagram
         verified = true; // Simulated success
         message = `Successfully verified Instagram profile @${username} with code "${verificationCode}" (simulated)`;
+        verificationData.platformSpecific = { 
+          username,
+          profileUrl,
+          verified,
+          simulated: true,
+          platform: 'instagram'
+        };
         break;
         
       case 'facebook':
         // For now, we'll simulate verification for Facebook
         verified = true; // Simulated success
         message = `Successfully verified Facebook profile ${username} with code "${verificationCode}" (simulated)`;
+        verificationData.platformSpecific = { 
+          username,
+          profileUrl,
+          verified,
+          simulated: true,
+          platform: 'facebook'
+        };
         break;
         
       default:
         message = `Unsupported platform: ${platform}`;
+        verificationData.error = 'unsupported_platform';
     }
     
-    return { verified, username, message };
+    // Add result data
+    verificationData.result = {
+      verified,
+      message,
+      timestamp,
+    };
+    
+    return { 
+      verified, 
+      username, 
+      message,
+      timestamp,
+      verificationData,
+      ipData
+    };
   } catch (error) {
     console.error(`Error verifying ${platform} profile:`, error);
+    
+    // Collect error details for tracking
+    const errorData = {
+      error: 'verification_error',
+      errorMessage: error instanceof Error ? error.message : String(error),
+      errorStack: error instanceof Error ? error.stack : undefined,
+      timestamp,
+    };
+    
     return {
       verified: false,
       username,
-      message: `Error verifying ${platform} profile: ${error instanceof Error ? error.message : String(error)}`
+      message: `Error verifying ${platform} profile: ${error instanceof Error ? error.message : String(error)}`,
+      timestamp,
+      verificationData: { ...verificationData, ...errorData },
+      ipData
     };
   }
 }
