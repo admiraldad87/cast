@@ -601,6 +601,44 @@ export type BassCoinsTransaction = typeof bassCoinsTransactions.$inferSelect;
 export type BassCoinsSettings = typeof bassCoinsSettings.$inferSelect;
 export type BassCoinsFeatureReward = typeof bassCoinsFeatureRewards.$inferSelect;
 
+// Creator verification system
+export const creatorVerificationRequests = pgTable("creator_verification_requests", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  creatorId: integer("creator_id").notNull().references(() => creators.id, { onDelete: "cascade" }),
+  verificationCode: text("verification_code").notNull(),
+  status: text("status", { enum: ["pending", "approved", "rejected", "expired", "failed"] }).default("pending").notNull(),
+  socialMediaLinks: jsonb("social_media_links").default({}).notNull(),
+  adminNotes: text("admin_notes"),
+  verifiedAt: timestamp("verified_at"),
+  rejectedAt: timestamp("rejected_at"),
+  expiredAt: timestamp("expired_at"),
+  ipAddress: text("ip_address"),
+  userAgent: text("user_agent"),
+  geoLocation: jsonb("geo_location").default({}),
+  attemptCount: integer("attempt_count").default(0),
+  lastAttemptAt: timestamp("last_attempt_at"),
+  verificationData: jsonb("verification_data").default({}),
+  deleted: boolean("deleted").default(false),
+  failureReason: text("failure_reason"),
+  // Admin approval tracking
+  adminApprovedBy: integer("admin_approved_by").references(() => users.id),
+  adminApprovedAt: timestamp("admin_approved_at"),
+  adminRejectedBy: integer("admin_rejected_by").references(() => users.id),
+  adminRejectedAt: timestamp("admin_rejected_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const creatorVerificationRequestsRelations = relations(creatorVerificationRequests, ({ one }) => ({
+  user: one(users, { fields: [creatorVerificationRequests.userId], references: [users.id] }),
+  creator: one(creators, { fields: [creatorVerificationRequests.creatorId], references: [creators.id] }),
+}));
+
+export type CreatorVerificationRequest = typeof creatorVerificationRequests.$inferSelect;
+export const insertCreatorVerificationRequestSchema = createInsertSchema(creatorVerificationRequests);
+export const selectCreatorVerificationRequestSchema = createSelectSchema(creatorVerificationRequests);
+
 
 // Add collectionFollows relations
 export const collectionFollowsRelations = relations(collectionFollows, ({ one }) => ({
