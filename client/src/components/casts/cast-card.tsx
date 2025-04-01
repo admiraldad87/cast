@@ -10,10 +10,11 @@ import { Button } from "@/components/ui/button";
 import { Heart, ExternalLink, Video } from "lucide-react";
 import { SiYoutube, SiTiktok } from "react-icons/si";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { Cast } from "@db/schema";
+import type { Cast, User } from "@db/schema";
 import { useCasts } from "@/hooks/use-casts";
 import { useCollections } from "@/hooks/use-collections";
 import CollectionModal from "@/components/collections/collection-modal";
+import CommentDrawer from "@/components/comments/comment-drawer";
 import {
   AlertDialog,
   AlertDialogContent,
@@ -27,15 +28,35 @@ import {
 import { usePermission } from "@/hooks/use-permission";
 import { useUser } from "@/hooks/use-user";
 
+// Frontend user with additional fields
+interface FrontendUser extends User {
+  role?: 'guest' | 'user' | 'admin';
+}
+
+// Extended cast type with needed fields
+interface ExtendedCast extends Cast {
+  commentCount?: number;
+  creator?: {
+    id?: number;
+    name?: string;
+    username?: string;
+    avatarUrl?: string;
+    creator_channel_name?: string;
+    creator_channel_description?: string;
+  };
+}
+
 interface CastCardProps {
   cast: Cast & {
     creator?: {
+      id?: number;
       name?: string;
       username?: string;
       avatarUrl?: string;
       creator_channel_name?: string;
       creator_channel_description?: string;
     };
+    commentCount?: number;
   };
   className?: string;
 }
@@ -48,7 +69,10 @@ export default function CastCard({ cast, className }: CastCardProps) {
   const { isCastInCollection } = useCollections();
   const isInCollection = isCastInCollection(cast.id);
   const canCollectCasts = usePermission("collectCasts");
-  const { user } = useUser();
+  const { user } = useUser() as { user: FrontendUser | null };
+  
+  // Check if user is guest based on id or role
+  const isGuest = !user || user.id === -1 || user.role === 'guest';
 
   const isYoutubeUrl =
     cast.url?.includes("youtube.com") || cast.url?.includes("youtu.be");
@@ -168,13 +192,20 @@ export default function CastCard({ cast, className }: CastCardProps) {
           </div>
         </CardContent>
 
-        <CardFooter className="pt-2 pb-2 px-3">
-          {user?.role === "guest" ? (
+        <CardFooter className="pt-2 pb-2 px-3 flex justify-between">
+          {/* Comment drawer */}
+          <CommentDrawer 
+            castId={cast.id} 
+            commentCount={cast.commentCount || 0} 
+          />
+          
+          {/* Like button */}
+          {isGuest ? (
             <Button
               variant="ghost"
               size="sm"
               onClick={() => (window.location.href = "/login")}
-              className="ml-auto gap-2"
+              className="gap-2"
             >
               <Heart className='h-4 w-4' />
             </Button>
@@ -187,7 +218,7 @@ export default function CastCard({ cast, className }: CastCardProps) {
                   ? setIsUnlikeDialogOpen(true)
                   : setIsCollectionModalOpen(true)
               }
-              className={`ml-auto gap-2 ${isInCollection ? "text-red-500 hover:text-red-600" : ""}`}
+              className={`gap-2 ${isInCollection ? "text-red-500 hover:text-red-600" : ""}`}
             >
               <Heart
                 className={`h-4 w-4 ${isInCollection ? "fill-current" : ""}`}
