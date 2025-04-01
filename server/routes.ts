@@ -4851,6 +4851,83 @@ export function registerRoutes(app: Express): void {
     }
   });
 
+  // Unverify a creator (remove verification and ownership)
+  app.post("/api/admin/creators/:id/unverify", checkPermission('feature', 'manage-verification-requests'), async (req, res) => {
+    try {
+      const creatorId = parseInt(req.params.id);
+      if (isNaN(creatorId)) {
+        return res.status(400).json({ error: "Invalid creator ID" });
+      }
+
+      // Find the creator
+      const [creator] = await db
+        .select()
+        .from(creators)
+        .where(eq(creators.id, creatorId))
+        .limit(1);
+
+      if (!creator) {
+        return res.status(404).json({ error: "Creator not found" });
+      }
+
+      if (!creator.verified || !creator.owner_id) {
+        return res.status(400).json({ error: "Creator is not verified or does not have an owner" });
+      }
+
+      // Get owner info before unverifying
+      const [owner] = await db
+        .select()
+        .from(users)
+        .where(eq(users.id, creator.owner_id))
+        .limit(1);
+
+      // Update the creator record to remove verification and ownership
+      const [updatedCreator] = await db
+        .update(creators)
+        .set({
+          verified: false,
+          owner_id: null,
+          youtube_verified: false,
+          tiktok_verified: false,
+          instagram_verified: false,
+          facebook_verified: false,
+          twitter_verified: false,
+          verification_method: null,
+          verification_date: null,
+          admin_notes: req.body.adminNotes ? 
+            (creator.admin_notes ? creator.admin_notes + "\n\n" + req.body.adminNotes : req.body.adminNotes) : 
+            creator.admin_notes
+        })
+        .where(eq(creators.id, creatorId))
+        .returning();
+
+      // Send a notification to the previous owner
+      if (owner) {
+        await db.insert(notifications).values({
+          userId: owner.id,
+          type: "creator_verification",
+          message: `Your verification for the creator page "${creator.creator_channel_name}" has been removed by an administrator.`,
+          metadata: {
+            creatorId: creator.id,
+            reason: req.body.adminNotes || ""
+          },
+        });
+      }
+
+      res.json({
+        success: true,
+        creator: updatedCreator,
+        message: "Creator has been unverified and ownership removed"
+      });
+    } catch (error) {
+      console.error("Error unverifying creator:", error);
+      res.status(500).json({ 
+        error: "Internal server error", 
+        message: "Failed to unverify creator" 
+      });
+    }
+  });
+
   app.get("/api/admin/achievements", checkPermission('feature', 'manage-achievements'), async (req, res) => {
     try {
       // Using direct select instead of query builder

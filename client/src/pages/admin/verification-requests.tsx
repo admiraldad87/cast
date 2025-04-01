@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
-import { AlertTriangle, Check, X, ExternalLink, Info, Search } from "lucide-react";
+import { AlertTriangle, Check, X, ExternalLink, Info, Search, ShieldX } from "lucide-react";
 import { format } from "date-fns";
 
 // Type for the verification request
@@ -54,6 +54,7 @@ export default function VerificationRequestsPage() {
   const [adminNotes, setAdminNotes] = useState("");
   const [isApproveDialogOpen, setIsApproveDialogOpen] = useState(false);
   const [isRejectDialogOpen, setIsRejectDialogOpen] = useState(false);
+  const [isUnverifyDialogOpen, setIsUnverifyDialogOpen] = useState(false);
 
   // Fetch verification requests
   const { data: requests, isLoading, error } = useQuery<VerificationRequest[]>({
@@ -180,6 +181,43 @@ export default function VerificationRequestsPage() {
         variant: "destructive",
         title: "Check failed",
         description: error instanceof Error ? error.message : "Failed to check verification",
+      });
+    },
+  });
+  
+  // Unverify creator mutation
+  const unverifyCreatorMutation = useMutation({
+    mutationFn: async (creatorId: number) => {
+      const response = await fetch(`/api/admin/creators/${creatorId}/unverify`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ adminNotes }),
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || "Failed to unverify creator");
+      }
+
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Creator unverified",
+        description: "The creator has been unverified and ownership has been removed.",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/verification-requests"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/creators"] });
+      setIsUnverifyDialogOpen(false);
+      setIsDetailsOpen(false);
+    },
+    onError: (error) => {
+      toast({
+        variant: "destructive",
+        title: "Unverify failed",
+        description: error instanceof Error ? error.message : "Failed to unverify creator",
       });
     },
   });
@@ -515,6 +553,16 @@ export default function VerificationRequestsPage() {
                     </>
                   )}
                   
+                  {selectedRequest.status === "approved" && (
+                    <Button 
+                      variant="destructive" 
+                      onClick={() => setIsUnverifyDialogOpen(true)}
+                    >
+                      <ShieldX className="h-4 w-4 mr-2" />
+                      Unverify Creator
+                    </Button>
+                  )}
+                  
                   <Button
                     variant="outline"
                     onClick={() => navigate(`/creator/${selectedRequest.creatorId}`)}
@@ -597,6 +645,51 @@ export default function VerificationRequestsPage() {
               disabled={rejectMutation.isPending}
             >
               {rejectMutation.isPending ? "Rejecting..." : "Reject Request"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Unverify Creator Confirmation Dialog */}
+      <Dialog open={isUnverifyDialogOpen} onOpenChange={setIsUnverifyDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Unverify Creator</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to remove verification from this creator?
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="py-4">
+            <p>This will:</p>
+            <ul className="list-disc pl-5 mt-2 space-y-1">
+              <li>Remove verified status from the creator</li>
+              <li>Remove ownership from the current user</li>
+              <li>Allow the creator to be claimed by another user in the future</li>
+            </ul>
+            
+            <Alert className="mt-4 bg-yellow-50 text-yellow-800 border-yellow-200">
+              <AlertTriangle className="h-4 w-4" />
+              <AlertTitle>Warning</AlertTitle>
+              <AlertDescription>
+                This action cannot be undone. The current owner will lose access to manage this creator page.
+              </AlertDescription>
+            </Alert>
+          </div>
+          
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setIsUnverifyDialogOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => selectedRequest && unverifyCreatorMutation.mutate(selectedRequest.creatorId)}
+              disabled={unverifyCreatorMutation.isPending}
+            >
+              {unverifyCreatorMutation.isPending ? "Processing..." : "Unverify Creator"}
             </Button>
           </DialogFooter>
         </DialogContent>
