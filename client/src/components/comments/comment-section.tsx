@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useComments } from '@/hooks/use-comments';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -32,7 +32,7 @@ interface CommentSectionProps {
 }
 
 export default function CommentSection({ castId }: CommentSectionProps) {
-  const { comments, isLoading, addComment } = useComments(castId);
+  const { comments, isLoading, addComment, refetch } = useComments(castId);
   const [newComment, setNewComment] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
@@ -43,6 +43,13 @@ export default function CommentSection({ castId }: CommentSectionProps) {
   // Since we're getting an error that the permission doesn't exist, let's assume all users can comment
   // In a production environment, you'd check against a real permission
   const canComment = !!user; // Allow any logged-in user to comment
+  
+  // Refresh comments on mount
+  useEffect(() => {
+    if (castId) {
+      refetch();
+    }
+  }, [castId, refetch]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -52,6 +59,9 @@ export default function CommentSection({ castId }: CommentSectionProps) {
       setIsSubmitting(true);
       await addComment(newComment);
       setNewComment('');
+      
+      // Manually refresh comments to ensure they're up to date
+      await refetch();
       
       // Show Bass Coins reward message alongside success
       toast({

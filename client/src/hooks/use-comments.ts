@@ -16,7 +16,7 @@ interface CommentResponseData {
 export function useComments(castId: number) {
   const queryClient = useQueryClient();
 
-  const { data: comments, isLoading } = useQuery<Comment[]>({
+  const { data: comments, isLoading, refetch } = useQuery<Comment[]>({
     queryKey: [`/api/casts/${castId}/comments`],
     enabled: !!castId,
   });
@@ -79,6 +79,8 @@ export function useComments(castId: number) {
     addComment: addComment.mutateAsync,
     userCommentStats,
     // Expose if the mutation is currently in progress 
-    isAdding: addComment.isPending
+    isAdding: addComment.isPending,
+    // Expose refetch function to manually refresh comments
+    refetch
   };
 }
