@@ -71,8 +71,8 @@ export default function CommentItem({ comment }: CommentItemProps) {
   const handleVote = (voteType: 'upvote' | 'downvote') => {
     if (!isLoggedIn) return;
     
-    // Prevent users from voting on their own comments
-    if (user?.id === comment.userId) {
+    // Prevent users from voting on their own comments (except admins)
+    if (user?.id === comment.userId && !user?.isAdmin) {
       toast({
         title: "Cannot vote on own comment",
         description: "You cannot vote on your own comments",
@@ -120,8 +120,8 @@ export default function CommentItem({ comment }: CommentItemProps) {
   };
 
   const handleAward = (awardTypeId: number) => {
-    // Prevent users from giving awards to their own comments
-    if (user?.id === comment.userId) {
+    // Prevent users from giving awards to their own comments (except admins)
+    if (user?.id === comment.userId && !user?.isAdmin) {
       toast({
         title: "Cannot award own comment",
         description: "You cannot give awards to your own comments",

@@ -5074,12 +5074,12 @@ export function registerRoutes(app: Express): void {
   // Get all award types
   app.get('/api/awards/types', async (req, res) => {
     try {
-      const awardTypes = await db.query.awardTypes.findMany({
+      const awardTypesList = await db.query.awardTypes.findMany({
         where: eq(awardTypes.isActive, true),
         orderBy: [asc(awardTypes.bassCoinsPrice)]
       });
       
-      return res.json(awardTypes);
+      return res.json(awardTypesList);
     } catch (error) {
       console.error('Error fetching award types:', error);
       return res.status(500).json({ error: 'Failed to fetch award types' });
@@ -5153,8 +5153,8 @@ export function registerRoutes(app: Express): void {
         return res.status(404).json({ error: 'Cast not found' });
       }
       
-      // Check if user is trying to award their own cast
-      if (cast.userId === req.user.id) {
+      // Check if user is trying to award their own cast - admins are exempt
+      if (cast.userId === req.user.id && !req.user.isAdmin) {
         return res.status(403).json({ 
           error: 'Cannot award your own cast',
           message: 'You cannot give awards to your own casts'
