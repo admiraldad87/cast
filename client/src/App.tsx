@@ -1,3 +1,4 @@
+import React from "react";
 import { Switch, Route, useLocation } from "wouter";
 import { lazy, Suspense } from "react";
 import { queryClient } from "./lib/queryClient";
@@ -12,7 +13,7 @@ import AuthPage from "@/pages/auth-page";
 import Profile from "@/pages/profile";
 import Collections from "@/pages/collections";
 import EditCreator from "@/pages/edit-creator";
-import AdminLayout from "@/components/admin/layout";
+import AdminLayout from "./components/admin/layout";
 import MaintenancePage from "./pages/maintenance";
 import { useUser } from "@/hooks/use-user";
 import { useToast } from "@/hooks/use-toast";
@@ -242,6 +243,24 @@ function Router() {
               requireAdmin
               layout={AdminLayout}
             />
+          )}
+        />
+        <Route
+          path="/admin/awards"
+          component={() => (
+            <Suspense
+              fallback={
+                <div className="flex items-center justify-center min-h-[50vh]">
+                  <div className="animate-spin h-8 w-8 border-4 border-primary rounded-full border-t-transparent" />
+                </div>
+              }
+            >
+              <ProtectedRoute
+                component={lazy(() => import("./pages/admin/awards"))}
+                requireAdmin
+                layout={AdminLayout}
+              />
+            </Suspense>
           )}
         />
         <Route

@@ -5432,6 +5432,153 @@ export function registerRoutes(app: Express): void {
     }
   });
 
+  // Admin Award Management Routes
+  // Get all award types (including inactive ones)
+  app.get('/api/admin/awards/types', checkPermission('feature', 'manage-awards'), async (req, res) => {
+    try {
+      const awardTypesList = await db.query.awardTypes.findMany({
+        orderBy: [
+          asc(awardTypes.tier),
+          asc(awardTypes.bassCoinsPrice)
+        ]
+      });
+      
+      return res.json(awardTypesList);
+    } catch (error) {
+      console.error('Error fetching admin award types:', error);
+      return res.status(500).json({ error: 'Failed to fetch award types' });
+    }
+  });
+  
+  // Create new award type
+  app.post('/api/admin/awards/types', checkPermission('feature', 'manage-awards'), async (req, res) => {
+    if (!req.user?.isAdmin) {
+      return res.status(403).json({ error: 'Admin access required' });
+    }
+    
+    try {
+      const { name, description, iconUrl, bassCoinsPrice, tier, isActive } = req.body;
+      
+      // Validate required fields
+      if (!name || !tier || !bassCoinsPrice) {
+        return res.status(400).json({ 
+          error: 'Missing required fields',
+          message: 'name, tier, and bassCoinsPrice are required'
+        });
+      }
+      
+      // Create the award type
+      const [newAwardType] = await db
+        .insert(awardTypes)
+        .values({
+          name,
+          description: description || null,
+          iconUrl: iconUrl || null,
+          bassCoinsPrice,
+          tier,
+          isActive: isActive !== undefined ? isActive : true
+        })
+        .returning();
+      
+      res.status(201).json(newAwardType);
+    } catch (error) {
+      console.error('Error creating award type:', error);
+      res.status(500).json({ error: 'Failed to create award type' });
+    }
+  });
+  
+  // Update award type
+  app.put('/api/admin/awards/types/:id', checkPermission('feature', 'manage-awards'), async (req, res) => {
+    if (!req.user?.isAdmin) {
+      return res.status(403).json({ error: 'Admin access required' });
+    }
+    
+    try {
+      const awardTypeId = parseInt(req.params.id);
+      if (isNaN(awardTypeId)) {
+        return res.status(400).json({ error: 'Invalid award type ID' });
+      }
+      
+      const { name, description, iconUrl, bassCoinsPrice, tier, isActive } = req.body;
+      
+      // Update the award type
+      const [updatedAwardType] = await db
+        .update(awardTypes)
+        .set({
+          name,
+          description: description || null,
+          iconUrl: iconUrl || null,
+          bassCoinsPrice,
+          tier,
+          isActive: isActive !== undefined ? isActive : true
+        })
+        .where(eq(awardTypes.id, awardTypeId))
+        .returning();
+      
+      if (!updatedAwardType) {
+        return res.status(404).json({ error: 'Award type not found' });
+      }
+      
+      res.json(updatedAwardType);
+    } catch (error) {
+      console.error('Error updating award type:', error);
+      res.status(500).json({ error: 'Failed to update award type' });
+    }
+  });
+  
+  // Delete award type
+  app.delete('/api/admin/awards/types/:id', checkPermission('feature', 'manage-awards'), async (req, res) => {
+    if (!req.user?.isAdmin) {
+      return res.status(403).json({ error: 'Admin access required' });
+    }
+    
+    try {
+      const awardTypeId = parseInt(req.params.id);
+      if (isNaN(awardTypeId)) {
+        return res.status(400).json({ error: 'Invalid award type ID' });
+      }
+      
+      // First, check if this award type has been used
+      const existingAwards = await db.query.awards.findFirst({
+        where: eq(awards.awardTypeId, awardTypeId)
+      });
+      
+      if (existingAwards) {
+        // If awards exist using this type, mark as inactive instead of deleting
+        const [updatedAwardType] = await db
+          .update(awardTypes)
+          .set({ isActive: false })
+          .where(eq(awardTypes.id, awardTypeId))
+          .returning();
+          
+        return res.json({
+          success: true,
+          message: 'Award type has been used in the system and cannot be deleted. It has been marked as inactive instead.',
+          awardType: updatedAwardType
+        });
+      }
+      
+      // If no awards of this type exist, we can safely delete it
+      const [deletedAwardType] = await db
+        .delete(awardTypes)
+        .where(eq(awardTypes.id, awardTypeId))
+        .returning();
+      
+      if (!deletedAwardType) {
+        return res.status(404).json({ error: 'Award type not found' });
+      }
+      
+      res.json({
+        success: true,
+        message: 'Award type deleted successfully',
+        awardType: deletedAwardType
+      });
+    } catch (error) {
+      console.error('Error deleting award type:', error);
+      res.status(500).json({ error: 'Failed to delete award type' });
+    }
+  });
+  
   // Admin Bass Coins Achievement Routes
   app.get("/api/admin/bass-coins/achievements", checkPermission('feature', 'manage-achievements'), async (req, res) => {
     try {
