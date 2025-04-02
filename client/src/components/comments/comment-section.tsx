@@ -12,6 +12,7 @@ import { usePermission } from '@/hooks/use-permission';
 import { useCommentCount } from '@/hooks/use-comment-counts';
 import type { User, Comment } from '@db/schema';
 import { useUser } from '@/hooks/use-user';
+import CommentItem from './comment-item';
 
 // Frontend user with additional fields
 interface FrontendUser extends User {
@@ -202,26 +203,7 @@ export default function CommentSection({ castId }: CommentSectionProps) {
           </div>
         ) : (
           commentsWithUsers.map((comment) => (
-            <div key={comment.id} className="flex gap-4 group">
-              <Avatar className="h-8 w-8">
-                <AvatarImage src={comment.user?.avatarUrl || undefined} />
-                <AvatarFallback>
-                  {comment.user?.username ? comment.user.username[0].toUpperCase() : '?'}
-                </AvatarFallback>
-              </Avatar>
-              <div className="flex-1">
-                <div className="flex items-center gap-2">
-                  <span className="font-medium">{comment.user?.username}</span>
-                  {comment.user?.isAdmin && (
-                    <Badge variant="outline" className="text-xs py-0 h-5">Admin</Badge>
-                  )}
-                  <span className="text-sm text-muted-foreground">
-                    {comment.createdAt ? format(new Date(comment.createdAt), 'MMM d, yyyy') : 'Just now'}
-                  </span>
-                </div>
-                <p className="mt-1 text-sm">{comment.content}</p>
-              </div>
-            </div>
+            <CommentItem key={comment.id} comment={comment} />
           ))
         )}
       </div>
