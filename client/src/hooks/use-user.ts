@@ -54,8 +54,16 @@ async function fetchUser(): Promise<User | null> {
         id: -1,
         username: 'guest',
         isAdmin: false,
-        role: 'guest',
-        emailVerified: false
+        emailVerified: false,
+        // Add any required properties for a guest user
+        email: '',
+        password: '',
+        createdAt: null,
+        avatarUrl: null,
+        verificationToken: null,
+        passwordResetToken: null,
+        passwordResetExpires: null,
+        firstCollectionBonusReceived: false
       };
     }
 
@@ -142,5 +150,6 @@ export function useUser() {
     login: loginMutation.mutateAsync,
     logout: logoutMutation.mutateAsync,
     register: registerMutation.mutateAsync,
+    isLoggedIn: !!user && user.id !== -1,
   };
 }

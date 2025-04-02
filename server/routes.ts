@@ -23,7 +23,10 @@ import {
   bassCoinsTransactions,
   bassCoinsFeatureRewards,
   siteSettings,
-  notifications
+  notifications,
+  commentVotes,
+  awardTypes,
+  awards
 } from "@db/schema";
 
 import {
@@ -5254,25 +5257,41 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-  // Helper function to update feature stats
+  // Helper function to update feature stats by ID
   async function updateFeatureStats(
-    featureId: number,
-    amount: string,
+    featureId: number | string,
+    amount: string | number,
     userId: number,
   ) {
+    // If featureId is a string (feature name), get the actual feature ID
+    let actualFeatureId: number;
+    if (typeof featureId === 'string') {
+      const [feature] = await db.select().from(permissions).where(eq(permissions.name, featureId)).limit(1);
+      if (!feature) {
+        console.error(`Feature not found: ${featureId}`);
+        return;
+      }
+      actualFeatureId = feature.id;
+    } else {
+      actualFeatureId = featureId;
+    }
+    
+    // Convert amount to string if number
+    const amountStr = typeof amount === 'number' ? amount.toString() : amount;
+  
     try {
       await db.transaction(async (tx) => {
         // Get current stats
         const [stats] = await tx
           .select()
           .from(bassCoinsFeatureStats)
-          .where(eq(bassCoinsFeatureStats.featureId, featureId))
+          .where(eq(bassCoinsFeatureStats.featureId, actualFeatureId))
           .limit(1);
 
         if (stats) {
           // Update total awarded
           const newTotal = (
-            parseFloat(stats.totalAwarded) + parseFloat(amount)
+            parseFloat(stats.totalAwarded) + parseFloat(amountStr)
           ).toString();
 
           // Check if user has used this feature before
@@ -5281,7 +5300,7 @@ export function registerRoutes(app: Express): void {
             .from(bassCoinsTransactions)
             .where(
               and(
-                eq(bassCoinsTransactions.featureId, featureId),
+                eq(bassCoinsTransactions.featureId, actualFeatureId),
                 eq(bassCoinsTransactions.userId, userId),
               ),
             )
@@ -5297,12 +5316,12 @@ export function registerRoutes(app: Express): void {
                 : stats.uniqueUsers + 1,
               lastUsedAt: new Date(),
             })
-            .where(eq(bassCoinsFeatureStats.featureId, featureId));
+            .where(eq(bassCoinsFeatureStats.featureId, actualFeatureId));
         } else {
           // Create new stats record
           await tx.insert(bassCoinsFeatureStats).values({
-            featureId,
-            totalAwarded: amount,
+            featureId: actualFeatureId,
+            totalAwarded: amountStr,
             timesUsed: 1,
             uniqueUsers: 1,
             lastUsedAt: new Date(),

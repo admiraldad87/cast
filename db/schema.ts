@@ -157,8 +157,59 @@ export const comments = pgTable("comments", {
   castId: integer("cast_id")
     .references(() => casts.id)
     .notNull(),
+  upvotes: integer("upvotes").default(0).notNull(),
+  downvotes: integer("downvotes").default(0).notNull(),
+  sortScore: decimal("sort_score", { precision: 10, scale: 4 }).default("0").notNull(), // For sorting algorithms
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Comment votes tracking who voted what
+export const commentVotes = pgTable("comment_votes", {
+  id: serial("id").primaryKey(),
+  commentId: integer("comment_id")
+    .notNull()
+    .references(() => comments.id, { onDelete: "cascade" }),
+  userId: integer("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  voteType: text("vote_type", { enum: ["upvote", "downvote"] }).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => {
+  return {
+    // Ensure a user can only vote once per comment
+    userCommentUnique: unique().on(table.userId, table.commentId),
+  };
+});
+
+// Awards that can be given to comments or casts
+export const awardTypes = pgTable("award_types", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description"),
+  iconUrl: text("icon_url"),
+  bassCoinsPrice: integer("bass_coins_price").notNull(),
+  tier: text("tier", { enum: ["bronze", "silver", "gold", "platinum"] }).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  isActive: boolean("is_active").default(true).notNull(),
+});
+
+// Awarded items (casts or comments)
+export const awards = pgTable("awards", {
+  id: serial("id").primaryKey(),
+  awardTypeId: integer("award_type_id")
+    .notNull()
+    .references(() => awardTypes.id),
+  grantedByUserId: integer("granted_by_user_id")
+    .notNull()
+    .references(() => users.id),
+  receivingUserId: integer("receiving_user_id")
+    .notNull()
+    .references(() => users.id),
+  resourceType: text("resource_type", { enum: ["cast", "comment"] }).notNull(),
+  resourceId: integer("resource_id").notNull(), // Either cast ID or comment ID
+  message: text("message"), // Optional message from granter
+  createdAt: timestamp("created_at").defaultNow(),
 });
 
 export const menuItems = pgTable("menu_items", {
@@ -356,7 +407,7 @@ export const collectionItemsRelations = relations(
   }),
 );
 
-export const commentsRelations = relations(comments, ({ one }) => ({
+export const commentsRelations = relations(comments, ({ one, many }) => ({
   user: one(users, {
     fields: [comments.userId],
     references: [users.id],
@@ -364,6 +415,37 @@ export const commentsRelations = relations(comments, ({ one }) => ({
   cast: one(casts, {
     fields: [comments.castId],
     references: [casts.id],
+  }),
+  votes: many(commentVotes),
+}));
+
+export const commentVotesRelations = relations(commentVotes, ({ one }) => ({
+  comment: one(comments, {
+    fields: [commentVotes.commentId],
+    references: [comments.id],
+  }),
+  user: one(users, {
+    fields: [commentVotes.userId],
+    references: [users.id],
+  }),
+}));
+
+export const awardTypesRelations = relations(awardTypes, ({ many }) => ({
+  awards: many(awards),
+}));
+
+export const awardsRelations = relations(awards, ({ one }) => ({
+  awardType: one(awardTypes, {
+    fields: [awards.awardTypeId],
+    references: [awardTypes.id],
+  }),
+  grantedByUser: one(users, {
+    fields: [awards.grantedByUserId],
+    references: [users.id],
+  }),
+  receivingUser: one(users, {
+    fields: [awards.receivingUserId], 
+    references: [users.id],
   }),
 }));
 
@@ -402,6 +484,12 @@ export const insertCategorySchema = createInsertSchema(categories);
 export const selectCategorySchema = createSelectSchema(categories);
 export const insertCommentSchema = createInsertSchema(comments);
 export const selectCommentSchema = createSelectSchema(comments);
+export const insertCommentVoteSchema = createInsertSchema(commentVotes);
+export const selectCommentVoteSchema = createSelectSchema(commentVotes);
+export const insertAwardTypeSchema = createInsertSchema(awardTypes);
+export const selectAwardTypeSchema = createSelectSchema(awardTypes);
+export const insertAwardSchema = createInsertSchema(awards);
+export const selectAwardSchema = createSelectSchema(awards);
 export const insertCollectionSchema = createInsertSchema(collections);
 export const selectCollectionSchema = createSelectSchema(collections);
 export const insertCollectionItemSchema = createInsertSchema(collectionItems);
@@ -496,6 +584,9 @@ export const pagePermissions = pgTable("page_permissions", {
 export type Permission = typeof permissions.$inferSelect;
 export type FeaturePermission = typeof featurePermissions.$inferSelect;
 export type PagePermission = typeof pagePermissions.$inferSelect;
+export type CommentVote = typeof commentVotes.$inferSelect;
+export type AwardType = typeof awardTypes.$inferSelect;
+export type Award = typeof awards.$inferSelect;
 
 export const insertFeaturePermissionSchema =
   createInsertSchema(featurePermissions);
