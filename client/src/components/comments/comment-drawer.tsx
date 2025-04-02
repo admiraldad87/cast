@@ -26,6 +26,7 @@ export default function CommentDrawer({ castId, commentCount: initialCommentCoun
   const isDesktop = useMediaQuery("(min-width: 768px)");
   const { user } = useUser() as { user: FrontendUser | null };
   const { toast } = useToast();
+  // Use the hook to get the comment count for this cast from the global state
   const { commentCount } = useCommentCount(castId);
   
   // Check if user is guest based on id or role

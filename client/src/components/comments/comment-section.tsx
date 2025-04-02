@@ -38,7 +38,7 @@ export default function CommentSection({ castId }: CommentSectionProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
   const { user } = useUser() as { user: FrontendUser | null };
-  const { updateCommentCount } = useCommentCount(castId);
+  const { commentCount, updateCommentCount } = useCommentCount(castId);
   // Check for privacy settings - in a real app this would be fetched from API
   const isPrivacyProtected = false; // For demo purposes, allow comments
   
@@ -57,12 +57,18 @@ export default function CommentSection({ castId }: CommentSectionProps) {
     }
   }, [castId, refetch]);
   
-  // Update global comment count whenever comments change
+  // Update global comment count when comments are loaded (but avoid the infinite loop)
   useEffect(() => {
     if (comments) {
-      updateCommentCount(comments.length);
+      // Use a ref to track if we need to update
+      const shouldUpdate = comments.length !== commentCount;
+      if (shouldUpdate) {
+        updateCommentCount(comments.length);
+      }
     }
-  }, [comments, updateCommentCount]);
+  // Important: Remove updateCommentCount from dependencies to avoid the loop
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [comments, commentCount]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
