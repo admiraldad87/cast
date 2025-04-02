@@ -9,6 +9,7 @@ import { format } from 'date-fns';
 import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { usePermission } from '@/hooks/use-permission';
+import { useCommentCount } from '@/hooks/use-comment-counts';
 import type { User, Comment } from '@db/schema';
 import { useUser } from '@/hooks/use-user';
 
@@ -37,6 +38,7 @@ export default function CommentSection({ castId }: CommentSectionProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
   const { user } = useUser() as { user: FrontendUser | null };
+  const { updateCommentCount } = useCommentCount(castId);
   // Check for privacy settings - in a real app this would be fetched from API
   const isPrivacyProtected = false; // For demo purposes, allow comments
   
@@ -44,12 +46,23 @@ export default function CommentSection({ castId }: CommentSectionProps) {
   // In a production environment, you'd check against a real permission
   const canComment = !!user; // Allow any logged-in user to comment
   
-  // Refresh comments on mount
+  // Refresh comments on mount and update global comment count
   useEffect(() => {
     if (castId) {
-      refetch();
+      refetch().then(() => {
+        if (comments) {
+          updateCommentCount(comments.length);
+        }
+      });
     }
   }, [castId, refetch]);
+  
+  // Update global comment count whenever comments change
+  useEffect(() => {
+    if (comments) {
+      updateCommentCount(comments.length);
+    }
+  }, [comments, updateCommentCount]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -62,6 +75,11 @@ export default function CommentSection({ castId }: CommentSectionProps) {
       
       // Manually refresh comments to ensure they're up to date
       await refetch();
+      
+      // Update the global comment count to reflect the new comment
+      if (comments) {
+        updateCommentCount(comments.length + 1);
+      }
       
       // Show Bass Coins reward message alongside success
       toast({

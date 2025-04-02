@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { useCommentCount } from '@/hooks/use-comment-counts';
 import type { User } from '@db/schema';
 
 // Frontend user with additional fields
@@ -20,11 +21,12 @@ interface CommentDrawerProps {
   commentCount?: number;
 }
 
-export default function CommentDrawer({ castId, commentCount = 0 }: CommentDrawerProps) {
+export default function CommentDrawer({ castId, commentCount: initialCommentCount = 0 }: CommentDrawerProps) {
   const [open, setOpen] = useState(false);
   const isDesktop = useMediaQuery("(min-width: 768px)");
   const { user } = useUser() as { user: FrontendUser | null };
   const { toast } = useToast();
+  const { commentCount } = useCommentCount(castId);
   
   // Check if user is guest based on id or role
   const isGuest = !user || user.id === -1 || user.role === 'guest';

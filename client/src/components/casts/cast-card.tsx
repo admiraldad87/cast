@@ -13,6 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { Cast, User } from "@db/schema";
 import { useCasts } from "@/hooks/use-casts";
 import { useCollections } from "@/hooks/use-collections";
+import { useCommentCount } from "@/hooks/use-comment-counts";
 import CollectionModal from "@/components/collections/collection-modal";
 import CommentDrawer from "@/components/comments/comment-drawer";
 import {
@@ -70,6 +71,7 @@ export default function CastCard({ cast, className }: CastCardProps) {
   const isInCollection = isCastInCollection(cast.id);
   const canCollectCasts = usePermission("collectCasts");
   const { user } = useUser() as { user: FrontendUser | null };
+  const { commentCount } = useCommentCount(cast.id);
   
   // Check if user is guest based on id or role
   const isGuest = !user || user.id === -1 || user.role === 'guest';
@@ -196,7 +198,7 @@ export default function CastCard({ cast, className }: CastCardProps) {
           {/* Comment drawer */}
           <CommentDrawer 
             castId={cast.id} 
-            commentCount={cast.commentCount || 0} 
+            commentCount={commentCount} 
           />
           
           {/* Like button */}
