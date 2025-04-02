@@ -43,24 +43,56 @@ export function useAwardTypes() {
 }
 
 /**
- * Hook to give an award to a cast
- * @returns Mutation for awarding a cast
+ * Hook to give an award to a cast or comment
+ * @returns Mutation for awarding content
  */
 export function useGiveAward() {
   const queryClient = useQueryClient();
   
   return useMutation({
-    mutationFn: ({ castId, awardTypeId }: { castId: number; awardTypeId: number }) => {
-      return apiRequest(`/api/awards/cast/${castId}`, {
-        method: 'POST',
-        data: { awardTypeId },
-      });
+    mutationFn: (params: { 
+      castId?: number; 
+      resourceId?: number;
+      resourceType?: 'cast' | 'comment';
+      awardTypeId: number 
+    }) => {
+      // If resourceType and resourceId are provided, use the new generic endpoint
+      if (params.resourceType && params.resourceId) {
+        return apiRequest(`/api/awards`, {
+          method: 'POST',
+          data: {
+            resourceType: params.resourceType,
+            resourceId: params.resourceId,
+            awardTypeId: params.awardTypeId
+          },
+        });
+      }
+      
+      // For backward compatibility with existing code
+      if (params.castId) {
+        return apiRequest(`/api/awards/cast/${params.castId}`, {
+          method: 'POST',
+          data: { awardTypeId: params.awardTypeId },
+        });
+      }
+      
+      throw new Error('Invalid parameters: must provide either castId or (resourceType and resourceId)');
     },
     onSuccess: (data, variables) => {
       // Invalidate relevant queries to refresh data
-      queryClient.invalidateQueries({ 
-        queryKey: [`/api/awards/cast/${variables.castId}`] 
-      });
+      if (variables.castId) {
+        queryClient.invalidateQueries({ 
+          queryKey: [`/api/awards/cast/${variables.castId}`] 
+        });
+      }
+      
+      if (variables.resourceType === 'comment' && variables.resourceId) {
+        queryClient.invalidateQueries({ 
+          queryKey: ['/api/comments'] 
+        });
+      }
+      
+      // Always invalidate bass coins balance
       queryClient.invalidateQueries({ 
         queryKey: ['/api/bass-coins/balance'] 
       });

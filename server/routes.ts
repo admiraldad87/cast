@@ -5271,6 +5271,167 @@ export function registerRoutes(app: Express): void {
     }
   });
   
+  // Generic award API endpoint for both casts and comments
+  app.post('/api/awards', async (req, res) => {
+    if (!req.user?.id || req.user.id === -1) {
+      return res.status(401).json({
+        error: 'Authentication Required',
+        message: 'Please sign in to give awards'
+      });
+    }
+    
+    try {
+      const { resourceType, resourceId, awardTypeId } = req.body;
+      
+      if (!resourceType || !resourceId || !awardTypeId) {
+        return res.status(400).json({ 
+          error: 'Missing required fields',
+          message: 'resourceType, resourceId and awardTypeId are required'
+        });
+      }
+      
+      // Validate resource type
+      if (resourceType !== 'cast' && resourceType !== 'comment') {
+        return res.status(400).json({ 
+          error: 'Invalid resource type',
+          message: 'resourceType must be either "cast" or "comment"'
+        });
+      }
+      
+      // Check if resource exists based on type
+      let resource: any = null;
+      let resourceOwnerId: number | null = null;
+      
+      if (resourceType === 'cast') {
+        resource = await db.query.casts.findFirst({
+          where: eq(casts.id, resourceId),
+          with: {
+            creator: true
+          }
+        });
+        resourceOwnerId = resource?.userId;
+      } else if (resourceType === 'comment') {
+        resource = await db.query.comments.findFirst({
+          where: eq(comments.id, resourceId)
+        });
+        resourceOwnerId = resource?.userId;
+      }
+      
+      if (!resource) {
+        return res.status(404).json({ 
+          error: 'Resource not found',
+          message: `The ${resourceType} with ID ${resourceId} was not found`
+        });
+      }
+      
+      // Check if user is trying to award their own resource - admins are exempt
+      if (resourceOwnerId === req.user.id && !req.user.isAdmin) {
+        return res.status(403).json({ 
+          error: `Cannot award your own ${resourceType}`,
+          message: `You cannot give awards to your own ${resourceType}s`
+        });
+      }
+      
+      // Get award type to check bass coins price
+      const awardType = await db.query.awardTypes.findFirst({
+        where: and(
+          eq(awardTypes.id, awardTypeId),
+          eq(awardTypes.isActive, true)
+        )
+      });
+      
+      if (!awardType) {
+        return res.status(404).json({ error: 'Award type not found or inactive' });
+      }
+      
+      // Get user's bass coins balance
+      const [balanceResult] = await db.execute<{ sum: string }>(sql`
+        SELECT COALESCE(SUM(CASE 
+          WHEN transaction_type = 'awarded' OR transaction_type = 'earned' THEN amount::numeric
+          WHEN transaction_type = 'spent' THEN -amount::numeric
+          ELSE 0
+        END), 0) as sum
+        FROM bass_coins_transactions
+        WHERE user_id = ${req.user.id}
+      `);
+      
+      const currentBalance = parseFloat(balanceResult.sum);
+      
+      // Check if user has enough bass coins
+      if (currentBalance < awardType.bassCoinsPrice) {
+        return res.status(403).json({ 
+          error: 'Insufficient Bass Coins',
+          message: `You need ${awardType.bassCoinsPrice} Bass Coins to give this award. Your current balance is ${currentBalance}.`
+        });
+      }
+      
+      // Add the award in a transaction
+      await db.transaction(async (tx) => {
+        // Create the award
+        const [newAward] = await tx
+          .insert(awards)
+          .values({
+            resourceType,
+            resourceId,
+            awardTypeId: awardType.id,
+            awardedBy: req.user!.id
+          })
+          .returning();
+        
+        // Create a bass coins transaction (subtract from user)
+        await tx
+          .insert(bassCoinsTransactions)
+          .values({
+            userId: req.user!.id,
+            amount: awardType.bassCoinsPrice.toString(),
+            description: `Award given: ${awardType.name} to ${resourceType} #${resourceId}`,
+            transactionType: 'spent'
+          });
+        
+        // If resource has an owner, give them bass coins as a reward
+        if (resourceOwnerId) {
+          const rewardAmount = Math.round(awardType.bassCoinsPrice * 0.6);
+          
+          await tx
+            .insert(bassCoinsTransactions)
+            .values({
+              userId: resourceOwnerId,
+              amount: rewardAmount.toString(),
+              description: `Received award: ${awardType.name} on ${resourceType} #${resourceId}`,
+              transactionType: 'earned'
+            });
+            
+          // Create notification for resource owner
+          await tx
+            .insert(notifications)
+            .values({
+              userId: resourceOwnerId,
+              type: 'bass_coins',
+              message: `🏆 You received a ${awardType.name} award on your ${resourceType} and earned ${rewardAmount} Bass Coins!`,
+              relatedId: resourceId,
+              relatedType: resourceType,
+              metadata: {
+                awardTypeId: awardType.id,
+                awardAmount: rewardAmount
+              }
+            });
+        }
+        
+        // Check for milestones and achievements
+        await checkBassCoinsMinestones(req.user!.id);
+        await checkAchievements(req.user!.id);
+      });
+      
+      return res.status(201).json({ 
+        success: true, 
+        message: `Successfully awarded ${awardType.name} to ${resourceType} #${resourceId}`
+      });
+    } catch (error) {
+      console.error(`Error giving award:`, error);
+      res.status(500).json({ error: 'Failed to give award' });
+    }
+  });
+
   // Admin Bass Coins Achievement Routes
   app.get("/api/admin/bass-coins/achievements", checkPermission('feature', 'manage-achievements'), async (req, res) => {
     try {

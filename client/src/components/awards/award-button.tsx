@@ -56,8 +56,8 @@ export default function AwardButton({
       return;
     }
     
-    // Check if the user is trying to award their own content
-    if (user?.id === resourceOwnerId) {
+    // Check if the user is trying to award their own content (admins are exempt)
+    if (user?.id === resourceOwnerId && !user?.isAdmin) {
       toast({
         title: 'Cannot Award Your Own Content',
         description: 'You cannot give awards to your own content.',
@@ -80,12 +80,22 @@ export default function AwardButton({
         }
       );
     } else if (resourceType === 'comment') {
-      // Comment award functionality would go here
-      toast({
-        title: 'Comment Awards Coming Soon',
-        description: 'Comment awards will be available soon!',
-      });
-      setOpen(false);
+      giveAward.mutate(
+        { 
+          resourceId, 
+          resourceType: 'comment',
+          awardTypeId 
+        },
+        {
+          onSuccess: () => {
+            setOpen(false);
+            toast({
+              title: 'Award Given',
+              description: 'You successfully gave an award to this comment!',
+            });
+          },
+        }
+      );
     }
   };
   
