@@ -1,53 +1,99 @@
-import React from 'react';
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { Badge } from "@/components/ui/badge";
 import { Award } from 'lucide-react';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
-interface AwardBadgeProps {
-  award: {
-    id: number;
-    icon: string;
-    name: string;
-    description?: string;
-    tier: 'bronze' | 'silver' | 'gold' | 'platinum';
-    bassCoinsPrice: number;
-  };
-  count?: number;
-  showPrice?: boolean;
-  onClick?: () => void;
+interface AwardType {
+  id: number;
+  name: string;
+  iconUrl: string;
+  description?: string;
+  tier: 'bronze' | 'silver' | 'gold' | 'platinum';
 }
 
-const tierColors = {
-  bronze: 'bg-amber-700 hover:bg-amber-800',
-  silver: 'bg-gray-400 hover:bg-gray-500',
-  gold: 'bg-yellow-500 hover:bg-yellow-600',
-  platinum: 'bg-purple-500 hover:bg-purple-600',
-};
+interface AwardBadgeProps {
+  awards: Array<{
+    id: number;
+    awardType: AwardType;
+    count?: number;
+  }>;
+  size?: 'sm' | 'default' | 'lg';
+  limit?: number;
+}
 
-export default function AwardBadge({ award, count = 1, showPrice = false, onClick }: AwardBadgeProps) {
+export default function AwardBadge({ awards, size = 'default', limit = 4 }: AwardBadgeProps) {
+  if (!awards || awards.length === 0) return null;
+  
+  const sizeClass = {
+    sm: 'h-4 w-4',
+    default: 'h-5 w-5',
+    lg: 'h-6 w-6'
+  }[size];
+  
+  const textSize = {
+    sm: 'text-xs',
+    default: 'text-sm',
+    lg: 'text-base'
+  }[size];
+  
+  const displayedAwards = awards.slice(0, limit);
+  const remainingCount = awards.length - limit;
+  
   return (
-    <TooltipProvider>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Badge 
-            variant="outline" 
-            className={`flex items-center gap-1 px-2 py-0.5 h-6 cursor-pointer ${tierColors[award.tier]}`}
-            onClick={onClick}
-          >
-            <span className="text-base">{award.icon}</span>
-            {count > 1 && <span className="text-xs font-bold">{count}</span>}
-            {showPrice && <span className="text-xs">{award.bassCoinsPrice} BC</span>}
-          </Badge>
-        </TooltipTrigger>
-        <TooltipContent>
-          <div className="flex flex-col">
-            <span className="font-medium">{award.name}</span>
-            {award.description && <span className="text-xs text-muted-foreground">{award.description}</span>}
-            {showPrice && <span className="text-xs mt-1">Costs {award.bassCoinsPrice} Bass Coins</span>}
-          </div>
-        </TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
+    <div className="flex items-center gap-1">
+      <TooltipProvider>
+        {displayedAwards.map((award) => (
+          <Tooltip key={award.id}>
+            <TooltipTrigger asChild>
+              <div className={`flex items-center ${award.count && award.count > 1 ? 'mr-1' : ''}`}>
+                <span className="inline-block">
+                  {getTierEmoji(award.awardType.tier)}
+                </span>
+                {award.count && award.count > 1 && (
+                  <span className={`${textSize} ml-0.5 text-muted-foreground font-medium`}>
+                    {award.count}
+                  </span>
+                )}
+              </div>
+            </TooltipTrigger>
+            <TooltipContent>
+              <p className="font-medium">{award.awardType.name}</p>
+              {award.awardType.description && (
+                <p className="text-xs text-muted-foreground">{award.awardType.description}</p>
+              )}
+            </TooltipContent>
+          </Tooltip>
+        ))}
+        
+        {remainingCount > 0 && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <div className="flex items-center">
+                <span className={`${textSize} text-muted-foreground font-medium`}>
+                  +{remainingCount} more
+                </span>
+              </div>
+            </TooltipTrigger>
+            <TooltipContent>
+              <p>{remainingCount} more awards</p>
+            </TooltipContent>
+          </Tooltip>
+        )}
+      </TooltipProvider>
+    </div>
   );
+}
+
+// Helper function to get an emoji based on the award tier
+function getTierEmoji(tier: string): string {
+  switch (tier) {
+    case 'bronze':
+      return '🥉';
+    case 'silver':
+      return '🥈';
+    case 'gold':
+      return '🥇';
+    case 'platinum':
+      return '💎';
+    default:
+      return '🏆';
+  }
 }

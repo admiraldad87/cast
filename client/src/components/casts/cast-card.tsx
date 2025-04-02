@@ -14,8 +14,11 @@ import type { Cast, User } from "@db/schema";
 import { useCasts } from "@/hooks/use-casts";
 import { useCollections } from "@/hooks/use-collections";
 import { useCommentCount } from "@/hooks/use-comment-counts";
+import { useCastAwards } from "@/hooks/use-cast-awards";
 import CollectionModal from "@/components/collections/collection-modal";
 import CommentDrawer from "@/components/comments/comment-drawer";
+import AwardButton from "@/components/awards/award-button";
+import AwardBadge from "@/components/awards/award-badge";
 import {
   AlertDialog,
   AlertDialogContent,
@@ -72,6 +75,20 @@ export default function CastCard({ cast, className }: CastCardProps) {
   const canCollectCasts = usePermission("collectCasts");
   const { user } = useUser() as { user: FrontendUser | null };
   const { commentCount } = useCommentCount(cast.id);
+  const { data: awardsData, isLoading: isLoadingAwards } = useCastAwards(cast.id);
+  
+  // Convert awards data to the expected format
+  const awards = awardsData as Array<{
+    id: number;
+    awardType: {
+      id: number;
+      name: string;
+      iconUrl: string;
+      description?: string;
+      tier: 'bronze' | 'silver' | 'gold' | 'platinum';
+    };
+    count?: number;
+  }> | undefined;
   
   // Check if user is guest based on id or role
   const isGuest = !user || user.id === -1 || user.role === 'guest';
@@ -140,7 +157,12 @@ export default function CastCard({ cast, className }: CastCardProps) {
 
           {/* Title and description */}
           <div className="space-y-1">
-            <h3 className="font-semibold leading-none text-sm">{cast.title}</h3>
+            <div className="flex items-center gap-2">
+              <h3 className="font-semibold leading-none text-sm">{cast.title}</h3>
+              {awards && awards.length > 0 && (
+                <AwardBadge awards={awards} size="sm" />
+              )}
+            </div>
             <p className="text-xs text-muted-foreground line-clamp-2">
               {cast.description}
             </p>
@@ -195,41 +217,56 @@ export default function CastCard({ cast, className }: CastCardProps) {
         </CardContent>
 
         <CardFooter className="pt-2 pb-2 px-3 flex justify-between">
-          {/* Comment drawer */}
-          <CommentDrawer 
-            castId={cast.id} 
-            commentCount={commentCount} 
-          />
+          <div className="flex items-center gap-2">
+            {/* Comment drawer */}
+            <CommentDrawer 
+              castId={cast.id} 
+              commentCount={commentCount} 
+            />
+            
+            {/* Award button */}
+            <AwardButton
+              resourceType="cast"
+              resourceId={cast.id}
+              resourceOwnerId={cast.userId}
+              variant="ghost"
+              size="sm"
+              iconOnly={true}
+              className="p-1 h-6 w-6"
+            />
+          </div>
           
-          {/* Like button */}
-          {isGuest ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => (window.location.href = "/login")}
-              className="gap-2"
-            >
-              <Heart className='h-4 w-4' />
-            </Button>
-          ) : (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() =>
-                isInCollection
-                  ? setIsUnlikeDialogOpen(true)
-                  : setIsCollectionModalOpen(true)
-              }
-              className={`gap-2 ${isInCollection ? "text-red-500 hover:text-red-600" : ""}`}
-            >
-              <Heart
-                className={`h-4 w-4 ${isInCollection ? "fill-current" : ""}`}
-              />
-              <span>
-                {isInCollection ? (cast.likes || 0) + 1 : cast.likes || 0}
-              </span>
-            </Button>
-          )}
+          <div className="flex items-center gap-2">
+            {/* Like button */}
+            {isGuest ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => (window.location.href = "/login")}
+                className="gap-2"
+              >
+                <Heart className='h-4 w-4' />
+              </Button>
+            ) : (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() =>
+                  isInCollection
+                    ? setIsUnlikeDialogOpen(true)
+                    : setIsCollectionModalOpen(true)
+                }
+                className={`gap-2 ${isInCollection ? "text-red-500 hover:text-red-600" : ""}`}
+              >
+                <Heart
+                  className={`h-4 w-4 ${isInCollection ? "fill-current" : ""}`}
+                />
+                <span>
+                  {isInCollection ? (cast.likes || 0) + 1 : cast.likes || 0}
+                </span>
+              </Button>
+            )}
+          </div>
 
           <AlertDialog
             open={isUnlikeDialogOpen}

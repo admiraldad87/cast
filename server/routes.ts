@@ -5069,6 +5069,208 @@ export function registerRoutes(app: Express): void {
     }
   });
   
+  // ===== Awards API Routes =====
+  
+  // Get all award types
+  app.get('/api/awards/types', async (req, res) => {
+    try {
+      const awardTypes = await db.query.awardTypes.findMany({
+        where: eq(awardTypes.isActive, true),
+        orderBy: [asc(awardTypes.bassCoinsPrice)]
+      });
+      
+      return res.json(awardTypes);
+    } catch (error) {
+      console.error('Error fetching award types:', error);
+      return res.status(500).json({ error: 'Failed to fetch award types' });
+    }
+  });
+  
+  // Get awards for a specific cast
+  app.get('/api/awards/cast/:castId', async (req, res) => {
+    try {
+      const castId = parseInt(req.params.castId);
+      if (isNaN(castId)) {
+        return res.status(400).json({ error: 'Invalid cast ID' });
+      }
+      
+      const awardsResult = await db.query.awards.findMany({
+        where: and(
+          eq(awards.resourceType, 'cast'),
+          eq(awards.resourceId, castId)
+        ),
+        with: {
+          awardType: true
+        }
+      });
+      
+      // Group awards by type for easier display
+      const groupedAwards = awardsResult.reduce((acc, award) => {
+        const existingAward = acc.find(a => a.awardType.id === award.awardType.id);
+        
+        if (existingAward) {
+          existingAward.count = (existingAward.count || 1) + 1;
+        } else {
+          acc.push({
+            ...award,
+            count: 1
+          });
+        }
+        
+        return acc;
+      }, [] as any[]);
+      
+      return res.json(groupedAwards);
+    } catch (error) {
+      console.error('Error fetching cast awards:', error);
+      return res.status(500).json({ error: 'Failed to fetch cast awards' });
+    }
+  });
+  
+  // Add an award to a cast
+  app.post('/api/awards/cast/:castId', async (req, res) => {
+    if (!req.user?.id || req.user.id === -1) {
+      return res.status(401).json({
+        error: 'Authentication Required',
+        message: 'Please sign in to give awards'
+      });
+    }
+    
+    try {
+      const castId = parseInt(req.params.castId);
+      const { awardTypeId } = req.body;
+      
+      if (isNaN(castId) || !awardTypeId) {
+        return res.status(400).json({ error: 'Invalid parameters' });
+      }
+      
+      // Get the cast to verify ownership (users can't award their own casts)
+      const cast = await db.query.casts.findFirst({
+        where: eq(casts.id, castId)
+      });
+      
+      if (!cast) {
+        return res.status(404).json({ error: 'Cast not found' });
+      }
+      
+      // Check if user is trying to award their own cast
+      if (cast.userId === req.user.id) {
+        return res.status(403).json({ 
+          error: 'Cannot award your own cast',
+          message: 'You cannot give awards to your own casts'
+        });
+      }
+      
+      // Get award type to check bass coins price
+      const awardType = await db.query.awardTypes.findFirst({
+        where: and(
+          eq(awardTypes.id, awardTypeId),
+          eq(awardTypes.isActive, true)
+        )
+      });
+      
+      if (!awardType) {
+        return res.status(404).json({ error: 'Award type not found or inactive' });
+      }
+      
+      // Get user's bass coins balance
+      const [balanceResult] = await db.execute<{ sum: string }>(sql`
+        SELECT COALESCE(SUM(CASE 
+          WHEN transaction_type = 'awarded' OR transaction_type = 'earned' THEN amount::numeric
+          WHEN transaction_type = 'spent' THEN -amount::numeric
+          ELSE 0
+        END), 0) as sum
+        FROM bass_coins_transactions
+        WHERE user_id = ${req.user.id}
+      `);
+      
+      const currentBalance = parseFloat(balanceResult.sum);
+      
+      // Check if user has enough bass coins
+      if (currentBalance < awardType.bassCoinsPrice) {
+        return res.status(403).json({ 
+          error: 'Insufficient Bass Coins',
+          message: `You need ${awardType.bassCoinsPrice} Bass Coins to give this award. Your current balance is ${currentBalance}.`
+        });
+      }
+      
+      // Add the award in a transaction
+      await db.transaction(async (tx) => {
+        // Create the award
+        const [newAward] = await tx
+          .insert(awards)
+          .values({
+            resourceType: 'cast',
+            resourceId: castId,
+            awardTypeId: awardType.id,
+            awardedBy: req.user!.id
+          })
+          .returning();
+        
+        // Create a bass coins transaction (subtract from user)
+        await tx
+          .insert(bassCoinsTransactions)
+          .values({
+            userId: req.user!.id,
+            amount: awardType.bassCoinsPrice.toString(),
+            description: `Award given: ${awardType.name} to cast #${castId}`,
+            transactionType: 'spent'
+          });
+        
+        // If cast has a creator, give them some bass coins as a reward (60% of the award price)
+        if (cast.creatorId) {
+          const creatorRewardAmount = Math.round(awardType.bassCoinsPrice * 0.6);
+          
+          // Get the creator's user ID
+          const creator = await tx.query.creators.findFirst({
+            where: eq(creators.id, cast.creatorId),
+            columns: {
+              userId: true
+            }
+          });
+          
+          if (creator?.userId) {
+            await tx
+              .insert(bassCoinsTransactions)
+              .values({
+                userId: creator.userId,
+                amount: creatorRewardAmount.toString(),
+                description: `Received award: ${awardType.name} on cast #${castId}`,
+                transactionType: 'earned'
+              });
+              
+            // Create notification for creator
+            await tx
+              .insert(notifications)
+              .values({
+                userId: creator.userId,
+                type: 'bass_coins',
+                message: `🏆 You received a ${awardType.name} award on your cast and earned ${creatorRewardAmount} Bass Coins!`,
+                relatedId: castId,
+                relatedType: 'cast',
+                metadata: {
+                  awardTypeId: awardType.id,
+                  awardAmount: creatorRewardAmount
+                }
+              });
+          }
+        }
+        
+        // Check for milestones and achievements
+        await checkBassCoinsMinestones(req.user!.id);
+        await checkAchievements(req.user!.id);
+      });
+      
+      return res.status(201).json({ 
+        success: true, 
+        message: `Successfully awarded ${awardType.name} to cast #${castId}`
+      });
+    } catch (error) {
+      console.error('Error adding award to cast:', error);
+      return res.status(500).json({ error: 'Failed to add award' });
+    }
+  });
+  
   // Admin Bass Coins Achievement Routes
   app.get("/api/admin/bass-coins/achievements", checkPermission('feature', 'manage-achievements'), async (req, res) => {
     try {

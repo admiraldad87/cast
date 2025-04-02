@@ -5,8 +5,8 @@ import { Button } from '@/components/ui/button';
 import { format } from 'date-fns';
 import { ThumbsUp, ThumbsDown, Award, Loader2 } from 'lucide-react';
 import { useCommentVotes } from '@/hooks/use-comment-votes';
-import { useAwards } from '@/hooks/use-awards';
 import { useUser } from '@/hooks/use-user';
+import { useToast } from '@/hooks/use-toast';
 import {
   Dialog,
   DialogContent,
@@ -51,15 +51,16 @@ export default function CommentItem({ comment }: CommentItemProps) {
     isLoggedIn
   } = useCommentVotes(comment.id);
   
-  const {
-    awardTypes,
-    isLoadingAwardTypes,
-    userBalance,
-    grantAward,
-    isGrantingAward
-  } = useAwards();
+  // TODO: Implement comment awards in a future update
+  // For now, disable the award functionality in comments
+  const awardTypes = [];
+  const isLoadingAwardTypes = false;
+  const userBalance = { balance: 0 };
+  const grantAward = () => {};
+  const isGrantingAward = false;
 
   const { user } = useUser();
+  const { toast } = useToast();
   
   // Track upvotes/downvotes in local state to update UI immediately
   const [votes, setVotes] = useState({
@@ -69,6 +70,16 @@ export default function CommentItem({ comment }: CommentItemProps) {
 
   const handleVote = (voteType: 'upvote' | 'downvote') => {
     if (!isLoggedIn) return;
+    
+    // Prevent users from voting on their own comments
+    if (user?.id === comment.userId) {
+      toast({
+        title: "Cannot vote on own comment",
+        description: "You cannot vote on your own comments",
+        variant: "destructive"
+      });
+      return;
+    }
     
     // If user already voted the same way, remove the vote
     if (userVote && userVote.voteType === voteType) {
@@ -109,6 +120,17 @@ export default function CommentItem({ comment }: CommentItemProps) {
   };
 
   const handleAward = (awardTypeId: number) => {
+    // Prevent users from giving awards to their own comments
+    if (user?.id === comment.userId) {
+      toast({
+        title: "Cannot award own comment",
+        description: "You cannot give awards to your own comments",
+        variant: "destructive"
+      });
+      setAwardDialogOpen(false);
+      return;
+    }
+    
     grantAward({
       awardTypeId,
       resourceType: 'comment',
