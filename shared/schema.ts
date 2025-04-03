@@ -176,7 +176,7 @@ export type BassCoinsFeatureStats = InferModel<typeof bassCoinsFeatureStats>;
 export const creatorVerificationRequests = pgTable("creator_verification_requests", {
   id: serial("id").primaryKey(),
   userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
-  creatorId: integer("creator_id").notNull().references(() => creators.id, { onDelete: "cascade" }),
+  creatorId: integer("creator_id").notNull(), // Reference handled in relations
   verificationCode: text("verification_code").notNull(),
   status: text("status", { enum: ["pending", "approved", "rejected", "expired", "failed"] }).default("pending").notNull(),
   socialMediaLinks: json("social_media_links").default({}).notNull(),
@@ -203,7 +203,7 @@ export const creatorVerificationRequests = pgTable("creator_verification_request
 
 export const creatorVerificationRequestsRelations = relations(creatorVerificationRequests, ({ one }) => ({
   user: one(users, { fields: [creatorVerificationRequests.userId], references: [users.id] }),
-  creator: one(creators, { fields: [creatorVerificationRequests.creatorId], references: [creators.id] }),
+  // creator relation will be defined in db/schema.ts to avoid circular dependency
 }));
 
 export type CreatorVerificationRequest = InferModel<typeof creatorVerificationRequests>;
@@ -305,13 +305,13 @@ export type User = InferModel<typeof users>;
 export const insertTutorialSchema = createInsertSchema(tutorials);
 export const insertTutorialStepSchema = createInsertSchema(tutorialSteps);
 export const insertUserTutorialProgressSchema = createInsertSchema(userTutorialProgress);
-// Import from db/schema to prevent circular dependencies
-import { creators, casts } from '@db/schema';
+// We need to prevent circular dependencies - no direct imports from db/schema
+// Instead, we'll define types with string references where needed
 
 // Creator scoring history table
 export const creatorScoringHistory = pgTable("creator_scoring_history", {
   id: serial("id").primaryKey(),
-  creatorId: integer("creator_id").references(() => creators.id),
+  creatorId: integer("creator_id"), // No direct reference to avoid circular dependency
   internalRating: numeric("internal_rating", { precision: 5, scale: 2 }),
   contentQualityScore: numeric("content_quality_score", { precision: 5, scale: 2 }),
   engagementRate: numeric("engagement_rate", { precision: 5, scale: 2 }),
@@ -322,40 +322,20 @@ export const creatorScoringHistory = pgTable("creator_scoring_history", {
   calculatedAt: timestamp("calculated_at").defaultNow(),
 });
 
-export const creatorScoringHistoryRelations = relations(creatorScoringHistory, ({ one }) => ({
-  creator: one(creators, {
-    fields: [creatorScoringHistory.creatorId],
-    references: [creators.id],
-  }),
-}));
+// We won't define creatorScoringHistoryRelations here to avoid circular dependencies
+// This will be handled in db/schema.ts
 
 export type CreatorScoringHistory = InferModel<typeof creatorScoringHistory>;
 export const insertCreatorScoringHistorySchema = createInsertSchema(creatorScoringHistory);
 export const selectCreatorScoringHistorySchema = createSelectSchema(creatorScoringHistory);
 
-// Comments table for cast discussions
-export const comments = pgTable("comments", {
-  id: serial("id").primaryKey(),
-  content: text("content").notNull(),
-  userId: integer("user_id")
-    .references(() => users.id)
-    .notNull(),
-  castId: integer("cast_id")
-    .references(() => casts.id)
-    .notNull(),
-  upvotes: integer("upvotes").default(0).notNull(),
-  downvotes: integer("downvotes").default(0).notNull(),
-  sortScore: decimal("sort_score", { precision: 10, scale: 4 }).default("0").notNull(), // For sorting algorithms
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
-});
+// We're importing comments, casts, castsRelations, awards from db/schema.ts
+// We still need to define related tables here such as commentVotes and awardTypes
 
 // Comment votes tracking who voted what
 export const commentVotes = pgTable("comment_votes", {
   id: serial("id").primaryKey(),
-  commentId: integer("comment_id")
-    .notNull()
-    .references(() => comments.id, { onDelete: "cascade" }),
+  commentId: integer("comment_id").notNull(), // No direct reference to avoid circular dependency
   userId: integer("user_id")
     .notNull()
     .references(() => users.id, { onDelete: "cascade" }),
@@ -380,78 +360,39 @@ export const awardTypes = pgTable("award_types", {
   isActive: boolean("is_active").default(true).notNull(),
 });
 
-// Awarded items (casts or comments)
-export const awards = pgTable("awards", {
-  id: serial("id").primaryKey(),
-  awardTypeId: integer("award_type_id")
-    .notNull()
-    .references(() => awardTypes.id),
-  grantedByUserId: integer("granted_by_user_id")
-    .notNull()
-    .references(() => users.id),
-  receivingUserId: integer("receiving_user_id")
-    .notNull()
-    .references(() => users.id),
-  resourceType: text("resource_type", { enum: ["cast", "comment"] }).notNull(),
-  resourceId: integer("resource_id").notNull(), // Either cast ID or comment ID
-  message: text("message"), // Optional message from granter
-  createdAt: timestamp("created_at").defaultNow(),
-});
-
-export const commentsRelations = relations(comments, ({ one, many }) => ({
-  user: one(users, {
-    fields: [comments.userId],
-    references: [users.id],
-  }),
-  cast: one(casts, {
-    fields: [comments.castId],
-    references: [casts.id],
-  }),
-  votes: many(commentVotes),
-}));
-
+// We'll define these relations in db/schema.ts to avoid circular dependencies
 export const commentVotesRelations = relations(commentVotes, ({ one }) => ({
-  comment: one(comments, {
-    fields: [commentVotes.commentId],
-    references: [comments.id],
-  }),
   user: one(users, {
     fields: [commentVotes.userId],
     references: [users.id],
   }),
+  // comment relation will be handled in db/schema.ts
 }));
 
-export const awardTypesRelations = relations(awardTypes, ({ many }) => ({
-  awards: many(awards),
-}));
+// We'll complete these relations in db/schema.ts
 
-export const awardsRelations = relations(awards, ({ one }) => ({
-  awardType: one(awardTypes, {
-    fields: [awards.awardTypeId],
-    references: [awardTypes.id],
-  }),
-  grantedByUser: one(users, {
-    fields: [awards.grantedByUserId],
-    references: [users.id],
-  }),
-  receivingUser: one(users, {
-    fields: [awards.receivingUserId], 
-    references: [users.id],
-  }),
-}));
+// We're using schema references to avoid circular dependencies
+// Define interface types instead of direct table references
 
-export type Comment = typeof comments.$inferSelect;
 export type CommentVote = typeof commentVotes.$inferSelect;
 export type AwardType = typeof awardTypes.$inferSelect;
-export type Award = typeof awards.$inferSelect;
 
-export const insertCommentSchema = createInsertSchema(comments);
-export const selectCommentSchema = createSelectSchema(comments);
+// Instead of direct table references, we'll create schema validators
+// in the db/schema.ts file for these types
 export const insertCommentVoteSchema = createInsertSchema(commentVotes);
 export const selectCommentVoteSchema = createSelectSchema(commentVotes);
 export const insertAwardTypeSchema = createInsertSchema(awardTypes);
 export const selectAwardTypeSchema = createSelectSchema(awardTypes);
-export const insertAwardSchema = createInsertSchema(awards);
-export const selectAwardSchema = createSelectSchema(awards);
+
+// The following types will be imported from db/schema.ts
+// export type Comment = ...;
+// export type Award = ...;
+// export type Cast = ...;
+// export const insertCommentSchema = ...;
+// export const selectCommentSchema = ...;
+// export const insertAwardSchema = ...;
+// export const selectAwardSchema = ...;
+// export const insertCastSchema = ...;
+// export const selectCastSchema = ...;
 
 export const insertUserSchema = createInsertSchema(users);

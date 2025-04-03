@@ -14,6 +14,15 @@ import { relations } from "drizzle-orm";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { z } from "zod";
 
+// Import tables from shared/schema.ts
+import { 
+  commentVotes, 
+  awardTypes, 
+  creatorScoringHistory,
+  creatorVerificationRequests,
+  users
+} from '@shared/schema';
+
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   username: text("username").unique().notNull(),
