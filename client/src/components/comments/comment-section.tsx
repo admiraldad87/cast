@@ -20,6 +20,18 @@ interface FrontendUser extends User {
 }
 
 // Extend the Comment type with join data
+interface Award {
+  id: number;
+  awardType: {
+    id: number;
+    name: string;
+    iconUrl: string;
+    description?: string;
+    tier: 'bronze' | 'silver' | 'gold' | 'platinum';
+  };
+  count?: number;
+}
+
 interface CommentWithUser extends Comment {
   user?: {
     id: number;
@@ -27,6 +39,7 @@ interface CommentWithUser extends Comment {
     avatarUrl?: string | null;
     isAdmin?: boolean;
   };
+  awards?: Award[];
 }
 
 interface CommentSectionProps {

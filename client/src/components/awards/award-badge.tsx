@@ -44,9 +44,17 @@ export default function AwardBadge({ awards, size = 'default', limit = 4 }: Awar
           <Tooltip key={award.id}>
             <TooltipTrigger asChild>
               <div className={`flex items-center ${award.count && award.count > 1 ? 'mr-1' : ''}`}>
-                <span className="inline-block">
-                  {getTierEmoji(award.awardType.tier)}
-                </span>
+                {award.awardType.iconUrl ? (
+                  <img 
+                    src={award.awardType.iconUrl} 
+                    alt={award.awardType.name}
+                    className={`${sizeClass} object-contain`}
+                  />
+                ) : (
+                  <span className="inline-block">
+                    {getTierEmoji(award.awardType.tier)}
+                  </span>
+                )}
                 {award.count && award.count > 1 && (
                   <span className={`${textSize} ml-0.5 text-muted-foreground font-medium`}>
                     {award.count}

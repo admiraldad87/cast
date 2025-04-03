@@ -7,6 +7,8 @@ import { ThumbsUp, ThumbsDown, Award, Loader2 } from 'lucide-react';
 import { useCommentVotes } from '@/hooks/use-comment-votes';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
+import { useAwardTypes, useGiveAward } from '@/hooks/use-awards';
+import AwardBadge from '@/components/awards/award-badge';
 import {
   Dialog,
   DialogContent,
@@ -23,6 +25,18 @@ import {
 } from '@/components/ui/tooltip';
 import type { Comment } from '@db/schema';
 
+interface Award {
+  id: number;
+  awardType: {
+    id: number;
+    name: string;
+    iconUrl: string;
+    description?: string;
+    tier: 'bronze' | 'silver' | 'gold' | 'platinum';
+  };
+  count?: number;
+}
+
 // Enhanced comment interface with user information
 interface CommentWithUser extends Omit<Comment, 'upvotes' | 'downvotes'> {
   user?: {
@@ -33,6 +47,7 @@ interface CommentWithUser extends Omit<Comment, 'upvotes' | 'downvotes'> {
   };
   upvotes: number;
   downvotes: number;
+  awards?: Award[];
 }
 
 interface CommentItemProps {
@@ -51,15 +66,21 @@ export default function CommentItem({ comment }: CommentItemProps) {
     isLoggedIn
   } = useCommentVotes(comment.id);
   
-  // TODO: Implement comment awards in a future update
-  // For now, disable the award functionality in comments
-  const awardTypes = [];
-  const isLoadingAwardTypes = false;
-  const userBalance = { balance: 0 };
-  const grantAward = () => {};
-  const isGrantingAward = false;
+  // Use the award hooks
+  const { data: awardTypes, isLoading: isLoadingAwardTypes } = useAwardTypes();
+  const giveAward = useGiveAward();
+  const isGrantingAward = giveAward.isPending;
+  
+  // This will be replaced with actual bass coins balance once implemented
+  const userBalance = { balance: 100 }; // Placeholder for testing
 
   const { user } = useUser();
+  
+  // Type assertion to handle User type
+  const currentUser = user as {
+    id: number;
+    isAdmin?: boolean;
+  } | null | undefined;
   const { toast } = useToast();
   
   // Track upvotes/downvotes in local state to update UI immediately
@@ -72,7 +93,7 @@ export default function CommentItem({ comment }: CommentItemProps) {
     if (!isLoggedIn) return;
     
     // Prevent users from voting on their own comments (except admins)
-    if (user?.id === comment.userId && !user?.isAdmin) {
+    if (currentUser?.id === comment.userId && !currentUser?.isAdmin) {
       toast({
         title: "Cannot vote on own comment",
         description: "You cannot vote on your own comments",
@@ -121,7 +142,7 @@ export default function CommentItem({ comment }: CommentItemProps) {
 
   const handleAward = (awardTypeId: number) => {
     // Prevent users from giving awards to their own comments (except admins)
-    if (user?.id === comment.userId && !user?.isAdmin) {
+    if (currentUser?.id === comment.userId && !currentUser?.isAdmin) {
       toast({
         title: "Cannot award own comment",
         description: "You cannot give awards to your own comments",
@@ -131,12 +152,30 @@ export default function CommentItem({ comment }: CommentItemProps) {
       return;
     }
     
-    grantAward({
-      awardTypeId,
-      resourceType: 'comment',
-      resourceId: comment.id
-    });
-    setAwardDialogOpen(false);
+    giveAward.mutate(
+      {
+        resourceId: comment.id,
+        resourceType: 'comment',
+        awardTypeId
+      },
+      {
+        onSuccess: () => {
+          toast({
+            title: "Award Given",
+            description: "You successfully gave an award to this comment"
+          });
+          setAwardDialogOpen(false);
+        },
+        onError: (error: any) => {
+          toast({
+            title: "Error",
+            description: error.message || "Failed to give award",
+            variant: "destructive"
+          });
+          setAwardDialogOpen(false);
+        }
+      }
+    );
   };
 
   // Calculate the vote score for display
@@ -167,6 +206,13 @@ export default function CommentItem({ comment }: CommentItemProps) {
         </div>
         
         <p className="mt-1 text-sm">{comment.content}</p>
+        
+        {/* Display awards if the comment has any */}
+        {comment.awards && comment.awards.length > 0 && (
+          <div className="mt-1">
+            <AwardBadge awards={comment.awards} size="sm" />
+          </div>
+        )}
         
         {/* Voting and Awards UI */}
         <div className="flex items-center mt-2 gap-2 text-sm">
@@ -252,7 +298,11 @@ export default function CommentItem({ comment }: CommentItemProps) {
                         (userBalance && userBalance.balance < award.bassCoinsPrice)
                       }
                     >
-                      <span className="text-xl mb-2">{award.icon}</span>
+                      <img 
+                        src={award.iconUrl} 
+                        alt={award.name}
+                        className="w-8 h-8 mb-2" 
+                      />
                       <span className="font-medium">{award.name}</span>
                       <span className="text-sm text-muted-foreground">
                         {award.bassCoinsPrice} Bass Coins

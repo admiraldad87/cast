@@ -78,7 +78,7 @@ export function useGiveAward() {
       
       throw new Error('Invalid parameters: must provide either castId or (resourceType and resourceId)');
     },
-    onSuccess: (data, variables) => {
+    onSuccess: async (data, variables) => {
       // Invalidate relevant queries to refresh data
       if (variables.castId) {
         queryClient.invalidateQueries({ 
@@ -87,9 +87,24 @@ export function useGiveAward() {
       }
       
       if (variables.resourceType === 'comment' && variables.resourceId) {
-        queryClient.invalidateQueries({ 
-          queryKey: ['/api/comments'] 
-        });
+        // Get the comment to find its castId
+        const comment = await fetch(`/api/comments/${variables.resourceId}`).then(res => res.json());
+        
+        if (comment && comment.castId) {
+          // Invalidate both cast comments and specific comment queries
+          queryClient.invalidateQueries({ 
+            queryKey: [`/api/casts/${comment.castId}/comments`] 
+          });
+          
+          queryClient.invalidateQueries({ 
+            queryKey: [`/api/comments/${variables.resourceId}`] 
+          });
+        } else {
+          // Fallback to invalidating all comments if we can't get the specific castId
+          queryClient.invalidateQueries({ 
+            queryKey: ['/api/comments'] 
+          });
+        }
       }
       
       // Always invalidate bass coins balance

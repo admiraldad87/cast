@@ -1,8 +1,26 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Comment } from '@db/schema';
 
+// Define the award interface
+interface Award {
+  id: number;
+  awardType: {
+    id: number;
+    name: string;
+    iconUrl: string;
+    description?: string;
+    tier: 'bronze' | 'silver' | 'gold' | 'platinum';
+  };
+  count?: number;
+}
+
+// Extend the Comment type to include awards
+interface CommentWithAwards extends Comment {
+  awards?: Award[];
+}
+
 interface CommentResponseData {
-  comment: Comment;
+  comment: CommentWithAwards;
   bassCoinsEarned?: number;
   achievementUnlocked?: {
     id: string;
@@ -16,7 +34,7 @@ interface CommentResponseData {
 export function useComments(castId: number) {
   const queryClient = useQueryClient();
 
-  const { data: comments, isLoading, refetch } = useQuery<Comment[]>({
+  const { data: comments, isLoading, refetch } = useQuery<CommentWithAwards[]>({
     queryKey: [`/api/casts/${castId}/comments`],
     enabled: !!castId,
   });
