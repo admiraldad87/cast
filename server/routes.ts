@@ -912,6 +912,64 @@ export function registerRoutes(app: Express): void {
     }
   });
 
+  // Get a single cast by ID with awards
+  app.get("/api/casts/:id", async (req, res) => {
+    try {
+      const castId = parseInt(req.params.id);
+      if (isNaN(castId)) {
+        return res.status(400).json({ error: "Invalid cast ID" });
+      }
+
+      // Fetch the cast with related data
+      const cast = await db.query.casts.findFirst({
+        where: eq(casts.id, castId),
+        with: {
+          creator: true,
+          category: true,
+          // Add awards relation
+          awards: {
+            with: {
+              awardType: true
+            }
+          }
+        }
+      });
+
+      if (!cast) {
+        return res.status(404).json({ error: "Cast not found" });
+      }
+
+      // Process awards to group them by type and count
+      const awardCounts = (cast.awards || []).reduce((acc, award) => {
+        const typeId = award.awardType.id;
+        if (!acc[typeId]) {
+          acc[typeId] = {
+            id: award.id,
+            awardType: award.awardType,
+            count: 1
+          };
+        } else {
+          acc[typeId].count += 1;
+        }
+        return acc;
+      }, {} as Record<number, any>);
+      
+      // Convert to array
+      const groupedAwards = Object.values(awardCounts);
+      
+      // Return the cast with processed awards
+      const castWithGroupedAwards = {
+        ...cast,
+        awards: groupedAwards,
+      };
+      
+      res.json(castWithGroupedAwards);
+    } catch (error) {
+      console.error("Error fetching cast:", error);
+      res.status(500).json({ error: "An error occurred while fetching the cast" });
+    }
+  });
+
   app.get("/api/casts", async (req, res) => {
     const sort = (req.query.sort as string) || "random";
     const allCasts = await db.query.casts.findMany({
@@ -2162,14 +2220,81 @@ export function registerRoutes(app: Express): void {
 
   // Comments routes
   app.get("/api/casts/:castId/comments", async (req, res) => {
+    const { sort = 'newest' } = req.query;
+    const castId = parseInt(req.params.castId);
+    
+    // Build the query based on the sort parameter
+    let orderBy;
+    
+    switch (sort) {
+      case 'oldest':
+        orderBy = (comments, { asc }) => [asc(comments.createdAt)];
+        break;
+      case 'most_upvoted':
+        // Use sort_score to determine most upvoted comments
+        // This is calculated as (upvotes - downvotes)
+        orderBy = (comments, { desc }) => [desc(comments.sortScore), desc(comments.createdAt)];
+        break;
+      case 'most_awarded':
+        // For most awarded, we would ideally need to count awards but for now, we'll use a best effort
+        // Normally this would be done using count aggregation in a JOIN, but for now using sortScore as proxy
+        orderBy = (comments, { desc }) => [desc(comments.awardCount), desc(comments.createdAt)];
+        break;
+      case 'newest':
+      default:
+        orderBy = (comments, { desc }) => [desc(comments.createdAt)];
+        break;
+    }
+    
+    // Get comments with the proper sort order
     const castComments = await db.query.comments.findMany({
-      where: eq(comments.castId, parseInt(req.params.castId)),
+      where: eq(comments.castId, castId),
       with: {
         user: true,
+        awards: {
+          with: {
+            awardType: true
+          }
+        },
+        // Get vote count information
+        _count: {
+          columns: {
+            id: true
+          }
+        }
       },
-      orderBy: (comments, { desc }) => [desc(comments.createdAt)],
+      orderBy
     });
-    res.json(castComments);
+    
+    // Process the results to format them correctly
+    const formattedComments = castComments.map(comment => {
+      // Group awards by type and count them
+      const awardCounts = comment.awards?.reduce((acc, award) => {
+        const typeId = award.awardType.id;
+        if (!acc[typeId]) {
+          acc[typeId] = {
+            id: award.id,
+            awardType: award.awardType,
+            count: 1
+          };
+        } else {
+          acc[typeId].count += 1;
+        }
+        return acc;
+      }, {} as Record<number, any>) || {};
+      
+      // Convert to array
+      const groupedAwards = Object.values(awardCounts);
+      
+      return {
+        ...comment,
+        awards: groupedAwards,
+        // Remove the original awards array to avoid duplication
+        _count: undefined
+      };
+    });
+    
+    res.json(formattedComments);
   });
 
   app.post("/api/casts/:castId/comments", async (req, res) => {
@@ -5203,7 +5328,8 @@ export function registerRoutes(app: Express): void {
             resourceType: 'cast',
             resourceId: castId,
             awardTypeId: awardType.id,
-            awardedBy: req.user!.id
+            grantedByUserId: req.user!.id,
+            receivingUserId: cast.userId || req.user!.id
           })
           .returning();
         
@@ -5374,7 +5500,8 @@ export function registerRoutes(app: Express): void {
             resourceType,
             resourceId,
             awardTypeId: awardType.id,
-            awardedBy: req.user!.id
+            grantedByUserId: req.user!.id,
+            receivingUserId: resourceOwnerId || req.user!.id
           })
           .returning();
         
@@ -5387,6 +5514,23 @@ export function registerRoutes(app: Express): void {
             description: `Award given: ${awardType.name} to ${resourceType} #${resourceId}`,
             transactionType: 'spent'
           });
+        
+        // Increment the award_count based on resource type
+        if (resourceType === 'comment') {
+          await tx
+            .update(comments)
+            .set({
+              awardCount: sql`award_count + 1`
+            })
+            .where(eq(comments.id, resourceId));
+        } else if (resourceType === 'cast') {
+          await tx
+            .update(casts)
+            .set({
+              awardCount: sql`award_count + 1`
+            })
+            .where(eq(casts.id, resourceId));
+        }
         
         // If resource has an owner, give them bass coins as a reward
         if (resourceOwnerId) {

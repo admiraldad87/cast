@@ -31,12 +31,20 @@ interface CommentResponseData {
   privacyProtected: boolean;
 }
 
-export function useComments(castId: number) {
+// Define the available sort options for comments
+export type CommentSortOption = 'newest' | 'oldest' | 'most_upvoted' | 'most_awarded';
+
+export function useComments(castId: number, sortOption: CommentSortOption = 'newest') {
   const queryClient = useQueryClient();
 
   const { data: comments, isLoading, refetch } = useQuery<CommentWithAwards[]>({
-    queryKey: [`/api/casts/${castId}/comments`],
+    queryKey: [`/api/casts/${castId}/comments`, sortOption],
     enabled: !!castId,
+    queryFn: async () => {
+      const res = await fetch(`/api/casts/${castId}/comments?sort=${sortOption}`);
+      if (!res.ok) throw new Error('Failed to fetch comments');
+      return res.json();
+    },
   });
 
   // Track if the user has engaged with comments for achievements
@@ -73,8 +81,12 @@ export function useComments(castId: number) {
       return res.json() as Promise<CommentResponseData>;
     },
     onSuccess: (data) => {
-      // Invalidate comments query to refresh the list
-      queryClient.invalidateQueries({ queryKey: [`/api/casts/${castId}/comments`] });
+      // Invalidate comments query to refresh the list with all sort options
+      queryClient.invalidateQueries({ 
+        queryKey: [`/api/casts/${castId}/comments`],
+        // Match partial key to invalidate all sort options
+        exact: false 
+      });
       
       // If Bass Coins were earned, invalidate the user's Bass Coins balance
       if (data.bassCoinsEarned) {

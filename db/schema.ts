@@ -111,6 +111,7 @@ export const casts = pgTable("casts", {
   likes: integer("likes").default(0),
   views: integer("views").default(0),
   clickThroughs: integer("click_throughs").default(0),
+  awardCount: integer("award_count").default(0),
 });
 
 export const collections = pgTable("collections", {
@@ -160,6 +161,7 @@ export const comments = pgTable("comments", {
   upvotes: integer("upvotes").default(0).notNull(),
   downvotes: integer("downvotes").default(0).notNull(),
   sortScore: decimal("sort_score", { precision: 10, scale: 4 }).default("0").notNull(), // For sorting algorithms
+  awardCount: integer("award_count").default(0).notNull(), // For sorting by most awarded comments
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -382,6 +384,7 @@ export const castsRelations = relations(casts, ({ one, many }) => ({
   }),
   comments: many(comments),
   collectionItems: many(collectionItems),
+  awards: many(awards, { relationName: "castAwards" })
 }));
 
 export const collectionsRelations = relations(collections, ({ one, many }) => ({
@@ -417,6 +420,7 @@ export const commentsRelations = relations(comments, ({ one, many }) => ({
     references: [casts.id],
   }),
   votes: many(commentVotes),
+  awards: many(awards, { relationName: "commentAwards" })
 }));
 
 export const commentVotesRelations = relations(commentVotes, ({ one }) => ({
@@ -446,6 +450,16 @@ export const awardsRelations = relations(awards, ({ one }) => ({
   receivingUser: one(users, {
     fields: [awards.receivingUserId], 
     references: [users.id],
+  }),
+  comment: one(comments, {
+    fields: [awards.resourceId],
+    references: [comments.id],
+    relationName: "commentAwards"
+  }),
+  cast: one(casts, {
+    fields: [awards.resourceId],
+    references: [casts.id],
+    relationName: "castAwards"
   }),
 }));
 

@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react';
-import { useComments } from '@/hooks/use-comments';
+import { useComments, type CommentSortOption } from '@/hooks/use-comments';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Loader2, Award, Coins, Shield, Gem } from 'lucide-react';
+import { Loader2, Award, Coins, Shield, Gem, SortDesc, SortAsc, ThumbsUp, Medal } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
 import { Badge } from '@/components/ui/badge';
@@ -13,6 +13,12 @@ import { useCommentCount } from '@/hooks/use-comment-counts';
 import type { User, Comment } from '@db/schema';
 import { useUser } from '@/hooks/use-user';
 import CommentItem from './comment-item';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger
+} from "@/components/ui/dropdown-menu";
 
 // Frontend user with additional fields
 interface FrontendUser extends User {
@@ -47,7 +53,8 @@ interface CommentSectionProps {
 }
 
 export default function CommentSection({ castId }: CommentSectionProps) {
-  const { comments, isLoading, addComment, refetch } = useComments(castId);
+  const [sortOption, setSortOption] = useState<CommentSortOption>('newest');
+  const { comments, isLoading, addComment, refetch } = useComments(castId, sortOption);
   const [newComment, setNewComment] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
@@ -59,6 +66,14 @@ export default function CommentSection({ castId }: CommentSectionProps) {
   // Since we're getting an error that the permission doesn't exist, let's assume all users can comment
   // In a production environment, you'd check against a real permission
   const canComment = !!user; // Allow any logged-in user to comment
+  
+  // Sort option display map for the dropdown
+  const sortOptions: Record<CommentSortOption, { label: string, icon: React.ReactNode }> = {
+    newest: { label: 'Newest First', icon: <SortDesc className="h-4 w-4" /> },
+    oldest: { label: 'Oldest First', icon: <SortAsc className="h-4 w-4" /> },
+    most_upvoted: { label: 'Most Upvoted', icon: <ThumbsUp className="h-4 w-4" /> },
+    most_awarded: { label: 'Most Awarded', icon: <Medal className="h-4 w-4" /> }
+  };
   
   // Refresh comments on mount and update global comment count
   useEffect(() => {
@@ -152,22 +167,48 @@ export default function CommentSection({ castId }: CommentSectionProps) {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-semibold">Comments</h3>
-        {isPrivacyProtected && (
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <div className="flex items-center">
-                  <Shield className="h-4 w-4 text-green-500 mr-1" />
-                  <span className="text-xs text-muted-foreground">Privacy Protected</span>
-                </div>
-              </TooltipTrigger>
-              <TooltipContent>
-                <p>Your comments are protected by our privacy policy.</p>
-                <p className="text-xs text-muted-foreground">Only registered users can view and post comments.</p>
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
-        )}
+        <div className="flex items-center gap-3">
+          {commentsWithUsers && commentsWithUsers.length > 0 && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm" className="h-8 gap-1">
+                  {sortOptions[sortOption].icon}
+                  <span className="hidden sm:inline">{sortOptions[sortOption].label}</span>
+                  <span className="sm:hidden">Sort</span>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {Object.entries(sortOptions).map(([key, { label, icon }]) => (
+                  <DropdownMenuItem 
+                    key={key}
+                    onClick={() => setSortOption(key as CommentSortOption)}
+                    className="flex items-center gap-2"
+                  >
+                    {icon}
+                    <span>{label}</span>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+          
+          {isPrivacyProtected && (
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <div className="flex items-center">
+                    <Shield className="h-4 w-4 text-green-500 mr-1" />
+                    <span className="text-xs text-muted-foreground">Privacy Protected</span>
+                  </div>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p>Your comments are protected by our privacy policy.</p>
+                  <p className="text-xs text-muted-foreground">Only registered users can view and post comments.</p>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          )}
+        </div>
       </div>
       
       {canComment && (
