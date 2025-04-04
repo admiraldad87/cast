@@ -1,7 +1,7 @@
 // This file contains drizzle-orm relation definitions 
 // Split from schema to avoid circular dependencies
 
-import { relations, eq, sql } from "drizzle-orm";
+import { relations, eq, and, sql } from "drizzle-orm";
 import {
   users,
   creators,
@@ -29,14 +29,7 @@ export const awardRelations = relations(awards, ({ one }) => ({
   }),
 }));
 
-// Define extra relation for finding awards by resource type = "comment"
-export const commentAwardLookup = relations(comments, ({ many }) => ({
-  awards: many(awards),
-}));
-
-// Define extra relation for finding awards by resource type = "cast"
-export const castAwardLookup = relations(casts, ({ many }) => ({
-  awards: many(awards),
-}));
+// We'll just use simple queries to fetch awards instead of relations
+// since the polymorphic relation is complex to model in Drizzle
 
 // The relations can be imported in index.ts after all schema imports

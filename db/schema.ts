@@ -225,6 +225,22 @@ export const awards = pgTable("awards", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Define award relations
+export const awardRelations = relations(awards, ({ one }) => ({
+  awardType: one(awardTypes, {
+    fields: [awards.awardTypeId],
+    references: [awardTypes.id],
+  }),
+  grantedByUser: one(users, {
+    fields: [awards.grantedByUserId],
+    references: [users.id],
+  }),
+  receivingUser: one(users, {
+    fields: [awards.receivingUserId],
+    references: [users.id],
+  }),
+}));
+
 // Forward declaration to solve self-referencing issue
 const menuItemsTable = "menu_items";
 
