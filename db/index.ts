@@ -1,6 +1,7 @@
 import { drizzle } from "drizzle-orm/neon-serverless";
 import ws from "ws";
 import * as schema from "@db/schema";
+import * as relations from "@db/relations";
 
 if (!process.env.DATABASE_URL) {
   throw new Error(
@@ -8,8 +9,11 @@ if (!process.env.DATABASE_URL) {
   );
 }
 
+// Merge schema and relations
+const mergedSchema = { ...schema, ...relations };
+
 export const db = drizzle({
   connection: process.env.DATABASE_URL,
-  schema,
+  schema: mergedSchema,
   ws: ws,
 });

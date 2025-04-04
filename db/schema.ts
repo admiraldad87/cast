@@ -225,7 +225,10 @@ export const awards = pgTable("awards", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-export const menuItems = pgTable("menu_items", {
+// Forward declaration to solve self-referencing issue
+const menuItemsTable = "menu_items";
+
+export const menuItems = pgTable(menuItemsTable, {
   id: serial("id").primaryKey(),
   label: text("label").notNull(),
   url: text("url").notNull(),
@@ -238,7 +241,7 @@ export const menuItems = pgTable("menu_items", {
     .default("guest"),
   order: integer("order").notNull().default(0),
   active: boolean("active").notNull().default(true),
-  parentId: integer("parent_id").references(() => menuItems.id, {
+  parentId: integer("parent_id").references((): any => menuItems.id, {
     onDelete: "cascade",
   }),
   createdAt: timestamp("created_at").defaultNow(),
@@ -380,7 +383,7 @@ export const creatorRelations = relations(creators, ({ one, many }) => ({
   followerRelations: many(creatorFollowers),
 }));
 
-// Temporarily remove awards relation to fix circular dependency
+// Cast relations (awards relation moved to relations.ts)
 export const castsRelations = relations(casts, ({ one, many }) => ({
   creator: one(creators, {
     fields: [casts.creatorId],
@@ -395,8 +398,7 @@ export const castsRelations = relations(casts, ({ one, many }) => ({
     references: [categories.id],
   }),
   comments: many(comments),
-  collectionItems: many(collectionItems),
-  // awards: many(awards, { relationName: "castAwards" }) // Commented out to fix circular dependency
+  collectionItems: many(collectionItems)
 }));
 
 export const collectionsRelations = relations(collections, ({ one, many }) => ({
@@ -422,7 +424,7 @@ export const collectionItemsRelations = relations(
   }),
 );
 
-// Temporarily remove awards relation to fix circular dependency
+// Comment relations (awards relation moved to relations.ts)
 export const commentsRelations = relations(comments, ({ one, many }) => ({
   user: one(users, {
     fields: [comments.userId],
@@ -432,8 +434,7 @@ export const commentsRelations = relations(comments, ({ one, many }) => ({
     fields: [comments.castId],
     references: [casts.id],
   }),
-  votes: many(commentVotes),
-  // awards: many(awards, { relationName: "commentAwards" }) // Commented out to fix circular dependency
+  votes: many(commentVotes)
 }));
 
 export const commentVotesRelations = relations(commentVotes, ({ one }) => ({
@@ -451,33 +452,7 @@ export const awardTypesRelations = relations(awardTypes, ({ many }) => ({
   awards: many(awards),
 }));
 
-// Comment out for now to fix circular dependency
-/*
-export const awardsRelations = relations(awards, ({ one }) => ({
-  awardType: one(awardTypes, {
-    fields: [awards.awardTypeId],
-    references: [awardTypes.id],
-  }),
-  grantedByUser: one(users, {
-    fields: [awards.grantedByUserId],
-    references: [users.id],
-  }),
-  receivingUser: one(users, {
-    fields: [awards.receivingUserId], 
-    references: [users.id],
-  }),
-  comment: one(comments, {
-    fields: [awards.resourceId],
-    references: [comments.id],
-    relationName: "commentAwards"
-  }),
-  cast: one(casts, {
-    fields: [awards.resourceId],
-    references: [casts.id],
-    relationName: "castAwards"
-  }),
-}));
-*/
+// Award relations have been moved to db/relations.ts to fix circular dependency
 
 export const creeksRelations = relations(creeks, ({ one }) => ({
   county: one(counties, {
