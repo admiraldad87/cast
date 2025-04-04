@@ -16,7 +16,18 @@ export const users = pgTable("users", {
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
   role: text("role").default("user"),
-  firstCollectionBonusReceived: boolean("first_collection_bonus_received").default(false)
+  firstCollectionBonusReceived: boolean("first_collection_bonus_received").default(false),
+  // Social media integration fields
+  tiktokId: text("tiktok_id").unique(),
+  tiktokUsername: text("tiktok_username"),
+  tiktokAccessToken: text("tiktok_access_token"),
+  tiktokRefreshToken: text("tiktok_refresh_token"),
+  tiktokTokenExpiry: timestamp("tiktok_token_expiry"),
+  youtubeId: text("youtube_id").unique(),
+  youtubeUsername: text("youtube_username"),
+  youtubeAccessToken: text("youtube_access_token"),
+  youtubeRefreshToken: text("youtube_refresh_token"),
+  youtubeTokenExpiry: timestamp("youtube_token_expiry")
 });
 
 // Permissions table definition
@@ -113,13 +124,18 @@ export const bassCoinsFeatureStats = pgTable("bass_coins_feature_stats", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Temporarily commented out to fix circular dependency
+/*
 export const bassCoinsFeatureRewardsRelations = relations(bassCoinsFeatureRewards, ({ one }) => ({
   feature: one(permissions, {
     fields: [bassCoinsFeatureRewards.featureId],
     references: [permissions.id],
   }),
 }));
+*/
 
+// Temporarily commented out to fix circular dependency
+/*
 export const bassCoinsTransactionsRelations = relations(bassCoinsTransactions, ({ one }) => ({
   user: one(users, {
     fields: [bassCoinsTransactions.userId],
@@ -134,7 +150,10 @@ export const bassCoinsTransactionsRelations = relations(bassCoinsTransactions, (
     references: [users.id],
   }),
 }));
+*/
 
+// Temporarily commented out to fix circular dependency
+/*
 export const bassCoinsLeaderboardRelations = relations(bassCoinsLeaderboard, ({ one }) => ({
   user: one(users, {
     fields: [bassCoinsLeaderboard.userId],
@@ -163,6 +182,7 @@ export const bassCoinsFeatureStatsRelations = relations(bassCoinsFeatureStats, (
     references: [permissions.id],
   }),
 }));
+*/
 
 export type BassCoinsSettings = InferModel<typeof bassCoinsSettings>;
 export type BassCoinsFeatureReward = InferModel<typeof bassCoinsFeatureRewards>;
@@ -201,10 +221,13 @@ export const creatorVerificationRequests = pgTable("creator_verification_request
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
+// Temporarily commented out to fix circular dependency
+/*
 export const creatorVerificationRequestsRelations = relations(creatorVerificationRequests, ({ one }) => ({
   user: one(users, { fields: [creatorVerificationRequests.userId], references: [users.id] }),
   // creator relation will be defined in db/schema.ts to avoid circular dependency
 }));
+*/
 
 export type CreatorVerificationRequest = InferModel<typeof creatorVerificationRequests>;
 export const insertCreatorVerificationRequestSchema = createInsertSchema(creatorVerificationRequests);
@@ -263,6 +286,8 @@ export const userTutorialProgress = pgTable("user_tutorial_progress", {
   completedAt: timestamp("completedAt"),
 });
 
+// Temporarily commented out to fix circular dependency
+/*
 export const tutorialRelations = relations(tutorials, ({ many, one }) => ({
   steps: many(tutorialSteps),
   createdByUser: one(users, {
@@ -296,6 +321,7 @@ export const userTutorialProgressRelations = relations(userTutorialProgress, ({ 
     references: [tutorialSteps.id],
   }),
 }));
+*/
 
 export type Tutorial = InferModel<typeof tutorials>;
 export type TutorialStep = InferModel<typeof tutorialSteps>;
@@ -361,6 +387,7 @@ export const awardTypes = pgTable("award_types", {
 });
 
 // We'll define these relations in db/schema.ts to avoid circular dependencies
+/*
 export const commentVotesRelations = relations(commentVotes, ({ one }) => ({
   user: one(users, {
     fields: [commentVotes.userId],
@@ -368,6 +395,7 @@ export const commentVotesRelations = relations(commentVotes, ({ one }) => ({
   }),
   // comment relation will be handled in db/schema.ts
 }));
+*/
 
 // We'll complete these relations in db/schema.ts
 

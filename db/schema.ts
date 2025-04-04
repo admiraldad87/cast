@@ -14,15 +14,6 @@ import { relations } from "drizzle-orm";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { z } from "zod";
 
-// Import tables from shared/schema.ts
-import { 
-  commentVotes, 
-  awardTypes, 
-  creatorScoringHistory,
-  creatorVerificationRequests,
-  users
-} from '@shared/schema';
-
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   username: text("username").unique().notNull(),
@@ -378,6 +369,7 @@ export const creatorRelations = relations(creators, ({ one, many }) => ({
   followerRelations: many(creatorFollowers),
 }));
 
+// Temporarily remove awards relation to fix circular dependency
 export const castsRelations = relations(casts, ({ one, many }) => ({
   creator: one(creators, {
     fields: [casts.creatorId],
@@ -393,7 +385,7 @@ export const castsRelations = relations(casts, ({ one, many }) => ({
   }),
   comments: many(comments),
   collectionItems: many(collectionItems),
-  awards: many(awards, { relationName: "castAwards" })
+  // awards: many(awards, { relationName: "castAwards" }) // Commented out to fix circular dependency
 }));
 
 export const collectionsRelations = relations(collections, ({ one, many }) => ({
@@ -419,6 +411,7 @@ export const collectionItemsRelations = relations(
   }),
 );
 
+// Temporarily remove awards relation to fix circular dependency
 export const commentsRelations = relations(comments, ({ one, many }) => ({
   user: one(users, {
     fields: [comments.userId],
@@ -429,7 +422,7 @@ export const commentsRelations = relations(comments, ({ one, many }) => ({
     references: [casts.id],
   }),
   votes: many(commentVotes),
-  awards: many(awards, { relationName: "commentAwards" })
+  // awards: many(awards, { relationName: "commentAwards" }) // Commented out to fix circular dependency
 }));
 
 export const commentVotesRelations = relations(commentVotes, ({ one }) => ({
@@ -447,6 +440,8 @@ export const awardTypesRelations = relations(awardTypes, ({ many }) => ({
   awards: many(awards),
 }));
 
+// Comment out for now to fix circular dependency
+/*
 export const awardsRelations = relations(awards, ({ one }) => ({
   awardType: one(awardTypes, {
     fields: [awards.awardTypeId],
@@ -471,6 +466,7 @@ export const awardsRelations = relations(awards, ({ one }) => ({
     relationName: "castAwards"
   }),
 }));
+*/
 
 export const creeksRelations = relations(creeks, ({ one }) => ({
   county: one(counties, {
