@@ -370,8 +370,8 @@ export function setupAuth(app: Express) {
     }),
     (req, res) => {
       // Successful authentication, redirect home or to the original requested page
-      const redirectTo = req.session.returnTo || '/';
-      delete req.session.returnTo;
+      const redirectTo = (req.session as any).returnTo || '/';
+      delete (req.session as any).returnTo;
       res.redirect(redirectTo);
     }
   );

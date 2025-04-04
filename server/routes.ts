@@ -103,6 +103,14 @@ fs.mkdir("uploads", { recursive: true }).catch((err) => {
 });
 
 export function registerRoutes(app: Express): void {
+  // Social auth redirects
+  app.get('/auth/tiktok', (req, res) => {
+    // Store return URL if provided
+    if (req.query.returnTo) {
+      (req.session as any).returnTo = req.query.returnTo as string;
+    }
+    res.redirect('/api/auth/tiktok');
+  });
   setupAuth(app);
 
   // Add maintenance mode middleware after auth setup but before routes

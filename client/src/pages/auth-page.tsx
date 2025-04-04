@@ -7,7 +7,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
 import { Trees, Mountain, Fish, Mountain as MountainIcon, SunMedium, Waves, Cloud, Bird, Wind } from 'lucide-react';
-import { SiGoogle, SiFacebook, SiApple } from 'react-icons/si';
+import { SiGoogle, SiFacebook, SiApple, SiTiktok } from 'react-icons/si';
 import { Separator } from '@/components/ui/separator';
 import { motion } from 'framer-motion';
 import { Loader2 } from 'lucide-react';
@@ -168,6 +168,14 @@ export default function AuthPage() {
                 <SiFacebook className="mr-2 h-4 w-4" />
                 Continue with Facebook
                 <span className="text-xs ml-2 text-muted-foreground">(Coming Soon)</span>
+              </Button>
+              <Button 
+                variant="outline" 
+                className="w-full" 
+                onClick={() => window.location.href = '/auth/tiktok'}
+              >
+                <SiTiktok className="mr-2 h-4 w-4" />
+                Continue with TikTok
               </Button>
             </div>
 
