@@ -22,11 +22,13 @@ import {
   featurePermissions,
   bassCoinsTransactions,
   bassCoinsFeatureRewards,
+  bassCoinsFeatureStats, // Now importing from @db/schema instead of @shared/schema
   siteSettings,
   notifications,
   commentVotes,
   awardTypes,
-  awards
+  awards,
+  creatorVerificationRequests
 } from "@db/schema";
 
 import {
@@ -36,8 +38,6 @@ import {
   bassCoinsAchievements,
   bassCoinsLeaderboard,
   userAchievements,
-  bassCoinsFeatureStats,
-  creatorVerificationRequests,
   type Tutorial,
   type TutorialStep,
   type UserTutorialProgress,

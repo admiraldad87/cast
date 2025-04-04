@@ -225,7 +225,7 @@ export const awards = pgTable("awards", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-// Define award relations
+// Define award relations - handling polymorphic relationship
 export const awardRelations = relations(awards, ({ one }) => ({
   awardType: one(awardTypes, {
     fields: [awards.awardTypeId],
@@ -238,7 +238,9 @@ export const awardRelations = relations(awards, ({ one }) => ({
   receivingUser: one(users, {
     fields: [awards.receivingUserId],
     references: [users.id],
-  }),
+  })
+  // Note: polymorphic relationship to casts or comments is handled in application code
+  // not through direct relations since Drizzle doesn't support polymorphic relations
 }));
 
 // Forward declaration to solve self-referencing issue
@@ -399,7 +401,7 @@ export const creatorRelations = relations(creators, ({ one, many }) => ({
   followerRelations: many(creatorFollowers),
 }));
 
-// Cast relations (awards relation moved to relations.ts)
+// Cast relations with comments and collection items
 export const castsRelations = relations(casts, ({ one, many }) => ({
   creator: one(creators, {
     fields: [casts.creatorId],
@@ -440,7 +442,7 @@ export const collectionItemsRelations = relations(
   }),
 );
 
-// Comment relations (awards relation moved to relations.ts)
+// Comment relations with votes
 export const commentsRelations = relations(comments, ({ one, many }) => ({
   user: one(users, {
     fields: [comments.userId],
@@ -468,7 +470,8 @@ export const awardTypesRelations = relations(awardTypes, ({ many }) => ({
   awards: many(awards),
 }));
 
-// Award relations have been moved to db/relations.ts to fix circular dependency
+// We don't define direct relations from award to polymorphic resources (casts/comments)
+// Instead, we handle this in application code by querying based on resourceType and resourceId
 
 export const creeksRelations = relations(creeks, ({ one }) => ({
   county: one(counties, {
@@ -560,9 +563,28 @@ export const permissionsSchema = z.object({
   monthlyLimit: z.number().min(0).optional(),
 });
 
+// Add the missing bassCoinsFeatureStats table
+export const bassCoinsFeatureStats = pgTable("bass_coins_feature_stats", {
+  id: serial("id").primaryKey(),
+  featureId: integer("feature_id").references(() => permissions.id).notNull(),
+  usageCount: integer("usage_count").default(0).notNull(),
+  lastUsedAt: timestamp("last_used_at").defaultNow(),
+  coinsAwarded: decimal("coins_awarded", { precision: 10, scale: 2 }).default("0").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Add relations for the feature stats
+export const bassCoinsFeatureStatsRelations = relations(bassCoinsFeatureStats, ({ one }) => ({
+  feature: one(permissions, {
+    fields: [bassCoinsFeatureStats.featureId],
+    references: [permissions.id],
+  }),
+}));
+
 export const permissionsRelations = relations(permissions, ({ many }) => ({
   transactions: many(bassCoinsTransactions),
-  //featureStats: many(bassCoinsFeatureStats), //bassCoinsFeatureStats is not defined in original code.
+  featureStats: many(bassCoinsFeatureStats),
 }));
 
 export type User = typeof users.$inferSelect;
@@ -707,11 +729,16 @@ export const selectBassCoinsSettingsSchema = createSelectSchema(bassCoinsSetting
 export const insertBassCoinsFeatureRewardSchema = createInsertSchema(bassCoinsFeatureRewards);
 export const selectBassCoinsFeatureRewardSchema = createSelectSchema(bassCoinsFeatureRewards);
 
+// Add Zod schemas for feature stats
+export const insertBassCoinsFeatureStatsSchema = createInsertSchema(bassCoinsFeatureStats);
+export const selectBassCoinsFeatureStatsSchema = createSelectSchema(bassCoinsFeatureStats);
+
 // Add types for the new tables
 export type BassCoinsBalance = typeof bassCoinsBalance.$inferSelect;
 export type BassCoinsTransaction = typeof bassCoinsTransactions.$inferSelect;
 export type BassCoinsSettings = typeof bassCoinsSettings.$inferSelect;
 export type BassCoinsFeatureReward = typeof bassCoinsFeatureRewards.$inferSelect;
+export type BassCoinsFeatureStat = typeof bassCoinsFeatureStats.$inferSelect;
 
 // Creator verification system
 export const creatorVerificationRequests = pgTable("creator_verification_requests", {
