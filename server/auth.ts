@@ -98,7 +98,9 @@ export function setupAuth(app: Express) {
     clientID: process.env.TIKTOK_CLIENT_ID!,
     clientSecret: process.env.TIKTOK_CLIENT_SECRET!,
     callbackURL: process.env.TIKTOK_CALLBACK_URL!,
-    scope: ['user.info.basic']
+    client_key: process.env.TIKTOK_CLIENT_ID!, // Adding client_key for sandbox compatibility
+    scope: ['user.info.basic'],
+    sandbox: true // Explicitly enable sandbox mode
   }, async (accessToken: string, refreshToken: string, profile: any, done: any) => {
     try {
       console.log('TikTok authentication successful, profile:', profile);
