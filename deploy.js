@@ -13,24 +13,51 @@ const __dirname = path.dirname(__filename);
 // Define paths
 const distDir = path.join(__dirname, 'dist');
 const publicDir = path.join(distDir, 'public');
+const serverDistDir = path.join(distDir, 'server');
 
-// Ensure dist directory exists
-if (!fs.existsSync(distDir)) {
-  fs.mkdirSync(distDir, { recursive: true });
+console.log('🚀 Starting deployment build process...');
+
+// Clean up existing dist
+if (fs.existsSync(distDir)) {
+  fs.rmSync(distDir, { recursive: true, force: true });
 }
+
+// Ensure dist directories exist
+fs.mkdirSync(distDir, { recursive: true });
+fs.mkdirSync(serverDistDir, { recursive: true });
+fs.mkdirSync(publicDir, { recursive: true });
 
 try {
   // Run the build command
   console.log('🔨 Building project for deployment...');
-  execSync('vite build && esbuild server/**/*.ts --platform=node --packages=external --bundle --format=esm --outdir=dist/server --minify', { stdio: 'inherit' });
   
-  // Create main entry point
+  // Build frontend (client)
+  console.log('📱 Building frontend...');
+  execSync('vite build', { stdio: 'inherit' });
+  
+  // Build backend with ESM format to match our source code
+  console.log('🖥️ Building backend...');
+  execSync('esbuild server/**/*.ts --platform=node --packages=external --bundle --format=esm --outdir=dist/server --minify', { stdio: 'inherit' });
+  
+  // Create main entry point 
   console.log('📝 Creating entry point...');
+  
+  // First, ensure the server module exports properly
+  const serverWrapperContent = `
+// Wrapper to ensure compatibility
+import serverModule from './index.js';
+export default serverModule;
+`;
+  fs.writeFileSync(path.join(serverDistDir, 'server-wrapper.js'), serverWrapperContent);
+  
+  // Main entry point - supports both ESM and CommonJS
   const entryPointContent = `
 // Entry point for Replit Deployment
-// This file imports and runs the server
-export * from './server/index.js';
-import './server/index.js';
+// Dynamic import for ESM compatibility
+import('./server/index.js').catch(err => {
+  console.error('Failed to start server:', err);
+  process.exit(1);
+});
 `;
   fs.writeFileSync(path.join(distDir, 'index.js'), entryPointContent);
   
@@ -40,19 +67,25 @@ import './server/index.js';
     fs.copyFileSync('.env', path.join(distDir, '.env'));
   }
   
-  // Copy package.json with only needed production settings
+  // Create simplified package.json with key dependencies
   console.log('📦 Preparing package.json for deployment...');
-  const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
   
   const deployPkg = {
-    name: pkg.name,
-    version: pkg.version,
-    type: 'module',
-    main: 'index.js',
-    scripts: {
-      start: 'node index.js'
+    name: "our-casts",
+    version: "1.0.0",
+    main: "index.js",
+    type: "module",  // Changed to module for ESM support
+    engines: {
+      "node": ">=18.0.0"
     },
-    dependencies: pkg.dependencies
+    scripts: {
+      start: "node index.js"
+    },
+    dependencies: {
+      "express": "*",
+      "pg": "*",
+      "drizzle-orm": "*"
+    }
   };
   
   fs.writeFileSync(
@@ -60,8 +93,14 @@ import './server/index.js';
     JSON.stringify(deployPkg, null, 2)
   );
   
-  // Create informational README
-  const readmeContent = `# ${pkg.name} - Deployment Build
+  // Create uploads directory if it doesn't exist
+  const uploadsDir = path.join(distDir, 'uploads');
+  if (!fs.existsSync(uploadsDir)) {
+    fs.mkdirSync(uploadsDir, { recursive: true });
+  }
+  
+  // Create a basic README file
+  const readmeContent = `# OurCasts - Deployment Build
 
 This is an automatically generated deployment build.
 Built on: ${new Date().toISOString()}
