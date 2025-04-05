@@ -12,6 +12,7 @@ import type { User } from '@db/schema';
 import { useQueryClient, useQuery } from '@tanstack/react-query';
 import { ThemeSelector } from '@/components/ui/theme-selector';
 import { useLocation } from 'wouter';
+import { SocialLoginButtons } from '@/components/auth/SocialLoginButtons';
 
 export default function ProfilePage() {
   const { user, isLoading } = useUser();
@@ -211,6 +212,15 @@ export default function ProfilePage() {
               Theme Preferences
             </h3>
             <ThemeSelector />
+          </div>
+          
+          <div className="mb-6 pb-6 border-b">
+            <h3 className="text-lg font-medium mb-4">Social Media Accounts</h3>
+            <SocialLoginButtons 
+              title="Connect Accounts" 
+              description="Link your social media accounts to verify your identity and share content."
+              showCard={false}
+            />
           </div>
 
           <Form {...form}>

@@ -27,6 +27,13 @@ export const users = pgTable("users", {
   passwordResetToken: text("password_reset_token"),
   passwordResetExpires: timestamp("password_reset_expires"),
   firstCollectionBonusReceived: boolean("first_collection_bonus_received").default(false),
+  // Social login fields
+  tiktokId: text("tiktok_id"),
+  tiktokUsername: text("tiktok_username"),
+  tiktokAccessToken: text("tiktok_access_token"),
+  tiktokRefreshToken: text("tiktok_refresh_token"),
+  tiktokProfileUrl: text("tiktok_profile_url"),
+  tiktokVerified: boolean("tiktok_verified").default(false),
 });
 
 export const creators = pgTable("creators", {

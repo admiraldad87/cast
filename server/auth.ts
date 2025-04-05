@@ -1,13 +1,14 @@
 import passport from "passport";
 import { IVerifyOptions, Strategy as LocalStrategy } from "passport-local";
-import { type Express } from "express";
+import { type Express, Request } from "express";
 import session from "express-session";
 import createMemoryStore from "memorystore";
 import { scrypt, randomBytes, timingSafeEqual } from "crypto";
 import { promisify } from "util";
 import { users, type User } from "@db/schema";
 import { db } from "@db";
-import { eq } from "drizzle-orm";
+import { eq, and, or, isNull } from "drizzle-orm";
+import { Strategy as TikTokStrategy } from "passport-tiktok-auth";
 
 const scryptAsync = promisify(scrypt);
 
@@ -61,6 +62,10 @@ declare global {
       avatarUrl?: string | null;
       emailVerified: boolean;
       verificationToken?: string | null;
+      // TikTok related fields
+      tiktokId?: string | null;
+      tiktokUsername?: string | null;
+      tiktokVerified?: boolean;
     }
   }
 }
@@ -87,6 +92,138 @@ export function setupAuth(app: Express) {
   app.use(session(sessionSettings));
   app.use(passport.initialize());
   app.use(passport.session());
+  
+  // Setup TikTok authentication
+  passport.use(new TikTokStrategy({
+    clientID: process.env.TIKTOK_CLIENT_ID!,
+    clientSecret: process.env.TIKTOK_CLIENT_SECRET!,
+    callbackURL: process.env.TIKTOK_CALLBACK_URL!,
+    scope: ['user.info.basic']
+  }, async (accessToken: string, refreshToken: string, profile: any, done: any) => {
+    try {
+      console.log('TikTok authentication successful, profile:', profile);
+      
+      // Check if the user already exists by TikTok ID
+      const [existingUserByTikTokId] = await db
+        .select()
+        .from(users)
+        .where(eq(users.tiktokId, profile.id))
+        .limit(1);
+        
+      if (existingUserByTikTokId) {
+        // User exists, update their TikTok information
+        await db
+          .update(users)
+          .set({
+            tiktokAccessToken: accessToken,
+            tiktokRefreshToken: refreshToken,
+            tiktokUsername: profile.username,
+            tiktokProfileUrl: profile.profileUrl || null,
+            tiktokVerified: true
+          })
+          .where(eq(users.id, existingUserByTikTokId.id));
+          
+        const [updatedUser] = await db
+          .select()
+          .from(users)
+          .where(eq(users.id, existingUserByTikTokId.id))
+          .limit(1);
+          
+        return done(null, {
+          id: updatedUser.id,
+          username: updatedUser.username,
+          email: updatedUser.email,
+          isAdmin: updatedUser.isAdmin || false,
+          avatarUrl: updatedUser.avatarUrl,
+          emailVerified: updatedUser.emailVerified,
+          tiktokId: updatedUser.tiktokId,
+          tiktokUsername: updatedUser.tiktokUsername,
+          tiktokVerified: updatedUser.tiktokVerified
+        });
+      }
+      
+      // Check if user exists with the same email
+      if (profile.email) {
+        const [existingUserByEmail] = await db
+          .select()
+          .from(users)
+          .where(eq(users.email, profile.email))
+          .limit(1);
+          
+        if (existingUserByEmail) {
+          // Link TikTok account to existing user
+          await db
+            .update(users)
+            .set({
+              tiktokId: profile.id,
+              tiktokAccessToken: accessToken,
+              tiktokRefreshToken: refreshToken,
+              tiktokUsername: profile.username,
+              tiktokProfileUrl: profile.profileUrl || null,
+              tiktokVerified: true
+            })
+            .where(eq(users.id, existingUserByEmail.id));
+            
+          const [updatedUser] = await db
+            .select()
+            .from(users)
+            .where(eq(users.id, existingUserByEmail.id))
+            .limit(1);
+            
+          return done(null, {
+            id: updatedUser.id,
+            username: updatedUser.username,
+            email: updatedUser.email,
+            isAdmin: updatedUser.isAdmin || false,
+            avatarUrl: updatedUser.avatarUrl || profile.profilePicture,
+            emailVerified: updatedUser.emailVerified,
+            tiktokId: updatedUser.tiktokId,
+            tiktokUsername: updatedUser.tiktokUsername,
+            tiktokVerified: updatedUser.tiktokVerified
+          });
+        }
+      }
+      
+      // Create a new user if they don't exist
+      const username = profile.username || `tiktok_${profile.id}`;
+      
+      // Generate a random password for the new user
+      const generatedPassword = randomBytes(16).toString('hex');
+      const hashedPassword = await crypto.hash(generatedPassword);
+      
+      const [newUser] = await db
+        .insert(users)
+        .values({
+          username,
+          password: hashedPassword,
+          email: profile.email || `${username}@tiktok.placeholder.com`,
+          tiktokId: profile.id,
+          tiktokUsername: profile.username,
+          tiktokAccessToken: accessToken,
+          tiktokRefreshToken: refreshToken,
+          tiktokProfileUrl: profile.profileUrl || null,
+          tiktokVerified: true,
+          avatarUrl: profile.avatarLarger || profile.avatarMedium || profile.avatarThumb,
+          emailVerified: true // Auto-verify for social logins
+        })
+        .returning();
+        
+      return done(null, {
+        id: newUser.id,
+        username: newUser.username,
+        email: newUser.email,
+        isAdmin: newUser.isAdmin || false,
+        avatarUrl: newUser.avatarUrl,
+        emailVerified: newUser.emailVerified,
+        tiktokId: newUser.tiktokId,
+        tiktokUsername: newUser.tiktokUsername,
+        tiktokVerified: newUser.tiktokVerified
+      });
+    } catch (err) {
+      console.error('TikTok authentication error:', err);
+      return done(err);
+    }
+  }));
 
   passport.use(
     new LocalStrategy(async (username, password, done) => {
@@ -161,7 +298,11 @@ export function setupAuth(app: Express) {
         isAdmin: user.isAdmin || false,
         avatarUrl: user.avatarUrl,
         emailVerified: user.emailVerified,
-        verificationToken: user.verificationToken
+        verificationToken: user.verificationToken,
+        // Include TikTok fields
+        tiktokId: user.tiktokId,
+        tiktokUsername: user.tiktokUsername,
+        tiktokVerified: user.tiktokVerified
       });
     } catch (err) {
       done(err);
@@ -256,6 +397,34 @@ export function setupAuth(app: Express) {
       isAdmin: false,
       role: 'guest',
       emailVerified: false
+    });
+  });
+  
+  // TikTok authentication routes
+  app.get('/auth/tiktok', passport.authenticate('tiktok'));
+  
+  app.get('/auth/tiktok/callback', 
+    passport.authenticate('tiktok', { 
+      failureRedirect: '/login',
+      failureMessage: true
+    }),
+    (req, res) => {
+      // Successful authentication, redirect home
+      res.redirect('/');
+    }
+  );
+  
+  // API endpoint to check if the user has verified their TikTok account
+  app.get('/api/auth/tiktok/status', (req, res) => {
+    if (!req.isAuthenticated()) {
+      return res.status(401).json({ authenticated: false });
+    }
+    
+    const user = req.user as Express.User;
+    return res.json({
+      authenticated: true,
+      tiktokVerified: !!user.tiktokVerified,
+      tiktokUsername: user.tiktokUsername || null
     });
   });
 }
