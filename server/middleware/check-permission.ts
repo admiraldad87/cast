@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { db } from '../db';
-import { permissions } from '../../db/schema';
+import { permissions } from '@db/schema';
 import { and, eq, sql } from 'drizzle-orm';
 
 /**

@@ -1,6 +1,6 @@
 
-import { db } from './db';
-import { creators, casts, comments, creatorFollowers } from '../db/schema';
+import { db } from '@db';
+import { creators, casts, comments, creatorFollowers } from '@db/schema';
 import { creatorScoringHistory } from '@shared/schema';
 import { eq, and, gte, sql } from 'drizzle-orm';
 import { subDays } from 'date-fns';

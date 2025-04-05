@@ -22,7 +22,6 @@ import { useEffect } from 'react';
 import CreatorDetailPage from "@/pages/creator-detail"; // Added import
 import CollectionDetailPage from "@/pages/collection-detail"; // Added import for collections
 import CreatorDashboard from "@/pages/creator-dashboard"; // Added import for creator dashboard
-import CastDetailPage from "@/pages/cast-detail"; // Added import for cast detail
 
 function LayoutWrapper({
   component: Component,
@@ -336,9 +335,6 @@ function Router() {
         <Route
           path="/creator/:id"
           component={() => <PublicRoute component={CreatorDetailPage} />} /> {/* Added route for Creator Detail */}
-        <Route
-          path="/casts/:id"
-          component={() => <PublicRoute component={CastDetailPage} />} /> {/* Added route for Cast Detail */}
 
         {/* Fallback - MainLayout */}
         <Route component={() => <PublicRoute component={NotFound} />} />

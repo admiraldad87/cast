@@ -27,17 +27,6 @@ export const users = pgTable("users", {
   passwordResetToken: text("password_reset_token"),
   passwordResetExpires: timestamp("password_reset_expires"),
   firstCollectionBonusReceived: boolean("first_collection_bonus_received").default(false),
-  // Social media integration fields
-  tiktokId: text("tiktok_id").unique(),
-  tiktokUsername: text("tiktok_username"),
-  tiktokAccessToken: text("tiktok_access_token"),
-  tiktokRefreshToken: text("tiktok_refresh_token"),
-  tiktokTokenExpiry: timestamp("tiktok_token_expiry"),
-  youtubeId: text("youtube_id").unique(),
-  youtubeUsername: text("youtube_username"),
-  youtubeAccessToken: text("youtube_access_token"),
-  youtubeRefreshToken: text("youtube_refresh_token"),
-  youtubeTokenExpiry: timestamp("youtube_token_expiry"),
 });
 
 export const creators = pgTable("creators", {
@@ -122,7 +111,6 @@ export const casts = pgTable("casts", {
   likes: integer("likes").default(0),
   views: integer("views").default(0),
   clickThroughs: integer("click_throughs").default(0),
-  awardCount: integer("award_count").default(0),
 });
 
 export const collections = pgTable("collections", {
@@ -172,7 +160,6 @@ export const comments = pgTable("comments", {
   upvotes: integer("upvotes").default(0).notNull(),
   downvotes: integer("downvotes").default(0).notNull(),
   sortScore: decimal("sort_score", { precision: 10, scale: 4 }).default("0").notNull(), // For sorting algorithms
-  awardCount: integer("award_count").default(0).notNull(), // For sorting by most awarded comments
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -225,28 +212,7 @@ export const awards = pgTable("awards", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-// Define award relations - handling polymorphic relationship
-export const awardRelations = relations(awards, ({ one }) => ({
-  awardType: one(awardTypes, {
-    fields: [awards.awardTypeId],
-    references: [awardTypes.id],
-  }),
-  grantedByUser: one(users, {
-    fields: [awards.grantedByUserId],
-    references: [users.id],
-  }),
-  receivingUser: one(users, {
-    fields: [awards.receivingUserId],
-    references: [users.id],
-  })
-  // Note: polymorphic relationship to casts or comments is handled in application code
-  // not through direct relations since Drizzle doesn't support polymorphic relations
-}));
-
-// Forward declaration to solve self-referencing issue
-const menuItemsTable = "menu_items";
-
-export const menuItems = pgTable(menuItemsTable, {
+export const menuItems = pgTable("menu_items", {
   id: serial("id").primaryKey(),
   label: text("label").notNull(),
   url: text("url").notNull(),
@@ -259,7 +225,7 @@ export const menuItems = pgTable(menuItemsTable, {
     .default("guest"),
   order: integer("order").notNull().default(0),
   active: boolean("active").notNull().default(true),
-  parentId: integer("parent_id").references((): any => menuItems.id, {
+  parentId: integer("parent_id").references(() => menuItems.id, {
     onDelete: "cascade",
   }),
   createdAt: timestamp("created_at").defaultNow(),
@@ -401,7 +367,6 @@ export const creatorRelations = relations(creators, ({ one, many }) => ({
   followerRelations: many(creatorFollowers),
 }));
 
-// Cast relations with comments and collection items
 export const castsRelations = relations(casts, ({ one, many }) => ({
   creator: one(creators, {
     fields: [casts.creatorId],
@@ -416,7 +381,7 @@ export const castsRelations = relations(casts, ({ one, many }) => ({
     references: [categories.id],
   }),
   comments: many(comments),
-  collectionItems: many(collectionItems)
+  collectionItems: many(collectionItems),
 }));
 
 export const collectionsRelations = relations(collections, ({ one, many }) => ({
@@ -442,7 +407,6 @@ export const collectionItemsRelations = relations(
   }),
 );
 
-// Comment relations with votes
 export const commentsRelations = relations(comments, ({ one, many }) => ({
   user: one(users, {
     fields: [comments.userId],
@@ -452,7 +416,7 @@ export const commentsRelations = relations(comments, ({ one, many }) => ({
     fields: [comments.castId],
     references: [casts.id],
   }),
-  votes: many(commentVotes)
+  votes: many(commentVotes),
 }));
 
 export const commentVotesRelations = relations(commentVotes, ({ one }) => ({
@@ -470,8 +434,20 @@ export const awardTypesRelations = relations(awardTypes, ({ many }) => ({
   awards: many(awards),
 }));
 
-// We don't define direct relations from award to polymorphic resources (casts/comments)
-// Instead, we handle this in application code by querying based on resourceType and resourceId
+export const awardsRelations = relations(awards, ({ one }) => ({
+  awardType: one(awardTypes, {
+    fields: [awards.awardTypeId],
+    references: [awardTypes.id],
+  }),
+  grantedByUser: one(users, {
+    fields: [awards.grantedByUserId],
+    references: [users.id],
+  }),
+  receivingUser: one(users, {
+    fields: [awards.receivingUserId], 
+    references: [users.id],
+  }),
+}));
 
 export const creeksRelations = relations(creeks, ({ one }) => ({
   county: one(counties, {
@@ -563,28 +539,9 @@ export const permissionsSchema = z.object({
   monthlyLimit: z.number().min(0).optional(),
 });
 
-// Add the missing bassCoinsFeatureStats table
-export const bassCoinsFeatureStats = pgTable("bass_coins_feature_stats", {
-  id: serial("id").primaryKey(),
-  featureId: integer("feature_id").references(() => permissions.id).notNull(),
-  usageCount: integer("usage_count").default(0).notNull(),
-  lastUsedAt: timestamp("last_used_at").defaultNow(),
-  coinsAwarded: decimal("coins_awarded", { precision: 10, scale: 2 }).default("0").notNull(),
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
-});
-
-// Add relations for the feature stats
-export const bassCoinsFeatureStatsRelations = relations(bassCoinsFeatureStats, ({ one }) => ({
-  feature: one(permissions, {
-    fields: [bassCoinsFeatureStats.featureId],
-    references: [permissions.id],
-  }),
-}));
-
 export const permissionsRelations = relations(permissions, ({ many }) => ({
   transactions: many(bassCoinsTransactions),
-  featureStats: many(bassCoinsFeatureStats),
+  //featureStats: many(bassCoinsFeatureStats), //bassCoinsFeatureStats is not defined in original code.
 }));
 
 export type User = typeof users.$inferSelect;
@@ -729,16 +686,11 @@ export const selectBassCoinsSettingsSchema = createSelectSchema(bassCoinsSetting
 export const insertBassCoinsFeatureRewardSchema = createInsertSchema(bassCoinsFeatureRewards);
 export const selectBassCoinsFeatureRewardSchema = createSelectSchema(bassCoinsFeatureRewards);
 
-// Add Zod schemas for feature stats
-export const insertBassCoinsFeatureStatsSchema = createInsertSchema(bassCoinsFeatureStats);
-export const selectBassCoinsFeatureStatsSchema = createSelectSchema(bassCoinsFeatureStats);
-
 // Add types for the new tables
 export type BassCoinsBalance = typeof bassCoinsBalance.$inferSelect;
 export type BassCoinsTransaction = typeof bassCoinsTransactions.$inferSelect;
 export type BassCoinsSettings = typeof bassCoinsSettings.$inferSelect;
 export type BassCoinsFeatureReward = typeof bassCoinsFeatureRewards.$inferSelect;
-export type BassCoinsFeatureStat = typeof bassCoinsFeatureStats.$inferSelect;
 
 // Creator verification system
 export const creatorVerificationRequests = pgTable("creator_verification_requests", {
