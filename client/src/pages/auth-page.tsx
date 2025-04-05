@@ -40,7 +40,9 @@ export default function AuthPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [redirectUrl] = useState(() => {
     const params = new URLSearchParams(window.location.search);
-    const ref = params.get('ref') || sessionStorage.getItem('redirectUrl') || '/';
+    // Check for redirect loop by checking if redirectUrl is /login
+    const storedRedirect = sessionStorage.getItem('redirectUrl');
+    const ref = params.get('ref') || (storedRedirect && storedRedirect !== '/login' ? storedRedirect : '/');
     sessionStorage.removeItem('redirectUrl');
     return decodeURIComponent(ref);
   });
