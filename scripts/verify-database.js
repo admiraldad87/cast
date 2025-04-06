@@ -1,85 +1,142 @@
-// Database verification script
-// Run this in the new Replit to verify that your database migration was successful
+// Database Verification Script
+// This script verifies the database structure matches the expected schema
 
-const { db } = require('../server/db');
-const { count } = require('drizzle-orm');
-const schema = require('../shared/schema');
+const { Client } = require('pg');
+require('dotenv').config();
 
 async function verifyDatabase() {
-  console.log('🔍 Starting database verification...');
-  
+  const client = new Client({
+    connectionString: process.env.DATABASE_URL
+  });
+
   try {
-    // Check connection
-    console.log('Checking database connection...');
-    await db.execute('SELECT 1');
-    console.log('✅ Database connection successful');
-    
-    // Verify tables exist
-    console.log('\nVerifying database tables:');
-    
-    const tableChecks = [
-      { name: 'users', table: schema.users },
-      { name: 'creators', table: schema.creators },
-      { name: 'creator_followers', table: schema.creatorFollowers },
-      { name: 'categories', table: schema.categories },
-      { name: 'casts', table: schema.casts },
-      { name: 'collections', table: schema.collections },
-      { name: 'collection_follows', table: schema.collectionFollows },
-      { name: 'collection_items', table: schema.collectionItems },
-      { name: 'comments', table: schema.comments },
-      { name: 'comment_votes', table: schema.commentVotes },
-      { name: 'award_types', table: schema.awardTypes },
-      { name: 'awards', table: schema.awards },
-      { name: 'menu_items', table: schema.menuItems },
-      { name: 'counties', table: schema.counties },
-      { name: 'creeks', table: schema.creeks },
-      { name: 'statistics', table: schema.statistics },
-      { name: 'blogs', table: schema.blogs },
-      { name: 'blog_permissions', table: schema.blogPermissions },
-      { name: 'blog_categories', table: schema.blogCategories },
-      { name: 'permissions', table: schema.permissions },
-      { name: 'feature_permissions', table: schema.featurePermissions },
-      { name: 'page_permissions', table: schema.pagePermissions },
-      { name: 'bass_coins_balance', table: schema.bassCoinsBalance },
-      { name: 'bass_coins_transactions', table: schema.bassCoinsTransactions },
-      { name: 'bass_coins_settings', table: schema.bassCoinsSettings },
-      { name: 'bass_coins_feature_rewards', table: schema.bassCoinsFeatureRewards },
-      { name: 'creator_verification_requests', table: schema.creatorVerificationRequests },
-      { name: 'notifications', table: schema.notifications },
-      { name: 'site_settings', table: schema.siteSettings }
+    console.log('Connecting to database...');
+    await client.connect();
+    console.log('Connected successfully.');
+
+    // Check if all expected tables exist
+    const expectedTables = [
+      'users',
+      'creators',
+      'creator_followers',
+      'categories',
+      'casts',
+      'collections',
+      'collection_follows',
+      'collection_items',
+      'comments',
+      'comment_votes',
+      'award_types',
+      'awards',
+      'menu_items',
+      'counties',
+      'creeks',
+      'statistics',
+      'blogs',
+      'blog_permissions',
+      'blog_categories',
+      'permissions',
+      'feature_permissions',
+      'page_permissions',
+      'bass_coins_balance',
+      'bass_coins_transactions',
+      'bass_coins_settings',
+      'bass_coins_feature_rewards',
+      'creator_verification_requests',
+      'notifications',
+      'site_settings'
     ];
+
+    console.log('\n--- VERIFYING TABLES ---');
     
-    for (const { name, table } of tableChecks) {
+    const tablesRes = await client.query(`
+      SELECT table_name 
+      FROM information_schema.tables 
+      WHERE table_schema = 'public'
+    `);
+    
+    const existingTables = tablesRes.rows.map(row => row.table_name);
+    
+    let missingTables = expectedTables.filter(t => !existingTables.includes(t));
+    let extraTables = existingTables.filter(t => !expectedTables.includes(t) && !t.startsWith('_') && !t.includes('drizzle'));
+    
+    if (missingTables.length === 0) {
+      console.log('✅ All expected tables exist.');
+    } else {
+      console.log('❌ Missing tables:');
+      missingTables.forEach(t => console.log(`   - ${t}`));
+    }
+    
+    if (extraTables.length > 0) {
+      console.log('\nℹ️  Extra tables (not in expected list):');
+      extraTables.forEach(t => console.log(`   - ${t}`));
+    }
+    
+    // Check if each table has the expected record count
+    console.log('\n--- TABLE RECORD COUNTS ---');
+    
+    for (const table of existingTables) {
+      if (table.startsWith('_') || table.includes('drizzle')) {
+        continue;
+      }
+      
       try {
-        const result = await db.select({ count: count() }).from(table);
-        const recordCount = result[0].count;
-        console.log(`✅ Table ${name}: exists with ${recordCount} records`);
+        const countRes = await client.query(`SELECT COUNT(*) FROM ${table}`);
+        const count = parseInt(countRes.rows[0].count);
+        
+        console.log(`${table}: ${count} records`);
       } catch (err) {
-        console.error(`❌ Table ${name}: error - ${err.message}`);
+        console.error(`Error counting records in ${table}:`, err.message);
       }
     }
     
-    // Check for admin user
-    console.log('\nVerifying admin user:');
-    const adminUsers = await db.select().from(schema.users).where(eb => eb.eq(schema.users.isAdmin, true));
-    if (adminUsers.length > 0) {
-      console.log(`✅ Found ${adminUsers.length} admin user(s)`);
-    } else {
-      console.log('⚠️ No admin users found - you may need to create one');
+    // Check for key foreign key relationships
+    console.log('\n--- VERIFYING RELATIONSHIPS ---');
+    
+    const relationships = [
+      { from: 'casts', to: 'creators', fromCol: 'creator_id', toCol: 'id' },
+      { from: 'comments', to: 'users', fromCol: 'user_id', toCol: 'id' },
+      { from: 'creator_followers', to: 'users', fromCol: 'user_id', toCol: 'id' },
+      { from: 'collection_items', to: 'collections', fromCol: 'collection_id', toCol: 'id' },
+      { from: 'collection_follows', to: 'users', fromCol: 'user_id', toCol: 'id' }
+    ];
+    
+    for (const rel of relationships) {
+      try {
+        // Check if both tables exist
+        if (!existingTables.includes(rel.from) || !existingTables.includes(rel.to)) {
+          console.log(`❌ Cannot verify relationship: ${rel.from}.${rel.fromCol} → ${rel.to}.${rel.toCol} (missing table)`);
+          continue;
+        }
+        
+        // Check for orphaned records
+        const orphanQuery = `
+          SELECT COUNT(*) FROM ${rel.from} f
+          LEFT JOIN ${rel.to} t ON f.${rel.fromCol} = t.${rel.toCol}
+          WHERE t.${rel.toCol} IS NULL AND f.${rel.fromCol} IS NOT NULL
+        `;
+        
+        const orphanRes = await client.query(orphanQuery);
+        const orphanCount = parseInt(orphanRes.rows[0].count);
+        
+        if (orphanCount === 0) {
+          console.log(`✅ Relationship valid: ${rel.from}.${rel.fromCol} → ${rel.to}.${rel.toCol}`);
+        } else {
+          console.log(`❌ Found ${orphanCount} orphaned records: ${rel.from}.${rel.fromCol} → ${rel.to}.${rel.toCol}`);
+        }
+      } catch (err) {
+        console.error(`Error checking relationship ${rel.from}.${rel.fromCol} → ${rel.to}.${rel.toCol}:`, err.message);
+      }
     }
     
-    // Check permissions
-    console.log('\nVerifying permissions:');
-    const permissionCount = await db.select({ count: count() }).from(schema.permissions);
-    console.log(`✅ Found ${permissionCount[0].count} permissions`);
+    console.log('\n--- DATABASE VERIFICATION COMPLETE ---');
     
-    console.log('\n🎉 Database verification complete!');
-    
-  } catch (error) {
-    console.error('❌ Database verification failed:', error);
+  } catch (err) {
+    console.error('Error verifying database:', err);
   } finally {
-    process.exit(0);
+    await client.end();
   }
 }
 
+// Run the verification
 verifyDatabase();

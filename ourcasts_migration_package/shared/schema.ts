@@ -1,0 +1,464 @@
+import { relations, InferModel } from "drizzle-orm";
+import { pgTable, serial, text, timestamp, integer, boolean, numeric, json, decimal, unique } from "drizzle-orm/pg-core";
+import { createInsertSchema, createSelectSchema } from "drizzle-zod";
+import { z } from "zod";
+
+// Users table definition
+export const users = pgTable("users", {
+  id: serial("id").primaryKey(),
+  username: text("username").notNull().unique(),
+  email: text("email").notNull().unique(),
+  password: text("password").notNull(),
+  isAdmin: boolean("is_admin").default(false),
+  avatarUrl: text("avatar_url"),
+  emailVerified: boolean("email_verified").default(false),
+  verificationToken: text("verification_token"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+  role: text("role").default("user"),
+  firstCollectionBonusReceived: boolean("first_collection_bonus_received").default(false),
+  // TikTok Authentication 
+  tiktokId: text("tiktok_id"),
+  tiktokUsername: text("tiktok_username"),
+  tiktokAccessToken: text("tiktok_access_token"),
+  tiktokRefreshToken: text("tiktok_refresh_token"),
+  tiktokProfileUrl: text("tiktok_profile_url"),
+  tiktokVerified: boolean("tiktok_verified").default(false)
+});
+
+// Permissions table definition
+export const permissions = pgTable("permissions", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull().unique(),
+  description: text("description"),
+  type: text("type").notNull(), // 'page', 'feature', 'resource', 'menu', 'individual'
+  adminAccess: boolean("admin_access").default(true),
+  creatorAccess: boolean("creator_access").default(false),
+  userAccess: boolean("user_access").default(false),
+  guestAccess: boolean("guest_access").default(false),
+  bassCoinsEnabled: boolean("bass_coins_enabled").default(false),
+  defaultReward: numeric("default_reward", { precision: 10, scale: 2 }),
+  minReward: numeric("min_reward", { precision: 10, scale: 2 }),
+  maxReward: numeric("max_reward", { precision: 10, scale: 2 }),
+  cooldownMinutes: integer("cooldown_minutes").default(0),
+  dailyLimit: integer("daily_limit").default(0),
+  weeklyLimit: integer("weekly_limit").default(0),
+  monthlyLimit: integer("monthly_limit").default(0),
+});
+
+export const bassCoinsSettings = pgTable("bass_coins_settings", {
+  id: serial("id").primaryKey(),
+  maxDailyEarnings: numeric("max_daily_earnings", { precision: 10, scale: 2 }).notNull(),
+  defaultFeatureReward: numeric("default_feature_reward", { precision: 10, scale: 2 }).default("1.00"),
+  rewardMultiplier: numeric("reward_multiplier", { precision: 10, scale: 2 }).default("1.00"),
+  updatedAt: timestamp("updated_at").defaultNow(),
+  updatedBy: integer("updated_by").notNull().references(() => users.id),
+});
+
+export const bassCoinsFeatureRewards = pgTable("bass_coins_feature_rewards", {
+  id: serial("id").primaryKey(),
+  featureId: integer("feature_id").notNull().references(() => permissions.id),
+  rewardAmount: numeric("reward_amount", { precision: 10, scale: 2 }).notNull(),
+  isActive: boolean("is_active").default(true),
+  cooldownMinutes: integer("cooldown_minutes").default(0),
+  dailyLimit: integer("daily_limit").default(0),
+  weeklyLimit: integer("weekly_limit").default(0),
+  monthlyLimit: integer("monthly_limit").default(0),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const bassCoinsTransactions = pgTable("bass_coins_transactions", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  amount: numeric("amount", { precision: 10, scale: 2 }).notNull(),
+  featureId: integer("feature_id").references(() => permissions.id),
+  description: text("description").notNull(),
+  transactionType: text("transaction_type").notNull(), // 'earned', 'spent', 'awarded'
+  grantedBy: integer("granted_by").references(() => users.id),
+  metadata: json("metadata"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const bassCoinsLeaderboard = pgTable("bass_coins_leaderboard", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  totalEarned: numeric("total_earned", { precision: 10, scale: 2 }).notNull().default("0"),
+  weeklyEarned: numeric("weekly_earned", { precision: 10, scale: 2 }).notNull().default("0"),
+  monthlyEarned: numeric("monthly_earned", { precision: 10, scale: 2 }).notNull().default("0"),
+  streak: integer("streak").notNull().default(0),
+  lastEarnedAt: timestamp("last_earned_at"),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const bassCoinsAchievements = pgTable("bass_coins_achievements", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description").notNull(),
+  rewardAmount: numeric("reward_amount", { precision: 10, scale: 2 }).notNull(),
+  requirement: json("requirement").notNull(), // {type: 'balance'|'streak'|'transactions', value: number}
+  icon: text("icon"),
+  tier: text("tier").notNull(),
+  category: text("category").notNull(), // 'engagement' | 'content' | 'community' | 'streak'
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const userAchievements = pgTable("user_achievements", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  achievementId: integer("achievement_id").notNull().references(() => bassCoinsAchievements.id),
+  earnedAt: timestamp("earned_at").defaultNow(),
+});
+
+export const bassCoinsFeatureStats = pgTable("bass_coins_feature_stats", {
+  id: serial("id").primaryKey(),
+  featureId: integer("feature_id").notNull().references(() => permissions.id),
+  totalAwarded: numeric("total_awarded", { precision: 10, scale: 2 }).notNull().default("0"),
+  timesUsed: integer("times_used").notNull().default(0),
+  uniqueUsers: integer("unique_users").notNull().default(0),
+  lastUsedAt: timestamp("last_used_at"),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const bassCoinsFeatureRewardsRelations = relations(bassCoinsFeatureRewards, ({ one }) => ({
+  feature: one(permissions, {
+    fields: [bassCoinsFeatureRewards.featureId],
+    references: [permissions.id],
+  }),
+}));
+
+export const bassCoinsTransactionsRelations = relations(bassCoinsTransactions, ({ one }) => ({
+  user: one(users, {
+    fields: [bassCoinsTransactions.userId],
+    references: [users.id],
+  }),
+  feature: one(permissions, {
+    fields: [bassCoinsTransactions.featureId],
+    references: [permissions.id],
+  }),
+  grantedByUser: one(users, {
+    fields: [bassCoinsTransactions.grantedBy],
+    references: [users.id],
+  }),
+}));
+
+export const bassCoinsLeaderboardRelations = relations(bassCoinsLeaderboard, ({ one }) => ({
+  user: one(users, {
+    fields: [bassCoinsLeaderboard.userId],
+    references: [users.id],
+  }),
+}));
+
+export const bassCoinsAchievementsRelations = relations(bassCoinsAchievements, ({ many }) => ({
+  userAchievements: many(userAchievements),
+}));
+
+export const userAchievementsRelations = relations(userAchievements, ({ one }) => ({
+  user: one(users, {
+    fields: [userAchievements.userId],
+    references: [users.id],
+  }),
+  achievement: one(bassCoinsAchievements, {
+    fields: [userAchievements.achievementId],
+    references: [bassCoinsAchievements.id],
+  }),
+}));
+
+export const bassCoinsFeatureStatsRelations = relations(bassCoinsFeatureStats, ({ one }) => ({
+  feature: one(permissions, {
+    fields: [bassCoinsFeatureStats.featureId],
+    references: [permissions.id],
+  }),
+}));
+
+export type BassCoinsSettings = InferModel<typeof bassCoinsSettings>;
+export type BassCoinsFeatureReward = InferModel<typeof bassCoinsFeatureRewards>;
+export type BassCoinsTransaction = InferModel<typeof bassCoinsTransactions>;
+export type BassCoinsLeaderboard = InferModel<typeof bassCoinsLeaderboard>;
+export type BassCoinsAchievement = InferModel<typeof bassCoinsAchievements>;
+export type UserAchievement = InferModel<typeof userAchievements>;
+export type BassCoinsFeatureStats = InferModel<typeof bassCoinsFeatureStats>;
+
+// Creator verification system
+export const creatorVerificationRequests = pgTable("creator_verification_requests", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  creatorId: integer("creator_id").notNull().references(() => creators.id, { onDelete: "cascade" }),
+  verificationCode: text("verification_code").notNull(),
+  status: text("status", { enum: ["pending", "approved", "rejected", "expired", "failed"] }).default("pending").notNull(),
+  socialMediaLinks: json("social_media_links").default({}).notNull(),
+  adminNotes: text("admin_notes"),
+  verifiedAt: timestamp("verified_at"),
+  rejectedAt: timestamp("rejected_at"),
+  expiredAt: timestamp("expired_at"),
+  ipAddress: text("ip_address"),
+  userAgent: text("user_agent"),
+  geoLocation: json("geo_location").default({}),
+  attemptCount: integer("attempt_count").default(0),
+  lastAttemptAt: timestamp("last_attempt_at"),
+  verificationData: json("verification_data").default({}),
+  deleted: boolean("deleted").default(false),
+  failureReason: text("failure_reason"),
+  // Admin approval tracking
+  adminApprovedBy: integer("admin_approved_by").references(() => users.id),
+  adminApprovedAt: timestamp("admin_approved_at"),
+  adminRejectedBy: integer("admin_rejected_by").references(() => users.id),
+  adminRejectedAt: timestamp("admin_rejected_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const creatorVerificationRequestsRelations = relations(creatorVerificationRequests, ({ one }) => ({
+  user: one(users, { fields: [creatorVerificationRequests.userId], references: [users.id] }),
+  creator: one(creators, { fields: [creatorVerificationRequests.creatorId], references: [creators.id] }),
+}));
+
+export type CreatorVerificationRequest = InferModel<typeof creatorVerificationRequests>;
+export const insertCreatorVerificationRequestSchema = createInsertSchema(creatorVerificationRequests);
+export const selectCreatorVerificationRequestSchema = createSelectSchema(creatorVerificationRequests);
+
+export const insertBassCoinsFeatureRewardSchema = createInsertSchema(bassCoinsFeatureRewards);
+export const insertBassCoinsTransactionSchema = createInsertSchema(bassCoinsTransactions);
+export const insertBassCoinsAchievementSchema = createInsertSchema(bassCoinsAchievements);
+export const insertUserAchievementSchema = createInsertSchema(userAchievements);
+export const insertBassCoinsLeaderboardSchema = createInsertSchema(bassCoinsLeaderboard);
+export const insertBassCoinsFeatureStatsSchema = createInsertSchema(bassCoinsFeatureStats);
+
+export const selectBassCoinsAchievementSchema = createSelectSchema(bassCoinsAchievements);
+export const selectUserAchievementSchema = createSelectSchema(userAchievements);
+export const selectBassCoinsLeaderboardSchema = createSelectSchema(bassCoinsLeaderboard);
+export const selectBassCoinsFeatureStatsSchema = createSelectSchema(bassCoinsFeatureStats);
+
+export const tutorials = pgTable("tutorials", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(),
+  description: text("description"),
+  icon: text("icon"),
+  totalReward: numeric("totalReward", { precision: 10, scale: 2 }).default("0"),
+  requiredRole: text("requiredRole").default("user"),
+  status: text("status").default("draft"),
+  isOnboarding: boolean("isOnboarding").default(false),
+  autoStart: boolean("autoStart").default(false),
+  skippable: boolean("skippable").default(true),
+  triggerPage: text("triggerPage"),
+  createdAt: timestamp("createdAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow(),
+  createdBy: integer("createdBy").references(() => users.id),
+  updatedBy: integer("updatedBy").references(() => users.id),
+});
+
+export const tutorialSteps = pgTable("tutorial_steps", {
+  id: serial("id").primaryKey(),
+  tutorialId: integer("tutorialId").notNull().references(() => tutorials.id),
+  title: text("title").notNull(),
+  content: text("content").notNull(),
+  stepType: text("stepType").default("text"),
+  stepReward: numeric("stepReward", { precision: 10, scale: 2 }).default("0"),
+  order: integer("order").notNull(),
+  createdAt: timestamp("createdAt").defaultNow(),
+  updatedAt: timestamp("updatedAt").defaultNow(),
+});
+
+export const userTutorialProgress = pgTable("user_tutorial_progress", {
+  id: serial("id").primaryKey(),
+  userId: integer("userId").notNull().references(() => users.id),
+  tutorialId: integer("tutorialId").notNull().references(() => tutorials.id),
+  currentStepId: integer("currentStepId").references(() => tutorialSteps.id),
+  completed: boolean("completed").default(false),
+  skipped: boolean("skipped").default(false),
+  startedAt: timestamp("startedAt").defaultNow(),
+  completedAt: timestamp("completedAt"),
+});
+
+export const tutorialRelations = relations(tutorials, ({ many, one }) => ({
+  steps: many(tutorialSteps),
+  createdByUser: one(users, {
+    fields: [tutorials.createdBy],
+    references: [users.id],
+  }),
+  updatedByUser: one(users, {
+    fields: [tutorials.updatedBy],
+    references: [users.id],
+  }),
+}));
+
+export const tutorialStepRelations = relations(tutorialSteps, ({ one }) => ({
+  tutorial: one(tutorials, {
+    fields: [tutorialSteps.tutorialId],
+    references: [tutorials.id],
+  }),
+}));
+
+export const userTutorialProgressRelations = relations(userTutorialProgress, ({ one }) => ({
+  user: one(users, {
+    fields: [userTutorialProgress.userId],
+    references: [users.id],
+  }),
+  tutorial: one(tutorials, {
+    fields: [userTutorialProgress.tutorialId],
+    references: [tutorials.id],
+  }),
+  currentStep: one(tutorialSteps, {
+    fields: [userTutorialProgress.currentStepId],
+    references: [tutorialSteps.id],
+  }),
+}));
+
+export type Tutorial = InferModel<typeof tutorials>;
+export type TutorialStep = InferModel<typeof tutorialSteps>;
+export type UserTutorialProgress = InferModel<typeof userTutorialProgress>;
+export type User = InferModel<typeof users>;
+
+export const insertTutorialSchema = createInsertSchema(tutorials);
+export const insertTutorialStepSchema = createInsertSchema(tutorialSteps);
+export const insertUserTutorialProgressSchema = createInsertSchema(userTutorialProgress);
+// Import from db/schema to prevent circular dependencies
+import { creators, casts } from '@db/schema';
+
+// Creator scoring history table
+export const creatorScoringHistory = pgTable("creator_scoring_history", {
+  id: serial("id").primaryKey(),
+  creatorId: integer("creator_id").references(() => creators.id),
+  internalRating: numeric("internal_rating", { precision: 5, scale: 2 }),
+  contentQualityScore: numeric("content_quality_score", { precision: 5, scale: 2 }),
+  engagementRate: numeric("engagement_rate", { precision: 5, scale: 2 }),
+  totalLikes: integer("total_likes"),
+  totalViews: integer("total_views"),
+  totalClickThroughs: integer("total_click_throughs").default(0),
+  clickThroughRate: numeric("click_through_rate", { precision: 5, scale: 2 }).default("0"),
+  calculatedAt: timestamp("calculated_at").defaultNow(),
+});
+
+export const creatorScoringHistoryRelations = relations(creatorScoringHistory, ({ one }) => ({
+  creator: one(creators, {
+    fields: [creatorScoringHistory.creatorId],
+    references: [creators.id],
+  }),
+}));
+
+export type CreatorScoringHistory = InferModel<typeof creatorScoringHistory>;
+export const insertCreatorScoringHistorySchema = createInsertSchema(creatorScoringHistory);
+export const selectCreatorScoringHistorySchema = createSelectSchema(creatorScoringHistory);
+
+// Comments table for cast discussions
+export const comments = pgTable("comments", {
+  id: serial("id").primaryKey(),
+  content: text("content").notNull(),
+  userId: integer("user_id")
+    .references(() => users.id)
+    .notNull(),
+  castId: integer("cast_id")
+    .references(() => casts.id)
+    .notNull(),
+  upvotes: integer("upvotes").default(0).notNull(),
+  downvotes: integer("downvotes").default(0).notNull(),
+  sortScore: decimal("sort_score", { precision: 10, scale: 4 }).default("0").notNull(), // For sorting algorithms
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Comment votes tracking who voted what
+export const commentVotes = pgTable("comment_votes", {
+  id: serial("id").primaryKey(),
+  commentId: integer("comment_id")
+    .notNull()
+    .references(() => comments.id, { onDelete: "cascade" }),
+  userId: integer("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  voteType: text("vote_type", { enum: ["upvote", "downvote"] }).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => {
+  return {
+    // Ensure a user can only vote once per comment
+    userCommentUnique: unique().on(table.userId, table.commentId),
+  };
+});
+
+// Awards that can be given to comments or casts
+export const awardTypes = pgTable("award_types", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description"),
+  iconUrl: text("icon_url"),
+  bassCoinsPrice: integer("bass_coins_price").notNull(),
+  tier: text("tier", { enum: ["bronze", "silver", "gold", "platinum"] }).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  isActive: boolean("is_active").default(true).notNull(),
+});
+
+// Awarded items (casts or comments)
+export const awards = pgTable("awards", {
+  id: serial("id").primaryKey(),
+  awardTypeId: integer("award_type_id")
+    .notNull()
+    .references(() => awardTypes.id),
+  grantedByUserId: integer("granted_by_user_id")
+    .notNull()
+    .references(() => users.id),
+  receivingUserId: integer("receiving_user_id")
+    .notNull()
+    .references(() => users.id),
+  resourceType: text("resource_type", { enum: ["cast", "comment"] }).notNull(),
+  resourceId: integer("resource_id").notNull(), // Either cast ID or comment ID
+  message: text("message"), // Optional message from granter
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const commentsRelations = relations(comments, ({ one, many }) => ({
+  user: one(users, {
+    fields: [comments.userId],
+    references: [users.id],
+  }),
+  cast: one(casts, {
+    fields: [comments.castId],
+    references: [casts.id],
+  }),
+  votes: many(commentVotes),
+}));
+
+export const commentVotesRelations = relations(commentVotes, ({ one }) => ({
+  comment: one(comments, {
+    fields: [commentVotes.commentId],
+    references: [comments.id],
+  }),
+  user: one(users, {
+    fields: [commentVotes.userId],
+    references: [users.id],
+  }),
+}));
+
+export const awardTypesRelations = relations(awardTypes, ({ many }) => ({
+  awards: many(awards),
+}));
+
+export const awardsRelations = relations(awards, ({ one }) => ({
+  awardType: one(awardTypes, {
+    fields: [awards.awardTypeId],
+    references: [awardTypes.id],
+  }),
+  grantedByUser: one(users, {
+    fields: [awards.grantedByUserId],
+    references: [users.id],
+  }),
+  receivingUser: one(users, {
+    fields: [awards.receivingUserId], 
+    references: [users.id],
+  }),
+}));
+
+export type Comment = typeof comments.$inferSelect;
+export type CommentVote = typeof commentVotes.$inferSelect;
+export type AwardType = typeof awardTypes.$inferSelect;
+export type Award = typeof awards.$inferSelect;
+
+export const insertCommentSchema = createInsertSchema(comments);
+export const selectCommentSchema = createSelectSchema(comments);
+export const insertCommentVoteSchema = createInsertSchema(commentVotes);
+export const selectCommentVoteSchema = createSelectSchema(commentVotes);
+export const insertAwardTypeSchema = createInsertSchema(awardTypes);
+export const selectAwardTypeSchema = createSelectSchema(awardTypes);
+export const insertAwardSchema = createInsertSchema(awards);
+export const selectAwardSchema = createSelectSchema(awards);
+
+export const insertUserSchema = createInsertSchema(users);

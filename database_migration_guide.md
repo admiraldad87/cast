@@ -1,96 +1,128 @@
-# Database Migration Guide for OurCasts
+# OurCasts Database Migration Guide
 
-## Overview
-This document provides instructions for migrating the OurCasts database to a new Replit instance. Since direct database backup tools aren't functioning in the current environment, we'll rely on the existing migration files and schema definitions.
+This guide explains how to export your existing OurCasts database and import it into a new Replit environment.
 
-## Steps for Database Migration
+## Prerequisites
 
-### 1. Set Up PostgreSQL in the New Replit
-- Use the Replit Database tool to provision a new PostgreSQL database in your new Replit.
-- Make sure the `DATABASE_URL` environment variable is properly set.
+- Access to your original Replit with the OurCasts database
+- A new Replit with PostgreSQL database enabled
+- Node.js 20 or higher installed in the new Replit
 
-### 2. Install Required Dependencies
-```bash
-npm install
-```
+## Step 1: Export Database from Original Replit
 
-### 3. Apply All Migrations
-The project already contains migration files in the `/migrations` directory. Apply these migrations in sequential order using Drizzle's migration tools:
+In the original Replit environment, follow these steps:
 
-```bash
-npm run db:migrate
-```
+1. Ensure the database is running and accessible
+2. Run one of the export scripts:
 
-If that command doesn't work, you may need to run:
+### Option A: Export to SQL (Recommended)
+
+Run the SQL export script:
 
 ```bash
-npx drizzle-kit migrate
+export PATH="$PWD/node_portable/node-v20.12.1-linux-x64/bin:$PATH"
+npm install pg dotenv
+node create-sql-exports.js
 ```
 
-### 4. Verify Schema
-After applying all migrations, verify that the database schema matches the expected structure defined in `shared/schema.ts`.
+This will create SQL files in the `MIGRATIONDB/` directory.
 
-### 5. Import Essential Data
-If you need to import essential data (like default permissions, categories, etc.), run the seed scripts:
+### Option B: Export to JSON
+
+Run the JSON export script:
 
 ```bash
-npm run seed
+export PATH="$PWD/node_portable/node-v20.12.1-linux-x64/bin:$PATH"
+npm install pg dotenv
+node export-db-to-json.js
 ```
 
-Or manually run the seed scripts:
+This will create JSON files in the `MIGRATIONDB/json/` directory.
+
+## Step 2: Download Export Files
+
+1. Use Replit's file system interface to download the entire `MIGRATIONDB` directory
+2. Alternatively, create a compressed archive:
 
 ```bash
-node scripts/seed-permissions.ts
-node scripts/seed-admin-menu.sql
-node scripts/add-verification-menu.sql
-node scripts/add-achievements-menu.sql
-node scripts/add-verification-permissions.sql
+tar -czvf ourcasts-database-export.tar.gz MIGRATIONDB/
 ```
 
-### 6. Migration Files Order
-The migration files should be applied in this order:
+## Step 3: Configure New Replit Environment
 
-1. 0000_slim_sir_ram.sql - Initial schema
-2. 0001_sour_captain_america.sql
-3. 0002_add_followers_migration.sql
-4. 0003_add_creator_followers.sql
-5. 0004_add_user_permissions.sql
-6. 0005_add_admin_notes.sql
-7. 0006_add_creator_admin_fields.sql 
-8. 0007_add_scoring_history.sql
-9. 0008_add_casts_tracking_columns.sql
-10. 0010_update_tutorial_system.sql
-11. 0011_add_achievement_system.sql
-12. 0012_add_creator_verification.sql
-13. 0013_enhance_verification_tracking.sql
-14. 0014_add_comment_voting_and_awards.sql
-15. 0015_add_tiktok_auth.sql
+In your new Replit environment:
 
-### 7. Update Environment Variables
-Make sure all required environment variables are set in the new Replit:
+1. Ensure your PostgreSQL database is running and accessible
+2. Create a proper `.env` file with the DATABASE_URL variable:
 
-1. DATABASE_URL - For PostgreSQL connection
-2. SESSION_SECRET - For express-session
-3. JWT_SECRET - For JWT tokens
-4. TIKTOK_CLIENT_ID - For TikTok authentication
-5. TIKTOK_CLIENT_SECRET - For TikTok authentication
-6. TIKTOK_CALLBACK_URL - For TikTok authentication
-7. YOUTUBE_API_KEY - For YouTube API integration
-8. TIKTOK_API_KEY - For TikTok API integration
+```
+DATABASE_URL=postgresql://postgres:password@localhost:5432/postgres
+```
 
-### 8. Verification
-After completing the migration, verify the database by:
-1. Checking if you can log in with existing credentials
-2. Browsing content to ensure all data relationships are correct
-3. Testing key functionality like commenting, following, etc.
+3. Upload the migration files to the new Replit environment
+
+## Step 4: Run Drizzle Migrations
+
+Before importing data, ensure the database schema exists:
+
+```bash
+npm run db:push
+```
+
+This runs all migrations to create the necessary tables and relationships.
+
+## Step 5: Import Data
+
+Depending on your export method, choose one of the following:
+
+### Option A: Import from SQL
+
+```bash
+cd MIGRATIONDB
+psql $DATABASE_URL -f complete_export.sql
+```
+
+### Option B: Import from JSON
+
+```bash
+npm install pg dotenv
+node import-json-to-db.js
+```
+
+## Step 6: Verify Import
+
+Run the verification script to confirm the import was successful:
+
+```bash
+node scripts/verify-database.js
+```
+
+This will check:
+- All expected tables exist
+- Record counts for each table
+- Key relationships are valid
 
 ## Troubleshooting
-If you encounter issues during migration:
 
-1. Check for migration errors in the console
-2. Verify that environment variables are correctly set
-3. Make sure the database URL is valid and accessible
-4. Check that all required tables have been created
+### Import Errors
 
-## Further Assistance
-If you need more help, contact the development team with specific error messages and/or review the code documentation in the `/docs` directory.
+If you encounter errors during import:
+
+1. Check if the schema is correctly created with `\dt` in psql
+2. Try importing tables individually if the full import fails
+3. Review error messages for specific constraints or data type issues
+
+### Orphaned Records
+
+If the verification shows orphaned records, you may need to:
+
+1. Fix the data manually
+2. Consider a partial import of only essential data
+
+## Data Safety
+
+Before performing any database operations:
+
+1. Always make multiple backups
+2. Test imports in a development environment first
+3. Keep the original Replit running until migration is confirmed successful
