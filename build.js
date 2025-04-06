@@ -1,18 +1,15 @@
 /**
  * Build helper script to prepare files for deployment
+ * This script uses CommonJS format for better compatibility
  */
-import { execSync } from 'child_process';
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const { execSync } = require('child_process');
+const fs = require('fs');
+const path = require('path');
 
 // Define paths
 const distDir = path.join(__dirname, 'dist');
 const publicDir = path.join(distDir, 'public');
-const serverDistDir = path.join(distDir, 'server');
+const serverDir = path.join(distDir, 'server');
 
 // Clean up and ensure dist directories exist
 console.log('🧹 Cleaning up previous build...');
@@ -21,116 +18,230 @@ if (fs.existsSync(distDir)) {
 }
 
 fs.mkdirSync(distDir, { recursive: true });
-fs.mkdirSync(serverDistDir, { recursive: true });
 fs.mkdirSync(publicDir, { recursive: true });
+fs.mkdirSync(serverDir, { recursive: true });
 
 try {
   // Build frontend
   console.log('🔨 Building frontend...');
   execSync('vite build', { stdio: 'inherit' });
   
-  // Build backend with ESM format to match our source code
+  // Build backend with CommonJS format for better compatibility
   console.log('🔨 Building backend...');
-  execSync('esbuild server/**/*.ts --platform=node --packages=external --bundle --format=esm --outfile=dist/server-bundle.js --minify', { stdio: 'inherit' });
+  execSync('esbuild server/**/*.ts --platform=node --packages=external --format=cjs --outdir=dist/server --minify', { stdio: 'inherit' });
   
-  // Create main entry point 
-  console.log('📝 Creating entry points...');
+  // Build the entry point specifically with CommonJS format
+  console.log('🔨 Building entry point...');
+  execSync('esbuild server/entry.ts --platform=node --packages=external --format=cjs --outdir=dist/server --minify', { stdio: 'inherit' });
   
-  // Main entry point for the application
-  // Create a simple server file for production
-  const serverContent = `
-// Production server implementation
-import express from 'express';
-import pg from 'pg';
-import { drizzle } from 'drizzle-orm/node-postgres';
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
+  // Create entry point index.js
+  console.log('📝 Creating entry point...');
+  const indexContent = `// Main entry point for production deployment
+// Sets up environment and starts server with proper error handling
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const app = express();
-const port = process.env.PORT || 3000;
+// Enable debug mode with environment variable DEBUG=true
+const DEBUG = process.env.DEBUG === 'true';
 
-// Database connection
-const pool = new pg.Pool({
-  connectionString: process.env.DATABASE_URL,
-});
-
-// Basic API route to verify server is running
-app.get('/api/status', (req, res) => {
-  res.json({ status: 'ok', time: new Date().toISOString() });
-});
-
-// Serve static files from the 'public' directory
-app.use(express.static(path.join(__dirname, 'public')));
-
-// Handle all other routes for client-side routing
-app.get('*', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'index.html'));
-});
-
-// Export a function to start the server
-export function startServer() {
-  return app.listen(port, () => {
-    console.log(\`Server running on port \${port}\`);
-  });
+// Set production mode if not specified
+if (!process.env.NODE_ENV) {
+  process.env.NODE_ENV = 'production';
 }
 
-// Export the app for testing
-export default app;
-`;
-  fs.writeFileSync(path.join(distDir, 'server.js'), serverContent);
+// Show debug information if enabled
+if (DEBUG) {
+  console.log('==================================');
+  console.log('DEBUGGING MODE ENABLED');
+  console.log('Node version:', process.version);
+  console.log('Environment:', process.env.NODE_ENV);
+  console.log('Working directory:', process.cwd());
+  console.log('Files in current directory:');
+  const fs = require('fs');
+  fs.readdirSync('.').forEach(file => console.log('  - ' + file));
+  console.log('Files in server directory:');
+  try {
+    fs.readdirSync('./server').forEach(file => console.log('  - server/' + file));
+  } catch (e) {
+    console.log('  Error reading server directory:', e.message);
+  }
+  console.log('==================================');
+}
 
-  // Create a simple entry point that imports and starts the server
-  const entryPointContent = `
-// Main entry point for Replit Deployment
-import { startServer } from './server.js';
+// Verify database connection
+if (DEBUG) {
+  console.log('Database URL:', process.env.DATABASE_URL ? 'Set' : 'Not set');
+  if (!process.env.DATABASE_URL) {
+    console.warn('WARNING: DATABASE_URL environment variable is not set!');
+  }
+}
 
-// Start the server
-startServer();
-`;
-  fs.writeFileSync(path.join(distDir, 'index.js'), entryPointContent);
+try {
+  // Set PORT if not already defined
+  if (!process.env.PORT) {
+    process.env.PORT = '5000';
+  }
   
-  // Also create a package.json in the dist folder
-  const packageJson = {
-    "name": "our-casts",
-    "version": "1.0.0",
-    "main": "index.js",
-    "type": "module",  // Changed to module for ESM support
-    "dependencies": {
-      // Add critical runtime dependencies here
-      "express": "^4.18.2",
-      "pg": "^8.11.3",
-      "drizzle-orm": "^0.29.0",
-      "drizzle-zod": "^0.5.1",
-      "express-session": "^1.17.3",
-      "passport": "^0.7.0",
-      "passport-local": "^1.0.0",
-      "passport-tiktok-auth": "^1.0.2",
-      "memorystore": "^1.6.7",
-      "multer": "^1.4.5-lts.1",
-      "zod": "^3.22.4"
+  console.log('Loading server module...');
+  
+  // Load the server module
+  const server = require('./server/index.js');
+  
+  if (DEBUG) {
+    console.log('Server module loaded successfully');
+    console.log('Server module contents:', Object.keys(server));
+    if (server.default) {
+      console.log('Default export contents:', Object.keys(server.default));
     }
+  }
+  
+  // Try to start the server using different export patterns
+  if (server && typeof server.startServer === 'function') {
+    console.log('Starting server using named export...');
+    server.startServer().catch(err => {
+      console.error('Server failed to start:', err);
+      process.exit(1);
+    });
+  } else if (server && server.default && typeof server.default.startServer === 'function') {
+    console.log('Starting server using default export...');
+    server.default.startServer().catch(err => {
+      console.error('Server failed to start:', err);
+      process.exit(1);
+    });
+  } else {
+    console.error('Error: Could not find startServer function in server module');
+    console.log('Available exports:', Object.keys(server));
+    process.exit(1);
+  }
+} catch (err) {
+  console.error('Failed to start server:', err);
+  console.error(err.stack);
+  process.exit(1);
+}
+`;
+  fs.writeFileSync(path.join(distDir, 'index.js'), indexContent);
+
+  // Create package.json
+  console.log('📦 Creating package.json...');
+  const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+  
+  // Create a simplified package.json for deployment
+  const deployPkg = {
+    name: pkg.name,
+    version: pkg.version,
+    main: "index.js",
+    scripts: {
+      start: "node index.js"
+    },
+    engines: {
+      "node": ">=18.0.0"  // Specify a minimum Node.js version
+    },
+    dependencies: {}
   };
   
+  // Copy only the dependencies we need for production
+  const prodDeps = [
+    // Server and middleware
+    "express", "express-session", "express-rate-limit",
+    "multer", "memorystore", "cors",
+    
+    // Database
+    "pg", "drizzle-orm", "drizzle-zod", 
+    
+    // Authentication
+    "passport", "passport-local", "passport-oauth2", "passport-tiktok-auth",
+    
+    // Utilities
+    "zod", "cron", "date-fns", "node-fetch", "sharp", 
+    "nodemailer", "ws", "fs", "path", 
+    
+    // Optional dependencies that may be needed at runtime
+    "bufferutil", "ioredis", "redis"
+  ];
+  
+  for (const dep of prodDeps) {
+    if (pkg.dependencies[dep]) {
+      deployPkg.dependencies[dep] = pkg.dependencies[dep];
+    }
+  }
+  
   fs.writeFileSync(
-    path.join(distDir, 'package.json'), 
-    JSON.stringify(packageJson, null, 2)
+    path.join(distDir, 'package.json'),
+    JSON.stringify(deployPkg, null, 2)
   );
   
-  // Make sure our uploads directory exists in the build
-  const uploadsDir = path.join(distDir, 'uploads');
-  if (!fs.existsSync(uploadsDir)) {
-    fs.mkdirSync(uploadsDir, { recursive: true });
+  // Copy uploads directory
+  console.log('📂 Copying uploads directory...');
+  const uploadsDir = path.join(__dirname, 'uploads');
+  const distUploadsDir = path.join(distDir, 'uploads');
+  
+  if (fs.existsSync(uploadsDir)) {
+    fs.mkdirSync(distUploadsDir, { recursive: true });
+    fs.readdirSync(uploadsDir).forEach(file => {
+      fs.copyFileSync(
+        path.join(uploadsDir, file),
+        path.join(distUploadsDir, file)
+      );
+    });
+  }
+  
+  // Helper function to copy directories recursively
+  function copyDir(src, dest) {
+    // Create destination directory if it doesn't exist
+    if (!fs.existsSync(dest)) {
+      fs.mkdirSync(dest, { recursive: true });
+    }
+    
+    // Read source directory
+    const entries = fs.readdirSync(src, { withFileTypes: true });
+    
+    // Copy each entry
+    for (const entry of entries) {
+      const srcPath = path.join(src, entry.name);
+      const destPath = path.join(dest, entry.name);
+      
+      // If directory, copy recursively
+      if (entry.isDirectory()) {
+        copyDir(srcPath, destPath);
+      } else {
+        // Copy file
+        fs.copyFileSync(srcPath, destPath);
+      }
+    }
+  }
+
+  // Copy migrations directory for database support
+  console.log('📂 Copying migrations directory...');
+  const migrationsDir = path.join(__dirname, 'migrations');
+  const distMigrationsDir = path.join(distDir, 'migrations');
+  
+  if (fs.existsSync(migrationsDir)) {
+    copyDir(migrationsDir, distMigrationsDir);
+  }
+  
+  // Copy shared directory with schema types
+  console.log('📂 Copying shared directory...');
+  const sharedDir = path.join(__dirname, 'shared');
+  const distSharedDir = path.join(distDir, 'shared');
+  
+  if (fs.existsSync(sharedDir)) {
+    copyDir(sharedDir, distSharedDir);
+  }
+  
+  // Copy db directory with schema
+  console.log('📂 Copying db directory...');
+  const dbDir = path.join(__dirname, 'db');
+  const distDbDir = path.join(distDir, 'db');
+  
+  if (fs.existsSync(dbDir)) {
+    copyDir(dbDir, distDbDir);
   }
   
   // Copy environment variables
+  console.log('🔑 Copying environment variables...');
   if (fs.existsSync('.env')) {
     fs.copyFileSync('.env', path.join(distDir, '.env'));
   }
 
-  console.log('✅ Build complete! To start the application, run:');
-  console.log('   node dist/index.js');
+  console.log('✅ Build complete!');
   
 } catch (error) {
   console.error('❌ Build failed:', error);

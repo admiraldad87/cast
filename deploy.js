@@ -1,165 +1,112 @@
 /**
  * Deploy script for Replit Deployments
  * This will be called when you click the "Deploy" button
+ * 
+ * This script uses CommonJS format for better compatibility
  */
-import { execSync } from 'child_process';
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+// Use CommonJS imports for maximum compatibility
+const { execSync } = require('child_process');
+const fs = require('fs');
+const path = require('path');
 
 // Define paths
 const distDir = path.join(__dirname, 'dist');
-const publicDir = path.join(distDir, 'public');
-const serverDistDir = path.join(distDir, 'server');
 
 console.log('🚀 Starting deployment build process...');
 
-// Clean up existing dist
-if (fs.existsSync(distDir)) {
-  fs.rmSync(distDir, { recursive: true, force: true });
-}
-
-// Ensure dist directories exist
-fs.mkdirSync(distDir, { recursive: true });
-fs.mkdirSync(serverDistDir, { recursive: true });
-fs.mkdirSync(publicDir, { recursive: true });
-
 try {
-  // Run the build command
-  console.log('🔨 Building project for deployment...');
+  // Run the build script to prepare the deployment
+  console.log('🔨 Building project...');
+  execSync('node build.js', { stdio: 'inherit' });
   
-  // Build frontend (client)
-  console.log('📱 Building frontend...');
-  execSync('vite build', { stdio: 'inherit' });
+  // Verify deployment files exist
+  console.log('✅ Verifying deployment files...');
   
-  // Build backend with ESM format to match our source code
-  console.log('🖥️ Building backend...');
-  execSync('esbuild server/**/*.ts --platform=node --packages=external --bundle --format=esm --outfile=dist/server-bundle.js --minify', { stdio: 'inherit' });
+  const requiredFiles = [
+    'index.js',
+    'package.json',
+    'server/index.js',
+    'server/routes.js',
+    'server/db.js',
+    'db/schema.js',
+    'shared/schema.js'
+  ];
   
-  // Create main entry point 
-  console.log('📝 Creating entry point...');
+  let allFilesExist = true;
   
-  // Main entry point for the application
-  // Create a simple server file for production
-  const serverContent = `
-// Production server implementation
-import express from 'express';
-import pg from 'pg';
-import { drizzle } from 'drizzle-orm/node-postgres';
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const app = express();
-const port = process.env.PORT || 3000;
-
-// Database connection
-const pool = new pg.Pool({
-  connectionString: process.env.DATABASE_URL,
-});
-
-// Basic API route to verify server is running
-app.get('/api/status', (req, res) => {
-  res.json({ status: 'ok', time: new Date().toISOString() });
-});
-
-// Serve static files from the 'public' directory
-app.use(express.static(path.join(__dirname, 'public')));
-
-// Handle all other routes for client-side routing
-app.get('*', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'index.html'));
-});
-
-// Export a function to start the server
-export function startServer() {
-  return app.listen(port, () => {
-    console.log(\`Server running on port \${port}\`);
-  });
-}
-
-// Export the app for testing
-export default app;
-`;
-  fs.writeFileSync(path.join(distDir, 'server.js'), serverContent);
-
-  // Create a simple entry point that imports and starts the server
-  const entryPointContent = `
-// Main entry point for Replit Deployment
-import { startServer } from './server.js';
-
-// Start the server
-startServer();
-`;
-  fs.writeFileSync(path.join(distDir, 'index.js'), entryPointContent);
-  
-  // Copy environment variables
-  console.log('🔑 Setting up environment...');
-  if (fs.existsSync('.env')) {
-    fs.copyFileSync('.env', path.join(distDir, '.env'));
-  }
-  
-  // Create simplified package.json with key dependencies
-  console.log('📦 Preparing package.json for deployment...');
-  
-  const deployPkg = {
-    name: "our-casts",
-    version: "1.0.0",
-    main: "index.js",
-    type: "module",  // Changed to module for ESM support
-    engines: {
-      "node": ">=18.0.0"
-    },
-    scripts: {
-      start: "node index.js"
-    },
-    dependencies: {
-      "express": "^4.18.2",
-      "pg": "^8.11.3",
-      "drizzle-orm": "^0.29.0",
-      "drizzle-zod": "^0.5.1",
-      "express-session": "^1.17.3",
-      "passport": "^0.7.0",
-      "passport-local": "^1.0.0",
-      "passport-tiktok-auth": "^1.0.2",
-      "memorystore": "^1.6.7",
-      "multer": "^1.4.5-lts.1",
-      "zod": "^3.22.4"
+  for (const file of requiredFiles) {
+    const filePath = path.join(distDir, file);
+    if (!fs.existsSync(filePath)) {
+      console.error(`❌ Missing required file: ${file}`);
+      allFilesExist = false;
     }
-  };
-  
-  fs.writeFileSync(
-    path.join(distDir, 'package.json'),
-    JSON.stringify(deployPkg, null, 2)
-  );
-  
-  // Create uploads directory if it doesn't exist
-  const uploadsDir = path.join(distDir, 'uploads');
-  if (!fs.existsSync(uploadsDir)) {
-    fs.mkdirSync(uploadsDir, { recursive: true });
   }
   
-  // Create a basic README file
-  const readmeContent = `# OurCasts - Deployment Build
-
-This is an automatically generated deployment build.
-Built on: ${new Date().toISOString()}
-
-## Start Command
-\`\`\`
-node index.js
-\`\`\`
-`;
-  fs.writeFileSync(path.join(distDir, 'README.md'), readmeContent);
+  if (!allFilesExist) {
+    throw new Error('Deployment build is missing required files');
+  }
   
-  console.log('✅ Deployment build complete! Your app is ready to deploy.');
-  console.log('🚀 Use the deployment button in Replit to deploy your application.');
+  // Check for environment variables file
+  if (!fs.existsSync(path.join(distDir, '.env'))) {
+    console.warn('⚠️ No .env file found. Creating one with DEBUG=true for easier troubleshooting...');
+    fs.writeFileSync(path.join(distDir, '.env'), 'DEBUG=true\nNODE_ENV=production\n');
+  }
+  
+  // Verify the entry point (index.js) is valid
+  try {
+    const indexContent = fs.readFileSync(path.join(distDir, 'index.js'), 'utf8');
+    if (!indexContent.includes('./server/index.js')) {
+      console.warn('⚠️ Entry point may not correctly reference server code');
+    }
+  } catch (err) {
+    console.error('❌ Could not read index.js:', err.message);
+  }
+  
+  // Verify package.json has the right scripts and dependencies
+  try {
+    const pkg = JSON.parse(fs.readFileSync(path.join(distDir, 'package.json'), 'utf8'));
+    if (!pkg.scripts || !pkg.scripts.start || !pkg.scripts.start.includes('node index.js')) {
+      console.warn('⚠️ package.json may not have the correct start script');
+    }
+    
+    // Check for key dependencies
+    const requiredDeps = ['express', 'pg', 'drizzle-orm'];
+    for (const dep of requiredDeps) {
+      if (!pkg.dependencies || !pkg.dependencies[dep]) {
+        console.warn(`⚠️ Missing key dependency in package.json: ${dep}`);
+      }
+    }
+  } catch (err) {
+    console.error('❌ Could not read package.json:', err.message);
+  }
+  
+  // Add some information about deployment to the dist directory
+  const deploymentInfo = `# Deployment Information
+Built on: ${new Date().toISOString()}
+Node Version: ${process.version}
+
+## How to run
+1. Install dependencies: npm install
+2. Start server: npm start
+
+## Environment Variables
+Make sure the following environment variables are configured in your deployment:
+- DATABASE_URL: PostgreSQL connection string
+- PORT: Server port (defaults to 3000)
+- NODE_ENV: production
+
+## Troubleshooting
+- Set DEBUG=true for detailed logs
+- Check logs for database connection issues
+`;
+
+  fs.writeFileSync(path.join(distDir, 'DEPLOYMENT.md'), deploymentInfo);
+  
+  console.log('🚀 Deployment build complete! Your app is ready to deploy.');
+  console.log('   Use the deployment button in Replit to deploy your application.');
   
 } catch (error) {
-  console.error('❌ Build failed:', error);
+  console.error('❌ Deployment preparation failed:', error.message);
   process.exit(1);
 }
