@@ -50,8 +50,7 @@ app.use((req, res, next) => {
 // Run scoring every 15 days at midnight
 new CronJob('0 0 */15 * *', calculateCreatorScores, null, true);
 
-// Function to start the server - exported for deployment
-export async function startServer(): Promise<void> {
+(async () => {
   // Create a single HTTP server instance
   const server = createServer(app);
 
@@ -75,7 +74,7 @@ export async function startServer(): Promise<void> {
   }
 
   // Start the server with error handling
-  const startServerInternal = (port: number, retries = 0): Promise<void> => {
+  const startServer = (port: number, retries = 0): Promise<void> => {
     return new Promise<void>((resolve, reject) => {
       const maxRetries = 10; // Maximum number of port retries
 
@@ -92,7 +91,7 @@ export async function startServer(): Promise<void> {
             if (retries < maxRetries) {
               log(`Port ${port} is in use, trying ${port + 1}`);
               server.close();
-              startServerInternal(port + 1, retries + 1).then(resolve).catch(reject);
+              startServer(port + 1, retries + 1).then(resolve).catch(reject);
             } else {
               reject(new Error(`Failed to find an available port after ${maxRetries} retries`));
             }
@@ -105,23 +104,9 @@ export async function startServer(): Promise<void> {
 
   try {
     const initialPort = parseInt(process.env.PORT || "5000", 10);
-    await startServerInternal(initialPort);
-    return Promise.resolve();
+    await startServer(initialPort);
   } catch (error) {
     console.error('Failed to start server:', error);
     process.exit(1);
   }
-}
-
-// Auto-start the server when this file is executed directly
-// Modified to work in both ESM and CommonJS environments
-const isMainModule = typeof require !== 'undefined' 
-  ? require.main === module
-  : import.meta.url === `file://${process.argv[1]}`;
-
-if (isMainModule) {
-  startServer().catch(err => {
-    console.error('Server failed to start:', err);
-    process.exit(1);
-  });
-}
+})();
