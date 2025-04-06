@@ -98,8 +98,7 @@ export function setupAuth(app: Express) {
     clientID: process.env.TIKTOK_CLIENT_ID!,
     clientSecret: process.env.TIKTOK_CLIENT_SECRET!,
     callbackURL: process.env.TIKTOK_CALLBACK_URL!,
-    scope: ['user.info.basic'],
-    sandbox: false // Disabled sandbox mode for production
+    scope: ['user.info.basic']
   }, async (accessToken: string, refreshToken: string, profile: any, done: any) => {
     try {
       console.log('TikTok authentication successful, profile:', profile);
@@ -402,62 +401,16 @@ export function setupAuth(app: Express) {
   });
   
   // TikTok authentication routes
-  app.get('/auth/tiktok', (req, res, next) => {
-    // Store original URL to return to after authentication
-    if (req.query.returnTo) {
-      // Ensure returnTo doesn't cause a redirect loop
-      const returnTo = req.query.returnTo as string;
-      if (returnTo !== '/login') {
-        // @ts-ignore - Adding custom property to session
-        req.session.returnTo = returnTo;
-      } else {
-        // @ts-ignore - If returnTo is login, redirect to home
-        req.session.returnTo = '/';
-      }
-    } else {
-      // @ts-ignore - Default return path
-      req.session.returnTo = '/';
-    }
-    
-    // Add state parameter to prevent CSRF attacks and track redirects
-    passport.authenticate('tiktok', {
-      state: Math.random().toString(36).substring(2, 15),
-    })(req, res, next);
-  });
+  app.get('/auth/tiktok', passport.authenticate('tiktok'));
   
   app.get('/auth/tiktok/callback', 
-    (req, res, next) => {
-      passport.authenticate('tiktok', (err: any, user: any, info: any) => {
-        if (err) {
-          console.error('TikTok authentication error:', err);
-          return res.redirect('/login?error=tiktok_auth_error');
-        }
-        
-        if (!user) {
-          console.error('TikTok authentication failed:', info);
-          return res.redirect('/login?error=tiktok_auth_failed');
-        }
-        
-        req.logIn(user, (loginErr) => {
-          if (loginErr) {
-            console.error('TikTok login error:', loginErr);
-            return res.redirect('/login?error=login_error');
-          }
-          
-          // Redirect to original URL or home
-          // @ts-ignore - Accessing custom property
-          const returnTo = req.session.returnTo || '/';
-          // @ts-ignore - Deleting custom property
-          delete req.session.returnTo;
-          
-          // Ensure we never redirect back to login page
-          if (returnTo === '/login') {
-            return res.redirect('/');
-          }
-          
-          res.redirect(returnTo);
-        });
-      })(req, res, next);
+    passport.authenticate('tiktok', { 
+      failureRedirect: '/login',
+      failureMessage: true
+    }),
+    (req, res) => {
+      // Successful authentication, redirect home
+      res.redirect('/');
     }
   );
   

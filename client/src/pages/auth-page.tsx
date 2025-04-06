@@ -12,7 +12,6 @@ import { Separator } from '@/components/ui/separator';
 import { motion } from 'framer-motion';
 import { Loader2 } from 'lucide-react';
 import { useLocation } from 'wouter';
-import { TikTokAuthButton } from '@/components/auth/TikTokAuthButton';
 
 interface AuthFormData {
   username: string;
@@ -40,9 +39,7 @@ export default function AuthPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [redirectUrl] = useState(() => {
     const params = new URLSearchParams(window.location.search);
-    // Check for redirect loop by checking if redirectUrl is /login
-    const storedRedirect = sessionStorage.getItem('redirectUrl');
-    const ref = params.get('ref') || (storedRedirect && storedRedirect !== '/login' ? storedRedirect : '/');
+    const ref = params.get('ref') || sessionStorage.getItem('redirectUrl') || '/';
     sessionStorage.removeItem('redirectUrl');
     return decodeURIComponent(ref);
   });
@@ -145,7 +142,6 @@ export default function AuthPage() {
           <CardContent>
             {/* Social Login Buttons */}
             <div className="space-y-3 mb-4">
-              <TikTokAuthButton className="w-full" />
               <Button 
                 variant="outline" 
                 className="w-full" 
@@ -153,6 +149,15 @@ export default function AuthPage() {
               >
                 <SiGoogle className="mr-2 h-4 w-4" />
                 Continue with Google
+                <span className="text-xs ml-2 text-muted-foreground">(Coming Soon)</span>
+              </Button>
+              <Button 
+                variant="outline" 
+                className="w-full" 
+                disabled
+              >
+                <SiApple className="mr-2 h-4 w-4" />
+                Continue with Apple
                 <span className="text-xs ml-2 text-muted-foreground">(Coming Soon)</span>
               </Button>
               <Button 

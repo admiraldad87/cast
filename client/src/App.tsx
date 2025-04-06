@@ -49,7 +49,6 @@ function ProtectedRoute({
   layout?: React.ComponentType<any>;
 }) {
   const { user, isLoading } = useUser();
-  const [, setLocation] = useLocation();
 
   if (isLoading) {
     return (
@@ -60,15 +59,8 @@ function ProtectedRoute({
   }
 
   if (!user || (requireAdmin && !(user as any).isAdmin)) {
-    // Store the URL to redirect to later
-    const currentPath = window.location.pathname;
-    
-    // Prevent redirect loops
-    if (currentPath !== '/login') {
-      sessionStorage.setItem("redirectUrl", currentPath);
-      // Use wouter navigation to avoid refresh loops
-      setLocation('/login');
-    }
+    sessionStorage.setItem("redirectUrl", window.location.pathname);
+    window.location.href = "/login";
     return null;
   }
 

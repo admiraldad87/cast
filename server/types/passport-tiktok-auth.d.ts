@@ -1,58 +1,41 @@
-declare module 'passport-tiktok-auth' {
-  import { Strategy as PassportStrategy } from 'passport-strategy';
-  import express from 'express';
+import { Strategy as PassportStrategy } from 'passport';
+import { Request } from 'express';
 
-  export interface TikTokStrategyOptions {
+declare namespace PassportTikTok {
+  interface ITikTokStrategyOption {
     clientID: string;
     clientSecret: string;
     callbackURL: string;
-    scope?: string | string[];
-    passReqToCallback?: true | false;
-    state?: string;
-    sandbox?: boolean;
+    scope?: string[];
+    passReqToCallback?: boolean;
   }
 
-  export interface TikTokProfile {
+  interface ITikTokProfile {
     id: string;
-    displayName: string;
-    username: string;
-    profileUrl?: string;
+    username?: string;
+    displayName?: string;
     photos?: Array<{ value: string }>;
+    profileUrl?: string;
     provider: 'tiktok';
-    _json: any;
     _raw: string;
+    _json: any;
   }
 
-  export type VerifyCallback = (
-    err?: Error | null,
-    user?: object,
-    info?: object
-  ) => void;
-
-  export type VerifyFunction = (
-    accessToken: string,
-    refreshToken: string,
-    profile: TikTokProfile,
-    done: VerifyCallback
-  ) => void;
-
-  export type VerifyFunctionWithRequest = (
-    req: express.Request,
-    accessToken: string,
-    refreshToken: string,
-    profile: TikTokProfile,
-    done: VerifyCallback
-  ) => void;
-
-  export class Strategy extends PassportStrategy {
-    constructor(
-      options: TikTokStrategyOptions,
-      verify: VerifyFunction | VerifyFunctionWithRequest
-    );
-    authenticate(req: express.Request, options?: object): void;
-    userProfile(
-      accessToken: string,
-      done: (err?: Error | null, profile?: TikTokProfile) => void
-    ): void;
+  interface VerifyFunction {
+    (accessToken: string, refreshToken: string, profile: ITikTokProfile, done: (error: any, user?: any, info?: any) => void): void;
   }
+
+  interface VerifyFunctionWithRequest {
+    (req: Request, accessToken: string, refreshToken: string, profile: ITikTokProfile, done: (error: any, user?: any, info?: any) => void): void;
+  }
+
+  class Strategy implements PassportStrategy {
+    constructor(options: ITikTokStrategyOption, verify: VerifyFunction | VerifyFunctionWithRequest);
+    authenticate(req: Request, options?: object): void;
+    name: string;
+  }
+}
+
+declare module 'passport-tiktok-auth' {
+  export = PassportTikTok;
 }

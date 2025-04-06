@@ -94,8 +94,16 @@ export default function CommentDrawer({ castId, commentCount: initialCommentCoun
             sizeClass
           )}
         >
-          <div className="p-4 border-b flex items-center">
+          <div className="p-4 border-b flex items-center justify-between">
             <h2 className="font-semibold">Comments ({commentCount})</h2>
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              className="h-8 w-8 p-0"
+              onClick={() => setOpen(false)}
+            >
+              <X className="h-4 w-4" />
+            </Button>
           </div>
           
           <div className="flex-1 overflow-auto p-4">
