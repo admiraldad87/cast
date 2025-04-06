@@ -28,11 +28,17 @@ try {
   
   // Build backend with CommonJS format for better compatibility
   console.log('🔨 Building backend...');
-  execSync('esbuild server/**/*.ts --platform=node --packages=external --format=cjs --outdir=dist/server --minify', { stdio: 'inherit' });
+  execSync('esbuild server/**/*.ts --platform=node --packages=external --format=cjs --outdir=dist/server --minify --bundle', { stdio: 'inherit' });
   
-  // Build the entry point specifically with CommonJS format
+  // Build the entry point as index.js
   console.log('🔨 Building entry point...');
-  execSync('esbuild server/entry.ts --platform=node --packages=external --format=cjs --outdir=dist/server --minify', { stdio: 'inherit' });
+  execSync('esbuild server/entry.ts --platform=node --packages=external --format=cjs --outfile=dist/server/index.js --minify --bundle', { stdio: 'inherit' });
+  
+  // Verify server files exist
+  console.log('✅ Verifying server files...');
+  if (!fs.existsSync(path.join(distDir, 'server', 'index.js'))) {
+    throw new Error('Server index.js was not created properly');
+  }
   
   // Create entry point index.js
   console.log('📝 Creating entry point...');
