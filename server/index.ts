@@ -5,108 +5,122 @@ import { CronJob } from 'cron';
 import { setupVite, serveStatic, log } from "./vite";
 import { createServer } from "http";
 import { AddressInfo } from "net";
-
-const app = express();
-app.use(express.json());
-app.use(express.urlencoded({ extended: false }));
-
-// Set proper MIME types
-express.static.mime.define({
-  'application/javascript': ['js', 'mjs', 'jsx', 'ts', 'tsx'],
-  'text/javascript': ['js', 'mjs', 'jsx', 'ts', 'tsx']
-});
-
-// Add logging middleware
-app.use((req, res, next) => {
-  const start = Date.now();
-  const path = req.path;
-  let capturedJsonResponse: Record<string, any> | undefined = undefined;
-
-  const originalResJson = res.json;
-  res.json = function (bodyJson, ...args) {
-    capturedJsonResponse = bodyJson;
-    return originalResJson.apply(res, [bodyJson, ...args]);
-  };
-
-  res.on("finish", () => {
-    const duration = Date.now() - start;
-    if (path.startsWith("/api")) {
-      let logLine = `${req.method} ${path} ${res.statusCode} in ${duration}ms`;
-      if (capturedJsonResponse) {
-        logLine += ` :: ${JSON.stringify(capturedJsonResponse)}`;
-      }
-
-      if (logLine.length > 80) {
-        logLine = logLine.slice(0, 79) + "…";
-      }
-
-      log(logLine);
-    }
-  });
-
-  next();
-});
+import { startProductionServer } from "./production";
 
 // Run scoring every 15 days at midnight
 new CronJob('0 0 */15 * *', calculateCreatorScores, null, true);
 
-(async () => {
-  // Create a single HTTP server instance
-  const server = createServer(app);
+// Determine if we're in production mode
+const isProduction = process.env.NODE_ENV === 'production';
 
-  // Register routes with the same server instance
-  registerRoutes(app);
+if (isProduction) {
+  // In production mode, use the production server setup
+  console.log('Starting server in PRODUCTION mode');
+  startProductionServer().catch(error => {
+    console.error('Failed to start production server:', error);
+    process.exit(1);
+  });
+} else {
+  // In development mode, use the development server setup
+  console.log('Starting server in DEVELOPMENT mode');
+  
+  // Initialize the express app for development
+  const app = express();
+  app.use(express.json());
+  app.use(express.urlencoded({ extended: false }));
 
-  // Global error handler
-  app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
-    const status = err.status || err.statusCode || 500;
-    const message = err.message || "Internal Server Error";
-
-    res.status(status).json({ message });
-    console.error(err);
+  // Set proper MIME types
+  express.static.mime.define({
+    'application/javascript': ['js', 'mjs', 'jsx', 'ts', 'tsx'],
+    'text/javascript': ['js', 'mjs', 'jsx', 'ts', 'tsx']
   });
 
-  // Setup vite in development or serve static files in production
-  if (app.get("env") === "development") {
-    await setupVite(app, server);
-  } else {
-    serveStatic(app);
-  }
+  // Add logging middleware
+  app.use((req, res, next) => {
+    const start = Date.now();
+    const path = req.path;
+    let capturedJsonResponse: Record<string, any> | undefined = undefined;
 
-  // Start the server with error handling
-  const startServer = (port: number, retries = 0): Promise<void> => {
-    return new Promise<void>((resolve, reject) => {
-      const maxRetries = 10; // Maximum number of port retries
+    const originalResJson = res.json;
+    res.json = function (bodyJson, ...args) {
+      capturedJsonResponse = bodyJson;
+      return originalResJson.apply(res, [bodyJson, ...args]);
+    };
 
-      server.listen(port, "0.0.0.0")
-        .once('listening', () => {
-          const address = server.address() as AddressInfo;
-          log(`Server started successfully on port ${address.port}`);
-          // Set environment variable for the actual port being used
-          process.env.PORT = address.port.toString();
-          resolve();
-        })
-        .once('error', (err: NodeJS.ErrnoException) => {
-          if (err.code === 'EADDRINUSE') {
-            if (retries < maxRetries) {
-              log(`Port ${port} is in use, trying ${port + 1}`);
-              server.close();
-              startServer(port + 1, retries + 1).then(resolve).catch(reject);
-            } else {
-              reject(new Error(`Failed to find an available port after ${maxRetries} retries`));
-            }
-          } else {
-            reject(err);
-          }
-        });
+    res.on("finish", () => {
+      const duration = Date.now() - start;
+      if (path.startsWith("/api")) {
+        let logLine = `${req.method} ${path} ${res.statusCode} in ${duration}ms`;
+        if (capturedJsonResponse) {
+          logLine += ` :: ${JSON.stringify(capturedJsonResponse)}`;
+        }
+
+        if (logLine.length > 80) {
+          logLine = logLine.slice(0, 79) + "…";
+        }
+
+        log(logLine);
+      }
     });
-  };
 
-  try {
-    const initialPort = parseInt(process.env.PORT || "5001", 10);
-    await startServer(initialPort);
-  } catch (error) {
-    console.error('Failed to start server:', error);
-    process.exit(1);
-  }
-})();
+    next();
+  });
+
+  (async () => {
+    // Create a single HTTP server instance
+    const server = createServer(app);
+
+    // Register routes with the same server instance
+    registerRoutes(app);
+
+    // Global error handler
+    app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
+      const status = err.status || err.statusCode || 500;
+      const message = err.message || "Internal Server Error";
+
+      res.status(status).json({ message });
+      console.error(err);
+    });
+
+    // Setup vite for development
+    await setupVite(app, server);
+
+    // Start the server with error handling
+    const startServer = (port: number, retries = 0): Promise<void> => {
+      return new Promise<void>((resolve, reject) => {
+        const maxRetries = 10; // Maximum number of port retries
+
+        server.listen(port, "0.0.0.0")
+          .once('listening', () => {
+            const address = server.address() as AddressInfo;
+            log(`Server started successfully on port ${address.port}`);
+            // Set environment variable for the actual port being used
+            process.env.PORT = address.port.toString();
+            resolve();
+          })
+          .once('error', (err: NodeJS.ErrnoException) => {
+            if (err.code === 'EADDRINUSE') {
+              if (retries < maxRetries) {
+                log(`Port ${port} is in use, trying ${port + 1}`);
+                server.close();
+                startServer(port + 1, retries + 1).then(resolve).catch(reject);
+              } else {
+                reject(new Error(`Failed to find an available port after ${maxRetries} retries`));
+              }
+            } else {
+              reject(err);
+            }
+          });
+      });
+    };
+
+    try {
+      // Try port 5000 first (for Replit workflow), then fall back to others
+      const initialPort = parseInt(process.env.PORT || "5000", 10);
+      await startServer(initialPort);
+    } catch (error) {
+      console.error('Failed to start server:', error);
+      process.exit(1);
+    }
+  })();
+}

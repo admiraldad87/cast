@@ -14,7 +14,7 @@ baseUrl = "/"
 channel = "stable-23_11"
 
 [deployment]
-run = "NODE_ENV=production node dist/server/index.js"
+run = "NODE_ENV=production PORT=5001 node dist/server/index.js"
 
 # Make sure data is handled correctly
 [deployment.storage]
