@@ -1,133 +1,150 @@
-# OurCasts Platform Deployment Guide
+# OurCasts Deployment Guide
 
-This document provides detailed instructions for deploying the OurCasts platform using Replit Deployments.
+This guide covers how to properly deploy the OurCasts platform to Replit.
 
-## Pre-Deployment Preparation
+## Prerequisites
 
-### 1. Run Test Deployment
+1. Your Replit account has the necessary permissions to deploy
+2. You have a PostgreSQL database setup
+3. Required environment variables are configured
 
-Before proceeding with the actual deployment, run the test deployment script to verify everything is set up correctly:
+## Steps to Deploy
 
-```bash
-node test-deploy.js
+### 1. Configuration
+
+Make sure your `.replit.deploy` file has the following settings:
+
+```toml
+# Custom deployment configuration for Replit
+build = "node prepare-deployment.js"
+run = "NODE_ENV=production PORT=5001 node dist/server/index.js"
+entrypoint = "dist/server/index.js"
+
+[build_env]
+NODE_VERSION = "20"
+
+[interface]
+[interface.api]
+baseUrl = "/"
+
+[nix]
+channel = "stable-23_11"
+
+[deployment]
+run = "NODE_ENV=production PORT=5001 node dist/server/index.js"
+
+# Make sure data is handled correctly
+[deployment.storage]
+profile = "/data"
+uploads = "/data/uploads"
+
+# Configure storage paths for database
+[env]
+PATH = "/app/node_modules/.bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+PORT = "5001"
+NODE_ENV = "production"
+```
+
+**Note**: The `.replit.deploy` file must be created manually using the Replit editor, not through automation tools.
+
+### 2. Prepare Deployment
+
+The new `prepare-deployment.js` script handles the complete deployment process:
+
+```
+node prepare-deployment.js
 ```
 
 This script will:
-- Run the deployment build process
-- Verify that all necessary files are created
-- Check that the client and server builds are complete
-- Validate the structure of key files like index.html
+- Clean the dist directory
+- Create the necessary directory structure
+- Build the client with Vite
+- Bundle the server with esbuild
+- Copy shared files, schemas, and assets
+- Create the server entry point
+- Verify all required files are present
 
-### 2. Environment Variables
+### 3. Deploy
 
-Ensure all required environment variables are configured:
+Once preparation is complete, use the Replit deployment button to deploy. The deployment process will:
 
-- `PORT`: Set to 5000 for Replit compatibility (or let the system assign one)
-- `NODE_ENV`: Should be set to 'production' for deployment
-- `DATABASE_URL`: Connection string for PostgreSQL database
+1. Build the application using `prepare-deployment.js`
+2. Set up the proper deployment directory structure
+3. Deploy the application to Replit's infrastructure
 
-### 3. Environment Secrets
+### 4. Post-Deployment
 
-Make sure all required API authentication secrets are configured:
+After deployment, verify:
+1. The application is running properly
+2. Database connections work
+3. User authentication functions correctly
+4. TikTok integration is working (if configured)
 
-- `TIKTOK_CLIENT_ID`
-- `TIKTOK_CLIENT_SECRET`
-- `TIKTOK_CALLBACK_URL`
-- `YOUTUBE_API_KEY`
-- `TIKTOK_API_KEY`
+## Troubleshooting
 
-## Deployment Process
+### Common Issues
 
-### Using Replit Deployment
+1. **Build Failures**
+   - Check that all required dependencies are installed
+   - Verify Node.js version compatibility
+   - Look for ESBuild or Vite build errors
 
-1. Click the "Deploy" button in the Replit interface
-2. Choose deployment settings:
-   - Domain: Select your preferred domain or use the default `.replit.app` domain
-   - Environment: Use the production environment
-   - Start Command: Use `node dist/server/index.js`
+2. **Runtime Errors**
+   - Check environment variables are properly set
+   - Confirm database connection string is correct
+   - Verify file paths in production code
 
-### Manual Deployment Steps
+3. **Static Asset Issues**
+   - Make sure client build is generating correctly
+   - Check if static files are being properly served
+   - Verify the index.html is correctly configured
 
-If you need more control over the deployment process:
+4. **ESM/CommonJS Compatibility**
+   - Ensure your imports are using proper ES Module syntax
+   - Check that package.json has `"type": "module"`
+   - Verify that all dynamic imports use the correct format
 
-1. Build the application:
-   ```bash
-   node deployment-build.js
-   ```
+### Logs
 
-2. Verify the build output structure:
-   ```
-   dist/
-     ├── client/        # Client-side static files
-     │   ├── index.html
-     │   ├── assets/
-     │   └── ...
-     ├── index.js       # Main bundled server
-     ├── server/        # Server bootstrap code
-     │   └── index.js   # Server entry point
-     └── server-src/    # Server source (if fallback used)
-         └── ...
-   ```
+Replit provides logs for deployed applications. Check them to diagnose issues:
 
-3. Start the server:
-   ```bash
-   node dist/server/index.js
-   ```
+1. Go to the deployment tab
+2. View logs for build and runtime errors
+3. Look for specific error messages
 
-## Post-Deployment Verification
+## Environment Variables
 
-After deployment, verify that everything is working correctly:
+Make sure the following environment variables are set:
 
-1. **Health Check**: Visit `/api/health` to confirm the server is running
-2. **API Endpoints**: Test core API endpoints to verify they're working
-3. **Static Files**: Ensure the client-side application loads correctly
-4. **Database Connection**: Verify that the application can connect to the database
+```
+DATABASE_URL=<your-postgres-url>
+NODE_ENV=production
+PORT=5001
+```
 
-## Troubleshooting Deployment Issues
+For TikTok integration:
+```
+TIKTOK_CLIENT_ID=<your-tiktok-client-id>
+TIKTOK_CLIENT_SECRET=<your-tiktok-client-secret> 
+TIKTOK_CALLBACK_URL=<your-tiktok-callback-url>
+```
 
-### "Cannot GET /" Error
+## Updates and Redeployment
 
-If you see a "Cannot GET /" error after deployment:
+When making updates:
 
-1. Check the server logs for errors
-2. Visit `/api/diagnostics` for detailed information about the server state
-3. Verify that static files were built and are being served correctly
+1. Test locally first using `npm run dev`
+2. Run `node prepare-deployment.js` to verify build process
+3. Redeploy using Replit's deployment button
+4. Verify the update was successful
 
-### Static File Issues
+## Manually Setting Up Deployment
 
-If the client application isn't loading:
+If you need to manually set up the deployment configuration:
 
-1. Check that the client build was successful
-2. Verify the static file paths in the server configuration
-3. Look for errors in the server logs related to static file serving
-
-### API Connection Issues
-
-If the API endpoints aren't working:
-
-1. Check database connection status
-2. Verify that all required environment variables are set
-3. Check for errors in the server logs
-
-### Port Conflicts
-
-The server is designed to handle port conflicts automatically by trying different ports,
-but if you still encounter issues:
-
-1. Explicitly set the PORT environment variable
-2. Check for other processes that might be using the same port
-3. Restart the Replit instance
-
-## Security Considerations
-
-1. Always use environment secrets for sensitive information
-2. Ensure database credentials are properly secured
-3. Use HTTPS for production deployments
-
-## Additional Resources
-
-- [README.md](./README.md) - General project information
-- [server/production.ts](./server/production.ts) - Production server configuration
-- [deployment-build.js](./deployment-build.js) - Deployment build script
-
-For any deployment issues that aren't covered in this guide, please check the Replit Deployments documentation.
+1. Open the Replit editor
+2. Create a new file named `.replit.deploy`
+3. Copy and paste the configuration from section 1
+4. Save the file
+5. Run the prepare-deployment.js script
+6. Use the Replit deployment button to deploy

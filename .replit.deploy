@@ -1,5 +1,5 @@
 # Custom deployment configuration for Replit
-build = "npm install && node --no-warnings prepare-deployment.js"
+build = "npm install && node prepare-deployment.js"
 run = "NODE_ENV=production PORT=5001 node dist/server/index.js"
 entrypoint = "dist/server/index.js"
 
