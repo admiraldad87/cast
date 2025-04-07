@@ -103,7 +103,7 @@ new CronJob('0 0 */15 * *', calculateCreatorScores, null, true);
   };
 
   try {
-    const initialPort = parseInt(process.env.PORT || "5000", 10);
+    const initialPort = parseInt(process.env.PORT || "5001", 10);
     await startServer(initialPort);
   } catch (error) {
     console.error('Failed to start server:', error);

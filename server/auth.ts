@@ -93,13 +93,21 @@ export function setupAuth(app: Express) {
   app.use(passport.initialize());
   app.use(passport.session());
   
-  // Setup TikTok authentication
-  passport.use(new TikTokStrategy({
-    clientID: process.env.TIKTOK_CLIENT_ID!,
-    clientSecret: process.env.TIKTOK_CLIENT_SECRET!,
-    callbackURL: process.env.TIKTOK_CALLBACK_URL!,
-    scope: ['user.info.basic']
-  }, async (accessToken: string, refreshToken: string, profile: any, done: any) => {
+  // Setup TikTok authentication if credentials are available
+  const hasTikTokConfig = Boolean(
+    process.env.TIKTOK_CLIENT_ID && 
+    process.env.TIKTOK_CLIENT_SECRET && 
+    process.env.TIKTOK_CALLBACK_URL
+  );
+  
+  if (hasTikTokConfig) {
+    console.log('Setting up TikTok authentication with available credentials');
+    passport.use(new TikTokStrategy({
+      clientID: process.env.TIKTOK_CLIENT_ID!,
+      clientSecret: process.env.TIKTOK_CLIENT_SECRET!,
+      callbackURL: process.env.TIKTOK_CALLBACK_URL!,
+      scope: ['user.info.basic']
+    }, async (accessToken: string, refreshToken: string, profile: any, done: any) => {
     try {
       console.log('TikTok authentication successful, profile:', profile);
       
@@ -224,6 +232,9 @@ export function setupAuth(app: Express) {
       return done(err);
     }
   }));
+  } else {
+    console.log('TikTok authentication credentials not available - TikTok auth disabled');
+  }
 
   passport.use(
     new LocalStrategy(async (username, password, done) => {
@@ -400,19 +411,37 @@ export function setupAuth(app: Express) {
     });
   });
   
-  // TikTok authentication routes
-  app.get('/auth/tiktok', passport.authenticate('tiktok'));
-  
-  app.get('/auth/tiktok/callback', 
-    passport.authenticate('tiktok', { 
-      failureRedirect: '/login',
-      failureMessage: true
-    }),
-    (req, res) => {
-      // Successful authentication, redirect home
-      res.redirect('/');
-    }
-  );
+  // TikTok authentication routes - only add if TikTok is configured
+  if (hasTikTokConfig) {
+    console.log('Setting up TikTok authentication routes');
+    
+    app.get('/auth/tiktok', passport.authenticate('tiktok'));
+    
+    app.get('/auth/tiktok/callback', 
+      passport.authenticate('tiktok', { 
+        failureRedirect: '/login',
+        failureMessage: true
+      }),
+      (req, res) => {
+        // Successful authentication, redirect home
+        res.redirect('/');
+      }
+    );
+  } else {
+    console.log('TikTok authentication not configured - routes not added');
+    
+    // Add fallback routes for TikTok authentication that return a meaningful error
+    app.get('/auth/tiktok', (req, res) => {
+      res.status(503).json({
+        error: 'TikTok authentication not configured',
+        message: 'The TikTok authentication service is not configured on this server'
+      });
+    });
+    
+    app.get('/auth/tiktok/callback', (req, res) => {
+      res.redirect('/login?error=tiktok_not_configured');
+    });
+  }
   
   // API endpoint to check if the user has verified their TikTok account
   app.get('/api/auth/tiktok/status', (req, res) => {
@@ -424,7 +453,8 @@ export function setupAuth(app: Express) {
     return res.json({
       authenticated: true,
       tiktokVerified: !!user.tiktokVerified,
-      tiktokUsername: user.tiktokUsername || null
+      tiktokUsername: user.tiktokUsername || null,
+      tiktokConfigured: hasTikTokConfig
     });
   });
 }

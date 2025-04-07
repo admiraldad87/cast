@@ -48,6 +48,9 @@ import { checkPermission } from "./middleware/check-permission";
 import { eq, and, ne, like, sql, or, inArray, asc, desc } from "drizzle-orm";
 import { setupAuth } from "./auth";
 import multer from "multer";
+
+// Export both the original and renamed function for compatibility
+export { registerRoutes as setupRoutes };
 import { randomBytes } from "crypto";
 import path from "path";
 import fs from "fs/promises";
