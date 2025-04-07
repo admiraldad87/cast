@@ -1,0 +1,2 @@
+-- Table: blog_categories
+-- No data to export

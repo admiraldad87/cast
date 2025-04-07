@@ -1,0 +1,128 @@
+[
+  {
+    "id": 2,
+    "name": "Fly Fishing",
+    "description": "Fly fishing techniques and catches",
+    "created_at": "2025-01-26T02:26:49.331Z",
+    "image_url": null
+  },
+  {
+    "id": 3,
+    "name": "Ice Fishing",
+    "description": "Winter fishing through ice",
+    "created_at": "2025-01-26T02:26:49.331Z",
+    "image_url": null
+  },
+  {
+    "id": 4,
+    "name": "Deep Sea Fishing",
+    "description": "Ocean and deep water fishing",
+    "created_at": "2025-01-26T02:26:49.331Z",
+    "image_url": null
+  },
+  {
+    "id": 5,
+    "name": "River Fishing",
+    "description": "Fishing in rivers and streams",
+    "created_at": "2025-01-26T02:26:49.331Z",
+    "image_url": null
+  },
+  {
+    "id": 6,
+    "name": "Lake Fishing",
+    "description": "Fishing in lakes and ponds",
+    "created_at": "2025-01-26T02:26:49.331Z",
+    "image_url": null
+  },
+  {
+    "id": 7,
+    "name": "Trout Fishing",
+    "description": "Specifically about trout fishing",
+    "created_at": "2025-01-26T02:26:49.331Z",
+    "image_url": null
+  },
+  {
+    "id": 8,
+    "name": "Carp Fishing",
+    "description": "Tips and techniques for carp fishing",
+    "created_at": "2025-01-26T02:26:49.331Z",
+    "image_url": null
+  },
+  {
+    "id": 9,
+    "name": "River Bass",
+    "description": "Techniques and spots for catching bass in rivers",
+    "created_at": "2025-01-26T03:01:08.473Z",
+    "image_url": "https://api.iconify.design/game-icons/bass.svg"
+  },
+  {
+    "id": 10,
+    "name": "Creek Fishing",
+    "description": "Small water bass fishing techniques and locations",
+    "created_at": "2025-01-26T03:01:08.473Z",
+    "image_url": "https://api.iconify.design/mdi/river.svg"
+  },
+  {
+    "id": 11,
+    "name": "Smallmouth Bass",
+    "description": "Targeting smallmouth bass in moving water",
+    "created_at": "2025-01-26T03:01:08.473Z",
+    "image_url": "https://api.iconify.design/game-icons/fish.svg"
+  },
+  {
+    "id": 12,
+    "name": "Largemouth Bass",
+    "description": "Largemouth bass fishing in river systems",
+    "created_at": "2025-01-26T03:01:08.473Z",
+    "image_url": "https://api.iconify.design/game-icons/giant-fish.svg"
+  },
+  {
+    "id": 14,
+    "name": "Kayak Fishing",
+    "description": "Bass fishing from a kayak in moving water",
+    "created_at": "2025-01-26T03:01:08.473Z",
+    "image_url": "https://api.iconify.design/mdi/kayaking.svg"
+  },
+  {
+    "id": 15,
+    "name": "Wade Fishing",
+    "description": "Techniques for wade fishing in creeks and small rivers",
+    "created_at": "2025-01-26T03:01:08.473Z",
+    "image_url": "https://api.iconify.design/mdi/waves.svg"
+  },
+  {
+    "id": 16,
+    "name": "Spring Patterns",
+    "description": "Spring bass fishing patterns in rivers and creeks",
+    "created_at": "2025-01-26T03:01:08.473Z",
+    "image_url": "https://api.iconify.design/mdi/flower.svg"
+  },
+  {
+    "id": 17,
+    "name": "Summer Patterns",
+    "description": "Summer bass fishing strategies for moving water",
+    "created_at": "2025-01-26T03:01:08.473Z",
+    "image_url": "https://api.iconify.design/mdi/sun.svg"
+  },
+  {
+    "id": 18,
+    "name": "Fall Patterns",
+    "description": "Fall bass fishing techniques in rivers and creeks",
+    "created_at": "2025-01-26T03:01:08.473Z",
+    "image_url": "https://api.iconify.design/mdi/leaf.svg"
+  },
+  {
+    "id": 13,
+    "name": "Bank Fishing",
+    "description": "Fishing from the bank in creeks and rivers",
+    "created_at": "2025-01-26T03:01:08.473Z",
+    "image_url": "https://api.iconify.design/mdi/shore.svg"
+  },
+  {
+    "id": 1,
+    "name": "Bass Fishing",
+    "description": "Videos about catching bass",
+    "created_at": "2025-01-26T02:26:49.331Z",
+    "image_url": ""
+  }
+]

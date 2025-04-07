@@ -1,0 +1,34 @@
+[
+  {
+    "id": 2,
+    "feature_id": 7,
+    "reward_amount": "1000.00",
+    "is_active": true,
+    "cooldown_minutes": 0,
+    "updated_at": "2025-02-16T04:51:27.100Z"
+  },
+  {
+    "id": 1,
+    "feature_id": 2,
+    "reward_amount": "1000.00",
+    "is_active": true,
+    "cooldown_minutes": 0,
+    "updated_at": "2025-02-16T04:51:36.083Z"
+  },
+  {
+    "id": 3,
+    "feature_id": 41,
+    "reward_amount": "1.00",
+    "is_active": true,
+    "cooldown_minutes": 60,
+    "updated_at": "2025-04-02T02:33:31.763Z"
+  },
+  {
+    "id": 4,
+    "feature_id": 39,
+    "reward_amount": "2.00",
+    "is_active": true,
+    "cooldown_minutes": 120,
+    "updated_at": "2025-04-02T02:33:31.763Z"
+  }
+]

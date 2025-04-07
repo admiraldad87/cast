@@ -1,0 +1,2 @@
+-- Table: comment_votes
+-- No data to export

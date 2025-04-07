@@ -1,10 +1,19 @@
 // Generate SQL export files for each table
 // This script generates SQL INSERT statements for each table
 
-const fs = require('fs');
-const path = require('path');
-const { Client } = require('pg');
-require('dotenv').config();
+import fs from 'fs';
+import path from 'path';
+import pkg from 'pg';
+const { Client } = pkg;
+import dotenv from 'dotenv';
+import { fileURLToPath } from 'url';
+
+// Setup ES Module environment
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+// Configure environment
+dotenv.config();
 
 // Create output directory
 const OUTPUT_DIR = 'MIGRATIONDB';

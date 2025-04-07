@@ -1,0 +1,2 @@
+-- Table: bass_coins_balance
+-- No data to export

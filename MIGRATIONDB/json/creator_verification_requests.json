@@ -1,0 +1,61 @@
+[
+  {
+    "id": 1,
+    "user_id": 5,
+    "creator_id": 1,
+    "verification_code": "FSVC-D7288A79",
+    "status": "approved",
+    "social_media_links": {
+      "tiktok": "https://www.tiktok.com/@fishnrepeatofficial"
+    },
+    "admin_notes": "Automatically verified through TikTok profile",
+    "verified_at": "2025-03-31T23:29:10.626Z",
+    "rejected_at": null,
+    "created_at": "2025-03-31T23:17:00.891Z",
+    "updated_at": "2025-03-31T23:17:00.891Z",
+    "expired_at": null,
+    "ip_address": null,
+    "user_agent": null,
+    "geo_location": {},
+    "attempt_count": 0,
+    "last_attempt_at": null,
+    "verification_data": {},
+    "deleted": false,
+    "failure_reason": null,
+    "admin_approved_by": null,
+    "admin_approved_at": null,
+    "admin_rejected_by": null,
+    "admin_rejected_at": null
+  },
+  {
+    "id": 2,
+    "user_id": 5,
+    "creator_id": 1,
+    "verification_code": "FSVC-a1b2c3d4",
+    "status": "approved",
+    "social_media_links": {
+      "tiktok": "https://www.tiktok.com/@fishnrepeatofficial"
+    },
+    "admin_notes": "Test verification request for demonstration\n\nTikTok verification checked on 3/31/2025, 9:52:53 PM:\nVerification code \"FSVC-a1b2c3d4\" found in TikTok profile @fishnrepeatofficial",
+    "verified_at": "2025-04-01T01:52:59.970Z",
+    "rejected_at": null,
+    "created_at": "2025-04-01T01:26:13.961Z",
+    "updated_at": "2025-04-01T01:52:59.970Z",
+    "expired_at": "2025-04-11T01:26:13.961Z",
+    "ip_address": "192.168.1.1",
+    "user_agent": "Mozilla/5.0 (Test UserAgent)",
+    "geo_location": {
+      "region": "OH",
+      "country": "United States"
+    },
+    "attempt_count": 0,
+    "last_attempt_at": null,
+    "verification_data": {},
+    "deleted": false,
+    "failure_reason": null,
+    "admin_approved_by": null,
+    "admin_approved_at": null,
+    "admin_rejected_by": null,
+    "admin_rejected_at": null
+  }
+]

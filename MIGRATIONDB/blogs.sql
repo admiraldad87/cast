@@ -1,0 +1,2 @@
+-- Table: blogs
+-- No data to export

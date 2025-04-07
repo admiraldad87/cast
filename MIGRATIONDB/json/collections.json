@@ -1,0 +1,52 @@
+[
+  {
+    "id": 1,
+    "name": "test test ",
+    "description": "test test",
+    "cover_url": "https://images.unsplash.com/photo-1449158743715-0a90ebb6d8d8",
+    "user_id": 5,
+    "created_at": "2025-01-26T04:25:03.993Z",
+    "updated_at": "2025-02-16T17:52:35.095Z",
+    "is_public": true
+  },
+  {
+    "id": 2,
+    "name": "demo collection",
+    "description": "collection demo",
+    "cover_url": "https://images.unsplash.com/photo-1516132006923-6cf348e5dee2",
+    "user_id": 4,
+    "created_at": "2025-01-26T19:13:23.150Z",
+    "updated_at": "2025-03-02T14:06:57.441Z",
+    "is_public": true
+  },
+  {
+    "id": 3,
+    "name": "wdsd",
+    "description": "sdssa",
+    "cover_url": "https://images.unsplash.com/photo-1514924013411-cbf25faa35bb",
+    "user_id": 4,
+    "created_at": "2025-01-27T18:07:11.497Z",
+    "updated_at": "2025-03-02T21:22:15.464Z",
+    "is_public": true
+  },
+  {
+    "id": 5,
+    "name": "random 3-22 test 3",
+    "description": "this is the 3rd test",
+    "cover_url": "/uploads/2e5fe95838ee5e57cdb5b1f3b72332b8.png",
+    "user_id": 4,
+    "created_at": "2025-03-22T22:06:23.466Z",
+    "updated_at": "2025-03-22T22:06:23.466Z",
+    "is_public": false
+  },
+  {
+    "id": 4,
+    "name": "My favorite topwater hits",
+    "description": "This is a collection of topwater hits from my top creators",
+    "cover_url": "",
+    "user_id": 4,
+    "created_at": "2025-03-21T04:59:13.946Z",
+    "updated_at": "2025-03-23T10:28:32.398Z",
+    "is_public": false
+  }
+]

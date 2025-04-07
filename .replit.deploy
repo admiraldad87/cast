@@ -1,0 +1,17 @@
+# Custom deployment configuration for Replit
+build = "node build.js"
+run = "NODE_ENV=production node dist/server/index.js"
+entrypoint = "dist/server/index.js"
+
+[build_env]
+NODE_VERSION = "20"
+
+[interface]
+[interface.api]
+baseUrl = "/"
+
+[nix]
+channel = "stable-23_11"
+
+[deployment]
+run = "NODE_ENV=production node dist/server/index.js"
