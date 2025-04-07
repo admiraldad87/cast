@@ -13,7 +13,7 @@ console.log('=======================================');
 const requiredFiles = [
   { path: '.replit.deploy', name: 'Replit Deployment Config' },
   { path: 'vite.config.ts', name: 'Vite Config' },
-  { path: 'deployment-build.js', name: 'Deployment Build Script' }
+  { path: 'prepare-deployment.js', name: 'Deployment Build Script' }
 ];
 
 console.log('\n📋 Checking Required Files:');

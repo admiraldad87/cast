@@ -121,7 +121,7 @@ async function runDiagnostics() {
   console.log('3. Access the app at the URL shown in the startup logs');
   
   console.log('\n📌 For deployment:');
-  console.log('1. Build the application with: node deployment-build.js');
+  console.log('1. Build the application with: node prepare-deployment.js');
   console.log('2. Ensure the dist directory contains all necessary files');
   console.log('3. Set necessary environment variables in production');
 }

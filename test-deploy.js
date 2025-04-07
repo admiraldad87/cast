@@ -12,7 +12,7 @@ console.log('🧪 Running deployment test...');
 // Test build process
 try {
   console.log('📦 Testing build process...');
-  execSync('node deployment-build.js', { stdio: 'inherit' });
+  execSync('node prepare-deployment.js', { stdio: 'inherit' });
   
   // Check if key files exist
   const requiredFiles = [

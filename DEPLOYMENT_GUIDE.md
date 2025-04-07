@@ -58,11 +58,32 @@ node prepare-deployment.js
 This script will:
 - Clean the dist directory
 - Create the necessary directory structure
-- Build the client with Vite
+- Build the client with Vite (or use a simplified process in resource-constrained environments)
 - Bundle the server with esbuild
 - Copy shared files, schemas, and assets
 - Create the server entry point
 - Verify all required files are present
+
+#### Deployment Directory Structure
+
+After successful preparation, the deployment structure will look like:
+
+```
+dist/
+  ├── client/       # Client-side static files
+  │   ├── index.html
+  │   └── assets/
+  ├── client-src/   # Backup of client source files
+  ├── server/       # Server bootstrap files
+  │   └── index.js  # Server entry point
+  ├── server-src/   # Backup of server source files
+  ├── db/           # Database schema files
+  ├── shared/       # Shared types and utilities
+  ├── uploads/      # Directory for uploaded files
+  ├── index.js      # Main server bundle
+  ├── package.json  # Production dependencies
+  └── .env          # Environment variables
+```
 
 ### 3. Deploy
 
@@ -88,6 +109,7 @@ After deployment, verify:
    - Check that all required dependencies are installed
    - Verify Node.js version compatibility
    - Look for ESBuild or Vite build errors
+   - If timeouts occur during build, the script will fall back to a simplified approach
 
 2. **Runtime Errors**
    - Check environment variables are properly set
@@ -148,3 +170,15 @@ If you need to manually set up the deployment configuration:
 4. Save the file
 5. Run the prepare-deployment.js script
 6. Use the Replit deployment button to deploy
+
+## Successful Deployment Verification
+
+A successful deployment will show:
+
+1. Server startup logs indicating the application is running
+2. A working client application that can be accessed through the browser
+3. Proper API responses for routes like `/api/health`
+4. Functional authentication if configured
+5. No errors in the server or client console logs
+
+**Note**: The `prepare-deployment.js` script includes special optimizations for Replit's environment to handle timeouts during build processes. It prioritizes reliability over complex build steps.
