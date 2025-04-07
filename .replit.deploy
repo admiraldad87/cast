@@ -1,5 +1,5 @@
 # Custom deployment configuration for Replit
-build = "node deployment-build.js"
+build = "npm install && node --no-warnings prepare-deployment.js"
 run = "NODE_ENV=production PORT=5001 node dist/server/index.js"
 entrypoint = "dist/server/index.js"
 
@@ -24,3 +24,5 @@ uploads = "/data/uploads"
 # Configure storage paths for database
 [env]
 PATH = "/app/node_modules/.bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+PORT = "5001"
+NODE_ENV = "production"
