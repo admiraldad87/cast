@@ -47,6 +47,7 @@ import {
 import { checkPermission } from "./middleware/check-permission";
 import { eq, and, ne, like, sql, or, inArray, asc, desc } from "drizzle-orm";
 import { setupAuth } from "./auth";
+import { setupAuthentication } from "./auth/index";
 import multer from "multer";
 
 // Export both the original and renamed function for compatibility
@@ -106,7 +107,12 @@ fs.mkdir("uploads", { recursive: true }).catch((err) => {
 });
 
 export function registerRoutes(app: Express): void {
-  setupAuth(app);
+  // Use the new modular authentication system if the new module is available
+  setupAuthentication(app).catch(error => {
+    console.error('Error setting up new authentication module:', error);
+    console.log('Falling back to legacy authentication module');
+    setupAuth(app);
+  });
 
   // Add maintenance mode middleware after auth setup but before routes
   app.use(async (req, res, next) => {

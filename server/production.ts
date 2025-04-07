@@ -114,11 +114,12 @@ export async function startProductionServer() {
       
       // Fallback: Try multiple possible static file locations
       const possiblePaths = [
-        path.resolve(__dirname, "..", "client"),             // dist/client
-        path.resolve(__dirname, "..", "..", "client", "dist"), // client/dist
-        path.resolve(process.cwd(), "dist", "client"),        // ./dist/client
-        path.resolve(process.cwd(), "client", "dist"),        // ./client/dist
-        path.resolve(process.cwd(), "client", "build")        // ./client/build
+        path.resolve(__dirname, "..", "client"),             // dist/client (standard deployment build)
+        path.resolve(__dirname, "..", "..", "client", "dist"), // client/dist (Vite default)
+        path.resolve(process.cwd(), "dist", "client"),        // ./dist/client (absolute path)
+        path.resolve(process.cwd(), "client", "dist"),        // ./client/dist (alternative structure)
+        path.resolve(process.cwd(), "client", "build"),       // ./client/build (fallback location)
+        path.resolve(process.cwd(), "client", "public")       // ./client/public (development location)
       ];
 
       let foundStaticPath = null;

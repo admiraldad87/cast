@@ -1,150 +1,173 @@
-// Simple diagnostic script for the OurCasts application (CommonJS version)
-const { execSync } = require('child_process');
-const { createServer } = require('http');
-const path = require('path');
+/**
+ * Simple diagnostic tool for OurCasts deployment
+ * 
+ * This script performs basic checks to diagnose common deployment issues
+ * such as port conflicts, missing files, and misconfigured environment variables.
+ */
+
 const fs = require('fs');
+const path = require('path');
+const http = require('http');
+const { execSync } = require('child_process');
 
-console.log('🩺 Running OurCasts diagnostics (Simple Version)...');
-console.log(`Current working directory: ${process.cwd()}`);
-console.log(`Node version: ${process.version}`);
-console.log(`Environment: ${process.env.NODE_ENV || 'development'}`);
+console.log('🔎 Running simple diagnostics...');
 
-// Check if port 5000 is available
+// Function to check if a port is available
 function checkPortAvailability(port) {
   return new Promise((resolve) => {
-    const server = createServer();
+    const server = http.createServer();
+    
     server.once('error', (err) => {
       if (err.code === 'EADDRINUSE') {
-        console.log(`❌ Port ${port} is in use`);
-        resolve(false);
+        resolve({
+          available: false,
+          port
+        });
       } else {
-        console.log(`❌ Error checking port ${port}: ${err.message}`);
-        resolve(false);
+        resolve({
+          available: false,
+          error: err.message,
+          port
+        });
       }
     });
     
     server.once('listening', () => {
       server.close();
-      console.log(`✅ Port ${port} is available`);
-      resolve(true);
+      resolve({
+        available: true,
+        port
+      });
     });
     
-    server.listen(port);
+    server.listen(port, '0.0.0.0');
   });
 }
 
-// Check if critical files exist
+// Function to check if file exists
 function checkFileExists(filepath, description) {
-  try {
-    const fullPath = path.resolve(filepath);
-    const exists = fs.existsSync(fullPath);
-    const status = exists ? '✅' : '❌';
-    console.log(`${status} ${description} (${fullPath}): ${exists ? 'Exists' : 'Missing'}`);
-    
-    if (exists) {
-      const stats = fs.statSync(fullPath);
-      console.log(`   Size: ${stats.size} bytes, Modified: ${stats.mtime}`);
-    }
-    
-    return exists;
-  } catch (err) {
-    console.log(`❌ Error checking ${filepath}: ${err.message}`);
-    return false;
-  }
+  const exists = fs.existsSync(filepath);
+  console.log(`${exists ? '✅' : '❌'} ${description}: ${filepath} (${exists ? 'Found' : 'Missing'})`);
+  return exists;
 }
 
-// Main diagnostic function
+// Run all diagnostics
 async function runDiagnostics() {
-  console.log('\n🧪 Checking Replit Environment...');
-  // Check for Replit environment variables
-  const replitVars = {
-    REPL_ID: process.env.REPL_ID || 'Not set',
-    REPL_OWNER: process.env.REPL_OWNER || 'Not set',
-    REPL_LANGUAGE: process.env.REPL_LANGUAGE || 'Not set',
-    REPL_SLUG: process.env.REPL_SLUG || 'Not set',
-  };
+  console.log('\n📋 Environment Check:');
+  console.log(`Node Version: ${process.version}`);
+  console.log(`Environment: ${process.env.NODE_ENV || 'Not set (development)'}`);
+  console.log(`PORT: ${process.env.PORT || 'Not set (will use default)'}`);
+  console.log(`Current Directory: ${process.cwd()}`);
   
-  console.log('Replit Environment Variables:');
-  Object.entries(replitVars).forEach(([key, value]) => {
-    console.log(`- ${key}: ${value}`);
-  });
+  // Check essential environment variables
+  const requiredEnvVars = [
+    { name: 'DATABASE_URL', description: 'Database connection string' },
+    { name: 'PORT', description: 'Server port (optional)' },
+    { name: 'NODE_ENV', description: 'Environment (optional)' }
+  ];
   
-  // Check for Replit-specific files
-  checkFileExists('.replit', 'Replit configuration');
-  checkFileExists('.replit.deploy', 'Replit deployment configuration');
-  checkFileExists('replit.nix', 'Replit Nix configuration');
-  
-  console.log('\n📂 Checking critical files...');
-  
-  // Check server files
-  checkFileExists('server/index.ts', 'Server entry point');
-  checkFileExists('server/routes.ts', 'API routes');
-  checkFileExists('server/auth.ts', 'Authentication module');
-  checkFileExists('server/vite.ts', 'Vite server configuration');
-  
-  // Check client files
-  checkFileExists('client/index.html', 'Client index HTML');
-  checkFileExists('client/src/main.tsx', 'Client entry point');
-  checkFileExists('client/src/App.tsx', 'Main App component');
-  
-  // Check configuration files
-  checkFileExists('package.json', 'Package configuration');
-  checkFileExists('vite.config.ts', 'Vite configuration');
-  checkFileExists('.env', 'Environment variables');
-  
-  console.log('\n🔌 Checking port availability...');
-  await checkPortAvailability(5000);
-  await checkPortAvailability(5001);
-  await checkPortAvailability(5002);
-  
-  console.log('\n📦 Checking node_modules...');
-  const nodeModulesPath = path.resolve('node_modules');
-  if (fs.existsSync(nodeModulesPath)) {
-    console.log(`✅ node_modules directory exists`);
-    
-    // Check critical dependencies
-    const criticalDeps = ['express', 'react', 'vite', 'typescript'];
-    for (const dep of criticalDeps) {
-      checkFileExists(`node_modules/${dep}/package.json`, `${dep} dependency`);
+  console.log('\n📋 Environment Variables:');
+  let allEnvVarsPresent = true;
+  for (const envVar of requiredEnvVars) {
+    const isPresent = !!process.env[envVar.name];
+    console.log(`${isPresent ? '✅' : (envVar.description.includes('optional') ? '⚠️' : '❌')} ${envVar.name}: ${isPresent ? 'Present' : 'Missing'} - ${envVar.description}`);
+    if (!isPresent && !envVar.description.includes('optional')) {
+      allEnvVarsPresent = false;
     }
-  } else {
-    console.log(`❌ node_modules directory is missing`);
   }
   
-  console.log('\n🌐 Checking environment...');
-  // Check PostgreSQL connection (without exposing secrets)
-  console.log(`Database URL defined: ${process.env.DATABASE_URL ? '✅ Yes' : '❌ No'}`);
+  // Check TikTok environment variables
+  console.log('\n📋 TikTok Integration:');
+  const tikTokVars = [
+    'TIKTOK_CLIENT_ID',
+    'TIKTOK_CLIENT_SECRET',
+    'TIKTOK_CALLBACK_URL',
+    'TIKTOK_API_KEY'
+  ];
   
-  // Check TikTok integration environment
-  const tikTokConfigured = 
-    process.env.TIKTOK_CLIENT_ID && 
-    process.env.TIKTOK_CLIENT_SECRET && 
-    process.env.TIKTOK_CALLBACK_URL;
+  let tikTokEnabled = true;
+  for (const varName of tikTokVars) {
+    const isPresent = !!process.env[varName];
+    console.log(`${isPresent ? '✅' : '⚠️'} ${varName}: ${isPresent ? 'Present' : 'Missing'}`);
+    if (!isPresent) tikTokEnabled = false;
+  }
   
-  console.log(`TikTok OAuth configuration: ${tikTokConfigured ? '✅ Complete' : '⚠️ Incomplete'}`);
-
-  // Check for any running Node.js processes
-  try {
-    console.log('\n🔍 Checking running processes...');
-    const cmd = process.platform === 'win32' 
-      ? 'tasklist | findstr node' 
-      : 'ps aux | grep node | grep -v grep';
-    const output = execSync(cmd, { encoding: 'utf8' });
-    console.log('Node processes found:');
-    console.log(output);
-  } catch (err) {
-    console.log('No Node.js processes detected or error running command');
+  console.log(`TikTok Authentication: ${tikTokEnabled ? '✅ Enabled' : '⚠️ Disabled (Missing some variables)'}`);
+  
+  // Check port availability
+  console.log('\n📋 Port Availability:');
+  
+  const portsToCheck = [5000, 5001, 5002, 3000, 3001, 8080];
+  for (const port of portsToCheck) {
+    const portStatus = await checkPortAvailability(port);
+    
+    if (portStatus.available) {
+      console.log(`✅ Port ${port}: Available`);
+    } else {
+      console.log(`❌ Port ${port}: In use or not available`);
+      
+      // Try to get more information about what's using the port
+      try {
+        if (process.platform === 'linux') {
+          const result = execSync(`lsof -i :${port} | grep LISTEN`).toString();
+          console.log(`  Process using port ${port}: ${result.trim()}`);
+        }
+      } catch (err) {
+        console.log(`  Couldn't determine what's using port ${port}`);
+      }
+    }
+  }
+  
+  // Check file structure
+  console.log('\n📋 File Structure:');
+  
+  const keyFiles = [
+    { path: './server/index.ts', description: 'Server entry point' },
+    { path: './client/index.html', description: 'Client HTML template' },
+    { path: './db/schema.ts', description: 'Database schema' },
+    { path: './dist/client/index.html', description: 'Built client (only needed for production)' },
+    { path: './dist/index.js', description: 'Built server (only needed for production)' }
+  ];
+  
+  let allFilesExist = true;
+  for (const file of keyFiles) {
+    const fileExists = checkFileExists(file.path, file.description);
+    if (!fileExists && !file.description.includes('only needed for production')) {
+      allFilesExist = false;
+    }
   }
   
   // Summary
   console.log('\n📋 Diagnostic Summary:');
-  console.log('- The application is configured to run on port 5000');
-  console.log('- If port 5000 is unavailable, it will try port 5001, 5002, etc.');
-  console.log('- TikTok authentication is conditionally enabled based on available credentials');
-  console.log('- Check logs above for missing files or configuration issues');
+  console.log(`Environment Variables: ${allEnvVarsPresent ? '✅ All present' : '❌ Some missing'}`);
+  console.log(`File Structure: ${allFilesExist ? '✅ All required files present' : '❌ Some files missing'}`);
+  console.log(`TikTok Integration: ${tikTokEnabled ? '✅ Enabled' : '⚠️ Disabled'}`);
+  
+  // Recommendation
+  console.log('\n📋 Recommendations:');
+  if (!allEnvVarsPresent) {
+    console.log('❗ Set all required environment variables before deployment');
+  }
+  
+  if (!allFilesExist) {
+    console.log('❗ Ensure all required files are present before deployment');
+  }
+  
+  if (!tikTokEnabled) {
+    console.log('⚠️ TikTok integration is disabled. Set the required environment variables if you want to use TikTok authentication.');
+  }
+  
+  const port5000Status = await checkPortAvailability(5000);
+  if (!port5000Status.available) {
+    console.log('⚠️ Port 5000 is in use. This may cause conflicts with Replit workflow.');
+    console.log('   Consider setting a different PORT in the environment variables.');
+  }
+  
+  console.log('\n✅ Diagnostics completed!');
 }
 
-// Run the diagnostics
-runDiagnostics().catch(err => {
-  console.error('❌ Diagnostic error:', err);
+// Run diagnostics
+runDiagnostics().catch(error => {
+  console.error('Error running diagnostics:', error);
+  process.exit(1);
 });

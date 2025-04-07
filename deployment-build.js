@@ -80,20 +80,96 @@ try {
 
   // Step 3: Build the client app with Vite
   console.log('📦 Building client with Vite...');
+  
+  // Ensure client/public directory exists with index.html
+  const publicDir = path.join(__dirname, 'client', 'public');
+  const indexHtmlPath = path.join(publicDir, 'index.html');
+  
+  if (!fs.existsSync(indexHtmlPath)) {
+    console.log('Creating index.html template...');
+    const indexHtmlContent = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OurCasts Platform</title>
+  <link rel="icon" type="image/png" href="/favicon.png">
+</head>
+<body>
+  <div id="root"></div>
+  <script type="module" src="/src/main.tsx"></script>
+</body>
+</html>`;
+    fs.mkdirSync(publicDir, { recursive: true });
+    fs.writeFileSync(indexHtmlPath, indexHtmlContent);
+  }
+  
   try {
-    execSync('vite build', { stdio: 'inherit' });
+    // Explicitly set output directory to dist/client
+    execSync('vite build --outDir dist/client', { stdio: 'inherit' });
     console.log('✅ Client build completed successfully');
     
-    // Ensure the client files were built to the correct location
-    if (fs.existsSync(path.join(__dirname, 'dist', 'public'))) {
-      console.log('🔄 Moving client files to correct location...');
-      copyRecursive(path.join(__dirname, 'dist', 'public'), clientDistDir);
+    // Ensure the client files have an index.html
+    const builtIndexPath = path.join(clientDistDir, 'index.html');
+    if (!fs.existsSync(builtIndexPath)) {
+      console.log('⚠️ index.html not found in client build, creating it...');
+      const indexContent = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OurCasts Platform</title>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="module" src="./assets/index.js"></script>
+</body>
+</html>`;
+      fs.writeFileSync(builtIndexPath, indexContent);
     }
+    
+    // Create a root level index.html that redirects to the client folder
+    const rootIndexPath = path.join(distDir, 'index.html');
+    fs.writeFileSync(rootIndexPath, fs.readFileSync(builtIndexPath));
+    
   } catch (err) {
     console.error('❌ Failed to build client with Vite:', err);
-    // Fallback: Just copy client-side code
-    console.log('⚠️ Falling back to copying client files...');
-    copyRecursive(path.join(__dirname, 'client'), clientDistDir);
+    
+    // Fallback: Create a basic client build structure
+    console.log('⚠️ Creating manual client build structure...');
+    fs.mkdirSync(path.join(clientDistDir, 'assets'), { recursive: true });
+    
+    // Create a basic index.html
+    const fallbackHtml = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OurCasts Platform</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 800px; margin: 0 auto; padding: 2rem; }
+    h1 { color: #0077cc; }
+    .status { background: #f5f5f5; padding: 1rem; border-radius: 0.5rem; }
+  </style>
+</head>
+<body>
+  <h1>OurCasts Platform</h1>
+  <div class="status">
+    <p>The application is loading...</p>
+    <p>If you continue to see this message, please try refreshing the page.</p>
+  </div>
+  <div id="root"></div>
+</body>
+</html>`;
+    
+    fs.writeFileSync(path.join(clientDistDir, 'index.html'), fallbackHtml);
+    fs.writeFileSync(path.join(distDir, 'index.html'), fallbackHtml);
+    
+    console.log('✅ Created fallback client structure');
+    
+    // Also copy the client source files as a backup
+    console.log('⚠️ Copying client source files...');
+    copyRecursive(path.join(__dirname, 'client'), path.join(distDir, 'client-src'));
   }
 
   // Step 4: Transpile server code with esbuild
