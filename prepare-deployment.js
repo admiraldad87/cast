@@ -106,39 +106,244 @@ document.addEventListener('DOMContentLoaded', function() {
     console.log('📂 Copying server source files...');
     await copyDirectory(path.join(__dirname, 'server'), path.join(__dirname, 'dist', 'server-src'));
     
-    // Create a simple server entry point
+    // Create a proper server entry point with authentication support
     const serverMainFile = `// Main server entry point for deployment
 import 'dotenv/config';
 import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import session from 'express-session';
+import passport from 'passport';
+import { Strategy as LocalStrategy } from "passport-local";
+import createMemoryStore from 'memorystore';
+import cors from 'cors';
+import { drizzle } from 'drizzle-orm/node-postgres';
+import { Pool } from 'pg';
+import { scrypt, randomBytes, timingSafeEqual } from 'crypto';
+import { promisify } from 'util';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const scryptAsync = promisify(scrypt);
 const PORT = process.env.PORT || 5001;
+
+// Simplified crypto implementation for production
+const crypto = {
+  hash: async (password) => {
+    const salt = randomBytes(16).toString('hex');
+    const key = (await scryptAsync(password, salt, 32));
+    const hashedPassword = `${key.toString('hex')}.${salt}`;
+    return hashedPassword;
+  },
+
+  verify: async (password, storedHash) => {
+    console.log('Verifying password:', { 
+      password,
+      storedHash
+    });
+
+    const [storedKey, salt] = storedHash.split('.');
+    if (!storedKey || !salt) {
+      console.log('Invalid hash format');
+      return false;
+    }
+
+    const keyBuffer = (await scryptAsync(password, salt, 32));
+    const keyHex = keyBuffer.toString('hex');
+
+    console.log('Verification comparison:', {
+      storedKey,
+      generatedKey: keyHex,
+      match: storedKey === keyHex
+    });
+
+    return storedKey === keyHex;
+  }
+};
 
 // Create Express app
 const app = express();
 
-// Basic middleware for production
+// Set up trust proxy (important for cookie handling in production)
+app.set('trust proxy', 1);
+
+// Enable CORS with credentials
+app.use(cors({
+  origin: true, // Allow all origins in production
+  credentials: true, // Critical for cookies/authentication
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept', 'X-API-Request']
+}));
+
+// JSON middleware
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+
+// Set up session and authentication
+const MemoryStore = createMemoryStore(session);
+const sessionSettings = {
+  secret: process.env.REPL_ID || process.env.SESSION_SECRET || "fishing-app",
+  resave: true,
+  saveUninitialized: true,
+  cookie: {
+    maxAge: 24 * 60 * 60 * 1000, // 24 hours
+    secure: true // Required for production HTTPS
+  },
+  store: new MemoryStore({
+    checkPeriod: 86400000,
+  })
+};
+
+// Important! Proper session setup
+app.use(session(sessionSettings));
+app.use(passport.initialize());
+app.use(passport.session());
+
+// Connect to database
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+});
+const db = drizzle(pool);
+
+// Set up passport serialization (minimal version)
+passport.serializeUser((user, done) => {
+  done(null, user.id);
+});
+
+passport.deserializeUser(async (id, done) => {
+  try {
+    // Simple user lookup from ID
+    const [user] = await db.execute(
+      \`SELECT * FROM users WHERE id = $1 LIMIT 1\`, 
+      [id]
+    );
+    done(null, user || null);
+  } catch (err) {
+    done(err, null);
+  }
+});
+
+// Create the Local Strategy for authentication
+
+passport.use(
+    new LocalStrategy(async (username, password, done) => {
+      try {
+        console.log(`Login attempt for user: ${username}`);
+
+        const [user] = await db.execute(
+          \`SELECT * FROM users WHERE username = $1 LIMIT 1\`, 
+          [username]
+        );
+
+        if (!user) {
+          console.log('User not found:', username);
+          return done(null, false, { message: "Incorrect username or password." });
+        }
+
+        try {
+          console.log('Found user, verifying password...');
+          const isValid = await crypto.verify(password, user.password);
+          console.log('Password verification result:', isValid);
+
+          if (!isValid) {
+            return done(null, false, { message: "Incorrect username or password." });
+          }
+
+          // Check if email is verified - only if user exists and password is valid
+          if (!user.emailVerified) {
+            return done(null, false, { message: "Please verify your email before logging in." });
+          }
+
+          return done(null, user);
+        } catch (verifyError) {
+          console.error('Password verification error:', verifyError);
+          return done(null, false, { message: "Authentication error" });
+        }
+      } catch (err) {
+        console.error("Authentication error:", err);
+        return done(err);
+      }
+    })
+);
+
+// Authentication routes (minimal version)
+app.post('/api/login', (req, res, next) => {
+  passport.authenticate('local', (err, user, info) => {
+    if (err) {
+      return res.status(500).json({ error: "Authentication error", message: err.message });
+    }
+    
+    if (!user) {
+      return res.status(401).json({ error: "Authentication failed", message: info?.message || "Invalid credentials" });
+    }
+    
+    req.logIn(user, (err) => {
+      if (err) {
+        return res.status(500).json({ error: "Login error", message: err.message });
+      }
+      
+      console.log("Login successful for user:", user.username);
+      return res.json({ 
+        ok: true,
+        user: {
+          id: user.id,
+          username: user.username,
+          email: user.email,
+          isAdmin: user.isAdmin,
+          avatarUrl: user.avatarUrl
+        }
+      });
+    });
+  })(req, res, next);
+});
+
+app.post('/api/logout', (req, res) => {
+  req.logout((err) => {
+    if (err) {
+      return res.status(500).json({ error: "Logout failed", message: err.message });
+    }
+    res.json({ ok: true });
+  });
+});
+
+app.get('/api/user', (req, res) => {
+  if (!req.isAuthenticated()) {
+    return res.status(401).json({ error: "Not authenticated" });
+  }
+  
+  // Return user info (excluding sensitive fields)
+  const user = { ...req.user };
+  delete user.password;
+  delete user.verificationToken;
+  delete user.passwordResetToken;
+  
+  res.json(user);
+});
 
 // Static file serving from client build
 app.use(express.static(path.join(__dirname, 'client')));
 
-// Default route
+// Health check endpoint with authentication status
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', timestamp: new Date().toISOString() });
+  res.json({ 
+    status: 'ok', 
+    timestamp: new Date().toISOString(),
+    authenticated: req.isAuthenticated(),
+    user: req.isAuthenticated() ? req.user.username : null
+  });
 });
 
 // Catch-all route to serve the SPA
 app.get('*', (req, res) => {
+  if (req.path.startsWith('/api/')) {
+    return res.status(404).json({ error: 'API endpoint not found' });
+  }
   res.sendFile(path.join(__dirname, 'client', 'index.html'));
 });
 
 // Start the server
-app.listen(PORT, () => {
+app.listen(PORT, '0.0.0.0', () => {
   console.log(\`Server is running on port \${PORT} in \${process.env.NODE_ENV || 'development'} mode\`);
+  console.log(\`Authentication is enabled with secure cookies\`);
 });
 `;
     
