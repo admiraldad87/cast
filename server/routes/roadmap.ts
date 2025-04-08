@@ -18,7 +18,7 @@ const router = Router();
 router.get('/', async (req, res) => {
   try {
     // Allow filtering by category and status
-    const { category, status, sort } = req.query;
+    const { category, status, sort, showPending } = req.query;
     
     // Building the query with all conditions from the start
     const baseConditions = [];
@@ -28,6 +28,11 @@ router.get('/', async (req, res) => {
     
     if (status) {
       baseConditions.push(eq(roadmapItems.status, status as string));
+    }
+    
+    // By default, only show approved items (unless specifically requesting pending items)
+    if (showPending !== 'true') {
+      baseConditions.push(eq(roadmapItems.approvalStatus, 'approved'));
     }
     
     // Combine conditions
@@ -618,6 +623,155 @@ router.get('/stats/summary', async (req, res) => {
   } catch (error) {
     console.error('Error fetching roadmap statistics:', error);
     res.status(500).json({ error: 'Failed to fetch roadmap statistics' });
+  }
+});
+
+// Get user's suggested roadmap items
+router.get('/user/suggestions', requireAuth, async (req, res) => {
+  try {
+    // Check if user exists
+    if (!req.user) {
+      return res.status(401).json({ error: 'Authentication required' });
+    }
+    
+    // Get the user's suggested items
+    const suggestions = await db.select({
+      roadmapItem: roadmapItems,
+      voteCount: count(roadmapVotes.id),
+      creator: users,
+      reviewer: users
+    })
+    .from(roadmapItems)
+    .leftJoin(roadmapVotes, eq(roadmapItems.id, roadmapVotes.roadmapItemId))
+    .leftJoin(users, eq(roadmapItems.createdById, users.id))
+    .leftJoin(users, eq(roadmapItems.reviewedById, users.id), { alias: "reviewer" })
+    .where(
+      and(
+        eq(roadmapItems.createdById, req.user.id),
+        eq(roadmapItems.isUserSuggestion, true)
+      )
+    )
+    .groupBy(roadmapItems.id, users.id)
+    .orderBy(desc(roadmapItems.createdAt));
+    
+    // Format the response
+    const formattedResults = suggestions.map(({ roadmapItem, voteCount, creator, reviewer }) => ({
+      ...roadmapItem,
+      voteCount: Number(voteCount || 0),
+      creator: creator ? {
+        id: creator.id,
+        username: creator.username,
+        avatarUrl: creator.avatarUrl
+      } : null,
+      reviewer: reviewer ? {
+        id: reviewer.id,
+        username: reviewer.username,
+        avatarUrl: reviewer.avatarUrl
+      } : null
+    }));
+    
+    res.json(formattedResults);
+  } catch (error) {
+    console.error('Error fetching user suggestions:', error);
+    res.status(500).json({ error: 'Failed to fetch user suggestions' });
+  }
+});
+
+// Suggest new roadmap item (for registered users)
+router.post('/suggest', requireAuth, async (req, res) => {
+  try {
+    // Check if user exists
+    if (!req.user) {
+      return res.status(401).json({ error: 'Authentication required' });
+    }
+    
+    // Validate input
+    const validationSchema = insertRoadmapItemSchema.extend({
+      // Add client-side validation rules
+      title: z.string().min(5).max(100),
+      description: z.string().min(10),
+      category: z.string().min(2).max(50),
+    });
+    
+    const validatedData = validationSchema.parse({
+      ...req.body,
+      createdById: req.user.id,
+      lastUpdatedById: req.user.id,
+      status: 'planned', // Default status for suggestions
+      isUserSuggestion: true,
+      approvalStatus: 'pending'
+    });
+    
+    // Insert the roadmap item suggestion
+    const [newItem] = await db.insert(roadmapItems).values(validatedData).returning();
+    
+    res.status(201).json(newItem);
+  } catch (error) {
+    console.error('Error creating roadmap suggestion:', error);
+    
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ 
+        error: 'Validation error', 
+        details: error.errors 
+      });
+    }
+    
+    res.status(500).json({ error: 'Failed to create roadmap suggestion' });
+  }
+});
+
+// Approve or reject a roadmap item suggestion (admin only)
+router.patch('/:id/review', requireAuth, async (req, res) => {
+  try {
+    // Check if user exists and is admin
+    if (!req.user || !req.user.isAdmin) {
+      return res.status(403).json({ error: 'Only admins can review roadmap suggestions' });
+    }
+    
+    const { id } = req.params;
+    const { approvalStatus, rejectionReason } = req.body;
+    
+    // Validate input
+    if (!approvalStatus || !['approved', 'rejected'].includes(approvalStatus)) {
+      return res.status(400).json({ error: 'Invalid approval status' });
+    }
+    
+    // If rejecting, require a reason
+    if (approvalStatus === 'rejected' && !rejectionReason) {
+      return res.status(400).json({ error: 'Rejection reason is required' });
+    }
+    
+    // Check if item exists and is a user suggestion
+    const [existingItem] = await db
+      .select()
+      .from(roadmapItems)
+      .where(and(
+        eq(roadmapItems.id, parseInt(id)),
+        eq(roadmapItems.isUserSuggestion, true)
+      ));
+    
+    if (!existingItem) {
+      return res.status(404).json({ error: 'Roadmap suggestion not found' });
+    }
+    
+    // Update the roadmap item
+    const [updatedItem] = await db
+      .update(roadmapItems)
+      .set({
+        approvalStatus,
+        rejectionReason: approvalStatus === 'rejected' ? rejectionReason : null,
+        reviewedById: req.user.id,
+        reviewedAt: new Date(),
+        lastUpdatedById: req.user.id,
+        updatedAt: new Date()
+      })
+      .where(eq(roadmapItems.id, parseInt(id)))
+      .returning();
+    
+    res.json(updatedItem);
+  } catch (error) {
+    console.error('Error reviewing roadmap suggestion:', error);
+    res.status(500).json({ error: 'Failed to review roadmap suggestion' });
   }
 });
 

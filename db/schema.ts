@@ -820,7 +820,12 @@ export const roadmapItems = pgTable("roadmap_items", {
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
   createdById: integer("created_by_id").references(() => users.id),
-  lastUpdatedById: integer("last_updated_by_id").references(() => users.id)
+  lastUpdatedById: integer("last_updated_by_id").references(() => users.id),
+  approvalStatus: text("approval_status").notNull().default("approved"), // approved, pending, rejected
+  isUserSuggestion: boolean("is_user_suggestion").notNull().default(false),
+  rejectionReason: text("rejection_reason"),
+  reviewedById: integer("reviewed_by_id").references(() => users.id),
+  reviewedAt: timestamp("reviewed_at")
 });
 
 // Roadmap user feedback and comments
@@ -845,6 +850,7 @@ export const roadmapVotes = pgTable("roadmap_votes", {
 export const roadmapItemsRelations = relations(roadmapItems, ({ one, many }) => ({
   creator: one(users, { fields: [roadmapItems.createdById], references: [users.id] }),
   lastUpdatedBy: one(users, { fields: [roadmapItems.lastUpdatedById], references: [users.id] }),
+  reviewedBy: one(users, { fields: [roadmapItems.reviewedById], references: [users.id] }),
   comments: many(roadmapComments),
   votes: many(roadmapVotes)
 }));

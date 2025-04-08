@@ -29,7 +29,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
-import { ThumbsUp, MessageCircle, Filter, SlidersHorizontal } from "lucide-react";
+import { ThumbsUp, MessageCircle, Filter, SlidersHorizontal, CheckCircle, XCircle, Clock } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -56,7 +56,15 @@ const commentFormSchema = z.object({
   content: z.string().min(3, "Comment must be at least 3 characters long"),
 });
 
+// Form schema for roadmap item suggestions
+const suggestionFormSchema = z.object({
+  title: z.string().min(5, "Title must be at least 5 characters long").max(100, "Title cannot exceed 100 characters"),
+  description: z.string().min(10, "Description must be at least 10 characters long"),
+  category: z.string().min(2, "Please select a valid category"),
+});
+
 type CommentFormData = z.infer<typeof commentFormSchema>;
+type SuggestionFormData = z.infer<typeof suggestionFormSchema>;
 
 // Type definitions
 type RoadmapItem = {
@@ -97,6 +105,7 @@ export default function RoadmapPage() {
   const [selectedItem, setSelectedItem] = useState<RoadmapItem | null>(null);
   const [isCommentModalOpen, setIsCommentModalOpen] = useState(false);
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
+  const [isSuggestionModalOpen, setIsSuggestionModalOpen] = useState(false);
   const [filter, setFilter] = useState({
     category: "all",
     status: "all",
@@ -108,6 +117,16 @@ export default function RoadmapPage() {
     resolver: zodResolver(commentFormSchema),
     defaultValues: {
       content: "",
+    },
+  });
+  
+  // Form for adding feature suggestions
+  const suggestionForm = useForm<SuggestionFormData>({
+    resolver: zodResolver(suggestionFormSchema),
+    defaultValues: {
+      title: "",
+      description: "",
+      category: "",
     },
   });
 
@@ -149,15 +168,14 @@ export default function RoadmapPage() {
     queryKey: ["/api/roadmap", selectedItem?.id],
     queryFn: async () => {
       if (!selectedItem) return null;
+      console.log("Fetching details for item:", selectedItem.id);
       const response = await fetch(`/api/roadmap/${selectedItem.id}`);
       if (!response.ok) {
         throw new Error("Failed to fetch roadmap item details");
       }
-      return response.json() as Promise<{
-        roadmapItem: RoadmapItem;
-        comments: RoadmapComment[];
-        hasVoted: boolean;
-      }>;
+      const data = await response.json();
+      console.log("Received item details:", data);
+      return data;
     },
     enabled: !!selectedItem,
   });
@@ -229,6 +247,42 @@ export default function RoadmapPage() {
       });
     },
   });
+  
+  // Suggestion mutation
+  const suggestionMutation = useMutation({
+    mutationFn: async (data: SuggestionFormData) => {
+      const response = await fetch("/api/roadmap/suggestions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(data),
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Failed to submit suggestion");
+      }
+      
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/roadmap/suggestions"] });
+      toast({
+        title: "Success",
+        description: "Your feature suggestion has been submitted for review",
+      });
+      setIsSuggestionModalOpen(false);
+      suggestionForm.reset();
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: error instanceof Error ? error.message : "Failed to submit suggestion",
+        variant: "destructive",
+      });
+    },
+  });
 
   const handleVote = (itemId: number) => {
     if (!isAuthenticated) {
@@ -253,6 +307,18 @@ export default function RoadmapPage() {
   const handleViewDetails = (item: RoadmapItem) => {
     setSelectedItem(item);
     setIsDetailModalOpen(true);
+  };
+  
+  const handleSubmitSuggestion = (data: SuggestionFormData) => {
+    if (!isAuthenticated) {
+      toast({
+        title: "Authentication Required",
+        description: "Please log in to suggest features",
+        variant: "destructive",
+      });
+      return;
+    }
+    suggestionMutation.mutate(data);
   };
 
   const formatDate = (dateString: string | null) => {
@@ -340,6 +406,7 @@ export default function RoadmapPage() {
         <TabsList>
           <TabsTrigger value="items">Features</TabsTrigger>
           <TabsTrigger value="stats">Stats & Progress</TabsTrigger>
+          {isAuthenticated && <TabsTrigger value="mysuggestions">My Suggestions</TabsTrigger>}
         </TabsList>
         
         <TabsContent value="items" className="space-y-6">
@@ -400,6 +467,28 @@ export default function RoadmapPage() {
           </div>
         </TabsContent>
 
+        <TabsContent value="mysuggestions" className="space-y-6">
+          <div className="flex justify-between items-center">
+            <h2 className="text-2xl font-semibold">My Feature Suggestions</h2>
+            <Button onClick={() => setIsSuggestionModalOpen(true)}>
+              Suggest New Feature
+            </Button>
+          </div>
+          
+          {/* Query user suggestions */}
+          {isAuthenticated ? (
+            <UserSuggestionsList />
+          ) : (
+            <Card>
+              <CardContent className="py-8 text-center">
+                <p className="text-muted-foreground">
+                  Please log in to suggest features and see your suggestions
+                </p>
+              </CardContent>
+            </Card>
+          )}
+        </TabsContent>
+        
         <TabsContent value="stats" className="space-y-8">
           {roadmapStats ? (
             <>
@@ -559,21 +648,21 @@ export default function RoadmapPage() {
       {/* Item Details Modal */}
       <Dialog open={isDetailModalOpen} onOpenChange={setIsDetailModalOpen}>
         <DialogContent className="sm:max-w-[700px]">
-          {selectedItem && itemDetails && itemDetails.roadmapItem ? (
+          {selectedItem && itemDetails ? (
             <>
               <DialogHeader>
                 <div className="flex gap-2 mb-2">
-                  <Badge className={getStatusColor(itemDetails.roadmapItem.status)}>
-                    {itemDetails.roadmapItem.status}
+                  <Badge className={getStatusColor(selectedItem.status)}>
+                    {selectedItem.status}
                   </Badge>
-                  <Badge variant="outline">{itemDetails.roadmapItem.category}</Badge>
+                  <Badge variant="outline">{selectedItem.category}</Badge>
                 </div>
-                <DialogTitle className="text-xl">{itemDetails.roadmapItem.title}</DialogTitle>
+                <DialogTitle className="text-xl">{selectedItem.title}</DialogTitle>
                 <DialogDescription>
-                  {itemDetails.roadmapItem.creator && (
+                  {selectedItem.creator && (
                     <div className="text-sm">
-                      Submitted by {itemDetails.roadmapItem.creator.username} on{" "}
-                      {formatDate(itemDetails.roadmapItem.createdAt)}
+                      Submitted by {selectedItem.creator.username} on{" "}
+                      {formatDate(selectedItem.createdAt)}
                     </div>
                   )}
                 </DialogDescription>
@@ -582,17 +671,17 @@ export default function RoadmapPage() {
               <div className="space-y-6">
                 <div className="mt-2">
                   <h4 className="text-sm font-medium mb-1">Description</h4>
-                  <p className="whitespace-pre-wrap">{itemDetails.roadmapItem.description}</p>
+                  <p className="whitespace-pre-wrap">{selectedItem.description}</p>
                 </div>
                 
                 <div className="flex justify-between items-center">
                   <Button 
-                    variant={itemDetails.hasVoted ? "default" : "outline"} 
-                    onClick={() => handleVote(itemDetails.roadmapItem.id)}
+                    variant={selectedItem.hasVoted ? "default" : "outline"} 
+                    onClick={() => handleVote(selectedItem.id)}
                     disabled={!isAuthenticated}
                   >
                     <ThumbsUp className="h-4 w-4 mr-2" />
-                    {itemDetails.hasVoted ? "Voted" : "Vote"} ({itemDetails.roadmapItem.voteCount})
+                    {selectedItem.hasVoted ? "Voted" : "Vote"} ({selectedItem.voteCount})
                   </Button>
                   
                   {isAuthenticated && (
@@ -610,6 +699,9 @@ export default function RoadmapPage() {
 
                 <div className="border-t pt-4">
                   <h4 className="font-medium mb-3">Comments ({itemDetails.comments ? itemDetails.comments.length : 0})</h4>
+                  <pre className="text-xs overflow-auto max-h-[200px] p-2 bg-gray-100 rounded">
+                    Debug data: {JSON.stringify(itemDetails, null, 2)}
+                  </pre>
                   {itemDetails.comments && itemDetails.comments.length > 0 ? (
                     <div className="space-y-4">
                       {itemDetails.comments.map((comment) => (
@@ -635,7 +727,12 @@ export default function RoadmapPage() {
               </div>
             </>
           ) : (
-            <div className="py-8 text-center">Loading item details...</div>
+            <div className="py-8 text-center">
+              <p>Loading item details...</p>
+              <p className="text-xs text-muted-foreground mt-2">
+                {selectedItem ? `Item ID: ${selectedItem.id}` : 'No item selected'}
+              </p>
+            </div>
           )}
         </DialogContent>
       </Dialog>
@@ -686,6 +783,197 @@ export default function RoadmapPage() {
           </Form>
         </DialogContent>
       </Dialog>
+
+      {/* Suggestion Modal */}
+      <Dialog open={isSuggestionModalOpen} onOpenChange={setIsSuggestionModalOpen}>
+        <DialogContent className="sm:max-w-[500px]">
+          <DialogHeader>
+            <DialogTitle>Suggest New Feature</DialogTitle>
+            <DialogDescription>
+              Submit your idea for a new feature to be considered for our roadmap
+            </DialogDescription>
+          </DialogHeader>
+          
+          <Form {...suggestionForm}>
+            <form onSubmit={suggestionForm.handleSubmit(handleSubmitSuggestion)} className="space-y-6">
+              <FormField
+                control={suggestionForm.control}
+                name="title"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Title</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Feature title" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={suggestionForm.control}
+                name="description"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Description</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        placeholder="Describe your feature idea in detail..."
+                        className="min-h-[120px]"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={suggestionForm.control}
+                name="category"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Category</FormLabel>
+                    <Select
+                      onValueChange={field.onChange}
+                      defaultValue={field.value}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select a category" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {roadmapStats?.categoryCounts && Object.keys(roadmapStats.categoryCounts).map((category) => (
+                          <SelectItem key={category} value={category}>
+                            {category}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setIsSuggestionModalOpen(false)}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit">
+                  Submit Suggestion
+                </Button>
+              </DialogFooter>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+// User Suggestions List Component
+function UserSuggestionsList() {
+  const { user } = useAuth();
+  const { toast } = useToast();
+
+  // Load user's suggestions
+  const { data: userSuggestions, isLoading: isLoadingSuggestions } = useQuery({
+    queryKey: ["/api/roadmap/suggestions"],
+    queryFn: async () => {
+      const response = await fetch("/api/roadmap/suggestions");
+      if (!response.ok) {
+        throw new Error("Failed to fetch your suggestions");
+      }
+      return response.json();
+    },
+  });
+
+  const formatDate = (dateString: string | null) => {
+    if (!dateString) return "N/A";
+    return format(new Date(dateString), "MMM d, yyyy");
+  };
+
+  const getStatusIcon = (status: string) => {
+    switch (status) {
+      case "pending":
+        return <Clock className="h-5 w-5 text-yellow-500" />;
+      case "approved":
+        return <CheckCircle className="h-5 w-5 text-green-500" />;
+      case "rejected":
+        return <XCircle className="h-5 w-5 text-red-500" />;
+      default:
+        return <Clock className="h-5 w-5 text-yellow-500" />;
+    }
+  };
+
+  const getStatusText = (status: string) => {
+    switch (status) {
+      case "pending":
+        return "Pending Review";
+      case "approved":
+        return "Approved";
+      case "rejected":
+        return "Not Approved";
+      default:
+        return "Unknown";
+    }
+  };
+
+  if (isLoadingSuggestions) {
+    return <div className="py-12 text-center">Loading your suggestions...</div>;
+  }
+
+  if (!userSuggestions || userSuggestions.length === 0) {
+    return (
+      <div className="py-12 text-center">
+        <p className="text-muted-foreground">You haven't suggested any features yet.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      {userSuggestions.map((suggestion: any) => (
+        <Card key={suggestion.id} className="overflow-hidden">
+          <CardHeader className="pb-2">
+            <div className="flex justify-between items-start">
+              <CardTitle className="text-lg">{suggestion.title}</CardTitle>
+              <div className="flex items-center gap-1">
+                {getStatusIcon(suggestion.suggestionStatus)}
+                <span className="text-sm">
+                  {getStatusText(suggestion.suggestionStatus)}
+                </span>
+              </div>
+            </div>
+            <div className="text-sm text-muted-foreground">
+              Suggested on {formatDate(suggestion.createdAt)}
+            </div>
+          </CardHeader>
+          <CardContent>
+            <p className="whitespace-pre-wrap">{suggestion.description}</p>
+            
+            {suggestion.reviewerFeedback && (
+              <div className="mt-4 p-3 bg-muted rounded-md">
+                <p className="font-medium text-sm">Admin Feedback:</p>
+                <p className="text-sm whitespace-pre-wrap">{suggestion.reviewerFeedback}</p>
+              </div>
+            )}
+          </CardContent>
+          <CardFooter className="bg-muted/50 text-sm flex justify-between">
+            <span>Category: {suggestion.category}</span>
+            {suggestion.suggestionStatus === "approved" && suggestion.approvedItemId && (
+              <Button size="sm" variant="link" asChild>
+                <a href={`#roadmap-item-${suggestion.approvedItemId}`}>View in Roadmap</a>
+              </Button>
+            )}
+          </CardFooter>
+        </Card>
+      ))}
     </div>
   );
 }
