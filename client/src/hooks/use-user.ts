@@ -20,9 +20,8 @@ async function handleRequest(
   body?: any
 ): Promise<RequestResult> {
   try {
-    // Ensure we have the absolute URL to the API
-    const baseUrl = window.location.origin;
-    const apiUrl = url.startsWith("http") ? url : `${baseUrl}${url}`;
+    // Direct connection to Express server port
+    const apiUrl = url.startsWith("http") ? url : `http://localhost:5001${url}`;
     
     console.log(`Making ${method} request to:`, apiUrl);
     
@@ -69,9 +68,10 @@ async function handleRequest(
 }
 
 async function fetchUser(): Promise<User | null> {
-  // Ensure we have the absolute URL to the API
-  const baseUrl = window.location.origin;
-  const apiUrl = `${baseUrl}/api/user`;
+  // Direct connection to Express server port
+  const apiUrl = 'http://localhost:5001/api/user';
+  
+  console.log("Fetching user from:", apiUrl);
   
   const response = await fetch(apiUrl, {
     credentials: 'include'
@@ -139,9 +139,8 @@ export function useUser() {
 
   const loginMutation = useMutation({
     mutationFn: async (userData: Pick<User, 'username' | 'password'>) => {
-      // Ensure we have the absolute URL to the API
-      const baseUrl = window.location.origin;
-      const apiUrl = `${baseUrl}/api/login`;
+      // Direct connection to Express server port
+      const apiUrl = 'http://localhost:5001/api/login';
       
       console.log("Making login request to:", apiUrl);
       
@@ -213,9 +212,8 @@ export function useUser() {
 
   const registerMutation = useMutation({
     mutationFn: async (userData: Pick<User, 'username' | 'password' | 'email'>) => {
-      // Ensure we have the absolute URL to the API
-      const baseUrl = window.location.origin;
-      const apiUrl = `${baseUrl}/api/register`;
+      // Direct connection to Express server port
+      const apiUrl = 'http://localhost:5001/api/register';
       
       console.log("Making registration request to:", apiUrl);
       
