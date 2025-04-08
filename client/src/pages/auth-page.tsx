@@ -35,7 +35,11 @@ const natureElements = Array.from({ length: 25 }, (_, i) => ({
 }));
 
 export default function AuthPage() {
-  const [isRegister, setIsRegister] = useState(false);
+  // Check URL for mode=register parameter to determine initial state
+  const [isRegister, setIsRegister] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('mode') === 'register';
+  });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [redirectUrl] = useState(() => {
     const params = new URLSearchParams(window.location.search);
@@ -244,7 +248,28 @@ export default function AuthPage() {
             <div className="mt-4 text-center">
               <Button
                 variant="link"
-                onClick={() => setIsRegister(!isRegister)}
+                onClick={() => {
+                  // Toggle mode
+                  const newMode = !isRegister;
+                  setIsRegister(newMode);
+                  
+                  // Update URL to reflect the new mode, preserving the ref parameter
+                  const params = new URLSearchParams(window.location.search);
+                  const ref = params.get('ref');
+                  
+                  // Create a new URL with the updated mode parameter
+                  const newParams = new URLSearchParams();
+                  if (newMode) {
+                    newParams.set('mode', 'register');
+                  }
+                  if (ref) {
+                    newParams.set('ref', ref);
+                  }
+                  
+                  // Replace the current URL without triggering a page refresh
+                  const newUrl = `${window.location.pathname}${newParams.toString() ? '?' + newParams.toString() : ''}`;
+                  window.history.replaceState({}, '', newUrl);
+                }}
                 className="text-sm text-muted-foreground hover:text-primary"
               >
                 {isRegister

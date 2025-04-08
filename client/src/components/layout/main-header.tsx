@@ -196,7 +196,7 @@ export default function MainHeader() {
           ) : (
             // Guest header - simplified with just the login button
             <div className="ml-auto flex items-center gap-2">
-              <Link href="/register">
+              <Link href={`/login?mode=register&ref=${encodeURIComponent(window.location.pathname)}`}>
                 <Button
                   variant="outline"
                   className="mr-2"
