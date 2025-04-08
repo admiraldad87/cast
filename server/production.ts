@@ -7,6 +7,10 @@ import fs from "fs";
 import cors from "cors";
 import { registerRoutes } from "./routes";
 import { serveStatic, log } from "./vite";
+import passport from "passport";
+import session from "express-session";
+import createMemoryStore from "memorystore";
+import { setupAuth } from "./auth";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -29,6 +33,51 @@ export async function startProductionServer() {
   // Setup JSON middleware
   app.use(express.json());
   app.use(express.urlencoded({ extended: false }));
+
+  // Set up session handling with secure cookies for production
+  const MemoryStore = createMemoryStore(session);
+  const sessionSettings: session.SessionOptions = {
+    secret: process.env.REPL_ID || "fishing-app-production",
+    resave: true,
+    saveUninitialized: false,
+    cookie: {
+      maxAge: 24 * 60 * 60 * 1000, // 24 hours
+      secure: true, // Always use secure cookies in production
+      sameSite: 'lax'
+    },
+    store: new MemoryStore({
+      checkPeriod: 86400000, // 24 hours
+    }),
+  };
+
+  // Enable trust proxy to ensure secure cookies work properly
+  app.set("trust proxy", 1);
+  
+  // Initialize session and authentication
+  app.use(session(sessionSettings));
+  app.use(passport.initialize());
+  app.use(passport.session());
+  
+  // Set up authentication strategies and routes
+  setupAuth(app);
+  
+  // API request logging and identification
+  app.use('/api', (req, res, next) => {
+    res.locals.isApiRoute = true;
+    req.headers['x-api-request'] = 'true';
+    
+    res.set({
+      'Content-Type': 'application/json',
+      'X-API-Route': 'true',
+      'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
+      'Pragma': 'no-cache',
+      'Expires': '0',
+      'Surrogate-Control': 'no-store'
+    });
+    
+    console.log(`API request received: ${req.method} ${req.originalUrl}`);
+    next();
+  });
 
   // Set proper MIME types
   express.static.mime.define({
@@ -69,6 +118,90 @@ export async function startProductionServer() {
 
   // Register API routes
   registerRoutes(app);
+
+  // Add critical authentication endpoints directly to ensure they work properly
+  app.get('/api/user', (req, res) => {
+    if (req.isAuthenticated()) {
+      console.log('User authenticated:', req.user.username);
+      return res.json(req.user);
+    }
+    // Return guest user object when not authenticated
+    console.log('User not authenticated, returning guest user');
+    return res.json({
+      id: -1,
+      username: 'guest',
+      isAdmin: false,
+      role: 'guest',
+      emailVerified: false
+    });
+  });
+  
+  // Add login endpoint directly in production server
+  app.post('/api/login', (req, res, next) => {
+    console.log('PRODUCTION Login request received:', {
+      username: req.body.username,
+      hasPassword: !!req.body.password
+    });
+
+    passport.authenticate('local', (err: any, user: any, info: any) => {
+      if (err) {
+        console.error('Authentication error:', err);
+        return res.status(500).json({ error: 'Authentication error', message: err.message });
+      }
+
+      if (!user) {
+        console.log('Authentication failed:', info?.message);
+        return res.status(401).json({ error: 'Authentication failed', message: info?.message ?? 'Invalid credentials' });
+      }
+
+      req.logIn(user, (err: any) => {
+        if (err) {
+          console.error('Login error:', err);
+          return res.status(500).json({ error: 'Login error', message: err.message });
+        }
+
+        console.log('Login successful for user:', user.username);
+        return res.json({
+          ok: true,
+          user: {
+            id: user.id,
+            username: user.username,
+            email: user.email,
+            isAdmin: user.isAdmin,
+            avatarUrl: user.avatarUrl
+          }
+        });
+      });
+    })(req, res, next);
+  });
+  
+  // Add logout endpoint directly in production server
+  app.post('/api/logout', (req, res) => {
+    req.logout((err: any) => {
+      if (err) {
+        return res.status(500).json({ error: 'Logout failed', message: err.message });
+      }
+      res.json({ ok: true });
+    });
+  });
+
+  // Add health check endpoint with authentication status
+  app.get('/api/health/auth', (req, res) => {
+    res.json({
+      status: 'ok',
+      timestamp: new Date().toISOString(),
+      authenticated: req.isAuthenticated(),
+      user: req.isAuthenticated() ? req.user.username : null,
+      session: req.session ? true : false,
+      sessionId: req.sessionID || null,
+      cookie: req.session?.cookie ? {
+        maxAge: req.session.cookie.maxAge,
+        expires: req.session.cookie.expires,
+        secure: req.session.cookie.secure,
+        httpOnly: req.session.cookie.httpOnly,
+      } : null
+    });
+  });
 
   // Add health check endpoint
   app.get('/api/health', (req, res) => {
