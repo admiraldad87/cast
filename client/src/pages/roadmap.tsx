@@ -353,7 +353,17 @@ export default function RoadmapPage() {
         
         <div className="flex flex-wrap items-center gap-2">
           <Button 
-            onClick={() => setIsSuggestionModalOpen(true)}
+            onClick={() => {
+              if (!isAuthenticated) {
+                toast({
+                  title: "Authentication Required",
+                  description: "Please log in to suggest features",
+                  variant: "destructive",
+                });
+                return;
+              }
+              setIsSuggestionModalOpen(true);
+            }}
             className="bg-primary text-white hover:bg-primary/90 mr-4"
             size="lg"
           >
@@ -481,7 +491,17 @@ export default function RoadmapPage() {
         <TabsContent value="mysuggestions" className="space-y-6">
           <div className="flex justify-between items-center">
             <h2 className="text-2xl font-semibold">My Feature Suggestions</h2>
-            <Button onClick={() => setIsSuggestionModalOpen(true)}>
+            <Button onClick={() => {
+              if (!isAuthenticated) {
+                toast({
+                  title: "Authentication Required",
+                  description: "Please log in to suggest features",
+                  variant: "destructive",
+                });
+                return;
+              }
+              setIsSuggestionModalOpen(true);
+            }}>
               Suggest New Feature
             </Button>
           </div>
