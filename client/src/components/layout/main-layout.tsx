@@ -2,6 +2,7 @@ import { ReactNode } from "react";
 import LeftSidebar from "../sidebars/left-sidebar";
 import RightSidebar from "../sidebars/right-sidebar";
 import MainHeader from "./main-header";
+import { MobileBottomNav } from "./mobile-bottom-nav";
 import {
   Trees,
   Mountain,
@@ -61,7 +62,7 @@ export default function MainLayout({ children }: MainLayoutProps) {
           </div>
         </div>
 
-        <main className="flex-1 p-4 lg:p-6">
+        <main className="flex-1 p-4 lg:p-6 pb-20 md:pb-4">
           <div className="rounded-xl w-full max-w-[calc(100vw-20px)] mx-auto">
             {children}
           </div>
@@ -73,6 +74,9 @@ export default function MainLayout({ children }: MainLayoutProps) {
           </div>
         </div>
       </div>
+      
+      {/* Mobile Bottom Navigation */}
+      <MobileBottomNav />
     </div>
   );
 }

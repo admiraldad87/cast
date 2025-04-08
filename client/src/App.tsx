@@ -22,6 +22,7 @@ import { useEffect } from 'react';
 import CreatorDetailPage from "@/pages/creator-detail"; // Added import
 import CollectionDetailPage from "@/pages/collection-detail"; // Added import for collections
 import CreatorDashboard from "@/pages/creator-dashboard"; // Added import for creator dashboard
+import NotificationsPage from "@/pages/notifications"; // Added import for notifications page
 
 function LayoutWrapper({
   component: Component,
@@ -324,6 +325,10 @@ function Router() {
         <Route
           path="/verify-creator/:id"
           component={() => <ProtectedRoute component={VerifyCreatorPage} />}
+        />
+        <Route
+          path="/notifications"
+          component={() => <ProtectedRoute component={NotificationsPage} />}
         />
 
         {/* Public routes - MainLayout */}
