@@ -63,8 +63,15 @@ async function fetchUser(): Promise<User | null> {
         verificationToken: null,
         passwordResetToken: null,
         passwordResetExpires: null,
-        firstCollectionBonusReceived: false
-      };
+        firstCollectionBonusReceived: false,
+        // TikTok fields
+        tiktokId: null,
+        tiktokUsername: null,
+        tiktokAccessToken: null,
+        tiktokRefreshToken: null,
+        tiktokProfileUrl: null,
+        tiktokVerified: null
+      } as User;
     }
 
     if (response.status >= 500) {
@@ -81,18 +88,9 @@ export function useUser() {
   const queryClient = useQueryClient();
   const location = useLocation();
 
-  const { data: user, error, isLoading } = useQuery<User | null, Error>({
+  const { data: user, error, isLoading } = useQuery({
     queryKey: ['user'],
-    queryFn: fetchUser,
-    staleTime: Infinity,
-    retry: false,
-    onError: (error: any) => {
-      console.error('Data fetching error:', error);
-      if (error?.response?.status === 401) {
-        const currentPath = location[0] || window.location.pathname;
-        window.location.href = `/login?ref=${encodeURIComponent(currentPath)}`;
-      }
-    }
+    queryFn: fetchUser
   });
 
   const loginMutation = useMutation({
@@ -105,12 +103,29 @@ export function useUser() {
       });
 
       if (!response.ok) {
-        const message = await response.text();
-        throw new Error(message);
+        try {
+          // First try to parse as JSON
+          const errorData = await response.json();
+          throw new Error(errorData.message || errorData.error || response.statusText);
+        } catch (jsonError) {
+          // If JSON parsing fails, get as text
+          try {
+            const textData = await response.text();
+            throw new Error(textData || response.statusText);
+          } catch (textError) {
+            // If all else fails, use status text
+            throw new Error(response.statusText || "Login failed");
+          }
+        }
       }
 
-      const data: LoginResponse = await response.json();
-      return data;
+      try {
+        const data = await response.json();
+        return data;
+      } catch (error) {
+        console.error("Error parsing login response:", error);
+        throw new Error("Invalid response from server. Please try again.");
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['user'] });
@@ -136,8 +151,39 @@ export function useUser() {
   });
 
   const registerMutation = useMutation({
-    mutationFn: (userData: Pick<User, 'username' | 'password' | 'email'>) => 
-      handleRequest('/api/register', 'POST', userData),
+    mutationFn: async (userData: Pick<User, 'username' | 'password' | 'email'>) => {
+      const response = await fetch('/api/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(userData),
+        credentials: 'include',
+      });
+
+      if (!response.ok) {
+        try {
+          // First try to parse as JSON
+          const errorData = await response.json();
+          throw new Error(errorData.message || errorData.error || response.statusText);
+        } catch (jsonError) {
+          // If JSON parsing fails, get as text
+          try {
+            const textData = await response.text();
+            throw new Error(textData || response.statusText);
+          } catch (textError) {
+            // If all else fails, use status text
+            throw new Error(response.statusText || "Registration failed");
+          }
+        }
+      }
+
+      try {
+        const data = await response.json();
+        return data;
+      } catch (error) {
+        console.error("Error parsing registration response:", error);
+        throw new Error("Invalid response from server. Please try again.");
+      }
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['user'] });
     },
@@ -150,6 +196,6 @@ export function useUser() {
     login: loginMutation.mutateAsync,
     logout: logoutMutation.mutateAsync,
     register: registerMutation.mutateAsync,
-    isLoggedIn: !!user && user.id !== -1,
+    isLoggedIn: !!user && (user as any)?.id !== -1,
   };
 }
