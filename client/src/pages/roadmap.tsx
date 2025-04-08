@@ -48,7 +48,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { useAuth } from "@/hooks/use-auth";
+import { useAuth } from "../hooks/use-auth";
 import { format } from "date-fns";
 
 // Form schema for comments
@@ -559,7 +559,7 @@ export default function RoadmapPage() {
       {/* Item Details Modal */}
       <Dialog open={isDetailModalOpen} onOpenChange={setIsDetailModalOpen}>
         <DialogContent className="sm:max-w-[700px]">
-          {selectedItem && itemDetails ? (
+          {selectedItem && itemDetails && itemDetails.roadmapItem ? (
             <>
               <DialogHeader>
                 <div className="flex gap-2 mb-2">
@@ -609,8 +609,8 @@ export default function RoadmapPage() {
                 </div>
 
                 <div className="border-t pt-4">
-                  <h4 className="font-medium mb-3">Comments ({itemDetails.comments.length})</h4>
-                  {itemDetails.comments.length > 0 ? (
+                  <h4 className="font-medium mb-3">Comments ({itemDetails.comments ? itemDetails.comments.length : 0})</h4>
+                  {itemDetails.comments && itemDetails.comments.length > 0 ? (
                     <div className="space-y-4">
                       {itemDetails.comments.map((comment) => (
                         <div key={comment.id} className="border rounded-lg p-3">
