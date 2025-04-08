@@ -7,6 +7,10 @@ import { createServer } from "http";
 import { AddressInfo } from "net";
 import { startProductionServer } from "./production";
 import cors from 'cors';
+import passport from 'passport';
+import session from 'express-session';
+import createMemoryStore from 'memorystore';
+import { setupAuth } from './auth';
 
 // Run scoring every 15 days at midnight
 new CronJob('0 0 */15 * *', calculateCreatorScores, null, true);
@@ -39,6 +43,35 @@ if (isProduction) {
   app.use(express.json());
   app.use(express.urlencoded({ extended: false }));
   
+  // Set up session handling
+  const MemoryStore = createMemoryStore(session);
+  const sessionSettings = {
+    secret: process.env.REPL_ID || "fishing-app",
+    resave: true,
+    saveUninitialized: true,
+    cookie: {
+      maxAge: 24 * 60 * 60 * 1000, // 24 hours
+      secure: process.env.NODE_ENV === 'production'
+    },
+    store: new MemoryStore({
+      checkPeriod: 86400000,
+    }),
+  };
+  
+  if (app.get("env") === "production") {
+    app.set("trust proxy", 1);
+    sessionSettings.cookie.secure = true;
+  }
+  
+  app.use(session(sessionSettings));
+  
+  // Initialize Passport for authentication
+  app.use(passport.initialize());
+  app.use(passport.session());
+  
+  // Set up the authentication strategies and serialization
+  setupAuth(app);
+  
   // Define a special handler for all API routes with higher priority
   // This ensures Express handles API requests before Vite gets a chance to
   app.use('/api', (req, res, next) => {
@@ -64,7 +97,8 @@ if (isProduction) {
     next();
   });
   
-  // Add a simpler handler for the specific /api/user endpoint which is critical
+  // Add critical API endpoints directly here to ensure they work
+  // User endpoint for authentication status
   app.get('/api/user', (req, res) => {
     if (req.isAuthenticated()) {
       // User is authenticated, return user info
@@ -77,6 +111,55 @@ if (isProduction) {
       isAdmin: false,
       role: 'guest',
       emailVerified: false
+    });
+  });
+  
+  // Login endpoint
+  app.post('/api/login', (req, res, next) => {
+    console.log("Login request received:", {
+      username: req.body.username,
+      hasPassword: !!req.body.password
+    });
+
+    passport.authenticate("local", (err: any, user: any, info: any) => {
+      if (err) {
+        console.error("Authentication error:", err);
+        return res.status(500).json({ error: "Authentication error", message: err.message });
+      }
+
+      if (!user) {
+        console.log("Authentication failed:", info?.message);
+        return res.status(401).json({ error: "Authentication failed", message: info?.message ?? "Invalid credentials" });
+      }
+
+      req.logIn(user, (err: any) => {
+        if (err) {
+          console.error("Login error:", err);
+          return res.status(500).json({ error: "Login error", message: err.message });
+        }
+
+        console.log("Login successful for user:", user.username);
+        return res.json({ 
+          ok: true,
+          user: {
+            id: user.id,
+            username: user.username,
+            email: user.email,
+            isAdmin: user.isAdmin,
+            avatarUrl: user.avatarUrl
+          }
+        });
+      });
+    })(req, res, next);
+  });
+  
+  // Logout endpoint
+  app.post('/api/logout', (req, res) => {
+    req.logout((err: any) => {
+      if (err) {
+        return res.status(500).json({ error: "Logout failed", message: err.message });
+      }
+      res.json({ ok: true });
     });
   });
 
