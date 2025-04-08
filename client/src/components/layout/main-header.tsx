@@ -30,7 +30,12 @@ export default function MainHeader() {
   const { user, logout } = useUser();
   const { profile } = useProfile();
   const { data: headerMenuItems } = useMenu("header");
-  const { theme, toggleTheme } = useTheme();
+  const { theme, setTheme } = useTheme();
+  
+  // Toggle between light and dark themes
+  const toggleTheme = () => {
+    setTheme(theme === 'light' ? 'dark' : 'light');
+  };
 
   const handleLogout = async () => {
     try {
@@ -40,13 +45,14 @@ export default function MainHeader() {
     }
   };
 
-  const isGuest = user?.role === "guest";
+  // Check if the user is actually logged in with a real account (not a guest)
+  const isAuthenticated = user && user.id !== -1;
 
   return (
     <header className="sticky top-0 h-14 z-50 w-full bg-white dark:bg-background border-b items-center">
       <div className="w-full flex px-4 items-center">
-        {/* Mobile menu button - only show for non-guests */}
-        {!isGuest && (
+        {/* Mobile menu button - only show for authenticated users */}
+        {isAuthenticated && (
           <Sheet>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon" className="mr-4 md:hidden">
@@ -74,8 +80,8 @@ export default function MainHeader() {
           </Link>
         </div>
 
-        {/* Header Menu Items - only show for non-guests */}
-        {!isGuest && (
+        {/* Header Menu Items - only show for authenticated users */}
+        {isAuthenticated && (
           <div className="flex items-center gap-4">
             {headerMenuItems?.map((item) => {
               const Icon = item.icon ? (LucideIcons as any)[item.icon] : null;
@@ -91,9 +97,11 @@ export default function MainHeader() {
           </div>
         )}
 
-        {/* User section */}
+        {/* User section - two different versions:
+            1. For logged in users - full profile view
+            2. For guests - just login button */}
         <div className="flex items-center gap-4 ml-auto">
-          {user && !isGuest ? (
+          {isAuthenticated ? (
             <>
               {profile && (
                 <div className="hidden md:flex items-center gap-2 px-3 py-1.5 bg-orange-100/40 rounded-full">
@@ -104,7 +112,7 @@ export default function MainHeader() {
               )}
 
               <div className="flex items-center gap-2">
-                {user && <BassCoinsDisplay />}
+                <BassCoinsDisplay />
                 <NotificationsDropdown />
                 <div className="flex items-center gap-2">
                   <TooltipProvider>
@@ -141,7 +149,7 @@ export default function MainHeader() {
                       </TooltipContent>
                     </Tooltip>
 
-                    {user.isAdmin && (
+                    {user && user.isAdmin && (
                       <Tooltip>
                         <TooltipTrigger asChild>
                           <Link href="/admin">
@@ -163,7 +171,7 @@ export default function MainHeader() {
 
                   <div className="text-right">
                     <p className="text-sm font-medium leading-none">
-                      {user.username}
+                      {user && user.username}
                     </p>
                     {profile && (
                       <p className="text-xs text-muted-foreground mt-1">
@@ -176,17 +184,26 @@ export default function MainHeader() {
                 <Link href="/profile">
                   <Avatar className="h-8 w-8 transition-transform hover:scale-105 shadow-md">
                     <AvatarImage
-                      src={user.avatarUrl || profile?.avatarUrl || undefined}
+                      src={(user && user.avatarUrl) || profile?.avatarUrl || undefined}
                     />
                     <AvatarFallback className="bg-orange-100/40 text-green-700">
-                      {user.username[0]?.toUpperCase()}
+                      {user && user.username ? user.username[0]?.toUpperCase() : 'G'}
                     </AvatarFallback>
                   </Avatar>
                 </Link>
               </div>
             </>
           ) : (
-            <div className="ml-auto">
+            // Guest header - simplified with just the login button
+            <div className="ml-auto flex items-center gap-2">
+              <Link href="/register">
+                <Button
+                  variant="outline"
+                  className="mr-2"
+                >
+                  Register
+                </Button>
+              </Link>
               <Link
                 href={`/login?ref=${encodeURIComponent(window.location.pathname)}`}
               >
