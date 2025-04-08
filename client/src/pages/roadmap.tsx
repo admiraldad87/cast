@@ -345,13 +345,21 @@ export default function RoadmapPage() {
     <div className="container py-6 space-y-8">
       <div className="flex flex-col md:flex-row md:justify-between items-start md:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-bold">Product Roadmap</h1>
+          <h1 className="text-3xl font-bold">Platform Roadmap</h1>
           <p className="text-muted-foreground">
             Vote for features you'd like to see and track our development progress
           </p>
         </div>
         
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button 
+            onClick={() => setIsSuggestionModalOpen(true)}
+            className="bg-primary text-white hover:bg-primary/90 mr-4"
+            size="lg"
+          >
+            <Plus className="h-4 w-4 mr-2" /> Suggest New Feature
+          </Button>
+        
           <Select 
             value={filter.status} 
             onValueChange={(value) => setFilter((prev) => ({ ...prev, status: value }))}
@@ -412,11 +420,6 @@ export default function RoadmapPage() {
         <TabsContent value="items" className="space-y-6">
           <div className="flex justify-between items-center mb-4">
             <div></div> {/* Empty div for flex alignment */}
-            {isAuthenticated && (
-              <Button onClick={() => setIsSuggestionModalOpen(true)}>
-                <Plus className="h-4 w-4 mr-2" /> Suggest New Feature
-              </Button>
-            )}
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {roadmapItems && roadmapItems.length > 0 ? (

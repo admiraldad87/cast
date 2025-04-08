@@ -9,7 +9,8 @@ export default function MobileMenu() {
 
   // Add a direct creek management link for admin users
   const adminLinks = [
-    { id: 'creek-management', label: 'Creek Management', url: '/admin/creeks', icon: 'Droplets' }
+    { id: 'creek-management', label: 'Creek Management', url: '/admin/creeks', icon: 'Droplets' },
+    { id: 'roadmap-management', label: 'Roadmap Management', url: '/admin/roadmap', icon: 'Map' }
   ];
 
   if (isLoading) {
