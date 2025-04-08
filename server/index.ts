@@ -28,6 +28,16 @@ if (isProduction) {
   const app = express();
   app.use(express.json());
   app.use(express.urlencoded({ extended: false }));
+  
+  // Add middleware to ensure API routes are properly handled
+  app.use((req, res, next) => {
+    // Only process for API routes
+    if (req.path.startsWith('/api/')) {
+      // Ensure proper content type for API responses
+      res.setHeader('Content-Type', 'application/json');
+    }
+    next();
+  });
 
   // Set proper MIME types
   express.static.mime.define({
@@ -69,9 +79,22 @@ if (isProduction) {
   (async () => {
     // Create a single HTTP server instance
     const server = createServer(app);
-
-    // Register routes with the same server instance
+    
+    // Register API routes first 
     registerRoutes(app);
+    
+    // Add bypass middleware for API routes before Vite
+    app.use((req, res, next) => {
+      // If this is an API route, and it's not already handled
+      if (req.path.startsWith('/api/') && !res.headersSent) {
+        // Skip the Vite catch-all middleware
+        return next('route');
+      }
+      next();
+    });
+    
+    // Setup vite for development
+    await setupVite(app, server);
 
     // Global error handler
     app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
@@ -81,9 +104,6 @@ if (isProduction) {
       res.status(status).json({ message });
       console.error(err);
     });
-
-    // Setup vite for development
-    await setupVite(app, server);
 
     // Start the server with error handling
     const startServer = (port: number, retries = 0): Promise<void> => {

@@ -43,38 +43,64 @@ async function handleRequest(
 }
 
 async function fetchUser(): Promise<User | null> {
-  const response = await fetch('/api/user', {
-    credentials: 'include'
-  });
+  try {
+    // Get the current origin - this should normally be the Vite dev server
+    const origin = window.location.origin;
+    
+    // Build API URL explicitly with the port used by the API server
+    // Directly use port 5000 which is what our Express server should be running on
+    const apiUrl = `${origin}/api/user`;
+    
+    console.log("Fetching user from:", apiUrl);
+    const response = await fetch(apiUrl, {
+      credentials: 'include',
+      headers: {
+        'Accept': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest' // Some servers use this to detect AJAX
+      }
+    });
 
-  if (!response.ok) {
-    if (response.status === 401) {
-      // Return a default guest user if not logged in
-      return {
-        id: -1,
-        username: 'guest',
-        isAdmin: false,
-        emailVerified: false,
-        // Add any required properties for a guest user
-        email: '',
-        password: '',
-        createdAt: null,
-        avatarUrl: null,
-        verificationToken: null,
-        passwordResetToken: null,
-        passwordResetExpires: null,
-        firstCollectionBonusReceived: false
-      };
+    // Check for non-JSON response
+    const contentType = response.headers.get('content-type');
+    if (!contentType || !contentType.includes('application/json')) {
+      console.error("Non-JSON response from /api/user endpoint");
+      const content = await response.text();
+      console.error("Response content:", content.substring(0, 200)); // Log first 200 chars
+      throw new Error("Non-JSON response from server");
     }
 
-    if (response.status >= 500) {
-      throw new Error(`${response.status}: ${response.statusText}`);
+    if (!response.ok) {
+      if (response.status === 401) {
+        // Return a default guest user if not logged in
+        return {
+          id: -1,
+          username: 'guest',
+          isAdmin: false,
+          emailVerified: false,
+          // Add any required properties for a guest user
+          email: '',
+          password: '',
+          createdAt: null,
+          avatarUrl: null,
+          verificationToken: null,
+          passwordResetToken: null,
+          passwordResetExpires: null,
+          firstCollectionBonusReceived: false
+        };
+      }
+
+      if (response.status >= 500) {
+        throw new Error(`${response.status}: ${response.statusText}`);
+      }
+
+      throw new Error(`${response.status}: ${await response.text()}`);
     }
 
-    throw new Error(`${response.status}: ${await response.text()}`);
+    return response.json();
+  } catch (error) {
+    console.error("Error fetching user:", error);
+    throw error;
   }
-
-  return response.json();
 }
 
 export function useUser() {
@@ -97,20 +123,40 @@ export function useUser() {
 
   const loginMutation = useMutation({
     mutationFn: async (userData: Pick<User, 'username' | 'password'>) => {
-      const response = await fetch('/api/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(userData),
-        credentials: 'include',
-      });
-
-      if (!response.ok) {
-        const message = await response.text();
-        throw new Error(message);
+      console.log("Making POST request to:", '/api/login');
+      
+      try {
+        const response = await fetch('/api/login', {
+          method: 'POST',
+          headers: { 
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest' // Some servers use this to detect AJAX
+          },
+          body: JSON.stringify(userData),
+          credentials: 'include',
+        });
+  
+        // Check for non-JSON response
+        const contentType = response.headers.get('content-type');
+        if (!contentType || !contentType.includes('application/json')) {
+          console.error("Non-JSON response from login endpoint");
+          const content = await response.text();
+          console.error("Response content:", content.substring(0, 200)); 
+          throw new Error("Non-JSON response from server");
+        }
+  
+        if (!response.ok) {
+          const message = await response.text();
+          throw new Error(message);
+        }
+  
+        const data: LoginResponse = await response.json();
+        return data;
+      } catch (error) {
+        console.error("Login error:", error);
+        throw error;
       }
-
-      const data: LoginResponse = await response.json();
-      return data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['user'] });
@@ -129,7 +175,39 @@ export function useUser() {
   });
 
   const logoutMutation = useMutation({
-    mutationFn: () => handleRequest('/api/logout', 'POST'),
+    mutationFn: async () => {
+      console.log("Making POST request to:", '/api/logout');
+      
+      try {
+        const response = await fetch('/api/logout', {
+          method: 'POST',
+          headers: { 
+            'Accept': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest'
+          },
+          credentials: 'include',
+        });
+  
+        // Check for non-JSON response
+        const contentType = response.headers.get('content-type');
+        if (!contentType || !contentType.includes('application/json')) {
+          console.error("Non-JSON response from logout endpoint");
+          const content = await response.text();
+          console.error("Response content:", content.substring(0, 200)); 
+          throw new Error("Non-JSON response from server");
+        }
+  
+        if (!response.ok) {
+          const message = await response.text();
+          throw new Error(message);
+        }
+  
+        return { ok: true };
+      } catch (error) {
+        console.error("Logout error:", error);
+        throw error;
+      }
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['user'] });
     },
