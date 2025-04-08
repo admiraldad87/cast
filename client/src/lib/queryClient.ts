@@ -25,6 +25,9 @@ export async function apiRequest(url: string, options: ApiRequestOptions = {}) {
     method,
     headers: {
       'Content-Type': 'application/json',
+      'Accept': 'application/json',
+      'X-Requested-With': 'XMLHttpRequest',
+      'X-API-Request': 'true',
       ...headers,
     },
     credentials,
