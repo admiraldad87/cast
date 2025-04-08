@@ -74,9 +74,12 @@ export function setupAuth(app: Express) {
   const MemoryStore = createMemoryStore(session);
   const sessionSettings: session.SessionOptions = {
     secret: process.env.REPL_ID || "fishing-app",
-    resave: false,
-    saveUninitialized: false,
-    cookie: {},
+    resave: true,
+    saveUninitialized: true,
+    cookie: {
+      maxAge: 24 * 60 * 60 * 1000, // 24 hours
+      secure: process.env.NODE_ENV === 'production'
+    },
     store: new MemoryStore({
       checkPeriod: 86400000,
     }),
@@ -368,22 +371,31 @@ export function setupAuth(app: Express) {
     passport.authenticate("local", (err: any, user: Express.User | false, info: IVerifyOptions) => {
       if (err) {
         console.error("Authentication error:", err);
-        return next(err);
+        return res.status(500).json({ error: "Authentication error", message: err.message });
       }
 
       if (!user) {
         console.log("Authentication failed:", info.message);
-        return res.status(400).send(info.message ?? "Login failed");
+        return res.status(401).json({ error: "Authentication failed", message: info.message ?? "Invalid credentials" });
       }
 
       req.logIn(user, (err) => {
         if (err) {
           console.error("Login error:", err);
-          return next(err);
+          return res.status(500).json({ error: "Login error", message: err.message });
         }
 
         console.log("Login successful for user:", user.username);
-        return res.json({ ok: true });
+        return res.json({ 
+          ok: true,
+          user: {
+            id: user.id,
+            username: user.username,
+            email: user.email,
+            isAdmin: user.isAdmin,
+            avatarUrl: user.avatarUrl
+          }
+        });
       });
     })(req, res, next);
   });
