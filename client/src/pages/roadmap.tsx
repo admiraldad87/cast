@@ -146,7 +146,7 @@ export default function RoadmapPage() {
 
   // Load item details including comments
   const { data: itemDetails, isLoading: isLoadingDetails } = useQuery({
-    queryKey: ["/api/roadmap/item", selectedItem?.id],
+    queryKey: ["/api/roadmap", selectedItem?.id],
     queryFn: async () => {
       if (!selectedItem) return null;
       const response = await fetch(`/api/roadmap/${selectedItem.id}`);
@@ -178,7 +178,7 @@ export default function RoadmapPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/roadmap"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/roadmap/item", selectedItem?.id] });
+      queryClient.invalidateQueries({ queryKey: ["/api/roadmap", selectedItem?.id] });
       queryClient.invalidateQueries({ queryKey: ["/api/roadmap/stats/summary"] });
       toast({
         title: "Success",
@@ -213,7 +213,7 @@ export default function RoadmapPage() {
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/roadmap/item", selectedItem?.id] });
+      queryClient.invalidateQueries({ queryKey: ["/api/roadmap", selectedItem?.id] });
       toast({
         title: "Success",
         description: "Comment added successfully",
