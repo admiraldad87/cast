@@ -98,8 +98,8 @@ export default function RoadmapPage() {
   const [isCommentModalOpen, setIsCommentModalOpen] = useState(false);
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
   const [filter, setFilter] = useState({
-    category: "",
-    status: "",
+    category: "all",
+    status: "all",
     sort: "votes" as "votes" | "newest" | "priority",
   });
 
@@ -114,8 +114,8 @@ export default function RoadmapPage() {
   // Build query parameter string for filtering
   const getQueryParams = () => {
     const params = new URLSearchParams();
-    if (filter.category) params.append("category", filter.category);
-    if (filter.status) params.append("status", filter.status);
+    if (filter.category && filter.category !== "all") params.append("category", filter.category);
+    if (filter.status && filter.status !== "all") params.append("status", filter.status);
     if (filter.sort) params.append("sort", filter.sort);
     return params.toString() ? `?${params.toString()}` : "";
   };
@@ -294,7 +294,7 @@ export default function RoadmapPage() {
               <SelectValue placeholder="Status" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="">All Statuses</SelectItem>
+              <SelectItem value="all">All Statuses</SelectItem>
               <SelectItem value="planned">Planned</SelectItem>
               <SelectItem value="in-progress">In Progress</SelectItem>
               <SelectItem value="completed">Completed</SelectItem>
@@ -324,7 +324,7 @@ export default function RoadmapPage() {
                 <SelectValue placeholder="Category" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">All Categories</SelectItem>
+                <SelectItem value="all">All Categories</SelectItem>
                 {Object.keys(roadmapStats.categoryCounts).map((category) => (
                   <SelectItem key={category} value={category}>
                     {category}
@@ -390,8 +390,8 @@ export default function RoadmapPage() {
             ) : (
               <div className="col-span-full py-12 text-center">
                 <p className="text-muted-foreground">No roadmap items found with the current filters.</p>
-                {filter.category || filter.status ? (
-                  <Button variant="outline" className="mt-4" onClick={() => setFilter({ category: "", status: "", sort: "votes" })}>
+                {(filter.category && filter.category !== "all") || (filter.status && filter.status !== "all") ? (
+                  <Button variant="outline" className="mt-4" onClick={() => setFilter({ category: "all", status: "all", sort: "votes" })}>
                     Clear Filters
                   </Button>
                 ) : null}
