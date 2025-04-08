@@ -29,7 +29,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
-import { ThumbsUp, MessageCircle, Filter, SlidersHorizontal, CheckCircle, XCircle, Clock } from "lucide-react";
+import { ThumbsUp, MessageCircle, Filter, SlidersHorizontal, CheckCircle, XCircle, Clock, Plus } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -410,6 +410,14 @@ export default function RoadmapPage() {
         </TabsList>
         
         <TabsContent value="items" className="space-y-6">
+          <div className="flex justify-between items-center mb-4">
+            <div></div> {/* Empty div for flex alignment */}
+            {isAuthenticated && (
+              <Button onClick={() => setIsSuggestionModalOpen(true)}>
+                <Plus className="h-4 w-4 mr-2" /> Suggest New Feature
+              </Button>
+            )}
+          </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {roadmapItems && roadmapItems.length > 0 ? (
               roadmapItems.map((item) => (
@@ -699,12 +707,9 @@ export default function RoadmapPage() {
 
                 <div className="border-t pt-4">
                   <h4 className="font-medium mb-3">Comments ({itemDetails.comments ? itemDetails.comments.length : 0})</h4>
-                  <pre className="text-xs overflow-auto max-h-[200px] p-2 bg-gray-100 rounded">
-                    Debug data: {JSON.stringify(itemDetails, null, 2)}
-                  </pre>
                   {itemDetails.comments && itemDetails.comments.length > 0 ? (
                     <div className="space-y-4">
-                      {itemDetails.comments.map((comment) => (
+                      {itemDetails.comments.map((comment: RoadmapComment) => (
                         <div key={comment.id} className="border rounded-lg p-3">
                           <div className="flex justify-between items-start mb-2">
                             <div className="font-medium">
@@ -938,7 +943,7 @@ function UserSuggestionsList() {
 
   return (
     <div className="space-y-4">
-      {userSuggestions.map((suggestion: any) => (
+      {userSuggestions.map((suggestion) => (
         <Card key={suggestion.id} className="overflow-hidden">
           <CardHeader className="pb-2">
             <div className="flex justify-between items-start">
