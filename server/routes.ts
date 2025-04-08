@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { type Server } from "http";
 import { createServer, type Server as HTTPServer } from "http";
 import { db } from "@db";
+import roadmapRoutes from "./routes/roadmap";
 import {
   casts,
   creators,
@@ -6007,5 +6008,8 @@ export function registerRoutes(app: Express): void {
       console.error("Error checking achievements:", error);
     }
   }
+
+  // Mount roadmap routes
+  app.use('/api/roadmap', roadmapRoutes);
 }
 

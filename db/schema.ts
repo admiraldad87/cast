@@ -806,3 +806,66 @@ export const selectSiteSettingsSchema = createSelectSchema(siteSettings);
 
 // Add type for site settings
 export type SiteSettings = typeof siteSettings.$inferSelect;
+
+// Roadmap schema for product development tracking
+export const roadmapItems = pgTable("roadmap_items", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  status: text("status").notNull().default("planned"), // planned, in-progress, completed
+  category: text("category").notNull(),
+  priority: integer("priority").notNull().default(100),
+  targetQuarter: text("target_quarter"), // e.g., "Q1 2025"
+  completedAt: timestamp("completed_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+  createdById: integer("created_by_id").references(() => users.id),
+  lastUpdatedById: integer("last_updated_by_id").references(() => users.id)
+});
+
+// Roadmap user feedback and comments
+export const roadmapComments = pgTable("roadmap_comments", {
+  id: serial("id").primaryKey(),
+  roadmapItemId: integer("roadmap_item_id").references(() => roadmapItems.id).notNull(),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  content: text("content").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow()
+});
+
+// Roadmap votes to prioritize features (one per user per item)
+export const roadmapVotes = pgTable("roadmap_votes", {
+  id: serial("id").primaryKey(),
+  roadmapItemId: integer("roadmap_item_id").references(() => roadmapItems.id).notNull(),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  createdAt: timestamp("created_at").defaultNow()
+});
+
+// Define relationships
+export const roadmapItemsRelations = relations(roadmapItems, ({ one, many }) => ({
+  creator: one(users, { fields: [roadmapItems.createdById], references: [users.id] }),
+  lastUpdatedBy: one(users, { fields: [roadmapItems.lastUpdatedById], references: [users.id] }),
+  comments: many(roadmapComments),
+  votes: many(roadmapVotes)
+}));
+
+export const roadmapCommentsRelations = relations(roadmapComments, ({ one }) => ({
+  roadmapItem: one(roadmapItems, { fields: [roadmapComments.roadmapItemId], references: [roadmapItems.id] }),
+  user: one(users, { fields: [roadmapComments.userId], references: [users.id] })
+}));
+
+export const roadmapVotesRelations = relations(roadmapVotes, ({ one }) => ({
+  roadmapItem: one(roadmapItems, { fields: [roadmapVotes.roadmapItemId], references: [roadmapItems.id] }),
+  user: one(users, { fields: [roadmapVotes.userId], references: [users.id] })
+}));
+
+export const insertRoadmapItemSchema = createInsertSchema(roadmapItems);
+export const selectRoadmapItemSchema = createSelectSchema(roadmapItems);
+export const insertRoadmapCommentSchema = createInsertSchema(roadmapComments);
+export const selectRoadmapCommentSchema = createSelectSchema(roadmapComments);
+export const insertRoadmapVoteSchema = createInsertSchema(roadmapVotes);
+export const selectRoadmapVoteSchema = createSelectSchema(roadmapVotes);
+
+export type RoadmapItem = typeof roadmapItems.$inferSelect;
+export type RoadmapComment = typeof roadmapComments.$inferSelect;
+export type RoadmapVote = typeof roadmapVotes.$inferSelect;
