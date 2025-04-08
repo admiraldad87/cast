@@ -437,7 +437,46 @@ export default function AdminMenu() {
         isOpen={isEditModalOpen}
         onClose={() => setIsEditModalOpen(false)}
         item={selectedItem}
-        onSave={() => {}}
+        onSave={async (data) => {
+          try {
+            const url = selectedItem ? `/api/admin/menu/${selectedItem.id}` : '/api/admin/menu';
+            const method = selectedItem ? 'PUT' : 'POST';
+            
+            // Prepare the request body with the form data
+            // and include the menu type from the currently selected tab
+            const body = {
+              ...data,
+              menuType: selectedMenuType,
+              parentId: selectedItem?.parentId || null
+            };
+            
+            const response = await fetch(url, {
+              method,
+              headers: {
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify(body),
+            });
+            
+            if (!response.ok) {
+              const errorData = await response.json();
+              throw new Error(errorData.error || 'Failed to save menu item');
+            }
+            
+            // Invalidate the query to refresh the data
+            queryClient.invalidateQueries(['menu']);
+            
+            toast({
+              description: selectedItem ? "Menu item updated successfully" : "Menu item added successfully",
+            });
+          } catch (error) {
+            console.error('Error saving menu item:', error);
+            toast({
+              description: `Failed to save menu item: ${error instanceof Error ? error.message : 'Unknown error'}`,
+              variant: "destructive"
+            });
+          }
+        }}
       />
     </div>
   );
