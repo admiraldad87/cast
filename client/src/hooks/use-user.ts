@@ -84,45 +84,58 @@ const GUEST_USER: User = {
 
 async function fetchUser(): Promise<User | null> {
   try {
-    // Try direct fetch with custom headers first
+    // Use our JWT authentication utility
     console.log("Fetching user from API endpoint: /api/user");
-    
-    const response = await fetch('/api/user', {
-      method: 'GET',
-      credentials: 'include',
-      headers: {
-        'Accept': 'application/json',
-        'X-Requested-With': 'XMLHttpRequest',
-        'Content-Type': 'application/json',
-        'X-API-Request': 'true'
-      }
-    });
-    
-    // Check for non-JSON response
-    const contentType = response.headers.get('content-type');
-    if (!contentType || !contentType.includes('application/json')) {
-      console.error("Non-JSON response from /api/user endpoint");
-      const content = await response.text();
-      console.error("Response content preview:", content.substring(0, 200));
+
+    try {
+      // Import and use the JWT auth module
+      const jwtAuth = await import('../lib/jwt-auth');
       
-      // Return guest user as fallback
-      console.log("Returning guest user as fallback due to non-JSON response");
-      return GUEST_USER;
+      // Try to get the current user using JWT auth
+      const user = await jwtAuth.getCurrentUser();
+      console.log("User data received successfully");
+      return user;
+    } catch (jwtError) {
+      console.error("JWT auth failed, falling back to traditional approach:", jwtError);
+      
+      // Fallback to traditional fetch
+      const response = await fetch('/api/user', {
+        method: 'GET',
+        credentials: 'include',
+        headers: {
+          'Accept': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest',
+          'Content-Type': 'application/json',
+          'X-API-Request': 'true'
+        }
+      });
+      
+      // Check for non-JSON response
+      const contentType = response.headers.get('content-type');
+      if (!contentType || !contentType.includes('application/json')) {
+        console.error("Non-JSON response from /api/user endpoint");
+        const content = await response.text();
+        console.error("Response content preview:", content.substring(0, 200));
+        
+        // Return guest user as fallback
+        console.log("Returning guest user as fallback due to non-JSON response");
+        return GUEST_USER;
+      }
+      
+      if (response.status === 401) {
+        console.log("User is not authenticated, returning guest user");
+        return GUEST_USER;
+      }
+      
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      
+      // Parse and return the JSON data
+      const data = await response.json();
+      console.log("User data received successfully through traditional auth");
+      return data;
     }
-    
-    if (response.status === 401) {
-      console.log("User is not authenticated, returning guest user");
-      return GUEST_USER;
-    }
-    
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
-    }
-    
-    // Parse and return the JSON data
-    const data = await response.json();
-    console.log("User data received successfully");
-    return data;
   } catch (error) {
     console.error("Error fetching user:", error);
     
@@ -145,43 +158,16 @@ export function useUser() {
 
   const loginMutation = useMutation({
     mutationFn: async (userData: Pick<User, 'username' | 'password'>) => {
-      // Use direct fetch with consistent error handling
-      console.log("Making POST request to API endpoint: /api/login");
+      // Use our JWT authentication utility
+      console.log("Making login request using JWT authentication");
       
       try {
-        const response = await fetch('/api/login', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json',
-            'X-Requested-With': 'XMLHttpRequest',
-            'X-API-Request': 'true'
-          },
-          body: JSON.stringify(userData),
-          credentials: 'include'
-        });
+        // Import and use the JWT auth module
+        const jwtAuth = await import('../lib/jwt-auth');
         
-        // Check for non-JSON response
-        const contentType = response.headers.get('content-type');
-        if (!contentType || !contentType.includes('application/json')) {
-          console.error("Non-JSON response from login endpoint");
-          const content = await response.text();
-          console.error("Response content:", content.substring(0, 200)); 
-          throw new Error("Server returned non-JSON response. Please try again.");
-        }
-        
-        if (!response.ok) {
-          const errorText = await response.text();
-          try {
-            const errorData = JSON.parse(errorText);
-            throw new Error(errorData.message || `Login failed: ${response.status}`);
-          } catch (e) {
-            throw new Error(`Login failed: ${response.status}`);
-          }
-        }
-        
-        const data = await response.json();
-        return data;
+        // This will try JWT auth first, then fall back to traditional login
+        const result = await jwtAuth.login(userData.username, userData.password);
+        return result;
       } catch (error) {
         console.error("Login error:", error);
         throw error;
@@ -205,34 +191,15 @@ export function useUser() {
 
   const logoutMutation = useMutation({
     mutationFn: async () => {
-      // Use relative API path - it is handled by Express
-      console.log("Making POST request to API endpoint: /api/logout");
+      // Use our JWT authentication utility
+      console.log("Making logout request using JWT authentication");
       
       try {
-        const response = await fetch('/api/logout', {
-          method: 'POST',
-          headers: { 
-            'Accept': 'application/json',
-            'X-Requested-With': 'XMLHttpRequest'
-          },
-          credentials: 'include',
-        });
-  
-        // Check for non-JSON response
-        const contentType = response.headers.get('content-type');
-        if (!contentType || !contentType.includes('application/json')) {
-          console.error("Non-JSON response from logout endpoint");
-          const content = await response.text();
-          console.error("Response content:", content.substring(0, 200)); 
-          throw new Error("Non-JSON response from server");
-        }
-  
-        if (!response.ok) {
-          const message = await response.text();
-          throw new Error(message);
-        }
-  
-        return { ok: true };
+        // Import and use the JWT auth module
+        const jwtAuth = await import('../lib/jwt-auth');
+        
+        // Logs out from both JWT and traditional methods
+        return await jwtAuth.logout();
       } catch (error) {
         console.error("Logout error:", error);
         throw error;

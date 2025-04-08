@@ -11,6 +11,8 @@ import passport from 'passport';
 import session from 'express-session';
 import createMemoryStore from 'memorystore';
 import { setupAuth } from './auth';
+import { setupJwtAuth } from './jwt-auth';
+import cookieParser from 'cookie-parser';
 
 // Run scoring every 15 days at midnight
 new CronJob('0 0 */15 * *', calculateCreatorScores, null, true);
@@ -42,6 +44,10 @@ if (isProduction) {
   
   app.use(express.json());
   app.use(express.urlencoded({ extended: false }));
+  app.use(cookieParser());
+  
+  // Setup JWT authentication (more consistent between environments)
+  setupJwtAuth(app);
   
   // Set up session handling
   const MemoryStore = createMemoryStore(session);

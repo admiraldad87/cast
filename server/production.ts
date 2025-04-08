@@ -11,6 +11,8 @@ import passport from "passport";
 import session from "express-session";
 import createMemoryStore from "memorystore";
 import { setupAuth } from "./auth";
+import { setupJwtAuth } from "./jwt-auth";
+import cookieParser from 'cookie-parser';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -33,6 +35,10 @@ export async function startProductionServer() {
   // Setup JSON middleware
   app.use(express.json());
   app.use(express.urlencoded({ extended: false }));
+  app.use(cookieParser());
+
+  // Setup JWT authentication for consistency between environments
+  setupJwtAuth(app);
 
   // Set up session handling with secure cookies for production
   const MemoryStore = createMemoryStore(session);

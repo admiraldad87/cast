@@ -1,0 +1,190 @@
+// JWT-based authentication client module
+
+/**
+ * Simple client-side JWT authentication module
+ * This provides a consistent way to authenticate regardless of environment (dev/prod)
+ */
+
+// Store token in localStorage
+function setToken(token: string) {
+  localStorage.setItem('auth_token', token);
+}
+
+// Get token from localStorage
+function getToken() {
+  return localStorage.getItem('auth_token');
+}
+
+// Remove token from localStorage
+function removeToken() {
+  localStorage.removeItem('auth_token');
+}
+
+// Simple helper to include token in fetch requests
+function getAuthHeaders() {
+  const token = getToken();
+  if (!token) return {};
+  
+  return {
+    'Authorization': `Bearer ${token}`
+  };
+}
+
+// Login function that uses both JWT and traditional cookie-based auth
+export async function login(username: string, password: string) {
+  try {
+    // First try the JWT auth endpoint
+    console.log("Making JWT login request to /api/auth/login");
+    
+    // Create proper headers
+    const headers: HeadersInit = {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json'
+    };
+    
+    const response = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: headers,
+      credentials: 'include',
+      body: JSON.stringify({ username, password })
+    });
+
+    if (!response.ok) {
+      // If JWT auth fails, try traditional login
+      console.log("JWT login failed, falling back to traditional login");
+      
+      const fallbackResponse = await fetch('/api/login', {
+        method: 'POST',
+        headers: headers,
+        credentials: 'include',
+        body: JSON.stringify({ username, password })
+      });
+      
+      if (!fallbackResponse.ok) {
+        const errorData = await fallbackResponse.json();
+        throw new Error(errorData.message || 'Login failed');
+      }
+      
+      return await fallbackResponse.json();
+    }
+    
+    const data = await response.json();
+    
+    // Store the token for future requests
+    if (data.token) {
+      setToken(data.token);
+    }
+    
+    return data;
+  } catch (error) {
+    console.error('Login error:', error);
+    throw error;
+  }
+}
+
+// Logout function that handles both JWT and cookie-based auth
+export async function logout() {
+  try {
+    // First try JWT logout
+    const authHeaders = getAuthHeaders();
+    
+    // Create proper HeadersInit object
+    const jwtHeaders: HeadersInit = {
+      'Content-Type': 'application/json',
+      ...(authHeaders as Record<string, string>)
+    };
+    
+    await fetch('/api/auth/logout', {
+      method: 'POST',
+      headers: jwtHeaders,
+      credentials: 'include'
+    });
+    
+    // Then also try traditional logout
+    const regularHeaders: HeadersInit = {
+      'Content-Type': 'application/json'
+    };
+    
+    await fetch('/api/logout', {
+      method: 'POST',
+      headers: regularHeaders,
+      credentials: 'include'
+    });
+    
+    // Remove the token
+    removeToken();
+    
+    return { success: true };
+  } catch (error) {
+    console.error('Logout error:', error);
+    // Still remove the token even if the request fails
+    removeToken();
+    throw error;
+  }
+}
+
+// Get the current user, using JWT if available
+export async function getCurrentUser() {
+  try {
+    // Create the headers object with required properties
+    const headers: HeadersInit = {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json'
+    };
+    
+    // Add JWT token if available
+    const token = getToken();
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+    
+    const response = await fetch('/api/user', {
+      method: 'GET',
+      headers: headers,
+      credentials: 'include'
+    });
+    
+    if (!response.ok) {
+      throw new Error('Failed to get user data');
+    }
+    
+    return await response.json();
+  } catch (error) {
+    console.error('Get user error:', error);
+    throw error;
+  }
+}
+
+// Add authorization header to fetch requests
+export function fetchWithAuth(url: string, options: RequestInit = {}) {
+  const token = getToken();
+  
+  if (!token) {
+    return fetch(url, { 
+      ...options, 
+      credentials: 'include' 
+    });
+  }
+  
+  // Create proper HeadersInit object
+  const headers: HeadersInit = {
+    ...(options.headers || {}),
+    'Authorization': `Bearer ${token}`
+  };
+  
+  return fetch(url, {
+    ...options,
+    headers,
+    credentials: 'include'
+  });
+}
+
+export default {
+  login,
+  logout,
+  getCurrentUser,
+  fetchWithAuth,
+  getToken,
+  setToken,
+  removeToken
+};
