@@ -4,6 +4,7 @@ import { createServer } from "http";
 import path from "path";
 import { fileURLToPath } from "url";
 import fs from "fs";
+import cors from "cors";
 import { registerRoutes } from "./routes";
 import { serveStatic, log } from "./vite";
 
@@ -13,6 +14,17 @@ const __dirname = path.dirname(__filename);
 export async function startProductionServer() {
   const app = express();
   const server = createServer(app);
+  
+  // Set trust proxy to allow proper cookie handling behind proxies
+  app.set('trust proxy', 1);
+  
+  // Enable CORS with credentials for authentication
+  app.use(cors({
+    origin: true, // Allow all origins in production
+    credentials: true, // Critical for cookies/authentication
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept', 'X-API-Request']
+  }));
   
   // Setup JSON middleware
   app.use(express.json());
