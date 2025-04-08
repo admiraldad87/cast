@@ -25,12 +25,19 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useTheme } from "@/hooks/use-theme";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { useEffect, useState } from "react";
 
 export default function MainHeader() {
   const { user, logout } = useUser();
   const { profile } = useProfile();
   const { data: headerMenuItems } = useMenu("header");
   const { theme, setTheme } = useTheme();
+  const isMobile = useIsMobile();
+  
+  // State for scroll handling
+  const [prevScrollPos, setPrevScrollPos] = useState(0);
+  const [visible, setVisible] = useState(true);
   
   // Toggle between light and dark themes
   const toggleTheme = () => {
@@ -47,9 +54,34 @@ export default function MainHeader() {
 
   // Check if the user is actually logged in with a real account (not a guest)
   const isAuthenticated = user && user.id !== -1;
+  
+  // Handle scroll event for header visibility on mobile
+  useEffect(() => {
+    if (!isMobile) {
+      setVisible(true);
+      return;
+    }
+    
+    const handleScroll = () => {
+      const currentScrollPos = window.scrollY;
+      
+      // Make the header visible when scrolling up or at the top
+      const isVisible = prevScrollPos > currentScrollPos || currentScrollPos < 10;
+      
+      setPrevScrollPos(currentScrollPos);
+      setVisible(isVisible);
+    };
+    
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [prevScrollPos, isMobile]);
 
   return (
-    <header className="sticky top-0 h-14 z-50 w-full bg-white dark:bg-background border-b items-center">
+    <header 
+      className={`sticky transition-transform duration-300 top-0 h-14 z-50 w-full bg-white dark:bg-background border-b items-center ${
+        isMobile && !visible ? '-translate-y-full' : 'translate-y-0'
+      }`}
+    >
       <div className="w-full flex px-4 items-center">
         {/* Mobile menu button - only show for authenticated users */}
         {isAuthenticated && (
