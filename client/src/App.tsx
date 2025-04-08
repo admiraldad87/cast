@@ -23,6 +23,8 @@ import CreatorDetailPage from "@/pages/creator-detail"; // Added import
 import CollectionDetailPage from "@/pages/collection-detail"; // Added import for collections
 import CreatorDashboard from "@/pages/creator-dashboard"; // Added import for creator dashboard
 import NotificationsPage from "@/pages/notifications"; // Added import for notifications page
+import AdminRoadmap from "@/pages/admin/roadmap"; // Added import for admin roadmap
+import RoadmapPage from "@/pages/roadmap"; // Added import for public roadmap
 
 function LayoutWrapper({
   component: Component,
@@ -265,6 +267,16 @@ function Router() {
           )}
         />
         <Route
+          path="/admin/roadmap"
+          component={() => (
+            <ProtectedRoute
+              component={AdminRoadmap}
+              requireAdmin
+              layout={AdminLayout}
+            />
+          )}
+        />
+        <Route
           path="/admin/verification-requests"
           component={() => (
             <ProtectedRoute
@@ -329,6 +341,10 @@ function Router() {
         <Route
           path="/notifications"
           component={() => <ProtectedRoute component={NotificationsPage} />}
+        />
+        <Route
+          path="/roadmap"
+          component={() => <PublicRoute component={RoadmapPage} />}
         />
 
         {/* Public routes - MainLayout */}
