@@ -6,6 +6,7 @@ import { setupVite, serveStatic, log } from "./vite";
 import { createServer } from "http";
 import { AddressInfo } from "net";
 import { startProductionServer } from "./production";
+import cors from 'cors';
 
 // Run scoring every 15 days at midnight
 new CronJob('0 0 */15 * *', calculateCreatorScores, null, true);
@@ -26,15 +27,41 @@ if (isProduction) {
   
   // Initialize the express app for development
   const app = express();
+  
+  // Enable CORS for all routes
+  app.use(cors({
+    origin: true, // Allow all origins
+    credentials: true, // Allow credentials (cookies, authorization headers)
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept']
+  }));
+  
   app.use(express.json());
   app.use(express.urlencoded({ extended: false }));
   
-  // Add middleware to ensure API routes are properly handled
+  // Add dedicated API middleware for handling API routes
+  app.use('/api/*', (req, res, next) => {
+    // Mark as API request
+    res.locals.isApiRoute = true;
+    
+    // Set appropriate headers
+    res.setHeader('Content-Type', 'application/json');
+    
+    // Special header for Vite to indicate this should not be handled by its middleware
+    res.setHeader('X-API-Route', 'true');
+    
+    console.log(`API request received: ${req.method} ${req.path}`);
+    
+    // Continue to actual route handler
+    next();
+  });
+  
+  // Add a middleware specifically to prevent Vite from intercepting API routes
   app.use((req, res, next) => {
-    // Only process for API routes
+    // Check if the request is for an API route
     if (req.path.startsWith('/api/')) {
-      // Ensure proper content type for API responses
-      res.setHeader('Content-Type', 'application/json');
+      // Set a flag that our custom middleware can check later
+      req.headers['x-api-request'] = 'true';
     }
     next();
   });
@@ -87,7 +114,22 @@ if (isProduction) {
     app.use((req, res, next) => {
       // If this is an API route, and it's not already handled
       if (req.path.startsWith('/api/') && !res.headersSent) {
+        // API routes should only be handled by Express, not by Vite
+        res.locals.skipVite = true; 
+        
+        // Ensure proper JSON content type
+        res.setHeader('Content-Type', 'application/json');
+        
         // Skip the Vite catch-all middleware
+        return next('route');
+      }
+      next();
+    });
+    
+    // Add a middleware to avoid Vite handling for API routes
+    app.use((req, res, next) => {
+      if (req.headers['x-api-request'] === 'true' || req.path.startsWith('/api/')) {
+        // Skip the Vite middleware for API requests
         return next('route');
       }
       next();
