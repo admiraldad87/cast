@@ -39,43 +39,87 @@ export async function login(username: string, password: string) {
     // Create proper headers
     const headers: HeadersInit = {
       'Content-Type': 'application/json',
-      'Accept': 'application/json'
+      'Accept': 'application/json',
+      'X-Requested-With': 'XMLHttpRequest'
     };
     
-    const response = await fetch('/api/auth/login', {
-      method: 'POST',
-      headers: headers,
-      credentials: 'include',
-      body: JSON.stringify({ username, password })
-    });
-
-    if (!response.ok) {
-      // If JWT auth fails, try traditional login
-      console.log("JWT login failed, falling back to traditional login");
-      
-      const fallbackResponse = await fetch('/api/login', {
+    let jwtError = null;
+    
+    try {
+      const response = await fetch('/api/auth/login', {
         method: 'POST',
         headers: headers,
         credentials: 'include',
         body: JSON.stringify({ username, password })
       });
       
-      if (!fallbackResponse.ok) {
-        const errorData = await fallbackResponse.json();
-        throw new Error(errorData.message || 'Login failed');
+      // Check if we got a JSON response
+      const contentType = response.headers.get('content-type');
+      const isJsonResponse = contentType && contentType.includes('application/json');
+      
+      // If JSON response and successful
+      if (isJsonResponse && response.ok) {
+        const data = await response.json();
+        console.log("JWT login successful, token received:", !!data.token);
+        
+        // Store the token for future requests
+        if (data.token) {
+          setToken(data.token);
+        }
+        
+        return data;
       }
       
-      return await fallbackResponse.json();
+      // Try to get error details if it's JSON
+      if (isJsonResponse) {
+        const errorData = await response.json();
+        jwtError = new Error(errorData.message || 'JWT login failed');
+      } else {
+        // If not JSON, get text
+        const errorText = await response.text();
+        jwtError = new Error(`JWT login failed with status ${response.status}: ${errorText.substring(0, 100)}`);
+      }
+      
+      console.error("JWT login error:", jwtError);
+    } catch (error) {
+      console.error("JWT auth error:", error);
+      jwtError = error;
     }
     
-    const data = await response.json();
+    // If JWT auth fails, try traditional login
+    console.log("JWT login failed, falling back to traditional login");
     
-    // Store the token for future requests
-    if (data.token) {
-      setToken(data.token);
+    const fallbackResponse = await fetch('/api/login', {
+      method: 'POST',
+      headers: headers,
+      credentials: 'include',
+      body: JSON.stringify({ username, password })
+    });
+    
+    // Check if fallback has a JSON response
+    const fallbackContentType = fallbackResponse.headers.get('content-type');
+    const isFallbackJsonResponse = fallbackContentType && fallbackContentType.includes('application/json');
+    
+    if (!fallbackResponse.ok) {
+      if (isFallbackJsonResponse) {
+        const errorData = await fallbackResponse.json();
+        throw new Error(errorData.message || 'Login failed');
+      } else {
+        const errorText = await fallbackResponse.text();
+        throw new Error(`Login failed with status ${fallbackResponse.status}: ${errorText.substring(0, 100)}`);
+      }
     }
     
+    if (!isFallbackJsonResponse) {
+      // Unexpected non-JSON response from login endpoint
+      throw new Error('Login endpoint returned non-JSON response');
+    }
+    
+    // Process successful traditional login
+    const data = await fallbackResponse.json();
+    console.log("Traditional login successful");
     return data;
+    
   } catch (error) {
     console.error('Login error:', error);
     throw error;

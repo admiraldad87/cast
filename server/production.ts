@@ -127,8 +127,8 @@ export async function startProductionServer() {
 
   // Add critical authentication endpoints directly to ensure they work properly
   app.get('/api/user', (req, res) => {
-    if (req.isAuthenticated()) {
-      console.log('User authenticated:', req.user.username);
+    if (req.isAuthenticated() && req.user) {
+      console.log('User authenticated:', req.user.username || req.user.id);
       return res.json(req.user);
     }
     // Return guest user object when not authenticated
@@ -197,7 +197,7 @@ export async function startProductionServer() {
       status: 'ok',
       timestamp: new Date().toISOString(),
       authenticated: req.isAuthenticated(),
-      user: req.isAuthenticated() ? req.user.username : null,
+      user: req.isAuthenticated() && req.user ? req.user.username || req.user.id : null,
       session: req.session ? true : false,
       sessionId: req.sessionID || null,
       cookie: req.session?.cookie ? {

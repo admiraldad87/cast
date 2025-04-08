@@ -7,6 +7,12 @@ import { users, type User } from '@db/schema';
 import { scrypt, randomBytes, timingSafeEqual } from 'crypto';
 import { promisify } from 'util';
 
+// Type for authenticated request
+interface AuthenticatedRequest extends Request {
+  user: Express.User;
+  isAuthenticated(): this is AuthenticatedRequest;
+}
+
 const scryptAsync = promisify(scrypt);
 
 // Get the secret from environment or generate a stable one
@@ -82,7 +88,9 @@ export function verifyToken(req: Request, res: Response, next: NextFunction) {
     req.user = decoded as Express.User;
     
     // Set isAuthenticated method for compatibility with passport
-    req.isAuthenticated = () => true;
+    req.isAuthenticated = function(this: AuthenticatedRequest): this is AuthenticatedRequest {
+      return true;
+    };
     
     next();
   } catch (error) {
@@ -161,12 +169,18 @@ export function setupJwtCompatibility(req: Request, res: Response, next: NextFun
     } as Express.User;
     
     // Add passport compatibility methods
-    req.isAuthenticated = () => false;
-    req.login = (user: any, callback: (err?: any) => void) => {
+    req.isAuthenticated = function(this: AuthenticatedRequest): this is AuthenticatedRequest {
+      return false;
+    };
+    
+    // Simplified login that matches passport's interface but with simpler implementation
+    req.login = function(user: any, callback: (err?: any) => void) {
       req.user = user;
       callback();
     };
-    req.logout = (callback: (err?: any) => void) => {
+    
+    // Simplified logout that matches passport's interface
+    req.logout = function(callback: (err?: any) => void) {
       req.user = {
         id: -1,
         username: 'guest',
@@ -189,13 +203,24 @@ export function setupJwtAuth(app: any) {
   
   // Add the login route
   app.post('/api/auth/login', async (req: Request, res: Response) => {
+    console.log('JWT login endpoint called with body:', { 
+      username: req.body?.username, 
+      hasPassword: !!req.body?.password 
+    });
+    
     const { username, password } = req.body;
     
     if (!username || !password) {
+      console.log('JWT login failed: Username or password missing');
       return res.status(400).json({ error: 'Username and password are required' });
     }
     
     const result = await loginUser(username, password);
+    console.log('JWT login result:', { 
+      success: result.success, 
+      hasToken: !!result.token, 
+      message: result.message 
+    });
     
     if (result.success) {
       // Set the token as a cookie too, for environments where that works better
@@ -206,12 +231,14 @@ export function setupJwtAuth(app: any) {
         maxAge: 24 * 60 * 60 * 1000 // 24 hours
       });
       
+      console.log('JWT login successful, sending token and user data');
       return res.json({
         ok: true,
         token: result.token,
         user: result.user
       });
     } else {
+      console.log('JWT login failed:', result.message);
       return res.status(401).json({ 
         error: "Authentication failed", 
         message: result.message
@@ -249,9 +276,36 @@ export function requireAuth(req: Request, res: Response, next: NextFunction) {
 // Export types for TypeScript
 declare global {
   namespace Express {
+    // User interface for typing
+    interface User {
+      id: number;
+      username: string;
+      email?: string;
+      isAdmin?: boolean;
+      avatarUrl?: string;
+      emailVerified?: boolean;
+      [key: string]: any;
+    }
+    
+    // Additional type for login options
+    interface LogInOptions {
+      [key: string]: any;
+    }
+    
+    // Additional type for logout options
+    interface LogOutOptions {
+      [key: string]: any;
+    }
+    
+    // Extended Request interface
     interface Request {
+      user?: User;
       isAuthenticated(): boolean;
+      login(user: User, done: (err: any) => void): void;
+      login(user: User, options: LogInOptions, done: (err: any) => void): void;
       login(user: any, callback: (err?: any) => void): void;
+      logout(options: LogOutOptions, done: (err: any) => void): void;
+      logout(done: (err: any) => void): void;
       logout(callback: (err?: any) => void): void;
     }
   }
