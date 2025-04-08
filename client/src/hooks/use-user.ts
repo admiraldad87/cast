@@ -20,8 +20,8 @@ async function handleRequest(
   body?: any
 ): Promise<RequestResult> {
   try {
-    // Direct connection to Express server port
-    const apiUrl = url.startsWith("http") ? url : `http://localhost:5001${url}`;
+    // Use relative URL to avoid CORS issues
+    const apiUrl = url;
     
     console.log(`Making ${method} request to:`, apiUrl);
     
@@ -68,63 +68,90 @@ async function handleRequest(
 }
 
 async function fetchUser(): Promise<User | null> {
-  // Direct connection to Express server port
-  const apiUrl = 'http://localhost:5001/api/user';
+  // Use relative URL to avoid CORS issues
+  const apiUrl = '/api/user';
   
   console.log("Fetching user from:", apiUrl);
   
-  const response = await fetch(apiUrl, {
-    credentials: 'include'
-  });
+  try {
+    const response = await fetch(apiUrl, {
+      credentials: 'include'
+    });
 
-  if (!response.ok) {
-    if (response.status === 401) {
-      // Return a default guest user if not logged in
-      return {
-        id: -1,
-        username: 'guest',
-        isAdmin: false,
-        emailVerified: false,
-        // Add any required properties for a guest user
-        email: '',
-        password: '',
-        createdAt: null,
-        avatarUrl: null,
-        verificationToken: null,
-        passwordResetToken: null,
-        passwordResetExpires: null,
-        firstCollectionBonusReceived: false,
-        // TikTok fields
-        tiktokId: null,
-        tiktokUsername: null,
-        tiktokAccessToken: null,
-        tiktokRefreshToken: null,
-        tiktokProfileUrl: null,
-        tiktokVerified: null
-      } as User;
+    if (!response.ok) {
+      if (response.status === 401) {
+        // Return a default guest user if not logged in
+        return {
+          id: -1,
+          username: 'guest',
+          isAdmin: false,
+          emailVerified: false,
+          // Add any required properties for a guest user
+          email: '',
+          password: '',
+          createdAt: null,
+          avatarUrl: null,
+          verificationToken: null,
+          passwordResetToken: null,
+          passwordResetExpires: null,
+          firstCollectionBonusReceived: false,
+          // TikTok fields
+          tiktokId: null,
+          tiktokUsername: null,
+          tiktokAccessToken: null,
+          tiktokRefreshToken: null,
+          tiktokProfileUrl: null,
+          tiktokVerified: null
+        } as User;
+      }
+
+      if (response.status >= 500) {
+        throw new Error(`${response.status}: ${response.statusText}`);
+      }
+
+      try {
+        // First attempt to parse as JSON
+        const errorData = await response.json();
+        throw new Error(errorData.message || errorData.error || `${response.status}: ${response.statusText}`);
+      } catch (jsonError) {
+        // If JSON parsing fails, get as text
+        throw new Error(`${response.status}: ${await response.text()}`);
+      }
     }
 
-    if (response.status >= 500) {
-      throw new Error(`${response.status}: ${response.statusText}`);
+    // Check if the response is JSON
+    const contentType = response.headers.get('content-type');
+    if (contentType && contentType.includes('application/json')) {
+      return response.json();
+    } else {
+      console.error("Non-JSON response from /api/user endpoint");
+      const text = await response.text();
+      console.error("Response content:", text.substring(0, 200));
+      throw new Error("Server did not return valid JSON for user data");
     }
-
-    try {
-      // First attempt to parse as JSON
-      const errorData = await response.json();
-      throw new Error(errorData.message || errorData.error || `${response.status}: ${response.statusText}`);
-    } catch (jsonError) {
-      // If JSON parsing fails, get as text
-      throw new Error(`${response.status}: ${await response.text()}`);
-    }
-  }
-
-  // Check if the response is JSON
-  const contentType = response.headers.get('content-type');
-  if (contentType && contentType.includes('application/json')) {
-    return response.json();
-  } else {
-    console.error("Non-JSON response from /api/user endpoint");
-    throw new Error("Server did not return valid JSON for user data");
+  } catch (error) {
+    console.error("Error fetching user:", error);
+    // Return a guest user as fallback
+    return {
+      id: -1,
+      username: 'guest',
+      isAdmin: false,
+      emailVerified: false,
+      email: '',
+      password: '',
+      createdAt: null,
+      avatarUrl: null,
+      verificationToken: null,
+      passwordResetToken: null,
+      passwordResetExpires: null,
+      firstCollectionBonusReceived: false,
+      tiktokId: null,
+      tiktokUsername: null,
+      tiktokAccessToken: null,
+      tiktokRefreshToken: null,
+      tiktokProfileUrl: null,
+      tiktokVerified: null
+    } as User;
   }
 }
 
@@ -139,8 +166,8 @@ export function useUser() {
 
   const loginMutation = useMutation({
     mutationFn: async (userData: Pick<User, 'username' | 'password'>) => {
-      // Direct connection to Express server port
-      const apiUrl = 'http://localhost:5001/api/login';
+      // Use relative URL to avoid CORS issues
+      const apiUrl = '/api/login';
       
       console.log("Making login request to:", apiUrl);
       
@@ -212,8 +239,8 @@ export function useUser() {
 
   const registerMutation = useMutation({
     mutationFn: async (userData: Pick<User, 'username' | 'password' | 'email'>) => {
-      // Direct connection to Express server port
-      const apiUrl = 'http://localhost:5001/api/register';
+      // Use relative URL to avoid CORS issues
+      const apiUrl = '/api/register';
       
       console.log("Making registration request to:", apiUrl);
       
