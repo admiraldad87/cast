@@ -63,17 +63,22 @@ export default function AdminEmailPage() {
   const [sentEmailResults, setSentEmailResults] = useState<any>(null);
 
   // Get all users for email sending
-  const { data: users = [], isLoading: isLoadingUsers } = useQuery<Array<{
-    id: number;
-    email: string;
-    username: string;
-    isAdmin?: boolean;
-    isCreator?: boolean;
-    emailVerified?: boolean;
-  }>>({
+  const { data, isLoading: isLoadingUsers } = useQuery<{
+    users: Array<{
+      id: number;
+      email: string;
+      username: string;
+      isAdmin?: boolean;
+      isCreator?: boolean;
+      emailVerified?: boolean;
+    }>
+  }>({
     queryKey: ['/api/admin/users'],
     enabled: true,
   });
+  
+  // Extract users array from the response or use empty array as fallback
+  const users = data?.users || [];
 
   // Create a form instance with validation
   const form = useForm<FormData>({
@@ -144,19 +149,65 @@ export default function AdminEmailPage() {
 
   // Generate a preview of the email with the site theme
   const generatePreview = (message: string) => {
-    // This is a simplified preview. The actual email will use the server-side template.
+    // Use same style as the server-side email template
+    const primaryColor = '#3b82f6'; // Blue color
+    const bgColor = '#f8fafc';
+    const textColor = '#334155';
+    const footerColor = '#94a3b8';
+    
     const previewHtml = `
-      <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
-        <div style="background-color: #3b82f6; padding: 20px; text-align: center;">
-          <img src="/logo.png" alt="BassCast" style="max-width: 200px; height: auto;" />
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Email Preview</title>
+        <style>
+          body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            line-height: 1.6; 
+            color: ${textColor}; 
+            background-color: ${bgColor}; 
+            margin: 0; 
+            padding: 0; 
+          }
+          .container { max-width: 600px; margin: 0 auto; background-color: white; }
+          .header { background-color: ${primaryColor}; padding: 20px; text-align: center; }
+          .header img { max-width: 200px; height: auto; }
+          .content { padding: 30px 20px; }
+          .button { 
+            display: inline-block; 
+            background-color: ${primaryColor}; 
+            color: white; 
+            text-decoration: none; 
+            padding: 10px 20px; 
+            border-radius: 4px; 
+            margin: 15px 0; 
+          }
+          .footer { 
+            text-align: center; 
+            padding: 20px; 
+            font-size: 12px; 
+            color: ${footerColor}; 
+            border-top: 1px solid #eaeaea; 
+          }
+        </style>
+      </head>
+      <body>
+        <div class="container">
+          <div class="header">
+            <img src="/assets/logo-large.png" alt="BassCast" />
+          </div>
+          <div class="content">
+            ${message}
+          </div>
+          <div class="footer">
+            &copy; ${new Date().getFullYear()} BassCast - All Rights Reserved<br>
+            This email was sent to you because you have an account with BassCast.
+          </div>
         </div>
-        <div style="padding: 20px; background-color: white; color: #333;">
-          ${message}
-        </div>
-        <div style="padding: 15px; text-align: center; font-size: 12px; color: #666; border-top: 1px solid #eee;">
-          &copy; ${new Date().getFullYear()} BassCast - All Rights Reserved
-        </div>
-      </div>
+      </body>
+      </html>
     `;
     setPreviewHtml(previewHtml);
     setShowPreview(true);
@@ -164,19 +215,28 @@ export default function AdminEmailPage() {
 
   // Count recipients based on selection
   const countRecipients = (recipientType: string) => {
-    if (!users || !Array.isArray(users)) return 0;
+    if (!users) return 0;
+    
+    // Ensure users is an array
+    const userArray = Array.isArray(users) ? users : [];
+    
+    // Log what we're working with (for debugging)
+    console.log(`Users count: ${userArray.length}, Type: ${recipientType}`);
     
     switch (recipientType) {
       case 'all':
-        return users.length;
+        return userArray.length;
       case 'verified':
-        return users.filter((user: any) => user.emailVerified).length;
+        return userArray.filter((user: any) => user.emailVerified).length;
       case 'unverified':
-        return users.filter((user: any) => !user.emailVerified).length;
+        return userArray.filter((user: any) => !user.emailVerified).length;
       case 'creators':
-        return users.filter((user: any) => user.isCreator).length;
+        // Check if a user is a creator (has creator account)
+        return userArray.filter((user: any) => {
+          return user.isCreator === true || (user.roles && user.roles.includes('creator'));
+        }).length;
       case 'admins':
-        return users.filter((user: any) => user.isAdmin).length;
+        return userArray.filter((user: any) => user.isAdmin).length;
       default:
         return 0;
     }

@@ -109,7 +109,7 @@ export class EmailService {
       <body>
         <div class="container">
           <div class="header">
-            <img src="${BASE_URL}/logo-large.png" alt="BassCast" />
+            <img src="${BASE_URL}/assets/logo-large.png" alt="BassCast" />
           </div>
           <div class="content">
             ${content}
