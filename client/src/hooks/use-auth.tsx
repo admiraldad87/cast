@@ -16,6 +16,7 @@ interface AuthContextType {
   login: (credentials: { username: string; password: string }) => Promise<void>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
+  loginWithJWT: (token: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType>({
@@ -25,6 +26,7 @@ const AuthContext = createContext<AuthContextType>({
   login: async () => {},
   logout: async () => {},
   refreshUser: async () => {},
+  loginWithJWT: async () => {},
 });
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
@@ -34,9 +36,22 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const fetchUser = async () => {
     try {
       console.log("Fetching user from API endpoint: /api/user");
-      const response = await fetch("/api/user");
+      
+      // Include JWT token in the request if it exists
+      const token = localStorage.getItem('auth_token');
+      const headers: HeadersInit = {};
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+      }
+      
+      const response = await fetch("/api/user", {
+        headers,
+        credentials: "include",
+      });
+      
       if (!response.ok) {
         if (response.status === 401) {
+          console.log("User authentication failed (401), clearing user state");
           setUser(null);
           return null;
         }
@@ -56,9 +71,48 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
+  // Check for JWT token on startup and load user if present
   useEffect(() => {
-    fetchUser();
+    const token = localStorage.getItem('auth_token');
+    
+    if (token) {
+      console.log("Found JWT token on startup, attempting to authenticate");
+      fetchUser();
+    } else {
+      console.log("No JWT token found on startup");
+      setIsLoading(false);
+    }
   }, []);
+
+  // JWT-specific login method
+  const loginWithJWT = async (token: string) => {
+    console.log("Making login request using JWT authentication");
+    setIsLoading(true);
+    
+    try {
+      console.log("Making JWT login request to /api/auth/login");
+      // Store the token in localStorage
+      localStorage.setItem('auth_token', token);
+      
+      // Fetch user data with the token
+      const userData = await fetchUser();
+      
+      if (!userData) {
+        console.error("Get user error:", {});
+        console.error("JWT auth failed, falling back to traditional approach:", {});
+        throw new Error("Failed to get user data with JWT token");
+      }
+      
+      console.log("JWT login successful, token received:", !!token);
+    } catch (error) {
+      console.error("JWT login error:", error);
+      // Clean up on failure
+      localStorage.removeItem('auth_token');
+      throw error;
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const login = async (credentials: { username: string; password: string }) => {
     setIsLoading(true);
@@ -77,9 +131,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         throw new Error(error.message || "Login failed");
       }
 
-      const userData = await fetchUser();
-      if (!userData) {
-        throw new Error("User data not found after login");
+      // Get token from the response
+      const data = await response.json();
+      if (data.token) {
+        // Use our JWT login if the API provides a token
+        await loginWithJWT(data.token);
+      } else {
+        // Fall back to traditional fetch if no token
+        const userData = await fetchUser();
+        if (!userData) {
+          throw new Error("User data not found after login");
+        }
       }
     } catch (error) {
       console.error("Login error:", error);
@@ -92,6 +154,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const logout = async () => {
     setIsLoading(true);
     try {
+      // Clear JWT token from localStorage
+      localStorage.removeItem('auth_token');
+      
       const response = await fetch("/api/auth/logout", {
         method: "POST",
         credentials: "include",
@@ -105,6 +170,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       setUser(null);
     } catch (error) {
       console.error("Logout error:", error);
+      // Even if the server request fails, clear local state
+      setUser(null);
       throw error;
     } finally {
       setIsLoading(false);
@@ -126,6 +193,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         login,
         logout,
         refreshUser,
+        loginWithJWT,
       }}
     >
       {children}
