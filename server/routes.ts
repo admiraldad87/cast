@@ -1511,6 +1511,7 @@ export function registerRoutes(app: Express): void {
     try {
       const allCreators = await db.query.creators.findMany({
         with: {
+          owner: true,
           casts: {
             orderBy: (casts, { desc }) => [desc(casts.createdAt)],
             limit: 2,
@@ -1553,6 +1554,7 @@ export function registerRoutes(app: Express): void {
     const topCreators = await db.query.creators.findMany({
       where: (creators, { ne }) => ne(creators.creator_channel_name, "admin"), // Exclude admin user
       with: {
+        owner: true,
         casts: {
           orderBy: (casts, { desc }) => [desc(casts.createdAt)],
           limit: 1,
