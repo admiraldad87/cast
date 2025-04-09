@@ -2663,7 +2663,7 @@ export function registerRoutes(app: Express): void {
         })
         .where(eq(users.id, user.id));
 
-      res.redirect("/login?verified=true");
+      res.redirect("https://ourcasts.com/login?verified=true");
     } catch (error) {
       console.error("Error verifying email:", error);
       res.status(500).send("Failed to verify email");

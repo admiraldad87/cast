@@ -11,7 +11,7 @@ if (process.env.SENDGRID_API_KEY) {
 }
 
 // Base URL for the application
-const BASE_URL = process.env.BASE_URL || 'http://localhost:5000';
+const BASE_URL = process.env.BASE_URL || 'https://ourcasts.com';
 
 // Email Templates
 export interface EmailTemplate {
