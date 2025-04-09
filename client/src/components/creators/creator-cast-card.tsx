@@ -99,7 +99,7 @@ export default function CreatorCastCard({
           {showCreatorInfo && cast.creator && (
             <div className="flex items-center gap-2 mb-3">
               <a
-                href={`/creator/${cast.creatorId}`}
+                href={cast.creator?.creator_channel_name ? `/creator/@${cast.creator.creator_channel_name.replace(/\s+/g, '')}` : `/creator/${cast.creatorId}`}
                 className="hover:opacity-80 transition-opacity"
               >
                 <Avatar className="h-7 w-7">
@@ -110,7 +110,7 @@ export default function CreatorCastCard({
                 </Avatar>
               </a>
               <a
-                href={`/creator/${cast.creatorId}`}
+                href={cast.creator?.creator_channel_name ? `/creator/@${cast.creator.creator_channel_name.replace(/\s+/g, '')}` : `/creator/${cast.creatorId}`}
                 className="font-medium text-sm hover:text-primary transition-colors"
               >
                 {cast.creator?.creator_channel_name}

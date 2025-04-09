@@ -1636,27 +1636,67 @@ export function registerRoutes(app: Express): void {
     let creator;
     
     try {
-      // Check if the parameter starts with '@' indicating it's a username format
+      // Check if the parameter starts with '@' indicating it's a channel name format
       if (idOrUsername.startsWith('@')) {
-        const username = idOrUsername.substring(1); // Remove the @ symbol
+        const channelName = idOrUsername.substring(1); // Remove the @ symbol
         
-        // Find creator by username
+        // First try to find creator by exact channel_name
         creator = await db.query.creators.findFirst({
-          where: eq(creators.username, username),
+          where: eq(creators.creator_channel_name, channelName),
           with: {
             owner: true
           }
         });
+        
+        // If not found by exact channel name, try to find by channel name without spaces (for URLs)
+        if (!creator) {
+          const creatorsWithChannelNames = await db.query.creators.findMany({});
+          
+          // Find a creator where the channel name without spaces matches our search term
+          creator = creatorsWithChannelNames.find(c => 
+            c.creator_channel_name.replace(/\s+/g, '').toLowerCase() === channelName.toLowerCase()
+          );
+          
+          if (creator && creator.id) {
+            // Get the full creator data with relations
+            creator = await db.query.creators.findFirst({
+              where: eq(creators.id, creator.id),
+              with: {
+                owner: true
+              }
+            });
+          }
+        }
+        
+        // As a fallback, try username
+        if (!creator) {
+          creator = await db.query.creators.findFirst({
+            where: eq(creators.username, channelName),
+            with: {
+              owner: true
+            }
+          });
+        }
       } 
-      // Check if it's a username without @ prefix
+      // Check if it's a channel name or username without @ prefix
       else if (isNaN(parseInt(idOrUsername))) {
-        // Try to find by username without the @ symbol
+        // Try to find by channel name first
         creator = await db.query.creators.findFirst({
-          where: eq(creators.username, idOrUsername),
+          where: eq(creators.creator_channel_name, idOrUsername),
           with: {
             owner: true
           }
         });
+        
+        // If not found, try username as fallback
+        if (!creator) {
+          creator = await db.query.creators.findFirst({
+            where: eq(creators.username, idOrUsername),
+            with: {
+              owner: true
+            }
+          });
+        }
       } else {
         // Try to parse as ID
         const creatorId = parseInt(idOrUsername);
@@ -1990,15 +2030,39 @@ export function registerRoutes(app: Express): void {
     let creatorId;
     
     try {
-      // Check if the parameter starts with '@' indicating it's a username format
+      // Check if the parameter starts with '@' indicating it's a channel name format
       if (idOrUsername.startsWith('@')) {
-        const username = idOrUsername.substring(1); // Remove the @ symbol
+        const channelName = idOrUsername.substring(1); // Remove the @ symbol
         
-        // Find creator by username
-        const creator = await db.query.creators.findFirst({
-          where: eq(creators.username, username),
+        // First try to find creator by exact channel_name
+        let creator = await db.query.creators.findFirst({
+          where: eq(creators.creator_channel_name, channelName),
           columns: { id: true }
         });
+        
+        // If not found by exact channel name, try to find by channel name without spaces (for URLs)
+        if (!creator) {
+          const creatorsWithChannelNames = await db.query.creators.findMany({
+            columns: { id: true, creator_channel_name: true }
+          });
+          
+          // Find a creator where the channel name without spaces matches our search term
+          const matchedCreator = creatorsWithChannelNames.find(c => 
+            c.creator_channel_name.replace(/\s+/g, '').toLowerCase() === channelName.toLowerCase()
+          );
+          
+          if (matchedCreator) {
+            creator = matchedCreator;
+          }
+        }
+        
+        // As a fallback, try username
+        if (!creator) {
+          creator = await db.query.creators.findFirst({
+            where: eq(creators.username, channelName),
+            columns: { id: true }
+          });
+        }
         
         if (!creator) {
           return res.status(404).json({ error: "Creator not found" });
@@ -2006,13 +2070,21 @@ export function registerRoutes(app: Express): void {
         
         creatorId = creator.id;
       } 
-      // Check if it's a username without @ prefix
+      // Check if it's a channel name or username without @ prefix
       else if (isNaN(parseInt(idOrUsername))) {
-        // Try to find by username without the @ symbol
-        const creator = await db.query.creators.findFirst({
-          where: eq(creators.username, idOrUsername),
+        // Try to find by channel name first
+        let creator = await db.query.creators.findFirst({
+          where: eq(creators.creator_channel_name, idOrUsername),
           columns: { id: true }
         });
+        
+        // If not found, try username as fallback
+        if (!creator) {
+          creator = await db.query.creators.findFirst({
+            where: eq(creators.username, idOrUsername),
+            columns: { id: true }
+          });
+        }
         
         if (!creator) {
           return res.status(404).json({ error: "Creator not found" });
@@ -2047,15 +2119,39 @@ export function registerRoutes(app: Express): void {
     let creatorId;
     
     try {
-      // Check if the parameter starts with '@' indicating it's a username format
+      // Check if the parameter starts with '@' indicating it's a channel name format
       if (idOrUsername.startsWith('@')) {
-        const username = idOrUsername.substring(1); // Remove the @ symbol
+        const channelName = idOrUsername.substring(1); // Remove the @ symbol
         
-        // Find creator by username
-        const creator = await db.query.creators.findFirst({
-          where: eq(creators.username, username),
+        // First try to find creator by exact channel_name
+        let creator = await db.query.creators.findFirst({
+          where: eq(creators.creator_channel_name, channelName),
           columns: { id: true }
         });
+        
+        // If not found by exact channel name, try to find by channel name without spaces (for URLs)
+        if (!creator) {
+          const creatorsWithChannelNames = await db.query.creators.findMany({
+            columns: { id: true, creator_channel_name: true }
+          });
+          
+          // Find a creator where the channel name without spaces matches our search term
+          const matchedCreator = creatorsWithChannelNames.find(c => 
+            c.creator_channel_name.replace(/\s+/g, '').toLowerCase() === channelName.toLowerCase()
+          );
+          
+          if (matchedCreator) {
+            creator = matchedCreator;
+          }
+        }
+        
+        // As a fallback, try username
+        if (!creator) {
+          creator = await db.query.creators.findFirst({
+            where: eq(creators.username, channelName),
+            columns: { id: true }
+          });
+        }
         
         if (!creator) {
           return res.status(404).json({ error: "Creator not found" });
@@ -2063,13 +2159,21 @@ export function registerRoutes(app: Express): void {
         
         creatorId = creator.id;
       } 
-      // Check if it's a username without @ prefix
+      // Check if it's a channel name or username without @ prefix
       else if (isNaN(parseInt(idOrUsername))) {
-        // Try to find by username without the @ symbol
-        const creator = await db.query.creators.findFirst({
-          where: eq(creators.username, idOrUsername),
+        // Try to find by channel name first
+        let creator = await db.query.creators.findFirst({
+          where: eq(creators.creator_channel_name, idOrUsername),
           columns: { id: true }
         });
+        
+        // If not found, try username as fallback
+        if (!creator) {
+          creator = await db.query.creators.findFirst({
+            where: eq(creators.username, idOrUsername),
+            columns: { id: true }
+          });
+        }
         
         if (!creator) {
           return res.status(404).json({ error: "Creator not found" });
