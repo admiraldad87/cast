@@ -11,6 +11,7 @@ import { requireAuth } from '../jwt-auth';
 import { eq, and, desc, asc, isNull, sql, count } from 'drizzle-orm';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { checkPermission } from '../middleware/check-permission';
 
 const router = Router();
 
@@ -340,7 +341,7 @@ router.delete('/:id', requireAuth, async (req, res) => {
 });
 
 // Add comment to roadmap item
-router.post('/:id/comments', requireAuth, async (req, res) => {
+router.post('/:id/comments', requireAuth, checkPermission('feature', 'suggest_roadmap_feature'), async (req, res) => {
   try {
     const { id } = req.params;
     const { content } = req.body;
@@ -350,10 +351,7 @@ router.post('/:id/comments', requireAuth, async (req, res) => {
       return res.status(400).json({ error: 'Comment content is required' });
     }
     
-    // Check if user exists
-    if (!req.user) {
-      return res.status(401).json({ error: 'You must be logged in to add comments' });
-    }
+    // User is already authenticated and authorized by middleware
     
     // Check if roadmap item exists
     const [item] = await db
@@ -439,14 +437,11 @@ router.delete('/comments/:commentId', requireAuth, async (req, res) => {
 });
 
 // Vote for a roadmap item (one vote per user per item)
-router.post('/:id/vote', requireAuth, async (req, res) => {
+router.post('/:id/vote', requireAuth, checkPermission('feature', 'suggest_roadmap_feature'), async (req, res) => {
   try {
     const { id } = req.params;
     
-    // Check if user exists
-    if (!req.user) {
-      return res.status(401).json({ error: 'Authentication required' });
-    }
+    // User is already authenticated and authorized by middleware
     
     // Check if roadmap item exists
     const [item] = await db
@@ -502,14 +497,11 @@ router.post('/:id/vote', requireAuth, async (req, res) => {
 });
 
 // Remove vote from a roadmap item
-router.delete('/:id/vote', requireAuth, async (req, res) => {
+router.delete('/:id/vote', requireAuth, checkPermission('feature', 'suggest_roadmap_feature'), async (req, res) => {
   try {
     const { id } = req.params;
     
-    // Check if user exists
-    if (!req.user) {
-      return res.status(401).json({ error: 'Authentication required' });
-    }
+    // User is already authenticated and authorized by middleware
     
     // Delete the vote
     const [deletedVote] = await db
@@ -627,12 +619,9 @@ router.get('/stats/summary', async (req, res) => {
 });
 
 // Get user's suggested roadmap items
-router.get('/user/suggestions', requireAuth, async (req, res) => {
+router.get('/user/suggestions', requireAuth, checkPermission('feature', 'suggest_roadmap_feature'), async (req, res) => {
   try {
-    // Check if user exists
-    if (!req.user) {
-      return res.status(401).json({ error: 'Authentication required' });
-    }
+    // User is already authenticated and authorized by middleware
     
     // Get the user's suggested items
     const suggestions = await db.select({
@@ -678,12 +667,9 @@ router.get('/user/suggestions', requireAuth, async (req, res) => {
 });
 
 // Suggest new roadmap item (for registered users)
-router.post('/suggest', requireAuth, async (req, res) => {
+router.post('/suggest', requireAuth, checkPermission('feature', 'suggest_roadmap_feature'), async (req, res) => {
   try {
-    // Check if user exists
-    if (!req.user) {
-      return res.status(401).json({ error: 'Authentication required' });
-    }
+    // User is already authenticated and authorized by middleware
     
     // Validate input
     const validationSchema = insertRoadmapItemSchema.extend({
@@ -721,12 +707,9 @@ router.post('/suggest', requireAuth, async (req, res) => {
 });
 
 // Approve or reject a roadmap item suggestion (admin only)
-router.patch('/:id/review', requireAuth, async (req, res) => {
+router.patch('/:id/review', requireAuth, checkPermission('admin', 'roadmap_reviews'), async (req, res) => {
   try {
-    // Check if user exists and is admin
-    if (!req.user || !req.user.isAdmin) {
-      return res.status(403).json({ error: 'Only admins can review roadmap suggestions' });
-    }
+    // User is already authenticated and permission middleware ensures they are admin
     
     const { id } = req.params;
     const { approvalStatus, rejectionReason } = req.body;

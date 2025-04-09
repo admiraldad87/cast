@@ -183,8 +183,16 @@ export default function RoadmapPage() {
   // Vote mutation
   const voteMutation = useMutation({
     mutationFn: async (itemId: number) => {
+      // Get the JWT token from localStorage
+      const token = localStorage.getItem('auth_token');
+      
       const response = await fetch(`/api/roadmap/${itemId}/vote`, {
         method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": token ? `Bearer ${token}` : "",
+        },
+        credentials: "include", // Include cookies for authentication
       });
       
       if (!response.ok) {
@@ -215,12 +223,17 @@ export default function RoadmapPage() {
   // Comment mutation
   const commentMutation = useMutation({
     mutationFn: async ({ itemId, content }: { itemId: number; content: string }) => {
+      // Get the JWT token from localStorage
+      const token = localStorage.getItem('auth_token');
+      
       const response = await fetch(`/api/roadmap/${itemId}/comments`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          "Authorization": token ? `Bearer ${token}` : "",
         },
         body: JSON.stringify({ content }),
+        credentials: "include", // Include cookies for authentication
       });
       
       if (!response.ok) {
@@ -251,12 +264,17 @@ export default function RoadmapPage() {
   // Suggestion mutation
   const suggestionMutation = useMutation({
     mutationFn: async (data: SuggestionFormData) => {
+      // Get the JWT token from localStorage
+      const token = localStorage.getItem('auth_token');
+      
       const response = await fetch("/api/roadmap/suggest", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          "Authorization": token ? `Bearer ${token}` : "",
         },
         body: JSON.stringify(data),
+        credentials: "include", // Include cookies for authentication
       });
       
       if (!response.ok) {
@@ -913,7 +931,13 @@ function UserSuggestionsList() {
   const { data: userSuggestions, isLoading: isLoadingSuggestions } = useQuery({
     queryKey: ["/api/roadmap/user/suggestions"],
     queryFn: async () => {
-      const response = await fetch("/api/roadmap/user/suggestions");
+      const token = localStorage.getItem('auth_token');
+      const response = await fetch("/api/roadmap/user/suggestions", {
+        headers: {
+          "Authorization": token ? `Bearer ${token}` : "",
+        },
+        credentials: "include", // Include cookies for authentication
+      });
       if (!response.ok) {
         throw new Error("Failed to fetch your suggestions");
       }

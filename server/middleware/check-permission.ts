@@ -23,10 +23,60 @@ export function checkPermission(type: string, resourceName?: string, resourceId?
       
       console.log(`User role determined as: ${userRole}`);
 
-      // For simplicity during development, allow all requests
-      // This is a temporary workaround until we fix the permission system
-      console.log('Temporarily allowing all requests (permission check bypassed)');
-      return next();
+      // Query the database to get permission settings
+      const permissionQuery = await db
+        .select()
+        .from(permissions)
+        .where(
+          and(
+            eq(permissions.type, type),
+            resourceName ? eq(permissions.name, resourceName) : sql`1=1`,
+            resourceId ? eq(permissions.resourceId, resourceId) : sql`1=1`
+          )
+        )
+        .limit(1);
+
+      // If no permission record found, deny access by default
+      if (permissionQuery.length === 0) {
+        console.log(`Permission not found: ${type}${resourceName ? `, ${resourceName}` : ''}`);
+        return res.status(403).json({ 
+          error: 'Permission denied',
+          message: 'You do not have permission to access this resource'
+        });
+      }
+
+      const permission = permissionQuery[0];
+      
+      // Check if user has permission based on their role
+      let hasPermission = false;
+      
+      switch (userRole) {
+        case 'admin':
+          hasPermission = permission.adminAccess;
+          break;
+        case 'creator':
+          hasPermission = permission.creatorAccess;
+          break;
+        case 'user':
+          hasPermission = permission.userAccess;
+          break;
+        case 'guest':
+          hasPermission = permission.guestAccess;
+          break;
+        default:
+          hasPermission = false;
+      }
+      
+      console.log(`Permission check result: ${hasPermission ? 'granted' : 'denied'} for ${userRole}`);
+      
+      if (hasPermission) {
+        return next();
+      } else {
+        return res.status(403).json({ 
+          error: 'Permission denied',
+          message: 'You do not have permission to access this resource'
+        });
+      }
     } catch (error) {
       console.error('Permission check error:', error);
       res.status(500).json({ error: 'Internal server error checking permissions' });

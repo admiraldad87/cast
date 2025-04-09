@@ -256,7 +256,36 @@ if (isProduction) {
     // Start the server with error handling
     const startServer = (port: number, retries = 0): Promise<void> => {
       return new Promise<void>((resolve, reject) => {
-        const maxRetries = 10; // Maximum number of port retries
+        const maxRetries = 3; // Maximum number of port retries
+        
+        // For workflow compatibility, forcefully terminate any process using port 5000
+        if (port === 5000) {
+          try {
+            const { execSync } = require('child_process');
+            console.log('Checking if port 5000 is in use...');
+            const result = execSync('lsof -i :5000 -t').toString().trim();
+            if (result) {
+              console.log(`Found process using port 5000, PID: ${result}`);
+              execSync(`kill -9 ${result}`);
+              console.log(`Terminated process ${result} to free port 5000`);
+              // Wait a moment for the port to be released
+              setTimeout(() => {
+                server.listen(port, "0.0.0.0")
+                  .once('listening', () => {
+                    const address = server.address() as AddressInfo;
+                    log(`Server started successfully on port ${address.port}`);
+                    // Set environment variable for the actual port being used
+                    process.env.PORT = address.port.toString();
+                    resolve();
+                  })
+                  .once('error', (err) => reject(err));
+              }, 1000);
+              return;
+            }
+          } catch (error) {
+            console.log('No process found using port 5000, continuing...');
+          }
+        }
 
         server.listen(port, "0.0.0.0")
           .once('listening', () => {
@@ -283,9 +312,23 @@ if (isProduction) {
     };
 
     try {
-      // Try port 5000 first (for Replit workflow), then fall back to others
-      const initialPort = parseInt(process.env.PORT || "5000", 10);
-      await startServer(initialPort);
+      // Use port 5000 only, with no fallback - this is required for Replit workflow
+      const port = 5000;
+      console.log('Attempting to start server on port 5000 only, no fallbacks');
+      
+      // Force close the server if error occurs to ensure clean restart
+      server.listen(port, "0.0.0.0")
+        .once('listening', () => {
+          const address = server.address() as AddressInfo;
+          log(`Server started successfully on port ${address.port}`);
+          // Set environment variable for the actual port being used
+          process.env.PORT = address.port.toString();
+        })
+        .once('error', (err: NodeJS.ErrnoException) => {
+          console.error(`Critical error on port ${port}:`, err.message);
+          // Force exit to allow workflow to restart cleanly
+          process.exit(1);
+        });
     } catch (error) {
       console.error('Failed to start server:', error);
       process.exit(1);
