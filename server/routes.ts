@@ -1081,7 +1081,7 @@ export function registerRoutes(app: Express): void {
       const [creator] = await db
         .select()
         .from(creators)
-        .where(eq(creators.owner_id, req.user.id))
+        .where(eq(creators.userId, req.user.id))
         .limit(1);
 
       if (!creator) {
@@ -1478,11 +1478,11 @@ export function registerRoutes(app: Express): void {
           });
 
         // Create notification for creator
-        if (creator.owner_id && creator.owner_id !== req.user.id) {
+        if (creator.userId && creator.userId !== req.user.id) {
           await tx
             .insert(notifications)
             .values({
-              userId: creator.owner_id,
+              userId: creator.userId,
               type: "creator_follow",
               message: `${req.user.username} started following you`,
               metadata: {
@@ -1676,7 +1676,7 @@ export function registerRoutes(app: Express): void {
       }
 
       // Check if creator is already claimed
-      if (creator.owner_id) {
+      if (creator.userId) {
         return res.status(400).json({ 
           error: "Creator already claimed", 
           message: "This creator page has already been claimed by another user" 
@@ -1902,7 +1902,7 @@ export function registerRoutes(app: Express): void {
         await db
           .update(creators)
           .set({
-            owner_id: req.user.id,
+            userId: req.user.id,
             verified: true,
             verification_date: new Date(),
           })
@@ -2244,7 +2244,7 @@ export function registerRoutes(app: Express): void {
 
     try {
       const [creator] = await db.query.creators.findMany({
-        where: eq(creators.owner_id, req.user.id),
+        where: eq(creators.userId, req.user.id),
         with: {
           casts: {
             orderBy: (casts, { desc }) => [desc(casts.createdAt)],
@@ -2257,7 +2257,7 @@ export function registerRoutes(app: Express): void {
       // Return empty profile info if no creator profile exists
       if (!creator) {
         return res.json({
-          owner_id: req.user.id,
+          userId: req.user.id,
           creator_channel_name: req.user.username,
           creator_channel_description: "",
           avatarUrl: req.user.avatarUrl || null,
@@ -2287,7 +2287,7 @@ export function registerRoutes(app: Express): void {
       const [existingCreator] = await db
         .select()
         .from(creators)
-        .where(eq(creators.owner_id, req.user.id))
+        .where(eq(creators.userId, req.user.id))
         .limit(1);
 
       if (!existingCreator) {
@@ -2295,7 +2295,7 @@ export function registerRoutes(app: Express): void {
         const [newCreator] = await db
           .insert(creators)
           .values({
-            owner_id: req.user.id,
+            userId: req.user.id,
             creator_channel_name:
               req.body.creator_channel_name || req.user.username,
             creator_channel_description:
@@ -2978,7 +2978,7 @@ export function registerRoutes(app: Express): void {
     try {
       const creatorData = {
         ...req.body,
-        owner_id: null, // Allow creating creators without an owner
+        userId: null, // Allow creating creators without an owner
       };
 
       const [creator] = await db
@@ -3204,7 +3204,7 @@ export function registerRoutes(app: Express): void {
         const [updatedCreator] = await db
           .update(creators)
           .set({
-            owner_id: newOwnerId,
+            userId: newOwnerId,
             // Update timestamp to reflect the change
             createdAt: new Date(),
           })
@@ -4801,11 +4801,11 @@ export function registerRoutes(app: Express): void {
         return res.status(404).json({ error: "Verification request not found" });
       }
 
-      // Update the creator record to set the owner_id and verified flag
+      // Update the creator record to set the userId and verified flag
       await db
         .update(creators)
         .set({ 
-          owner_id: verificationRequest.userId,
+          userId: verificationRequest.userId,
           verified: true,
           verification_date: new Date()
         })
@@ -4928,7 +4928,7 @@ export function registerRoutes(app: Express): void {
         return res.status(404).json({ error: "Creator not found" });
       }
 
-      if (!creator.verified || !creator.owner_id) {
+      if (!creator.verified || !creator.userId) {
         return res.status(400).json({ error: "Creator is not verified or does not have an owner" });
       }
 
@@ -4936,7 +4936,7 @@ export function registerRoutes(app: Express): void {
       const [owner] = await db
         .select()
         .from(users)
-        .where(eq(users.id, creator.owner_id))
+        .where(eq(users.id, creator.userId))
         .limit(1);
 
       // Update the creator record to remove verification and ownership
@@ -4944,7 +4944,7 @@ export function registerRoutes(app: Express): void {
         .update(creators)
         .set({
           verified: false,
-          owner_id: null,
+          userId: null,
           youtube_verified: false,
           tiktok_verified: false,
           instagram_verified: false,
@@ -5251,15 +5251,15 @@ export function registerRoutes(app: Express): void {
           const creator = await tx.query.creators.findFirst({
             where: eq(creators.id, cast.creatorId),
             columns: {
-              owner_id: true
+              userId: true
             }
           });
           
-          if (creator?.owner_id) {
+          if (creator?.userId) {
             await tx
               .insert(bassCoinsTransactions)
               .values({
-                userId: creator.owner_id,
+                userId: creator.userId,
                 amount: creatorRewardAmount.toString(),
                 description: `Received award: ${awardType.name} on cast #${castId}`,
                 transactionType: 'earned'
@@ -5269,7 +5269,7 @@ export function registerRoutes(app: Express): void {
             await tx
               .insert(notifications)
               .values({
-                userId: creator.owner_id,
+                userId: creator.userId,
                 type: 'bass_coins',
                 message: `🏆 You received a ${awardType.name} award on your cast and earned ${creatorRewardAmount} Bass Coins!`,
                 relatedId: castId,
