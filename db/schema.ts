@@ -91,7 +91,7 @@ export const creatorFollowersRelations = relations(creatorFollowers, ({ one }) =
     fields: [creatorFollowers.creatorId],
     references: [creators.id],
   }),
-  owner: one(users, {
+  follower: one(users, {
     fields: [creatorFollowers.followerId],
     references: [users.id],
   }),
