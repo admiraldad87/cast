@@ -108,6 +108,8 @@ export default function CastManagement() {
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
   const [selectedCategory, setSelectedCategory] = useState<string>('');
   const [isMetadataLoading, setIsMetadataLoading] = useState(false);
+  const [editMetadataLoading, setEditMetadataLoading] = useState(false);
+  const [currentEditCast, setCurrentEditCast] = useState<number | null>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -462,7 +464,65 @@ export default function CastManagement() {
                     <div className="relative">
                       <Input
                         id="url"
-                        {...form.register("url")}
+                        {...form.register("url", {
+                          onChange: (e) => {
+                            const videoUrl = e.target.value;
+                            try {
+                              const videoInfo = extractVideoId(videoUrl);
+                              if (videoInfo) {
+                                setIsMetadataLoading(true);
+                                fetch(`/api/video-metadata?platform=${videoInfo.platform}&id=${videoInfo.id}`, {
+                                  credentials: 'include',
+                                })
+                                .then(res => {
+                                  if (!res.ok) throw new Error('Failed to fetch metadata');
+                                  return res.json();
+                                })
+                                .then(metadata => {
+                                  if (metadata.title) {
+                                    form.setValue('title', metadata.title, { shouldDirty: true });
+                                  }
+                                  if (metadata.description) {
+                                    form.setValue('description', metadata.description, { shouldDirty: true });
+                                  }
+                                  if (metadata.thumbnailUrl) {
+                                    form.setValue('thumbnailUrl', metadata.thumbnailUrl, { shouldDirty: true });
+                                    
+                                    // Update thumbnail preview
+                                    const thumbnailPreview = document.querySelector('#thumbnail-preview') as HTMLImageElement;
+                                    if (thumbnailPreview) {
+                                      thumbnailPreview.src = metadata.thumbnailUrl;
+                                      thumbnailPreview.style.display = 'block';
+                                    }
+                                  }
+                                  
+                                  toast({
+                                    title: "Success",
+                                    description: "Video metadata fetched successfully",
+                                  });
+                                })
+                                .catch(error => {
+                                  console.error('Metadata fetch error:', error);
+                                  toast({
+                                    title: "Error",
+                                    description: error.message,
+                                    variant: "destructive",
+                                  });
+                                })
+                                .finally(() => {
+                                  setIsMetadataLoading(false);
+                                });
+                              }
+                            } catch (error) {
+                              console.error('URL processing error:', error);
+                              toast({
+                                title: "Error",
+                                description: "Invalid video URL",
+                                variant: "destructive",
+                              });
+                            }
+                          }
+                        })}
                       />
                       {isMetadataLoading && (
                         <Loader2 className="absolute right-2 top-2 h-4 w-4 animate-spin" />
@@ -541,9 +601,9 @@ export default function CastManagement() {
                   </div>
 
                   <div className="flex flex-col space-y-1.5">
-                    <Label htmlFor="tags">Tags (comma separated)</Label>
+                    <Label htmlFor="create-tags">Tags (comma separated)</Label>
                     <Input
-                      id="tags"
+                      id="create-tags"
                       {...form.register("tags")}
                       placeholder="fishing, tutorial, tips"
                     />
@@ -552,28 +612,48 @@ export default function CastManagement() {
                   <div className="flex flex-col space-y-1.5">
                     <Label>Thumbnail</Label>
                     <div className="flex items-center gap-4">
-                      {form.watch("thumbnailUrl") && (
+                      <div className="relative">
                         <img
-                          src={form.watch("thumbnailUrl")}
+                          id="thumbnail-preview"
+                          src={form.watch("thumbnailUrl") || ''}
                           alt="Thumbnail preview"
                           className="h-20 w-32 object-cover rounded"
+                          style={{ display: form.watch("thumbnailUrl") ? 'block' : 'none' }}
                         />
-                      )}
+                      </div>
                       <label className="cursor-pointer">
                         <Input
+                          id="thumbnailUrl"
                           type="file"
                           accept="image/*"
                           className="hidden"
                           onChange={(e) => {
                             const file = e.target.files?.[0];
                             if (file) {
-                              uploadThumbnailMutation.mutate(file);
+                              uploadThumbnailMutation.mutate(file, {
+                                onSuccess: (data) => {
+                                  const thumbnailPreview = document.querySelector('#thumbnail-preview') as HTMLImageElement;
+                                  if (thumbnailPreview) {
+                                    thumbnailPreview.src = data.url;
+                                    thumbnailPreview.style.display = 'block';
+                                  }
+                                  form.setValue("thumbnailUrl", data.url, { shouldDirty: true });
+                                }
+                              });
                             }
                           }}
                         />
                         <div className="flex items-center gap-2 px-4 py-2 border rounded-md hover:bg-gray-50">
-                          <Upload className="h-4 w-4" />
-                          <span>Upload Thumbnail</span>
+                          {uploadThumbnailMutation.isPending ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <Upload className="h-4 w-4" />
+                          )}
+                          <span>
+                            {uploadThumbnailMutation.isPending 
+                              ? "Uploading..." 
+                              : "Upload Thumbnail"}
+                          </span>
                         </div>
                       </label>
                     </div>
@@ -783,9 +863,9 @@ export default function CastManagement() {
                         }} className="space-y-4">
                           <div className="grid w-full gap-4">
                             <div className="flex flex-col space-y-1.5">
-                              <Label htmlFor="title">Title</Label>
+                              <Label htmlFor={`edit-title-${cast.id}`}>Title</Label>
                               <Input
-                                id="title"
+                                id={`edit-title-${cast.id}`}
                                 name="title"
                                 defaultValue={cast.title}
                                 required
@@ -811,12 +891,81 @@ export default function CastManagement() {
                             </div>
                             <div className="flex flex-col space-y-1.5">
                               <Label htmlFor="url">URL</Label>
-                              <Input
-                                id="url"
-                                name="url"
-                                defaultValue={cast.url}
-                                required
-                              />
+                              <div className="relative">
+                                <Input
+                                  id="url"
+                                  name="url"
+                                  defaultValue={cast.url}
+                                  onChange={(e) => {
+                                    const videoUrl = e.target.value;
+                                    setCurrentEditCast(cast.id);
+                                    try {
+                                      const videoInfo = extractVideoId(videoUrl);
+                                      if (videoInfo) {
+                                        setEditMetadataLoading(true);
+                                        fetch(`/api/video-metadata?platform=${videoInfo.platform}&id=${videoInfo.id}`, {
+                                          credentials: 'include',
+                                        })
+                                          .then(res => {
+                                            if (!res.ok) throw new Error('Failed to fetch metadata');
+                                            return res.json();
+                                          })
+                                          .then(metadata => {
+                                            const titleInput = document.querySelector(`#edit-title-${cast.id}`) as HTMLInputElement;
+                                            const descriptionInput = document.querySelector(`#edit-description-${cast.id}`) as HTMLTextAreaElement;
+                                            const thumbnailPreview = document.querySelector(`#edit-thumbnail-preview-${cast.id}`) as HTMLImageElement;
+                                            
+                                            if (titleInput && metadata.title) {
+                                              titleInput.value = metadata.title;
+                                            }
+                                            
+                                            if (descriptionInput && metadata.description) {
+                                              descriptionInput.value = metadata.description;
+                                            }
+                                            
+                                            if (thumbnailPreview && metadata.thumbnailUrl) {
+                                              thumbnailPreview.src = metadata.thumbnailUrl;
+                                              thumbnailPreview.style.display = 'block';
+                                              
+                                              // Update hidden input for thumbnail URL
+                                              const thumbnailInput = document.querySelector(`#edit-thumbnail-url-${cast.id}`) as HTMLInputElement;
+                                              if (thumbnailInput) {
+                                                thumbnailInput.value = metadata.thumbnailUrl;
+                                              }
+                                            }
+                                            
+                                            toast({
+                                              title: "Success",
+                                              description: "Video metadata fetched successfully",
+                                            });
+                                          })
+                                          .catch(error => {
+                                            console.error('Metadata fetch error:', error);
+                                            toast({
+                                              title: "Error",
+                                              description: error.message,
+                                              variant: "destructive",
+                                            });
+                                          })
+                                          .finally(() => {
+                                            setEditMetadataLoading(false);
+                                          });
+                                      }
+                                    } catch (error) {
+                                      console.error('URL processing error:', error);
+                                      toast({
+                                        title: "Error",
+                                        description: "Invalid video URL",
+                                        variant: "destructive",
+                                      });
+                                    }
+                                  }}
+                                  required
+                                />
+                                {editMetadataLoading && currentEditCast === cast.id && (
+                                  <Loader2 className="absolute right-2 top-2 h-4 w-4 animate-spin" />
+                                )}
+                              </div>
                             </div>
                             <div className="flex flex-col space-y-1.5">
                               <Label htmlFor="categoryId">Category</Label>
@@ -837,17 +986,17 @@ export default function CastManagement() {
                               </Select>
                             </div>
                             <div className="flex flex-col space-y-1.5">
-                              <Label htmlFor="description">Description</Label>
+                              <Label htmlFor={`edit-description-${cast.id}`}>Description</Label>
                               <Textarea
-                                id="description"
+                                id={`edit-description-${cast.id}`}
                                 name="description"
                                 defaultValue={cast.description || ''}
                               />
                             </div>
                             <div className="flex flex-col space-y-1.5">
-                              <Label htmlFor="tags">Tags (comma separated)</Label>
+                              <Label htmlFor={`edit-tags-${cast.id}`}>Tags (comma separated)</Label>
                               <Input
-                                id="tags"
+                                id={`edit-tags-${cast.id}`}
                                 name="tags"
                                 defaultValue={cast.tags || ''}
                                 placeholder="fishing, tutorial, tips"
@@ -856,23 +1005,58 @@ export default function CastManagement() {
                             <div className="flex flex-col space-y-1.5">
                               <Label>Thumbnail</Label>
                               <div className="flex items-center gap-4">
-                                {cast.thumbnailUrl && (
+                                <div className="relative">
                                   <img
-                                    src={cast.thumbnailUrl}
+                                    id={`edit-thumbnail-preview-${cast.id}`}
+                                    src={cast.thumbnailUrl || ''}
                                     alt="Thumbnail preview"
                                     className="h-20 w-32 object-cover rounded"
+                                    style={{ display: cast.thumbnailUrl ? 'block' : 'none' }}
                                   />
-                                )}
+                                  <Input
+                                    id={`edit-thumbnail-url-${cast.id}`}
+                                    type="hidden"
+                                    name="thumbnailUrl"
+                                    defaultValue={cast.thumbnailUrl || ''}
+                                  />
+                                </div>
                                 <label className="cursor-pointer">
                                   <Input
                                     type="file"
                                     accept="image/*"
                                     className="hidden"
-                                    name="thumbnailUrl"
+                                    onChange={(e) => {
+                                      const file = e.target.files?.[0];
+                                      if (file) {
+                                        const thumbnailPreview = document.querySelector(`#edit-thumbnail-preview-${cast.id}`) as HTMLImageElement;
+                                        const thumbnailInput = document.querySelector(`#edit-thumbnail-url-${cast.id}`) as HTMLInputElement;
+                                        
+                                        // Upload the file
+                                        uploadThumbnailMutation.mutate(file, {
+                                          onSuccess: (data) => {
+                                            if (thumbnailPreview) {
+                                              thumbnailPreview.src = data.url;
+                                              thumbnailPreview.style.display = 'block';
+                                            }
+                                            if (thumbnailInput) {
+                                              thumbnailInput.value = data.url;
+                                            }
+                                          }
+                                        });
+                                      }
+                                    }}
                                   />
                                   <div className="flex items-center gap-2 px-4 py-2 border rounded-md hover:bg-gray-50">
-                                    <Upload className="h-4 w-4" />
-                                    <span>Upload Thumbnail</span>
+                                    {uploadThumbnailMutation.isPending ? (
+                                      <Loader2 className="h-4 w-4 animate-spin" />
+                                    ) : (
+                                      <Upload className="h-4 w-4" />
+                                    )}
+                                    <span>
+                                      {uploadThumbnailMutation.isPending 
+                                        ? "Uploading..." 
+                                        : "Upload Thumbnail"}
+                                    </span>
                                   </div>
                                 </label>
                               </div>
