@@ -77,7 +77,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     
     if (token) {
       console.log("Found JWT token on startup, attempting to authenticate");
-      fetchUser();
+      // Use loginWithJWT instead of fetchUser for more reliable token-based auth
+      loginWithJWT(token).catch(error => {
+        console.error("Auto-login failed:", error);
+        setIsLoading(false);
+      });
     } else {
       console.log("No JWT token found on startup");
       setIsLoading(false);
@@ -94,20 +98,32 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       // Store the token in localStorage
       localStorage.setItem('auth_token', token);
       
-      // Fetch user data with the token
-      const userData = await fetchUser();
+      // Make a direct request with the token header to get user data
+      const response = await fetch("/api/user", {
+        headers: {
+          "Authorization": `Bearer ${token}`
+        },
+        credentials: "include"
+      });
       
-      if (!userData) {
-        console.error("Get user error:", {});
-        console.error("JWT auth failed, falling back to traditional approach:", {});
-        throw new Error("Failed to get user data with JWT token");
+      if (!response.ok) {
+        throw new Error("Failed to authenticate with token");
       }
       
-      console.log("JWT login successful, token received:", !!token);
+      const userData = await response.json();
+      if (!userData) {
+        throw new Error("No user data returned from authentication");
+      }
+      
+      // Directly set the user in state
+      setUser(userData);
+      console.log("JWT login successful, user authenticated:", userData.username);
+      return userData;
     } catch (error) {
       console.error("JWT login error:", error);
       // Clean up on failure
       localStorage.removeItem('auth_token');
+      setUser(null);
       throw error;
     } finally {
       setIsLoading(false);
