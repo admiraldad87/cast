@@ -1639,7 +1639,8 @@ export function registerRoutes(app: Express): void {
     try {
       // Check if the parameter starts with '@' indicating it's a channel name format
       if (idOrUsername.startsWith('@')) {
-        const channelName = idOrUsername.substring(1); // Remove the @ symbol
+        // Remove the @ symbol and decode URI components (spaces, special chars, etc.)
+        const channelName = decodeURIComponent(idOrUsername.substring(1)); 
         console.log("Looking up creator by channel name:", channelName);
         
         // First try to find creator by exact channel_name
@@ -1662,7 +1663,8 @@ export function registerRoutes(app: Express): void {
             
             // Try multiple formats to match the URL version of the channel name
             const urlFriendlyName = c.creator_channel_name.replace(/\s+/g, '').toLowerCase();
-            const searchTerm = channelName.toLowerCase();
+            // Normalize the search term - decode URI components if needed
+            const searchTerm = channelName.replace(/\s+/g, '').toLowerCase();
             
             console.log(`Comparing "${urlFriendlyName}" with "${searchTerm}"`);
             
@@ -2048,7 +2050,9 @@ export function registerRoutes(app: Express): void {
     try {
       // Check if the parameter starts with '@' indicating it's a channel name format
       if (idOrUsername.startsWith('@')) {
-        const channelName = idOrUsername.substring(1); // Remove the @ symbol
+        // Remove the @ symbol and decode URI components (spaces, special chars, etc.)
+        const channelName = decodeURIComponent(idOrUsername.substring(1));
+        console.log("Looking up creator casts by channel name:", channelName);
         
         // First try to find creator by exact channel_name
         let creator = await db.query.creators.findFirst({
@@ -2063,14 +2067,23 @@ export function registerRoutes(app: Express): void {
           });
           
           // Find a creator where the channel name without spaces matches our search term
-          const matchedCreator = creatorsWithChannelNames.find(c => 
-            c.creator_channel_name.replace(/\s+/g, '').toLowerCase() === channelName.toLowerCase()
-          );
-          
-          if (matchedCreator) {
-            creator = matchedCreator;
+          // We need to be more lenient here since URLs might have various transformations
+          for (const c of creatorsWithChannelNames) {
+            if (!c.creator_channel_name) continue;
+            
+            // Try multiple formats to match the URL version of the channel name
+            const urlFriendlyName = c.creator_channel_name.replace(/\s+/g, '').toLowerCase();
+            // Normalize the search term - decode URI components if needed
+            const searchTerm = channelName.replace(/\s+/g, '').toLowerCase();
+            
+            console.log(`Comparing "${urlFriendlyName}" with "${searchTerm}"`);
+            
+            if (urlFriendlyName === searchTerm) {
+              creator = c;
+              console.log("Found matching creator:", creator.id, creator.creator_channel_name);
+              break;
+            }
           }
-        }
         
         // As a fallback, try username
         if (!creator) {
@@ -2137,7 +2150,9 @@ export function registerRoutes(app: Express): void {
     try {
       // Check if the parameter starts with '@' indicating it's a channel name format
       if (idOrUsername.startsWith('@')) {
-        const channelName = idOrUsername.substring(1); // Remove the @ symbol
+        // Remove the @ symbol and decode URI components (spaces, special chars, etc.)
+        const channelName = decodeURIComponent(idOrUsername.substring(1));
+        console.log("Looking up creator comments by channel name:", channelName);
         
         // First try to find creator by exact channel_name
         let creator = await db.query.creators.findFirst({
@@ -2152,14 +2167,23 @@ export function registerRoutes(app: Express): void {
           });
           
           // Find a creator where the channel name without spaces matches our search term
-          const matchedCreator = creatorsWithChannelNames.find(c => 
-            c.creator_channel_name.replace(/\s+/g, '').toLowerCase() === channelName.toLowerCase()
-          );
-          
-          if (matchedCreator) {
-            creator = matchedCreator;
+          // We need to be more lenient here since URLs might have various transformations
+          for (const c of creatorsWithChannelNames) {
+            if (!c.creator_channel_name) continue;
+            
+            // Try multiple formats to match the URL version of the channel name
+            const urlFriendlyName = c.creator_channel_name.replace(/\s+/g, '').toLowerCase();
+            // Normalize the search term - decode URI components if needed
+            const searchTerm = channelName.replace(/\s+/g, '').toLowerCase();
+            
+            console.log(`Comparing "${urlFriendlyName}" with "${searchTerm}"`);
+            
+            if (urlFriendlyName === searchTerm) {
+              creator = c;
+              console.log("Found matching creator:", creator.id, creator.creator_channel_name);
+              break;
+            }
           }
-        }
         
         // As a fallback, try username
         if (!creator) {
