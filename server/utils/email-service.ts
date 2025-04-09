@@ -247,38 +247,64 @@ export class EmailService {
     let sentCount = 0;
     let failedCount = 0;
     const errors: any[] = [];
-    const batchSize = 50; // SendGrid recommends sending in batches
+    
+    // SendGrid recommends sending in smaller batches to avoid rate limits
+    // For testing, we'll start with a smaller batch size and increase it later
+    const batchSize = 1; 
 
     try {
+      // Generate default text version if not provided
+      const defaultTextMessage = textMessage || htmlMessage.replace(/<[^>]*>/g, '');
+
       // Process in batches to avoid rate limits
       for (let i = 0; i < recipients.length; i += batchSize) {
         const batch = recipients.slice(i, i + batchSize);
-        const messages = batch.map(recipient => {
-          // Personalize the content for each recipient
-          const personalizedText = textMessage?.replace(/{username}/g, recipient.username) || '';
-          const personalizedHtml = htmlMessage.replace(/{username}/g, recipient.username);
-          
-          return {
-            to: recipient.email,
-            from: process.env.SENDGRID_FROM_EMAIL || 'noreply@ourcasts.com',
-            subject,
-            text: personalizedText,
-            html: EmailService.generateThemedEmail(subject, personalizedHtml)
-          };
-        });
-
-        try {
-          await sgMail.send(messages);
-          sentCount += messages.length;
-        } catch (error) {
-          console.error(`Error sending batch email (batch ${i / batchSize + 1}):`, error);
-          failedCount += messages.length;
-          errors.push(error);
-        }
         
-        // Add a small delay between batches
-        if (i + batchSize < recipients.length) {
-          await new Promise(resolve => setTimeout(resolve, 1000));
+        try {
+          // For small batches or single recipients, it's easier to just send individually
+          for (const recipient of batch) {
+            // Personalize the content for each recipient
+            const personalizedText = defaultTextMessage.replace(/{username}/g, recipient.username);
+            const personalizedHtml = htmlMessage.replace(/{username}/g, recipient.username);
+            const themedHtml = EmailService.generateThemedEmail(subject, personalizedHtml);
+            
+            const msg = {
+              to: recipient.email,
+              from: process.env.SENDGRID_FROM_EMAIL || 'noreply@ourcasts.com',
+              subject,
+              text: personalizedText,
+              html: themedHtml
+            };
+
+            try {
+              await sgMail.send(msg);
+              console.log(`Email sent to ${recipient.email}`);
+              sentCount++;
+            } catch (err: any) {
+              console.error(`Failed to send email to ${recipient.email}:`, err);
+              
+              // Log detailed SendGrid error information
+              if (err.response && err.response.body) {
+                console.error("SendGrid error details:", JSON.stringify(err.response.body));
+              }
+              
+              failedCount++;
+              errors.push({
+                recipient: recipient.email,
+                error: err.message || 'Unknown error',
+                details: err.response?.body || {}
+              });
+            }
+            
+            // Add a small delay between emails
+            if (i + 1 < recipients.length) {
+              await new Promise(resolve => setTimeout(resolve, 500));
+            }
+          }
+        } catch (batchError) {
+          console.error(`Error processing batch ${i / batchSize + 1}:`, batchError);
+          failedCount += batch.length;
+          errors.push(batchError);
         }
       }
 
