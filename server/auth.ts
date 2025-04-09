@@ -331,19 +331,31 @@ export function setupAuth(app: Express) {
         return res.status(400).send("Missing required fields");
       }
 
-      const [existingUser] = await db
+      // Check for existing username
+      const [existingUserByUsername] = await db
         .select()
         .from(users)
         .where(eq(users.username, username))
         .limit(1);
 
-      if (existingUser) {
-        return res.status(400).send("Username already exists");
+      if (existingUserByUsername) {
+        return res.status(400).json({ error: "Username already exists" });
+      }
+
+      // Check for existing email
+      const [existingUserByEmail] = await db
+        .select()
+        .from(users)
+        .where(eq(users.email, email))
+        .limit(1);
+      
+      if (existingUserByEmail) {
+        return res.status(400).json({ error: "Email already registered" });
       }
 
       const hashedPassword = await crypto.hash(password);
-      console.log('Creating new user with hash:', hashedPassword);
-
+      const verificationToken = randomBytes(32).toString('hex');
+      
       const [newUser] = await db
         .insert(users)
         .values({
@@ -351,13 +363,34 @@ export function setupAuth(app: Express) {
           password: hashedPassword,
           email,
           emailVerified: false,
-          verificationToken: randomBytes(32).toString('hex')
+          verificationToken
         })
         .returning();
 
+      // Import and use the email service
+      const EmailService = (await import('./utils/email-service')).default;
+      
+      // Attempt to send verification email
+      const emailSent = await EmailService.sendVerificationEmail({
+        email,
+        username,
+        verificationToken
+      });
+
+      // Log verification info regardless of email sending success
+      console.log(
+        `User registered: ${username}, Email: ${email}, Verification URL: /verify-email?token=${verificationToken}`,
+      );
+
       // Auto-login is disabled until email is verified
-      res.json({ message: "Registration successful. Please verify your email." });
+      res.json({ 
+        message: emailSent 
+          ? "Registration successful. Please check your email to verify your account." 
+          : "Registration successful. Please verify your email. If you didn't receive an email, contact support.",
+        emailSent
+      });
     } catch (error) {
+      console.error("Error during registration:", error);
       next(error);
     }
   });

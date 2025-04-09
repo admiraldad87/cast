@@ -3,6 +3,7 @@ import { type Server } from "http";
 import { createServer, type Server as HTTPServer } from "http";
 import { db } from "@db";
 import roadmapRoutes from "./routes/roadmap";
+import adminEmailRoutes from "./routes/admin-email";
 import {
   casts,
   creators,
@@ -6017,5 +6018,6 @@ export function registerRoutes(app: Express): void {
 
   // Mount roadmap routes
   app.use('/api/roadmap', roadmapRoutes);
+  app.use('/api/admin/email', adminEmailRoutes);
 }
 
