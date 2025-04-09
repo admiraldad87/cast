@@ -48,7 +48,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { useAuth } from "../hooks/use-auth";
+import { useUser } from "../hooks/use-user";
 import { format } from "date-fns";
 
 // Form schema for comments
@@ -101,29 +101,12 @@ type RoadmapComment = {
 export default function RoadmapPage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const auth = useAuth();
-  const { user, isAuthenticated } = auth;
+  // Use the same hook as the header for consistent authentication
+  const { user, isLoggedIn: isAuthenticated } = useUser();
   const [selectedItem, setSelectedItem] = useState<RoadmapItem | null>(null);
   const [isCommentModalOpen, setIsCommentModalOpen] = useState(false);
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
   const [isSuggestionModalOpen, setIsSuggestionModalOpen] = useState(false);
-  
-  // Force authentication if token exists
-  useEffect(() => {
-    const token = localStorage.getItem('auth_token');
-    if (token && !isAuthenticated) {
-      console.log("Token exists but not authenticated - forcing authentication");
-      const loadUser = async () => {
-        try {
-          await auth.loginWithJWT(token);
-          console.log("Forced authentication successful");
-        } catch (error) {
-          console.error("Forced authentication failed:", error);
-        }
-      };
-      loadUser();
-    }
-  }, [isAuthenticated, auth]);
   const [filter, setFilter] = useState({
     category: "all",
     status: "all",
@@ -983,7 +966,7 @@ export default function RoadmapPage() {
 
 // User Suggestions List Component
 function UserSuggestionsList() {
-  const { user } = useAuth();
+  const { user } = useUser();
   const { toast } = useToast();
 
   // Load user's suggestions
