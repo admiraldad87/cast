@@ -1632,7 +1632,7 @@ export function registerRoutes(app: Express): void {
 
   // Unified creator endpoint that accepts both ID and username with @ prefix
   app.get("/api/creators/:idOrUsername", async (req, res) => {
-    console.log("API request received:", req.method, req.url);
+    console.log("API request received:", req.method, req.url, req.params);
     const idOrUsername = req.params.idOrUsername;
     let creator;
     
@@ -1641,77 +1641,89 @@ export function registerRoutes(app: Express): void {
       if (idOrUsername.startsWith('@')) {
         // Remove the @ symbol and decode URI components (spaces, special chars, etc.)
         const channelName = decodeURIComponent(idOrUsername.substring(1)); 
-        console.log("Looking up creator by channel name:", channelName);
+        console.log("[DEBUG] Looking up creator by channel name:", channelName);
         
         // First try to find creator by exact channel_name
         creator = await db.query.creators.findFirst({
           where: eq(creators.creator_channel_name, channelName),
           with: {
-            owner: true
+            user: true
           }
         });
         
+        console.log("[DEBUG] Result of exact lookup:", creator ? "Found" : "Not found");
+        
         // If not found by exact channel name, try to find by channel name without spaces (for URLs)
         if (!creator) {
-          console.log("Creator not found by exact match, trying URL-friendly versions");
-          const creatorsWithChannelNames = await db.query.creators.findMany({});
+          console.log("[DEBUG] Creator not found by exact match, trying URL-friendly versions");
+          const creatorsWithChannelNames = await db.query.creators.findMany({
+            columns: {
+              id: true,
+              creator_channel_name: true,
+              userId: true
+            }
+          });
+          
+          console.log("[DEBUG] Found", creatorsWithChannelNames.length, "creators to compare against");
           
           // Find a creator where the channel name without spaces matches our search term
-          // We need to be more lenient here since URLs might have various transformations
           for (const c of creatorsWithChannelNames) {
-            if (!c.creator_channel_name) continue;
+            if (!c.creator_channel_name) {
+              console.log("[DEBUG] Skipping creator with no channel name");
+              continue;
+            }
             
             // Try multiple formats to match the URL version of the channel name
             const urlFriendlyName = c.creator_channel_name.replace(/\s+/g, '').toLowerCase();
             // Normalize the search term - decode URI components if needed
             const searchTerm = channelName.replace(/\s+/g, '').toLowerCase();
             
-            console.log(`Comparing "${urlFriendlyName}" with "${searchTerm}"`);
+            console.log(`[DEBUG] Comparing "${urlFriendlyName}" with "${searchTerm}"`);
             
             if (urlFriendlyName === searchTerm) {
-              creator = c;
-              console.log("Found matching creator:", creator.id, creator.creator_channel_name);
+              // If found, fetch the complete creator record with the user relation
+              creator = await db.query.creators.findFirst({
+                where: eq(creators.id, c.id),
+                with: {
+                  user: true
+                }
+              });
+              console.log("[DEBUG] Found matching creator:", creator?.id, creator?.creator_channel_name);
               break;
             }
-          }
-          
-          if (creator && creator.id) {
-            // Get the full creator data with relations
-            creator = await db.query.creators.findFirst({
-              where: eq(creators.id, creator.id),
-              with: {
-                owner: true
-              }
-            });
           }
         }
         
         // As a fallback, try username
         if (!creator) {
+          console.log("[DEBUG] Still not found, trying username as fallback");
           creator = await db.query.creators.findFirst({
             where: eq(creators.username, channelName),
             with: {
-              owner: true
+              user: true
             }
           });
+          console.log("[DEBUG] Username lookup result:", creator ? "Found" : "Not found");
         }
       } 
       // Check if it's a channel name or username without @ prefix
       else if (isNaN(parseInt(idOrUsername))) {
+        console.log("[DEBUG] Looking up by channel name or username without @ prefix");
         // Try to find by channel name first
         creator = await db.query.creators.findFirst({
           where: eq(creators.creator_channel_name, idOrUsername),
           with: {
-            owner: true
+            user: true
           }
         });
         
         // If not found, try username as fallback
         if (!creator) {
+          console.log("[DEBUG] Not found by channel name, trying username");
           creator = await db.query.creators.findFirst({
             where: eq(creators.username, idOrUsername),
             with: {
-              owner: true
+              user: true
             }
           });
         }
@@ -1719,34 +1731,44 @@ export function registerRoutes(app: Express): void {
         // Try to parse as ID
         const creatorId = parseInt(idOrUsername);
         if (isNaN(creatorId)) {
+          console.log("[DEBUG] Invalid creator ID format");
           return res.status(400).json({ error: "Invalid creator ID format" });
         }
         
+        console.log("[DEBUG] Looking up by creator ID:", creatorId);
         // Find creator by ID
         creator = await db.query.creators.findFirst({
           where: eq(creators.id, creatorId),
           with: {
-            owner: true
+            user: true
           }
         });
       }
 
       if (!creator) {
+        console.log("[DEBUG] Creator not found after all attempts");
         return res.status(404).json({ error: "Creator not found" });
       }
 
-      // Map the result to include necessary owner fields
+      // Map the result to include owner information
       const creatorWithOwner = {
         ...creator,
-        owner: creator.owner ? {
-          username: creator.owner.username,
-          id: creator.owner.id
+        owner: creator.user ? {
+          username: creator.user.username,
+          id: creator.user.id,
+          email: creator.user.email
         } : null
       };
 
+      console.log("[DEBUG] Returning creator data:", { 
+        id: creatorWithOwner.id, 
+        name: creatorWithOwner.creator_channel_name, 
+        hasOwner: !!creatorWithOwner.owner 
+      });
+
       res.json(creatorWithOwner);
     } catch (error) {
-      console.error("Error fetching creator details:", error);
+      console.error("[DEBUG] Error fetching creator details:", error);
       res.status(500).json({ error: "Server error fetching creator details" });
     }
   });
@@ -2052,38 +2074,46 @@ export function registerRoutes(app: Express): void {
       if (idOrUsername.startsWith('@')) {
         // Remove the @ symbol and decode URI components (spaces, special chars, etc.)
         const channelName = decodeURIComponent(idOrUsername.substring(1));
-        console.log("Looking up creator casts by channel name:", channelName);
+        console.log("[DEBUG] Looking up creator casts by channel name:", channelName);
         
         // First try to find creator by exact channel_name
         let creator = await db.query.creators.findFirst({
           where: eq(creators.creator_channel_name, channelName),
-          columns: { id: true }
+          columns: { id: true, creator_channel_name: true }
         });
+        
+        console.log("[DEBUG] Result of exact lookup:", creator ? "Found" : "Not found");
         
         // If not found by exact channel name, try to find by channel name without spaces (for URLs)
         if (!creator) {
+          console.log("[DEBUG] Creator not found by exact match, trying URL-friendly versions");
           const creatorsWithChannelNames = await db.query.creators.findMany({
             columns: { id: true, creator_channel_name: true }
           });
           
+          console.log("[DEBUG] Found", creatorsWithChannelNames.length, "creators to compare against");
+          
           // Find a creator where the channel name without spaces matches our search term
-          // We need to be more lenient here since URLs might have various transformations
           for (const c of creatorsWithChannelNames) {
-            if (!c.creator_channel_name) continue;
+            if (!c.creator_channel_name) {
+              console.log("[DEBUG] Skipping creator with no channel name");
+              continue;
+            }
             
             // Try multiple formats to match the URL version of the channel name
             const urlFriendlyName = c.creator_channel_name.replace(/\s+/g, '').toLowerCase();
             // Normalize the search term - decode URI components if needed
             const searchTerm = channelName.replace(/\s+/g, '').toLowerCase();
             
-            console.log(`Comparing "${urlFriendlyName}" with "${searchTerm}"`);
+            console.log(`[DEBUG] Comparing "${urlFriendlyName}" with "${searchTerm}"`);
             
             if (urlFriendlyName === searchTerm) {
               creator = c;
-              console.log("Found matching creator:", creator.id, creator.creator_channel_name);
+              console.log("[DEBUG] Found matching creator:", creator.id, creator.creator_channel_name);
               break;
             }
           }
+        }
         
         // As a fallback, try username
         if (!creator) {
@@ -2152,38 +2182,47 @@ export function registerRoutes(app: Express): void {
       if (idOrUsername.startsWith('@')) {
         // Remove the @ symbol and decode URI components (spaces, special chars, etc.)
         const channelName = decodeURIComponent(idOrUsername.substring(1));
-        console.log("Looking up creator comments by channel name:", channelName);
+        console.log("[DEBUG] Looking up creator comments by channel name:", channelName);
         
         // First try to find creator by exact channel_name
         let creator = await db.query.creators.findFirst({
           where: eq(creators.creator_channel_name, channelName),
-          columns: { id: true }
+          columns: { id: true, creator_channel_name: true }
         });
+        
+        console.log("[DEBUG] Result of exact lookup:", creator ? "Found" : "Not found");
         
         // If not found by exact channel name, try to find by channel name without spaces (for URLs)
         if (!creator) {
+          console.log("[DEBUG] Creator not found by exact match, trying URL-friendly versions");
           const creatorsWithChannelNames = await db.query.creators.findMany({
-            columns: { id: true, creator_channel_name: true }
+            columns: { id: true, creator_channel_name: true, userId: true }
           });
           
+          console.log("[DEBUG] Found", creatorsWithChannelNames.length, "creators to compare against");
+          
           // Find a creator where the channel name without spaces matches our search term
-          // We need to be more lenient here since URLs might have various transformations
           for (const c of creatorsWithChannelNames) {
-            if (!c.creator_channel_name) continue;
+            if (!c.creator_channel_name) {
+              console.log("[DEBUG] Skipping creator with no channel name");
+              continue;
+            }
             
             // Try multiple formats to match the URL version of the channel name
             const urlFriendlyName = c.creator_channel_name.replace(/\s+/g, '').toLowerCase();
             // Normalize the search term - decode URI components if needed
             const searchTerm = channelName.replace(/\s+/g, '').toLowerCase();
             
-            console.log(`Comparing "${urlFriendlyName}" with "${searchTerm}"`);
+            console.log(`[DEBUG] Comparing "${urlFriendlyName}" with "${searchTerm}"`);
             
             if (urlFriendlyName === searchTerm) {
+              // If found, get complete creator record
               creator = c;
-              console.log("Found matching creator:", creator.id, creator.creator_channel_name);
+              console.log("[DEBUG] Found matching creator:", creator.id, creator.creator_channel_name);
               break;
             }
           }
+        }
         
         // As a fallback, try username
         if (!creator) {

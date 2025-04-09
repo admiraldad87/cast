@@ -247,7 +247,7 @@ export default function CreatorsPage() {
       >
         {filteredCreators?.map((creator) => (
           <div key={creator.id} className="relative">
-            <Link href={`/creator/@${encodeURIComponent(creator.creator_channel_name.replace(/\s+/g, ''))}`}>
+            <Link href={`/creator/@${encodeURIComponent(creator.creator_channel_name)}`}>
               <Card className="group mb-6 p-4 h-full transition-all hover:shadow-lg hover:scale-[1.02] bg-white border-orange-200/40 rounded-xl">
                 <div className="flex flex-col h-full space-y-4">
                   {/* Creator Info */}
