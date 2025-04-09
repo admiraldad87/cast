@@ -70,7 +70,11 @@ const CreatorDetailPage = () => {
   // Extract id or username from params
   const id = params.id;
   const username = params.username;
-  const creatorIdentifier = username ? `@${username}` : id;
+  
+  // For API requests, we need to format appropriately:
+  // 1. For numeric IDs, use as-is
+  // 2. For usernames, prepend @ symbol and encode to handle spaces and special characters
+  const creatorIdentifier = username ? `@${encodeURIComponent(username)}` : id;
 
   // Get current user data to check authentication
   const { data: user } = useQuery({

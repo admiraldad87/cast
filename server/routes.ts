@@ -1632,6 +1632,7 @@ export function registerRoutes(app: Express): void {
 
   // Unified creator endpoint that accepts both ID and username with @ prefix
   app.get("/api/creators/:idOrUsername", async (req, res) => {
+    console.log("API request received:", req.method, req.url);
     const idOrUsername = req.params.idOrUsername;
     let creator;
     
@@ -1639,6 +1640,7 @@ export function registerRoutes(app: Express): void {
       // Check if the parameter starts with '@' indicating it's a channel name format
       if (idOrUsername.startsWith('@')) {
         const channelName = idOrUsername.substring(1); // Remove the @ symbol
+        console.log("Looking up creator by channel name:", channelName);
         
         // First try to find creator by exact channel_name
         creator = await db.query.creators.findFirst({
@@ -1650,12 +1652,26 @@ export function registerRoutes(app: Express): void {
         
         // If not found by exact channel name, try to find by channel name without spaces (for URLs)
         if (!creator) {
+          console.log("Creator not found by exact match, trying URL-friendly versions");
           const creatorsWithChannelNames = await db.query.creators.findMany({});
           
           // Find a creator where the channel name without spaces matches our search term
-          creator = creatorsWithChannelNames.find(c => 
-            c.creator_channel_name.replace(/\s+/g, '').toLowerCase() === channelName.toLowerCase()
-          );
+          // We need to be more lenient here since URLs might have various transformations
+          for (const c of creatorsWithChannelNames) {
+            if (!c.creator_channel_name) continue;
+            
+            // Try multiple formats to match the URL version of the channel name
+            const urlFriendlyName = c.creator_channel_name.replace(/\s+/g, '').toLowerCase();
+            const searchTerm = channelName.toLowerCase();
+            
+            console.log(`Comparing "${urlFriendlyName}" with "${searchTerm}"`);
+            
+            if (urlFriendlyName === searchTerm) {
+              creator = c;
+              console.log("Found matching creator:", creator.id, creator.creator_channel_name);
+              break;
+            }
+          }
           
           if (creator && creator.id) {
             // Get the full creator data with relations
