@@ -97,8 +97,8 @@ export default function AdminEmailPage() {
   const messageTemplates = [
     {
       name: 'Welcome Message',
-      subject: 'Welcome to BassCast - Your Fishing Community',
-      message: `<h2>Welcome to BassCast!</h2>
+      subject: 'Welcome to OurCasts.com - Your Fishing Community',
+      message: `<h2>Welcome to OurCasts.com!</h2>
 <p>Hello {username},</p>
 <p>We're excited to have you join our fishing community. Here are some things you can do:</p>
 <ul>
@@ -108,11 +108,11 @@ export default function AdminEmailPage() {
   <li>Connect with other fishing enthusiasts</li>
 </ul>
 <p>If you have any questions, feel free to reach out to our support team.</p>
-<p>Tight lines!<br>The BassCast Team</p>`,
+<p>Tight lines!<br>The OurCasts.com Team</p>`,
     },
     {
       name: 'New Feature Announcement',
-      subject: 'New Features Launched on BassCast',
+      subject: 'New Features Launched on OurCasts.com',
       message: `<h2>New Features Just Launched!</h2>
 <p>Hello {username},</p>
 <p>We've been working hard to improve your experience, and we're excited to announce our latest features:</p>
@@ -122,7 +122,7 @@ export default function AdminEmailPage() {
   <li><strong>Improved Mobile Experience:</strong> Better navigation on all your devices</li>
 </ul>
 <p>Log in today to check out these exciting new features!</p>
-<p>Happy fishing!<br>The BassCast Team</p>`,
+<p>Happy fishing!<br>The OurCasts.com Team</p>`,
     },
     {
       name: 'Special Event',
@@ -132,9 +132,9 @@ export default function AdminEmailPage() {
 <p>We're hosting a special online event next weekend, and we'd love to have you join us!</p>
 <p><strong>What:</strong> Live Q&A with professional anglers<br>
 <strong>When:</strong> Saturday, May 15th at 2:00 PM EST<br>
-<strong>Where:</strong> Live on the BassCast platform</p>
+<strong>Where:</strong> Live on the OurCasts.com platform</p>
 <p>Don't miss this opportunity to learn from the pros and improve your fishing skills!</p>
-<p>See you there!<br>The BassCast Team</p>`,
+<p>See you there!<br>The OurCasts.com Team</p>`,
     },
   ];
 
@@ -196,14 +196,14 @@ export default function AdminEmailPage() {
       <body>
         <div class="container">
           <div class="header">
-            <img src="/assets/logo-large.png" alt="BassCast" />
+            <img src="/assets/logo-large.png" alt="OurCasts.com" />
           </div>
           <div class="content">
             ${message}
           </div>
           <div class="footer">
-            &copy; ${new Date().getFullYear()} BassCast - All Rights Reserved<br>
-            This email was sent to you because you have an account with BassCast.
+            &copy; ${new Date().getFullYear()} OurCasts.com - All Rights Reserved<br>
+            This email was sent to you because you have an account with OurCasts.com.
           </div>
         </div>
       </body>
@@ -586,13 +586,18 @@ export default function AdminEmailPage() {
                 </CardHeader>
                 <CardContent className="p-0">
                   <div className="border rounded-md overflow-hidden">
-                    <div className="bg-primary p-4 text-primary-foreground text-center">
-                      <div className="text-xl font-semibold mb-1">
+                    <div className="bg-primary px-4 py-3 text-primary-foreground flex justify-between items-center">
+                      <div className="text-xl font-semibold">
                         {form.getValues().subject || 'Email Subject'}
                       </div>
+                      <div className="text-xs opacity-80">
+                        To: {form.getValues().testMode ? 'Your Email (Test Mode)' : `${countRecipients(form.getValues().recipients)} Recipients`}
+                      </div>
                     </div>
-                    <ScrollArea className="h-[400px] w-full p-4 bg-white">
-                      <div dangerouslySetInnerHTML={{ __html: previewHtml }} />
+                    <ScrollArea className="h-[500px] w-full bg-slate-50" type="always">
+                      <div className="p-4 mx-auto max-w-[600px] bg-white shadow-sm my-4 rounded-sm">
+                        <div dangerouslySetInnerHTML={{ __html: previewHtml }} />
+                      </div>
                     </ScrollArea>
                   </div>
                   <Alert className="mt-4">

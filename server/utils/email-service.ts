@@ -43,7 +43,7 @@ export class EmailService {
     try {
       const msg = {
         to,
-        from: process.env.SENDGRID_FROM_EMAIL || 'noreply@basscast.fishing',
+        from: process.env.SENDGRID_FROM_EMAIL || 'noreply@ourcasts.com',
         subject,
         text,
         html,
@@ -109,14 +109,14 @@ export class EmailService {
       <body>
         <div class="container">
           <div class="header">
-            <img src="${BASE_URL}/assets/logo-large.png" alt="BassCast" />
+            <img src="${BASE_URL}/assets/logo-large.png" alt="OurCasts.com" />
           </div>
           <div class="content">
             ${content}
           </div>
           <div class="footer">
-            &copy; ${new Date().getFullYear()} BassCast - All Rights Reserved<br>
-            This email was sent to you because you have an account with BassCast.
+            &copy; ${new Date().getFullYear()} OurCasts.com - All Rights Reserved<br>
+            This email was sent to you because you have an account with OurCasts.com.
           </div>
         </div>
       </body>
@@ -130,7 +130,7 @@ export class EmailService {
   static async sendVerificationEmail(user: { email: string, username: string, verificationToken: string }): Promise<boolean> {
     const verificationUrl = `${BASE_URL}/verify-email?token=${user.verificationToken}`;
     
-    const subject = 'Verify Your BassCast Email Address';
+    const subject = 'Verify Your OurCasts.com Email Address';
     const text = `
       Hello ${user.username},
       
@@ -141,12 +141,12 @@ export class EmailService {
       If you did not create an account, please ignore this email.
       
       Thank you,
-      The BassCast Team
+      The OurCasts.com Team
     `;
     
     const htmlContent = `
       <h2>Hello ${user.username},</h2>
-      <p>Thank you for creating an account with BassCast!</p>
+      <p>Thank you for creating an account with OurCasts.com!</p>
       <p>Please verify your email address by clicking the button below:</p>
       <p style="text-align: center;">
         <a href="${verificationUrl}" class="button">Verify Email Address</a>
@@ -154,7 +154,7 @@ export class EmailService {
       <p>If the button doesn't work, you can also copy and paste the following link into your browser:</p>
       <p style="word-break: break-all;">${verificationUrl}</p>
       <p>If you did not create an account, please ignore this email.</p>
-      <p>Thank you,<br>The BassCast Team</p>
+      <p>Thank you,<br>The OurCasts.com Team</p>
     `;
     
     const html = EmailService.generateThemedEmail('Verify Your Email Address', htmlContent);
@@ -168,7 +168,7 @@ export class EmailService {
   static async sendPasswordResetEmail(user: { email: string, username: string, resetToken: string }): Promise<boolean> {
     const resetUrl = `${BASE_URL}/reset-password?token=${user.resetToken}`;
     
-    const subject = 'BassCast Password Reset';
+    const subject = 'OurCasts.com Password Reset';
     const text = `
       Hello ${user.username},
       
@@ -181,7 +181,7 @@ export class EmailService {
       If you did not request a password reset, please ignore this email.
       
       Thank you,
-      The BassCast Team
+      The OurCasts.com Team
     `;
     
     const htmlContent = `
@@ -193,7 +193,7 @@ export class EmailService {
       </p>
       <p>This link will expire in 1 hour.</p>
       <p>If you did not request a password reset, please ignore this email.</p>
-      <p>Thank you,<br>The BassCast Team</p>
+      <p>Thank you,<br>The OurCasts.com Team</p>
     `;
     
     const html = EmailService.generateThemedEmail('Reset Your Password', htmlContent);
@@ -211,13 +211,13 @@ export class EmailService {
       ${message}
       
       Thank you,
-      The BassCast Team
+      The OurCasts.com Team
     `;
     
     const htmlContent = `
       <h2>Hello ${user.username},</h2>
       <p>${message.replace(/\n/g, '</p><p>')}</p>
-      <p>Thank you,<br>The BassCast Team</p>
+      <p>Thank you,<br>The OurCasts.com Team</p>
     `;
     
     const html = EmailService.generateThemedEmail(subject, htmlContent);
@@ -260,7 +260,7 @@ export class EmailService {
           
           return {
             to: recipient.email,
-            from: process.env.SENDGRID_FROM_EMAIL || 'noreply@basscast.fishing',
+            from: process.env.SENDGRID_FROM_EMAIL || 'noreply@ourcasts.com',
             subject,
             text: personalizedText,
             html: EmailService.generateThemedEmail(subject, personalizedHtml)
