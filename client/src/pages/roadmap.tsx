@@ -398,7 +398,20 @@ export default function RoadmapPage() {
         <div className="flex flex-wrap items-center gap-2">
           <Button 
             onClick={() => {
+              console.log("Suggest Feature button clicked");
+              console.log("Auth state:", { 
+                isAuthenticated, 
+                userPresent: !!user,
+                userData: user ? {
+                  id: user.id,
+                  username: user.username,
+                  isAdmin: user.isAdmin
+                } : null,
+                tokenPresent: !!localStorage.getItem('auth_token')
+              });
+
               if (!isAuthenticated) {
+                console.log("User not authenticated, showing toast message");
                 toast({
                   title: "Authentication Required",
                   description: "Please log in to suggest features",
@@ -406,6 +419,8 @@ export default function RoadmapPage() {
                 });
                 return;
               }
+              
+              console.log("User authenticated, opening suggestion modal");
               setIsSuggestionModalOpen(true);
             }}
             className="bg-primary text-white hover:bg-primary/90 mr-4"
