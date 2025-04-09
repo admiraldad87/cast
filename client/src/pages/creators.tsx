@@ -247,7 +247,7 @@ export default function CreatorsPage() {
       >
         {filteredCreators?.map((creator) => (
           <div key={creator.id} className="relative">
-            <Link href={`/creator/${creator.id}`}>
+            <Link href={creator.username ? `/creator/@${creator.username}` : `/creator/${creator.id}`}>
               <Card className="group mb-6 p-4 h-full transition-all hover:shadow-lg hover:scale-[1.02] bg-white border-orange-200/40 rounded-xl">
                 <div className="flex flex-col h-full space-y-4">
                   {/* Creator Info */}
@@ -399,20 +399,23 @@ export default function CreatorsPage() {
 // Creator detail page component
 const CreatorDetailPage = () => {
   const { id } = useParams();
-  const navigate = useNavigate();
+  const [, navigate] = useLocation();
   const { toast } = useToast();
   const { data: user } = useQuery({ queryKey: ["/api/user"] });
   const queryClient = useQueryClient();
+  
+  // Handle both numeric IDs and @username format
+  const creatorIdentifier = id?.startsWith('@') ? id : id;
 
   // Fetch creator details
   const { data: creator, isLoading: creatorLoading } = useQuery({
-    queryKey: [`/api/creators/${id}`],
+    queryKey: [`/api/creators/${creatorIdentifier}`],
     enabled: !!id,
   });
 
   // Fetch creator casts
   const { data: creatorCasts, isLoading: castsLoading } = useQuery({
-    queryKey: [`/api/creators/${id}/casts`],
+    queryKey: [`/api/creators/${creatorIdentifier}/casts`],
     enabled: !!id,
   });
 
