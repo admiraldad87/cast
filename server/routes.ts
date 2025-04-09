@@ -309,7 +309,7 @@ export function registerRoutes(app: Express): void {
               cast: true,
             },
           },
-          user: true,
+          owner: true,
         },
         orderBy: (collections, { desc }) => [desc(collections.updatedAt)],
       });
@@ -378,7 +378,7 @@ export function registerRoutes(app: Express): void {
             },
             orderBy: (items, { desc }) => [desc(items.id)],
           },
-          user: true,
+          owner: true,
         },
         limit: 1,
       });
@@ -504,7 +504,7 @@ export function registerRoutes(app: Express): void {
       const [collection] = await db.query.collections.findMany({
         where: eq(collections.id, collectionId),
         with: {
-          user: true,
+          owner: true,
         },
         limit: 1,
       });
@@ -1647,7 +1647,7 @@ export function registerRoutes(app: Express): void {
         creator = await db.query.creators.findFirst({
           where: eq(creators.creator_channel_name, channelName),
           with: {
-            user: true
+            owner: true
           }
         });
         
@@ -1681,11 +1681,11 @@ export function registerRoutes(app: Express): void {
             console.log(`[DEBUG] Comparing "${urlFriendlyName}" with "${searchTerm}"`);
             
             if (urlFriendlyName === searchTerm) {
-              // If found, fetch the complete creator record with the user relation
+              // If found, fetch the complete creator record with the owner relation
               creator = await db.query.creators.findFirst({
                 where: eq(creators.id, c.id),
                 with: {
-                  user: true
+                  owner: true
                 }
               });
               console.log("[DEBUG] Found matching creator:", creator?.id, creator?.creator_channel_name);
@@ -1700,7 +1700,7 @@ export function registerRoutes(app: Express): void {
           creator = await db.query.creators.findFirst({
             where: eq(creators.username, channelName),
             with: {
-              user: true
+              owner: true
             }
           });
           console.log("[DEBUG] Username lookup result:", creator ? "Found" : "Not found");
@@ -1713,7 +1713,7 @@ export function registerRoutes(app: Express): void {
         creator = await db.query.creators.findFirst({
           where: eq(creators.creator_channel_name, idOrUsername),
           with: {
-            user: true
+            owner: true
           }
         });
         
@@ -1723,7 +1723,7 @@ export function registerRoutes(app: Express): void {
           creator = await db.query.creators.findFirst({
             where: eq(creators.username, idOrUsername),
             with: {
-              user: true
+              owner: true
             }
           });
         }
@@ -1740,7 +1740,7 @@ export function registerRoutes(app: Express): void {
         creator = await db.query.creators.findFirst({
           where: eq(creators.id, creatorId),
           with: {
-            user: true
+            owner: true
           }
         });
       }
@@ -1753,10 +1753,10 @@ export function registerRoutes(app: Express): void {
       // Map the result to include owner information
       const creatorWithOwner = {
         ...creator,
-        owner: creator.user ? {
-          username: creator.user.username,
-          id: creator.user.id,
-          email: creator.user.email
+        owner: creator.owner ? {
+          username: creator.owner.username,
+          id: creator.owner.id,
+          email: creator.owner.email
         } : null
       };
 
@@ -2283,7 +2283,7 @@ export function registerRoutes(app: Express): void {
       const allComments = await db.query.comments.findMany({
         where: inArray(comments.castId, castIds),
         with: {
-          user: true,
+          owner: true,
           cast: true
         },
         orderBy: (comments, { desc }) => [desc(comments.createdAt)],
@@ -2503,7 +2503,7 @@ export function registerRoutes(app: Express): void {
     const castComments = await db.query.comments.findMany({
       where: eq(comments.castId, parseInt(req.params.castId)),
       with: {
-        user: true,
+        owner: true,
       },
       orderBy: (comments, { desc }) => [desc(comments.createdAt)],
     });
@@ -2532,7 +2532,7 @@ export function registerRoutes(app: Express): void {
     const commentWithUser = await db.query.comments.findFirst({
       where: eq(comments.id, comment.id),
       with: {
-        user: true,
+        owner: true,
       },
     });
 
@@ -4923,7 +4923,7 @@ export function registerRoutes(app: Express): void {
     try {
       const leaderboard = await db.query.bassCoinsLeaderboard.findMany({
         with: {
-          user: true,
+          owner: true,
         },
         orderBy: (board, { desc }) => [
           desc(board.totalEarned),
@@ -4988,7 +4988,7 @@ export function registerRoutes(app: Express): void {
       const requests = await db.query.creatorVerificationRequests.findMany({
         where: eq(creatorVerificationRequests.status, status as string),
         with: {
-          user: true,
+          owner: true,
           creator: true
         },
         orderBy: [desc(creatorVerificationRequests.createdAt)]

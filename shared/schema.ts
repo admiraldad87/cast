@@ -128,7 +128,7 @@ export const bassCoinsFeatureRewardsRelations = relations(bassCoinsFeatureReward
 }));
 
 export const bassCoinsTransactionsRelations = relations(bassCoinsTransactions, ({ one }) => ({
-  user: one(users, {
+  owner: one(users, {
     fields: [bassCoinsTransactions.userId],
     references: [users.id],
   }),
@@ -143,7 +143,7 @@ export const bassCoinsTransactionsRelations = relations(bassCoinsTransactions, (
 }));
 
 export const bassCoinsLeaderboardRelations = relations(bassCoinsLeaderboard, ({ one }) => ({
-  user: one(users, {
+  owner: one(users, {
     fields: [bassCoinsLeaderboard.userId],
     references: [users.id],
   }),
@@ -154,7 +154,7 @@ export const bassCoinsAchievementsRelations = relations(bassCoinsAchievements, (
 }));
 
 export const userAchievementsRelations = relations(userAchievements, ({ one }) => ({
-  user: one(users, {
+  owner: one(users, {
     fields: [userAchievements.userId],
     references: [users.id],
   }),
@@ -209,7 +209,7 @@ export const creatorVerificationRequests = pgTable("creator_verification_request
 });
 
 export const creatorVerificationRequestsRelations = relations(creatorVerificationRequests, ({ one }) => ({
-  user: one(users, { fields: [creatorVerificationRequests.userId], references: [users.id] }),
+  owner: one(users, { fields: [creatorVerificationRequests.userId], references: [users.id] }),
   creator: one(creators, { fields: [creatorVerificationRequests.creatorId], references: [creators.id] }),
 }));
 
@@ -290,7 +290,7 @@ export const tutorialStepRelations = relations(tutorialSteps, ({ one }) => ({
 }));
 
 export const userTutorialProgressRelations = relations(userTutorialProgress, ({ one }) => ({
-  user: one(users, {
+  owner: one(users, {
     fields: [userTutorialProgress.userId],
     references: [users.id],
   }),
@@ -406,7 +406,7 @@ export const awards = pgTable("awards", {
 });
 
 export const commentsRelations = relations(comments, ({ one, many }) => ({
-  user: one(users, {
+  owner: one(users, {
     fields: [comments.userId],
     references: [users.id],
   }),
@@ -422,7 +422,7 @@ export const commentVotesRelations = relations(commentVotes, ({ one }) => ({
     fields: [commentVotes.commentId],
     references: [comments.id],
   }),
-  user: one(users, {
+  owner: one(users, {
     fields: [commentVotes.userId],
     references: [users.id],
   }),

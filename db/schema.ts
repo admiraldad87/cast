@@ -91,7 +91,7 @@ export const creatorFollowersRelations = relations(creatorFollowers, ({ one }) =
     fields: [creatorFollowers.creatorId],
     references: [creators.id],
   }),
-  follower: one(users, {
+  owner: one(users, {
     fields: [creatorFollowers.followerId],
     references: [users.id],
   }),
@@ -416,7 +416,7 @@ export const collectionItemsRelations = relations(
 );
 
 export const commentsRelations = relations(comments, ({ one, many }) => ({
-  user: one(users, {
+  owner: one(users, {
     fields: [comments.userId],
     references: [users.id],
   }),
@@ -432,7 +432,7 @@ export const commentVotesRelations = relations(commentVotes, ({ one }) => ({
     fields: [commentVotes.commentId],
     references: [comments.id],
   }),
-  user: one(users, {
+  owner: one(users, {
     fields: [commentVotes.userId],
     references: [users.id],
   }),
@@ -656,14 +656,14 @@ export const bassCoinsFeatureRewards = pgTable("bass_coins_feature_rewards", {
 
 // Add relations
 export const bassCoinsBalanceRelations = relations(bassCoinsBalance, ({ one }) => ({
-  user: one(users, {
+  owner: one(users, {
     fields: [bassCoinsBalance.userId],
     references: [users.id],
   }),
 }));
 
 export const bassCoinsTransactionsRelations = relations(bassCoinsTransactions, ({ one }) => ({
-  user: one(users, {
+  owner: one(users, {
     fields: [bassCoinsTransactions.userId],
     references: [users.id],
   }),
@@ -730,7 +730,7 @@ export const creatorVerificationRequests = pgTable("creator_verification_request
 });
 
 export const creatorVerificationRequestsRelations = relations(creatorVerificationRequests, ({ one }) => ({
-  user: one(users, { fields: [creatorVerificationRequests.userId], references: [users.id] }),
+  owner: one(users, { fields: [creatorVerificationRequests.userId], references: [users.id] }),
   creator: one(creators, { fields: [creatorVerificationRequests.creatorId], references: [creators.id] }),
 }));
 
@@ -741,7 +741,7 @@ export const selectCreatorVerificationRequestSchema = createSelectSchema(creator
 
 // Add collectionFollows relations
 export const collectionFollowsRelations = relations(collectionFollows, ({ one }) => ({
-  user: one(users, {
+  owner: one(users, {
     fields: [collectionFollows.userId],
     references: [users.id],
   }),
@@ -775,7 +775,7 @@ export const notifications = pgTable("notifications", {
 
 // Add notification relations
 export const notificationsRelations = relations(notifications, ({ one }) => ({
-  user: one(users, {
+  owner: one(users, {
     fields: [notifications.userId],
     references: [users.id],
   }),
@@ -858,12 +858,12 @@ export const roadmapItemsRelations = relations(roadmapItems, ({ one, many }) => 
 
 export const roadmapCommentsRelations = relations(roadmapComments, ({ one }) => ({
   roadmapItem: one(roadmapItems, { fields: [roadmapComments.roadmapItemId], references: [roadmapItems.id] }),
-  user: one(users, { fields: [roadmapComments.userId], references: [users.id] })
+  owner: one(users, { fields: [roadmapComments.userId], references: [users.id] })
 }));
 
 export const roadmapVotesRelations = relations(roadmapVotes, ({ one }) => ({
   roadmapItem: one(roadmapItems, { fields: [roadmapVotes.roadmapItemId], references: [roadmapItems.id] }),
-  user: one(users, { fields: [roadmapVotes.userId], references: [users.id] })
+  owner: one(users, { fields: [roadmapVotes.userId], references: [users.id] })
 }));
 
 export const insertRoadmapItemSchema = createInsertSchema(roadmapItems);
