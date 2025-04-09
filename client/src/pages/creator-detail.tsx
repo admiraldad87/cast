@@ -38,7 +38,7 @@ interface Creator {
   followers: number;
   avatarUrl: string | null;
   admin_notes: string | null;
-  owner_id: number | null;
+  userId: number | null;
   creator_type: string | null;
   content_quality_score: number | null;
   creator_channel_name: string;
@@ -266,7 +266,7 @@ const CreatorDetailPage = () => {
             {/* Action Buttons & Stats */}
             <div className="flex flex-col items-center gap-2">
               {/* Show Dashboard button for owners or admins */}
-              {user && (user.id === creator.owner_id || (user as any).isAdmin) && (
+              {user && (user.id === creator.userId || (user as any).isAdmin) && (
                 <Button
                   onClick={() => navigate(`/creator-dashboard/${creator.id}`)}
                   className="w-full md:w-auto"
@@ -279,7 +279,7 @@ const CreatorDetailPage = () => {
               )}
               
               {/* Show Claim This Page button for authenticated users when creator has no owner */}
-              {user && creator.owner_id === null && !creator.verified && (
+              {user && creator.userId === null && !creator.verified && (
                 <Button
                   onClick={() => navigate(`/verify-creator/${creator.id}`)}
                   className="w-full md:w-auto"
@@ -292,7 +292,7 @@ const CreatorDetailPage = () => {
               )}
               
               {/* Only show Follow button to non-owners */}
-              {(!user || (user.id !== creator.owner_id)) && (
+              {(!user || (user.id !== creator.userId)) && (
                 <Button
                   onClick={handleFollowClick}
                   className="w-full md:w-auto"
@@ -362,7 +362,7 @@ const CreatorDetailPage = () => {
             <TabsTrigger value="casts">Casts</TabsTrigger>
             <TabsTrigger value="about">About</TabsTrigger>
             {/* Only show Stats tab to admins or the creator owner */}
-            {((user as any)?.isAdmin || (user as any)?.id === creator.owner_id) && (
+            {((user as any)?.isAdmin || (user as any)?.id === creator.userId) && (
               <TabsTrigger value="stats">Stats</TabsTrigger>
             )}
           </TabsList>

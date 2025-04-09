@@ -47,7 +47,7 @@ export const creators = pgTable("creators", {
   creator_channel_x: text("creator_channel_x"),
   creator_type: text("creator_type", { enum: ["bass", "cat", "pan", "mixed"] }).default("mixed"),
   avatarUrl: text("avatar_url"),
-  owner_id: integer("owner_id").references(() => users.id, {
+  userId: integer("user_id").references(() => users.id, {
     onDelete: "set null",
   }),
   followers: integer("followers").default(0),
@@ -367,7 +367,7 @@ export const menuItemsRelations = relations(menuItems, ({ one, many }) => ({
 // Update the creator relations definition
 export const creatorRelations = relations(creators, ({ one, many }) => ({
   owner: one(users, {
-    fields: [creators.owner_id],
+    fields: [creators.userId],
     references: [users.id],
   }),
   casts: many(casts),
