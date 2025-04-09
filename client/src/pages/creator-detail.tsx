@@ -9,6 +9,7 @@ import { Separator } from "@/components/ui/separator";
 import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
 import CreatorCastCard from "@/components/creators/creator-cast-card";
+import { CelebrationAnimation } from "@/components/celebration-animation";
 import { format, parseISO } from "date-fns";
 import { Eye, Heart, MessageCircle, Share2, Users, Star, TrendingUp, Trophy, Clock, Calendar, Video, BarChart3, CheckCircle } from "lucide-react";
 // Extending the base types to handle null values properly
@@ -66,6 +67,7 @@ const CreatorDetailPage = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState("casts");
+  const [isCelebrating, setIsCelebrating] = useState(false);
   
   // Extract id or username from params
   const id = params.id;
@@ -146,6 +148,9 @@ const CreatorDetailPage = () => {
       queryClient.invalidateQueries({ queryKey: ["/api/creators/following"] });
       queryClient.invalidateQueries({ queryKey: ["/api/creators"] });
       queryClient.invalidateQueries({ queryKey: [`/api/creators/${creatorIdentifier}`] });
+
+      // Show celebration animation
+      setIsCelebrating(true);
 
       toast({
         description: "You're now following this creator",
@@ -745,6 +750,12 @@ const CreatorDetailPage = () => {
           </div>
         </TabsContent>
       </Tabs>
+      
+      {/* Celebration Animation */}
+      <CelebrationAnimation
+        show={isCelebrating}
+        onComplete={() => setIsCelebrating(false)}
+      />
     </div>
   );
 };
