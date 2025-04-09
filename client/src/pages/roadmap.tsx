@@ -266,23 +266,49 @@ export default function RoadmapPage() {
     mutationFn: async (data: SuggestionFormData) => {
       // Get the JWT token from localStorage
       const token = localStorage.getItem('auth_token');
+      console.log("Submitting roadmap suggestion with token:", token ? "Token present" : "No token");
+      console.log("Form data being submitted:", data);
       
-      const response = await fetch("/api/roadmap/suggest", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": token ? `Bearer ${token}` : "",
-        },
-        body: JSON.stringify(data),
-        credentials: "include", // Include cookies for authentication
-      });
-      
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || "Failed to submit suggestion");
+      try {
+        const response = await fetch("/api/roadmap/suggest", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": token ? `Bearer ${token}` : "",
+          },
+          body: JSON.stringify(data),
+          credentials: "include", // Include cookies for authentication
+        });
+        
+        console.log("Suggestion response status:", response.status);
+        const responseText = await response.text();
+        console.log("Suggestion response body:", responseText);
+        
+        if (!response.ok) {
+          // Try to parse as JSON if possible, otherwise use text
+          let errorMessage = "Failed to submit suggestion";
+          try {
+            const errorData = JSON.parse(responseText);
+            errorMessage = errorData.error || errorData.message || errorMessage;
+          } catch (e) {
+            errorMessage = responseText || errorMessage;
+          }
+          throw new Error(errorMessage);
+        }
+        
+        // Parse the response as JSON
+        let jsonData = {};
+        try {
+          jsonData = JSON.parse(responseText);
+        } catch (e) {
+          console.error("Failed to parse response as JSON:", e);
+        }
+        
+        return jsonData;
+      } catch (error) {
+        console.error("Error in suggestion mutation:", error);
+        throw error;
       }
-      
-      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/roadmap/user/suggestions"] });
