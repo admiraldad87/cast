@@ -1636,13 +1636,23 @@ export function registerRoutes(app: Express): void {
     let creator;
     
     try {
-      // Check if the parameter starts with '@' indicating it's a username
+      // Check if the parameter starts with '@' indicating it's a username format
       if (idOrUsername.startsWith('@')) {
         const username = idOrUsername.substring(1); // Remove the @ symbol
         
         // Find creator by username
         creator = await db.query.creators.findFirst({
           where: eq(creators.username, username),
+          with: {
+            owner: true
+          }
+        });
+      } 
+      // Check if it's a username without @ prefix
+      else if (isNaN(parseInt(idOrUsername))) {
+        // Try to find by username without the @ symbol
+        creator = await db.query.creators.findFirst({
+          where: eq(creators.username, idOrUsername),
           with: {
             owner: true
           }
@@ -1980,13 +1990,27 @@ export function registerRoutes(app: Express): void {
     let creatorId;
     
     try {
-      // Check if the parameter starts with '@' indicating it's a username
+      // Check if the parameter starts with '@' indicating it's a username format
       if (idOrUsername.startsWith('@')) {
         const username = idOrUsername.substring(1); // Remove the @ symbol
         
         // Find creator by username
         const creator = await db.query.creators.findFirst({
           where: eq(creators.username, username),
+          columns: { id: true }
+        });
+        
+        if (!creator) {
+          return res.status(404).json({ error: "Creator not found" });
+        }
+        
+        creatorId = creator.id;
+      } 
+      // Check if it's a username without @ prefix
+      else if (isNaN(parseInt(idOrUsername))) {
+        // Try to find by username without the @ symbol
+        const creator = await db.query.creators.findFirst({
+          where: eq(creators.username, idOrUsername),
           columns: { id: true }
         });
         
@@ -2023,13 +2047,27 @@ export function registerRoutes(app: Express): void {
     let creatorId;
     
     try {
-      // Check if the parameter starts with '@' indicating it's a username
+      // Check if the parameter starts with '@' indicating it's a username format
       if (idOrUsername.startsWith('@')) {
         const username = idOrUsername.substring(1); // Remove the @ symbol
         
         // Find creator by username
         const creator = await db.query.creators.findFirst({
           where: eq(creators.username, username),
+          columns: { id: true }
+        });
+        
+        if (!creator) {
+          return res.status(404).json({ error: "Creator not found" });
+        }
+        
+        creatorId = creator.id;
+      } 
+      // Check if it's a username without @ prefix
+      else if (isNaN(parseInt(idOrUsername))) {
+        // Try to find by username without the @ symbol
+        const creator = await db.query.creators.findFirst({
+          where: eq(creators.username, idOrUsername),
           columns: { id: true }
         });
         
