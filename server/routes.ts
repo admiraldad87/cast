@@ -1636,17 +1636,33 @@ export function registerRoutes(app: Express): void {
       return res.status(400).send("Invalid creator ID");
     }
 
-    const [creator] = await db
-      .select()
-      .from(creators)
-      .where(eq(creators.id, creatorId))
-      .limit(1);
+    try {
+      // Use the relational query to fetch creator with owner info
+      const creator = await db.query.creators.findFirst({
+        where: eq(creators.id, creatorId),
+        with: {
+          owner: true
+        }
+      });
 
-    if (!creator) {
-      return res.status(404).send("Creator not found");
+      if (!creator) {
+        return res.status(404).json({ error: "Creator not found" });
+      }
+
+      // Map the result to include necessary owner fields
+      const creatorWithOwner = {
+        ...creator,
+        owner: creator.owner ? {
+          username: creator.owner.username,
+          id: creator.owner.id
+        } : null
+      };
+
+      res.json(creatorWithOwner);
+    } catch (error) {
+      console.error("Error fetching creator details:", error);
+      res.status(500).json({ error: "Server error fetching creator details" });
     }
-
-    res.json(creator);
   });
   
   // Creator verification routes
