@@ -5250,15 +5250,15 @@ export function registerRoutes(app: Express): void {
           const creator = await tx.query.creators.findFirst({
             where: eq(creators.id, cast.creatorId),
             columns: {
-              userId: true
+              owner_id: true
             }
           });
           
-          if (creator?.userId) {
+          if (creator?.owner_id) {
             await tx
               .insert(bassCoinsTransactions)
               .values({
-                userId: creator.userId,
+                userId: creator.owner_id,
                 amount: creatorRewardAmount.toString(),
                 description: `Received award: ${awardType.name} on cast #${castId}`,
                 transactionType: 'earned'
@@ -5268,7 +5268,7 @@ export function registerRoutes(app: Express): void {
             await tx
               .insert(notifications)
               .values({
-                userId: creator.userId,
+                userId: creator.owner_id,
                 type: 'bass_coins',
                 message: `🏆 You received a ${awardType.name} award on your cast and earned ${creatorRewardAmount} Bass Coins!`,
                 relatedId: castId,
