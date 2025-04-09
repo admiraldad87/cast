@@ -17,7 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Plus, Search, Pencil, Trash2, ExternalLink, ArrowUpDown, Upload, Loader2, FileJson } from 'lucide-react';
+import { Plus, Search, Pencil, Trash2, ExternalLink, ArrowUpDown, Upload, Loader2, FileJson, RefreshCw } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
 import type { Cast } from '@db/schema';
@@ -890,10 +890,105 @@ export default function CastManagement() {
                               </Select>
                             </div>
                             <div className="flex flex-col space-y-1.5">
-                              <Label htmlFor="url">URL</Label>
+                              <div className="flex justify-between items-center mb-1">
+                                <Label htmlFor="url">URL</Label>
+                                <Button 
+                                  type="button" 
+                                  variant="outline" 
+                                  size="sm"
+                                  className="h-8"
+                                  onClick={() => {
+                                    const urlInput = document.querySelector(`#edit-url-${cast.id}`) as HTMLInputElement;
+                                    if (urlInput && urlInput.value) {
+                                      setCurrentEditCast(cast.id);
+                                      setEditMetadataLoading(true);
+                                      try {
+                                        const videoInfo = extractVideoId(urlInput.value);
+                                        if (videoInfo) {
+                                          fetch(`/api/video-metadata?platform=${videoInfo.platform}&id=${videoInfo.id}`, {
+                                            credentials: 'include',
+                                          })
+                                          .then(res => {
+                                            if (!res.ok) throw new Error('Failed to fetch metadata');
+                                            return res.json();
+                                          })
+                                          .then(metadata => {
+                                            const titleInput = document.querySelector(`#edit-title-${cast.id}`) as HTMLInputElement;
+                                            const descriptionInput = document.querySelector(`#edit-description-${cast.id}`) as HTMLTextAreaElement;
+                                            const thumbnailPreview = document.querySelector(`#edit-thumbnail-preview-${cast.id}`) as HTMLImageElement;
+                                            const thumbnailInput = document.querySelector(`#edit-thumbnailUrl-${cast.id}`) as HTMLInputElement;
+                                            
+                                            if (titleInput && metadata.title) {
+                                              titleInput.value = metadata.title;
+                                            }
+                                            
+                                            if (descriptionInput && metadata.description) {
+                                              descriptionInput.value = metadata.description;
+                                            }
+                                            
+                                            if (metadata.thumbnailUrl) {
+                                              if (thumbnailInput) {
+                                                thumbnailInput.value = metadata.thumbnailUrl;
+                                              }
+                                              
+                                              if (thumbnailPreview) {
+                                                thumbnailPreview.src = metadata.thumbnailUrl;
+                                                thumbnailPreview.style.display = 'block';
+                                              }
+                                            }
+                                            
+                                            toast({
+                                              title: "Success",
+                                              description: "Video metadata re-fetched successfully",
+                                            });
+                                          })
+                                          .catch(error => {
+                                            console.error('Metadata fetch error:', error);
+                                            toast({
+                                              title: "Error",
+                                              description: error.message,
+                                              variant: "destructive",
+                                            });
+                                          })
+                                          .finally(() => {
+                                            setEditMetadataLoading(false);
+                                          });
+                                        }
+                                      } catch (error) {
+                                        console.error('URL processing error:', error);
+                                        toast({
+                                          title: "Error",
+                                          description: "Invalid video URL",
+                                          variant: "destructive",
+                                        });
+                                        setEditMetadataLoading(false);
+                                      }
+                                    } else {
+                                      toast({
+                                        title: "Error",
+                                        description: "Please enter a URL first",
+                                        variant: "destructive",
+                                      });
+                                    }
+                                  }}
+                                  disabled={editMetadataLoading && currentEditCast === cast.id}
+                                >
+                                  {editMetadataLoading && currentEditCast === cast.id ? (
+                                    <>
+                                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                      Re-pulling...
+                                    </>
+                                  ) : (
+                                    <>
+                                      <RefreshCw className="mr-2 h-4 w-4" />
+                                      Re-pull Metadata
+                                    </>
+                                  )}
+                                </Button>
+                              </div>
                               <div className="relative">
                                 <Input
-                                  id="url"
+                                  id={`edit-url-${cast.id}`}
                                   name="url"
                                   defaultValue={cast.url}
                                   onChange={(e) => {
