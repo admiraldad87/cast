@@ -75,8 +75,14 @@ export function verifyToken(req: Request, res: Response, next: NextFunction) {
   const authHeader = req.headers.authorization;
   const token = authHeader && authHeader.split(' ')[1] || req.cookies?.token;
   
+  // Add enhanced logging
+  console.log(`JWT Auth: Request to ${req.method} ${req.path}`);
+  console.log(`JWT Auth: Authorization header ${authHeader ? 'present' : 'missing'}`);
+  console.log(`JWT Auth: Token ${token ? 'extracted' : 'not found'}`);
+  
   if (!token) {
     // No token, pass through as unauthenticated
+    console.log('JWT Auth: No token provided, continuing as unauthenticated');
     return next();
   }
 
@@ -92,9 +98,11 @@ export function verifyToken(req: Request, res: Response, next: NextFunction) {
       return true;
     };
     
+    console.log(`JWT Auth: Successfully authenticated user id: ${req.user.id}, username: ${req.user.username}`);
     next();
   } catch (error) {
     console.error('JWT verification error:', error);
+    console.log('JWT Auth: Invalid token, continuing as unauthenticated');
     // Invalid token, but still pass through as unauthenticated
     next();
   }
@@ -263,10 +271,19 @@ export function setupJwtAuth(app: any) {
 
 // Middleware to check authentication for protected routes
 export function requireAuth(req: Request, res: Response, next: NextFunction) {
+  console.log(`requireAuth: Request to ${req.method} ${req.path}`);
+  console.log(`requireAuth: isAuthenticated: ${req.isAuthenticated()}`);
+  console.log(`requireAuth: user present: ${!!req.user}`);
+  if (req.user) {
+    console.log(`requireAuth: user id: ${req.user.id}, username: ${req.user.username}`);
+  }
+  
   if (req.isAuthenticated()) {
+    console.log(`requireAuth: Authentication successful for ${req.path}`);
     return next();
   }
   
+  console.log(`requireAuth: Authentication failed for ${req.path}`);
   return res.status(401).json({ 
     error: "Authentication Required", 
     message: "You must be logged in to access this resource" 

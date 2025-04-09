@@ -14,7 +14,14 @@ import { and, eq, sql } from 'drizzle-orm';
 export function checkPermission(type: string, resourceName?: string, resourceId?: number) {
   return async (req: Request, res: Response, next: NextFunction) => {
     try {
-      console.log(`Checking permission: ${type}${resourceName ? `, resource: ${resourceName}` : ''}${resourceId ? `, ID: ${resourceId}` : ''}`);
+      console.log(`Checking permission for ${req.method} ${req.path}: ${type}${resourceName ? `, resource: ${resourceName}` : ''}${resourceId ? `, ID: ${resourceId}` : ''}`);
+      console.log(`Permission check - Auth headers: ${req.headers.authorization ? 'present' : 'missing'}`);
+      console.log(`Permission check - User authenticated: ${req.isAuthenticated()}`);
+      console.log(`Permission check - User object present: ${!!req.user}`);
+      
+      if (req.user) {
+        console.log(`Permission check - User ID: ${req.user.id}, Username: ${req.user.username}, isAdmin: ${!!req.user.isAdmin}`);
+      }
       
       // Determine user role - this is crucial for permission checks
       const userRole = !req.user || req.user.id === -1 ? 'guest' : 

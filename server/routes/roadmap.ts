@@ -669,6 +669,13 @@ router.get('/user/suggestions', requireAuth, checkPermission('feature', 'suggest
 // Suggest new roadmap item (for registered users)
 router.post('/suggest', requireAuth, checkPermission('feature', 'suggest_roadmap_feature'), async (req, res) => {
   try {
+    console.log('Suggest roadmap item - Authentication check:', {
+      isAuthenticated: req.isAuthenticated(),
+      hasUser: !!req.user,
+      userId: req.user?.id,
+      authHeader: req.headers.authorization ? 'present' : 'missing'
+    });
+    
     // User is already authenticated and authorized by middleware
     
     // Validate input
