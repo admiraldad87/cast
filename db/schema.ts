@@ -397,6 +397,10 @@ export const collectionsRelations = relations(collections, ({ one, many }) => ({
     fields: [collections.userId],
     references: [users.id],
   }),
+  owner: one(users, {
+    fields: [collections.userId],
+    references: [users.id],
+  }),
   items: many(collectionItems),
   followers: many(collectionFollows),
 }));

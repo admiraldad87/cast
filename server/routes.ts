@@ -504,7 +504,7 @@ export function registerRoutes(app: Express): void {
       const [collection] = await db.query.collections.findMany({
         where: eq(collections.id, collectionId),
         with: {
-          owner: true,
+          user: true,
         },
         limit: 1,
       });
@@ -1646,8 +1646,19 @@ export function registerRoutes(app: Express): void {
         // First try to find creator by exact channel_name
         creator = await db.query.creators.findFirst({
           where: eq(creators.creator_channel_name, channelName),
-          with: {
-            owner: true
+          columns: {
+            id: true,
+            creator_channel_name: true,
+            creator_channel_description: true,
+            creator_channel_youtube: true,
+            creator_channel_tiktok: true,
+            creator_channel_instagram: true,
+            creator_channel_facebook: true,
+            creator_channel_x: true,
+            creator_type: true,
+            avatarUrl: true,
+            username: true,
+            userId: true
           }
         });
         
@@ -1751,14 +1762,38 @@ export function registerRoutes(app: Express): void {
       }
 
       // Map the result to include owner information
-      const creatorWithOwner = {
-        ...creator,
-        owner: creator.owner ? {
+      let creatorWithOwner = { ...creator };
+      
+      // If creator.owner exists, use that, otherwise fetch user information if userId is present
+      if (creator.owner) {
+        creatorWithOwner.owner = {
           username: creator.owner.username,
           id: creator.owner.id,
           email: creator.owner.email
-        } : null
-      };
+        };
+      } else if (creator.userId) {
+        // If we only have a userId but no owner object, fetch the user information
+        const user = await db.query.users.findFirst({
+          where: eq(users.id, creator.userId),
+          columns: {
+            id: true,
+            username: true,
+            email: true
+          }
+        });
+        
+        if (user) {
+          creatorWithOwner.owner = {
+            username: user.username,
+            id: user.id,
+            email: user.email
+          };
+        } else {
+          creatorWithOwner.owner = null;
+        }
+      } else {
+        creatorWithOwner.owner = null;
+      }
 
       console.log("[DEBUG] Returning creator data:", { 
         id: creatorWithOwner.id, 
