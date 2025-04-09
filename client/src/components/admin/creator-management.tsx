@@ -75,7 +75,6 @@ type ExtendedCreator = Creator & {
     id: number;
     username: string;
   } | null;
-  owner_id: number | null;
 };
 
 function TransferOwnershipDialog({
@@ -623,16 +622,16 @@ export default function CreatorManagement() {
                   </div>
                 </TableCell>
                 <TableCell>
-                  {creator.owner_id && (
+                  {creator.userId && (
                     <div className="text-xs space-y-1">
-                      <div>Owner ID: {creator.owner_id}</div>
+                      <div>Owner ID: {creator.userId}</div>
                       <div>Username: {creator.owner?.username || 'No username'}</div>
                       <div className="text-muted-foreground">
-                        Debug: {JSON.stringify({ owner: creator.owner, owner_id: creator.owner_id }, null, 2)}
+                        Debug: {JSON.stringify({ owner: creator.owner, userId: creator.userId }, null, 2)}
                       </div>
                     </div>
                   )}
-                  {!creator.owner_id && (
+                  {!creator.userId && (
                     <span className="text-muted-foreground">Unclaimed</span>
                   )}
                 </TableCell>
