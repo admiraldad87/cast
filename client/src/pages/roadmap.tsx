@@ -101,11 +101,29 @@ type RoadmapComment = {
 export default function RoadmapPage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const { user, isAuthenticated } = useAuth();
+  const auth = useAuth();
+  const { user, isAuthenticated } = auth;
   const [selectedItem, setSelectedItem] = useState<RoadmapItem | null>(null);
   const [isCommentModalOpen, setIsCommentModalOpen] = useState(false);
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
   const [isSuggestionModalOpen, setIsSuggestionModalOpen] = useState(false);
+  
+  // Force authentication if token exists
+  useEffect(() => {
+    const token = localStorage.getItem('auth_token');
+    if (token && !isAuthenticated) {
+      console.log("Token exists but not authenticated - forcing authentication");
+      const loadUser = async () => {
+        try {
+          await auth.loginWithJWT(token);
+          console.log("Forced authentication successful");
+        } catch (error) {
+          console.error("Forced authentication failed:", error);
+        }
+      };
+      loadUser();
+    }
+  }, [isAuthenticated, auth]);
   const [filter, setFilter] = useState({
     category: "all",
     status: "all",
