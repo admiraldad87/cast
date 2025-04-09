@@ -373,7 +373,10 @@ function Router() {
         />
         <Route
           path="/creator/:id"
-          component={() => <PublicRoute component={CreatorDetailPage} />} /> {/* Added route for Creator Detail */}
+          component={() => <PublicRoute component={CreatorDetailPage} />} /> {/* Legacy numeric ID route */}
+        <Route
+          path="/creator/@:username"
+          component={() => <PublicRoute component={CreatorDetailPage} />} /> {/* New @username format */}
 
         {/* Fallback - MainLayout */}
         <Route component={() => <PublicRoute component={NotFound} />} />

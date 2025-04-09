@@ -52,6 +52,7 @@ interface Creator {
   last_review_date: Date | null;
   reviewed_by: number | null;
   internal_rating: number | null;
+  username: string;
   owner: {
     username: string;
   } | null;
@@ -60,11 +61,16 @@ interface Creator {
 }
 
 const CreatorDetailPage = () => {
-  const { id } = useParams();
+  const params = useParams();
   const [location, navigate] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState("casts");
+  
+  // Extract id or username from params
+  const id = params.id;
+  const username = params.username;
+  const creatorIdentifier = username ? `@${username}` : id;
 
   // Get current user data to check authentication
   const { data: user } = useQuery({
@@ -77,20 +83,20 @@ const CreatorDetailPage = () => {
     isLoading: creatorLoading,
     error: creatorError,
   } = useQuery<Creator>({
-    queryKey: [`/api/creators/${id}`],
-    enabled: !!id,
+    queryKey: [`/api/creators/${creatorIdentifier}`],
+    enabled: !!(id || username),
   });
 
   // Fetch creator casts
   const { data: creatorCasts, isLoading: castsLoading } = useQuery<Cast[]>({
-    queryKey: [`/api/creators/${id}/casts`],
-    enabled: !!id,
+    queryKey: [`/api/creators/${creatorIdentifier}/casts`],
+    enabled: !!(id || username) && !!creator,
   });
 
   // Fetch creator comments
   const { data: comments } = useQuery<any[]>({
-    queryKey: [`/api/creators/${id}/comments`],
-    enabled: !!id,
+    queryKey: [`/api/creators/${creatorIdentifier}/comments`],
+    enabled: !!(id || username) && !!creator,
   });
 
   // Fetch following status
@@ -99,8 +105,8 @@ const CreatorDetailPage = () => {
     enabled: !!user && user.id !== -1,
   });
 
-  const isFollowing = followingData?.some(
-    (f: any) => f.creatorId === parseInt(id as string) && f.isFollowing,
+  const isFollowing = creator && followingData?.some(
+    (f: any) => f.creatorId === creator.id && f.isFollowing,
   );
 
   // Follow mutation
@@ -124,7 +130,7 @@ const CreatorDetailPage = () => {
       // Invalidate queries to refresh data
       queryClient.invalidateQueries({ queryKey: ["/api/creators/following"] });
       queryClient.invalidateQueries({ queryKey: ["/api/creators"] });
-      queryClient.invalidateQueries({ queryKey: [`/api/creators/${id}`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/creators/${creatorIdentifier}`] });
 
       toast({
         description: "You're now following this creator",
@@ -160,7 +166,7 @@ const CreatorDetailPage = () => {
       // Invalidate queries to refresh data
       queryClient.invalidateQueries({ queryKey: ["/api/creators/following"] });
       queryClient.invalidateQueries({ queryKey: ["/api/creators"] });
-      queryClient.invalidateQueries({ queryKey: [`/api/creators/${id}`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/creators/${creatorIdentifier}`] });
 
       toast({
         description: "You've unfollowed this creator",
@@ -184,7 +190,9 @@ const CreatorDetailPage = () => {
       return;
     }
 
-    const creatorId = parseInt(id as string);
+    if (!creator) return;
+    
+    const creatorId = creator.id;
 
     if (isFollowing) {
       unfollowMutation.mutate(creatorId);
@@ -448,7 +456,7 @@ const CreatorDetailPage = () => {
                     creator: {
                       name: creator.creator_channel_name,
                       avatarUrl: creator.avatarUrl || "",
-                      username: "unknown", // Provide a fallback username
+                      username: creator.username || "", // Use the creator's username
                       creator_channel_name: creator.creator_channel_name,
                       creator_channel_description: creator.creator_channel_description || ""
                     }

@@ -47,6 +47,7 @@ export const creators = pgTable("creators", {
   creator_channel_x: text("creator_channel_x"),
   creator_type: text("creator_type", { enum: ["bass", "cat", "pan", "mixed"] }).default("mixed"),
   avatarUrl: text("avatar_url"),
+  username: text("username").unique(),
   userId: integer("user_id").references(() => users.id, {
     onDelete: "set null",
   }),

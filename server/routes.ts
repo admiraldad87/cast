@@ -1630,20 +1630,38 @@ export function registerRoutes(app: Express): void {
 
 
 
-  app.get("/api/creators/:id", async (req, res) => {
-    const creatorId = parseInt(req.params.id);
-    if (isNaN(creatorId)) {
-      return res.status(400).send("Invalid creator ID");
-    }
-
+  // Unified creator endpoint that accepts both ID and username with @ prefix
+  app.get("/api/creators/:idOrUsername", async (req, res) => {
+    const idOrUsername = req.params.idOrUsername;
+    let creator;
+    
     try {
-      // Use the relational query to fetch creator with owner info
-      const creator = await db.query.creators.findFirst({
-        where: eq(creators.id, creatorId),
-        with: {
-          owner: true
+      // Check if the parameter starts with '@' indicating it's a username
+      if (idOrUsername.startsWith('@')) {
+        const username = idOrUsername.substring(1); // Remove the @ symbol
+        
+        // Find creator by username
+        creator = await db.query.creators.findFirst({
+          where: eq(creators.username, username),
+          with: {
+            owner: true
+          }
+        });
+      } else {
+        // Try to parse as ID
+        const creatorId = parseInt(idOrUsername);
+        if (isNaN(creatorId)) {
+          return res.status(400).json({ error: "Invalid creator ID format" });
         }
-      });
+        
+        // Find creator by ID
+        creator = await db.query.creators.findFirst({
+          where: eq(creators.id, creatorId),
+          with: {
+            owner: true
+          }
+        });
+      }
 
       if (!creator) {
         return res.status(404).json({ error: "Creator not found" });
@@ -1957,29 +1975,77 @@ export function registerRoutes(app: Express): void {
 
 
 
-  app.get("/api/creators/:id/casts", async (req, res) => {
-    const creatorId = parseInt(req.params.id);
-    if (isNaN(creatorId)) {
-      return res.status(400).send("Invalid creator ID");
-    }
-
-    const creatorCasts = await db.query.casts.findMany({
-      where: eq(casts.creatorId, creatorId),
-      with: {
-        creator: true,
-      },
-      orderBy: (casts, { desc }) => [desc(casts.createdAt)],
-    });
-    res.json(creatorCasts);
-  });
-  
-  app.get("/api/creators/:id/comments", async (req, res) => {
-    const creatorId = parseInt(req.params.id);
-    if (isNaN(creatorId)) {
-      return res.status(400).send("Invalid creator ID");
-    }
+  app.get("/api/creators/:idOrUsername/casts", async (req, res) => {
+    const idOrUsername = req.params.idOrUsername;
+    let creatorId;
     
     try {
+      // Check if the parameter starts with '@' indicating it's a username
+      if (idOrUsername.startsWith('@')) {
+        const username = idOrUsername.substring(1); // Remove the @ symbol
+        
+        // Find creator by username
+        const creator = await db.query.creators.findFirst({
+          where: eq(creators.username, username),
+          columns: { id: true }
+        });
+        
+        if (!creator) {
+          return res.status(404).json({ error: "Creator not found" });
+        }
+        
+        creatorId = creator.id;
+      } else {
+        // Try to parse as ID
+        creatorId = parseInt(idOrUsername);
+        if (isNaN(creatorId)) {
+          return res.status(400).json({ error: "Invalid creator ID format" });
+        }
+      }
+
+      const creatorCasts = await db.query.casts.findMany({
+        where: eq(casts.creatorId, creatorId),
+        with: {
+          creator: true,
+        },
+        orderBy: (casts, { desc }) => [desc(casts.createdAt)],
+      });
+      
+      res.json(creatorCasts);
+    } catch (error) {
+      console.error("Error fetching creator casts:", error);
+      res.status(500).json({ error: "Server error fetching creator casts" });
+    }
+  });
+  
+  app.get("/api/creators/:idOrUsername/comments", async (req, res) => {
+    const idOrUsername = req.params.idOrUsername;
+    let creatorId;
+    
+    try {
+      // Check if the parameter starts with '@' indicating it's a username
+      if (idOrUsername.startsWith('@')) {
+        const username = idOrUsername.substring(1); // Remove the @ symbol
+        
+        // Find creator by username
+        const creator = await db.query.creators.findFirst({
+          where: eq(creators.username, username),
+          columns: { id: true }
+        });
+        
+        if (!creator) {
+          return res.status(404).json({ error: "Creator not found" });
+        }
+        
+        creatorId = creator.id;
+      } else {
+        // Try to parse as ID
+        creatorId = parseInt(idOrUsername);
+        if (isNaN(creatorId)) {
+          return res.status(400).json({ error: "Invalid creator ID format" });
+        }
+      }
+      
       // First get all casts by this creator
       const creatorCasts = await db.select({ id: casts.id })
         .from(casts)
@@ -2005,7 +2071,7 @@ export function registerRoutes(app: Express): void {
       res.json(allComments);
     } catch (error) {
       console.error("Error fetching creator comments:", error);
-      res.status(500).send("Failed to fetch creator comments");
+      res.status(500).json({ error: "Server error fetching creator comments" });
     }
   });
 
@@ -2307,6 +2373,30 @@ export function registerRoutes(app: Express): void {
         .limit(1);
 
       if (!existingCreator) {
+        // Generate a username from the creator name (if provided) or user's username
+        const nameSource = req.body.creator_channel_name || req.user.username;
+        // Remove special characters, keeping only letters, numbers and replace spaces with nothing
+        const generatedUsername = nameSource.toLowerCase().replace(/[^a-z0-9]/g, '');
+        
+        // Check if username already exists
+        const existingUsername = await db.query.creators.findFirst({
+          where: eq(creators.username, generatedUsername),
+          columns: { id: true }
+        });
+        
+        // If username exists, append a number to make it unique
+        let finalUsername = generatedUsername;
+        if (existingUsername) {
+          // Get count of creators with similar username and append count+1 to username
+          const similarUsernameCount = await db
+            .select({ count: sql<number>`count(*)` })
+            .from(creators)
+            .where(like(creators.username, `${generatedUsername}%`));
+          
+          const count = similarUsernameCount[0]?.count || 1;
+          finalUsername = `${generatedUsername}${count}`;
+        }
+
         // Create new creator profile
         const [newCreator] = await db
           .insert(creators)
@@ -2323,10 +2413,59 @@ export function registerRoutes(app: Express): void {
               req.body.creator_channel_instagram || null,
             creator_channel_facebook: req.body.creator_channel_facebook || null,
             creator_channel_x: req.body.creator_channel_x || null,
+            username: req.body.username || finalUsername, // Use provided username or generated one
           })
           .returning();
 
         return res.json(newCreator);
+      }
+
+      // For existing creators, handle username updates
+      let updatedUsername = existingCreator.username;
+      
+      // If username is explicitly provided and different from existing
+      if (req.body.username && req.body.username !== existingCreator.username) {
+        // Check if the new username already exists
+        const existingUsername = await db.query.creators.findFirst({
+          where: and(
+            eq(creators.username, req.body.username),
+            ne(creators.id, existingCreator.id)
+          ),
+          columns: { id: true }
+        });
+        
+        // Only update if username is available
+        if (existingUsername) {
+          return res.status(400).json({
+            error: "Username unavailable",
+            message: "This username is already taken by another creator"
+          });
+        }
+        
+        updatedUsername = req.body.username;
+      }
+      // If username is null or undefined but doesn't exist yet, generate one from the channel name
+      else if (!existingCreator.username && req.body.creator_channel_name) {
+        const generatedUsername = req.body.creator_channel_name.toLowerCase().replace(/[^a-z0-9]/g, '');
+        
+        // Check if username already exists
+        const existingUsername = await db.query.creators.findFirst({
+          where: eq(creators.username, generatedUsername),
+          columns: { id: true }
+        });
+        
+        // If username exists, append a number to make it unique
+        updatedUsername = generatedUsername;
+        if (existingUsername) {
+          // Get count of creators with similar username and append count+1 to username
+          const similarUsernameCount = await db
+            .select({ count: sql<number>`count(*)` })
+            .from(creators)
+            .where(like(creators.username, `${generatedUsername}%`));
+          
+          const count = similarUsernameCount[0]?.count || 1;
+          updatedUsername = `${generatedUsername}${count}`;
+        }
       }
 
       // Only update the creator record, not the user record
@@ -2361,6 +2500,7 @@ export function registerRoutes(app: Express): void {
             req.body.creator_channel_x !== undefined
               ? req.body.creator_channel_x
               : existingCreator.creator_channel_x,
+          username: updatedUsername, // Set the username
         })
         .where(eq(creators.id, existingCreator.id))
         .returning();
