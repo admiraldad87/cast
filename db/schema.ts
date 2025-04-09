@@ -769,7 +769,7 @@ export const notifications = pgTable("notifications", {
     .references(() => users.id)
     .notNull(),
   type: text("type", {
-    enum: ["collection_follow", "bass_coins", "system"],
+    enum: ["collection_follow", "bass_coins", "system", "creator_follow", "creator_verification", "achievement"],
   }).notNull(),
   message: text("message").notNull(),
   isRead: boolean("is_read").default(false),
