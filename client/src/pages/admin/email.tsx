@@ -164,7 +164,7 @@ export default function AdminEmailPage() {
 
   // Count recipients based on selection
   const countRecipients = (recipientType: string) => {
-    if (!users) return 0;
+    if (!users || !Array.isArray(users)) return 0;
     
     switch (recipientType) {
       case 'all':

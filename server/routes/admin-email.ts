@@ -10,7 +10,7 @@ const router = Router();
 /**
  * Get all users for email targeting
  */
-router.get('/users', checkPermission('feature', 'manage-users'), async (req, res) => {
+router.get('/users', checkPermission('feature', 'manage_email'), async (req, res) => {
   try {
     const usersList = await db.query.users.findMany({
       orderBy: (users, { asc }) => [asc(users.username)],
@@ -34,7 +34,7 @@ router.get('/users', checkPermission('feature', 'manage-users'), async (req, res
 /**
  * Send emails to targeted users
  */
-router.post('/send', checkPermission('feature', 'manage-users'), async (req, res) => {
+router.post('/send', checkPermission('feature', 'manage_email'), async (req, res) => {
   if (!req.user?.isAdmin) {
     return res.status(403).json({ error: 'Admin access required' });
   }
