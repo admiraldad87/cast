@@ -77,6 +77,30 @@ declare global {
   }
 }
 
+// Helper function to safely get bass coins balance
+async function getBassCoinsBalance(userId: number): Promise<number> {
+  try {
+    const balanceResult = await db.execute(sql`
+      SELECT COALESCE(SUM(CASE 
+        WHEN transaction_type = 'awarded' OR transaction_type = 'earned' THEN amount::numeric
+        WHEN transaction_type = 'spent' THEN -amount::numeric
+        ELSE 0
+      END), 0) as sum
+      FROM bass_coins_transactions
+      WHERE user_id = ${userId}
+    `);
+    
+    // PostgreSQL returns rows, access them safely with fallbacks
+    return parseFloat(
+      balanceResult.rows && balanceResult.rows[0] ? 
+      balanceResult.rows[0].sum || '0' : '0'
+    );
+  } catch (error) {
+    console.error("Error getting bass coins balance:", error);
+    return 0; // Default to 0 in case of error
+  }
+}
+
 // Configure multer for handling file uploads
 const storage = multer.diskStorage({
   destination: "uploads/",
@@ -5183,18 +5207,8 @@ export function registerRoutes(app: Express): void {
         return res.status(404).json({ error: 'Award type not found or inactive' });
       }
       
-      // Get user's bass coins balance
-      const [balanceResult] = await db.execute<{ sum: string }>(sql`
-        SELECT COALESCE(SUM(CASE 
-          WHEN transaction_type = 'awarded' OR transaction_type = 'earned' THEN amount::numeric
-          WHEN transaction_type = 'spent' THEN -amount::numeric
-          ELSE 0
-        END), 0) as sum
-        FROM bass_coins_transactions
-        WHERE user_id = ${req.user.id}
-      `);
-      
-      const currentBalance = parseFloat(balanceResult.sum);
+      // Get user's bass coins balance using the helper function
+      const currentBalance = await getBassCoinsBalance(req.user.id);
       
       // Check if user has enough bass coins
       if (currentBalance < awardType.bassCoinsPrice) {
@@ -5354,18 +5368,8 @@ export function registerRoutes(app: Express): void {
         return res.status(404).json({ error: 'Award type not found or inactive' });
       }
       
-      // Get user's bass coins balance
-      const [balanceResult] = await db.execute<{ sum: string }>(sql`
-        SELECT COALESCE(SUM(CASE 
-          WHEN transaction_type = 'awarded' OR transaction_type = 'earned' THEN amount::numeric
-          WHEN transaction_type = 'spent' THEN -amount::numeric
-          ELSE 0
-        END), 0) as sum
-        FROM bass_coins_transactions
-        WHERE user_id = ${req.user.id}
-      `);
-      
-      const currentBalance = parseFloat(balanceResult.sum);
+      // Get user's bass coins balance using the helper function
+      const currentBalance = await getBassCoinsBalance(req.user.id);
       
       // Check if user has enough bass coins
       if (currentBalance < awardType.bassCoinsPrice) {
