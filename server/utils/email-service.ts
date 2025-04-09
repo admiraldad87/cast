@@ -41,19 +41,27 @@ export class EmailService {
     }
 
     try {
+      const fromEmail = process.env.SENDGRID_FROM_EMAIL || 'noreply@ourcasts.com';
+      console.log(`Using sender email: ${fromEmail}`);
+      
       const msg = {
         to,
-        from: process.env.SENDGRID_FROM_EMAIL || 'noreply@ourcasts.com',
+        from: fromEmail,
         subject,
         text,
         html,
       };
 
-      await sgMail.send(msg);
+      console.log(`Sending email to: ${to} with subject: ${subject}`);
+      const response = await sgMail.send(msg);
+      console.log(`Email API response:`, JSON.stringify(response));
       console.log(`Email sent successfully to: ${to}`);
       return true;
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error sending email:', error);
+      if (error.response) {
+        console.error('SendGrid API response:', JSON.stringify(error.response.body));
+      }
       return false;
     }
   }
