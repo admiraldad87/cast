@@ -5227,7 +5227,7 @@ export function registerRoutes(app: Express): void {
             resourceType: 'cast',
             resourceId: castId,
             awardTypeId: awardType.id,
-            awardedBy: req.user!.id
+            grantedByUserId: req.user!.id
           })
           .returning();
         
@@ -5388,7 +5388,7 @@ export function registerRoutes(app: Express): void {
             resourceType,
             resourceId,
             awardTypeId: awardType.id,
-            awardedBy: req.user!.id
+            grantedByUserId: req.user!.id
           })
           .returning();
         
