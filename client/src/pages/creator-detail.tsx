@@ -116,21 +116,32 @@ const CreatorDetailPage = () => {
   // Follow mutation
   const followMutation = useMutation({
     mutationFn: async (creatorId: number) => {
+      console.log(`Attempting to follow creator with ID: ${creatorId}`);
+      
+      // Get JWT token from localStorage
+      const token = localStorage.getItem("token");
+      
       const response = await fetch(`/api/creators/${creatorId}/follow`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          // Include token if available
+          ...(token ? { "Authorization": `Bearer ${token}` } : {})
         },
       });
 
       if (!response.ok) {
         const error = await response.json();
+        console.error("Follow error response:", error);
         throw new Error(error.error || "Failed to follow creator");
       }
 
-      return response.json();
+      const data = await response.json();
+      console.log("Follow success response:", data);
+      return data;
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
+      console.log("Follow mutation success:", data);
       // Invalidate queries to refresh data
       queryClient.invalidateQueries({ queryKey: ["/api/creators/following"] });
       queryClient.invalidateQueries({ queryKey: ["/api/creators"] });
@@ -141,6 +152,7 @@ const CreatorDetailPage = () => {
       });
     },
     onError: (error) => {
+      console.error("Follow mutation error:", error);
       toast({
         variant: "destructive",
         description:
@@ -152,21 +164,32 @@ const CreatorDetailPage = () => {
   // Unfollow mutation
   const unfollowMutation = useMutation({
     mutationFn: async (creatorId: number) => {
+      console.log(`Attempting to unfollow creator with ID: ${creatorId}`);
+      
+      // Get JWT token from localStorage
+      const token = localStorage.getItem("token");
+      
       const response = await fetch(`/api/creators/${creatorId}/unfollow`, {
         method: "DELETE",
         headers: {
           "Content-Type": "application/json",
+          // Include token if available
+          ...(token ? { "Authorization": `Bearer ${token}` } : {})
         },
       });
 
       if (!response.ok) {
         const error = await response.json();
+        console.error("Unfollow error response:", error);
         throw new Error(error.error || "Failed to unfollow creator");
       }
 
-      return response.json();
+      const data = await response.json();
+      console.log("Unfollow success response:", data);
+      return data;
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
+      console.log("Unfollow mutation success:", data);
       // Invalidate queries to refresh data
       queryClient.invalidateQueries({ queryKey: ["/api/creators/following"] });
       queryClient.invalidateQueries({ queryKey: ["/api/creators"] });
@@ -177,6 +200,7 @@ const CreatorDetailPage = () => {
       });
     },
     onError: (error) => {
+      console.error("Unfollow mutation error:", error);
       toast({
         variant: "destructive",
         description:
@@ -197,6 +221,7 @@ const CreatorDetailPage = () => {
     if (!creator) return;
     
     const creatorId = creator.id;
+    console.log("Following creator:", creatorId, creator);
 
     if (isFollowing) {
       unfollowMutation.mutate(creatorId);
