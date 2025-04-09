@@ -251,7 +251,7 @@ export default function RoadmapPage() {
   // Suggestion mutation
   const suggestionMutation = useMutation({
     mutationFn: async (data: SuggestionFormData) => {
-      const response = await fetch("/api/roadmap/suggestions", {
+      const response = await fetch("/api/roadmap/suggest", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -267,7 +267,7 @@ export default function RoadmapPage() {
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/roadmap/suggestions"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/roadmap/user/suggestions"] });
       toast({
         title: "Success",
         description: "Your feature suggestion has been submitted for review",
@@ -911,9 +911,9 @@ function UserSuggestionsList() {
 
   // Load user's suggestions
   const { data: userSuggestions, isLoading: isLoadingSuggestions } = useQuery({
-    queryKey: ["/api/roadmap/suggestions"],
+    queryKey: ["/api/roadmap/user/suggestions"],
     queryFn: async () => {
-      const response = await fetch("/api/roadmap/suggestions");
+      const response = await fetch("/api/roadmap/user/suggestions");
       if (!response.ok) {
         throw new Error("Failed to fetch your suggestions");
       }
