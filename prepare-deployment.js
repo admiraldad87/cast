@@ -105,7 +105,7 @@ async function prepareDeployment() {
     await copyDirectory(path.join(__dirname, 'server'), path.join(__dirname, 'dist', 'server-src'));
     
     // Create a proper server entry point with authentication support
-    const serverMainFile = `// Main server entry point for deployment
+    const serverMainFile = "// Main server entry point for deployment\n" +
 import 'dotenv/config';
 import express from 'express';
 import path from 'path';
@@ -342,8 +342,7 @@ app.get('*', (req, res) => {
 app.listen(PORT, '0.0.0.0', () => {
   console.log("Server is running on port " + PORT + " in " + (process.env.NODE_ENV || 'development') + " mode");
   console.log("Authentication is enabled with secure cookies");
-});
-`;
+});";
     
     await fs.writeFile(path.join(__dirname, 'dist', 'index.js'), serverMainFile);
     console.log('✅ Created simplified server entry point');
