@@ -24,7 +24,8 @@ router.get('/users', checkPermission('feature', 'manage-email'), async (req, res
       }
     });
     
-    return res.json(usersList);
+    // Wrap users list in an object with a users property as expected by the frontend
+    return res.json({ users: usersList });
   } catch (error) {
     console.error('Error fetching users for email:', error);
     return res.status(500).json({ error: 'Failed to fetch users' });

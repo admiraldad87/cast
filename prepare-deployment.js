@@ -156,7 +156,7 @@ async function prepareDeployment() {
 "\n" +
 "    return storedKey === keyHex;\n" +
 "  }\n" +
-"};";
+"};\n" +
 
 "// Create Express app\n" +
 "const app = express();\n" +
