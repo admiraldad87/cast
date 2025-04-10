@@ -20,7 +20,7 @@ const JWT_SECRET = process.env.JWT_SECRET || process.env.REPL_ID || 'fishing-app
 const JWT_EXPIRY = '24h'; // Token valid for 24 hours
 
 // Simplified crypto implementation with detailed logging
-const crypto = {
+export const crypto = {
   hash: async (password: string) => {
     const salt = randomBytes(16).toString('hex');
     const key = (await scryptAsync(password, salt, 32)) as Buffer;
@@ -267,6 +267,10 @@ export function setupJwtAuth(app: any) {
       user: req.isAuthenticated() ? req.user : null
     });
   });
+  
+  // Import auth routes
+  const authRoutes = require('./routes/auth').default;
+  app.use('/api/auth', authRoutes);
 }
 
 // Middleware to check authentication for protected routes

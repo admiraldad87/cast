@@ -12,11 +12,22 @@ import { Separator } from '@/components/ui/separator';
 import { motion } from 'framer-motion';
 import { Loader2 } from 'lucide-react';
 import { useLocation } from 'wouter';
+import { useMutation } from '@tanstack/react-query';
+import { apiRequest } from '@/lib/queryClient';
 
 interface AuthFormData {
   username: string;
   password: string;
   email?: string;
+}
+
+interface ForgotPasswordFormData {
+  email: string;
+}
+
+interface ResetPasswordFormData {
+  password: string;
+  confirmPassword: string;
 }
 
 // Generate an array of 25 nature elements with random positions and delays
@@ -35,22 +46,40 @@ const natureElements = Array.from({ length: 25 }, (_, i) => ({
 }));
 
 export default function AuthPage() {
-  // Check URL for mode=register parameter to determine initial state
+  // Check URL for various modes: register, reset-password, forgot-password
+  const [mode, setMode] = useState<'login' | 'register' | 'forgot-password' | 'reset-password'>(() => {
+    const params = new URLSearchParams(window.location.search);
+    const urlMode = params.get('mode');
+    
+    if (urlMode === 'register') return 'register';
+    if (urlMode === 'forgot-password') return 'forgot-password';
+    if (urlMode === 'reset-password') return 'reset-password';
+    return 'login';
+  });
+  
   const [isRegister, setIsRegister] = useState(() => {
     const params = new URLSearchParams(window.location.search);
     return params.get('mode') === 'register';
   });
+  
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [resetToken, setResetToken] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('token') || '';
+  });
+  
   const [redirectUrl] = useState(() => {
     const params = new URLSearchParams(window.location.search);
     const ref = params.get('ref') || sessionStorage.getItem('redirectUrl') || '/';
     sessionStorage.removeItem('redirectUrl');
     return decodeURIComponent(ref);
   });
+  
   const { login, register } = useUser();
   const { toast } = useToast();
   const [, setLocation] = useLocation();
 
+  // Form for login/register
   const form = useForm<AuthFormData>({
     defaultValues: {
       username: '',
@@ -59,6 +88,85 @@ export default function AuthPage() {
     },
   });
 
+  // Form for forgot password
+  const forgotPasswordForm = useForm<ForgotPasswordFormData>({
+    defaultValues: {
+      email: '',
+    },
+  });
+
+  // Form for password reset
+  const resetPasswordForm = useForm<ResetPasswordFormData>({
+    defaultValues: {
+      password: '',
+      confirmPassword: '',
+    },
+  });
+
+  // Request password reset mutation
+  const requestResetMutation = useMutation({
+    mutationFn: async (data: ForgotPasswordFormData) => {
+      const response = await apiRequest('/api/auth/forgot-password', {
+        method: 'POST',
+        data
+      });
+      return response;
+    },
+    onSuccess: () => {
+      toast({
+        title: 'Password Reset Email Sent',
+        description: 'Check your email for a link to reset your password.',
+      });
+      // Switch back to login mode after a delay
+      setTimeout(() => {
+        setMode('login');
+        const newUrl = `${window.location.pathname}`;
+        window.history.replaceState({}, '', newUrl);
+      }, 3000);
+    },
+    onError: (error: any) => {
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to send password reset email',
+        variant: 'destructive',
+      });
+    }
+  });
+
+  // Reset password mutation
+  const resetPasswordMutation = useMutation({
+    mutationFn: async (data: ResetPasswordFormData) => {
+      const response = await apiRequest('/api/auth/reset-password', {
+        method: 'POST',
+        data: {
+          ...data,
+          token: resetToken
+        }
+      });
+      return response;
+    },
+    onSuccess: () => {
+      toast({
+        title: 'Password Reset Successful',
+        description: 'Your password has been updated. You can now log in with your new password.',
+      });
+      // Switch to login mode after a delay
+      setTimeout(() => {
+        setMode('login');
+        const newUrl = `${window.location.pathname}`;
+        window.history.replaceState({}, '', newUrl);
+      }, 3000);
+    },
+    onError: (error: any) => {
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to reset password',
+        variant: 'destructive',
+      });
+    }
+  });
+
+  // Submit handler for login/register form
   async function onSubmit(data: AuthFormData) {
     try {
       setIsSubmitting(true);
@@ -103,6 +211,323 @@ export default function AuthPage() {
     }
   }
 
+  // Submit handler for forgot password form
+  function onForgotPasswordSubmit(data: ForgotPasswordFormData) {
+    requestResetMutation.mutate(data);
+  }
+
+  // Submit handler for reset password form
+  function onResetPasswordSubmit(data: ResetPasswordFormData) {
+    if (data.password !== data.confirmPassword) {
+      toast({
+        title: 'Error',
+        description: 'Passwords do not match',
+        variant: 'destructive',
+      });
+      return;
+    }
+    resetPasswordMutation.mutate(data);
+  }
+
+  // Helper function to render the appropriate title and description
+  const renderHeader = () => {
+    let title = '';
+    let description = '';
+
+    switch (mode) {
+      case 'register':
+        title = 'Create Account';
+        description = redirectUrl 
+          ? 'Please register to continue. You\'ll be redirected back automatically.'
+          : 'Join our community of fishing enthusiasts';
+        break;
+      case 'forgot-password':
+        title = 'Reset Password';
+        description = 'Enter your email address to receive a password reset link';
+        break;
+      case 'reset-password':
+        title = 'Create New Password';
+        description = 'Enter your new password below';
+        break;
+      default: // login
+        title = 'Welcome Back';
+        description = redirectUrl 
+          ? 'Please log in to continue. You\'ll be redirected back automatically.'
+          : 'Sign in to access your account';
+        break;
+    }
+
+    return (
+      <CardHeader className="space-y-1">
+        <CardTitle className="text-2xl text-center">{title}</CardTitle>
+        <p className="text-sm text-muted-foreground text-center">{description}</p>
+      </CardHeader>
+    );
+  };
+
+  // Helper function to render the login and register form
+  const renderLoginRegisterForm = () => (
+    <>
+      {/* Social Login Buttons */}
+      <div className="space-y-3 mb-4">
+        <Button 
+          variant="outline" 
+          className="w-full" 
+          disabled
+        >
+          <SiGoogle className="mr-2 h-4 w-4" />
+          Continue with Google
+          <span className="text-xs ml-2 text-muted-foreground">(Coming Soon)</span>
+        </Button>
+        <Button 
+          variant="outline" 
+          className="w-full" 
+          disabled
+        >
+          <SiApple className="mr-2 h-4 w-4" />
+          Continue with Apple
+          <span className="text-xs ml-2 text-muted-foreground">(Coming Soon)</span>
+        </Button>
+        <Button 
+          variant="outline" 
+          className="w-full" 
+          disabled
+        >
+          <SiFacebook className="mr-2 h-4 w-4" />
+          Continue with Facebook
+          <span className="text-xs ml-2 text-muted-foreground">(Coming Soon)</span>
+        </Button>
+      </div>
+
+      <div className="relative mb-4">
+        <div className="absolute inset-0 flex items-center">
+          <Separator className="w-full" />
+        </div>
+        <div className="relative flex justify-center text-xs uppercase">
+          <span className="bg-background px-2 text-muted-foreground">
+            Or continue with
+          </span>
+        </div>
+      </div>
+
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <FormField
+            control={form.control}
+            name="username"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Username</FormLabel>
+                <FormControl>
+                  <Input {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          {mode === 'register' && (
+            <FormField
+              control={form.control}
+              name="email"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Email</FormLabel>
+                  <FormControl>
+                    <Input type="email" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          )}
+
+          <FormField
+            control={form.control}
+            name="password"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Password</FormLabel>
+                <FormControl>
+                  <Input type="password" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <Button type="submit" className="w-full" disabled={isSubmitting}>
+            {isSubmitting ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                {mode === 'register' ? 'Creating Account...' : 'Signing In...'}
+              </>
+            ) : (
+              mode === 'register' ? 'Register' : 'Login'
+            )}
+          </Button>
+        </form>
+      </Form>
+
+      <div className="mt-4 text-center flex flex-col space-y-2">
+        {mode === 'login' && (
+          <Button
+            variant="link"
+            onClick={() => {
+              setMode('forgot-password');
+              const params = new URLSearchParams();
+              params.set('mode', 'forgot-password');
+              const newUrl = `${window.location.pathname}?${params.toString()}`;
+              window.history.replaceState({}, '', newUrl);
+            }}
+            className="text-sm text-muted-foreground hover:text-primary"
+          >
+            Forgot your password?
+          </Button>
+        )}
+
+        <Button
+          variant="link"
+          onClick={() => {
+            // Toggle between login and register
+            const newMode = mode === 'register' ? 'login' : 'register';
+            setMode(newMode);
+            setIsRegister(newMode === 'register');
+            
+            // Update URL to reflect the new mode, preserving the ref parameter
+            const params = new URLSearchParams(window.location.search);
+            const ref = params.get('ref');
+            
+            // Create a new URL with the updated mode parameter
+            const newParams = new URLSearchParams();
+            if (newMode === 'register') {
+              newParams.set('mode', 'register');
+            }
+            if (ref) {
+              newParams.set('ref', ref);
+            }
+            
+            // Replace the current URL without triggering a page refresh
+            const newUrl = `${window.location.pathname}${newParams.toString() ? '?' + newParams.toString() : ''}`;
+            window.history.replaceState({}, '', newUrl);
+          }}
+          className="text-sm text-muted-foreground hover:text-primary"
+        >
+          {mode === 'register'
+            ? 'Already have an account? Login'
+            : "Don't have an account? Register"}
+        </Button>
+      </div>
+    </>
+  );
+
+  // Helper function to render the forgot password form
+  const renderForgotPasswordForm = () => (
+    <Form {...forgotPasswordForm}>
+      <form onSubmit={forgotPasswordForm.handleSubmit(onForgotPasswordSubmit)} className="space-y-4">
+        <FormField
+          control={forgotPasswordForm.control}
+          name="email"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Email</FormLabel>
+              <FormControl>
+                <Input type="email" placeholder="Enter your email address" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <Button type="submit" className="w-full" disabled={requestResetMutation.isPending}>
+          {requestResetMutation.isPending ? (
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              Sending Reset Link...
+            </>
+          ) : (
+            'Send Reset Link'
+          )}
+        </Button>
+
+        <div className="mt-4 text-center">
+          <Button
+            variant="link"
+            onClick={() => {
+              setMode('login');
+              const newUrl = window.location.pathname;
+              window.history.replaceState({}, '', newUrl);
+            }}
+            className="text-sm text-muted-foreground hover:text-primary"
+          >
+            Back to Login
+          </Button>
+        </div>
+      </form>
+    </Form>
+  );
+
+  // Helper function to render the reset password form
+  const renderResetPasswordForm = () => (
+    <Form {...resetPasswordForm}>
+      <form onSubmit={resetPasswordForm.handleSubmit(onResetPasswordSubmit)} className="space-y-4">
+        <FormField
+          control={resetPasswordForm.control}
+          name="password"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>New Password</FormLabel>
+              <FormControl>
+                <Input type="password" placeholder="Enter your new password" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={resetPasswordForm.control}
+          name="confirmPassword"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Confirm Password</FormLabel>
+              <FormControl>
+                <Input type="password" placeholder="Confirm your new password" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <Button type="submit" className="w-full" disabled={resetPasswordMutation.isPending}>
+          {resetPasswordMutation.isPending ? (
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              Resetting Password...
+            </>
+          ) : (
+            'Reset Password'
+          )}
+        </Button>
+
+        <div className="mt-4 text-center">
+          <Button
+            variant="link"
+            onClick={() => {
+              setMode('login');
+              const newUrl = window.location.pathname;
+              window.history.replaceState({}, '', newUrl);
+            }}
+            className="text-sm text-muted-foreground hover:text-primary"
+          >
+            Back to Login
+          </Button>
+        </div>
+      </form>
+    </Form>
+  );
+
+  // Main render function
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-background relative overflow-hidden">
       {/* Nature-themed animated background */}
@@ -129,154 +554,14 @@ export default function AuthPage() {
 
       <div className="relative w-full max-w-md mx-4 z-10">
         <Card className="border-2">
-          <CardHeader className="space-y-1">
-            <CardTitle className="text-2xl text-center">
-              {isRegister ? 'Create Account' : 'Welcome Back'}
-            </CardTitle>
-            <p className="text-sm text-muted-foreground text-center">
-              {redirectUrl ? (
-                <span>Please log in to continue. You'll be redirected back automatically.</span>
-              ) : (
-                isRegister 
-                  ? 'Join our community of fishing enthusiasts'
-                  : 'Sign in to access your account'
-              )}
-            </p>
-          </CardHeader>
+          {renderHeader()}
           <CardContent>
-            {/* Social Login Buttons */}
-            <div className="space-y-3 mb-4">
-              <Button 
-                variant="outline" 
-                className="w-full" 
-                disabled
-              >
-                <SiGoogle className="mr-2 h-4 w-4" />
-                Continue with Google
-                <span className="text-xs ml-2 text-muted-foreground">(Coming Soon)</span>
-              </Button>
-              <Button 
-                variant="outline" 
-                className="w-full" 
-                disabled
-              >
-                <SiApple className="mr-2 h-4 w-4" />
-                Continue with Apple
-                <span className="text-xs ml-2 text-muted-foreground">(Coming Soon)</span>
-              </Button>
-              <Button 
-                variant="outline" 
-                className="w-full" 
-                disabled
-              >
-                <SiFacebook className="mr-2 h-4 w-4" />
-                Continue with Facebook
-                <span className="text-xs ml-2 text-muted-foreground">(Coming Soon)</span>
-              </Button>
-            </div>
-
-            <div className="relative mb-4">
-              <div className="absolute inset-0 flex items-center">
-                <Separator className="w-full" />
-              </div>
-              <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-background px-2 text-muted-foreground">
-                  Or continue with
-                </span>
-              </div>
-            </div>
-
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                <FormField
-                  control={form.control}
-                  name="username"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Username</FormLabel>
-                      <FormControl>
-                        <Input {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                {isRegister && (
-                  <FormField
-                    control={form.control}
-                    name="email"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Email</FormLabel>
-                        <FormControl>
-                          <Input type="email" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                )}
-
-                <FormField
-                  control={form.control}
-                  name="password"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Password</FormLabel>
-                      <FormControl>
-                        <Input type="password" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <Button type="submit" className="w-full" disabled={isSubmitting}>
-                  {isSubmitting ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      {isRegister ? 'Creating Account...' : 'Signing In...'}
-                    </>
-                  ) : (
-                    isRegister ? 'Register' : 'Login'
-                  )}
-                </Button>
-              </form>
-            </Form>
-
-            <div className="mt-4 text-center">
-              <Button
-                variant="link"
-                onClick={() => {
-                  // Toggle mode
-                  const newMode = !isRegister;
-                  setIsRegister(newMode);
-                  
-                  // Update URL to reflect the new mode, preserving the ref parameter
-                  const params = new URLSearchParams(window.location.search);
-                  const ref = params.get('ref');
-                  
-                  // Create a new URL with the updated mode parameter
-                  const newParams = new URLSearchParams();
-                  if (newMode) {
-                    newParams.set('mode', 'register');
-                  }
-                  if (ref) {
-                    newParams.set('ref', ref);
-                  }
-                  
-                  // Replace the current URL without triggering a page refresh
-                  const newUrl = `${window.location.pathname}${newParams.toString() ? '?' + newParams.toString() : ''}`;
-                  window.history.replaceState({}, '', newUrl);
-                }}
-                className="text-sm text-muted-foreground hover:text-primary"
-              >
-                {isRegister
-                  ? 'Already have an account? Login'
-                  : "Don't have an account? Register"}
-              </Button>
-            </div>
+            {mode === 'login' || mode === 'register' 
+              ? renderLoginRegisterForm() 
+              : mode === 'forgot-password'
+                ? renderForgotPasswordForm()
+                : renderResetPasswordForm()
+            }
           </CardContent>
         </Card>
       </div>
