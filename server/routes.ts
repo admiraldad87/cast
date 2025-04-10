@@ -3587,6 +3587,51 @@ export function registerRoutes(app: Express): void {
     }
   });
 
+  // Admin password reset endpoint
+  app.post("/api/admin/users/:id/reset-password", checkPermission("feature", "manage-users"), async (req, res) => {
+    const userId = parseInt(req.params.id);
+    if (isNaN(userId)) {
+      return res.status(400).send("Invalid user ID");
+    }
+
+    const { password } = req.body;
+    if (!password || typeof password !== 'string' || password.length < 6) {
+      return res.status(400).json({
+        error: "Validation error",
+        message: "Please provide a valid password (minimum 6 characters)"
+      });
+    }
+
+    try {
+      // Generate password hash using the crypto utility
+      const hashedPassword = await crypto.hash(password);
+      
+      // Update user with new password
+      const [user] = await db
+        .update(users)
+        .set({
+          password: hashedPassword,
+          // Reset any active password reset tokens
+          passwordResetToken: null,
+          passwordResetExpires: null
+        })
+        .where(eq(users.id, userId))
+        .returning();
+
+      if (!user) {
+        return res.status(404).send("User not found");
+      }
+
+      res.json({
+        success: true,
+        message: "Password has been reset successfully"
+      });
+    } catch (error) {
+      console.error("Error resetting user password:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
   // Add this endpoint after the other creator management endpoints
   // Transfer creator ownership
   app.put(

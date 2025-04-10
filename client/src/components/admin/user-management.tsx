@@ -18,7 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Plus, Search, Pencil, Shield, ShieldOff, CheckCircle2 } from 'lucide-react';
+import { Plus, Search, Pencil, Shield, ShieldOff, CheckCircle2, Key } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
 import type { User } from '@db/schema';
@@ -52,11 +52,20 @@ const updateUserSchema = z.object({
   email: z.string().email("Invalid email address"),
 });
 
+const resetPasswordSchema = z.object({
+  password: z.string().min(6, "Password must be at least 6 characters"),
+  confirmPassword: z.string()
+}).refine((data) => data.password === data.confirmPassword, {
+  message: "Passwords don't match",
+  path: ["confirmPassword"],
+});
+
 export default function UserManagement() {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState('10');
   const [editingUser, setEditingUser] = useState<User | null>(null);
+  const [resetPasswordUser, setResetPasswordUser] = useState<User | null>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -186,6 +195,39 @@ export default function UserManagement() {
       });
     },
   });
+  
+  const resetPasswordMutation = useMutation({
+    mutationFn: async ({ userId, password }: { userId: number; password: string }) => {
+      const response = await fetch(`/api/admin/users/${userId}/reset-password`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({ password }),
+      });
+      if (!response.ok) {
+        throw new Error(await response.text());
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/users'] });
+      setResetPasswordUser(null);
+      resetPasswordForm.reset({ password: '', confirmPassword: '' });
+      toast({
+        title: "Success",
+        description: "User password reset successfully",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
 
   const form = useForm<z.infer<typeof userSchema>>({
     resolver: zodResolver(userSchema),
@@ -198,6 +240,14 @@ export default function UserManagement() {
   });
   const updateForm = useForm<z.infer<typeof updateUserSchema>>({
     resolver: zodResolver(updateUserSchema),
+  });
+  
+  const resetPasswordForm = useForm<z.infer<typeof resetPasswordSchema>>({
+    resolver: zodResolver(resetPasswordSchema),
+    defaultValues: {
+      password: '',
+      confirmPassword: ''
+    }
   });
 
   const handleCreateUser = (data: z.infer<typeof userSchema>) => {
@@ -224,6 +274,15 @@ export default function UserManagement() {
 
   const handleVerifyUser = (userId: number) => {
     verifyUserMutation.mutate(userId);
+  };
+  
+  const handleResetPassword = (data: z.infer<typeof resetPasswordSchema>) => {
+    if (!resetPasswordUser) return;
+    
+    resetPasswordMutation.mutate({
+      userId: resetPasswordUser.id,
+      password: data.password
+    });
   };
 
   useEffect(() => {
