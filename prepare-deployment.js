@@ -227,7 +227,7 @@ passport.deserializeUser(async (id, done) => {
 passport.use(
     new LocalStrategy(async (username, password, done) => {
       try {
-        console.log(`Login attempt for user: ${username}`);
+        console.log("Login attempt for user: " + username);
 
         const [user] = await db.execute(
           \`SELECT * FROM users WHERE username = $1 LIMIT 1\`, 
@@ -342,8 +342,8 @@ app.get('*', (req, res) => {
 
 // Start the server
 app.listen(PORT, '0.0.0.0', () => {
-  console.log(\`Server is running on port \${PORT} in \${process.env.NODE_ENV || 'development'} mode\`);
-  console.log(\`Authentication is enabled with secure cookies\`);
+  console.log("Server is running on port " + PORT + " in " + (process.env.NODE_ENV || 'development') + " mode");
+  console.log("Authentication is enabled with secure cookies");
 });
 `;
     
@@ -452,9 +452,9 @@ try {
     for (const file of criticalFiles) {
       try {
         await fs.access(path.join(__dirname, file));
-        console.log(`✅ Critical file present: ${file}`);
+        console.log("✅ Critical file present: " + file);
       } catch (err) {
-        console.error(`❌ Missing critical file: ${file}`);
+        console.error("❌ Missing critical file: " + file);
         allCriticalFilesExist = false;
       }
     }
@@ -475,14 +475,14 @@ async function cleanDirectory(directory) {
   try {
     await fs.rm(directory, { recursive: true, force: true });
     await fs.mkdir(directory, { recursive: true });
-    console.log(`✅ Cleaned directory: ${directory}`);
+    console.log("✅ Cleaned directory: " + directory);
   } catch (err) {
-    console.error(`❌ Error cleaning directory ${directory}:`, err.message);
+    console.error("❌ Error cleaning directory " + directory + ":", err.message);
     // Create the directory if it doesn't exist
     try {
       await fs.mkdir(directory, { recursive: true });
     } catch (mkdirErr) {
-      console.error(`❌ Could not create directory ${directory}:`, mkdirErr.message);
+      console.error("❌ Could not create directory " + directory + ":", mkdirErr.message);
     }
   }
 }
@@ -514,7 +514,7 @@ async function copyDirectory(source, destination) {
     
     return true;
   } catch (err) {
-    console.error(`❌ Error copying directory from ${source} to ${destination}:`, err.message);
+    console.error("❌ Error copying directory from " + source + " to " + destination + ":", err.message);
     return false;
   }
 }
