@@ -257,23 +257,15 @@ router.get('/sendgrid-status', async (req, res) => {
     console.error('Error message:', error.message);
     
     // Format detailed error response
-    const errorResponse: {
-      success: boolean;
-      timestamp: string;
-      status: string;
-      error: string;
-      name?: string;
-      code?: string | number;
-      details?: any;
-      suggestions?: string[];
-    } = {
+    const errorResponse = {
       success: false,
       timestamp: new Date().toISOString(),
       status: 'offline',
       error: error.message || 'Unknown error',
       name: error.name,
       code: error.code,
-      suggestions: []
+      details: null as any,
+      suggestions: [] as string[]
     };
     
     // Extract SendGrid-specific error details if available

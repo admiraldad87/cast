@@ -51,10 +51,14 @@ export class EmailService {
       // Use a simple API call to validate the key - fetching the first sender identity
       sgMail.setApiKey(process.env.SENDGRID_API_KEY);
       
+      // Get the configured sender email or use default
+      const fromEmail = process.env.SENDGRID_FROM_EMAIL || 'info@ourcasts.com';
+      console.log(`API validation - Using sender email: ${fromEmail}`);
+      
       // Setting up a minimal test message
       const msg = {
         to: 'test@example.com', // This won't actually be sent
-        from: 'info@ourcasts.com',
+        from: fromEmail,
         subject: 'API Key Validation',
         text: 'Testing API key validity',
         mail_settings: {
@@ -368,9 +372,13 @@ export class EmailService {
             const personalizedHtml = htmlMessage.replace(/{username}/g, recipient.username);
             const themedHtml = EmailService.generateThemedEmail(subject, personalizedHtml);
             
+            // Use the configured sender email from env variables or fallback to default
+            const fromEmail = process.env.SENDGRID_FROM_EMAIL || 'info@ourcasts.com';
+            console.log(`Mass email sending: Using sender email: ${fromEmail}`);
+            
             const msg = {
               to: recipient.email,
-              from: 'info@ourcasts.com',
+              from: fromEmail,
               subject,
               text: personalizedText,
               html: themedHtml
