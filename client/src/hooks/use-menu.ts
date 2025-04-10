@@ -11,6 +11,11 @@ export type MenuItem = {
   order: number;
   active: boolean;
   parentId: number | null;
+  // Add access properties for permissions dialog
+  adminAccess?: boolean;
+  creatorAccess?: boolean;
+  userAccess?: boolean;
+  guestAccess?: boolean;
 };
 
 export function useMenu(menuType: "main" | "header" | "admin" = "main") { // Added 'admin' to menuType

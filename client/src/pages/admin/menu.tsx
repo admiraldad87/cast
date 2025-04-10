@@ -157,6 +157,15 @@ export default function AdminMenu() {
   };
 
   const handlePermissionChange = async (id: number, field: string, value: boolean) => {
+    // Optimistically update the local state for immediate UI feedback
+    setSelectedItem((prev) => {
+      if (!prev) return null;
+      return {
+        ...prev,
+        [field]: value,
+      };
+    });
+
     try {
       const response = await fetch(`/api/admin/menu/${id}`, {
         method: 'PUT',
@@ -176,6 +185,16 @@ export default function AdminMenu() {
       });
     } catch (error) {
       console.error('Error updating permissions:', error);
+      
+      // Revert the local state change if the API call fails
+      setSelectedItem((prev) => {
+        if (!prev) return null;
+        return {
+          ...prev,
+          [field]: !value, // Revert to previous value
+        };
+      });
+      
       toast({
         description: "Failed to update permissions",
         variant: "destructive"
