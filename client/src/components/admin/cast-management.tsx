@@ -669,10 +669,15 @@ export default function CastManagement() {
                           className="h-20 w-32 object-cover rounded"
                           style={{ display: form.watch("thumbnailUrl") ? 'block' : 'none' }}
                         />
+                        {/* Hidden input for the actual thumbnail URL that gets submitted */}
+                        <Input
+                          type="hidden"
+                          {...form.register("thumbnailUrl")}
+                        />
                       </div>
                       <label className="cursor-pointer">
                         <Input
-                          id="thumbnailUrl"
+                          id="thumbnail-file-upload"
                           type="file"
                           accept="image/*"
                           className="hidden"
