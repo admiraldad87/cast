@@ -34,15 +34,24 @@ export function useMenu(menuType: "main" | "header" | "admin" = "main") { // Add
         .filter((item) => {
           if (!item.active) return false;
 
+          const isGuest = !user || user.id === -1;
+          const isLoggedIn = !!user && user.id !== -1;
+          // Check for creator status - this might need to be determined differently
+          const isCreator = isLoggedIn && (user.creatorId !== undefined || false);
+          const isAdmin = isLoggedIn && (user.isAdmin === true);
+
+          console.log(`Menu item "${item.label}" - permission level: ${item.permissionLevel}, user status:`, 
+                      { isGuest, isLoggedIn, isCreator, isAdmin });
+
           switch (item.permissionLevel) {
             case "guest":
-              return true;
+              return true; // Everyone can see items with guest permission
             case "user":
-              return !!user;
+              return isLoggedIn; // Any logged-in user can see user-level items
             case "creator":
-              return !!user?.isCreator;
+              return isCreator || isAdmin; // Creators and admins can see creator-level items
             case "admin":
-              return !!user?.isAdmin;
+              return isAdmin; // Only admins can see admin-level items
             default:
               return false;
           }
