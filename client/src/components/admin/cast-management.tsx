@@ -911,6 +911,12 @@ export default function CastManagement() {
                           e.preventDefault();
                           const formData = new FormData(e.currentTarget);
                           const tags = formData.get('tags') as string;
+                          
+                          // Get thumbnailUrl from the hidden input directly
+                          const thumbnailInput = document.getElementById(`edit-thumbnail-url-${cast.id}`) as HTMLInputElement;
+                          const thumbnailUrl = thumbnailInput ? thumbnailInput.value : cast.thumbnailUrl;
+                          
+                          console.log('Form submission - thumbnailUrl:', thumbnailUrl);
 
                           handleUpdateCast(cast.id, {
                             title: formData.get('title') as string,
@@ -918,7 +924,7 @@ export default function CastManagement() {
                             url: formData.get('url') as string,
                             categoryId: formData.get('categoryId') as string,
                             creatorId: formData.get('creatorId') as string,
-                            thumbnailUrl: formData.get('thumbnailUrl') as string,
+                            thumbnailUrl: thumbnailUrl, // Use the directly retrieved value
                             tags: tags ? tags.split(',').map(t => t.trim()) : undefined,
                           });
                         }} className="space-y-4">
@@ -1079,14 +1085,21 @@ export default function CastManagement() {
                                               descriptionInput.value = metadata.description;
                                             }
                                             
-                                            if (thumbnailPreview && metadata.thumbnailUrl) {
-                                              thumbnailPreview.src = metadata.thumbnailUrl;
-                                              thumbnailPreview.style.display = 'block';
-                                              
+                                            // Always update thumbnail regardless of preview element
+                                            if (metadata.thumbnailUrl) {
                                               // Update hidden input for thumbnail URL
                                               const thumbnailInput = document.querySelector(`#edit-thumbnail-url-${cast.id}`) as HTMLInputElement;
                                               if (thumbnailInput) {
                                                 thumbnailInput.value = metadata.thumbnailUrl;
+                                                console.log('Updated thumbnailUrl input to:', metadata.thumbnailUrl);
+                                              } else {
+                                                console.error('Could not find thumbnail input element');
+                                              }
+                                              
+                                              // Update thumbnail preview if it exists
+                                              if (thumbnailPreview) {
+                                                thumbnailPreview.src = metadata.thumbnailUrl;
+                                                thumbnailPreview.style.display = 'block';
                                               }
                                             }
                                             
