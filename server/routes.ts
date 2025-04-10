@@ -3956,6 +3956,9 @@ export function registerRoutes(app: Express): void {
   app.get("/api/menu", async (req, res) => {
     try {
       const menuType = (req.query.type as string) || "main";
+      const isAuthenticated = !!req.user && req.user.id !== -1;
+      
+      console.log('Menu request for type:', menuType, 'User authenticated:', isAuthenticated, 'User info:', req.user);
 
       const menuItemsList = await db.query.menuItems.findMany({
         where: eq(menuItems.menuType, menuType),
@@ -3965,7 +3968,9 @@ export function registerRoutes(app: Express): void {
       if (!menuItemsList) {
         return res.status(404).json({ error: "No menu items found" });
       }
-
+      
+      console.log('Menu items found:', menuItemsList.length, 'Guest items:', menuItemsList.filter(item => item.permissionLevel === 'guest').length);
+      
       res.json(menuItemsList);
     } catch (error) {
       console.error("Error fetching menu items:", error);

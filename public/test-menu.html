@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Menu Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            padding: 0;
+        }
+        pre {
+            background-color: #f5f5f5;
+            padding: 15px;
+            border-radius: 5px;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+    <h1>Menu API Test</h1>
+    <button id="checkHeaderMenu">Check Header Menu</button>
+    <h2>Response:</h2>
+    <pre id="output">Results will appear here...</pre>
+
+    <script>
+        document.getElementById('checkHeaderMenu').addEventListener('click', async () => {
+            try {
+                const response = await fetch('/api/menu?type=header', {
+                    credentials: 'omit', // Don't send cookies to simulate a guest user
+                    headers: {
+                        'Accept': 'application/json'
+                    }
+                });
+                
+                const data = await response.json();
+                document.getElementById('output').textContent = JSON.stringify(data, null, 2);
+                
+                // Log to console as well
+                console.log('Menu data as guest:', data);
+            } catch (error) {
+                document.getElementById('output').textContent = 'Error: ' + error.message;
+                console.error('Error:', error);
+            }
+        });
+    </script>
+</body>
+</html>
