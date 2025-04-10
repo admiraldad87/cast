@@ -196,7 +196,7 @@ export default function AdminEmailPage() {
       <body>
         <div class="container">
           <div class="header">
-            <img src="/assets/logo-large.png" alt="OurCasts.com" />
+            <img src="${window.location.origin}/assets/logo-large.png" alt="OurCasts.com" />
           </div>
           <div class="content">
             ${message}

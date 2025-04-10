@@ -131,7 +131,7 @@ const crypto = {
   hash: async (password) => {
     const salt = randomBytes(16).toString('hex');
     const key = (await scryptAsync(password, salt, 32));
-    const hashedPassword = `${key.toString('hex')}.${salt}`;
+    const hashedPassword = key.toString('hex') + '.' + salt;
     return hashedPassword;
   },
 
