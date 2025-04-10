@@ -117,11 +117,26 @@ export default function CastManagement() {
     queryKey: ['/api/categories'],
   });
 
-  const { data, isLoading } = useQuery<{
+  const { data, isLoading, refetch } = useQuery<{
     casts: Cast[];
     total: number;
+    page: number;
+    perPage: number;
+    totalPages: number;
   }>({
     queryKey: ['/api/admin/casts', { search, page, perPage, sortBy, sortOrder, selectedCategory }],
+    onSuccess: (data) => {
+      console.log('Received data from API:', data);
+      console.log(`Current page: ${page}, Total pages: ${data.totalPages}, Items: ${data.casts.length}, Total: ${data.total}`);
+    },
+    onError: (error) => {
+      console.error('Error fetching casts:', error);
+      toast({
+        title: "Error",
+        description: "Failed to load casts. Please try again.",
+        variant: "destructive",
+      });
+    }
   });
 
   const deleteCastMutation = useMutation({
@@ -1214,23 +1229,49 @@ export default function CastManagement() {
       </div>
 
       {totalPages > 1 && (
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between py-4">
           <Button
-            variant="outline"
-            onClick={() => setPage(p => Math.max(1, p - 1))}
+            variant="default"
+            onClick={() => {
+              console.log(`Setting page from ${page} to ${Math.max(1, page - 1)}`);
+              setPage(p => {
+                const newPage = Math.max(1, p - 1);
+                console.log(`Page changed from ${p} to ${newPage}`);
+                return newPage;
+              });
+              // Force a refetch after state update
+              setTimeout(() => {
+                console.log("Forcing refetch after page change");
+                refetch();
+              }, 100);
+            }}
             disabled={page === 1}
           >
+            <ChevronLeft className="mr-2 h-4 w-4" />
             Previous
           </Button>
-          <div className="text-sm text-muted-foreground">
-            Page {page} of {totalPages}
+          <div className="text-sm px-4 py-2 bg-muted rounded-md">
+            Page {page} of {totalPages} (Total items: {data?.total || 0})
           </div>
           <Button
-            variant="outline"
-            onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+            variant="default"
+            onClick={() => {
+              console.log(`Setting page from ${page} to ${Math.min(totalPages, page + 1)}`);
+              setPage(p => {
+                const newPage = Math.min(totalPages, p + 1);
+                console.log(`Page changed from ${p} to ${newPage}`);
+                return newPage;
+              });
+              // Force a refetch after state update
+              setTimeout(() => {
+                console.log("Forcing refetch after page change");
+                refetch();
+              }, 100);
+            }}
             disabled={page === totalPages}
           >
             Next
+            <ChevronRight className="ml-2 h-4 w-4" />
           </Button>
         </div>
       )}
