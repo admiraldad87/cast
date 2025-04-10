@@ -3122,17 +3122,22 @@ export function registerRoutes(app: Express): void {
   // Admin: Cast Management
   app.get("/api/admin/casts", requireAdmin, async (req, res) => {
     const search = (req.query.search as string) || "";
-    const page = parseInt(req.query.page as string) || 1;
+    let page = parseInt(req.query.page as string) || 1;
     const perPage = parseInt(req.query.perPage as string) || 10;
     const sortBy = (req.query.sortBy as string) || "createdAt";
     const sortOrder = (req.query.sortOrder as "asc" | "desc") || "desc";
-    const categoryId = req.query.categoryId
-      ? parseInt(req.query.categoryId as string)
-      : undefined;
-    const offset = (page - 1) * perPage;
+    const selectedCategory = req.query.selectedCategory as string;
+    let categoryId = undefined;
+    
+    // Only parse categoryId if it's not 'all' or empty
+    if (selectedCategory && selectedCategory !== 'all' && selectedCategory !== '') {
+      categoryId = parseInt(selectedCategory);
+    }
+    
+    let offset = (page - 1) * perPage;
+    console.log(`Fetching casts with params: page=${page}, perPage=${perPage}, offset=${offset}, categoryId=${categoryId}, sortBy=${sortBy}, sortOrder=${sortOrder}`);
 
     try {
-      let query = db.query.casts;
       let whereConditions = [];
 
       if (search) {
@@ -3146,15 +3151,37 @@ export function registerRoutes(app: Express): void {
       const whereClause =
         whereConditions.length > 0 ? and(...whereConditions) : undefined;
 
+      // Debug the query being built
+      console.log(`Where conditions: ${JSON.stringify(whereConditions)}`);
+      
+      // First get the total count for accurate pagination
+      const [{ count }] = await db
+        .select({ count: sql<number>`count(*)` })
+        .from(casts)
+        .where(whereClause || undefined);
+      
+      const totalCount = Number(count);
+      console.log(`Total casts count: ${totalCount}`);
+      
+      // Verify pagination parameters are valid
+      if (page < 1) page = 1;
+      if (offset >= totalCount && totalCount > 0) {
+        // If offset is beyond total records, adjust to the last valid page
+        const lastValidPage = Math.ceil(totalCount / perPage);
+        page = lastValidPage;
+        offset = (page - 1) * perPage;
+        console.log(`Adjusted to last valid page: ${page}, offset: ${offset}`);
+      }
+      
       const sort = req.query.sort as string;
-      const allCasts = await query.findMany({
+      const allCasts = await db.query.casts.findMany({
         where: whereClause,
         with: {
           creator: true,
           category: true,
         },
         limit: perPage,
-        offset,
+        offset: offset,
         orderBy: (casts, { asc, desc }) => [
           sort === "random"
             ? sql`RANDOM()`
@@ -3163,16 +3190,15 @@ export function registerRoutes(app: Express): void {
               : desc(casts[sortBy as keyof typeof casts]),
         ],
       });
-
-      // Get total count for pagination
-      const [{ count }] = await db
-        .select({ count: sql<number>`count(*)` })
-        .from(casts)
-        .where(whereClause);
+      
+      console.log(`Retrieved ${allCasts.length} casts for page ${page}`);
 
       res.json({
         casts: allCasts,
-        total: Number(count),
+        total: totalCount,
+        page: page,
+        perPage: perPage,
+        totalPages: Math.ceil(totalCount / perPage)
       });
     } catch (error) {
       console.error("Error fetching casts:", error);

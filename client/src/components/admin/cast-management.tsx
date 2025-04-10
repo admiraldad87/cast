@@ -106,7 +106,7 @@ export default function CastManagement() {
   const [perPage, setPerPage] = useState('10');
   const [sortBy, setSortBy] = useState<'createdAt' | 'title' | 'likes'>('createdAt');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
-  const [selectedCategory, setSelectedCategory] = useState<string>('');
+  const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [isMetadataLoading, setIsMetadataLoading] = useState(false);
   const [editMetadataLoading, setEditMetadataLoading] = useState(false);
   const [currentEditCast, setCurrentEditCast] = useState<number | null>(null);
