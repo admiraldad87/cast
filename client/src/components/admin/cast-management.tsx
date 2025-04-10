@@ -233,9 +233,9 @@ export default function CastManagement() {
   });
 
   const updateCastMutation = useMutation({
-    mutationFn: async ({ castId, data }: { castId: number; data: Partial<Cast> }) => {
+    mutationFn: async ({ castId, data }: { castId: number; data: any }) => {
       const tagsArray = typeof data.tags === 'string'
-        ? data.tags.split(',').map(t => t.trim())
+        ? data.tags.split(',').map((t: string) => t.trim())
         : data.tags;
       
       // Log what we're sending to the server
@@ -250,8 +250,8 @@ export default function CastManagement() {
         body: JSON.stringify({
           ...data,
           tags: tagsArray,
-          categoryId: data.categoryId ? parseInt(data.categoryId as string) : null,
-          creatorId: data.creatorId ? parseInt(data.creatorId as string) : null,
+          categoryId: data.categoryId ? parseInt(String(data.categoryId)) : null,
+          creatorId: data.creatorId ? parseInt(String(data.creatorId)) : null,
           thumbnailUrl: data.thumbnailUrl || null, // Explicitly include thumbnailUrl
         }),
       });
@@ -369,8 +369,15 @@ export default function CastManagement() {
     deleteCastMutation.mutate(castId);
   };
 
-  const handleUpdateCast = (castId: number, data: FormData) => {
-    updateCastMutation.mutate({ castId, data });
+  const handleUpdateCast = (castId: number, data: any) => {
+    // Make sure data is processed as a regular object, not FormData
+    updateCastMutation.mutate({ 
+      castId, 
+      data: {
+        ...data,
+        thumbnailUrl: data.thumbnailUrl || null, // Ensure thumbnailUrl is explicitly included
+      } 
+    });
   };
 
   const toggleSort = (field: 'createdAt' | 'title' | 'likes') => {
