@@ -293,6 +293,15 @@ export default function UserManagement() {
       });
     }
   }, [editingUser, updateForm]);
+  
+  useEffect(() => {
+    if (resetPasswordUser) {
+      resetPasswordForm.reset({
+        password: '',
+        confirmPassword: ''
+      });
+    }
+  }, [resetPasswordUser, resetPasswordForm]);
 
   return (
     <div className="space-y-4">
@@ -535,6 +544,67 @@ export default function UserManagement() {
                         <Shield className="h-4 w-4" />
                       )}
                     </Button>
+                    <Dialog>
+                      <DialogTrigger asChild>
+                        <Button 
+                          variant="ghost" 
+                          size="icon"
+                          className="text-blue-600"
+                          onClick={() => setResetPasswordUser(user)}
+                          title="Reset Password"
+                        >
+                          <Key className="h-4 w-4" />
+                        </Button>
+                      </DialogTrigger>
+                      <DialogContent>
+                        <DialogHeader>
+                          <DialogTitle>Reset User Password</DialogTitle>
+                          <DialogDescription>
+                            Set a new password for {resetPasswordUser?.username}.
+                            This will reset the user's current password immediately.
+                          </DialogDescription>
+                        </DialogHeader>
+                        <form onSubmit={resetPasswordForm.handleSubmit(handleResetPassword)} className="space-y-4">
+                          <div className="grid w-full items-center gap-4">
+                            <div className="flex flex-col space-y-1.5">
+                              <Label htmlFor="password">New Password</Label>
+                              <Input 
+                                id="password"
+                                type="password"
+                                {...resetPasswordForm.register("password")}
+                              />
+                              {resetPasswordForm.formState.errors.password && (
+                                <p className="text-sm text-destructive">
+                                  {resetPasswordForm.formState.errors.password.message}
+                                </p>
+                              )}
+                            </div>
+                            <div className="flex flex-col space-y-1.5">
+                              <Label htmlFor="confirmPassword">Confirm Password</Label>
+                              <Input 
+                                id="confirmPassword"
+                                type="password"
+                                {...resetPasswordForm.register("confirmPassword")}
+                              />
+                              {resetPasswordForm.formState.errors.confirmPassword && (
+                                <p className="text-sm text-destructive">
+                                  {resetPasswordForm.formState.errors.confirmPassword.message}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                          <DialogFooter>
+                            <Button 
+                              type="submit" 
+                              variant="destructive"
+                              disabled={resetPasswordMutation.isPending}
+                            >
+                              {resetPasswordMutation.isPending ? "Resetting..." : "Reset Password"}
+                            </Button>
+                          </DialogFooter>
+                        </form>
+                      </DialogContent>
+                    </Dialog>
                   </div>
                 </TableCell>
               </TableRow>

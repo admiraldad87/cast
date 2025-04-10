@@ -3601,34 +3601,46 @@ export function registerRoutes(app: Express): void {
         message: "Please provide a valid password (minimum 6 characters)"
       });
     }
-
+    
     try {
-      // Generate password hash using the crypto utility
+      // Hash the password using our crypto utility
       const hashedPassword = await crypto.hash(password);
       
-      // Update user with new password
-      const [user] = await db
+      // Update the user record with the new password
+      const [updatedUser] = await db
         .update(users)
-        .set({
+        .set({ 
           password: hashedPassword,
-          // Reset any active password reset tokens
           passwordResetToken: null,
           passwordResetExpires: null
         })
         .where(eq(users.id, userId))
-        .returning();
-
-      if (!user) {
-        return res.status(404).send("User not found");
+        .returning({ 
+          id: users.id,
+          username: users.username,
+          email: users.email,
+          emailVerified: users.emailVerified
+        });
+        
+      if (!updatedUser) {
+        return res.status(404).json({
+          error: "User not found",
+          message: "The specified user could not be found"
+        });
       }
-
-      res.json({
+      
+      // Return updated user (without sensitive fields)
+      return res.json({
         success: true,
-        message: "Password has been reset successfully"
+        message: "Password reset successful",
+        user: updatedUser
       });
     } catch (error) {
       console.error("Error resetting user password:", error);
-      res.status(500).send("Internal server error");
+      return res.status(500).json({
+        error: "Internal server error",
+        message: "Failed to reset user password"
+      });
     }
   });
 
