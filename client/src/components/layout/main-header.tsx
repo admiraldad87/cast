@@ -112,22 +112,25 @@ export default function MainHeader() {
           </Link>
         </div>
 
-        {/* Header Menu Items - only show for authenticated users */}
-        {isAuthenticated && (
-          <div className="flex items-center gap-4">
-            {headerMenuItems?.map((item) => {
-              const Icon = item.icon ? (LucideIcons as any)[item.icon] : null;
-              return (
-                <Link key={item.url} href={item.url}>
-                  <Button variant="ghost" className="gap-2">
-                    {Icon && <Icon className="h-4 w-4" />}
-                    {item.label}
-                  </Button>
-                </Link>
-              );
-            })}
-          </div>
-        )}
+        {/* Header Menu Items - show for all users based on permissions */}
+        <div className="flex items-center gap-4">
+          {headerMenuItems?.map((item) => {
+            // Only show items that should be visible to the current user type
+            // This is redundant with useMenu filter but adds extra safety
+            const isGuestItem = item.permissionLevel === "guest";
+            if (!isAuthenticated && !isGuestItem) return null;
+            
+            const Icon = item.icon ? (LucideIcons as any)[item.icon] : null;
+            return (
+              <Link key={item.url} href={item.url}>
+                <Button variant="ghost" className="gap-2">
+                  {Icon && <Icon className="h-4 w-4" />}
+                  {item.label}
+                </Button>
+              </Link>
+            );
+          })}
+        </div>
 
         {/* User section - two different versions:
             1. For logged in users - full profile view
