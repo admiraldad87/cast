@@ -10,8 +10,8 @@ if (process.env.SENDGRID_API_KEY) {
   console.warn('SendGrid API key not found. Email functionality will be disabled.');
 }
 
-// Base URL for the application
-const BASE_URL = process.env.BASE_URL || 'https://ourcasts.com';
+// Environment detection for URLs
+const isDevelopment = process.env.NODE_ENV !== 'production';
 
 // Email Templates
 export interface EmailTemplate {
@@ -76,6 +76,11 @@ export class EmailService {
     const bgColor = '#f8fafc';
     const textColor = '#334155';
     const footerColor = '#94a3b8';
+    
+    // Generate URLs with special handling for development vs production
+    const host = process.env.NODE_ENV !== 'production' ? 'localhost:5000' : 'ourcasts.com';
+    const protocol = process.env.NODE_ENV !== 'production' ? 'http' : 'https';
+    const logoUrl = `${protocol}://${host}/assets/logo-large.png`;
 
     return `
       <!DOCTYPE html>
@@ -118,7 +123,7 @@ export class EmailService {
       <body>
         <div class="container">
           <div class="header">
-            <img src="${BASE_URL}/assets/logo-large.png" alt="OurCasts.com" />
+            <img src="${logoUrl}" alt="OurCasts.com" />
           </div>
           <div class="content">
             ${content}
@@ -137,7 +142,12 @@ export class EmailService {
    * Send an email verification email
    */
   static async sendVerificationEmail(user: { email: string, username: string, verificationToken: string }): Promise<boolean> {
-    const verificationUrl = `${BASE_URL}/verify-email?token=${user.verificationToken}`;
+    // Generate the verification URL with special handling for development vs production
+    const host = process.env.NODE_ENV !== 'production' ? 'localhost:5000' : 'ourcasts.com';
+    const protocol = process.env.NODE_ENV !== 'production' ? 'http' : 'https';
+    const verificationUrl = `${protocol}://${host}/verify-email?token=${user.verificationToken}`;
+    
+    console.log(`Generating email verification link: ${verificationUrl}`);
     
     const subject = 'Verify Your OurCasts.com Email Address';
     const text = `
@@ -175,7 +185,12 @@ export class EmailService {
    * Send a password reset email
    */
   static async sendPasswordResetEmail(user: { email: string, username: string, resetToken: string }): Promise<boolean> {
-    const resetUrl = `${BASE_URL}/reset-password?token=${user.resetToken}`;
+    // Generate the reset URL with special handling for development vs production
+    const host = process.env.NODE_ENV !== 'production' ? 'localhost:5000' : 'ourcasts.com';
+    const protocol = process.env.NODE_ENV !== 'production' ? 'http' : 'https';
+    const resetUrl = `${protocol}://${host}/reset-password?token=${user.resetToken}`;
+    
+    console.log(`Generating password reset link: ${resetUrl}`);
     
     const subject = 'OurCasts.com Password Reset';
     const text = `
@@ -200,6 +215,8 @@ export class EmailService {
       <p style="text-align: center;">
         <a href="${resetUrl}" class="button">Reset Password</a>
       </p>
+      <p>If the button doesn't work, you can also copy and paste the following link into your browser:</p>
+      <p style="word-break: break-all;">${resetUrl}</p>
       <p>This link will expire in 1 hour.</p>
       <p>If you did not request a password reset, please ignore this email.</p>
       <p>Thank you,<br>The OurCasts.com Team</p>
