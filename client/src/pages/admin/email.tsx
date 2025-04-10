@@ -317,296 +317,295 @@ export default function AdminEmailPage() {
                     )}
                   />
 
-                    <FormField
-                      control={form.control}
-                      name="recipients"
-                      render={({ field }) => (
-                        <FormItem className="space-y-3">
-                          <FormLabel>Recipients</FormLabel>
-                          <FormControl>
-                            <RadioGroup
-                              onValueChange={field.onChange}
-                              defaultValue={field.value}
-                              className="flex flex-col space-y-1"
-                            >
-                              <FormItem className="flex items-center space-x-3 space-y-0">
-                                <FormControl>
-                                  <RadioGroupItem value="all" />
-                                </FormControl>
-                                <FormLabel className="font-normal">
-                                  All Users 
-                                  <Badge variant="outline" className="ml-2">
-                                    {isLoadingUsers ? '...' : countRecipients('all')}
-                                  </Badge>
-                                </FormLabel>
-                              </FormItem>
-                              <FormItem className="flex items-center space-x-3 space-y-0">
-                                <FormControl>
-                                  <RadioGroupItem value="verified" />
-                                </FormControl>
-                                <FormLabel className="font-normal">
-                                  Verified Users
-                                  <Badge variant="outline" className="ml-2">
-                                    {isLoadingUsers ? '...' : countRecipients('verified')}
-                                  </Badge>
-                                </FormLabel>
-                              </FormItem>
-                              <FormItem className="flex items-center space-x-3 space-y-0">
-                                <FormControl>
-                                  <RadioGroupItem value="unverified" />
-                                </FormControl>
-                                <FormLabel className="font-normal">
-                                  Unverified Users
-                                  <Badge variant="outline" className="ml-2">
-                                    {isLoadingUsers ? '...' : countRecipients('unverified')}
-                                  </Badge>
-                                </FormLabel>
-                              </FormItem>
-                              <FormItem className="flex items-center space-x-3 space-y-0">
-                                <FormControl>
-                                  <RadioGroupItem value="creators" />
-                                </FormControl>
-                                <FormLabel className="font-normal">
-                                  Creators
-                                  <Badge variant="outline" className="ml-2">
-                                    {isLoadingUsers ? '...' : countRecipients('creators')}
-                                  </Badge>
-                                </FormLabel>
-                              </FormItem>
-                              <FormItem className="flex items-center space-x-3 space-y-0">
-                                <FormControl>
-                                  <RadioGroupItem value="admins" />
-                                </FormControl>
-                                <FormLabel className="font-normal">
-                                  Admins
-                                  <Badge variant="outline" className="ml-2">
-                                    {isLoadingUsers ? '...' : countRecipients('admins')}
-                                  </Badge>
-                                </FormLabel>
-                              </FormItem>
-                            </RadioGroup>
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                  <FormField
+                    control={form.control}
+                    name="recipients"
+                    render={({ field }) => (
+                      <FormItem className="space-y-3">
+                        <FormLabel>Recipients</FormLabel>
+                        <FormControl>
+                          <RadioGroup
+                            onValueChange={field.onChange}
+                            defaultValue={field.value}
+                            className="flex flex-col space-y-1"
+                          >
+                            <FormItem className="flex items-center space-x-3 space-y-0">
+                              <FormControl>
+                                <RadioGroupItem value="all" />
+                              </FormControl>
+                              <FormLabel className="font-normal">
+                                All Users 
+                                <Badge variant="outline" className="ml-2">
+                                  {isLoadingUsers ? '...' : countRecipients('all')}
+                                </Badge>
+                              </FormLabel>
+                            </FormItem>
+                            <FormItem className="flex items-center space-x-3 space-y-0">
+                              <FormControl>
+                                <RadioGroupItem value="verified" />
+                              </FormControl>
+                              <FormLabel className="font-normal">
+                                Verified Users
+                                <Badge variant="outline" className="ml-2">
+                                  {isLoadingUsers ? '...' : countRecipients('verified')}
+                                </Badge>
+                              </FormLabel>
+                            </FormItem>
+                            <FormItem className="flex items-center space-x-3 space-y-0">
+                              <FormControl>
+                                <RadioGroupItem value="unverified" />
+                              </FormControl>
+                              <FormLabel className="font-normal">
+                                Unverified Users
+                                <Badge variant="outline" className="ml-2">
+                                  {isLoadingUsers ? '...' : countRecipients('unverified')}
+                                </Badge>
+                              </FormLabel>
+                            </FormItem>
+                            <FormItem className="flex items-center space-x-3 space-y-0">
+                              <FormControl>
+                                <RadioGroupItem value="creators" />
+                              </FormControl>
+                              <FormLabel className="font-normal">
+                                Creators
+                                <Badge variant="outline" className="ml-2">
+                                  {isLoadingUsers ? '...' : countRecipients('creators')}
+                                </Badge>
+                              </FormLabel>
+                            </FormItem>
+                            <FormItem className="flex items-center space-x-3 space-y-0">
+                              <FormControl>
+                                <RadioGroupItem value="admins" />
+                              </FormControl>
+                              <FormLabel className="font-normal">
+                                Admins
+                                <Badge variant="outline" className="ml-2">
+                                  {isLoadingUsers ? '...' : countRecipients('admins')}
+                                </Badge>
+                              </FormLabel>
+                            </FormItem>
+                          </RadioGroup>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
-                    <FormField
-                      control={form.control}
-                      name="messageType"
-                      render={({ field }) => (
-                        <FormItem className="space-y-3">
-                          <FormLabel>Message Type</FormLabel>
-                          <FormControl>
-                            <RadioGroup
-                              onValueChange={field.onChange}
-                              defaultValue={field.value}
-                              className="flex flex-row space-x-4"
-                            >
-                              <FormItem className="flex items-center space-x-2 space-y-0">
-                                <FormControl>
-                                  <RadioGroupItem value="html" />
-                                </FormControl>
-                                <FormLabel className="font-normal">HTML</FormLabel>
-                              </FormItem>
-                              <FormItem className="flex items-center space-x-2 space-y-0">
-                                <FormControl>
-                                  <RadioGroupItem value="text" />
-                                </FormControl>
-                                <FormLabel className="font-normal">Plain Text</FormLabel>
-                              </FormItem>
-                            </RadioGroup>
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                  <FormField
+                    control={form.control}
+                    name="messageType"
+                    render={({ field }) => (
+                      <FormItem className="space-y-3">
+                        <FormLabel>Message Type</FormLabel>
+                        <FormControl>
+                          <RadioGroup
+                            onValueChange={field.onChange}
+                            defaultValue={field.value}
+                            className="flex flex-row space-x-4"
+                          >
+                            <FormItem className="flex items-center space-x-2 space-y-0">
+                              <FormControl>
+                                <RadioGroupItem value="html" />
+                              </FormControl>
+                              <FormLabel className="font-normal">HTML</FormLabel>
+                            </FormItem>
+                            <FormItem className="flex items-center space-x-2 space-y-0">
+                              <FormControl>
+                                <RadioGroupItem value="text" />
+                              </FormControl>
+                              <FormLabel className="font-normal">Plain Text</FormLabel>
+                            </FormItem>
+                          </RadioGroup>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
-                    <FormField
-                      control={form.control}
-                      name="message"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Message Content</FormLabel>
-                          <FormControl>
-                            <Textarea 
-                              placeholder="Enter email content..." 
-                              {...field} 
-                              rows={10}
-                              className="font-mono"
-                            />
-                          </FormControl>
+                  <FormField
+                    control={form.control}
+                    name="message"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Message Content</FormLabel>
+                        <FormControl>
+                          <Textarea 
+                            placeholder="Enter email content..." 
+                            {...field} 
+                            rows={10}
+                            className="font-mono"
+                          />
+                        </FormControl>
+                        <FormDescription>
+                          You can use HTML tags if you selected HTML message type.
+                          Use {'{username}'} as a placeholder to include the recipient's username.
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="testMode"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
+                        <FormControl>
+                          <Checkbox
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                          />
+                        </FormControl>
+                        <div className="space-y-1 leading-none">
+                          <FormLabel>
+                            Test Mode
+                          </FormLabel>
                           <FormDescription>
-                            You can use HTML tags if you selected HTML message type.
-                            Use {'{username}'} as a placeholder to include the recipient's username.
+                            When enabled, emails will only be sent to the admin email address.
                           </FormDescription>
-                          <FormMessage />
-                        </FormItem>
+                        </div>
+                      </FormItem>
+                    )}
+                  />
+
+                  <div className="flex justify-end space-x-2">
+                    <Button 
+                      type="button" 
+                      variant="outline"
+                      onClick={() => {
+                        setShowPreview(false);
+                        form.reset();
+                      }}
+                    >
+                      Reset
+                    </Button>
+                    <Button 
+                      type="submit" 
+                      disabled={sendEmailMutation.isPending}
+                    >
+                      {sendEmailMutation.isPending ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          Sending...
+                        </>
+                      ) : showPreview ? (
+                        <>
+                          <Mail className="mr-2 h-4 w-4" />
+                          Send Emails
+                        </>
+                      ) : (
+                        <>
+                          Preview Email
+                        </>
                       )}
-                    />
+                    </Button>
+                  </div>
+                </form>
+              </Form>
+            </CardContent>
+          </Card>
+        </div>
 
-                    <FormField
-                      control={form.control}
-                      name="testMode"
-                      render={({ field }) => (
-                        <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
-                          <FormControl>
-                            <Checkbox
-                              checked={field.value}
-                              onCheckedChange={field.onChange}
-                            />
-                          </FormControl>
-                          <div className="space-y-1 leading-none">
-                            <FormLabel>
-                              Test Mode
-                            </FormLabel>
-                            <FormDescription>
-                              When enabled, emails will only be sent to the admin email address.
-                            </FormDescription>
-                          </div>
-                        </FormItem>
-                      )}
-                    />
+        <div className="space-y-6">
+          {/* Email Templates */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Email Templates</CardTitle>
+              <CardDescription>
+                Quick templates to get started
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="p-0">
+              <div className="divide-y">
+                {messageTemplates.map((template, index) => (
+                  <div 
+                    key={index} 
+                    className="p-4 hover:bg-muted/50 cursor-pointer transition-colors"
+                    onClick={() => applyTemplate(template)}
+                  >
+                    <h3 className="font-medium">{template.name}</h3>
+                    <p className="text-sm text-muted-foreground truncate">
+                      {template.subject}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
 
-                    <div className="flex justify-end space-x-2">
-                      <Button 
-                        type="button" 
-                        variant="outline"
-                        onClick={() => {
-                          setShowPreview(false);
-                          form.reset();
-                        }}
-                      >
-                        Reset
-                      </Button>
-                      <Button 
-                        type="submit" 
-                        disabled={sendEmailMutation.isPending}
-                      >
-                        {sendEmailMutation.isPending ? (
-                          <>
-                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                            Sending...
-                          </>
-                        ) : showPreview ? (
-                          <>
-                            <Mail className="mr-2 h-4 w-4" />
-                            Send Emails
-                          </>
-                        ) : (
-                          <>
-                            Preview Email
-                          </>
-                        )}
-                      </Button>
-                    </div>
-                  </form>
-                </Form>
-              </CardContent>
-            </Card>
-          </div>
-
-          <div className="space-y-6">
-            {/* Email Templates */}
+          {/* Statistics */}
+          {sentEmailResults && (
             <Card>
               <CardHeader>
-                <CardTitle>Email Templates</CardTitle>
+                <CardTitle>Email Results</CardTitle>
                 <CardDescription>
-                  Quick templates to get started
+                  Statistics from last email campaign
                 </CardDescription>
               </CardHeader>
-              <CardContent className="p-0">
-                <div className="divide-y">
-                  {messageTemplates.map((template, index) => (
-                    <div 
-                      key={index} 
-                      className="p-4 hover:bg-muted/50 cursor-pointer transition-colors"
-                      onClick={() => applyTemplate(template)}
-                    >
-                      <h3 className="font-medium">{template.name}</h3>
-                      <p className="text-sm text-muted-foreground truncate">
-                        {template.subject}
-                      </p>
-                    </div>
-                  ))}
+              <CardContent>
+                <div className="space-y-2">
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Sent:</span>
+                    <span className="font-medium">{sentEmailResults.sentCount}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Failed:</span>
+                    <span className="font-medium">{sentEmailResults.failedCount}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Success Rate:</span>
+                    <span className="font-medium">
+                      {sentEmailResults.sentCount + sentEmailResults.failedCount > 0
+                        ? Math.round(
+                            (sentEmailResults.sentCount /
+                              (sentEmailResults.sentCount + sentEmailResults.failedCount)) *
+                              100
+                          )
+                        : 0}
+                      %
+                    </span>
+                  </div>
                 </div>
               </CardContent>
             </Card>
+          )}
 
-            {/* Statistics */}
-            {sentEmailResults && (
-              <Card>
-                <CardHeader>
-                  <CardTitle>Email Results</CardTitle>
-                  <CardDescription>
-                    Statistics from last email campaign
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-2">
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Sent:</span>
-                      <span className="font-medium">{sentEmailResults.sentCount}</span>
+          {/* Email Preview */}
+          {showPreview && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Email Preview</CardTitle>
+                <CardDescription>
+                  How your email will appear to recipients
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="p-0">
+                <div className="border rounded-md overflow-hidden">
+                  <div className="bg-primary px-4 py-3 text-primary-foreground flex justify-between items-center">
+                    <div className="text-xl font-semibold">
+                      {form.getValues().subject || 'Email Subject'}
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Failed:</span>
-                      <span className="font-medium">{sentEmailResults.failedCount}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Success Rate:</span>
-                      <span className="font-medium">
-                        {sentEmailResults.sentCount + sentEmailResults.failedCount > 0
-                          ? Math.round(
-                              (sentEmailResults.sentCount /
-                                (sentEmailResults.sentCount + sentEmailResults.failedCount)) *
-                                100
-                            )
-                          : 0}
-                        %
-                      </span>
+                    <div className="text-xs opacity-80">
+                      To: {form.getValues().testMode ? 'Your Email (Test Mode)' : `${countRecipients(form.getValues().recipients)} Recipients`}
                     </div>
                   </div>
-                </CardContent>
-              </Card>
-            )}
-
-            {/* Email Preview */}
-            {showPreview && (
-              <Card>
-                <CardHeader>
-                  <CardTitle>Email Preview</CardTitle>
-                  <CardDescription>
-                    How your email will appear to recipients
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="p-0">
-                  <div className="border rounded-md overflow-hidden">
-                    <div className="bg-primary px-4 py-3 text-primary-foreground flex justify-between items-center">
-                      <div className="text-xl font-semibold">
-                        {form.getValues().subject || 'Email Subject'}
-                      </div>
-                      <div className="text-xs opacity-80">
-                        To: {form.getValues().testMode ? 'Your Email (Test Mode)' : `${countRecipients(form.getValues().recipients)} Recipients`}
-                      </div>
+                  <ScrollArea className="h-[500px] w-full bg-slate-50" type="always">
+                    <div className="p-4 mx-auto max-w-[600px] bg-white shadow-sm my-4 rounded-sm">
+                      <div dangerouslySetInnerHTML={{ __html: previewHtml }} />
                     </div>
-                    <ScrollArea className="h-[500px] w-full bg-slate-50" type="always">
-                      <div className="p-4 mx-auto max-w-[600px] bg-white shadow-sm my-4 rounded-sm">
-                        <div dangerouslySetInnerHTML={{ __html: previewHtml }} />
-                      </div>
-                    </ScrollArea>
-                  </div>
-                  <Alert className="mt-4">
-                    <Info className="h-4 w-4" />
-                    <AlertTitle>Preview Mode</AlertTitle>
-                    <AlertDescription>
-                      This is how your email will look. The actual email will include a larger logo 
-                      and styling based on the site theme.
-                    </AlertDescription>
-                  </Alert>
-                </CardContent>
-              </Card>
-            )}
-          </div>
+                  </ScrollArea>
+                </div>
+                <Alert className="mt-4">
+                  <Info className="h-4 w-4" />
+                  <AlertTitle>Preview Mode</AlertTitle>
+                  <AlertDescription>
+                    This is how your email will look. The actual email will include a larger logo 
+                    and styling based on the site theme.
+                  </AlertDescription>
+                </Alert>
+              </CardContent>
+            </Card>
+          )}
         </div>
       </div>
     </AdminLayout>
