@@ -570,47 +570,88 @@ export default function AdminMenu() {
             <DialogDescription>Manage access permissions for this menu item</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="flex items-center space-x-2">
-                <Switch
-                  id="admin-access"
-                  checked={selectedItem?.adminAccess ?? false}
-                  onCheckedChange={(checked) =>
-                    handlePermissionChange(selectedItem?.id || 0, 'adminAccess', checked)
-                  }
-                />
-                <Label htmlFor="admin-access">Admin Access</Label>
+            <div className="grid grid-cols-1 gap-4">
+              <div className="flex items-center justify-between border p-3 rounded-md">
+                <div className="flex items-center space-x-2">
+                  <Switch
+                    id="admin-access"
+                    checked={selectedItem?.adminAccess ?? false}
+                    onCheckedChange={(checked) =>
+                      handlePermissionChange(selectedItem?.id || 0, 'adminAccess', checked)
+                    }
+                  />
+                  <Label htmlFor="admin-access">Admin Access</Label>
+                </div>
+                <div className="px-2 py-1 rounded text-sm font-medium">
+                  {selectedItem?.adminAccess ? 
+                    <span className="text-green-600">Enabled</span> : 
+                    <span className="text-red-600">Disabled</span>}
+                </div>
               </div>
-              <div className="flex items-center space-x-2">
-                <Switch
-                  id="creator-access"
-                  checked={selectedItem?.creatorAccess ?? false}
-                  onCheckedChange={(checked) =>
-                    handlePermissionChange(selectedItem?.id || 0, 'creatorAccess', checked)
-                  }
-                />
-                <Label htmlFor="creator-access">Creator Access</Label>
+              
+              <div className="flex items-center justify-between border p-3 rounded-md">
+                <div className="flex items-center space-x-2">
+                  <Switch
+                    id="creator-access"
+                    checked={selectedItem?.creatorAccess ?? false}
+                    onCheckedChange={(checked) =>
+                      handlePermissionChange(selectedItem?.id || 0, 'creatorAccess', checked)
+                    }
+                  />
+                  <Label htmlFor="creator-access">Creator Access</Label>
+                </div>
+                <div className="px-2 py-1 rounded text-sm font-medium">
+                  {selectedItem?.creatorAccess ? 
+                    <span className="text-green-600">Enabled</span> : 
+                    <span className="text-red-600">Disabled</span>}
+                </div>
               </div>
-              <div className="flex items-center space-x-2">
-                <Switch
-                  id="user-access"
-                  checked={selectedItem?.userAccess ?? false}
-                  onCheckedChange={(checked) =>
-                    handlePermissionChange(selectedItem?.id || 0, 'userAccess', checked)
-                  }
-                />
-                <Label htmlFor="user-access">User Access</Label>
+              
+              <div className="flex items-center justify-between border p-3 rounded-md">
+                <div className="flex items-center space-x-2">
+                  <Switch
+                    id="user-access"
+                    checked={selectedItem?.userAccess ?? false}
+                    onCheckedChange={(checked) =>
+                      handlePermissionChange(selectedItem?.id || 0, 'userAccess', checked)
+                    }
+                  />
+                  <Label htmlFor="user-access">User Access</Label>
+                </div>
+                <div className="px-2 py-1 rounded text-sm font-medium">
+                  {selectedItem?.userAccess ? 
+                    <span className="text-green-600">Enabled</span> : 
+                    <span className="text-red-600">Disabled</span>}
+                </div>
               </div>
-              <div className="flex items-center space-x-2">
-                <Switch
-                  id="guest-access"
-                  checked={selectedItem?.guestAccess ?? false}
-                  onCheckedChange={(checked) =>
-                    handlePermissionChange(selectedItem?.id || 0, 'guestAccess', checked)
-                  }
-                />
-                <Label htmlFor="guest-access">Guest Access</Label>
+              
+              <div className="flex items-center justify-between border p-3 rounded-md">
+                <div className="flex items-center space-x-2">
+                  <Switch
+                    id="guest-access"
+                    checked={selectedItem?.guestAccess ?? false}
+                    onCheckedChange={(checked) =>
+                      handlePermissionChange(selectedItem?.id || 0, 'guestAccess', checked)
+                    }
+                  />
+                  <Label htmlFor="guest-access">Guest Access</Label>
+                </div>
+                <div className="px-2 py-1 rounded text-sm font-medium">
+                  {selectedItem?.guestAccess ? 
+                    <span className="text-green-600">Enabled</span> : 
+                    <span className="text-red-600">Disabled</span>}
+                </div>
               </div>
+            </div>
+            
+            <div className="p-3 bg-amber-50 border border-amber-200 rounded-md mt-4">
+              <p className="text-amber-800 text-sm">
+                <strong>Note:</strong> These access settings are separate from the actual visibility of the menu item, which is determined by the <strong>Permission Level</strong> setting in the edit dialog. 
+                These toggles only affect who can see this menu item.
+              </p>
+              <p className="text-amber-800 text-sm mt-2">
+                Current Permission Level: <strong>{selectedItem?.permissionLevel}</strong>
+              </p>
             </div>
           </div>
         </DialogContent>

@@ -137,6 +137,7 @@ const formSchema = z.object({
   iconCategory: z.string().optional(),
   iconSlice: z.number().optional(),
   order: z.number().optional(),
+  permissionLevel: z.enum(["guest", "user", "creator", "admin"]).default("admin"),
 });
 
 type FormData = z.infer<typeof formSchema>;
@@ -161,6 +162,7 @@ export default function EditModal({
       url: "",
       icon: "",
       order: undefined,
+      permissionLevel: "admin",
     },
   });
 
@@ -333,6 +335,37 @@ export default function EditModal({
                 </FormItem>
               )}
             />
+            
+            <FormField
+              control={form.control}
+              name="permissionLevel"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Permission Level</FormLabel>
+                  <FormControl>
+                    <Select
+                      onValueChange={field.onChange}
+                      value={field.value || "admin"}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select a permission level" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="admin">Admin Only</SelectItem>
+                        <SelectItem value="creator">Creator & Admin</SelectItem>
+                        <SelectItem value="user">User, Creator & Admin</SelectItem>
+                        <SelectItem value="guest">Everyone (including guests)</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </FormControl>
+                  <FormMessage />
+                  <p className="text-xs text-muted-foreground mt-1">
+                    This setting controls who can see this menu item based on their role.
+                  </p>
+                </FormItem>
+              )}
+            />
+            
             <div className="flex justify-end gap-4">
               <Button variant="outline" type="button" onClick={onClose}>
                 Cancel
