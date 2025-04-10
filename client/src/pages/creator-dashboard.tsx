@@ -82,7 +82,7 @@ export default function CreatorDashboard() {
   const isAuthorized = 
     !userLoading && 
     (user && typeof user === 'object' && 'isAdmin' in user && user.isAdmin === true || 
-    (creator && user && typeof user === 'object' && creator.owner_id === user.id));
+    (creator && user && typeof user === 'object' && creator.userId === user.id));
   
   // Redirect if not authorized
   useEffect(() => {
