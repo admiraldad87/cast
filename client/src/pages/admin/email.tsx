@@ -290,11 +290,8 @@ export default function AdminEmailPage() {
   };
 
   return (
-    <AdminLayout>
-      <div className="container mx-auto py-8">
-        <div className="flex items-center justify-between mb-6">
-          <h1 className="text-3xl font-bold">Email Management</h1>
-        </div>
+    <AdminLayout title="Email Management">
+      <div className="container mx-auto py-6">
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2">
