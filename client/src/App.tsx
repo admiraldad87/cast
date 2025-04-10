@@ -352,7 +352,7 @@ function Router() {
         />
         <Route
           path="/add-cast"
-          component={() => <ProtectedRoute component={AddCast} />}
+          component={() => <PublicRoute component={AddCast} />}
         />
         <Route
           path="/creeks"
