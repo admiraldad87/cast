@@ -42,10 +42,7 @@ const formSchema = z.object({
   url: z.string().url(),
   icon: z.string().nullable(),
   order: z.number().optional(),
-  adminAccess: z.boolean().optional(),
-  creatorAccess: z.boolean().optional(),
-  userAccess: z.boolean().optional(),
-  guestAccess: z.boolean().optional(),
+  permissionLevel: z.enum(['admin', 'creator', 'user', 'guest']).default('admin'),
 });
 
 // Use the imported type
@@ -156,7 +153,7 @@ export default function AdminMenu() {
     }
   };
 
-  const handlePermissionChange = async (id: number, field: string, value: boolean) => {
+  const handlePermissionChange = async (id: number, field: string, value: any) => {
     // Optimistically update the local state for immediate UI feedback
     setSelectedItem((prev) => {
       if (!prev) return null;
@@ -189,10 +186,20 @@ export default function AdminMenu() {
       // Revert the local state change if the API call fails
       setSelectedItem((prev) => {
         if (!prev) return null;
-        return {
-          ...prev,
-          [field]: !value, // Revert to previous value
-        };
+        
+        // Handle reverting based on data type
+        if (typeof value === 'boolean') {
+          return {
+            ...prev,
+            [field]: !value, // Revert boolean toggle
+          };
+        } else {
+          // For string or other types, just revert to previous value if known
+          return {
+            ...prev,
+            [field]: prev[field as keyof typeof prev],
+          };
+        }
       });
       
       toast({
@@ -570,87 +577,92 @@ export default function AdminMenu() {
             <DialogDescription>Manage access permissions for this menu item</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
-            <div className="grid grid-cols-1 gap-4">
-              <div className="flex items-center justify-between border p-3 rounded-md">
-                <div className="flex items-center space-x-2">
-                  <Switch
-                    id="admin-access"
-                    checked={selectedItem?.adminAccess ?? false}
-                    onCheckedChange={(checked) =>
-                      handlePermissionChange(selectedItem?.id || 0, 'adminAccess', checked)
-                    }
-                  />
-                  <Label htmlFor="admin-access">Admin Access</Label>
-                </div>
-                <div className="px-2 py-1 rounded text-sm font-medium">
-                  {selectedItem?.adminAccess ? 
-                    <span className="text-green-600">Enabled</span> : 
-                    <span className="text-red-600">Disabled</span>}
+            <div className="p-4 bg-white border rounded-md">
+              <h3 className="text-lg font-medium mb-2">Permission Level</h3>
+              <p className="text-sm text-gray-600 mb-4">
+                This setting controls which user roles can view this menu item
+              </p>
+              
+              <div className="p-3 border rounded-md mb-4">
+                <div className="flex items-center justify-between">
+                  <span className="font-medium">Current setting:</span>
+                  <span className="px-3 py-1 bg-primary/10 text-primary rounded-full text-sm font-medium">
+                    {selectedItem?.permissionLevel || 'admin'}
+                  </span>
                 </div>
               </div>
-              
-              <div className="flex items-center justify-between border p-3 rounded-md">
-                <div className="flex items-center space-x-2">
-                  <Switch
-                    id="creator-access"
-                    checked={selectedItem?.creatorAccess ?? false}
-                    onCheckedChange={(checked) =>
-                      handlePermissionChange(selectedItem?.id || 0, 'creatorAccess', checked)
-                    }
-                  />
-                  <Label htmlFor="creator-access">Creator Access</Label>
+
+              <div className="grid grid-cols-1 gap-2">
+                <div 
+                  className={`p-3 border rounded-md flex justify-between items-center ${selectedItem?.permissionLevel === 'admin' ? 'bg-primary/5 border-primary/20' : ''}`}
+                >
+                  <div>
+                    <p className="font-medium">Admin Only</p>
+                    <p className="text-xs text-gray-500">Only administrators can view this item</p>
+                  </div>
+                  <Button 
+                    size="sm" 
+                    variant={selectedItem?.permissionLevel === 'admin' ? 'default' : 'outline'}
+                    onClick={() => handlePermissionChange(selectedItem?.id || 0, 'permissionLevel', 'admin')}
+                  >
+                    {selectedItem?.permissionLevel === 'admin' ? 'Selected' : 'Select'}
+                  </Button>
                 </div>
-                <div className="px-2 py-1 rounded text-sm font-medium">
-                  {selectedItem?.creatorAccess ? 
-                    <span className="text-green-600">Enabled</span> : 
-                    <span className="text-red-600">Disabled</span>}
+                
+                <div 
+                  className={`p-3 border rounded-md flex justify-between items-center ${selectedItem?.permissionLevel === 'creator' ? 'bg-primary/5 border-primary/20' : ''}`}
+                >
+                  <div>
+                    <p className="font-medium">Creator & Admin</p>
+                    <p className="text-xs text-gray-500">Creators and administrators can view this item</p>
+                  </div>
+                  <Button 
+                    size="sm" 
+                    variant={selectedItem?.permissionLevel === 'creator' ? 'default' : 'outline'}
+                    onClick={() => handlePermissionChange(selectedItem?.id || 0, 'permissionLevel', 'creator')}
+                  >
+                    {selectedItem?.permissionLevel === 'creator' ? 'Selected' : 'Select'}
+                  </Button>
                 </div>
-              </div>
-              
-              <div className="flex items-center justify-between border p-3 rounded-md">
-                <div className="flex items-center space-x-2">
-                  <Switch
-                    id="user-access"
-                    checked={selectedItem?.userAccess ?? false}
-                    onCheckedChange={(checked) =>
-                      handlePermissionChange(selectedItem?.id || 0, 'userAccess', checked)
-                    }
-                  />
-                  <Label htmlFor="user-access">User Access</Label>
+                
+                <div 
+                  className={`p-3 border rounded-md flex justify-between items-center ${selectedItem?.permissionLevel === 'user' ? 'bg-primary/5 border-primary/20' : ''}`}
+                >
+                  <div>
+                    <p className="font-medium">User, Creator & Admin</p>
+                    <p className="text-xs text-gray-500">All logged-in users can view this item</p>
+                  </div>
+                  <Button 
+                    size="sm" 
+                    variant={selectedItem?.permissionLevel === 'user' ? 'default' : 'outline'}
+                    onClick={() => handlePermissionChange(selectedItem?.id || 0, 'permissionLevel', 'user')}
+                  >
+                    {selectedItem?.permissionLevel === 'user' ? 'Selected' : 'Select'}
+                  </Button>
                 </div>
-                <div className="px-2 py-1 rounded text-sm font-medium">
-                  {selectedItem?.userAccess ? 
-                    <span className="text-green-600">Enabled</span> : 
-                    <span className="text-red-600">Disabled</span>}
-                </div>
-              </div>
-              
-              <div className="flex items-center justify-between border p-3 rounded-md">
-                <div className="flex items-center space-x-2">
-                  <Switch
-                    id="guest-access"
-                    checked={selectedItem?.guestAccess ?? false}
-                    onCheckedChange={(checked) =>
-                      handlePermissionChange(selectedItem?.id || 0, 'guestAccess', checked)
-                    }
-                  />
-                  <Label htmlFor="guest-access">Guest Access</Label>
-                </div>
-                <div className="px-2 py-1 rounded text-sm font-medium">
-                  {selectedItem?.guestAccess ? 
-                    <span className="text-green-600">Enabled</span> : 
-                    <span className="text-red-600">Disabled</span>}
+                
+                <div 
+                  className={`p-3 border rounded-md flex justify-between items-center ${selectedItem?.permissionLevel === 'guest' ? 'bg-primary/5 border-primary/20' : ''}`}
+                >
+                  <div>
+                    <p className="font-medium">Everyone (including guests)</p>
+                    <p className="text-xs text-gray-500">All users, including non-logged-in visitors can view this item</p>
+                  </div>
+                  <Button 
+                    size="sm" 
+                    variant={selectedItem?.permissionLevel === 'guest' ? 'default' : 'outline'}
+                    onClick={() => handlePermissionChange(selectedItem?.id || 0, 'permissionLevel', 'guest')}
+                  >
+                    {selectedItem?.permissionLevel === 'guest' ? 'Selected' : 'Select'}
+                  </Button>
                 </div>
               </div>
             </div>
             
-            <div className="p-3 bg-amber-50 border border-amber-200 rounded-md mt-4">
-              <p className="text-amber-800 text-sm">
-                <strong>Note:</strong> These access settings are separate from the actual visibility of the menu item, which is determined by the <strong>Permission Level</strong> setting in the edit dialog. 
-                These toggles only affect who can see this menu item.
-              </p>
-              <p className="text-amber-800 text-sm mt-2">
-                Current Permission Level: <strong>{selectedItem?.permissionLevel}</strong>
+            <div className="p-3 bg-blue-50 border border-blue-200 rounded-md mt-4">
+              <p className="text-blue-800 text-sm">
+                <strong>Note:</strong> The permission level controls who can see this menu item based on their role in the system. 
+                Changes made here will take effect immediately.
               </p>
             </div>
           </div>
