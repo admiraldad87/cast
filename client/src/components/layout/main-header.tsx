@@ -29,7 +29,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { useEffect, useState } from "react";
 
 export default function MainHeader() {
-  const { user, logout } = useUser();
+  const { user, logout, isLoggedIn } = useUser();
   const { profile } = useProfile();
   const { data: headerMenuItems } = useMenu("header");
   const { theme, setTheme } = useTheme();
@@ -51,9 +51,6 @@ export default function MainHeader() {
       console.error("Logout failed:", error);
     }
   };
-
-  // Check if the user is actually logged in with a real account (not a guest)
-  const isAuthenticated = user && user.id !== -1;
   
   // Handle scroll event for header visibility on mobile
   useEffect(() => {
@@ -84,7 +81,7 @@ export default function MainHeader() {
     >
       <div className="w-full flex px-4 items-center">
         {/* Mobile menu button - only show for authenticated users */}
-        {isAuthenticated && (
+        {isLoggedIn && (
           <Sheet>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon" className="mr-4 md:hidden">
@@ -116,15 +113,32 @@ export default function MainHeader() {
         <div className="flex items-center gap-4">
           {headerMenuItems?.map((item) => {
             // Debug log to see what's happening with permissions
-            console.log(`Rendering menu item: ${item.label}, permission: ${item.permissionLevel}, isAuthenticated: ${isAuthenticated}`);
+            console.log(`Menu item "${item.label}" - permission level: ${item.permissionLevel}, user status:`, {
+              isGuestUser: !isLoggedIn,
+              isLoggedIn,
+              hasCreatorProfile: !!profile,
+              isAdmin: user?.isAdmin
+            });
             
-            // Guest items should be visible to everyone
-            // Other items require authentication
-            const isVisibleToGuest = item.permissionLevel === "guest";
+            // Handle different permission levels
+            let shouldShow = false;
             
-            // Skip rendering if not authenticated and not a guest-visible item
-            if (!isAuthenticated && !isVisibleToGuest) {
-              console.log(`Skipping menu item: ${item.label} - requires auth`);
+            if (item.permissionLevel === "guest") {
+              // Guest items are visible to everyone
+              shouldShow = true;
+            } else if (item.permissionLevel === "user") {
+              // User items are only visible to logged-in users
+              shouldShow = isLoggedIn;
+            } else if (item.permissionLevel === "creator") {
+              // Creator items are only visible to users with creator profiles
+              shouldShow = isLoggedIn && !!profile;
+            } else if (item.permissionLevel === "admin") {
+              // Admin items are only visible to admin users
+              shouldShow = isLoggedIn && !!user?.isAdmin;
+            }
+            
+            // Skip rendering if the user doesn't have permission
+            if (!shouldShow) {
               return null;
             }
             
@@ -144,7 +158,7 @@ export default function MainHeader() {
             1. For logged in users - full profile view
             2. For guests - just login button */}
         <div className="flex items-center gap-4 ml-auto">
-          {isAuthenticated ? (
+          {isLoggedIn ? (
             <>
               {profile && (
                 <div className="hidden md:flex items-center gap-2 px-3 py-1.5 bg-orange-100/40 rounded-full">
