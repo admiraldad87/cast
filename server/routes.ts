@@ -3329,7 +3329,9 @@ export function registerRoutes(app: Express): void {
 
   app.post("/api/admin/casts", requireAdmin, async (req, res) => {
     try {
-      const { title, url, description, categoryId } = req.body;
+      const { title, url, description, categoryId, creatorId, thumbnailUrl, tags } = req.body;
+      
+      console.log("Creating new cast with data:", req.body);
 
       // Check if URL already exists
       const [existingCast] = await db
@@ -3349,6 +3351,9 @@ export function registerRoutes(app: Express): void {
           url,
           description,
           categoryId: categoryId ? parseInt(categoryId) : null,
+          creatorId: creatorId ? parseInt(creatorId) : null,
+          thumbnailUrl: thumbnailUrl || null,
+          tags: tags || null,
           userId: req.user.id,
         })
         .returning();
