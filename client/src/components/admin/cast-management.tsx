@@ -180,6 +180,9 @@ export default function CastManagement() {
   const createCastMutation = useMutation({
     mutationFn: async (data: FormData) => {
       const tagsArray = data.tags ? data.tags.split(',').map(t => t.trim()) : undefined;
+      
+      // Ensure we have all data, including thumbnailUrl
+      console.log('Creating cast with data:', data);
 
       const response = await fetch(`/api/admin/casts`, {
         method: 'POST',
@@ -192,6 +195,7 @@ export default function CastManagement() {
           tags: tagsArray,
           categoryId: data.categoryId ? parseInt(data.categoryId) : null,
           creatorId: data.creatorId ? parseInt(data.creatorId) : null,
+          thumbnailUrl: data.thumbnailUrl || null, // Explicitly include thumbnailUrl
         }),
       });
       if (!response.ok) {
@@ -199,14 +203,27 @@ export default function CastManagement() {
       }
       return response.json();
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
+      console.log('Successfully created cast:', data);
       queryClient.invalidateQueries({ queryKey: ['/api/admin/casts'] });
       toast({
         title: "Success",
         description: "Cast created successfully",
       });
+      
+      // Reset form
+      form.reset({
+        title: '',
+        url: '',
+        description: '',
+        categoryId: '',
+        creatorId: '',
+        thumbnailUrl: '',
+        tags: '',
+      });
     },
     onError: (error: Error) => {
+      console.error('Error creating cast:', error);
       toast({
         title: "Error",
         description: error.message,
@@ -220,6 +237,9 @@ export default function CastManagement() {
       const tagsArray = typeof data.tags === 'string'
         ? data.tags.split(',').map(t => t.trim())
         : data.tags;
+      
+      // Log what we're sending to the server
+      console.log('Updating cast with data:', data);
 
       const response = await fetch(`/api/admin/casts/${castId}`, {
         method: 'PUT',
@@ -232,6 +252,7 @@ export default function CastManagement() {
           tags: tagsArray,
           categoryId: data.categoryId ? parseInt(data.categoryId as string) : null,
           creatorId: data.creatorId ? parseInt(data.creatorId as string) : null,
+          thumbnailUrl: data.thumbnailUrl || null, // Explicitly include thumbnailUrl
         }),
       });
       if (!response.ok) {
@@ -239,7 +260,8 @@ export default function CastManagement() {
       }
       return response.json();
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
+      console.log('Successfully updated cast:', data);
       queryClient.invalidateQueries({ queryKey: ['/api/admin/casts'] });
       toast({
         title: "Success",
@@ -247,6 +269,7 @@ export default function CastManagement() {
       });
     },
     onError: (error: Error) => {
+      console.error('Error updating cast:', error);
       toast({
         title: "Error",
         description: error.message,

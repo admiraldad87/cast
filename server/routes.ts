@@ -4417,23 +4417,85 @@ export function registerRoutes(app: Express): void {
   });
 
   async function fetchYouTubeMetadata(videoId: string) {
-    const API_KEY = process.env.YOUTUBE_API_KEY;
-    const response = await fetch(
-      `https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${videoId}&key=${API_KEY}`,
-    );
+    try {
+      const API_KEY = process.env.YOUTUBE_API_KEY;
+      
+      // If no API key is available, let's use a fallback approach
+      if (!API_KEY) {
+        console.log("No YouTube API key found, using fallback method");
+        return fallbackYouTubeMetadata(videoId);
+      }
+      
+      // Try to fetch using YouTube API
+      const response = await fetch(
+        `https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${videoId}&key=${API_KEY}`,
+      );
 
-    if (!response.ok) throw new Error("Failed to fetch YouTube data");
+      if (!response.ok) {
+        console.log(`YouTube API error (status ${response.status}): Using fallback method`);
+        return fallbackYouTubeMetadata(videoId);
+      }
 
-    const data = await response.json();
-    if (!data.items?.[0]) throw new Error("Video not found");
+      const data = await response.json();
+      if (!data.items?.[0]) {
+        console.log("No video found in YouTube API response, using fallback method");
+        return fallbackYouTubeMetadata(videoId);
+      }
 
-    const snippet = data.items[0].snippet;
-    return {
-      title: snippet.title,
-      description: snippet.description,
-      thumbnailUrl:
-        snippet.thumbnails.high?.url || snippet.thumbnails.default?.url,
-    };
+      const snippet = data.items[0].snippet;
+      console.log("Successfully retrieved YouTube metadata using API:", snippet.title);
+      
+      return {
+        title: snippet.title,
+        description: snippet.description,
+        thumbnailUrl: snippet.thumbnails.maxres?.url || 
+                      snippet.thumbnails.high?.url || 
+                      snippet.thumbnails.default?.url || 
+                      `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`,
+      };
+    } catch (error) {
+      console.error("Error in YouTube API metadata fetch:", error);
+      return fallbackYouTubeMetadata(videoId);
+    }
+  }
+  
+  // Fallback method when the YouTube API is not available or encounters an issue
+  async function fallbackYouTubeMetadata(videoId: string) {
+    try {
+      console.log("Using fallback method for YouTube metadata for video ID:", videoId);
+      
+      // Try to get basic metadata using oEmbed
+      const oembedResponse = await fetch(
+        `https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${videoId}&format=json`
+      );
+      
+      if (oembedResponse.ok) {
+        const oembedData = await oembedResponse.json();
+        console.log("Successfully got fallback metadata from oEmbed:", oembedData.title);
+        
+        return {
+          title: oembedData.title,
+          description: '',
+          thumbnailUrl: `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`,
+        };
+      }
+      
+      // Last resort: Just return a thumbnail URL
+      console.log("Using thumbnail-only fallback for YouTube video:", videoId);
+      return {
+        title: `YouTube Video ${videoId.substring(0, 8)}...`,
+        description: '',
+        thumbnailUrl: `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`,
+      };
+    } catch (error) {
+      console.error("Error in YouTube fallback metadata fetch:", error);
+      // Final fallback - just return enough to render something
+      return {
+        title: `YouTube Video`,
+        description: '',
+        thumbnailUrl: `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`,
+      };
+    }
   }
 
   async function fetchTikTokMetadata(videoId: string) {
