@@ -926,7 +926,10 @@ export default function CastManagement() {
                             Make changes to the cast information here.
                           </DialogDescription>
                         </DialogHeader>
-                        <form onSubmit={(e) => {
+                        <form 
+                          data-cast-id={cast.id}
+                          id={`cast-form-${cast.id}`}
+                          onSubmit={(e) => {
                           e.preventDefault();
                           const formData = new FormData(e.currentTarget);
                           const tags = formData.get('tags') as string;
@@ -1117,10 +1120,18 @@ export default function CastManagement() {
                                                 });
                                                 
                                                 // Step 5: Close the modal
-                                                const closeButton = document.querySelector(`button[data-dialog-close][aria-label="Close"][form="edit-cast-${cast.id}"]`);
+                                                const closeButton = document.querySelector(`button[data-dialog-close][aria-label="Close"]`);
                                                 if (closeButton) {
                                                   (closeButton as HTMLButtonElement).click();
                                                   console.log('Closed the edit dialog');
+                                                } else {
+                                                  // Try alternative selector
+                                                  const dialogContent = document.querySelector(`div[role="dialog"]`);
+                                                  const dialogCloseBtn = dialogContent?.querySelector('button[data-dialog-close]');
+                                                  if (dialogCloseBtn) {
+                                                    (dialogCloseBtn as HTMLButtonElement).click();
+                                                    console.log('Closed the dialog using alternative method');
+                                                  }
                                                 }
                                                 
                                                 // Refresh the casts list
