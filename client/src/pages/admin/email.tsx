@@ -291,17 +291,15 @@ export default function AdminEmailPage() {
 
   return (
     <AdminLayout title="Email Management">
-      <div className="container mx-auto py-6">
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2">
-            <Card>
-              <CardHeader>
-                <CardTitle>Send Mass Email</CardTitle>
-                <CardDescription>
-                  Compose and send emails to multiple users at once.
-                </CardDescription>
-              </CardHeader>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2">
+          <Card>
+            <CardHeader>
+              <CardTitle>Send Mass Email</CardTitle>
+              <CardDescription>
+                Compose and send emails to multiple users at once.
+              </CardDescription>
+            </CardHeader>
               <CardContent>
                 <Form {...form}>
                   <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
