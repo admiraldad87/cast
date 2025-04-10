@@ -40,58 +40,56 @@ async function prepareDeployment() {
     await fs.mkdir(path.join(__dirname, 'dist', 'client', 'assets'), { recursive: true });
     
     // Create a basic index.html file in dist/client with loader
-    const fallbackHtml = `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>OurCasts Platform</title>
-  <style>
-    body { font-family: system-ui, sans-serif; max-width: 800px; margin: 0 auto; padding: 2rem; }
-    h1 { color: #0077cc; }
-    .status { background: #f5f5f5; padding: 1rem; border-radius: 0.5rem; }
-    .brand { font-weight: bold; color: #0077cc; }
-    .loader { border: 4px solid #f3f3f3; border-top: 4px solid #0077cc; border-radius: 50%; width: 30px; height: 30px; animation: spin 1s linear infinite; margin: 20px auto; }
-    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-  </style>
-  <script>
-    window.addEventListener('DOMContentLoaded', function() {
-      document.getElementById('loading-message').innerHTML = 'Application is loading resources... <div class="loader"></div>';
-      // In production, this would be replaced by the actual client-side JavaScript
-      // This is a fallback loader page
-    });
-  </script>
-</head>
-<body>
-  <h1><span class="brand">OurCasts</span> Platform</h1>
-  <div class="status">
-    <div id="loading-message">Initializing application...</div>
-    <p>The server is running in production mode.</p>
-  </div>
-  <div id="root"></div>
-</body>
-</html>`;
+    const fallbackHtml = "<!DOCTYPE html>\n" +
+"<html lang=\"en\">\n" +
+"<head>\n" +
+"  <meta charset=\"UTF-8\">\n" +
+"  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n" +
+"  <title>OurCasts Platform</title>\n" +
+"  <style>\n" +
+"    body { font-family: system-ui, sans-serif; max-width: 800px; margin: 0 auto; padding: 2rem; }\n" +
+"    h1 { color: #0077cc; }\n" +
+"    .status { background: #f5f5f5; padding: 1rem; border-radius: 0.5rem; }\n" +
+"    .brand { font-weight: bold; color: #0077cc; }\n" +
+"    .loader { border: 4px solid #f3f3f3; border-top: 4px solid #0077cc; border-radius: 50%; width: 30px; height: 30px; animation: spin 1s linear infinite; margin: 20px auto; }\n" +
+"    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }\n" +
+"  </style>\n" +
+"  <script>\n" +
+"    window.addEventListener('DOMContentLoaded', function() {\n" +
+"      document.getElementById('loading-message').innerHTML = 'Application is loading resources... <div class=\"loader\"></div>';\n" +
+"      // In production, this would be replaced by the actual client-side JavaScript\n" +
+"      // This is a fallback loader page\n" +
+"    });\n" +
+"  </script>\n" +
+"</head>\n" +
+"<body>\n" +
+"  <h1><span class=\"brand\">OurCasts</span> Platform</h1>\n" +
+"  <div class=\"status\">\n" +
+"    <div id=\"loading-message\">Initializing application...</div>\n" +
+"    <p>The server is running in production mode.</p>\n" +
+"  </div>\n" +
+"  <div id=\"root\"></div>\n" +
+"</body>\n" +
+"</html>";
     
     // Write the fallback HTML file
     await fs.writeFile(path.join(__dirname, 'dist', 'client', 'index.html'), fallbackHtml);
     
     // Create a minimal CSS file
-    const minimalCss = `/* Minimal CSS for fallback */
-body { font-family: system-ui, sans-serif; margin: 0; padding: 0; }
-.container { max-width: 1200px; margin: 0 auto; padding: 1rem; }
-`;
+    const minimalCss = "/* Minimal CSS for fallback */\n" +
+"body { font-family: system-ui, sans-serif; margin: 0; padding: 0; }\n" +
+".container { max-width: 1200px; margin: 0 auto; padding: 1rem; }\n";
     await fs.writeFile(path.join(__dirname, 'dist', 'client', 'assets', 'index.css'), minimalCss);
     
     // Create a client-side entry point for fallback
-    const clientEntrypoint = `// Fallback client entry point
-console.log('OurCasts client initializing...');
-document.addEventListener('DOMContentLoaded', function() {
-  const root = document.getElementById('root');
-  if (root) {
-    root.innerHTML = '<div class="container"><h2>OurCasts Application</h2><p>For the full experience, please build the client using <code>vite build</code>.</p></div>';
-  }
-});
-`;
+    const clientEntrypoint = "// Fallback client entry point\n" +
+"console.log('OurCasts client initializing...');\n" +
+"document.addEventListener('DOMContentLoaded', function() {\n" +
+"  const root = document.getElementById('root');\n" +
+"  if (root) {\n" +
+"    root.innerHTML = '<div class=\"container\"><h2>OurCasts Application</h2><p>For the full experience, please build the client using <code>vite build</code>.</p></div>';\n" +
+"  }\n" +
+"});";
     await fs.writeFile(path.join(__dirname, 'dist', 'client', 'assets', 'index.js'), clientEntrypoint);
     
     console.log('✅ Created simplified client structure for deployment');
@@ -213,7 +211,7 @@ passport.deserializeUser(async (id, done) => {
   try {
     // Simple user lookup from ID
     const [user] = await db.execute(
-      \`SELECT * FROM users WHERE id = $1 LIMIT 1\`, 
+      "SELECT * FROM users WHERE id = $1 LIMIT 1", 
       [id]
     );
     done(null, user || null);
@@ -230,7 +228,7 @@ passport.use(
         console.log("Login attempt for user: " + username);
 
         const [user] = await db.execute(
-          \`SELECT * FROM users WHERE username = $1 LIMIT 1\`, 
+          "SELECT * FROM users WHERE username = $1 LIMIT 1", 
           [username]
         );
 
@@ -352,36 +350,35 @@ app.listen(PORT, '0.0.0.0', () => {
 
     // Step 5: Create server entry point in dist/server
     console.log('📝 Creating server entry point...');
-    const serverEntrypoint = `
-// Server entry point for deployment
-console.log('Starting OurCasts server from dist/server/index.js');
-
-// Import environment variables
-import 'dotenv/config';
-
-// Set production mode
-process.env.NODE_ENV = 'production';
-
-// Import the server
-try {
-  console.log('Loading main server module...');
-  
-  // Attempt dynamic import of the main server module
-  const importPath = '../index.js';
-  
-  import(importPath)
-    .then(() => {
-      console.log('✅ Server started successfully');
-    })
-    .catch(err => {
-      console.error('❌ Failed to import server:', err);
-      process.exit(1);
-    });
-} catch (error) {
-  console.error('Fatal error loading server:', error);
-  process.exit(1);
-}
-`;
+    const serverEntrypoint = 
+"// Server entry point for deployment\n" +
+"console.log('Starting OurCasts server from dist/server/index.js');\n" +
+"\n" +
+"// Import environment variables\n" +
+"import 'dotenv/config';\n" +
+"\n" +
+"// Set production mode\n" +
+"process.env.NODE_ENV = 'production';\n" +
+"\n" +
+"// Import the server\n" +
+"try {\n" +
+"  console.log('Loading main server module...');\n" +
+"  \n" +
+"  // Attempt dynamic import of the main server module\n" +
+"  const importPath = '../index.js';\n" +
+"  \n" +
+"  import(importPath)\n" +
+"    .then(() => {\n" +
+"      console.log('✅ Server started successfully');\n" +
+"    })\n" +
+"    .catch(err => {\n" +
+"      console.error('❌ Failed to import server:', err);\n" +
+"      process.exit(1);\n" +
+"    });\n" +
+"} catch (error) {\n" +
+"  console.error('Fatal error loading server:', error);\n" +
+"  process.exit(1);\n" +
+"}";
     await fs.writeFile(path.join(__dirname, 'dist', 'server', 'index.js'), serverEntrypoint);
 
     // Step 6: Copy shared directory and db schema
