@@ -13,7 +13,7 @@ import { Strategy as TikTokStrategy } from "passport-tiktok-auth";
 const scryptAsync = promisify(scrypt);
 
 // Simplified crypto implementation with detailed logging
-const crypto = {
+export const crypto = {
   hash: async (password: string) => {
     const salt = randomBytes(16).toString('hex');
     const key = (await scryptAsync(password, salt, 32)) as Buffer;

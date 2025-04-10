@@ -50,7 +50,7 @@ import {
 
 import { checkPermission } from "./middleware/check-permission";
 import { eq, and, ne, like, sql, or, inArray, asc, desc } from "drizzle-orm";
-import { setupAuth } from "./auth";
+import { setupAuth, crypto } from "./auth";
 import { setupAuthentication } from "./auth/index";
 import multer from "multer";
 
@@ -60,7 +60,6 @@ import { randomBytes } from "crypto";
 import path from "path";
 import fs from "fs/promises";
 import express from "express";
-import crypto from "crypto";
 import { statistics } from "@db/schema";
 import { startOfDay, subDays } from "date-fns";
 import { format } from "date-fns";
@@ -3603,7 +3602,7 @@ export function registerRoutes(app: Express): void {
     }
     
     try {
-      // Hash the password using our crypto utility
+      // Hash the password using our custom crypto utility from auth.ts
       const hashedPassword = await crypto.hash(password);
       
       // Update the user record with the new password
