@@ -1100,6 +1100,10 @@ export default function CastManagement() {
                                                 tagsInput: !!tagsInput
                                               });
 
+                                              // Transform tags from comma-separated string to array for database
+                                              const tagsValue = tagsInput?.value || '';
+                                              const tagsArray = tagsValue.split(',').map(tag => tag.trim()).filter(tag => tag !== '');
+                                              
                                               const castData = {
                                                 title: titleValue,
                                                 description: descriptionValue,
@@ -1107,7 +1111,7 @@ export default function CastManagement() {
                                                 categoryId: categorySelect?.value || String(cast.categoryId || ''),
                                                 creatorId: creatorSelect?.value || String(cast.creatorId || ''),
                                                 thumbnailUrl: metadata.thumbnailUrl,
-                                                tags: tagsInput?.value || ''
+                                                tags: tagsArray // Now passing as array as required by the schema
                                               };
                                               
                                               console.log('Auto-saving cast data:', castData);
