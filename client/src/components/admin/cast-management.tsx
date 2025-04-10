@@ -1104,6 +1104,15 @@ export default function CastManagement() {
                                   onChange={(e) => {
                                     const videoUrl = e.target.value;
                                     setCurrentEditCast(cast.id);
+                                    
+                                    // Clear thumbnailUrl when URL changes
+                                    const thumbnailInput = document.querySelector(`#edit-thumbnail-url-${cast.id}`) as HTMLInputElement;
+                                    if (thumbnailInput) {
+                                      thumbnailInput.value = '';
+                                      const event = new Event('input', { bubbles: true });
+                                      thumbnailInput.dispatchEvent(event);
+                                    }
+                                    
                                     try {
                                       const videoInfo = extractVideoId(videoUrl);
                                       if (videoInfo) {
