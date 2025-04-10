@@ -115,10 +115,18 @@ export default function MainHeader() {
         {/* Header Menu Items - show for all users based on permissions */}
         <div className="flex items-center gap-4">
           {headerMenuItems?.map((item) => {
-            // Only show items that should be visible to the current user type
-            // This is redundant with useMenu filter but adds extra safety
-            const isGuestItem = item.permissionLevel === "guest";
-            if (!isAuthenticated && !isGuestItem) return null;
+            // Debug log to see what's happening with permissions
+            console.log(`Rendering menu item: ${item.label}, permission: ${item.permissionLevel}, isAuthenticated: ${isAuthenticated}`);
+            
+            // Guest items should be visible to everyone
+            // Other items require authentication
+            const isVisibleToGuest = item.permissionLevel === "guest";
+            
+            // Skip rendering if not authenticated and not a guest-visible item
+            if (!isAuthenticated && !isVisibleToGuest) {
+              console.log(`Skipping menu item: ${item.label} - requires auth`);
+              return null;
+            }
             
             const Icon = item.icon ? (LucideIcons as any)[item.icon] : null;
             return (
