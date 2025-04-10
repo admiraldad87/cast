@@ -3372,20 +3372,35 @@ export function registerRoutes(app: Express): void {
     }
 
     try {
+      // Enhanced debugging for thumbnailUrl
+      console.log('Received update request for cast ID:', castId);
+      console.log('Request body:', req.body);
+      console.log('thumbnailUrl in request body:', req.body.thumbnailUrl);
+      
+      // Create the update data explicitly for better debugging
+      const updateData = {
+        ...req.body,
+        categoryId: req.body.categoryId
+          ? parseInt(req.body.categoryId)
+          : null,
+        thumbnailUrl: req.body.thumbnailUrl // Make sure thumbnailUrl is explicitly included
+      };
+      
+      console.log('Final update data being applied:', updateData);
+      console.log('Final thumbnailUrl value:', updateData.thumbnailUrl);
+
       const [updatedCast] = await db
         .update(casts)
-        .set({
-          ...req.body,
-          categoryId: req.body.categoryId
-            ? parseInt(req.body.categoryId)
-            : null,
-        })
+        .set(updateData)
         .where(eq(casts.id, castId))
         .returning();
 
       if (!updatedCast) {
         return res.status(404).send("Cast not found");
       }
+      
+      console.log('Updated cast result:', updatedCast);
+      console.log('thumbnailUrl after update:', updatedCast.thumbnailUrl);
 
       res.json(updatedCast);
     } catch (error) {

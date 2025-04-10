@@ -238,27 +238,43 @@ export default function CastManagement() {
         ? data.tags.split(',').map((t: string) => t.trim())
         : data.tags;
       
-      // Log what we're sending to the server
+      // Enhanced debugging for thumbnailUrl
       console.log('Updating cast with data:', data);
-
+      console.log('thumbnailUrl before JSON.stringify:', data.thumbnailUrl);
+      
+      // Create the payload explicitly for better debugging
+      const payload = {
+        ...data,
+        tags: tagsArray,
+        categoryId: data.categoryId ? parseInt(String(data.categoryId)) : null,
+        creatorId: data.creatorId ? parseInt(String(data.creatorId)) : null,
+        thumbnailUrl: data.thumbnailUrl || null, // Explicitly include thumbnailUrl
+      };
+      
+      console.log('Final payload being sent to server:', payload);
+      console.log('thumbnailUrl in final payload:', payload.thumbnailUrl);
+      
+      const jsonBody = JSON.stringify(payload);
+      console.log('JSON body being sent:', jsonBody);
+      
       const response = await fetch(`/api/admin/casts/${castId}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
         },
         credentials: 'include',
-        body: JSON.stringify({
-          ...data,
-          tags: tagsArray,
-          categoryId: data.categoryId ? parseInt(String(data.categoryId)) : null,
-          creatorId: data.creatorId ? parseInt(String(data.creatorId)) : null,
-          thumbnailUrl: data.thumbnailUrl || null, // Explicitly include thumbnailUrl
-        }),
+        body: jsonBody,
       });
+      
       if (!response.ok) {
-        throw new Error(await response.text());
+        const errorText = await response.text();
+        console.error('Server error response:', errorText);
+        throw new Error(errorText);
       }
-      return response.json();
+      
+      const responseData = await response.json();
+      console.log('Server response:', responseData);
+      return responseData;
     },
     onSuccess: (data) => {
       console.log('Successfully updated cast:', data);
@@ -370,6 +386,9 @@ export default function CastManagement() {
   };
 
   const handleUpdateCast = (castId: number, data: any) => {
+    console.log('handleUpdateCast called with data:', data);
+    console.log('thumbnailUrl being sent to mutation:', data.thumbnailUrl);
+    
     // Make sure data is processed as a regular object, not FormData
     updateCastMutation.mutate({ 
       castId, 
@@ -912,11 +931,26 @@ export default function CastManagement() {
                           const formData = new FormData(e.currentTarget);
                           const tags = formData.get('tags') as string;
                           
-                          // Get thumbnailUrl from the hidden input directly
-                          const thumbnailInput = document.getElementById(`edit-thumbnail-url-${cast.id}`) as HTMLInputElement;
-                          const thumbnailUrl = thumbnailInput ? thumbnailInput.value : cast.thumbnailUrl;
+                          // Enhanced debugging for thumbnail handling
+                          console.log('Form element ID we are looking for:', `edit-thumbnail-url-${cast.id}`);
                           
-                          console.log('Form submission - thumbnailUrl:', thumbnailUrl);
+                          // Look for the element by ID
+                          const thumbnailInputById = document.getElementById(`edit-thumbnail-url-${cast.id}`) as HTMLInputElement;
+                          console.log('Thumbnail input by ID:', thumbnailInputById);
+                          
+                          // Also try querySelector as backup
+                          const thumbnailInputByQuery = document.querySelector(`#edit-thumbnail-url-${cast.id}`) as HTMLInputElement;
+                          console.log('Thumbnail input by querySelector:', thumbnailInputByQuery);
+                          
+                          // Get the form's thumbnailUrl input value directly
+                          const formThumbnailUrl = formData.get('thumbnailUrl');
+                          console.log('thumbnailUrl from FormData:', formThumbnailUrl);
+                          
+                          // Determine final thumbnailUrl value with proper fallbacks
+                          const thumbnailUrl = (thumbnailInputById?.value || thumbnailInputByQuery?.value || formThumbnailUrl || cast.thumbnailUrl) as string;
+                          
+                          console.log('Final thumbnailUrl value for submission:', thumbnailUrl);
+                          console.log('Original cast.thumbnailUrl:', cast.thumbnailUrl);
 
                           handleUpdateCast(cast.id, {
                             title: formData.get('title') as string,
@@ -924,7 +958,7 @@ export default function CastManagement() {
                             url: formData.get('url') as string,
                             categoryId: formData.get('categoryId') as string,
                             creatorId: formData.get('creatorId') as string,
-                            thumbnailUrl: thumbnailUrl, // Use the directly retrieved value
+                            thumbnailUrl: thumbnailUrl, // Use the determined value
                             tags: tags ? tags.split(',').map(t => t.trim()) : undefined,
                           });
                         }} className="space-y-4">
