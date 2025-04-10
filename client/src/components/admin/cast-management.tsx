@@ -970,7 +970,7 @@ export default function CastManagement() {
                                             const titleInput = document.querySelector(`#edit-title-${cast.id}`) as HTMLInputElement;
                                             const descriptionInput = document.querySelector(`#edit-description-${cast.id}`) as HTMLTextAreaElement;
                                             const thumbnailPreview = document.querySelector(`#edit-thumbnail-preview-${cast.id}`) as HTMLImageElement;
-                                            const thumbnailInput = document.querySelector(`#edit-thumbnailUrl-${cast.id}`) as HTMLInputElement;
+                                            const thumbnailInput = document.querySelector(`#edit-thumbnail-url-${cast.id}`) as HTMLInputElement;
                                             
                                             if (titleInput && metadata.title) {
                                               titleInput.value = metadata.title;
