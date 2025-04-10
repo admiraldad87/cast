@@ -1083,18 +1083,31 @@ export default function CastManagement() {
                                             }
                                             
                                             // Step 4: Auto-save the updated data
-                                            const form = document.querySelector(`form[data-cast-id="${cast.id}"]`) as HTMLFormElement;
-                                            if (form) {
-                                              // Get all the form values
-                                              const formData = new FormData(form);
+                                            // Use a direct approach without relying on form data
+                                            try {
+                                              // Directly construct data from form elements
+                                              const titleValue = titleInput?.value || metadata.title || '';
+                                              const descriptionValue = descriptionInput?.value || metadata.description || '';
+                                              const categorySelect = document.querySelector(`form select[name="categoryId"]`) as HTMLSelectElement;
+                                              const creatorSelect = document.querySelector(`form select[name="creatorId"]`) as HTMLSelectElement;
+                                              const tagsInput = document.querySelector(`#edit-tags-${cast.id}`) as HTMLInputElement;
+                                              
+                                              console.log('Found form elements:', {
+                                                titleInput: !!titleInput,
+                                                descriptionInput: !!descriptionInput,
+                                                categorySelect: !!categorySelect,
+                                                creatorSelect: !!creatorSelect,
+                                                tagsInput: !!tagsInput
+                                              });
+
                                               const castData = {
-                                                title: titleInput?.value || metadata.title || '',
-                                                description: descriptionInput?.value || metadata.description || '',
+                                                title: titleValue,
+                                                description: descriptionValue,
                                                 url: urlInput.value,
-                                                categoryId: formData.get('categoryId') as string,
-                                                creatorId: formData.get('creatorId') as string,
+                                                categoryId: categorySelect?.value || String(cast.categoryId || ''),
+                                                creatorId: creatorSelect?.value || String(cast.creatorId || ''),
                                                 thumbnailUrl: metadata.thumbnailUrl,
-                                                tags: formData.get('tags') as string
+                                                tags: tagsInput?.value || ''
                                               };
                                               
                                               console.log('Auto-saving cast data:', castData);
@@ -1145,10 +1158,11 @@ export default function CastManagement() {
                                                   variant: "destructive"
                                                 });
                                               });
-                                            } else {
+                                            } catch (error) {
+                                              console.error('Auto-save error:', error);
                                               toast({
                                                 title: "Success",
-                                                description: "Video metadata re-fetched successfully",
+                                                description: "Video metadata re-fetched successfully, but auto-save failed",
                                               });
                                             }
                                           })
