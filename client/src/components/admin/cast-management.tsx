@@ -1028,13 +1028,22 @@ export default function CastManagement() {
                                             }
                                             
                                             if (metadata.thumbnailUrl) {
+                                              console.log('Got new thumbnailUrl from metadata:', metadata.thumbnailUrl);
+                                              console.log('Platform type:', metadata.platform);
+                                              
                                               if (thumbnailInput) {
                                                 thumbnailInput.value = metadata.thumbnailUrl;
+                                                
+                                                // Create a change event to ensure React form state is updated too
+                                                const event = new Event('input', { bubbles: true });
+                                                thumbnailInput.dispatchEvent(event);
+                                                console.log('Updated thumbnailUrl input with event dispatch');
                                               }
                                               
                                               if (thumbnailPreview) {
                                                 thumbnailPreview.src = metadata.thumbnailUrl;
                                                 thumbnailPreview.style.display = 'block';
+                                                console.log('Updated thumbnail preview image');
                                               }
                                             }
                                             
@@ -1124,8 +1133,16 @@ export default function CastManagement() {
                                               // Update hidden input for thumbnail URL
                                               const thumbnailInput = document.querySelector(`#edit-thumbnail-url-${cast.id}`) as HTMLInputElement;
                                               if (thumbnailInput) {
+                                                console.log('Got new thumbnailUrl from metadata API:', metadata.thumbnailUrl);
+                                                console.log('URL platform type:', metadata.platform);
+                                                
                                                 thumbnailInput.value = metadata.thumbnailUrl;
                                                 console.log('Updated thumbnailUrl input to:', metadata.thumbnailUrl);
+                                                
+                                                // Create a change event to ensure React form state is updated too
+                                                const event = new Event('input', { bubbles: true });
+                                                thumbnailInput.dispatchEvent(event);
+                                                console.log('Dispatched input event to update form state');
                                               } else {
                                                 console.error('Could not find thumbnail input element');
                                               }
@@ -1134,6 +1151,7 @@ export default function CastManagement() {
                                               if (thumbnailPreview) {
                                                 thumbnailPreview.src = metadata.thumbnailUrl;
                                                 thumbnailPreview.style.display = 'block';
+                                                console.log('Updated thumbnail preview with new URL');
                                               }
                                             }
                                             
@@ -1243,6 +1261,10 @@ export default function CastManagement() {
                                             }
                                             if (thumbnailInput) {
                                               thumbnailInput.value = data.url;
+                                              // Create a change event to ensure React form state is updated too
+                                              const event = new Event('input', { bubbles: true });
+                                              thumbnailInput.dispatchEvent(event);
+                                              console.log('Updated thumbnailUrl from file upload to:', data.url);
                                             }
                                           }
                                         });
