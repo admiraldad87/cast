@@ -5,6 +5,7 @@ import { db } from "@db";
 import roadmapRoutes from "./routes/roadmap";
 import adminEmailRoutes from "./routes/admin-email";
 import authRoutes from "./routes/auth";
+import emailDiagnosticsRoutes from "./routes/email-diagnostics";
 import {
   casts,
   creators,
@@ -6435,5 +6436,6 @@ export function registerRoutes(app: Express): void {
   app.use('/api/roadmap', roadmapRoutes);
   app.use('/api/admin/email', adminEmailRoutes);
   app.use('/api/auth', authRoutes);
+  app.use('/api/email-diagnostics', emailDiagnosticsRoutes);
 }
 

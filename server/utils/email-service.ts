@@ -28,7 +28,53 @@ export class EmailService {
    * Check if SendGrid is configured
    */
   static isConfigured(): boolean {
-    return !!process.env.SENDGRID_API_KEY;
+    const configured = !!process.env.SENDGRID_API_KEY;
+    console.log(`Email Service: SendGrid configured = ${configured}. NODE_ENV = ${process.env.NODE_ENV}`);
+    return configured;
+  }
+  
+  /**
+   * Validate the SendGrid API key by making a test API call
+   */
+  static async validateApiKey(): Promise<boolean> {
+    if (!process.env.SENDGRID_API_KEY) {
+      console.log('Cannot validate SendGrid API key: No API key found');
+      return false;
+    }
+    
+    try {
+      // Print redacted version of the API key for debugging
+      const redactedKey = process.env.SENDGRID_API_KEY.substring(0, 4) + '...' + 
+                         process.env.SENDGRID_API_KEY.substring(process.env.SENDGRID_API_KEY.length - 4);
+      console.log(`Validating SendGrid API key: ${redactedKey}`);
+      
+      // Use a simple API call to validate the key - fetching the first sender identity
+      sgMail.setApiKey(process.env.SENDGRID_API_KEY);
+      
+      // Setting up a minimal test message
+      const msg = {
+        to: 'test@example.com', // This won't actually be sent
+        from: 'info@ourcasts.com',
+        subject: 'API Key Validation',
+        text: 'Testing API key validity',
+        mail_settings: {
+          sandbox_mode: {
+            enable: true // This ensures no actual email is sent
+          }
+        }
+      };
+      
+      // Just initialize the request but don't send it
+      await sgMail.send(msg);
+      console.log('SendGrid API key is valid');
+      return true;
+    } catch (error: any) {
+      console.error('SendGrid API key validation failed:', error.message);
+      if (error.response) {
+        console.error('SendGrid API error response:', JSON.stringify(error.response.body));
+      }
+      return false;
+    }
   }
 
   /**
@@ -45,6 +91,12 @@ export class EmailService {
       const fromEmail = 'info@ourcasts.com';
       console.log(`Using sender email: ${fromEmail}`);
       
+      // Log environment information for debugging
+      console.log(`Email Environment: NODE_ENV=${process.env.NODE_ENV}`);
+      console.log(`SendGrid API key exists: ${!!process.env.SENDGRID_API_KEY}`);
+      console.log(`SendGrid API key length: ${process.env.SENDGRID_API_KEY?.length || 0}`);
+      console.log(`SENDGRID_FROM_EMAIL: ${process.env.SENDGRID_FROM_EMAIL || 'not set'}`);
+      
       const msg = {
         to,
         from: fromEmail,
@@ -54,12 +106,28 @@ export class EmailService {
       };
 
       console.log(`Sending email to: ${to} with subject: ${subject}`);
-      const response = await sgMail.send(msg);
-      console.log(`Email API response:`, JSON.stringify(response));
-      console.log(`Email sent successfully to: ${to}`);
-      return true;
+      
+      try {
+        const response = await sgMail.send(msg);
+        console.log(`Email API response:`, JSON.stringify(response));
+        console.log(`Email sent successfully to: ${to}`);
+        return true;
+      } catch (sendError: any) {
+        console.error(`SendGrid send() error: ${sendError.message}`);
+        console.error('SendGrid send() error details:', sendError);
+        
+        if (sendError.response) {
+          console.error('SendGrid API error response:', JSON.stringify(sendError.response.body));
+        }
+        
+        throw sendError; // Re-throw to be caught by outer catch
+      }
     } catch (error: any) {
       console.error('Error sending email:', error);
+      console.error('Error name:', error.name);
+      console.error('Error message:', error.message);
+      console.error('Error stack:', error.stack);
+      
       if (error.response) {
         console.error('SendGrid API response:', JSON.stringify(error.response.body));
       }
