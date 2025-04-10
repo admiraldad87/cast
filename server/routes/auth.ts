@@ -7,6 +7,7 @@ import { EmailService } from '../utils/email-service';
 import { addHours } from 'date-fns';
 import { crypto } from '../jwt-auth';
 import { z } from 'zod';
+import { checkPermission } from '../middleware/check-permission';
 
 const router = Router();
 
@@ -141,6 +142,45 @@ router.post('/reset-password', async (req, res) => {
     res.status(500).json({
       error: 'Server error',
       message: 'An error occurred while processing your request.'
+    });
+  }
+});
+
+// Test route to verify email sending from info@ourcasts.com
+router.post('/test-email', checkPermission('feature', 'manage-email'), async (req, res) => {
+  try {
+    if (!req.user?.isAdmin) {
+      return res.status(403).json({ error: 'Admin access required' });
+    }
+    
+    // Send a test email to fishnrepeat@gmail.com
+    const emailSent = await EmailService.sendEmail(
+      'fishnrepeat@gmail.com',
+      'OurCasts.com Test Email',
+      'This is a test email from OurCasts.com to verify email sending functionality.',
+      EmailService.generateThemedEmail('OurCasts.com Test Email', `
+        <h2>Test Email</h2>
+        <p>This is a test email from OurCasts.com to verify email sending functionality.</p>
+        <p>This email confirms that our system is correctly configured to send emails from info@ourcasts.com.</p>
+      `)
+    );
+    
+    if (emailSent) {
+      res.json({
+        success: true,
+        message: 'Test email sent successfully to fishnrepeat@gmail.com'
+      });
+    } else {
+      res.status(500).json({
+        error: 'Email error',
+        message: 'Failed to send test email. Check server logs for details.'
+      });
+    }
+  } catch (error) {
+    console.error('Error sending test email:', error);
+    res.status(500).json({
+      error: 'Server error',
+      message: 'An unexpected error occurred while sending the test email.'
     });
   }
 });

@@ -41,7 +41,8 @@ export class EmailService {
     }
 
     try {
-      const fromEmail = process.env.SENDGRID_FROM_EMAIL || 'noreply@ourcasts.com';
+      // Always use info@ourcasts.com as the sender email
+      const fromEmail = 'info@ourcasts.com';
       console.log(`Using sender email: ${fromEmail}`);
       
       const msg = {
@@ -278,7 +279,7 @@ export class EmailService {
             
             const msg = {
               to: recipient.email,
-              from: process.env.SENDGRID_FROM_EMAIL || 'noreply@ourcasts.com',
+              from: 'info@ourcasts.com',
               subject,
               text: personalizedText,
               html: themedHtml

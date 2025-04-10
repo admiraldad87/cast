@@ -7,6 +7,7 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { ChartContainer, ChartTooltip } from "@/components/ui/chart";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from "recharts";
 import { Users, Video, ThumbsUp, MessageSquare, TrendingUp } from "lucide-react";
+import TestEmailComponent from "@/components/admin/test-email";
 
 interface CurrentStats {
   totalUsers: number;
@@ -200,6 +201,16 @@ export default function AdminPage() {
             </div>
           </CardContent>
         </Card>
+      </div>
+      
+      {/* Email Testing Section */}
+      <div className="mt-6">
+        <h3 className="text-xl font-bold mb-4">Email Configuration</h3>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-1">
+            <TestEmailComponent />
+          </div>
+        </div>
       </div>
     </div>
   );

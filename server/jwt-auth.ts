@@ -268,9 +268,8 @@ export function setupJwtAuth(app: any) {
     });
   });
   
-  // Import auth routes
-  const authRoutes = require('./routes/auth').default;
-  app.use('/api/auth', authRoutes);
+  // Auth routes are now imported and mounted in server/routes.ts
+  // The import statement previously here has been moved to server/routes.ts
 }
 
 // Middleware to check authentication for protected routes
