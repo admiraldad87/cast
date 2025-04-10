@@ -23,14 +23,24 @@ import { useToast } from "@/hooks/use-toast";
 import { useMenu } from "@/hooks/use-menu";
 import * as LucideIcons from "lucide-react";
 import * as z from "zod";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogDescription,
+  DialogHeader, 
+  DialogTitle,
+  DialogTrigger 
+} from "@/components/ui/dialog";
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+
+// Import MenuItem type from use-menu hook
+import { MenuItem as MenuItemType } from "@/hooks/use-menu";
 
 const formSchema = z.object({
   label: z.string().min(1),
   url: z.string().url(),
-  icon: z.string().optional(),
+  icon: z.string().nullable(),
   order: z.number().optional(),
   adminAccess: z.boolean().optional(),
   creatorAccess: z.boolean().optional(),
@@ -38,10 +48,8 @@ const formSchema = z.object({
   guestAccess: z.boolean().optional(),
 });
 
-type MenuItem = z.infer<typeof formSchema> & {
-  id: number;
-  parentId: number | null;
-};
+// Use the imported type
+type MenuItem = MenuItemType;
 
 type MenuType = "main" | "header" | "admin";
 
@@ -540,6 +548,7 @@ export default function AdminMenu() {
         <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Menu Permissions - {selectedItem?.label}</DialogTitle>
+            <DialogDescription>Manage access permissions for this menu item</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
