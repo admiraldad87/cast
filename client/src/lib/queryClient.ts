@@ -66,7 +66,29 @@ export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       queryFn: async ({ queryKey }) => {
-        return apiRequest(queryKey[0] as string);
+        // Handle query parameters if they exist in the second element of the queryKey
+        let url = queryKey[0] as string;
+        
+        if (queryKey.length > 1 && typeof queryKey[1] === 'object') {
+          const params = queryKey[1] as Record<string, any>;
+          const searchParams = new URLSearchParams();
+          
+          // Convert the object to URL search parameters
+          Object.entries(params).forEach(([key, value]) => {
+            if (value !== undefined && value !== null && value !== '') {
+              searchParams.append(key, String(value));
+            }
+          });
+          
+          const queryString = searchParams.toString();
+          if (queryString) {
+            url = `${url}?${queryString}`;
+          }
+          
+          console.log('Fetching with URL:', url);
+        }
+        
+        return apiRequest(url);
       },
       refetchInterval: false,
       refetchOnWindowFocus: false,
