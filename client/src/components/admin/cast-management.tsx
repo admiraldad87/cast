@@ -73,13 +73,24 @@ function extractVideoId(url: string) {
 
     // YouTube
     if (urlObj.hostname.includes('youtube.com') || urlObj.hostname.includes('youtu.be')) {
-      if (urlObj.hostname.includes('youtube.com')) {
+      
+      // Handle YouTube shorts
+      if (urlObj.hostname.includes('youtube.com') && urlObj.pathname.includes('/shorts/')) {
+        // Extract ID from /shorts/VIDEO_ID
+        const shortsId = urlObj.pathname.split('/shorts/')[1]?.split('?')[0];
+        console.log('YouTube Shorts ID:', shortsId);
+        return shortsId ? { platform: 'youtube', id: shortsId } : null;
+      } 
+      // Handle regular YouTube
+      else if (urlObj.hostname.includes('youtube.com')) {
         const id = urlObj.searchParams.get('v');
         console.log('YouTube ID:', id);
         return id ? { platform: 'youtube', id } : null;
-      } else {
+      } 
+      // Handle youtu.be short links
+      else {
         const id = urlObj.pathname.slice(1);
-        console.log('YouTube (short) ID:', id);
+        console.log('YouTube (youtu.be) ID:', id);
         return id ? { platform: 'youtube', id } : null;
       }
     }
