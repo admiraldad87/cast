@@ -581,53 +581,104 @@ export default function AdminMenu() {
         menuType={selectedMenuType}
       />
 
-      {/* Permissions Dialog */}
+      {/* Matrix-Style Permissions Dialog */}
       <Dialog open={isPermissionDialogOpen} onOpenChange={setIsPermissionDialogOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>Edit Menu Access</DialogTitle>
             <DialogDescription>
-              Set who can see this menu item
+              Set who can see the menu item "{selectedItem?.label}"
             </DialogDescription>
           </DialogHeader>
           
           {selectedItem && (
             <div className="space-y-6 py-4">
               <div className="space-y-2">
-                <h3 className="text-lg font-medium">{selectedItem.label}</h3>
+                <h3 className="text-lg font-medium">Current Access: <span className="text-primary">{selectedItem.permissionLevel}</span></h3>
                 <p className="text-sm text-muted-foreground">
-                  Currently visible to: <span className="font-medium">{selectedItem.permissionLevel}</span>
+                  Select a permission level from the matrix below. This controls who can see this menu item.
                 </p>
               </div>
               
-              <RadioGroup 
-                defaultValue={selectedItem.permissionLevel}
-                onValueChange={(value) => {
-                  handlePermissionChange(
-                    selectedItem.id, 
-                    'permissionLevel', 
-                    value
-                  );
-                }}
-                className="space-y-4"
-              >
-                <div className="flex items-center space-x-2">
-                  <RadioGroupItem value="guest" id="access-guest" />
-                  <Label htmlFor="access-guest">Everyone (including guests)</Label>
+              <div className="space-y-4 border rounded-lg p-4 bg-muted/30">
+                <div className="grid grid-cols-2 gap-4">
+                  <div 
+                    className={`border rounded-lg p-4 cursor-pointer transition-all ${
+                      selectedItem.permissionLevel === 'guest' 
+                        ? 'bg-primary/20 border-primary' 
+                        : 'bg-background hover:bg-muted'
+                    }`}
+                    onClick={() => handlePermissionChange(selectedItem.id, 'permissionLevel', 'guest')}
+                  >
+                    <div className="flex justify-between items-center mb-2">
+                      <span className="font-medium">Everyone</span>
+                      {selectedItem.permissionLevel === 'guest' && (
+                        <div className="h-3 w-3 rounded-full bg-primary"></div>
+                      )}
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      All users (including guests) can view this menu item
+                    </p>
+                  </div>
+                  
+                  <div 
+                    className={`border rounded-lg p-4 cursor-pointer transition-all ${
+                      selectedItem.permissionLevel === 'user' 
+                        ? 'bg-primary/20 border-primary' 
+                        : 'bg-background hover:bg-muted'
+                    }`}
+                    onClick={() => handlePermissionChange(selectedItem.id, 'permissionLevel', 'user')}
+                  >
+                    <div className="flex justify-between items-center mb-2">
+                      <span className="font-medium">Logged-in Users</span>
+                      {selectedItem.permissionLevel === 'user' && (
+                        <div className="h-3 w-3 rounded-full bg-primary"></div>
+                      )}
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      Only users who are logged in can view this menu item
+                    </p>
+                  </div>
+                  
+                  <div 
+                    className={`border rounded-lg p-4 cursor-pointer transition-all ${
+                      selectedItem.permissionLevel === 'creator' 
+                        ? 'bg-primary/20 border-primary' 
+                        : 'bg-background hover:bg-muted'
+                    }`}
+                    onClick={() => handlePermissionChange(selectedItem.id, 'permissionLevel', 'creator')}
+                  >
+                    <div className="flex justify-between items-center mb-2">
+                      <span className="font-medium">Creators</span>
+                      {selectedItem.permissionLevel === 'creator' && (
+                        <div className="h-3 w-3 rounded-full bg-primary"></div>
+                      )}
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      Only creators and admins can view this menu item
+                    </p>
+                  </div>
+                  
+                  <div 
+                    className={`border rounded-lg p-4 cursor-pointer transition-all ${
+                      selectedItem.permissionLevel === 'admin' 
+                        ? 'bg-primary/20 border-primary' 
+                        : 'bg-background hover:bg-muted'
+                    }`}
+                    onClick={() => handlePermissionChange(selectedItem.id, 'permissionLevel', 'admin')}
+                  >
+                    <div className="flex justify-between items-center mb-2">
+                      <span className="font-medium">Administrators</span>
+                      {selectedItem.permissionLevel === 'admin' && (
+                        <div className="h-3 w-3 rounded-full bg-primary"></div>
+                      )}
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      Only administrators can view this menu item
+                    </p>
+                  </div>
                 </div>
-                <div className="flex items-center space-x-2">
-                  <RadioGroupItem value="user" id="access-user" />
-                  <Label htmlFor="access-user">Logged-in users</Label>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <RadioGroupItem value="creator" id="access-creator" />
-                  <Label htmlFor="access-creator">Creators only</Label>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <RadioGroupItem value="admin" id="access-admin" />
-                  <Label htmlFor="access-admin">Administrators only</Label>
-                </div>
-              </RadioGroup>
+              </div>
             </div>
           )}
         </DialogContent>

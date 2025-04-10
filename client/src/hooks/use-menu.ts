@@ -37,10 +37,14 @@ export function useMenu(menuType: "main" | "header" | "admin" = "main") {
         .filter((item) => {
           if (!item.active) return false;
           
-          // We don't have a direct isCreator field in the user object
-          // Consider checking a different way or treating it as false for now
-          const hasCreatorProfile = false; // Simplified for now
+          // For guest users and permissions, we need very explicit checking
+          const hasCreatorProfile = false; // We don't have a direct way to check creators
           const isAdmin = isLoggedIn && user ? !!user.isAdmin : false;
+          
+          // Special handling for guest permissions - ensures they're visible to everyone
+          if (item.permissionLevel === "guest") {
+            return true; // Allow guest items to be visible to everyone without further checks
+          }
           
           // Debug info to console
           if (process.env.NODE_ENV !== 'production') {
@@ -48,14 +52,11 @@ export function useMenu(menuType: "main" | "header" | "admin" = "main") {
                         { isGuestUser, isLoggedIn, hasCreatorProfile, isAdmin });
           }
 
-          // Permission hierarchy:
-          // guest: Everyone can see (even non-logged-in users)
+          // Permission hierarchy for non-guest items:
           // user: Only logged-in users can see
           // creator: Only creators and admins can see
           // admin: Only admins can see
           switch (item.permissionLevel) {
-            case "guest":
-              return true; // Everyone can view these items
             case "user":
               return isLoggedIn; // Must be logged in
             case "creator":
