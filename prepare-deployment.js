@@ -112,17 +112,17 @@ async function prepareDeployment() {
 "import { fileURLToPath } from 'url';\n" +
 "import session from 'express-session';\n" +
 "import passport from 'passport';\n" +
-"import { Strategy as LocalStrategy } from \"passport-local\";";
+"import { Strategy as LocalStrategy } from \"passport-local\";\n" +
 "import createMemoryStore from 'memorystore';\n" +
 "import cors from 'cors';\n" +
 "import { drizzle } from 'drizzle-orm/node-postgres';\n" +
 "import { Pool } from 'pg';\n" +
 "import { scrypt, randomBytes, timingSafeEqual } from 'crypto';\n" +
-"import { promisify } from 'util';";
+"import { promisify } from 'util';\n" +
 
 "const __dirname = path.dirname(fileURLToPath(import.meta.url));\n" +
 "const scryptAsync = promisify(scrypt);\n" +
-"const PORT = process.env.PORT || 5001;";
+"const PORT = process.env.PORT || 5001;\n" +
 
 "// Simplified crypto implementation for production\n" +
 "const crypto = {\n" +
