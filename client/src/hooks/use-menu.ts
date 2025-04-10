@@ -6,21 +6,24 @@ export type MenuItem = {
   label: string;
   url: string;
   icon: string | null;
-  menuType: "main" | "header" | "admin"; // Added 'admin' menu type
+  menuType: "main" | "header" | "admin"; 
   permissionLevel: "guest" | "user" | "creator" | "admin";
   order: number;
   active: boolean;
   parentId: number | null;
-  // Add access properties for permissions dialog
+  // These fields are used only in the UI, not stored in database
   adminAccess?: boolean;
   creatorAccess?: boolean;
   userAccess?: boolean;
   guestAccess?: boolean;
 };
 
-export function useMenu(menuType: "main" | "header" | "admin" = "main") { // Added 'admin' to menuType
-  const { user } = useUser();
-
+export function useMenu(menuType: "main" | "header" | "admin" = "main") {
+  const { user, isLoggedIn } = useUser();
+  
+  // Create derived values to use in filtering
+  const isGuestUser = !isLoggedIn;
+  
   return useQuery<MenuItem[]>({
     queryKey: ["/api/menu", menuType],
     queryFn: async () => {
@@ -33,25 +36,32 @@ export function useMenu(menuType: "main" | "header" | "admin" = "main") { // Add
       return items
         .filter((item) => {
           if (!item.active) return false;
+          
+          // We don't have a direct isCreator field in the user object
+          // Consider checking a different way or treating it as false for now
+          const hasCreatorProfile = false; // Simplified for now
+          const isAdmin = isLoggedIn && user ? !!user.isAdmin : false;
+          
+          // Debug info to console
+          if (process.env.NODE_ENV !== 'production') {
+            console.log(`Menu item "${item.label}" - permission level: ${item.permissionLevel}, user status:`, 
+                        { isGuestUser, isLoggedIn, hasCreatorProfile, isAdmin });
+          }
 
-          const isGuest = !user || user.id === -1;
-          const isLoggedIn = !!user && user.id !== -1;
-          // Check for creator status - this might need to be determined differently
-          const isCreator = isLoggedIn && (user.creatorId !== undefined || false);
-          const isAdmin = isLoggedIn && (user.isAdmin === true);
-
-          console.log(`Menu item "${item.label}" - permission level: ${item.permissionLevel}, user status:`, 
-                      { isGuest, isLoggedIn, isCreator, isAdmin });
-
+          // Permission hierarchy:
+          // guest: Everyone can see (even non-logged-in users)
+          // user: Only logged-in users can see
+          // creator: Only creators and admins can see
+          // admin: Only admins can see
           switch (item.permissionLevel) {
             case "guest":
-              return true; // Everyone can see items with guest permission
+              return true; // Everyone can view these items
             case "user":
-              return isLoggedIn; // Any logged-in user can see user-level items
+              return isLoggedIn; // Must be logged in
             case "creator":
-              return isCreator || isAdmin; // Creators and admins can see creator-level items
+              return hasCreatorProfile || isAdmin; // Must be a creator or admin
             case "admin":
-              return isAdmin; // Only admins can see admin-level items
+              return isAdmin; // Must be an admin
             default:
               return false;
           }

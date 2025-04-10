@@ -33,6 +33,7 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 
 // Import MenuItem type from use-menu hook
 import { MenuItem as MenuItemType } from "@/hooks/use-menu";
@@ -93,7 +94,7 @@ export default function AdminMenu() {
         throw new Error('Failed to delete menu item');
       }
 
-      queryClient.invalidateQueries(['menu']);
+      queryClient.invalidateQueries({ queryKey: ['/api/menu'] });
       toast({
         description: "Menu item deleted successfully",
       });
@@ -140,7 +141,7 @@ export default function AdminMenu() {
         throw new Error('Failed to update menu order');
       }
 
-      queryClient.invalidateQueries(['menu']);
+      queryClient.invalidateQueries({ queryKey: ['/api/menu'] });
       toast({
         description: "Order updated successfully",
       });
@@ -176,7 +177,7 @@ export default function AdminMenu() {
         throw new Error('Failed to update menu permissions');
       }
 
-      queryClient.invalidateQueries(['menu']);
+      queryClient.invalidateQueries({ queryKey: ['/api/menu'] });
       toast({
         description: "Permissions updated successfully",
       });
@@ -271,9 +272,9 @@ export default function AdminMenu() {
           </TableHeader>
           <TableBody>
             {filteredMenuItems.map((item) => {
-              const childItems = menuItems.filter(
+              const childItems = menuItems?.filter(
                 (child) => child.parentId === item.id,
-              );
+              ) || [];
               return (
                 <React.Fragment key={item.id}>
                   <TableRow>
@@ -421,9 +422,9 @@ export default function AdminMenu() {
       {/* Mobile Card View - Only visible on small screens */}
       <div className="space-y-4 md:hidden">
         {filteredMenuItems.map((item) => {
-          const childItems = menuItems.filter(
+          const childItems = menuItems?.filter(
             (child) => child.parentId === item.id,
-          );
+          ) || [];
           return (
             <div key={item.id} className="space-y-4">
               <div className="rounded-lg border p-4">
@@ -489,19 +490,24 @@ export default function AdminMenu() {
                       variant="outline"
                       size="sm"
                       onClick={() => toggleMenu(item.id)}
-                      className="w-full flex justify-between items-center"
+                      className="flex items-center mb-3"
                     >
-                      <span>Submenu Items ({childItems.length})</span>
                       {openMenus[item.id] ? (
-                        <ChevronDown className="h-4 w-4" />
+                        <>
+                          <ChevronDown className="h-4 w-4 mr-1" />
+                          Hide Subitems
+                        </>
                       ) : (
-                        <ChevronRight className="h-4 w-4" />
+                        <>
+                          <ChevronRight className="h-4 w-4 mr-1" />
+                          Show Subitems ({childItems.length})
+                        </>
                       )}
                     </Button>
                     
                     {openMenus[item.id] && (
-                      <div className="mt-3 pl-4 border-l space-y-3">
-                        {childItems.map((child) => (
+                      <div className="pl-4 border-l-2 space-y-4 mt-4">
+                        {childItems.map(child => (
                           <div key={child.id} className="rounded-lg border p-3">
                             <div className="flex justify-between items-start mb-2">
                               <div className="flex items-center gap-2">
@@ -510,12 +516,40 @@ export default function AdminMenu() {
                                     className: "h-4 w-4",
                                   })
                                 ) : null}
-                                <span className="font-medium">{child.label}</span>
+                                <span>{child.label}</span>
+                              </div>
+                              <div className="flex">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-8 w-8 p-0"
+                                  onClick={() => handleEdit(child)}
+                                >
+                                  <Edit className="h-3 w-3" />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-8 w-8 p-0"
+                                  onClick={() => {
+                                    setSelectedItem(child);
+                                    setIsPermissionDialogOpen(true);
+                                  }}
+                                >
+                                  <Settings className="h-3 w-3" />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-8 w-8 p-0 text-destructive"
+                                  onClick={() => handleDelete(child.id)}
+                                >
+                                  <Trash2 className="h-3 w-3" />
+                                </Button>
                               </div>
                             </div>
-                            
-                            <div className="space-y-2 text-sm text-muted-foreground mb-3">
-                              <div><span className="font-medium text-foreground">URL:</span> {child.url}</div>
+                            <div className="space-y-1 text-sm text-muted-foreground">
+                              <div className="truncate"><span className="font-medium text-foreground">URL:</span> {child.url}</div>
                               <div className="flex items-center gap-2">
                                 <span className="font-medium text-foreground">Order:</span>
                                 <input
@@ -523,40 +557,9 @@ export default function AdminMenu() {
                                   value={orderValues[child.id] ?? child.order}
                                   onChange={(e) => handleOrderChange(child.id, e.target.value)}
                                   onBlur={() => handleBlur(child.id)}
-                                  className="w-16 p-1 border rounded"
+                                  className="w-16 p-1 border rounded text-xs"
                                 />
                               </div>
-                            </div>
-                            
-                            <div className="flex gap-1 justify-end">
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => handleEdit(child)}
-                              >
-                                <Edit className="h-3.5 w-3.5 mr-1" />
-                                Edit
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => {
-                                  setSelectedItem(child);
-                                  setIsPermissionDialogOpen(true);
-                                }}
-                              >
-                                <Settings className="h-3.5 w-3.5 mr-1" />
-                                Access
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="text-destructive"
-                                onClick={() => handleDelete(child.id)}
-                              >
-                                <Trash2 className="h-3.5 w-3.5 mr-1" />
-                                Delete
-                              </Button>
                             </div>
                           </div>
                         ))}
@@ -570,150 +573,65 @@ export default function AdminMenu() {
         })}
       </div>
 
-      <Dialog open={isPermissionDialogOpen} onOpenChange={setIsPermissionDialogOpen}>
-        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Menu Permissions - {selectedItem?.label}</DialogTitle>
-            <DialogDescription>Manage access permissions for this menu item</DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div className="p-4 bg-white border rounded-md">
-              <h3 className="text-lg font-medium mb-2">Permission Level</h3>
-              <p className="text-sm text-gray-600 mb-4">
-                This setting controls which user roles can view this menu item
-              </p>
-              
-              <div className="p-3 border rounded-md mb-4">
-                <div className="flex items-center justify-between">
-                  <span className="font-medium">Current setting:</span>
-                  <span className="px-3 py-1 bg-primary/10 text-primary rounded-full text-sm font-medium">
-                    {selectedItem?.permissionLevel || 'admin'}
-                  </span>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-2">
-                <div 
-                  className={`p-3 border rounded-md flex justify-between items-center ${selectedItem?.permissionLevel === 'admin' ? 'bg-primary/5 border-primary/20' : ''}`}
-                >
-                  <div>
-                    <p className="font-medium">Admin Only</p>
-                    <p className="text-xs text-gray-500">Only administrators can view this item</p>
-                  </div>
-                  <Button 
-                    size="sm" 
-                    variant={selectedItem?.permissionLevel === 'admin' ? 'default' : 'outline'}
-                    onClick={() => handlePermissionChange(selectedItem?.id || 0, 'permissionLevel', 'admin')}
-                  >
-                    {selectedItem?.permissionLevel === 'admin' ? 'Selected' : 'Select'}
-                  </Button>
-                </div>
-                
-                <div 
-                  className={`p-3 border rounded-md flex justify-between items-center ${selectedItem?.permissionLevel === 'creator' ? 'bg-primary/5 border-primary/20' : ''}`}
-                >
-                  <div>
-                    <p className="font-medium">Creator & Admin</p>
-                    <p className="text-xs text-gray-500">Creators and administrators can view this item</p>
-                  </div>
-                  <Button 
-                    size="sm" 
-                    variant={selectedItem?.permissionLevel === 'creator' ? 'default' : 'outline'}
-                    onClick={() => handlePermissionChange(selectedItem?.id || 0, 'permissionLevel', 'creator')}
-                  >
-                    {selectedItem?.permissionLevel === 'creator' ? 'Selected' : 'Select'}
-                  </Button>
-                </div>
-                
-                <div 
-                  className={`p-3 border rounded-md flex justify-between items-center ${selectedItem?.permissionLevel === 'user' ? 'bg-primary/5 border-primary/20' : ''}`}
-                >
-                  <div>
-                    <p className="font-medium">User, Creator & Admin</p>
-                    <p className="text-xs text-gray-500">All logged-in users can view this item</p>
-                  </div>
-                  <Button 
-                    size="sm" 
-                    variant={selectedItem?.permissionLevel === 'user' ? 'default' : 'outline'}
-                    onClick={() => handlePermissionChange(selectedItem?.id || 0, 'permissionLevel', 'user')}
-                  >
-                    {selectedItem?.permissionLevel === 'user' ? 'Selected' : 'Select'}
-                  </Button>
-                </div>
-                
-                <div 
-                  className={`p-3 border rounded-md flex justify-between items-center ${selectedItem?.permissionLevel === 'guest' ? 'bg-primary/5 border-primary/20' : ''}`}
-                >
-                  <div>
-                    <p className="font-medium">Everyone (including guests)</p>
-                    <p className="text-xs text-gray-500">All users, including non-logged-in visitors can view this item</p>
-                  </div>
-                  <Button 
-                    size="sm" 
-                    variant={selectedItem?.permissionLevel === 'guest' ? 'default' : 'outline'}
-                    onClick={() => handlePermissionChange(selectedItem?.id || 0, 'permissionLevel', 'guest')}
-                  >
-                    {selectedItem?.permissionLevel === 'guest' ? 'Selected' : 'Select'}
-                  </Button>
-                </div>
-              </div>
-            </div>
-            
-            <div className="p-3 bg-blue-50 border border-blue-200 rounded-md mt-4">
-              <p className="text-blue-800 text-sm">
-                <strong>Note:</strong> The permission level controls who can see this menu item based on their role in the system. 
-                Changes made here will take effect immediately.
-              </p>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
-
+      {/* Edit Modal */}
       <EditModal
         isOpen={isEditModalOpen}
         onClose={() => setIsEditModalOpen(false)}
-        item={selectedItem}
-        onSave={async (data) => {
-          try {
-            const url = selectedItem ? `/api/admin/menu/${selectedItem.id}` : '/api/admin/menu';
-            const method = selectedItem ? 'PUT' : 'POST';
-            
-            // Prepare the request body with the form data
-            // and include the menu type from the currently selected tab
-            const body = {
-              ...data,
-              menuType: selectedMenuType,
-              parentId: selectedItem?.parentId || null
-            };
-            
-            const response = await fetch(url, {
-              method,
-              headers: {
-                'Content-Type': 'application/json',
-              },
-              body: JSON.stringify(body),
-            });
-            
-            if (!response.ok) {
-              const errorData = await response.json();
-              throw new Error(errorData.error || 'Failed to save menu item');
-            }
-            
-            // Invalidate the query to refresh the data
-            queryClient.invalidateQueries(['menu']);
-            
-            toast({
-              description: selectedItem ? "Menu item updated successfully" : "Menu item added successfully",
-            });
-          } catch (error) {
-            console.error('Error saving menu item:', error);
-            toast({
-              description: `Failed to save menu item: ${error instanceof Error ? error.message : 'Unknown error'}`,
-              variant: "destructive"
-            });
-          }
-        }}
+        menuItem={selectedItem}
+        menuType={selectedMenuType}
       />
+
+      {/* Permissions Dialog */}
+      <Dialog open={isPermissionDialogOpen} onOpenChange={setIsPermissionDialogOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Edit Menu Access</DialogTitle>
+            <DialogDescription>
+              Set who can see this menu item
+            </DialogDescription>
+          </DialogHeader>
+          
+          {selectedItem && (
+            <div className="space-y-6 py-4">
+              <div className="space-y-2">
+                <h3 className="text-lg font-medium">{selectedItem.label}</h3>
+                <p className="text-sm text-muted-foreground">
+                  Currently visible to: <span className="font-medium">{selectedItem.permissionLevel}</span>
+                </p>
+              </div>
+              
+              <RadioGroup 
+                defaultValue={selectedItem.permissionLevel}
+                onValueChange={(value) => {
+                  handlePermissionChange(
+                    selectedItem.id, 
+                    'permissionLevel', 
+                    value
+                  );
+                }}
+                className="space-y-4"
+              >
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="guest" id="access-guest" />
+                  <Label htmlFor="access-guest">Everyone (including guests)</Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="user" id="access-user" />
+                  <Label htmlFor="access-user">Logged-in users</Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="creator" id="access-creator" />
+                  <Label htmlFor="access-creator">Creators only</Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="admin" id="access-admin" />
+                  <Label htmlFor="access-admin">Administrators only</Label>
+                </div>
+              </RadioGroup>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
