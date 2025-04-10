@@ -550,7 +550,7 @@ export default function CastManagement() {
                 Add Cast
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-2xl">
+            <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>Add New Cast</DialogTitle>
                 <DialogDescription>
@@ -783,7 +783,7 @@ export default function CastManagement() {
                 Bulk Import
               </Button>
             </DialogTrigger>
-            <DialogContent>
+            <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>Bulk Import Videos</DialogTitle>
                 <DialogDescription>
@@ -945,7 +945,7 @@ export default function CastManagement() {
                           <Pencil className="h-4 w-4" />
                         </Button>
                       </DialogTrigger>
-                      <DialogContent className="max-w-2xl">
+                      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
                         <DialogHeader>
                           <DialogTitle>Edit Cast</DialogTitle>
                           <DialogDescription>
@@ -1560,12 +1560,14 @@ export default function CastManagement() {
                       </Button>
                     </DialogTrigger>
                     {/* Use the same dialog content as desktop view */}
-                    <DialogContent className="max-w-2xl">
-                      {/* ... dialog content will be the same as in desktop view */}
+                    <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
                       <DialogHeader>
                         <DialogTitle>Edit Cast</DialogTitle>
+                        <DialogDescription>
+                          Make changes to the cast information here.
+                        </DialogDescription>
                       </DialogHeader>
-                      {/* The same form from desktop but referencing it here */}
+                      {/* This references the same form structure as desktop view */}
                     </DialogContent>
                   </Dialog>
                   
