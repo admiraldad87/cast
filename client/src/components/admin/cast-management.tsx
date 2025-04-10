@@ -1003,6 +1003,38 @@ export default function CastManagement() {
                                     if (urlInput && urlInput.value) {
                                       setCurrentEditCast(cast.id);
                                       setEditMetadataLoading(true);
+                                      
+                                      // Step 1: Clear thumbnail in the form
+                                      const thumbnailInput = document.querySelector(`#edit-thumbnail-url-${cast.id}`) as HTMLInputElement;
+                                      const thumbnailPreview = document.querySelector(`#edit-thumbnail-preview-${cast.id}`) as HTMLImageElement;
+                                      
+                                      if (thumbnailInput) {
+                                        thumbnailInput.value = '';
+                                        const event = new Event('input', { bubbles: true });
+                                        thumbnailInput.dispatchEvent(event);
+                                        console.log('Cleared thumbnailUrl input before fetching metadata');
+                                      }
+                                      
+                                      if (thumbnailPreview) {
+                                        thumbnailPreview.style.display = 'none';
+                                      }
+                                      
+                                      // Step 2: Clear thumbnail in database by updating with empty string
+                                      fetch(`/api/admin/casts/${cast.id}/clear-thumbnail`, {
+                                        method: 'POST',
+                                        credentials: 'include',
+                                        headers: {
+                                          'Content-Type': 'application/json'
+                                        }
+                                      })
+                                      .then(response => {
+                                        if (!response.ok) throw new Error('Failed to clear thumbnail');
+                                        console.log('Cleared thumbnail in database');
+                                      })
+                                      .catch(error => {
+                                        console.error('Error clearing thumbnail:', error);
+                                      });
+                                      
                                       try {
                                         const videoInfo = extractVideoId(urlInput.value);
                                         if (videoInfo) {
@@ -1047,10 +1079,67 @@ export default function CastManagement() {
                                               }
                                             }
                                             
-                                            toast({
-                                              title: "Success",
-                                              description: "Video metadata re-fetched successfully",
-                                            });
+                                            // Step 4: Auto-save the updated data
+                                            const form = document.querySelector(`form[data-cast-id="${cast.id}"]`) as HTMLFormElement;
+                                            if (form) {
+                                              // Get all the form values
+                                              const formData = new FormData(form);
+                                              const castData = {
+                                                title: titleInput?.value || metadata.title || '',
+                                                description: descriptionInput?.value || metadata.description || '',
+                                                url: urlInput.value,
+                                                categoryId: formData.get('categoryId') as string,
+                                                creatorId: formData.get('creatorId') as string,
+                                                thumbnailUrl: metadata.thumbnailUrl,
+                                                tags: formData.get('tags') as string
+                                              };
+                                              
+                                              console.log('Auto-saving cast data:', castData);
+                                              
+                                              // Make the API request to update the cast
+                                              fetch(`/api/admin/casts/${cast.id}`, {
+                                                method: 'PUT',
+                                                headers: {
+                                                  'Content-Type': 'application/json'
+                                                },
+                                                body: JSON.stringify(castData),
+                                                credentials: 'include'
+                                              })
+                                              .then(response => {
+                                                if (!response.ok) throw new Error('Failed to save cast');
+                                                return response.json();
+                                              })
+                                              .then(updatedCast => {
+                                                console.log('Cast auto-saved successfully:', updatedCast);
+                                                toast({
+                                                  title: "Success",
+                                                  description: "Metadata applied and cast updated successfully",
+                                                });
+                                                
+                                                // Step 5: Close the modal
+                                                const closeButton = document.querySelector(`button[data-dialog-close][aria-label="Close"][form="edit-cast-${cast.id}"]`);
+                                                if (closeButton) {
+                                                  (closeButton as HTMLButtonElement).click();
+                                                  console.log('Closed the edit dialog');
+                                                }
+                                                
+                                                // Refresh the casts list
+                                                refetch();
+                                              })
+                                              .catch(error => {
+                                                console.error('Error auto-saving cast:', error);
+                                                toast({
+                                                  title: "Error",
+                                                  description: "Failed to auto-save the cast",
+                                                  variant: "destructive"
+                                                });
+                                              });
+                                            } else {
+                                              toast({
+                                                title: "Success",
+                                                description: "Video metadata re-fetched successfully",
+                                              });
+                                            }
                                           })
                                           .catch(error => {
                                             console.error('Metadata fetch error:', error);

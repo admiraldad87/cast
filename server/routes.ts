@@ -3365,6 +3365,32 @@ export function registerRoutes(app: Express): void {
     }
   });
 
+  // Endpoint to clear a cast's thumbnail
+  app.post("/api/admin/casts/:id/clear-thumbnail", requireAdmin, async (req, res) => {
+    const castId = parseInt(req.params.id);
+    if (isNaN(castId)) {
+      return res.status(400).send("Invalid cast ID");
+    }
+
+    try {
+      // Update the cast to clear the thumbnailUrl field
+      const result = await db.update(casts)
+        .set({ thumbnailUrl: null })
+        .where(eq(casts.id, castId))
+        .returning();
+      
+      if (result.length === 0) {
+        return res.status(404).send("Cast not found");
+      }
+      
+      console.log(`Cleared thumbnail for cast ID ${castId}`);
+      return res.status(200).json({ success: true, message: "Thumbnail cleared successfully" });
+    } catch (error) {
+      console.error("Error clearing thumbnail:", error);
+      return res.status(500).json({ error: "Failed to clear thumbnail" });
+    }
+  });
+
   app.put("/api/admin/casts/:id", requireAdmin, async (req, res) => {
     const castId = parseInt(req.params.id);
     if (isNaN(castId)) {
