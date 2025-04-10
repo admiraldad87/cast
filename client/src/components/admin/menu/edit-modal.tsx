@@ -135,6 +135,7 @@ const formSchema = z.object({
   url: z.string().min(1, "URL is required"),
   icon: z.string().optional(),
   iconCategory: z.string().optional(),
+  iconSlice: z.number().optional(),
   order: z.number().optional(),
 });
 
@@ -170,7 +171,7 @@ export default function EditModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[600px] w-[90vw]">
+      <DialogContent className="sm:max-w-[600px] w-[90vw] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-xl font-semibold">
             {item ? "Edit Menu Item" : "Add Menu Item"}
@@ -230,7 +231,7 @@ export default function EditModal({
                           )}
                         </SelectValue>
                       </SelectTrigger>
-                      <SelectContent className="h-[500px] w-[500px]">
+                      <SelectContent className="h-[500px] max-w-[90vw] sm:w-[500px]">
                         {!form.watch("iconCategory") ? (
                           <ScrollArea className="h-[400px]">
                             {Object.entries(ICON_CATEGORIES).map(
@@ -260,7 +261,7 @@ export default function EditModal({
                               </button>
                             </div>
                             <ScrollArea className="h-[400px]">
-                              <div className="grid grid-cols-4 gap-2 p-2">
+                              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 p-2">
                                 {Object.entries(LucideIcons)
                                   .filter(([name]) => {
                                     const category = form.watch("iconCategory");

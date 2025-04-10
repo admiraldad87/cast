@@ -198,196 +198,351 @@ export default function AdminMenu() {
           </Button>
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button
             variant={selectedMenuType === "main" ? "default" : "outline"}
             onClick={() => setSelectedMenuType("main")}
-            className="flex-1"
+            className="flex-1 min-w-[120px]"
           >
             Main Menu
           </Button>
           <Button
             variant={selectedMenuType === "header" ? "default" : "outline"}
             onClick={() => setSelectedMenuType("header")}
-            className="flex-1"
+            className="flex-1 min-w-[120px]"
           >
             Header Menu
           </Button>
           <Button
             variant={selectedMenuType === "admin" ? "default" : "outline"}
             onClick={() => setSelectedMenuType("admin")}
-            className="flex-1"
+            className="flex-1 min-w-[120px]"
           >
             Admin Menu
           </Button>
         </div>
       </div>
 
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Icon</TableHead>
-            <TableHead>Label</TableHead>
-            <TableHead>URL</TableHead>
-            <TableHead>Order</TableHead>
-            <TableHead>Actions</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {filteredMenuItems.map((item) => {
-            const childItems = menuItems.filter(
-              (child) => child.parentId === item.id,
-            );
-            return (
-              <React.Fragment key={item.id}>
-                <TableRow>
-                  <TableCell>
-                    <div className="flex items-center gap-2">
-                      {item.icon && (LucideIcons as any)[item.icon] ? (
-                        React.createElement((LucideIcons as any)[item.icon], {
-                          className: "h-4 w-4",
-                        })
-                      ) : (
-                        <span className="text-muted-foreground text-sm">
-                          <span className="h-4 w-4 inline-block" />{" "}
-                          {/* Blank icon */}
-                        </span>
-                      )}
-                    </div>
-                  </TableCell>
-                  <TableCell>{item.label}</TableCell>
-                  <TableCell>{item.url}</TableCell>
-                  <TableCell>
-                    <input
-                      type="number"
-                      value={orderValues[item.id] ?? item.order}
-                      onChange={(e) =>
-                        handleOrderChange(item.id, e.target.value)
-                      }
-                      onBlur={() => handleBlur(item.id)} // Add onBlur event
-                      className="w-16 p-1 border rounded"
-                    />
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex justify-end">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => handleEdit(item)}
-                      >
-                        <Edit className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => handleDelete(item.id)}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => {
-                          setSelectedItem(item);
-                          setIsPermissionDialogOpen(true);
-                        }}
-                      >
-                        <Settings className="h-4 w-4" />
-                      </Button>
-                      {childItems.length > 0 && (
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => toggleMenu(item.id)}
-                        >
-                          {openMenus[item.id] ? (
-                            <ChevronDown className="h-4 w-4" />
-                          ) : (
-                            <ChevronRight className="h-4 w-4" />
-                          )}
-                        </Button>
-                      )}
-                      {childItems.length < 1 && (
-                        <WifiZero className="h-1 w-10" />
-                      )}
-                    </div>
-                  </TableCell>
-                </TableRow>
-                {openMenus[item.id] &&
-                  childItems.map((child) => (
-                    <TableRow key={child.id} className="bg-muted/50">
-                      <TableCell className="pl-10">
-                        {child.icon && (LucideIcons as any)[child.icon] ? (
-                          React.createElement(
-                            (LucideIcons as any)[child.icon],
-                            {
-                              className: "h-4 w-4",
-                            },
-                          )
+      {/* Desktop Table View - Hidden on small screens */}
+      <div className="hidden md:block">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Icon</TableHead>
+              <TableHead>Label</TableHead>
+              <TableHead>URL</TableHead>
+              <TableHead>Order</TableHead>
+              <TableHead>Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {filteredMenuItems.map((item) => {
+              const childItems = menuItems.filter(
+                (child) => child.parentId === item.id,
+              );
+              return (
+                <React.Fragment key={item.id}>
+                  <TableRow>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        {item.icon && (LucideIcons as any)[item.icon] ? (
+                          React.createElement((LucideIcons as any)[item.icon], {
+                            className: "h-4 w-4",
+                          })
                         ) : (
                           <span className="text-muted-foreground text-sm">
                             <span className="h-4 w-4 inline-block" />{" "}
                             {/* Blank icon */}
                           </span>
                         )}
-                      </TableCell>
-                      <TableCell>{child.label}</TableCell>
-                      <TableCell>{child.url}</TableCell>
-                      <TableCell>
-                        <input
-                          type="number"
-                          value={orderValues[child.id] ?? child.order}
-                          onChange={(e) =>
-                            handleOrderChange(child.id, e.target.value)
-                          }
-                          onBlur={() => handleBlur(child.id)} // Add onBlur event
-                          className="w-16 p-1 border rounded"
-                        />
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex justify-end">
+                      </div>
+                    </TableCell>
+                    <TableCell>{item.label}</TableCell>
+                    <TableCell>{item.url}</TableCell>
+                    <TableCell>
+                      <input
+                        type="number"
+                        value={orderValues[item.id] ?? item.order}
+                        onChange={(e) =>
+                          handleOrderChange(item.id, e.target.value)
+                        }
+                        onBlur={() => handleBlur(item.id)} // Add onBlur event
+                        className="w-16 p-1 border rounded"
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex justify-end">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleEdit(item)}
+                        >
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleDelete(item.id)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => {
+                            setSelectedItem(item);
+                            setIsPermissionDialogOpen(true);
+                          }}
+                        >
+                          <Settings className="h-4 w-4" />
+                        </Button>
+                        {childItems.length > 0 && (
                           <Button
                             variant="ghost"
                             size="icon"
-                            onClick={() => handleEdit(child)}
+                            onClick={() => toggleMenu(item.id)}
                           >
-                            <Edit className="h-4 w-4" />
+                            {openMenus[item.id] ? (
+                              <ChevronDown className="h-4 w-4" />
+                            ) : (
+                              <ChevronRight className="h-4 w-4" />
+                            )}
                           </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => handleDelete(child.id)}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => {
-                              setSelectedItem(child);
-                              setIsPermissionDialogOpen(true);
-                            }}
-                          >
-                            <Settings className="h-4 w-4" />
-                          </Button>
+                        )}
+                        {childItems.length < 1 && (
                           <WifiZero className="h-1 w-10" />
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-              </React.Fragment>
-            );
-          })}
-        </TableBody>
-      </Table>
+                        )}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                  {openMenus[item.id] &&
+                    childItems.map((child) => (
+                      <TableRow key={child.id} className="bg-muted/50">
+                        <TableCell className="pl-10">
+                          {child.icon && (LucideIcons as any)[child.icon] ? (
+                            React.createElement(
+                              (LucideIcons as any)[child.icon],
+                              {
+                                className: "h-4 w-4",
+                              },
+                            )
+                          ) : (
+                            <span className="text-muted-foreground text-sm">
+                              <span className="h-4 w-4 inline-block" />{" "}
+                              {/* Blank icon */}
+                            </span>
+                          )}
+                        </TableCell>
+                        <TableCell>{child.label}</TableCell>
+                        <TableCell>{child.url}</TableCell>
+                        <TableCell>
+                          <input
+                            type="number"
+                            value={orderValues[child.id] ?? child.order}
+                            onChange={(e) =>
+                              handleOrderChange(child.id, e.target.value)
+                            }
+                            onBlur={() => handleBlur(child.id)} // Add onBlur event
+                            className="w-16 p-1 border rounded"
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex justify-end">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => handleEdit(child)}
+                            >
+                              <Edit className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => handleDelete(child.id)}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => {
+                                setSelectedItem(child);
+                                setIsPermissionDialogOpen(true);
+                              }}
+                            >
+                              <Settings className="h-4 w-4" />
+                            </Button>
+                            <WifiZero className="h-1 w-10" />
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                </React.Fragment>
+              );
+            })}
+          </TableBody>
+        </Table>
+      </div>
+      
+      {/* Mobile Card View - Only visible on small screens */}
+      <div className="space-y-4 md:hidden">
+        {filteredMenuItems.map((item) => {
+          const childItems = menuItems.filter(
+            (child) => child.parentId === item.id,
+          );
+          return (
+            <div key={item.id} className="space-y-4">
+              <div className="rounded-lg border p-4">
+                <div className="flex justify-between items-start mb-3">
+                  <div className="flex items-center gap-2">
+                    {item.icon && (LucideIcons as any)[item.icon] ? (
+                      React.createElement((LucideIcons as any)[item.icon], {
+                        className: "h-5 w-5",
+                      })
+                    ) : null}
+                    <span className="font-medium">{item.label}</span>
+                  </div>
+                  
+                  <div className="flex gap-1">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleEdit(item)}
+                    >
+                      <Edit className="h-4 w-4 mr-1" />
+                      Edit
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setSelectedItem(item);
+                        setIsPermissionDialogOpen(true);
+                      }}
+                    >
+                      <Settings className="h-4 w-4 mr-1" />
+                      Access
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-destructive"
+                      onClick={() => handleDelete(item.id)}
+                    >
+                      <Trash2 className="h-4 w-4 mr-1" />
+                      Delete
+                    </Button>
+                  </div>
+                </div>
+                
+                <div className="space-y-2 text-sm text-muted-foreground mb-4">
+                  <div><span className="font-medium text-foreground">URL:</span> {item.url}</div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-medium text-foreground">Order:</span>
+                    <input
+                      type="number"
+                      value={orderValues[item.id] ?? item.order}
+                      onChange={(e) => handleOrderChange(item.id, e.target.value)}
+                      onBlur={() => handleBlur(item.id)}
+                      className="w-16 p-1 border rounded"
+                    />
+                  </div>
+                </div>
+                
+                {childItems.length > 0 && (
+                  <div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => toggleMenu(item.id)}
+                      className="w-full flex justify-between items-center"
+                    >
+                      <span>Submenu Items ({childItems.length})</span>
+                      {openMenus[item.id] ? (
+                        <ChevronDown className="h-4 w-4" />
+                      ) : (
+                        <ChevronRight className="h-4 w-4" />
+                      )}
+                    </Button>
+                    
+                    {openMenus[item.id] && (
+                      <div className="mt-3 pl-4 border-l space-y-3">
+                        {childItems.map((child) => (
+                          <div key={child.id} className="rounded-lg border p-3">
+                            <div className="flex justify-between items-start mb-2">
+                              <div className="flex items-center gap-2">
+                                {child.icon && (LucideIcons as any)[child.icon] ? (
+                                  React.createElement((LucideIcons as any)[child.icon], {
+                                    className: "h-4 w-4",
+                                  })
+                                ) : null}
+                                <span className="font-medium">{child.label}</span>
+                              </div>
+                            </div>
+                            
+                            <div className="space-y-2 text-sm text-muted-foreground mb-3">
+                              <div><span className="font-medium text-foreground">URL:</span> {child.url}</div>
+                              <div className="flex items-center gap-2">
+                                <span className="font-medium text-foreground">Order:</span>
+                                <input
+                                  type="number"
+                                  value={orderValues[child.id] ?? child.order}
+                                  onChange={(e) => handleOrderChange(child.id, e.target.value)}
+                                  onBlur={() => handleBlur(child.id)}
+                                  className="w-16 p-1 border rounded"
+                                />
+                              </div>
+                            </div>
+                            
+                            <div className="flex gap-1 justify-end">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => handleEdit(child)}
+                              >
+                                <Edit className="h-3.5 w-3.5 mr-1" />
+                                Edit
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => {
+                                  setSelectedItem(child);
+                                  setIsPermissionDialogOpen(true);
+                                }}
+                              >
+                                <Settings className="h-3.5 w-3.5 mr-1" />
+                                Access
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="text-destructive"
+                                onClick={() => handleDelete(child.id)}
+                              >
+                                <Trash2 className="h-3.5 w-3.5 mr-1" />
+                                Delete
+                              </Button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
 
       <Dialog open={isPermissionDialogOpen} onOpenChange={setIsPermissionDialogOpen}>
-        <DialogContent>
+        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Menu Permissions - {selectedItem?.label}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="flex items-center space-x-2">
                 <Switch
                   id="admin-access"
