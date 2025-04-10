@@ -154,23 +154,48 @@ router.post('/send-test-email', async (req, res) => {
       </ul>
     `;
     
-    // Attempt to send a test email
-    const result = await EmailService.sendEmail(email, subject, text, html);
+    // Add timestamp for tracking in logs
+    const timestamp = new Date().toISOString();
+    console.log(`Test email request timestamp: ${timestamp}`);
     
-    if (result) {
-      console.log(`Test email sent successfully to ${email}`);
-      return res.json({ 
-        success: true, 
-        message: 'Test email sent successfully. Please check your inbox (and spam folder).',
-        timestamp: new Date().toISOString()
-      });
-    } else {
-      console.log(`Failed to send test email to ${email}`);
-      return res.status(500).json({ 
-        success: false, 
-        error: 'Failed to send test email. Please check the server logs for details.',
-        timestamp: new Date().toISOString()
-      });
+    try {
+      // Capture SendGrid API key info for debugging (safely)
+      const apiKey = process.env.SENDGRID_API_KEY || '';
+      console.log(`API key length: ${apiKey.length}`);
+      console.log(`API key prefix: ${apiKey.substring(0, 3)}...`);
+      console.log(`API key suffix: ...${apiKey.substring(apiKey.length - 3)}`);
+      
+      // Log sender email
+      const fromEmail = process.env.SENDGRID_FROM_EMAIL || '';
+      console.log(`From email (SENDGRID_FROM_EMAIL): ${fromEmail}`);
+      
+      // Attempt to send the test email with more direct error handling
+      console.log('Calling EmailService.sendEmail directly...');
+      const result = await EmailService.sendEmail(email, subject, text, html);
+      
+      console.log(`Email sending result: ${result}`);
+      
+      if (result) {
+        console.log(`✓ Test email sent successfully to ${email}`);
+        return res.json({ 
+          success: true, 
+          message: 'Test email sent successfully. Please check your inbox (and spam folder).',
+          timestamp: timestamp
+        });
+      } else {
+        console.log(`✗ Failed to send test email to ${email} (EmailService.sendEmail returned false)`);
+        return res.status(500).json({ 
+          success: false, 
+          error: 'Failed to send test email. EmailService.sendEmail returned false.',
+          timestamp: timestamp,
+          apiKeyExists: !!process.env.SENDGRID_API_KEY,
+          apiKeyLength: process.env.SENDGRID_API_KEY?.length || 0,
+          fromEmailExists: !!process.env.SENDGRID_FROM_EMAIL
+        });
+      }
+    } catch (sendError) {
+      console.error(`Direct error in test email sending attempt:`, sendError);
+      throw sendError; // Re-throw to be caught by outer catch
     }
   } catch (error: any) {
     console.error('Error sending test email:', error);

@@ -85,28 +85,57 @@ export class EmailService {
    * Send an email using SendGrid
    */
   static async sendEmail(to: string, subject: string, text: string, html: string): Promise<boolean> {
+    console.log(`\n\n========== EMAIL SENDING ATTEMPT [${new Date().toISOString()}] ==========`);
+    
     if (!EmailService.isConfigured()) {
+      console.log(`SendGrid not configured - email will not be sent`);
+      console.log(`API Key exists: ${!!process.env.SENDGRID_API_KEY}`);
       console.log(`[MOCK EMAIL] To: ${to}, Subject: ${subject}, Text: ${text}`);
       return false;
     }
 
     try {
+      // Check for missing or empty API key
+      if (!process.env.SENDGRID_API_KEY || process.env.SENDGRID_API_KEY.trim() === '') {
+        console.error('ERROR: SendGrid API key is empty or missing');
+        return false;
+      }
+      
+      // Check for missing or empty recipient
+      if (!to || to.trim() === '') {
+        console.error('ERROR: Email recipient is empty or missing');
+        return false;
+      }
+      
       // Use the configured SENDGRID_FROM_EMAIL or fallback to default
       const fromEmail = process.env.SENDGRID_FROM_EMAIL || 'info@ourcasts.com';
+      if (!fromEmail || fromEmail.trim() === '') {
+        console.error('ERROR: Sender email is empty');
+        return false;
+      }
       
-      console.log(`========== EMAIL SENDING ATTEMPT ==========`);
+      // Log detailed information for debugging
+      console.log(`EMAIL DETAILS:`);
       console.log(`To: ${to}`);
       console.log(`Subject: ${subject}`);
       console.log(`From: ${fromEmail}`);
-      console.log(`Using sender email: ${fromEmail}`);
       
       // Log environment information for debugging
-      console.log(`Email Environment: NODE_ENV=${process.env.NODE_ENV}`);
+      console.log(`ENVIRONMENT INFO:`);
+      console.log(`NODE_ENV: ${process.env.NODE_ENV || 'not set'}`);
       console.log(`SendGrid API key exists: ${!!process.env.SENDGRID_API_KEY}`);
       console.log(`SendGrid API key length: ${process.env.SENDGRID_API_KEY?.length || 0}`);
-      console.log(`SendGrid API key prefix: ${process.env.SENDGRID_API_KEY?.substring(0, 5) || 'not available'}`);
+      
+      // Safely display parts of the API key for debugging
+      if (process.env.SENDGRID_API_KEY) {
+        const apiKey = process.env.SENDGRID_API_KEY;
+        console.log(`API key prefix: ${apiKey.substring(0, 5)}`);
+        console.log(`API key suffix: ${apiKey.substring(apiKey.length - 5)}`);
+      }
+      
       console.log(`SENDGRID_FROM_EMAIL: ${process.env.SENDGRID_FROM_EMAIL || 'not set'}`);
       
+      // Configure the email message
       const msg = {
         to,
         from: fromEmail,
@@ -115,32 +144,72 @@ export class EmailService {
         html,
       };
 
-      console.log(`Sending email to: ${to} with subject: ${subject}`);
+      console.log(`Preparing to send email to: ${to}`);
       
       try {
-        const response = await sgMail.send(msg);
-        console.log(`Email API response:`, JSON.stringify(response));
+        // Make sure API key is set for this request
+        sgMail.setApiKey(process.env.SENDGRID_API_KEY!);
+        
+        console.log(`Calling sgMail.send() now...`);
+        const [response] = await sgMail.send(msg);
+        
+        console.log(`SendGrid API response status code: ${response?.statusCode || 'unknown'}`);
         console.log(`Email sent successfully to: ${to}`);
         return true;
       } catch (sendError: any) {
-        console.error(`SendGrid send() error: ${sendError.message}`);
-        console.error('SendGrid send() error details:', sendError);
+        console.error(`\n‼️ SENDGRID ERROR DETAILS ‼️`);
+        console.error(`Error type: ${typeof sendError}`);
+        console.error(`Error name: ${sendError.name}`);
+        console.error(`Error message: ${sendError.message}`);
+        console.error(`Error code: ${sendError.code || 'none'}`);
         
         if (sendError.response) {
-          console.error('SendGrid API error response:', JSON.stringify(sendError.response.body));
+          console.error(`Status code: ${sendError.response.statusCode}`);
+          console.error(`SendGrid API error response:`, sendError.response.body);
+          
+          // Specific error handling and actionable advice
+          if (sendError.response.statusCode === 401) {
+            console.error(`DIAGNOSIS: Your SendGrid API key appears to be invalid or has expired`);
+          } else if (sendError.response.statusCode === 403) {
+            console.error(`DIAGNOSIS: Your SendGrid account doesn't have permission to send emails`);
+          } else if (sendError.message.includes('from')) {
+            console.error(`DIAGNOSIS: The sender email address "${fromEmail}" may not be verified in SendGrid`);
+          }
         }
         
         throw sendError; // Re-throw to be caught by outer catch
       }
     } catch (error: any) {
+      console.error('‼️ OUTER ERROR CATCH ‼️');
       console.error('Error sending email:', error);
       console.error('Error name:', error.name);
       console.error('Error message:', error.message);
-      console.error('Error stack:', error.stack);
+      console.error('Error code:', error.code || 'none');
       
       if (error.response) {
         console.error('SendGrid API response:', JSON.stringify(error.response.body));
+        
+        // Parse error messages from SendGrid response
+        const errors = error.response.body?.errors || [];
+        if (errors.length > 0) {
+          console.error('Specific errors:');
+          errors.forEach((err: any, i: number) => {
+            console.error(`  ${i+1}. ${err.message} (${err.field || 'unknown field'})`);
+          });
+          
+          // Check for common sender verification errors
+          const senderErrors = errors.filter((err: any) => 
+            err.message?.includes('sender') || 
+            err.message?.includes('from') || 
+            err.field === 'from');
+            
+          if (senderErrors.length > 0) {
+            console.error(`\nSUGGESTION: The sender email (${fromEmail}) may not be verified in your SendGrid account.`);
+            console.error(`Please verify this sender in your SendGrid dashboard or use a different verified sender.`);
+          }
+        }
       }
+      
       return false;
     }
   }
