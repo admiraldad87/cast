@@ -17,7 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Plus, Search, Pencil, Trash2, ExternalLink, ArrowUpDown, Upload, Loader2, FileJson, RefreshCw } from 'lucide-react';
+import { Plus, Search, Pencil, Trash2, ExternalLink, ArrowUpDown, Upload, Loader2, FileJson, RefreshCw, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
 import type { Cast } from '@db/schema';

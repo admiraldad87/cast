@@ -3121,6 +3121,9 @@ export function registerRoutes(app: Express): void {
 
   // Admin: Cast Management
   app.get("/api/admin/casts", requireAdmin, async (req, res) => {
+    // Debug all received parameters
+    console.log("Admin casts request query params:", req.query);
+    
     const search = (req.query.search as string) || "";
     let page = parseInt(req.query.page as string) || 1;
     const perPage = parseInt(req.query.perPage as string) || 10;
