@@ -87,14 +87,20 @@ export class EmailService {
     }
 
     try {
-      // Always use info@ourcasts.com as the sender email
-      const fromEmail = 'info@ourcasts.com';
+      // Use the configured SENDGRID_FROM_EMAIL or fallback to default
+      const fromEmail = process.env.SENDGRID_FROM_EMAIL || 'info@ourcasts.com';
+      
+      console.log(`========== EMAIL SENDING ATTEMPT ==========`);
+      console.log(`To: ${to}`);
+      console.log(`Subject: ${subject}`);
+      console.log(`From: ${fromEmail}`);
       console.log(`Using sender email: ${fromEmail}`);
       
       // Log environment information for debugging
       console.log(`Email Environment: NODE_ENV=${process.env.NODE_ENV}`);
       console.log(`SendGrid API key exists: ${!!process.env.SENDGRID_API_KEY}`);
       console.log(`SendGrid API key length: ${process.env.SENDGRID_API_KEY?.length || 0}`);
+      console.log(`SendGrid API key prefix: ${process.env.SENDGRID_API_KEY?.substring(0, 5) || 'not available'}`);
       console.log(`SENDGRID_FROM_EMAIL: ${process.env.SENDGRID_FROM_EMAIL || 'not set'}`);
       
       const msg = {
