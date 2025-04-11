@@ -533,6 +533,7 @@ export const creeksRelations = relations(creeks, ({ one, many }) => ({
   }),
   favorites: many(creekFavorites),
   comments: many(creekComments),
+  pins: many(creekPins),
 }));
 
 export const blogCategoriesRelations = relations(
@@ -583,6 +584,8 @@ export const insertCreekFavoriteSchema = createInsertSchema(creekFavorites);
 export const selectCreekFavoriteSchema = createSelectSchema(creekFavorites);
 export const insertCreekCommentSchema = createInsertSchema(creekComments);
 export const selectCreekCommentSchema = createSelectSchema(creekComments);
+export const insertCreekPinSchema = createInsertSchema(creekPins);
+export const selectCreekPinSchema = createSelectSchema(creekPins);
 export const insertStatisticsSchema = createInsertSchema(statistics);
 export const selectStatisticsSchema = createSelectSchema(statistics);
 export const insertBlogCategorySchema = createInsertSchema(blogCategories);
@@ -639,6 +642,7 @@ export type County = typeof counties.$inferSelect;
 export type Creek = typeof creeks.$inferSelect;
 export type CreekFavorite = typeof creekFavorites.$inferSelect;
 export type CreekComment = typeof creekComments.$inferSelect;
+export type CreekPin = typeof creekPins.$inferSelect;
 export type Statistics = typeof statistics.$inferSelect;
 export type BlogCategory = typeof blogCategories.$inferSelect;
 export type Blog = typeof blogs.$inferSelect;
