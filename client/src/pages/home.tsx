@@ -5,6 +5,7 @@ import { LayoutGrid, List, Clock, Shuffle } from "lucide-react";
 import { useState, useEffect } from "react"; // Add useEffect
 import Masonry from "react-masonry-css";
 import { useIsMobile } from "@/hooks/use-mobile";
+import HomeFavoritedCreeks from "@/components/creeks/home-favorited-creeks";
 
 const breakpointColumns = {
   default: 3,
@@ -21,6 +22,9 @@ export default function Home() {
   const { casts, isLoading } = useCasts({ sort: sortMode });
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const isMobile = useIsMobile();
+
+  // Hardcoded user ID for testing - in production, get this from your auth context
+  const userId = 4;
 
   // Effect to change viewMode based on mobile state
   useEffect(() => {
@@ -42,6 +46,9 @@ export default function Home() {
 
   return (
     <div className="space-y-6 relative w-full max-w-full mx-auto px-4 sm:max-w-[min(calc(100vw-32px-256px-256px), 1200px)]">
+      {/* Favorited Creeks Section */}
+      <HomeFavoritedCreeks userId={userId} />
+      
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold text-primary">Casts</h1>
