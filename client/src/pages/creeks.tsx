@@ -293,9 +293,10 @@ function CreekCard({ creek, userId }: { creek: any; userId: number }) {
             size="icon"
             variant={finalFavoriteStatus?.isFavorite ? "default" : "outline"}
             onClick={handleToggleFavorite}
-            className={finalFavoriteStatus?.isFavorite ? "text-white bg-red-500 hover:bg-red-600" : ""}
+            className={finalFavoriteStatus?.isFavorite ? "text-white bg-blue-500 hover:bg-blue-600" : ""}
+            title={finalFavoriteStatus?.isFavorite ? "Unpin this creek" : "Pin this creek for quick access"}
           >
-            <HeartIcon className="h-4 w-4" />
+            <PinIcon className="h-4 w-4" />
           </Button>
         </div>
         

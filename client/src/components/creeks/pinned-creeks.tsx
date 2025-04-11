@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { HeartIcon, ArrowUpCircleIcon, ArrowDownCircleIcon, ExternalLinkIcon, RefreshCwIcon } from 'lucide-react';
+import { PinIcon, ArrowUpCircleIcon, ArrowDownCircleIcon, ExternalLinkIcon, RefreshCwIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { DragDropContext, Droppable, Draggable, DropResult } from 'react-beautiful-dnd';
@@ -176,7 +176,7 @@ export default function PinnedCreeks({ userId }: { userId: number }) {
         </div>
         <div className="text-center p-4">
           <p className="text-muted-foreground">
-            No pinned creeks yet. Favorite creeks to see them here for quick access.
+            No pinned creeks yet. Pin your favorite creeks for quick access by tapping the pin icon on any creek.
           </p>
         </div>
       </Card>
