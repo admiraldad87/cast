@@ -1,5 +1,8 @@
-import { logger } from './logger';
 import fetch from 'node-fetch';
+import { logger } from './logger';
+
+// USGS API base URL for retrieving creek data
+const USGS_API_BASE_URL = 'https://waterservices.usgs.gov/nwis/iv/';
 
 /**
  * Fetches and processes creek metadata from the USGS API
@@ -9,26 +12,34 @@ import fetch from 'node-fetch';
  */
 export async function getCreekMetadata(usgsId: string) {
   try {
-    logger.info(`Fetching metadata for creek with USGS ID: ${usgsId}`);
+    logger.debug(`Fetching metadata for creek USGS ID: ${usgsId}`);
     
-    // USGS API URL for instantaneous values
-    const apiUrl = `https://waterservices.usgs.gov/nwis/iv/?format=json&sites=${usgsId}&parameterCd=00060,00065&siteStatus=all`;
+    // Build the URL with appropriate parameters
+    const params = new URLSearchParams({
+      format: 'json',
+      sites: usgsId,
+      parameterCd: '00060,00065', // 00060 = discharge/flow, 00065 = gauge height/depth
+      period: 'P7D' // Last 7 days of data
+    });
     
+    const apiUrl = `${USGS_API_BASE_URL}?${params.toString()}`;
+    
+    // Make the API request
+    logger.debug(`Making API request to: ${apiUrl}`);
     const response = await fetch(apiUrl);
     
     if (!response.ok) {
-      logger.error(`USGS API returned ${response.status} for creek ${usgsId}`);
+      logger.warn(`USGS API request failed for creek ${usgsId}: ${response.status} ${response.statusText}`);
       return null;
     }
     
+    // Parse the response data
     const data = await response.json();
-    
-    // Process and return the metadata
-    logger.info(`Successfully retrieved metadata for creek ${usgsId}`);
+    logger.debug(`Successfully fetched metadata for creek ${usgsId}`);
     
     return data;
   } catch (error) {
-    logger.error(`Error fetching metadata for creek ${usgsId}:`, error);
+    logger.error(`Error fetching creek metadata for USGS ID ${usgsId}:`, error);
     return null;
   }
 }
@@ -45,22 +56,30 @@ export function extractDepthValue(metadata: any): string | null {
       return null;
     }
     
-    // Find the time series that contains depth information
+    // Look for the depth/gauge height series
     const depthSeries = metadata.value.timeSeries.find((series: any) => {
-      const variableName = series.variable?.variableName?.toLowerCase() || '';
+      const variableName = series?.variable?.variableName?.toLowerCase() || '';
       return variableName.includes('gauge height') || 
-             variableName.includes('depth') || 
+             variableName.includes('depth') ||
              variableName.includes('stage');
     });
     
-    if (!depthSeries || !depthSeries.values || !depthSeries.values[0] || !depthSeries.values[0].value) {
+    if (!depthSeries?.values?.[0]?.value) {
       return null;
     }
     
-    // Get the latest value
-    const latestValue = depthSeries.values[0].value[0]?.value;
-    return latestValue || null;
+    // Get the most recent value
+    const values = depthSeries.values[0].value;
+    if (!values || values.length === 0) {
+      return null;
+    }
     
+    // Sort by dateTime in descending order and get the first one
+    const sortedValues = [...values].sort((a, b) => {
+      return new Date(b.dateTime).getTime() - new Date(a.dateTime).getTime();
+    });
+    
+    return sortedValues[0]?.value || null;
   } catch (error) {
     logger.error('Error extracting depth value from metadata:', error);
     return null;
@@ -79,20 +98,28 @@ export function extractFlowValue(metadata: any): string | null {
       return null;
     }
     
-    // Find the time series that contains flow information
+    // Look for the flow/discharge series
     const flowSeries = metadata.value.timeSeries.find((series: any) => {
-      const variableName = series.variable?.variableName?.toLowerCase() || '';
-      return variableName.includes('flow') || variableName.includes('discharge');
+      const variableName = series?.variable?.variableName?.toLowerCase() || '';
+      return variableName.includes('discharge') || variableName.includes('flow');
     });
     
-    if (!flowSeries || !flowSeries.values || !flowSeries.values[0] || !flowSeries.values[0].value) {
+    if (!flowSeries?.values?.[0]?.value) {
       return null;
     }
     
-    // Get the latest value
-    const latestValue = flowSeries.values[0].value[0]?.value;
-    return latestValue || null;
+    // Get the most recent value
+    const values = flowSeries.values[0].value;
+    if (!values || values.length === 0) {
+      return null;
+    }
     
+    // Sort by dateTime in descending order and get the first one
+    const sortedValues = [...values].sort((a, b) => {
+      return new Date(b.dateTime).getTime() - new Date(a.dateTime).getTime();
+    });
+    
+    return sortedValues[0]?.value || null;
   } catch (error) {
     logger.error('Error extracting flow value from metadata:', error);
     return null;
@@ -112,28 +139,25 @@ export function isWithinNormalRange(
   baselineValue: string | null, 
   tolerance: number = 15
 ): boolean {
+  // If either value is missing, we can't determine normalcy
   if (!currentValue || !baselineValue) {
     return false;
   }
   
   try {
+    // Convert string values to numbers
     const current = parseFloat(currentValue);
     const baseline = parseFloat(baselineValue);
     
-    if (isNaN(current) || isNaN(baseline)) {
-      return false;
-    }
-    
-    // Calculate the acceptable range based on tolerance percentage
-    const toleranceAmount = baseline * (tolerance / 100);
+    // Calculate the allowed range
+    const toleranceAmount = (baseline * tolerance) / 100;
     const lowerBound = baseline - toleranceAmount;
     const upperBound = baseline + toleranceAmount;
     
     // Check if current value is within the normal range
     return current >= lowerBound && current <= upperBound;
-    
   } catch (error) {
-    logger.error('Error comparing values for normal range check:', error);
+    logger.error('Error comparing values for normal range:', error);
     return false;
   }
 }

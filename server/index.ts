@@ -224,6 +224,23 @@ if (isProduction) {
       
       // Start the background job to refresh the cache periodically
       startCreekCacheJob();
+      
+      // Initialize the scheduler for baseline calculations
+      console.log('Initializing background job scheduler...');
+      initScheduler();
+      
+      // Set up cleanup for graceful shutdown
+      process.on('SIGTERM', () => {
+        console.log('SIGTERM received, shutting down schedulers...');
+        stopScheduler();
+        process.exit(0);
+      });
+      
+      process.on('SIGINT', () => {
+        console.log('SIGINT received, shutting down schedulers...');
+        stopScheduler();
+        process.exit(0);
+      });
     } catch (error) {
       console.error('Error initializing creek cache:', error);
       // Non-fatal error, continue server startup

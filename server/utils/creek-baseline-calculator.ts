@@ -1,7 +1,7 @@
-import { db } from '../../db';
-import { creeks } from '../../db/schema';
+import { db } from '@db';
+import { creeks } from '@db/schema';
 import { eq } from 'drizzle-orm';
-import { getCreekMetadata } from './creek-metadata-processor';
+import { getCreekMetadata, extractDepthValue, extractFlowValue } from './creek-metadata-processor';
 import { logger } from './logger';
 
 interface TimeSeriesData {
@@ -36,32 +36,31 @@ interface CreekWithMetadata {
  */
 export async function calculateBaselines() {
   try {
-    logger.info('Starting baseline calculation for creeks');
+    logger.info('Starting baseline calculation for all creeks');
     
-    // Get all active creeks with metadata
-    const allCreeks = await db.query.creeks.findMany({
-      where: eq(creeks.active, true),
-      columns: {
-        id: true,
-        usgsId: true,
-        metadata: true
-      }
-    });
+    // Get all creeks from the database
+    const allCreeks = await db
+      .select()
+      .from(creeks);
     
-    logger.info(`Found ${allCreeks.length} active creeks to process`);
+    logger.info(`Found ${allCreeks.length} creeks to process`);
     
-    // Process each creek to calculate baseline values
+    // Process each creek in sequence to avoid overwhelming the USGS API
     for (const creek of allCreeks) {
-      try {
-        await calculateCreekBaseline(creek);
-      } catch (error) {
-        logger.error(`Error calculating baseline for creek ${creek.usgsId}:`, error);
-      }
+      await calculateCreekBaseline({
+        id: creek.id,
+        usgsId: creek.usgsId,
+        metadata: null
+      });
+      
+      // Add a small delay between API calls to be nice to the USGS server
+      await new Promise(resolve => setTimeout(resolve, 500));
     }
     
-    logger.info('Completed baseline calculation for all creeks');
+    logger.info('Baseline calculation complete for all creeks');
   } catch (error) {
-    logger.error('Error in baseline calculation process:', error);
+    logger.error('Error during baseline calculation:', error);
+    throw error;
   }
 }
 
@@ -70,56 +69,90 @@ export async function calculateBaselines() {
  * @param creek The creek to calculate baselines for
  */
 async function calculateCreekBaseline(creek: CreekWithMetadata) {
-  // Skip if no metadata or time series data
-  if (!creek.metadata?.value?.timeSeries || creek.metadata.value.timeSeries.length === 0) {
-    logger.info(`Creek ${creek.usgsId} has no time series data, skipping baseline calculation`);
-    return;
-  }
-  
-  // Extract depth and flow values from time series
-  let depthValues: string[] = [];
-  let flowValues: string[] = [];
-  
-  for (const series of creek.metadata.value.timeSeries) {
-    const variableName = series.variable?.variableName?.toLowerCase() || '';
+  try {
+    logger.info(`Calculating baseline for creek ID ${creek.id} (USGS ID: ${creek.usgsId})`);
     
-    // Skip if no values in time series
-    if (!series.values || !series.values[0] || !series.values[0].value) {
-      continue;
+    // Skip if no USGS ID is available
+    if (!creek.usgsId) {
+      logger.warn(`Creek ID ${creek.id} has no USGS ID, skipping baseline calculation`);
+      return;
     }
     
-    // Extract all values for this variable
-    const values = series.values[0].value.map(v => v.value).filter(Boolean) as string[];
-    
-    // Categorize values by variable type
-    if (variableName.includes('gauge height') || variableName.includes('depth') || variableName.includes('stage')) {
-      depthValues = values;
-    } else if (variableName.includes('flow') || variableName.includes('discharge')) {
-      flowValues = values;
-    }
-  }
-  
-  // Calculate the most common value for each metric (baseline)
-  const baselineDepth = calculateMostCommonValue(depthValues);
-  const baselineFlow = calculateMostCommonValue(flowValues);
-  
-  // Update the creek with baseline values
-  if (baselineDepth || baselineFlow) {
-    try {
-      await db.update(creeks)
-        .set({
-          baselineDepth,
-          baselineFlow,
-          baselineLastUpdated: new Date()
-        })
-        .where(eq(creeks.id, creek.id));
+    // Fetch fresh metadata if not provided
+    if (!creek.metadata) {
+      logger.info(`Fetching fresh metadata for creek ID ${creek.id}`);
+      creek.metadata = await getCreekMetadata(creek.usgsId);
       
-      logger.info(`Updated baseline values for creek ${creek.usgsId}: depth=${baselineDepth}, flow=${baselineFlow}`);
-    } catch (error) {
-      logger.error(`Error updating baseline values for creek ${creek.usgsId}:`, error);
+      if (!creek.metadata) {
+        logger.warn(`Failed to fetch metadata for creek ID ${creek.id}, skipping baseline calculation`);
+        return;
+      }
     }
-  } else {
-    logger.info(`No baseline values calculated for creek ${creek.usgsId}`);
+    
+    // Extract historical depth and flow values from the metadata
+    const depthValues: string[] = [];
+    const flowValues: string[] = [];
+    
+    if (creek.metadata?.value?.timeSeries) {
+      creek.metadata.value.timeSeries.forEach(series => {
+        // Look for depth/gauge height series
+        if (series.variable?.variableName?.toLowerCase().includes('gauge height') ||
+            series.variable?.variableName?.toLowerCase().includes('depth') ||
+            series.variable?.variableName?.toLowerCase().includes('stage')) {
+          
+          series.values?.forEach(valueSet => {
+            valueSet.value?.forEach(item => {
+              if (item.value) {
+                depthValues.push(item.value);
+              }
+            });
+          });
+        }
+        
+        // Look for flow/discharge series
+        if (series.variable?.variableName?.toLowerCase().includes('flow') ||
+            series.variable?.variableName?.toLowerCase().includes('discharge')) {
+          
+          series.values?.forEach(valueSet => {
+            valueSet.value?.forEach(item => {
+              if (item.value) {
+                flowValues.push(item.value);
+              }
+            });
+          });
+        }
+      });
+    }
+    
+    // Calculate baseline values based on historical data
+    let baselineDepth: string | null = null;
+    let baselineFlow: string | null = null;
+    
+    if (depthValues.length > 0) {
+      const calculatedDepth = calculateMostCommonValue(depthValues);
+      baselineDepth = calculatedDepth || null;
+      logger.info(`Calculated baseline depth for creek ID ${creek.id}: ${baselineDepth}`);
+    }
+    
+    if (flowValues.length > 0) {
+      const calculatedFlow = calculateMostCommonValue(flowValues);
+      baselineFlow = calculatedFlow || null;
+      logger.info(`Calculated baseline flow for creek ID ${creek.id}: ${baselineFlow}`);
+    }
+    
+    // Update the creek in the database with the new baseline values
+    await db
+      .update(creeks)
+      .set({
+        baselineDepth,
+        baselineFlow,
+        baselineLastUpdated: new Date()
+      })
+      .where(eq(creeks.id, creek.id));
+    
+    logger.info(`Updated baseline values for creek ID ${creek.id}`);
+  } catch (error) {
+    logger.error(`Error calculating baseline for creek ID ${creek.id}:`, error);
   }
 }
 
@@ -130,32 +163,27 @@ async function calculateCreekBaseline(creek: CreekWithMetadata) {
  * @returns The most common value, or undefined if no values
  */
 function calculateMostCommonValue(values: string[]): string | undefined {
-  if (!values.length) {
-    return undefined;
-  }
+  if (!values.length) return undefined;
   
-  // Round values to the nearest 0.1 to account for minor fluctuations
-  const roundedValues = values.map(v => {
-    const num = parseFloat(v);
-    return isNaN(num) ? v : num.toFixed(1);
-  });
+  // Create a map to track frequency of each value
+  const frequencyMap = new Map<string, number>();
   
   // Count occurrences of each value
-  const valueCounts = roundedValues.reduce((acc, val) => {
-    acc[val] = (acc[val] || 0) + 1;
-    return acc;
-  }, {} as Record<string, number>);
+  values.forEach(value => {
+    const count = frequencyMap.get(value) || 0;
+    frequencyMap.set(value, count + 1);
+  });
   
   // Find the most common value
-  let mostCommonValue: string | undefined;
-  let highestCount = 0;
+  let mostCommonValue: string | undefined = undefined;
+  let highestFrequency = 0;
   
-  for (const [value, count] of Object.entries(valueCounts)) {
-    if (count > highestCount) {
-      highestCount = count;
+  frequencyMap.forEach((frequency, value) => {
+    if (frequency > highestFrequency) {
+      highestFrequency = frequency;
       mostCommonValue = value;
     }
-  }
+  });
   
   return mostCommonValue;
 }
@@ -167,79 +195,33 @@ function calculateMostCommonValue(values: string[]): string | undefined {
 export async function refreshAndCalculateBaseline(creekId?: number) {
   try {
     if (creekId) {
-      // Refresh single creek
-      const creek = await db.query.creeks.findFirst({
-        where: eq(creeks.id, creekId),
-        columns: {
-          id: true,
-          usgsId: true,
-        }
-      });
+      // Process a single creek
+      const [creek] = await db
+        .select()
+        .from(creeks)
+        .where(eq(creeks.id, creekId));
       
       if (!creek) {
         logger.error(`Creek with ID ${creekId} not found`);
         return;
       }
       
-      // Fetch fresh metadata
+      // Fetch fresh metadata and calculate baselines
       const metadata = await getCreekMetadata(creek.usgsId);
       
-      // Update creek with new metadata
-      await db.update(creeks)
-        .set({
-          metadata,
-          lastUpdated: new Date()
-        })
-        .where(eq(creeks.id, creek.id));
-        
-      // Calculate baseline with fresh data
       await calculateCreekBaseline({
-        ...creek,
+        id: creek.id,
+        usgsId: creek.usgsId,
         metadata
       });
       
+      logger.info(`Completed baseline refresh for creek ID ${creekId}`);
     } else {
-      // Refresh all creeks (this could be resource intensive)
-      logger.info('Starting full refresh and baseline recalculation');
-      
-      const allCreeks = await db.query.creeks.findMany({
-        where: eq(creeks.active, true),
-        columns: {
-          id: true,
-          usgsId: true,
-        }
-      });
-      
-      for (const creek of allCreeks) {
-        try {
-          // Fetch fresh metadata
-          const metadata = await getCreekMetadata(creek.usgsId);
-          
-          // Update creek with new metadata
-          await db.update(creeks)
-            .set({
-              metadata,
-              lastUpdated: new Date()
-            })
-            .where(eq(creeks.id, creek.id));
-            
-          // Calculate baseline with fresh data
-          await calculateCreekBaseline({
-            ...creek,
-            metadata
-          });
-          
-          // Pause briefly to avoid overwhelming external APIs
-          await new Promise(resolve => setTimeout(resolve, 500));
-          
-        } catch (error) {
-          logger.error(`Error refreshing creek ${creek.usgsId}:`, error);
-        }
-      }
-      
-      logger.info('Completed full refresh and baseline recalculation');
+      // Process all creeks
+      await calculateBaselines();
     }
   } catch (error) {
-    logger.error('Error in refresh and baseline calculation process:', error);
+    logger.error('Error refreshing and calculating baselines:', error);
+    throw error;
   }
 }
