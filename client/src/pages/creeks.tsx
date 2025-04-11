@@ -312,7 +312,7 @@ function CreekCard({ creek, userId }: { creek: any; userId: number }) {
                     <h3 className="font-medium">Location</h3>
                     <p className="text-sm">
                       {creek.latitude && creek.longitude 
-                        ? `${creek.latitude.toFixed(5)}, ${creek.longitude.toFixed(5)}` 
+                        ? `${parseFloat(String(creek.latitude)).toFixed(5)}, ${parseFloat(String(creek.longitude)).toFixed(5)}` 
                         : 'Location not available'}
                     </p>
                   </div>
