@@ -1,7 +1,7 @@
 import express from 'express';
 import { db } from '@db';
 import { creeks, counties, creekFavorites, creekComments, users } from '@db/schema';
-import { eq, and, like, or, desc, asc } from 'drizzle-orm';
+import { eq, and, like, or, desc, asc, sql } from 'drizzle-orm';
 import { checkPermission } from '../middleware/check-permission';
 
 const router = express.Router();
@@ -50,10 +50,12 @@ router.get('/api/creeks/search', async (req, res) => {
       : undefined;
     
     // Count total records matching the criteria
-    const [{ count }] = await db
-      .select({ count: db.fn.count(creeks.id) })
+    const countResult = await db
+      .select({ count: sql`count(${creeks.id})` })
       .from(creeks)
       .where(whereCondition || undefined);
+    
+    const count = countResult[0]?.count || 0;
     
     // Get paginated results
     const paginatedCreeks = await db
@@ -221,11 +223,11 @@ router.get('/api/creek-comments', async (req, res) => {
     
     res.json(comments.map(row => ({
       ...row.creek_comments,
-      user: {
+      user: row.users ? {
         id: row.users.id,
         username: row.users.username,
         avatarUrl: row.users.avatarUrl
-      }
+      } : null
     })));
   } catch (error) {
     console.error('Error fetching creek comments:', error);
