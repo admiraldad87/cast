@@ -31,6 +31,34 @@ export function useCreekFavorite(creekId: number, userId?: number) {
   });
 }
 
+// New batch API hook for getting multiple creek favorite statuses at once
+export function useBatchCreekFavorites(creekIds: number[], userId?: number) {
+  return useQuery({
+    queryKey: ['/api/creek-favorites/batch', creekIds, userId],
+    queryFn: async () => {
+      const response = await fetch('/api/creek-favorites/batch', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ creekIds, userId }),
+      });
+      
+      if (!response.ok) {
+        if (response.status === 404) {
+          // Create a default response with all creeks marked as not favorites
+          return creekIds.reduce((acc, creekId) => {
+            acc[creekId] = { creekId, isFavorite: false, favoriteId: null };
+            return acc;
+          }, {} as Record<number, { creekId: number, isFavorite: boolean, favoriteId: number | null }>);
+        }
+        throw new Error('Failed to fetch batch creek favorite statuses');
+      }
+      
+      return response.json();
+    },
+    enabled: creekIds.length > 0 && !!userId,
+  });
+}
+
 export function useToggleFavorite() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -46,8 +74,12 @@ export function useToggleFavorite() {
       return response.json();
     },
     onSuccess: (data, variables) => {
+      // Invalidate all related queries
       queryClient.invalidateQueries({ queryKey: ['/api/creek-favorites'] });
       queryClient.invalidateQueries({ queryKey: ['/api/creek-favorites', variables.creekId, variables.userId] });
+      // Also invalidate any batch queries that might include this creek
+      queryClient.invalidateQueries({ queryKey: ['/api/creek-favorites/batch'] });
+      
       toast({
         title: data.added ? 'Creek added to favorites' : 'Creek removed from favorites',
         description: data.added ? "You'll see this creek in your favorites list" : "This creek has been removed from your favorites",

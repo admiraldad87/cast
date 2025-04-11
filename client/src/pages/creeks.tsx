@@ -1,5 +1,5 @@
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -11,11 +11,25 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { useCreeks } from '@/hooks/use-creeks';
 import { useCreekSearch, useCounties } from '@/hooks/use-creek-search';
-import { useCreekFavorite, useToggleFavorite } from '@/hooks/use-creek-favorites';
+import { useCreekFavorite, useToggleFavorite, useBatchCreekFavorites } from '@/hooks/use-creek-favorites';
 import { useCreekComments, useAddComment, useDeleteComment } from '@/hooks/use-creek-comments';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Link } from 'wouter';
 import { Badge } from '@/components/ui/badge';
+
+// Context to provide batch favorites data to all CreekCard components
+import { createContext, useContext } from 'react';
+
+// Create a context for favorite status
+type FavoriteStatusContext = {
+  favorites: Record<number, { creekId: number, isFavorite: boolean, favoriteId: number | null }> | null;
+  isLoading: boolean;
+};
+
+const FavoriteStatusContext = createContext<FavoriteStatusContext>({
+  favorites: null,
+  isLoading: false
+});
 
 export default function CreeksPage() {
   const { toast } = useToast();
@@ -53,8 +67,17 @@ export default function CreeksPage() {
   // For simple list view (keep for compatibility)
   const { data: creeks, isLoading: creeksLoading } = useCreeks();
 
+  // Display creek data - computed once per render
+  const creeksToDisplay = useMemo(() => searchResults?.creeks || creeks || [], [searchResults, creeks]);
+  
+  // Extract creek IDs for batch favorite query
+  const creekIds = useMemo(() => creeksToDisplay.map((creek: any) => creek.id), [creeksToDisplay]);
+  
+  // Use batch favorite query instead of individual queries
+  const { data: batchFavorites, isLoading: favoritesLoading } = useBatchCreekFavorites(creekIds, userId);
+
   // Loading state
-  const isLoading = searchLoading || creeksLoading;
+  const isLoading = searchLoading || creeksLoading || favoritesLoading;
 
   if (isLoading) {
     return (
@@ -69,8 +92,6 @@ export default function CreeksPage() {
     setCurrentPage(page);
   };
 
-  // Display creek data
-  const creeksToDisplay = searchResults?.creeks || creeks || [];
   const totalPages = searchResults?.totalPages || 1;
 
   return (
@@ -113,17 +134,19 @@ export default function CreeksPage() {
       </div>
 
       {/* Creek listings */}
-      <div className="grid gap-4">
-        {creeksToDisplay.length === 0 ? (
-          <div className="text-center py-10">
-            <p className="text-muted-foreground">No creeks found matching your search criteria.</p>
-          </div>
-        ) : (
-          creeksToDisplay.map((creek: any) => (
-            <CreekCard key={creek.id} creek={creek} userId={userId} />
-          ))
-        )}
-      </div>
+      <FavoriteStatusContext.Provider value={{ favorites: batchFavorites || null, isLoading: favoritesLoading }}>
+        <div className="grid gap-4">
+          {creeksToDisplay.length === 0 ? (
+            <div className="text-center py-10">
+              <p className="text-muted-foreground">No creeks found matching your search criteria.</p>
+            </div>
+          ) : (
+            creeksToDisplay.map((creek: any) => (
+              <CreekCard key={creek.id} creek={creek} userId={userId} />
+            ))
+          )}
+        </div>
+      </FavoriteStatusContext.Provider>
 
       {/* Pagination controls */}
       {searchResults && totalPages > 1 && (
@@ -143,8 +166,25 @@ function CreekCard({ creek, userId }: { creek: any; userId: number }) {
   const [showDetails, setShowDetails] = useState(false);
   const [comment, setComment] = useState('');
   
-  // Data fetching for this specific creek
-  const { data: favoriteStatus } = useCreekFavorite(creek.id, userId);
+  // Get favorites data from context
+  const { favorites, isLoading: favoritesLoading } = useContext(FavoriteStatusContext);
+  
+  // Get this creek's favorite status from the batch results
+  const favoriteStatus = useMemo(() => {
+    if (!favorites) return { isFavorite: false };
+    return favorites[creek.id] || { isFavorite: false, creekId: creek.id, favoriteId: null };
+  }, [favorites, creek.id]);
+  
+  // Fallback to individual query if needed (useful for other pages)
+  const { data: individualFavoriteStatus } = useCreekFavorite(
+    creek.id, 
+    favorites ? undefined : userId // Only run if no batch data is available
+  );
+  
+  // Use data from batch or individual query
+  const finalFavoriteStatus = favorites ? favoriteStatus : individualFavoriteStatus;
+  
+  // Only load comments when details are shown
   const { data: comments, isLoading: commentsLoading } = useCreekComments(showDetails ? creek.id : undefined);
   
   // Mutations
@@ -184,9 +224,9 @@ function CreekCard({ creek, userId }: { creek: any; userId: number }) {
           </div>
           <Button
             size="icon"
-            variant={favoriteStatus?.isFavorite ? "default" : "outline"}
+            variant={finalFavoriteStatus?.isFavorite ? "default" : "outline"}
             onClick={handleToggleFavorite}
-            className={favoriteStatus?.isFavorite ? "text-white bg-red-500 hover:bg-red-600" : ""}
+            className={finalFavoriteStatus?.isFavorite ? "text-white bg-red-500 hover:bg-red-600" : ""}
           >
             <HeartIcon className="h-4 w-4" />
           </Button>

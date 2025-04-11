@@ -128,6 +128,47 @@ router.get('/api/creek-favorites/:creekId', checkPermission('view-creek-favorite
   }
 });
 
+// Get batch favorite statuses for multiple creeks
+router.post('/api/creek-favorites/batch', checkPermission('view-creek-favorites'), async (req, res) => {
+  try {
+    const { creekIds, userId: requestedUserId } = req.body;
+    const userId = requestedUserId || req.user?.id;
+    
+    if (!userId) {
+      return res.status(401).json({ error: 'User ID is required' });
+    }
+    
+    if (!Array.isArray(creekIds) || creekIds.length === 0) {
+      return res.status(400).json({ error: 'Creek IDs array is required' });
+    }
+    
+    // Get all favorites for this user and the requested creek IDs
+    const favorites = await db
+      .select()
+      .from(creekFavorites)
+      .where(and(
+        eq(creekFavorites.userId, userId),
+        sql`${creekFavorites.creekId} IN (${creekIds})`
+      ));
+    
+    // Create a map of creek ID to favorite status
+    const result = creekIds.reduce((acc, creekId) => {
+      const found = favorites.find(fav => fav.creekId === creekId);
+      acc[creekId] = {
+        creekId,
+        isFavorite: !!found,
+        favoriteId: found ? found.id : null
+      };
+      return acc;
+    }, {} as Record<number, { creekId: number, isFavorite: boolean, favoriteId: number | null }>);
+    
+    res.json(result);
+  } catch (error) {
+    console.error('Error fetching batch creek favorite statuses:', error);
+    res.status(500).json({ error: 'Failed to fetch batch creek favorite statuses' });
+  }
+});
+
 // Toggle favorite status
 router.post('/api/creek-favorites/toggle', checkPermission('manage-creek-favorites'), async (req, res) => {
   try {
