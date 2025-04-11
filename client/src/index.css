@@ -75,3 +75,12 @@
     @apply overflow-x-hidden;
   }
 }
+
+/* Hide scrollbar for a cleaner UI while maintaining functionality */
+.hide-scrollbar {
+  -ms-overflow-style: none;  /* Internet Explorer and Edge */
+  scrollbar-width: none;  /* Firefox */
+}
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;  /* Chrome, Safari and Opera */
+}

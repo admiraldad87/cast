@@ -83,54 +83,58 @@ export default function HomeFavoritedCreeks({ userId }: { userId: number | null 
         </Link>
       </div>
       
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {topFavorites.map((favorite: any) => {
-          const creek = favorite.creek;
-          
-          return (
-            <div
-              key={favorite.id}
-              className="bg-card border rounded-lg p-3 shadow-sm hover:shadow-md transition-shadow duration-200 flex flex-col h-full"
-            >
-              <div className="flex justify-between items-start mb-2">
-                <div className="flex-grow">
-                  <h3 className="font-semibold truncate">{creek.name}</h3>
-                  <div className="text-xs text-muted-foreground">
-                    {creek.county ? `${creek.county.countyName}, ${creek.county.stateName}` : 'Unknown location'}
+      <div className="relative">
+        <div className="overflow-x-auto pb-4 hide-scrollbar">
+          <div className="flex gap-4" style={{ minWidth: "min-content" }}>
+            {topFavorites.map((favorite: any) => {
+              const creek = favorite.creek;
+              
+              return (
+                <div
+                  key={favorite.id}
+                  className="bg-card border rounded-lg p-3 shadow-sm hover:shadow-md transition-shadow duration-200 flex-shrink-0 w-[calc(100%-8px)] sm:w-[calc(50%-8px)] lg:w-[calc(33.333%-8px)] flex-none flex flex-col"
+                >
+                  <div className="flex justify-between items-start mb-2">
+                    <div className="flex-grow">
+                      <h3 className="font-semibold truncate">{creek.name}</h3>
+                      <div className="text-xs text-muted-foreground">
+                        {creek.county ? `${creek.county.countyName}, ${creek.county.stateName}` : 'Unknown location'}
+                      </div>
+                    </div>
+                    
+                    <div className="flex items-center gap-2">
+                      <CreekWeatherIcon 
+                        metadata={creek.metadata} 
+                        baselineDepth={creek.baselineDepth ? parseFloat(creek.baselineDepth) : null}
+                        baselineFlow={creek.baselineFlow ? parseFloat(creek.baselineFlow) : null}
+                        showLabel={true}
+                      />
+                      
+                      <Badge variant={creek.active ? "default" : "secondary"}>
+                        {creek.active ? "Active" : "Inactive"}
+                      </Badge>
+                    </div>
+                  </div>
+                  
+                  <div className="flex justify-between items-center mt-auto pt-2 border-t">
+                    <span className="text-xs text-muted-foreground">
+                      Last Updated: {new Date(creek.lastUpdated).toLocaleString()}
+                    </span>
+                    
+                    <Button
+                      variant="ghost" 
+                      size="sm"
+                      className="h-6 w-6 p-0"
+                      onClick={() => window.open(`https://waterdata.usgs.gov/monitoring-location/${creek.usgsId}`, '_blank')}
+                    >
+                      <ExternalLinkIcon className="h-3 w-3" />
+                    </Button>
                   </div>
                 </div>
-                
-                <div className="flex items-center gap-2">
-                  <CreekWeatherIcon 
-                    metadata={creek.metadata} 
-                    baselineDepth={creek.baselineDepth ? parseFloat(creek.baselineDepth) : null}
-                    baselineFlow={creek.baselineFlow ? parseFloat(creek.baselineFlow) : null}
-                    showLabel={true}
-                  />
-                  
-                  <Badge variant={creek.active ? "default" : "secondary"}>
-                    {creek.active ? "Active" : "Inactive"}
-                  </Badge>
-                </div>
-              </div>
-              
-              <div className="flex justify-between items-center mt-auto pt-2 border-t">
-                <span className="text-xs text-muted-foreground">
-                  Last Updated: {new Date(creek.lastUpdated).toLocaleString()}
-                </span>
-                
-                <Button
-                  variant="ghost" 
-                  size="sm"
-                  className="h-6 w-6 p-0"
-                  onClick={() => window.open(`https://waterdata.usgs.gov/monitoring-location/${creek.usgsId}`, '_blank')}
-                >
-                  <ExternalLinkIcon className="h-3 w-3" />
-                </Button>
-              </div>
-            </div>
-          );
-        })}
+              );
+            })}
+          </div>
+        </div>
       </div>
     </Card>
   );
