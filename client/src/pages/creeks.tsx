@@ -6,18 +6,17 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Pagination } from '@/components/ui/pagination';
-import { HeartIcon, MessageCircleIcon, ChevronRightIcon, ExternalLinkIcon, PinIcon } from 'lucide-react';
+import { HeartIcon, MessageCircleIcon, ChevronRightIcon, ExternalLinkIcon } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { useCreeks } from '@/hooks/use-creeks';
 import { useCreekSearch, useCounties } from '@/hooks/use-creek-search';
-import { useCreekFavorite, useToggleFavorite, useBatchCreekFavorites } from '@/hooks/use-creek-favorites';
+import { useCreekFavorite, useToggleFavorite, useBatchCreekFavorites, useCreekFavorites } from '@/hooks/use-creek-favorites';
 import { useCreekComments, useAddComment, useDeleteComment } from '@/hooks/use-creek-comments';
-import { usePinnedCreeks, useUpdatePinnedCreeks, useAddPinnedCreek, useRemovePinnedCreek } from '@/hooks/use-pinned-creeks';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Link } from 'wouter';
 import { Badge } from '@/components/ui/badge';
-import PinnedCreeks from '@/components/creeks/pinned-creeks';
+import FavoritedCreeks from '@/components/creeks/favorited-creeks';
 
 // Context to provide batch favorites data to all CreekCard components
 import { createContext, useContext } from 'react';
@@ -113,8 +112,8 @@ export default function CreeksPage() {
     };
   }, [isLoading]);
 
-  // Fetch pinned creeks separately, so we can show them even while the main data is loading
-  const { data: pinnedCreekData, isLoading: isPinnedCreeksLoading } = usePinnedCreeks(userId);
+  // Fetch favorited creeks separately, so we can show them even while the main data is loading
+  const { data: favoritedCreekData, isLoading: isFavoritedCreeksLoading } = useCreekFavorites(userId);
 
   if (isLoading) {
     return (
@@ -137,25 +136,25 @@ export default function CreeksPage() {
           </div>
         </div>
         
-        {/* Cached pinned creeks section */}
+        {/* Cached favorited creeks section */}
         <div className="mb-8">
-          <h2 className="text-2xl font-semibold mb-4">Your Pinned Creeks</h2>
-          {isPinnedCreeksLoading ? (
+          <h2 className="text-2xl font-semibold mb-4">Your Favorite Creeks</h2>
+          {isFavoritedCreeksLoading ? (
             <div className="p-4 text-center">
               <div className="animate-spin h-6 w-6 border-4 border-primary rounded-full border-t-transparent mx-auto" />
             </div>
-          ) : !pinnedCreekData || pinnedCreekData.length === 0 ? (
+          ) : !favoritedCreekData || favoritedCreekData.length === 0 ? (
             <Card className="p-4">
               <p className="text-muted-foreground text-center">
-                No pinned creeks yet. Once the page loads, you can pin your favorite creeks by tapping the pin icon.
+                No favorite creeks yet. Once the page loads, you can favorite creeks by tapping the heart icon.
               </p>
             </Card>
           ) : (
             <div className="space-y-4">
               <p className="text-sm text-muted-foreground">
-                Access your pinned creeks while the full database loads:
+                Access your favorite creeks while the full database loads:
               </p>
-              <PinnedCreeks userId={userId} />
+              <FavoritedCreeks userId={userId} />
             </div>
           )}
         </div>
@@ -179,25 +178,25 @@ export default function CreeksPage() {
         </p>
       </div>
 
-      {/* Mobile guide for pinning creeks */}
+      {/* Mobile guide for favoriting creeks */}
       <div className="bg-muted p-4 rounded-lg mb-4 md:hidden">
         <h3 className="font-semibold flex items-center">
-          <PinIcon className="h-4 w-4 mr-2" />
-          How to Pin Creeks
+          <HeartIcon className="h-4 w-4 mr-2" />
+          How to Favorite Creeks
         </h3>
         <p className="text-sm mt-2 text-muted-foreground">
-          To pin your favorite creeks for quick access:
+          To favorite creeks for quick access:
         </p>
         <ol className="list-decimal ml-5 text-sm mt-1 text-muted-foreground">
-          <li>Tap the pin icon on any creek to pin it</li>
-          <li>Pinned creeks will appear in your pinned list for quick access</li>
-          <li>You can reorder pinned creeks by dragging them</li>
+          <li>Tap the heart icon on any creek to favorite it</li>
+          <li>Favorited creeks will appear in your favorites list for quick access</li>
+          <li>Check your favorites any time for quick access to creek information</li>
         </ol>
       </div>
 
-      {/* Pinned Creeks Component */}
+      {/* Favorited Creeks Component */}
       <div className="mb-8">
-        <PinnedCreeks userId={userId} />
+        <FavoritedCreeks userId={userId} />
       </div>
 
       {/* Search and filter section */}
@@ -324,9 +323,9 @@ function CreekCard({ creek, userId }: { creek: any; userId: number }) {
             variant={finalFavoriteStatus?.isFavorite ? "default" : "outline"}
             onClick={handleToggleFavorite}
             className={finalFavoriteStatus?.isFavorite ? "text-white bg-blue-500 hover:bg-blue-600" : ""}
-            title={finalFavoriteStatus?.isFavorite ? "Unpin this creek" : "Pin this creek for quick access"}
+            title={finalFavoriteStatus?.isFavorite ? "Remove from favorites" : "Add to favorites"}
           >
-            <PinIcon className="h-4 w-4" />
+            <HeartIcon className={`h-4 w-4 ${finalFavoriteStatus?.isFavorite ? "fill-current" : ""}`} />
           </Button>
         </div>
         
