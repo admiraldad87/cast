@@ -105,6 +105,7 @@ export default function HomeFavoritedCreeks({ userId }: { userId: number | null 
                     metadata={creek.metadata} 
                     baselineDepth={creek.baselineDepth ? parseFloat(creek.baselineDepth) : null}
                     baselineFlow={creek.baselineFlow ? parseFloat(creek.baselineFlow) : null}
+                    showLabel={true}
                   />
                   
                   <Badge variant={creek.active ? "default" : "secondary"}>

@@ -232,7 +232,7 @@ export default function CreeksPage() {
 
       {/* Creek listings */}
       <FavoriteStatusContext.Provider value={{ favorites: batchFavorites || null, isLoading: favoritesLoading }}>
-        <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
           {creeksToDisplay.length === 0 ? (
             <div className="text-center py-10 col-span-full">
               <p className="text-muted-foreground">No creeks found matching your search criteria.</p>
