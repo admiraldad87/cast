@@ -270,6 +270,26 @@ export const creeks = pgTable("creeks", {
   active: boolean("active").default(true),
 });
 
+export const creekFavorites = pgTable("creek_favorites", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  creekId: integer("creek_id").notNull().references(() => creeks.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => {
+  return {
+    userCreekUnique: unique().on(table.userId, table.creekId),
+  };
+});
+
+export const creekComments = pgTable("creek_comments", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  creekId: integer("creek_id").notNull().references(() => creeks.id, { onDelete: "cascade" }),
+  content: text("content").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 export const statistics = pgTable("statistics", {
   id: serial("id").primaryKey(),
   date: date("date").notNull(),
@@ -461,11 +481,35 @@ export const awardsRelations = relations(awards, ({ one }) => ({
   }),
 }));
 
-export const creeksRelations = relations(creeks, ({ one }) => ({
+export const creekFavoritesRelations = relations(creekFavorites, ({ one }) => ({
+  creek: one(creeks, {
+    fields: [creekFavorites.creekId],
+    references: [creeks.id],
+  }),
+  user: one(users, {
+    fields: [creekFavorites.userId],
+    references: [users.id],
+  }),
+}));
+
+export const creekCommentsRelations = relations(creekComments, ({ one }) => ({
+  creek: one(creeks, {
+    fields: [creekComments.creekId],
+    references: [creeks.id],
+  }),
+  user: one(users, {
+    fields: [creekComments.userId],
+    references: [users.id],
+  }),
+}));
+
+export const creeksRelations = relations(creeks, ({ one, many }) => ({
   county: one(counties, {
     fields: [creeks.countyId],
     references: [counties.id],
   }),
+  favorites: many(creekFavorites),
+  comments: many(creekComments),
 }));
 
 export const blogCategoriesRelations = relations(
@@ -512,6 +556,10 @@ export const insertCountySchema = createInsertSchema(counties);
 export const selectCountySchema = createSelectSchema(counties);
 export const insertCreekSchema = createInsertSchema(creeks);
 export const selectCreekSchema = createSelectSchema(creeks);
+export const insertCreekFavoriteSchema = createInsertSchema(creekFavorites);
+export const selectCreekFavoriteSchema = createSelectSchema(creekFavorites);
+export const insertCreekCommentSchema = createInsertSchema(creekComments);
+export const selectCreekCommentSchema = createSelectSchema(creekComments);
 export const insertStatisticsSchema = createInsertSchema(statistics);
 export const selectStatisticsSchema = createSelectSchema(statistics);
 export const insertBlogCategorySchema = createInsertSchema(blogCategories);
@@ -566,6 +614,8 @@ export type CollectionItem = typeof collectionItems.$inferSelect;
 export type MenuItem = typeof menuItems.$inferSelect;
 export type County = typeof counties.$inferSelect;
 export type Creek = typeof creeks.$inferSelect;
+export type CreekFavorite = typeof creekFavorites.$inferSelect;
+export type CreekComment = typeof creekComments.$inferSelect;
 export type Statistics = typeof statistics.$inferSelect;
 export type BlogCategory = typeof blogCategories.$inferSelect;
 export type Blog = typeof blogs.$inferSelect;
