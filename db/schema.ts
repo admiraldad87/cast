@@ -506,6 +506,26 @@ export const creekCommentsRelations = relations(creekComments, ({ one }) => ({
   }),
 }));
 
+// Creek pin system for drag-and-drop favorite creeks
+export const creekPins = pgTable("creek_pins", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  creekId: integer("creek_id").notNull().references(() => creeks.id, { onDelete: "cascade" }),
+  order: integer("order").notNull().default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const creekPinsRelations = relations(creekPins, ({ one }) => ({
+  user: one(users, {
+    fields: [creekPins.userId],
+    references: [users.id],
+  }),
+  creek: one(creeks, {
+    fields: [creekPins.creekId],
+    references: [creeks.id],
+  }),
+}));
+
 export const creeksRelations = relations(creeks, ({ one, many }) => ({
   county: one(counties, {
     fields: [creeks.countyId],
