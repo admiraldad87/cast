@@ -7,6 +7,7 @@ import adminEmailRoutes from "./routes/admin-email";
 import authRoutes from "./routes/auth";
 import emailDiagnosticsRoutes from "./routes/email-diagnostics";
 import creekRoutes from "./routes/creek-routes";
+import weatherRoutes from "./routes/weather-routes";
 import {
   casts,
   creators,
@@ -6637,5 +6638,6 @@ export function registerRoutes(app: Express): void {
   app.use('/api/auth', authRoutes);
   app.use('/api/email-diagnostics', emailDiagnosticsRoutes);
   app.use('/', creekRoutes);
+  app.use('/', weatherRoutes);
 }
 

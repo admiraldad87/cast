@@ -1,6 +1,14 @@
 import React from 'react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { getCreekWeatherCondition, getWeatherIcon, getWeatherDescription, WeatherCondition } from '@/utils/creek-weather';
+import { 
+  getCreekWaterCondition, 
+  getWaterLevelTrend,
+  getWaterConditionIcon, 
+  getTrendDirectionIcon,
+  getWaterConditionDescription, 
+  WaterCondition, 
+  TrendDirection 
+} from '@/utils/creek-weather';
 
 interface CreekWeatherIconProps {
   metadata: any;
@@ -8,6 +16,7 @@ interface CreekWeatherIconProps {
   baselineFlow?: number | null;
   className?: string;
   showTooltip?: boolean;
+  showTrend?: boolean;
 }
 
 const CreekWeatherIcon: React.FC<CreekWeatherIconProps> = ({
@@ -15,42 +24,99 @@ const CreekWeatherIcon: React.FC<CreekWeatherIconProps> = ({
   baselineDepth,
   baselineFlow,
   className = '',
-  showTooltip = true
+  showTooltip = true,
+  showTrend = true
 }) => {
-  // Get the weather condition based on creek data
-  const condition = getCreekWeatherCondition(metadata, { baselineDepth, baselineFlow });
+  // Extract flow and depth values for detailed descriptions
+  let flowValue: number | null = null;
+  let depthValue: number | null = null;
   
-  // Get the appropriate icon for the condition
-  const WeatherIcon = getWeatherIcon(condition);
+  if (metadata?.value?.timeSeries) {
+    for (const series of metadata.value.timeSeries) {
+      if (series.name.includes(':00060:')) {
+        const rawValue = series.values?.[0]?.value?.[0]?.value;
+        if (rawValue && !isNaN(parseFloat(rawValue)) && rawValue !== '-999999') {
+          flowValue = parseFloat(rawValue);
+        }
+      } 
+      else if (series.name.includes(':00065:')) {
+        const rawValue = series.values?.[0]?.value?.[0]?.value;
+        if (rawValue && !isNaN(parseFloat(rawValue))) {
+          depthValue = parseFloat(rawValue);
+        }
+      }
+    }
+  }
+
+  // Get the water condition and trend based on creek data
+  const condition = getCreekWaterCondition(metadata, { baselineDepth, baselineFlow });
+  const trend = getWaterLevelTrend(metadata);
+  
+  // Get the appropriate icons
+  const WaterIcon = getWaterConditionIcon(condition);
+  const TrendIcon = showTrend ? getTrendDirectionIcon(trend) : null;
   
   // Get description for tooltip
-  const description = getWeatherDescription(condition);
+  const description = getWaterConditionDescription(
+    condition, 
+    trend, 
+    flowValue, 
+    depthValue, 
+    baselineFlow, 
+    baselineDepth
+  );
   
-  // Color based on condition
-  const getColor = (condition: WeatherCondition) => {
+  // Color based on condition - using more appropriate water-related colors
+  const getColor = (condition: WaterCondition) => {
     switch (condition) {
-      case 'sunny':
-        return 'text-yellow-500';
-      case 'partly-cloudy':
-        return 'text-blue-300';
-      case 'cloudy':
-        return 'text-slate-400';
-      case 'rainy':
-        return 'text-blue-500';
-      case 'stormy':
-        return 'text-purple-600';
+      case 'dry':
+        return 'text-amber-500'; // Brown/amber for dry creek beds
+      case 'low':
+        return 'text-blue-300'; // Light blue for low water
+      case 'normal':
+        return 'text-blue-500'; // Medium blue for normal water
+      case 'high':
+        return 'text-blue-700'; // Darker blue for high water
+      case 'flood':
+        return 'text-purple-600'; // Purple for flood conditions
+      case 'dangerous':
+        return 'text-red-600'; // Red for dangerous conditions
+      default:
+        return 'text-gray-400';
+    }
+  };
+  
+  // Color for trend direction
+  const getTrendColor = (trend: TrendDirection) => {
+    switch (trend) {
+      case 'rising':
+        return 'text-red-500'; // Rising water is potentially more dangerous
+      case 'falling':
+        return 'text-green-500'; // Falling water is generally safer
+      case 'stable':
+        return 'text-blue-400'; // Stable water is neutral
       default:
         return 'text-gray-400';
     }
   };
   
   const colorClass = getColor(condition);
+  const trendColorClass = getTrendColor(trend);
   
   if (condition === 'unknown') {
     return null;
   }
   
-  const icon = <WeatherIcon className={`h-5 w-5 ${colorClass} ${className}`} />;
+  // Apply special animation for dangerous conditions to draw attention
+  const animationClass = condition === 'dangerous' ? 'animate-pulse' : '';
+  
+  // Create the main icon and optional trend icon
+  const icon = (
+    <div className="flex items-center">
+      <WaterIcon className={`h-5 w-5 ${colorClass} ${animationClass} ${className}`} />
+      {TrendIcon && <TrendIcon className={`h-3 w-3 ml-0.5 ${trendColorClass}`} />}
+    </div>
+  );
   
   if (showTooltip) {
     return (
@@ -61,8 +127,10 @@ const CreekWeatherIcon: React.FC<CreekWeatherIconProps> = ({
               {icon}
             </div>
           </TooltipTrigger>
-          <TooltipContent>
-            <p className="font-medium capitalize">{condition}</p>
+          <TooltipContent side="right" className="max-w-xs">
+            <p className="font-medium capitalize">
+              {condition} {trend !== 'unknown' ? `(${trend})` : ''}
+            </p>
             <p className="text-xs">{description}</p>
           </TooltipContent>
         </Tooltip>
