@@ -117,6 +117,58 @@ router.get('/api/creek-favorites', checkPermission('view-creek-favorites'), asyn
   }
 });
 
+// Get popular creek favorites - available to all users including guests
+router.get('/api/creek-favorites/popular', async (req, res) => {
+  try {
+    const limit = parseInt(req.query.limit as string) || 3;
+    
+    // Query to get the most favorited creeks
+    const popularCreeks = await db
+      .select({
+        creekId: creekFavorites.creekId,
+        favoriteCount: sql<number>`count(${creekFavorites.id})`.as('favorite_count'),
+      })
+      .from(creekFavorites)
+      .groupBy(creekFavorites.creekId)
+      .orderBy(desc(sql<number>`count(${creekFavorites.id})`))
+      .limit(limit);
+    
+    if (popularCreeks.length === 0) {
+      return res.json([]);
+    }
+    
+    // Get the creek details for the popular creeks
+    const creekIds = popularCreeks.map(creek => creek.creekId);
+    
+    const creekDetails = await db
+      .select()
+      .from(creeks)
+      .leftJoin(counties, eq(creeks.countyId, counties.id))
+      .where(inArray(creeks.id, creekIds));
+    
+    // Map the creek details to include favorite count
+    const result = creekDetails.map(row => {
+      const populatedCreek = {
+        ...row.creeks,
+        county: row.counties,
+        favoriteCount: popularCreeks.find(p => p.creekId === row.creeks.id)?.favoriteCount || 0
+      };
+      return {
+        creek: populatedCreek,
+        favoriteCount: popularCreeks.find(p => p.creekId === row.creeks.id)?.favoriteCount || 0
+      };
+    });
+    
+    // Sort by favorite count (highest first)
+    result.sort((a, b) => b.favoriteCount - a.favoriteCount);
+    
+    res.json(result);
+  } catch (error) {
+    console.error('Error fetching popular creek favorites:', error);
+    res.status(500).json({ error: 'Failed to fetch popular creek favorites' });
+  }
+});
+
 // Get favorite status for a specific creek
 router.get('/api/creek-favorites/:creekId', checkPermission('view-creek-favorites'), async (req, res) => {
   try {

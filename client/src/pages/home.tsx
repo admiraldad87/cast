@@ -1,11 +1,14 @@
 import { useCasts } from "@/hooks/use-casts";
 import CastCard from "@/components/casts/cast-card";
 import { Button } from "@/components/ui/button";
-import { LayoutGrid, List, Clock, Shuffle } from "lucide-react";
+import { LayoutGrid, List, Clock, Shuffle, User, UserMinus } from "lucide-react";
 import { useState, useEffect } from "react"; // Add useEffect
 import Masonry from "react-masonry-css";
 import { useIsMobile } from "@/hooks/use-mobile";
 import HomeFavoritedCreeks from "@/components/creeks/home-favorited-creeks";
+import PopularCreeks from "@/components/creeks/popular-creeks";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 
 const breakpointColumns = {
   default: 3,
@@ -23,9 +26,10 @@ export default function Home() {
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const isMobile = useIsMobile();
 
-  // Hardcoded user ID for testing - in production, get this from your auth context
-  const userId = 4;
-
+  // For demo purposes, let's add a way to toggle between logged-in and guest views
+  const [isLoggedIn, setIsLoggedIn] = useState(true);
+  const userId = isLoggedIn ? 4 : null; // Only use userId if logged in
+  
   // Effect to change viewMode based on mobile state
   useEffect(() => {
     if (isMobile || window.innerWidth < 768) {
@@ -46,8 +50,15 @@ export default function Home() {
 
   return (
     <div className="space-y-6 relative w-full max-w-full mx-auto px-4 sm:max-w-[min(calc(100vw-32px-256px-256px), 1200px)]">
-      {/* Favorited Creeks Section */}
-      <HomeFavoritedCreeks userId={userId} />
+      {/* Creek Sections - Show favorites for logged in users, popular for guests */}
+      {isLoggedIn ? (
+        <HomeFavoritedCreeks userId={userId} />
+      ) : (
+        <PopularCreeks />
+      )}
+      
+      {/* Show popular creeks as a second section for logged in users */}
+      {isLoggedIn && <PopularCreeks />}
       
       <div className="flex items-center justify-between">
         <div>
