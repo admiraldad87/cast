@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { useCreekFavorites } from '@/hooks/use-creek-favorites';
 import { useQueryClient } from '@tanstack/react-query';
+import CreekWeatherIcon from '@/components/creeks/creek-weather-icon';
 
 // Define a simplified Creek type
 type Creek = {
@@ -126,7 +127,7 @@ export default function FavoritedCreeks({ userId }: { userId: number }) {
         </Button>
       </div>
       
-      <div className="space-y-2">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
         {favorites.map((favorite: any) => {
           const creek = favorite.creek;
           const measurements = getLatestMeasurements(creek);
@@ -155,20 +156,27 @@ export default function FavoritedCreeks({ userId }: { userId: number }) {
                   </div>
                 </div>
                 
-                <Badge variant={creek.active ? "default" : "secondary"} className="ml-2">
-                  {creek.active ? "Active" : "Inactive"}
-                </Badge>
+                <div className="flex items-center gap-2">
+                  <CreekWeatherIcon 
+                    metadata={creek.metadata} 
+                    baselineDepth={creek.baselineDepth ? parseFloat(creek.baselineDepth) : null}
+                    baselineFlow={creek.baselineFlow ? parseFloat(creek.baselineFlow) : null}
+                    showLabel={true}
+                  />
+                  
+                  <Badge variant={creek.active ? "default" : "secondary"}>
+                    {creek.active ? "Active" : "Inactive"}
+                  </Badge>
+                </div>
               </div>
               
               <div className="grid grid-cols-2 gap-2 mt-2">
                 <div className="flex items-center space-x-1">
-                  <div className={`w-2 h-2 rounded-full ${depthStatus}`}></div>
                   <span className="text-xs font-medium">Depth:</span>
                   <span className="text-xs">{measurements.depth || 'N/A'}</span>
                 </div>
                 
                 <div className="flex items-center space-x-1">
-                  <div className={`w-2 h-2 rounded-full ${flowStatus}`}></div>
                   <span className="text-xs font-medium">Flow:</span>
                   <span className="text-xs">{measurements.flow || 'N/A'}</span>
                 </div>
