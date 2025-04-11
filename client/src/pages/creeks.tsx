@@ -112,22 +112,51 @@ export default function CreeksPage() {
     };
   }, [isLoading]);
 
+  // Fetch pinned creeks separately, so we can show them even while the main data is loading
+  const { data: pinnedCreekData, isLoading: isPinnedCreeksLoading } = usePinnedCreeks(userId);
+
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[50vh] space-y-4 px-4">
-        <div className="animate-spin h-12 w-12 border-4 border-primary rounded-full border-t-transparent" />
-        <div className="w-full max-w-md bg-gray-200 rounded-full h-2.5">
-          <div 
-            className="bg-primary h-2.5 rounded-full transition-all duration-300 ease-out" 
-            style={{ width: `${loadingPercentage}%` }}
-          ></div>
+      <div className="flex flex-col space-y-8 px-4">
+        {/* Loading indicator */}
+        <div className="flex flex-col items-center justify-center min-h-[30vh] space-y-4">
+          <div className="animate-spin h-12 w-12 border-4 border-primary rounded-full border-t-transparent" />
+          <div className="w-full max-w-md bg-gray-200 rounded-full h-2.5">
+            <div 
+              className="bg-primary h-2.5 rounded-full transition-all duration-300 ease-out" 
+              style={{ width: `${loadingPercentage}%` }}
+            ></div>
+          </div>
+          <p className="text-center text-muted-foreground">
+            Loading creek data ({Math.round(loadingPercentage)}%)...
+          </p>
+          <div className="text-center max-w-md text-sm text-muted-foreground">
+            <p>The creek database is quite large and may take a moment to load.</p>
+            <p className="mt-1">Your pinned creeks are available below for quick access.</p>
+          </div>
         </div>
-        <p className="text-center text-muted-foreground">
-          Loading creek data ({Math.round(loadingPercentage)}%)...
-        </p>
-        <div className="text-center max-w-md text-sm text-muted-foreground">
-          <p>The creek database is quite large and may take a moment to load.</p>
-          <p className="mt-1">Once loaded, you can pin your favorite creeks for quick access.</p>
+        
+        {/* Cached pinned creeks section */}
+        <div className="mb-8">
+          <h2 className="text-2xl font-semibold mb-4">Your Pinned Creeks</h2>
+          {isPinnedCreeksLoading ? (
+            <div className="p-4 text-center">
+              <div className="animate-spin h-6 w-6 border-4 border-primary rounded-full border-t-transparent mx-auto" />
+            </div>
+          ) : !pinnedCreekData || pinnedCreekData.length === 0 ? (
+            <Card className="p-4">
+              <p className="text-muted-foreground text-center">
+                No pinned creeks yet. Once the page loads, you can pin your favorite creeks by tapping the pin icon.
+              </p>
+            </Card>
+          ) : (
+            <div className="space-y-4">
+              <p className="text-sm text-muted-foreground">
+                Access your pinned creeks while the full database loads:
+              </p>
+              <PinnedCreeks userId={userId} />
+            </div>
+          )}
         </div>
       </div>
     );
@@ -159,8 +188,8 @@ export default function CreeksPage() {
           To pin your favorite creeks for quick access:
         </p>
         <ol className="list-decimal ml-5 text-sm mt-1 text-muted-foreground">
-          <li>Tap the heart icon to favorite a creek</li>
-          <li>Favorite creeks will automatically appear in your pinned list</li>
+          <li>Tap the pin icon on any creek to pin it</li>
+          <li>Pinned creeks will appear in your pinned list for quick access</li>
           <li>You can reorder pinned creeks by dragging them</li>
         </ol>
       </div>
