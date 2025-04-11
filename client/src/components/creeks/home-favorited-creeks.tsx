@@ -24,7 +24,7 @@ type Creek = {
   } | null;
 };
 
-export default function HomeFavoritedCreeks({ userId }: { userId: number }) {
+export default function HomeFavoritedCreeks({ userId }: { userId: number | null }) {
   const { toast } = useToast();
   const { data: favorites, isLoading } = useCreekFavorites(userId);
   const [topFavorites, setTopFavorites] = useState<any[]>([]);

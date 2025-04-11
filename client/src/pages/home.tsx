@@ -50,6 +50,20 @@ export default function Home() {
 
   return (
     <div className="space-y-6 relative w-full max-w-full mx-auto px-4 sm:max-w-[min(calc(100vw-32px-256px-256px), 1200px)]">
+      {/* Demo mode toggle - for testing purposes only */}
+      <div className="flex items-center justify-end space-x-2 border p-2 rounded-md bg-muted/20">
+        <Label htmlFor="demo-mode" className="text-sm">
+          {isLoggedIn ? 
+            <div className="flex items-center"><User className="h-4 w-4 mr-1 text-primary" /> Logged in</div> : 
+            <div className="flex items-center"><UserMinus className="h-4 w-4 mr-1" /> Guest view</div>}
+        </Label>
+        <Switch 
+          id="demo-mode"
+          checked={isLoggedIn}
+          onCheckedChange={setIsLoggedIn}
+        />
+      </div>
+      
       {/* Creek Sections - Show favorites for logged in users, popular for guests */}
       {isLoggedIn ? (
         <HomeFavoritedCreeks userId={userId} />
