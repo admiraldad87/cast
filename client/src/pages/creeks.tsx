@@ -13,6 +13,7 @@ import { useCreeks } from '@/hooks/use-creeks';
 import { useCreekSearch, useCounties } from '@/hooks/use-creek-search';
 import { useCreekFavorite, useToggleFavorite, useBatchCreekFavorites } from '@/hooks/use-creek-favorites';
 import { useCreekComments, useAddComment, useDeleteComment } from '@/hooks/use-creek-comments';
+import { usePinnedCreeks, useUpdatePinnedCreeks, useAddPinnedCreek, useRemovePinnedCreek } from '@/hooks/use-pinned-creeks';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Link } from 'wouter';
 import { Badge } from '@/components/ui/badge';
