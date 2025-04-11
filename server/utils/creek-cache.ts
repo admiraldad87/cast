@@ -19,6 +19,63 @@ interface CacheOptions {
 }
 
 /**
+ * Helper function to safely set cache with proper error handling
+ */
+async function safeSetCache(key: string, value: any, ttl?: number) {
+  try {
+    const valueStr = JSON.stringify(value);
+    if (ttl) {
+      // Using the format that works with both Redis and our MemoryCache implementation
+      await redis.set(key, valueStr, 'EX', ttl);
+    } else {
+      await redis.set(key, valueStr);
+    }
+    return true;
+  } catch (error) {
+    console.warn(`Cache set failed for key ${key}, continuing without caching:`, error);
+    return false;
+  }
+}
+
+/**
+ * Helper function to safely get cache with proper error handling
+ */
+async function safeGetCache(key: string): Promise<any | null> {
+  try {
+    const data = await redis.get(key);
+    if (!data) return null;
+    return JSON.parse(data);
+  } catch (error) {
+    console.warn(`Cache get failed for key ${key}, continuing without cache:`, error);
+    return null;
+  }
+}
+
+/**
+ * Helper function to safely delete cache keys with proper error handling
+ */
+async function safeDeleteCache(keys: string[]): Promise<number> {
+  if (keys.length === 0) return 0;
+  try {
+    // Handle arrays or individual keys
+    if (keys.length === 1) {
+      return await redis.del(keys[0]);
+    }
+    
+    // Delete keys one by one to avoid spread operator type issues
+    let deletedCount = 0;
+    for (const key of keys) {
+      const deleted = await redis.del(key);
+      deletedCount += deleted;
+    }
+    return deletedCount;
+  } catch (error) {
+    console.warn(`Cache delete failed, continuing:`, error);
+    return 0;
+  }
+}
+
+/**
  * Get cached creek search results or fetch from DB if not cached
  */
 export async function getCachedCreekSearch(params: {
@@ -35,10 +92,10 @@ export async function getCachedCreekSearch(params: {
   
   // Try to get from cache first unless force refresh is specified
   if (!forceRefresh) {
-    const cachedData = await redis.get(cacheKey);
+    const cachedData = await safeGetCache(cacheKey);
     if (cachedData) {
       console.log(`Cache hit for creek search: ${cacheKey}`);
-      return JSON.parse(cachedData);
+      return cachedData;
     }
   }
   
@@ -101,7 +158,7 @@ export async function getCachedCreekSearch(params: {
   };
   
   // Cache the results
-  await redis.set(cacheKey, JSON.stringify(results), 'EX', ttl);
+  await safeSetCache(cacheKey, results, ttl);
   
   return results;
 }
@@ -114,10 +171,10 @@ export async function getCachedCounties(options: CacheOptions = {}) {
   
   // Try to get from cache first unless force refresh is specified
   if (!forceRefresh) {
-    const cachedData = await redis.get(COUNTY_LIST_CACHE_KEY);
+    const cachedData = await safeGetCache(COUNTY_LIST_CACHE_KEY);
     if (cachedData) {
       console.log('Cache hit for counties list');
-      return JSON.parse(cachedData);
+      return cachedData;
     }
   }
   
@@ -130,7 +187,7 @@ export async function getCachedCounties(options: CacheOptions = {}) {
     .orderBy(counties.stateName, counties.countyName);
   
   // Cache the results
-  await redis.set(COUNTY_LIST_CACHE_KEY, JSON.stringify(allCounties), 'EX', ttl);
+  await safeSetCache(COUNTY_LIST_CACHE_KEY, allCounties, ttl);
   
   return allCounties;
 }
@@ -143,11 +200,11 @@ export async function refreshAllCreekCaches() {
   
   try {
     // Get all cache keys with the creek prefix
-    const keys = await redis.keys(`${CACHE_KEY_PREFIX}*`);
+    const keys = await redis.keys(`${CACHE_KEY_PREFIX}*`).catch(() => []);
     
     // Delete all existing creek cache entries
     if (keys.length > 0) {
-      await redis.del(...keys);
+      await safeDeleteCache(keys);
       console.log(`Cleared ${keys.length} creek cache entries`);
     }
     
@@ -163,6 +220,7 @@ export async function refreshAllCreekCaches() {
     console.log('Creek cache refresh job completed successfully');
   } catch (error) {
     console.error('Error refreshing creek caches:', error);
+    throw error; // Re-throw to allow caller to handle the error
   }
 }
 
@@ -177,10 +235,10 @@ export async function getCachedCreekDetails(creekId: number, options: CacheOptio
   
   // Try to get from cache first unless force refresh is specified
   if (!forceRefresh) {
-    const cachedData = await redis.get(cacheKey);
+    const cachedData = await safeGetCache(cacheKey);
     if (cachedData) {
       console.log(`Cache hit for creek details: ${cacheKey}`);
-      return JSON.parse(cachedData);
+      return cachedData;
     }
   }
   
@@ -204,7 +262,7 @@ export async function getCachedCreekDetails(creekId: number, options: CacheOptio
   };
   
   // Cache the results
-  await redis.set(cacheKey, JSON.stringify(results), 'EX', ttl);
+  await safeSetCache(cacheKey, results, ttl);
   
   return results;
 }
@@ -216,9 +274,11 @@ export async function initializeCreekCache() {
   try {
     // Attempt to refresh all caches
     await refreshAllCreekCaches();
-    
     console.log('Creek cache initialized successfully');
+    return true;
   } catch (error) {
     console.error('Error initializing creek cache:', error);
+    console.log('Creek cache will function with direct database access');
+    return false;
   }
 }
