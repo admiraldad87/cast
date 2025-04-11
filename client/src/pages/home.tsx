@@ -1,14 +1,13 @@
 import { useCasts } from "@/hooks/use-casts";
 import CastCard from "@/components/casts/cast-card";
 import { Button } from "@/components/ui/button";
-import { LayoutGrid, List, Clock, Shuffle, User, UserMinus } from "lucide-react";
+import { LayoutGrid, List, Clock, Shuffle } from "lucide-react";
 import { useState, useEffect } from "react"; // Add useEffect
 import Masonry from "react-masonry-css";
 import { useIsMobile } from "@/hooks/use-mobile";
 import HomeFavoritedCreeks from "@/components/creeks/home-favorited-creeks";
 import PopularCreeks from "@/components/creeks/popular-creeks";
-import { Switch } from "@/components/ui/switch";
-import { Label } from "@/components/ui/label";
+import { useUser } from "@/hooks/use-user";
 
 const breakpointColumns = {
   default: 3,
@@ -26,9 +25,9 @@ export default function Home() {
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const isMobile = useIsMobile();
 
-  // For demo purposes, let's add a way to toggle between logged-in and guest views
-  const [isLoggedIn, setIsLoggedIn] = useState(true);
-  const userId = isLoggedIn ? 4 : null; // Only use userId if logged in
+  // Get the actual user state
+  const { user, isLoading: isUserLoading, isLoggedIn } = useUser();
+  const userId = isLoggedIn ? user?.id : null;
   
   // Effect to change viewMode based on mobile state
   useEffect(() => {
@@ -50,20 +49,6 @@ export default function Home() {
 
   return (
     <div className="space-y-6 relative w-full max-w-full mx-auto px-4 sm:max-w-[min(calc(100vw-32px-256px-256px), 1200px)]">
-      {/* Demo mode toggle - for testing purposes only */}
-      <div className="flex items-center justify-end space-x-2 border p-2 rounded-md bg-muted/20">
-        <Label htmlFor="demo-mode" className="text-sm">
-          {isLoggedIn ? 
-            <div className="flex items-center"><User className="h-4 w-4 mr-1 text-primary" /> Logged in</div> : 
-            <div className="flex items-center"><UserMinus className="h-4 w-4 mr-1" /> Guest view</div>}
-        </Label>
-        <Switch 
-          id="demo-mode"
-          checked={isLoggedIn}
-          onCheckedChange={setIsLoggedIn}
-        />
-      </div>
-      
       {/* Creek Sections - Show favorites for logged in users, popular for guests */}
       {isLoggedIn ? (
         <HomeFavoritedCreeks userId={userId} />
