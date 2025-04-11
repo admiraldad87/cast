@@ -456,212 +456,36 @@ router.get('/api/creeks/:id/baseline', async (req, res) => {
   }
 });
 
-// Creek pins routes
-// Get pinned creeks for a user
-router.get('/api/creek-pins', checkPermission('view-creek-pins'), async (req, res) => {
-  try {
-    const userId = req.query.userId ? parseInt(req.query.userId as string) : req.user?.id;
-    
-    if (!userId) {
-      return res.status(401).json({ error: 'User ID is required' });
-    }
-    
-    const pins = await db
-      .select()
-      .from(creekPins)
-      .leftJoin(creeks, eq(creekPins.creekId, creeks.id))
-      .leftJoin(counties, eq(creeks.countyId, counties.id))
-      .where(eq(creekPins.userId, userId))
-      .orderBy(asc(creekPins.order));
-    
-    res.json(pins.map(row => ({
-      id: row.creek_pins.id,
-      creekId: row.creek_pins.creekId,
-      userId: row.creek_pins.userId,
-      order: row.creek_pins.order,
-      createdAt: row.creek_pins.createdAt,
-      creek: {
-        ...row.creeks,
-        county: row.counties ? {
-          id: row.counties.id,
-          countyName: row.counties.countyName,
-          stateName: row.counties.stateName
-        } : null
-      }
-    })));
-  } catch (error) {
-    console.error('Error fetching creek pins:', error);
-    res.status(500).json({ error: 'Failed to fetch creek pins' });
-  }
+// Creek pins routes (DEPRECATED)
+// These routes have been deprecated in favor of the favorites system
+// Commented out to prevent continued usage of the pins system
+
+router.get('/api/creek-pins', (req, res) => {
+  res.status(410).json({
+    error: 'This API endpoint is deprecated',
+    message: 'The pins system has been replaced by the favorites system. Please use /api/creek-favorites instead.'
+  });
 });
 
-// Add a pin
-router.post('/api/creek-pins', checkPermission('manage-creek-pins'), async (req, res) => {
-  try {
-    const { creekId, userId } = req.body;
-    
-    if (!creekId || !userId) {
-      return res.status(400).json({ error: 'Creek ID and User ID are required' });
-    }
-    
-    // Check if the pin already exists
-    const [existingPin] = await db
-      .select()
-      .from(creekPins)
-      .where(and(
-        eq(creekPins.userId, userId),
-        eq(creekPins.creekId, creekId)
-      ));
-    
-    if (existingPin) {
-      return res.status(400).json({ error: 'Creek is already pinned' });
-    }
-    
-    // Get the highest order number for this user
-    const maxOrderResult = await db
-      .select({ maxOrder: sql`MAX(${creekPins.order})` })
-      .from(creekPins)
-      .where(eq(creekPins.userId, userId));
-    
-    // Get the max order or default to -1 so the first pin gets order 0
-    const maxOrder = maxOrderResult[0]?.maxOrder !== null ? Number(maxOrderResult[0].maxOrder) : -1;
-    
-    // Create a new pin with the next order number
-    const [newPin] = await db
-      .insert(creekPins)
-      .values({
-        userId,
-        creekId,
-        order: maxOrder + 1
-      })
-      .returning();
-    
-    // Get the full pin with creek info
-    const [pin] = await db
-      .select()
-      .from(creekPins)
-      .leftJoin(creeks, eq(creekPins.creekId, creeks.id))
-      .leftJoin(counties, eq(creeks.countyId, counties.id))
-      .where(eq(creekPins.id, newPin.id));
-    
-    res.status(201).json({
-      id: pin.creek_pins.id,
-      creekId: pin.creek_pins.creekId,
-      userId: pin.creek_pins.userId,
-      order: pin.creek_pins.order,
-      createdAt: pin.creek_pins.createdAt,
-      creek: {
-        ...pin.creeks,
-        county: pin.counties ? {
-          id: pin.counties.id,
-          countyName: pin.counties.countyName,
-          stateName: pin.counties.stateName
-        } : null
-      }
-    });
-  } catch (error) {
-    console.error('Error adding creek pin:', error);
-    res.status(500).json({ error: 'Failed to add creek pin' });
-  }
+router.post('/api/creek-pins', (req, res) => {
+  res.status(410).json({
+    error: 'This API endpoint is deprecated',
+    message: 'The pins system has been replaced by the favorites system. Please use /api/creek-favorites instead.'
+  });
 });
 
-// Update pin order
-router.put('/api/creek-pins/reorder', checkPermission('manage-creek-pins'), async (req, res) => {
-  try {
-    const { userId, pins } = req.body;
-    
-    if (!userId || !Array.isArray(pins)) {
-      return res.status(400).json({ error: 'User ID and pins array are required' });
-    }
-    
-    // Verify the user owns these pins
-    const userPins = await db
-      .select()
-      .from(creekPins)
-      .where(eq(creekPins.userId, userId));
-    
-    const userPinIds = userPins.map(p => p.id);
-    const requestedPinIds = pins.map(p => p.id);
-    
-    // Check if any of the requested pin IDs don't belong to this user
-    const invalidPins = requestedPinIds.filter(id => !userPinIds.includes(id));
-    if (invalidPins.length > 0) {
-      return res.status(403).json({ 
-        error: 'Some pins do not belong to this user',
-        invalidPins
-      });
-    }
-    
-    // Update each pin with its new order
-    const updates = [];
-    for (const pin of pins) {
-      updates.push(
-        db.update(creekPins)
-          .set({ order: pin.order })
-          .where(eq(creekPins.id, pin.id))
-      );
-    }
-    
-    await Promise.all(updates);
-    
-    // Get the updated pins
-    const updatedPins = await db
-      .select()
-      .from(creekPins)
-      .leftJoin(creeks, eq(creekPins.creekId, creeks.id))
-      .leftJoin(counties, eq(creeks.countyId, counties.id))
-      .where(eq(creekPins.userId, userId))
-      .orderBy(asc(creekPins.order));
-    
-    res.json(updatedPins.map(row => ({
-      id: row.creek_pins.id,
-      creekId: row.creek_pins.creekId,
-      userId: row.creek_pins.userId,
-      order: row.creek_pins.order,
-      createdAt: row.creek_pins.createdAt,
-      creek: {
-        ...row.creeks,
-        county: row.counties ? {
-          id: row.counties.id,
-          countyName: row.counties.countyName,
-          stateName: row.counties.stateName
-        } : null
-      }
-    })));
-  } catch (error) {
-    console.error('Error updating creek pin order:', error);
-    res.status(500).json({ error: 'Failed to update creek pin order' });
-  }
+router.put('/api/creek-pins/reorder', (req, res) => {
+  res.status(410).json({
+    error: 'This API endpoint is deprecated',
+    message: 'The pins system has been replaced by the favorites system.'
+  });
 });
 
-// Delete a pin
-router.delete('/api/creek-pins/:id', checkPermission('manage-creek-pins'), async (req, res) => {
-  try {
-    const pinId = parseInt(req.params.id);
-    
-    // Check if the user owns the pin
-    const [pin] = await db
-      .select()
-      .from(creekPins)
-      .where(eq(creekPins.id, pinId));
-    
-    if (!pin) {
-      return res.status(404).json({ error: 'Pin not found' });
-    }
-    
-    if (pin.userId !== req.user?.id && !req.user?.isAdmin) {
-      return res.status(403).json({ error: 'You can only delete your own pins' });
-    }
-    
-    await db
-      .delete(creekPins)
-      .where(eq(creekPins.id, pinId));
-    
-    res.json({ success: true, message: 'Pin deleted successfully' });
-  } catch (error) {
-    console.error('Error deleting creek pin:', error);
-    res.status(500).json({ error: 'Failed to delete creek pin' });
-  }
+router.delete('/api/creek-pins/:id', (req, res) => {
+  res.status(410).json({
+    error: 'This API endpoint is deprecated',
+    message: 'The pins system has been replaced by the favorites system. Please use /api/creek-favorites instead.'
+  });
 });
 
 export default router;
