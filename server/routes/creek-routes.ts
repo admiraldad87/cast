@@ -1,7 +1,7 @@
 import express from 'express';
 import { db } from '@db';
 import { creeks, counties, creekFavorites, creekComments, users } from '@db/schema';
-import { eq, and, like, or, desc, asc, sql } from 'drizzle-orm';
+import { eq, and, like, or, desc, asc, sql, inArray } from 'drizzle-orm';
 import { checkPermission } from '../middleware/check-permission';
 
 const router = express.Router();
@@ -142,13 +142,16 @@ router.post('/api/creek-favorites/batch', checkPermission('view-creek-favorites'
       return res.status(400).json({ error: 'Creek IDs array is required' });
     }
     
+    // Convert creekIds to a string array for the SQL IN clause
+    const creekIdsStringArray = creekIds.map(id => id.toString());
+    
     // Get all favorites for this user and the requested creek IDs
     const favorites = await db
       .select()
       .from(creekFavorites)
       .where(and(
         eq(creekFavorites.userId, userId),
-        sql`${creekFavorites.creekId} IN (${creekIds})`
+        sql`${creekFavorites.creekId} IN (${sql.join(creekIds, sql`, `)})`
       ));
     
     // Create a map of creek ID to favorite status
