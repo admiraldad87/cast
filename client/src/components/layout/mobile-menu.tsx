@@ -3,15 +3,37 @@ import { useMenu } from '@/hooks/use-menu';
 import { Button } from '@/components/ui/button';
 import * as LucideIcons from 'lucide-react';
 import type { MenuItem } from '@/hooks/use-menu';
+import { useUser } from '@/hooks/use-user';
+import { Separator } from '@/components/ui/separator';
+import { useToast } from '@/hooks/use-toast';
 
 export default function MobileMenu() {
   const { data: menuItems, isLoading, error } = useMenu('main');
+  const { logout } = useUser();
+  const { toast } = useToast();
 
   // Add a direct creek management link for admin users
   const adminLinks = [
     { id: 'creek-management', label: 'Creek Management', url: '/admin/creeks', icon: 'Droplets' },
     { id: 'roadmap-management', label: 'Roadmap Management', url: '/admin/roadmap', icon: 'Map' }
   ];
+
+  const handleLogout = async () => {
+    try {
+      await logout();
+      toast({
+        title: "Logged out",
+        description: "You have been successfully logged out",
+      });
+    } catch (error) {
+      console.error("Logout failed:", error);
+      toast({
+        title: "Logout failed",
+        description: "There was a problem logging out. Please try again.",
+        variant: "destructive"
+      });
+    }
+  };
 
   if (isLoading) {
     return (
@@ -74,6 +96,19 @@ export default function MobileMenu() {
               </Link>
             );
           })}
+          
+          {/* Logout Section */}
+          <div className="mt-8">
+            <Separator className="my-4" />
+            <Button
+              variant="destructive"
+              className="w-full justify-start" 
+              onClick={handleLogout}
+            >
+              <LucideIcons.LogOut className="mr-2 h-4 w-4" />
+              Logout
+            </Button>
+          </div>
         </nav>
       </div>
     </div>
