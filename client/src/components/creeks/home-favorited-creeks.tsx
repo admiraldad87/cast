@@ -83,16 +83,16 @@ export default function HomeFavoritedCreeks({ userId }: { userId: number }) {
         </Link>
       </div>
       
-      <div className="space-y-3">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {topFavorites.map((favorite: any) => {
           const creek = favorite.creek;
           
           return (
             <div
               key={favorite.id}
-              className="bg-card border rounded-lg p-3 shadow-sm hover:shadow-md transition-shadow duration-200"
+              className="bg-card border rounded-lg p-3 shadow-sm hover:shadow-md transition-shadow duration-200 flex flex-col h-full"
             >
-              <div className="flex justify-between items-start">
+              <div className="flex justify-between items-start mb-2">
                 <div className="flex-grow">
                   <h3 className="font-semibold truncate">{creek.name}</h3>
                   <div className="text-xs text-muted-foreground">
@@ -113,7 +113,7 @@ export default function HomeFavoritedCreeks({ userId }: { userId: number }) {
                 </div>
               </div>
               
-              <div className="flex justify-between items-center mt-2 pt-2 border-t">
+              <div className="flex justify-between items-center mt-auto pt-2 border-t">
                 <span className="text-xs text-muted-foreground">
                   Last Updated: {new Date(creek.lastUpdated).toLocaleString()}
                 </span>
