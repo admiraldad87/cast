@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { HeartIcon, ArrowUpCircleIcon, ArrowDownCircleIcon, ExternalLinkIcon, RefreshCwIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
-import { DragDropContext, Droppable, Draggable } from 'react-beautiful-dnd';
+import { DragDropContext, Droppable, Draggable, DropResult } from 'react-beautiful-dnd';
 import { usePinnedCreeks, useUpdatePinnedCreeks } from '@/hooks/use-pinned-creeks';
 import { useQueryClient } from '@tanstack/react-query';
 
@@ -54,7 +54,7 @@ export default function PinnedCreeks({ userId }: { userId: number }) {
   }, [pinnedCreeks]);
 
   // Handler for drag and drop
-  const onDragEnd = (result: any) => {
+  const onDragEnd = (result: DropResult) => {
     // Dropped outside the list
     if (!result.destination) {
       return;
@@ -83,14 +83,14 @@ export default function PinnedCreeks({ userId }: { userId: number }) {
       }))
     }, {
       onSuccess: () => {
-        queryClient.invalidateQueries(['pinnedCreeks']);
+        queryClient.invalidateQueries({queryKey: ['/api/creek-pins']});
         toast({
           title: 'Creek order updated',
           description: 'Your pinned creeks have been reordered.',
           variant: 'default'
         });
       },
-      onError: (error) => {
+      onError: (error: unknown) => {
         toast({
           title: 'Failed to update creek order',
           description: 'Please try again or refresh the page.',

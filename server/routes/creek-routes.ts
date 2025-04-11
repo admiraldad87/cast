@@ -518,10 +518,13 @@ router.post('/api/creek-pins', checkPermission('manage-creek-pins'), async (req,
     }
     
     // Get the highest order number for this user
-    const [{ maxOrder }] = await db
+    const maxOrderResult = await db
       .select({ maxOrder: sql`MAX(${creekPins.order})` })
       .from(creekPins)
       .where(eq(creekPins.userId, userId));
+    
+    // Get the max order or default to -1 so the first pin gets order 0
+    const maxOrder = maxOrderResult[0]?.maxOrder !== null ? Number(maxOrderResult[0].maxOrder) : -1;
     
     // Create a new pin with the next order number
     const [newPin] = await db
@@ -529,7 +532,7 @@ router.post('/api/creek-pins', checkPermission('manage-creek-pins'), async (req,
       .values({
         userId,
         creekId,
-        order: maxOrder ? maxOrder + 1 : 0
+        order: maxOrder + 1
       })
       .returning();
     

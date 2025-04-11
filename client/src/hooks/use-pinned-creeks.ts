@@ -1,67 +1,106 @@
-import { useQuery, useMutation } from '@tanstack/react-query';
-import { queryClient, apiRequest } from '@/lib/queryClient';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { apiRequest } from '@/lib/queryClient';
 
-// Hook to get pinned creeks for a user
+export type UpdatePinnedCreeksParams = {
+  userId: number;
+  creeks: {
+    id: number;
+    order: number;
+  }[];
+};
+
+export type AddPinnedCreekParams = {
+  userId: number;
+  creekId: number;
+};
+
+/**
+ * Hook to fetch pinned creeks for a user
+ */
 export const usePinnedCreeks = (userId: number) => {
   return useQuery({
-    queryKey: ['pinnedCreeks', userId],
+    queryKey: ['/api/creek-pins', userId],
     queryFn: async () => {
       const response = await apiRequest(`/api/creek-pins?userId=${userId}`);
-      return response;
+      return response.json();
     },
     enabled: !!userId
   });
 };
 
-// Hook to update the pinned creeks order
+/**
+ * Hook to update the order of pinned creeks
+ */
 export const useUpdatePinnedCreeks = () => {
+  const queryClient = useQueryClient();
+  
   return useMutation({
-    mutationFn: async (data: { 
-      userId: number; 
-      creeks: { id: number; order: number }[] 
-    }) => {
-      const response = await apiRequest('/api/creek-pins/update-order', {
-        method: 'POST',
-        data
+    mutationFn: async (params: UpdatePinnedCreeksParams) => {
+      const response = await fetch('/api/creek-pins/reorder', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          userId: params.userId,
+          pins: params.creeks
+        })
       });
-      return response;
+      
+      return response.json();
     },
     onSuccess: () => {
-      // Invalidate the pinned creeks query to refresh data
-      queryClient.invalidateQueries(['pinnedCreeks']);
+      queryClient.invalidateQueries({queryKey: ['/api/creek-pins']});
     }
   });
 };
 
-// Hook to add a creek to pinned creeks
+/**
+ * Hook to add a creek to pinned creeks
+ */
 export const useAddPinnedCreek = () => {
+  const queryClient = useQueryClient();
+  
   return useMutation({
-    mutationFn: async (data: { userId: number; creekId: number }) => {
-      const response = await apiRequest('/api/creek-pins', {
+    mutationFn: async (params: AddPinnedCreekParams) => {
+      const response = await fetch('/api/creek-pins', {
         method: 'POST',
-        data
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          userId: params.userId,
+          creekId: params.creekId
+        })
       });
-      return response;
+      
+      return response.json();
     },
     onSuccess: () => {
-      // Invalidate the pinned creeks query to refresh data
-      queryClient.invalidateQueries(['pinnedCreeks']);
+      queryClient.invalidateQueries({queryKey: ['/api/creek-pins']});
     }
   });
 };
 
-// Hook to remove a creek from pinned creeks
+/**
+ * Hook to remove a creek from pinned creeks
+ */
 export const useRemovePinnedCreek = () => {
+  const queryClient = useQueryClient();
+  
   return useMutation({
     mutationFn: async (pinId: number) => {
-      const response = await apiRequest(`/api/creek-pins/${pinId}`, {
-        method: 'DELETE'
+      const response = await fetch(`/api/creek-pins/${pinId}`, {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+        }
       });
-      return response;
+      
+      return response.json();
     },
     onSuccess: () => {
-      // Invalidate the pinned creeks query to refresh data
-      queryClient.invalidateQueries(['pinnedCreeks']);
+      queryClient.invalidateQueries({queryKey: ['/api/creek-pins']});
     }
   });
 };
