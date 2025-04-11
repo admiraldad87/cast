@@ -53,9 +53,9 @@ export async function getCachedCreekSearch(params: {
     const searchTerm = query.trim();
     conditions.push(
       or(
-        sql\`\${creeks.name} ILIKE \${`%${searchTerm}%`}\`,
-        sql\`\${creeks.usgsId} ILIKE \${`%${searchTerm}%`}\`,
-        sql\`COALESCE(\${creeks.description}, '') ILIKE \${`%${searchTerm}%`}\`
+        sql`${creeks.name} ILIKE ${`%${searchTerm}%`}`,
+        sql`${creeks.usgsId} ILIKE ${`%${searchTerm}%`}`,
+        sql`COALESCE(${creeks.description}, '') ILIKE ${`%${searchTerm}%`}`
       )
     );
   }
@@ -70,7 +70,7 @@ export async function getCachedCreekSearch(params: {
   
   // Get results count first - needed for pagination
   const countResult = await db
-    .select({ count: sql\`count(\${creeks.id})\` })
+    .select({ count: sql`count(${creeks.id})` })
     .from(creeks)
     .where(whereCondition || undefined);
   
@@ -164,6 +164,49 @@ export async function refreshAllCreekCaches() {
   } catch (error) {
     console.error('Error refreshing creek caches:', error);
   }
+}
+
+/**
+ * Get cached creek details or fetch from DB if not cached
+ */
+export async function getCachedCreekDetails(creekId: number, options: CacheOptions = {}) {
+  const { ttl = CACHE_TTL, forceRefresh = false } = options;
+  
+  // Create cache key for this creek
+  const cacheKey = `${CACHE_KEY_PREFIX}creek:${creekId}`;
+  
+  // Try to get from cache first unless force refresh is specified
+  if (!forceRefresh) {
+    const cachedData = await redis.get(cacheKey);
+    if (cachedData) {
+      console.log(`Cache hit for creek details: ${cacheKey}`);
+      return JSON.parse(cachedData);
+    }
+  }
+  
+  console.log(`Cache miss for creek details: ${cacheKey}`);
+  
+  // If not in cache or force refresh, fetch from database
+  const [creek] = await db
+    .select()
+    .from(creeks)
+    .leftJoin(counties, eq(creeks.countyId, counties.id))
+    .where(eq(creeks.id, creekId));
+  
+  if (!creek) {
+    return null;
+  }
+  
+  // Format the results
+  const results = {
+    ...creek.creeks,
+    county: creek.counties
+  };
+  
+  // Cache the results
+  await redis.set(cacheKey, JSON.stringify(results), 'EX', ttl);
+  
+  return results;
 }
 
 /**

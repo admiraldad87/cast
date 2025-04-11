@@ -9,7 +9,12 @@ const router = express.Router();
 // Get all counties
 router.get('/api/counties', async (req, res) => {
   try {
-    const allCounties = await db.select().from(counties).orderBy(counties.stateName, counties.countyName);
+    // Use the caching layer to get counties list
+    const { getCachedCounties } = await import('../utils/creek-cache');
+    
+    // Get cached counties (or fresh if not cached)
+    const allCounties = await getCachedCounties();
+    
     res.json(allCounties);
   } catch (error) {
     console.error('Error fetching counties:', error);
@@ -22,75 +27,24 @@ router.get('/api/creeks/search', async (req, res) => {
   try {
     const page = parseInt(req.query.page as string) || 1;
     const limit = parseInt(req.query.limit as string) || 10;
-    const offset = (page - 1) * limit;
     const query = req.query.query as string;
     const countyId = parseInt(req.query.countyId as string) || undefined;
     
     console.log(`Searching for creeks with query: "${query}", countyId: ${countyId || 'any'}`);
     
-    let conditions = [];
+    // Use the caching layer to get the creek search results
+    const { getCachedCreekSearch } = await import('../utils/creek-cache');
     
-    // Add search conditions - only if query is not empty
-    if (query && query.trim()) {
-      const searchTerm = query.trim();
-      // Fix search by using ILIKE for case-insensitive search
-      conditions.push(
-        or(
-          sql`${creeks.name} ILIKE ${`%${searchTerm}%`}`,
-          sql`${creeks.usgsId} ILIKE ${`%${searchTerm}%`}`,
-          sql`COALESCE(${creeks.description}, '') ILIKE ${`%${searchTerm}%`}`
-        )
-      );
-      
-      console.log(`Search term: "${searchTerm}"`);
-    }
-    
-    // Add county filter
-    if (countyId) {
-      conditions.push(eq(creeks.countyId, countyId));
-      console.log(`Filtering by county ID: ${countyId}`);
-    }
-    
-    // Apply conditions
-    const whereCondition = conditions.length > 0 
-      ? and(...conditions) 
-      : undefined;
-    
-    console.log(`Executing search query with conditions: ${conditions.length > 0 ? 'YES' : 'NO'}`);
-    
-    // Get results count first - needed for pagination
-    const countResult = await db
-      .select({ count: sql`count(${creeks.id})` })
-      .from(creeks)
-      .where(whereCondition || undefined);
-    
-    const count = Number(countResult[0]?.count || 0);
-    console.log(`Found ${count} matching creek(s)`);
-    
-    // Get paginated results 
-    const paginatedCreeks = await db
-      .select({
-        creek: creeks,
-        county: counties
-      })
-      .from(creeks)
-      .leftJoin(counties, eq(creeks.countyId, counties.id))
-      .where(whereCondition || undefined)
-      .limit(limit)
-      .offset(offset)
-      .orderBy(desc(creeks.lastUpdated));
-    
-    console.log(`Returning ${paginatedCreeks.length} creek(s) for page ${page}`);
-    
-    res.json({
-      creeks: paginatedCreeks.map(row => ({
-        ...row.creek,
-        county: row.county
-      })),
-      total: count,
-      currentPage: page,
-      totalPages: Math.ceil(count / limit),
+    // Request cached results (or fresh if not in cache)
+    const results = await getCachedCreekSearch({
+      query,
+      countyId,
+      page,
+      limit
     });
+    
+    // Return the cached or freshly fetched results
+    res.json(results);
   } catch (error) {
     console.error('Error searching creeks:', error);
     res.status(500).json({ error: 'Failed to search creeks' });
@@ -102,20 +56,17 @@ router.get('/api/creeks/:id', async (req, res) => {
   try {
     const creekId = parseInt(req.params.id);
     
-    const [creek] = await db
-      .select()
-      .from(creeks)
-      .leftJoin(counties, eq(creeks.countyId, counties.id))
-      .where(eq(creeks.id, creekId));
+    // Use the caching layer to get creek details
+    const { getCachedCreekDetails } = await import('../utils/creek-cache');
+    
+    // Get cached creek details (or fresh if not cached)
+    const creek = await getCachedCreekDetails(creekId);
     
     if (!creek) {
       return res.status(404).json({ error: 'Creek not found' });
     }
     
-    res.json({
-      ...creek.creeks,
-      county: creek.counties
-    });
+    res.json(creek);
   } catch (error) {
     console.error('Error fetching creek details:', error);
     res.status(500).json({ error: 'Failed to fetch creek details' });
