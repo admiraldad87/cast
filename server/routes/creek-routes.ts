@@ -25,24 +25,30 @@ router.get('/api/creeks/search', async (req, res) => {
     const offset = (page - 1) * limit;
     const query = req.query.query as string;
     const countyId = parseInt(req.query.countyId as string) || undefined;
-
+    
+    console.log(`Searching for creeks with query: "${query}", countyId: ${countyId || 'any'}`);
+    
     let conditions = [];
     
     // Add search conditions - only if query is not empty
     if (query && query.trim()) {
-      // Optimize search by using specific conditions
+      const searchTerm = query.trim();
+      // Fix search by using ILIKE for case-insensitive search
       conditions.push(
         or(
-          like(creeks.name, `%${query.trim()}%`),
-          eq(creeks.usgsId, query.trim()), // Exact match for USGS ID is faster
-          like(creeks.description || '', `%${query.trim()}%`)
+          sql`${creeks.name} ILIKE ${`%${searchTerm}%`}`,
+          sql`${creeks.usgsId} ILIKE ${`%${searchTerm}%`}`,
+          sql`COALESCE(${creeks.description}, '') ILIKE ${`%${searchTerm}%`}`
         )
       );
+      
+      console.log(`Search term: "${searchTerm}"`);
     }
     
     // Add county filter
     if (countyId) {
       conditions.push(eq(creeks.countyId, countyId));
+      console.log(`Filtering by county ID: ${countyId}`);
     }
     
     // Apply conditions
@@ -50,7 +56,18 @@ router.get('/api/creeks/search', async (req, res) => {
       ? and(...conditions) 
       : undefined;
     
-    // Get paginated results first
+    console.log(`Executing search query with conditions: ${conditions.length > 0 ? 'YES' : 'NO'}`);
+    
+    // Get results count first - needed for pagination
+    const countResult = await db
+      .select({ count: sql`count(${creeks.id})` })
+      .from(creeks)
+      .where(whereCondition || undefined);
+    
+    const count = Number(countResult[0]?.count || 0);
+    console.log(`Found ${count} matching creek(s)`);
+    
+    // Get paginated results 
     const paginatedCreeks = await db
       .select({
         creek: creeks,
@@ -63,17 +80,7 @@ router.get('/api/creeks/search', async (req, res) => {
       .offset(offset)
       .orderBy(desc(creeks.lastUpdated));
     
-    // Count total records only if we have results or are on the first page
-    // This helps avoid unnecessary count queries when there are no results
-    let count = 0;
-    if (paginatedCreeks.length > 0 || page === 1) {
-      const countResult = await db
-        .select({ count: sql`count(${creeks.id})` })
-        .from(creeks)
-        .where(whereCondition || undefined);
-      
-      count = Number(countResult[0]?.count || 0);
-    }
+    console.log(`Returning ${paginatedCreeks.length} creek(s) for page ${page}`);
     
     res.json({
       creeks: paginatedCreeks.map(row => ({

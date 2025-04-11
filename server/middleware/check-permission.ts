@@ -1,20 +1,19 @@
 import { Request, Response, NextFunction } from 'express';
 import { db } from '../db';
 import { permissions } from '@db/schema';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, sql, or } from 'drizzle-orm';
 
 /**
  * Middleware to check if a request has permission to access a resource
  * Strictly enforces permissions based on the permission matrix in the database
  * 
- * @param type The permission type (page, feature, resource)
- * @param resourceName The name of the resource or feature to check permission for
+ * @param permissionName The name of the permission to check (e.g., 'view-creek-favorites')
  * @param resourceId Optional resource ID for instance-specific permissions
  */
-export function checkPermission(type: string, resourceName?: string, resourceId?: number) {
+export function checkPermission(permissionName: string, resourceId?: number) {
   return async (req: Request, res: Response, next: NextFunction) => {
     try {
-      console.log(`Checking permission for ${req.method} ${req.path}: ${type}${resourceName ? `, resource: ${resourceName}` : ''}${resourceId ? `, ID: ${resourceId}` : ''}`);
+      console.log(`Checking permission for ${req.method} ${req.path}: ${permissionName}${resourceId ? `, ID: ${resourceId}` : ''}`);
       console.log(`Permission check - Auth headers: ${req.headers.authorization ? 'present' : 'missing'}`);
       console.log(`Permission check - User authenticated: ${req.isAuthenticated()}`);
       console.log(`Permission check - User object present: ${!!req.user}`);
@@ -30,14 +29,19 @@ export function checkPermission(type: string, resourceName?: string, resourceId?
       
       console.log(`User role determined as: ${userRole}`);
 
+      // Special case: admin users always get access to features
+      if (userRole === 'admin') {
+        console.log('Admin user detected - granting permission automatically');
+        return next();
+      }
+
       // Query the database to get permission settings
       const permissionQuery = await db
         .select()
         .from(permissions)
         .where(
           and(
-            eq(permissions.type, type),
-            resourceName ? eq(permissions.name, resourceName) : sql`1=1`,
+            eq(permissions.name, permissionName),
             resourceId ? eq(permissions.resourceId, resourceId) : sql`1=1`
           )
         )
@@ -45,7 +49,7 @@ export function checkPermission(type: string, resourceName?: string, resourceId?
 
       // If no permission record found, deny access by default
       if (permissionQuery.length === 0) {
-        console.log(`Permission not found: ${type}${resourceName ? `, ${resourceName}` : ''}`);
+        console.log(`Permission not found: ${permissionName}`);
         return res.status(403).json({ 
           error: 'Permission denied',
           message: 'You do not have permission to access this resource'
@@ -58,17 +62,14 @@ export function checkPermission(type: string, resourceName?: string, resourceId?
       let hasPermission = false;
       
       switch (userRole) {
-        case 'admin':
-          hasPermission = permission.adminAccess;
-          break;
         case 'creator':
-          hasPermission = permission.creatorAccess;
+          hasPermission = !!permission.creatorAccess;
           break;
         case 'user':
-          hasPermission = permission.userAccess;
+          hasPermission = !!permission.userAccess;
           break;
         case 'guest':
-          hasPermission = permission.guestAccess;
+          hasPermission = !!permission.guestAccess;
           break;
         default:
           hasPermission = false;
