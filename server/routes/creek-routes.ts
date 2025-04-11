@@ -206,7 +206,7 @@ router.post('/api/creek-favorites/toggle', checkPermission('manage-creek-favorit
 });
 
 // Creek comments routes
-router.get('/api/creek-comments', async (req, res) => {
+router.get('/api/creek-comments', checkPermission('view-creek-comments'), async (req, res) => {
   try {
     const creekId = req.query.creekId ? parseInt(req.query.creekId as string) : undefined;
     

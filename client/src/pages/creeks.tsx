@@ -82,14 +82,14 @@ export default function CreeksPage() {
         </div>
         <div>
           <Select
-            value={selectedCounty?.toString() || ''}
-            onValueChange={(value) => setSelectedCounty(value ? parseInt(value) : undefined)}
+            value={selectedCounty?.toString() || 'all'}
+            onValueChange={(value) => setSelectedCounty(value !== 'all' ? parseInt(value) : undefined)}
           >
             <SelectTrigger>
               <SelectValue placeholder="Filter by county" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="">All Counties</SelectItem>
+              <SelectItem value="all">All Counties</SelectItem>
               {counties?.map((county: any) => (
                 <SelectItem key={county.id} value={county.id.toString()}>
                   {county.countyName}, {county.stateName}
