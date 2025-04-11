@@ -321,9 +321,42 @@ function CreekCard({ creek, userId }: { creek: any; userId: number }) {
                 {creek.metadata && (
                   <div>
                     <h3 className="font-medium">Additional Information</h3>
-                    <pre className="text-xs bg-muted p-2 rounded mt-1 overflow-auto max-h-[200px]">
-                      {JSON.stringify(creek.metadata, null, 2)}
-                    </pre>
+                    <div className="space-y-2 mt-2">
+                      {creek.metadata.value?.timeSeries && (
+                        <div className="grid grid-cols-2 gap-4">
+                          {creek.metadata.value.timeSeries.map((series: any, index: number) => {
+                            // Extract meaningful information from time series data
+                            const variableName = series.variable?.variableName || 'Unknown Variable';
+                            const variableDescription = series.variable?.variableDescription || '';
+                            const unit = series.variable?.unit?.unitCode || '';
+                            const latestValue = series.values?.[0]?.value?.[0]?.value || 'No data';
+                            const timeStamp = series.values?.[0]?.value?.[0]?.dateTime || '';
+                            
+                            // Format date if available
+                            const formattedDate = timeStamp ? 
+                              new Date(timeStamp).toLocaleString() : 'No timestamp';
+                            
+                            return (
+                              <div key={index} className="bg-muted p-3 rounded">
+                                <h4 className="font-medium text-sm">{variableName}</h4>
+                                <p className="text-xs text-muted-foreground">{variableDescription}</p>
+                                <div className="mt-1">
+                                  <span className="text-sm font-bold">{latestValue} {unit}</span>
+                                  <p className="text-xs text-muted-foreground">as of {formattedDate}</p>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                      
+                      {/* If there's no time series data, display other metadata */}
+                      {!creek.metadata.value?.timeSeries && (
+                        <div className="p-2 bg-muted rounded">
+                          <p className="text-sm">No flow or measurement data available</p>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 )}
               </div>
