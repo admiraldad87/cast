@@ -17,6 +17,7 @@ interface CreekWeatherIconProps {
   className?: string;
   showTooltip?: boolean;
   showTrend?: boolean;
+  showLabel?: boolean;
 }
 
 const CreekWeatherIcon: React.FC<CreekWeatherIconProps> = ({
@@ -25,7 +26,8 @@ const CreekWeatherIcon: React.FC<CreekWeatherIconProps> = ({
   baselineFlow,
   className = '',
   showTooltip = true,
-  showTrend = true
+  showTrend = true,
+  showLabel = false
 }) => {
   // Extract flow and depth values for detailed descriptions
   let flowValue: number | null = null;
@@ -110,11 +112,23 @@ const CreekWeatherIcon: React.FC<CreekWeatherIconProps> = ({
   // Apply special animation for dangerous conditions to draw attention
   const animationClass = condition === 'dangerous' ? 'animate-pulse' : '';
   
-  // Create the main icon and optional trend icon
+  // Create the main icon, optional trend icon, and optional label
   const icon = (
     <div className="flex items-center">
-      <WaterIcon className={`h-5 w-5 ${colorClass} ${animationClass} ${className}`} />
-      {TrendIcon && <TrendIcon className={`h-3 w-3 ml-0.5 ${trendColorClass}`} />}
+      <div className="flex">
+        <WaterIcon className={`h-5 w-5 ${colorClass} ${animationClass} ${className}`} />
+        {TrendIcon && <TrendIcon className={`h-3 w-3 ml-0.5 ${trendColorClass}`} />}
+      </div>
+      {showLabel && (
+        <span className={`ml-2 text-xs font-medium capitalize ${colorClass}`}>
+          {condition}
+          {trend !== 'unknown' && showTrend && (
+            <span className={`text-xs ml-1 ${trendColorClass}`}>
+              ({trend})
+            </span>
+          )}
+        </span>
+      )}
     </div>
   );
   

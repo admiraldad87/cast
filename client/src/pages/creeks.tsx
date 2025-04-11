@@ -232,9 +232,9 @@ export default function CreeksPage() {
 
       {/* Creek listings */}
       <FavoriteStatusContext.Provider value={{ favorites: batchFavorites || null, isLoading: favoritesLoading }}>
-        <div className="grid gap-4">
+        <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4">
           {creeksToDisplay.length === 0 ? (
-            <div className="text-center py-10">
+            <div className="text-center py-10 col-span-full">
               <p className="text-muted-foreground">No creeks found matching your search criteria.</p>
             </div>
           ) : (
@@ -310,30 +310,68 @@ function CreekCard({ creek, userId }: { creek: any; userId: number }) {
   };
 
   return (
-    <Card className="overflow-hidden">
+    <Card className="overflow-hidden hover:shadow-md transition-shadow duration-300">
       <div className="p-6">
-        <div className="flex justify-between items-start">
-          <div>
-            <h2 className="text-2xl font-semibold">{creek.name}</h2>
-            <p className="text-muted-foreground">
-              USGS ID: {creek.usgsId}
-            </p>
+        <div className="flex flex-col md:flex-row justify-between md:items-center gap-4">
+          <div className="flex-1">
+            <div className="flex justify-between items-start md:hidden">
+              <h2 className="text-2xl font-semibold">{creek.name}</h2>
+              <Button
+                size="icon"
+                variant={finalFavoriteStatus?.isFavorite ? "default" : "outline"}
+                onClick={handleToggleFavorite}
+                className={finalFavoriteStatus?.isFavorite ? "text-white bg-blue-500 hover:bg-blue-600" : ""}
+                title={finalFavoriteStatus?.isFavorite ? "Remove from favorites" : "Add to favorites"}
+              >
+                <HeartIcon className={`h-4 w-4 ${finalFavoriteStatus?.isFavorite ? "fill-current" : ""}`} />
+              </Button>
+            </div>
+            
+            {/* Desktop header - hidden on mobile */}
+            <div className="hidden md:block">
+              <h2 className="text-2xl font-semibold">{creek.name}</h2>
+              <p className="text-muted-foreground">
+                USGS ID: {creek.usgsId}
+              </p>
+              {creek.county && (
+                <p className="text-sm text-muted-foreground mt-1">
+                  {creek.county.countyName}, {creek.county.stateName}
+                </p>
+              )}
+            </div>
           </div>
-          <Button
-            size="icon"
-            variant={finalFavoriteStatus?.isFavorite ? "default" : "outline"}
-            onClick={handleToggleFavorite}
-            className={finalFavoriteStatus?.isFavorite ? "text-white bg-blue-500 hover:bg-blue-600" : ""}
-            title={finalFavoriteStatus?.isFavorite ? "Remove from favorites" : "Add to favorites"}
-          >
-            <HeartIcon className={`h-4 w-4 ${finalFavoriteStatus?.isFavorite ? "fill-current" : ""}`} />
-          </Button>
+          
+          <div className="flex-shrink-0 flex flex-row md:flex-col items-center gap-2">
+            <div className="hidden md:flex justify-end mb-2">
+              <Button
+                size="icon"
+                variant={finalFavoriteStatus?.isFavorite ? "default" : "outline"}
+                onClick={handleToggleFavorite}
+                className={finalFavoriteStatus?.isFavorite ? "text-white bg-blue-500 hover:bg-blue-600" : ""}
+                title={finalFavoriteStatus?.isFavorite ? "Remove from favorites" : "Add to favorites"}
+              >
+                <HeartIcon className={`h-4 w-4 ${finalFavoriteStatus?.isFavorite ? "fill-current" : ""}`} />
+              </Button>
+            </div>
+            
+            <div className="flex flex-col items-center">
+              <span className="text-sm text-muted-foreground">Conditions</span>
+              <div className="flex items-center justify-center mt-1">
+                <CreekWeatherIcon 
+                  metadata={creek.metadata} 
+                  baselineDepth={creek.baselineDepth ? parseFloat(creek.baselineDepth) : null}
+                  baselineFlow={creek.baselineFlow ? parseFloat(creek.baselineFlow) : null}
+                  showLabel={true}
+                />
+              </div>
+            </div>
+          </div>
         </div>
         
-        <div className="grid grid-cols-3 gap-4 mt-4">
+        <div className="mt-4 grid grid-cols-2 md:grid-cols-3 gap-4">
           <div>
             <span className="block text-sm text-muted-foreground">Last Updated</span>
-            <span>{new Date(creek.lastUpdated).toLocaleString()}</span>
+            <span className="text-sm">{new Date(creek.lastUpdated).toLocaleString()}</span>
           </div>
           <div>
             <span className="block text-sm text-muted-foreground">Status</span>
@@ -341,15 +379,9 @@ function CreekCard({ creek, userId }: { creek: any; userId: number }) {
               {creek.active ? "Active" : "Inactive"}
             </Badge>
           </div>
-          <div className="flex flex-col items-start">
-            <span className="block text-sm text-muted-foreground">Conditions</span>
-            <div className="flex items-center space-x-1 mt-1">
-              <CreekWeatherIcon 
-                metadata={creek.metadata} 
-                baselineDepth={creek.baselineDepth ? parseFloat(creek.baselineDepth) : null}
-                baselineFlow={creek.baselineFlow ? parseFloat(creek.baselineFlow) : null}
-              />
-            </div>
+          <div className="md:hidden">
+            <span className="block text-sm text-muted-foreground">USGS ID</span>
+            <span className="text-sm">{creek.usgsId}</span>
           </div>
         </div>
         
