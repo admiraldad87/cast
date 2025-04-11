@@ -8,6 +8,22 @@ import { logger } from '../utils/logger';
 
 const router = express.Router();
 
+// Get all creeks - general listing endpoint
+router.get('/api/creeks', async (req, res) => {
+  try {
+    // Use the caching layer to get creeks list
+    const { getCachedCreeks } = await import('../utils/creek-cache');
+    
+    // Get cached creeks (or fresh if not cached)
+    const allCreeks = await getCachedCreeks();
+    
+    res.json(allCreeks);
+  } catch (error) {
+    console.error('Error fetching all creeks:', error);
+    res.status(500).json({ error: 'Failed to fetch creeks' });
+  }
+});
+
 // Get all counties
 router.get('/api/counties', async (req, res) => {
   try {

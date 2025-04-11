@@ -193,6 +193,48 @@ export async function getCachedCounties(options: CacheOptions = {}) {
 }
 
 /**
+ * Get cached creek list or fetch from DB if not cached
+ */
+export async function getCachedCreeks(options: CacheOptions = {}) {
+  const { ttl = CACHE_TTL, forceRefresh = false } = options;
+  
+  // Create cache key for the full creek list
+  const cacheKey = `${CREEK_LIST_CACHE_KEY}`;
+  
+  // Try to get from cache first unless force refresh is specified
+  if (!forceRefresh) {
+    const cachedData = await safeGetCache(cacheKey);
+    if (cachedData) {
+      console.log(`Cache hit for creeks list: ${cacheKey}`);
+      return cachedData;
+    }
+  }
+  
+  console.log(`Cache miss for creeks list: ${cacheKey}`);
+  
+  // If not in cache or force refresh, fetch from database
+  const allCreeks = await db
+    .select({
+      creek: creeks,
+      county: counties
+    })
+    .from(creeks)
+    .leftJoin(counties, eq(creeks.countyId, counties.id))
+    .orderBy(desc(creeks.lastUpdated));
+  
+  // Format the results
+  const results = allCreeks.map(row => ({
+    ...row.creek,
+    county: row.county
+  }));
+  
+  // Cache the results
+  await safeSetCache(cacheKey, results, ttl);
+  
+  return results;
+}
+
+/**
  * Refresh all creek related caches
  * 
  * @param {Object} options - Options for the refresh operation
