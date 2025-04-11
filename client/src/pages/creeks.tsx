@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Pagination } from '@/components/ui/pagination';
-import { HeartIcon, MessageCircleIcon, ChevronRightIcon, ExternalLinkIcon } from 'lucide-react';
+import { HeartIcon, MessageCircleIcon, ChevronRightIcon, ExternalLinkIcon, PinIcon } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { useCreeks } from '@/hooks/use-creeks';
@@ -16,6 +16,7 @@ import { useCreekComments, useAddComment, useDeleteComment } from '@/hooks/use-c
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Link } from 'wouter';
 import { Badge } from '@/components/ui/badge';
+import PinnedCreeks from '@/components/creeks/pinned-creeks';
 
 // Context to provide batch favorites data to all CreekCard components
 import { createContext, useContext } from 'react';
@@ -78,11 +79,56 @@ export default function CreeksPage() {
 
   // Loading state
   const isLoading = searchLoading || creeksLoading || favoritesLoading;
+  
+  // Calculate loading percentage for user feedback
+  const [loadingPercentage, setLoadingPercentage] = useState(0);
+  
+  useEffect(() => {
+    let timeoutId: NodeJS.Timeout;
+    
+    if (isLoading) {
+      // Reset the percentage when loading starts
+      setLoadingPercentage(0);
+      
+      // Simulate progress to provide feedback to users
+      const simulateProgress = () => {
+        setLoadingPercentage(prev => {
+          // Cap at 90% until actually loaded
+          const newValue = prev + (2 * Math.random());
+          return Math.min(newValue, 90);
+        });
+        
+        timeoutId = setTimeout(simulateProgress, 200);
+      };
+      
+      simulateProgress();
+    } else {
+      // When finished loading, set to 100%
+      setLoadingPercentage(100);
+    }
+    
+    return () => {
+      clearTimeout(timeoutId);
+    };
+  }, [isLoading]);
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[50vh]">
-        <div className="animate-spin h-8 w-8 border-4 border-primary rounded-full border-t-transparent" />
+      <div className="flex flex-col items-center justify-center min-h-[50vh] space-y-4 px-4">
+        <div className="animate-spin h-12 w-12 border-4 border-primary rounded-full border-t-transparent" />
+        <div className="w-full max-w-md bg-gray-200 rounded-full h-2.5">
+          <div 
+            className="bg-primary h-2.5 rounded-full transition-all duration-300 ease-out" 
+            style={{ width: `${loadingPercentage}%` }}
+          ></div>
+        </div>
+        <p className="text-center text-muted-foreground">
+          Loading creek data ({Math.round(loadingPercentage)}%)...
+        </p>
+        <div className="text-center max-w-md text-sm text-muted-foreground">
+          <p>The creek database is quite large and may take a moment to load.</p>
+          <p className="mt-1">Once loaded, you can pin your favorite creeks for quick access.</p>
+        </div>
       </div>
     );
   }
@@ -103,8 +149,29 @@ export default function CreeksPage() {
         </p>
       </div>
 
+      {/* Mobile guide for pinning creeks */}
+      <div className="bg-muted p-4 rounded-lg mb-4 md:hidden">
+        <h3 className="font-semibold flex items-center">
+          <PinIcon className="h-4 w-4 mr-2" />
+          How to Pin Creeks
+        </h3>
+        <p className="text-sm mt-2 text-muted-foreground">
+          To pin your favorite creeks for quick access:
+        </p>
+        <ol className="list-decimal ml-5 text-sm mt-1 text-muted-foreground">
+          <li>Tap the heart icon to favorite a creek</li>
+          <li>Favorite creeks will automatically appear in your pinned list</li>
+          <li>You can reorder pinned creeks by dragging them</li>
+        </ol>
+      </div>
+
+      {/* Pinned Creeks Component */}
+      <div className="mb-8">
+        <PinnedCreeks userId={userId} />
+      </div>
+
       {/* Search and filter section */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 border-t pt-8">
         <div className="md:col-span-2">
           <Input
             placeholder="Search creeks by name or ID..."
