@@ -17,6 +17,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Link } from 'wouter';
 import { Badge } from '@/components/ui/badge';
 import FavoritedCreeks from '@/components/creeks/favorited-creeks';
+import CreekWeatherIcon from '@/components/creeks/creek-weather-icon';
 
 // Context to provide batch favorites data to all CreekCard components
 import { createContext, useContext } from 'react';
@@ -329,7 +330,7 @@ function CreekCard({ creek, userId }: { creek: any; userId: number }) {
           </Button>
         </div>
         
-        <div className="grid grid-cols-2 gap-4 mt-4">
+        <div className="grid grid-cols-3 gap-4 mt-4">
           <div>
             <span className="block text-sm text-muted-foreground">Last Updated</span>
             <span>{new Date(creek.lastUpdated).toLocaleString()}</span>
@@ -339,6 +340,16 @@ function CreekCard({ creek, userId }: { creek: any; userId: number }) {
             <Badge variant={creek.active ? "default" : "secondary"}>
               {creek.active ? "Active" : "Inactive"}
             </Badge>
+          </div>
+          <div className="flex flex-col items-start">
+            <span className="block text-sm text-muted-foreground">Conditions</span>
+            <div className="flex items-center space-x-1 mt-1">
+              <CreekWeatherIcon 
+                metadata={creek.metadata} 
+                baselineDepth={creek.baselineDepth ? parseFloat(creek.baselineDepth) : null}
+                baselineFlow={creek.baselineFlow ? parseFloat(creek.baselineFlow) : null}
+              />
+            </div>
           </div>
         </div>
         
