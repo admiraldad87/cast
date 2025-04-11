@@ -268,6 +268,9 @@ export const creeks = pgTable("creeks", {
   createdAt: timestamp("created_at").defaultNow(),
   metadata: jsonb("metadata"),
   active: boolean("active").default(true),
+  baselineDepth: text("baseline_depth"),
+  baselineFlow: text("baseline_flow"),
+  baselineLastUpdated: timestamp("baseline_last_updated"),
 });
 
 export const creekFavorites = pgTable("creek_favorites", {
