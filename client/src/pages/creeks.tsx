@@ -132,7 +132,7 @@ export default function CreeksPage() {
           </p>
           <div className="text-center max-w-md text-sm text-muted-foreground">
             <p>The creek database is quite large and may take a moment to load.</p>
-            <p className="mt-1">Your pinned creeks are available below for quick access.</p>
+            <p className="mt-1">Your favorite creeks are available below for quick access.</p>
           </div>
         </div>
         

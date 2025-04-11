@@ -75,35 +75,10 @@ export function useToggleFavorite() {
       if (!favoriteResponse.ok) throw new Error('Failed to toggle favorite');
       const favoriteData = await favoriteResponse.json();
       
-      // 2. Now sync with pin status - if added as favorite, add as pin; if removed as favorite, remove as pin
-      try {
-        if (favoriteData.added) {
-          // Add to pins
-          await fetch('/api/creek-pins', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ creekId, userId }),
-          });
-        } else if (favoriteData.favorite) {
-          // If we have the favorite ID, we can try to find and remove any corresponding pin
-          // First find any existing pins for this creek
-          const pinsResponse = await fetch(`/api/creek-pins?userId=${userId}`);
-          if (pinsResponse.ok) {
-            const pins = await pinsResponse.json();
-            const matchingPin = pins.find((pin: any) => pin.creekId === creekId);
-            
-            if (matchingPin) {
-              // Remove the pin
-              await fetch(`/api/creek-pins/${matchingPin.id}`, {
-                method: 'DELETE',
-                headers: { 'Content-Type': 'application/json' },
-              });
-            }
-          }
-        }
-      } catch (error) {
-        console.error('Error syncing favorite with pin:', error);
-        // Continue anyway, as the favorite toggle was successful
+      // We no longer sync with pins as we've eliminated that system
+      // Just log any errors from the favorites toggle itself
+      if (!favoriteData) {
+        console.error('Failed to toggle favorite status');
       }
       
       return favoriteData;
@@ -114,18 +89,15 @@ export function useToggleFavorite() {
       queryClient.invalidateQueries({ queryKey: ['/api/creek-favorites', variables.creekId, variables.userId] });
       queryClient.invalidateQueries({ queryKey: ['/api/creek-favorites/batch'] });
       
-      // Also invalidate pin queries
-      queryClient.invalidateQueries({ queryKey: ['/api/creek-pins'] });
-      
       toast({
-        title: data.added ? 'Creek pinned' : 'Creek unpinned',
-        description: data.added ? "You'll see this creek in your pinned list" : "This creek has been removed from your pins",
+        title: data.added ? 'Creek favorited' : 'Creek unfavorited',
+        description: data.added ? "You'll see this creek in your favorites list" : "This creek has been removed from your favorites",
       });
     },
     onError: () => {
       toast({
         title: 'Error',
-        description: 'Failed to pin/unpin creek. Please try again.',
+        description: 'Failed to favorite/unfavorite creek. Please try again.',
         variant: 'destructive',
       });
     },
