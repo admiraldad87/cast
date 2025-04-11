@@ -3,6 +3,8 @@ import { db } from '@db';
 import { creeks, counties, creekFavorites, creekComments, users } from '@db/schema';
 import { eq, and, like, or, desc, asc, sql, inArray } from 'drizzle-orm';
 import { checkPermission } from '../middleware/check-permission';
+import { calculateBaselines, refreshAndCalculateBaseline } from '../utils/creek-baseline-calculator';
+import { logger } from '../utils/logger';
 
 const router = express.Router();
 
@@ -355,6 +357,102 @@ router.delete('/api/creek-comments/:id', checkPermission('manage-creek-comments'
   } catch (error) {
     console.error('Error deleting creek comment:', error);
     res.status(500).json({ error: 'Failed to delete creek comment' });
+  }
+});
+
+// Baseline calculations routes (admin only)
+
+// Manually trigger baseline calculations for all creeks
+router.post('/api/creeks/calculate-baselines', checkPermission('manage-creek-data'), async (req, res) => {
+  try {
+    // Check if the user is an admin
+    if (!req.user?.isAdmin) {
+      return res.status(403).json({ error: 'Admin access required' });
+    }
+    
+    // Start the baseline calculation process (async)
+    logger.info('Manual baseline calculation requested by admin user:', req.user?.username);
+    
+    // Run the calculation in the background
+    calculateBaselines().catch(error => {
+      logger.error('Error in manual baseline calculation:', error);
+    });
+    
+    // Return immediately with a success message
+    res.json({ 
+      success: true, 
+      message: 'Baseline calculation started. This process runs asynchronously and may take several minutes to complete.'
+    });
+  } catch (error) {
+    logger.error('Error triggering baseline calculations:', error);
+    res.status(500).json({ error: 'Failed to trigger baseline calculations' });
+  }
+});
+
+// Refresh metadata and recalculate baseline for a specific creek
+router.post('/api/creeks/:id/refresh-baseline', checkPermission('manage-creek-data'), async (req, res) => {
+  try {
+    // Check if the user is an admin
+    if (!req.user?.isAdmin) {
+      return res.status(403).json({ error: 'Admin access required' });
+    }
+    
+    const creekId = parseInt(req.params.id);
+    
+    // Check if the creek exists
+    const [creek] = await db
+      .select()
+      .from(creeks)
+      .where(eq(creeks.id, creekId));
+    
+    if (!creek) {
+      return res.status(404).json({ error: 'Creek not found' });
+    }
+    
+    logger.info(`Manual baseline refresh requested for creek ${creek.usgsId} by admin user:`, req.user?.username);
+    
+    // Run the refresh and calculation in the background
+    refreshAndCalculateBaseline(creekId).catch(error => {
+      logger.error(`Error in manual baseline refresh for creek ${creek.usgsId}:`, error);
+    });
+    
+    // Return immediately with a success message
+    res.json({ 
+      success: true, 
+      message: 'Creek metadata refresh and baseline recalculation started. This process runs asynchronously.'
+    });
+  } catch (error) {
+    logger.error('Error refreshing creek baseline:', error);
+    res.status(500).json({ error: 'Failed to refresh creek baseline' });
+  }
+});
+
+// Get baseline information for a creek
+router.get('/api/creeks/:id/baseline', async (req, res) => {
+  try {
+    const creekId = parseInt(req.params.id);
+    
+    // Get the creek with baseline data
+    const [creek] = await db
+      .select({
+        id: creeks.id,
+        name: creeks.name,
+        usgsId: creeks.usgsId,
+        baselineDepth: creeks.baselineDepth,
+        baselineFlow: creeks.baselineFlow,
+        baselineLastUpdated: creeks.baselineLastUpdated
+      })
+      .from(creeks)
+      .where(eq(creeks.id, creekId));
+    
+    if (!creek) {
+      return res.status(404).json({ error: 'Creek not found' });
+    }
+    
+    res.json(creek);
+  } catch (error) {
+    logger.error('Error fetching creek baseline data:', error);
+    res.status(500).json({ error: 'Failed to fetch creek baseline data' });
   }
 });
 

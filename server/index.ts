@@ -15,6 +15,7 @@ import { setupJwtAuth } from './jwt-auth';
 import cookieParser from 'cookie-parser';
 import { initializeCreekCache } from './utils/creek-cache';
 import { startCreekCacheJob } from './cron/creek-cache-job';
+import { initScheduler, stopScheduler } from './utils/scheduler';
 
 // Run scoring every 15 days at midnight
 new CronJob('0 0 */15 * *', calculateCreatorScores, null, true);
