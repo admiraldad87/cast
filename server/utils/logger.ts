@@ -1,76 +1,70 @@
 /**
- * Logger utility for standardized logging across the application
- * Provides consistent timestamp formatting and log levels
+ * Enhanced Logging Utility
+ * 
+ * This module provides standardized logging across the application with
+ * timestamps, log levels, and consistent formatting.
  */
 
-// Define log level type
-type LogLevel = 'debug' | 'info' | 'warn' | 'error';
-
-/**
- * Format the current timestamp for logging
- * @returns Formatted timestamp string
- */
-function getTimestamp(): string {
-  const now = new Date();
-  return now.toLocaleTimeString('en-US', { 
-    hour12: false,
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit'
-  });
-}
-
-/**
- * Format log message with timestamp
- * @param level Log level
- * @param message Main message to log
- * @param args Additional arguments to log
- * @returns Formatted log string
- */
-function formatLog(level: LogLevel, message: any, ...args: any[]): string {
-  const timestamp = getTimestamp();
-  const prefix = `${timestamp} [${level.toUpperCase()}]`;
-  
-  // Handle objects in message to improve readability
-  const formattedMessage = typeof message === 'object' 
-    ? JSON.stringify(message) 
-    : message;
-  
-  return `${prefix} ${formattedMessage}`;
-}
-
-/**
- * Logger object with methods for different log levels
- */
-export const logger = {
-  /**
-   * Log debug level message
-   * Only shown in development mode
-   */
-  debug(message: any, ...args: any[]): void {
-    if (process.env.NODE_ENV !== 'production') {
-      console.log(formatLog('debug', message, ...args), ...args);
-    }
-  },
-  
-  /**
-   * Log info level message
-   */
-  info(message: any, ...args: any[]): void {
-    console.log(formatLog('info', message, ...args), ...args);
-  },
-  
-  /**
-   * Log warning level message
-   */
-  warn(message: any, ...args: any[]): void {
-    console.warn(formatLog('warn', message, ...args), ...args);
-  },
-  
-  /**
-   * Log error level message
-   */
-  error(message: any, ...args: any[]): void {
-    console.error(formatLog('error', message, ...args), ...args);
-  }
+// Log levels
+const LOG_LEVELS = {
+  DEBUG: 'DEBUG',
+  INFO: 'INFO',
+  WARN: 'WARN',
+  ERROR: 'ERROR',
 };
+
+// Configure log level based on environment
+const currentLogLevel = process.env.NODE_ENV === 'production' 
+  ? LOG_LEVELS.INFO 
+  : LOG_LEVELS.DEBUG;
+
+// Determine if a message should be logged based on its level
+function shouldLog(level: string): boolean {
+  const levels = Object.values(LOG_LEVELS);
+  const currentLevelIndex = levels.indexOf(currentLogLevel);
+  const messageLevelIndex = levels.indexOf(level);
+  
+  // Log the message if its level is equal to or higher than the current log level
+  return messageLevelIndex >= currentLevelIndex;
+}
+
+// Format the timestamp for logs (YYYY-MM-DD HH:MM:SS.mmm)
+function formatTimestamp(): string {
+  const now = new Date();
+  return now.toISOString().replace('T', ' ').replace('Z', '');
+}
+
+// Core logging function
+function log(level: string, message: string, ...args: any[]): void {
+  if (!shouldLog(level)) return;
+  
+  const timestamp = formatTimestamp();
+  const logMessage = `${timestamp} [${level}] ${message}`;
+  
+  switch (level) {
+    case LOG_LEVELS.ERROR:
+      console.error(logMessage, ...args);
+      break;
+    case LOG_LEVELS.WARN:
+      console.warn(logMessage, ...args);
+      break;
+    case LOG_LEVELS.INFO:
+      console.info(logMessage, ...args);
+      break;
+    case LOG_LEVELS.DEBUG:
+    default:
+      console.debug(logMessage, ...args);
+      break;
+  }
+}
+
+// Public API
+export const logger = {
+  debug: (message: string, ...args: any[]) => log(LOG_LEVELS.DEBUG, message, ...args),
+  info: (message: string, ...args: any[]) => log(LOG_LEVELS.INFO, message, ...args),
+  warn: (message: string, ...args: any[]) => log(LOG_LEVELS.WARN, message, ...args),
+  error: (message: string, ...args: any[]) => log(LOG_LEVELS.ERROR, message, ...args),
+};
+
+// Export for use in other modules
+export default logger;

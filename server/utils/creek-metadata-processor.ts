@@ -1,163 +1,236 @@
+/**
+ * Creek Metadata Processor
+ * 
+ * This module handles fetching, parsing, and extracting data from USGS API responses
+ * to provide standardized creek data for baseline calculations and other features.
+ */
+
 import fetch from 'node-fetch';
+import { db } from '@db';
+import { creeks } from '@db/schema';
+import { eq } from 'drizzle-orm';
 import { logger } from './logger';
 
-// USGS API base URL for retrieving creek data
-const USGS_API_BASE_URL = 'https://waterservices.usgs.gov/nwis/iv/';
+// Type definitions for USGS API responses
+export interface USGSApiResponse {
+  value?: {
+    timeSeries?: TimeSeriesData[];
+  };
+}
+
+export interface TimeSeriesData {
+  variable?: {
+    variableName?: string;
+    variableDescription?: string;
+    unit?: {
+      unitCode?: string;
+    };
+  };
+  values?: {
+    value?: {
+      value?: string;
+      dateTime?: string;
+    }[];
+  }[];
+}
+
+// Cache for creek metadata to avoid duplicate fetches
+const metadataCache = new Map<string, USGSApiResponse>();
 
 /**
- * Fetches and processes creek metadata from the USGS API
- * 
- * @param usgsId The USGS site ID for the creek
- * @returns Processed metadata or null if there was an error
+ * Fetches creek metadata from USGS API
+ * @param usgsId The USGS station ID
+ * @returns Parsed metadata from USGS API
  */
-export async function getCreekMetadata(usgsId: string) {
+export async function fetchCreekMetadata(usgsId: string): Promise<USGSApiResponse> {
   try {
-    logger.debug(`Fetching metadata for creek USGS ID: ${usgsId}`);
+    // Check if we have cached metadata
+    if (metadataCache.has(usgsId)) {
+      logger.debug(`Using cached metadata for creek ${usgsId}`);
+      return metadataCache.get(usgsId) as USGSApiResponse;
+    }
+
+    // USGS API endpoint for station data
+    // Using parameterCd=00060 for discharge (flow) and 00065 for gage height (depth)
+    // period=P30D to get 30 days of data
+    const apiUrl = `https://waterservices.usgs.gov/nwis/iv/?format=json&sites=${usgsId}&parameterCd=00060,00065&period=P30D`;
     
-    // Build the URL with appropriate parameters
-    const params = new URLSearchParams({
-      format: 'json',
-      sites: usgsId,
-      parameterCd: '00060,00065', // 00060 = discharge/flow, 00065 = gauge height/depth
-      period: 'P7D' // Last 7 days of data
-    });
-    
-    const apiUrl = `${USGS_API_BASE_URL}?${params.toString()}`;
-    
-    // Make the API request
-    logger.debug(`Making API request to: ${apiUrl}`);
+    logger.info(`Fetching metadata for creek ${usgsId} from USGS API`);
     const response = await fetch(apiUrl);
     
     if (!response.ok) {
-      logger.warn(`USGS API request failed for creek ${usgsId}: ${response.status} ${response.statusText}`);
-      return null;
+      throw new Error(`USGS API returned status ${response.status}`);
     }
     
-    // Parse the response data
-    const data = await response.json();
-    logger.debug(`Successfully fetched metadata for creek ${usgsId}`);
+    const data = await response.json() as USGSApiResponse;
+    
+    // Cache the metadata
+    metadataCache.set(usgsId, data);
     
     return data;
   } catch (error) {
-    logger.error(`Error fetching creek metadata for USGS ID ${usgsId}:`, error);
-    return null;
+    logger.error(`Error fetching metadata for creek ${usgsId}:`, error);
+    throw error;
   }
 }
 
 /**
- * Extracts the latest depth value from creek metadata
- * 
- * @param metadata The creek metadata object from USGS API
- * @returns The latest depth value or null if not found
+ * Refreshes metadata for a specific creek and stores it in the database
+ * @param creekId The database ID of the creek
+ * @returns Updated creek with metadata
  */
-export function extractDepthValue(metadata: any): string | null {
+export async function refreshCreekMetadata(creekId: number) {
   try {
-    if (!metadata?.value?.timeSeries) {
-      return null;
+    // Get the creek from the database
+    const [creek] = await db
+      .select()
+      .from(creeks)
+      .where(eq(creeks.id, creekId));
+    
+    if (!creek) {
+      throw new Error(`Creek with ID ${creekId} not found`);
     }
     
-    // Look for the depth/gauge height series
-    const depthSeries = metadata.value.timeSeries.find((series: any) => {
-      const variableName = series?.variable?.variableName?.toLowerCase() || '';
-      return variableName.includes('gauge height') || 
-             variableName.includes('depth') ||
-             variableName.includes('stage');
-    });
+    // Fetch fresh metadata from USGS API
+    const metadata = await fetchCreekMetadata(creek.usgsId);
     
-    if (!depthSeries?.values?.[0]?.value) {
-      return null;
-    }
+    // Update the creek record with the new metadata
+    const [updatedCreek] = await db
+      .update(creeks)
+      .set({
+        metadata,
+        metadataUpdatedAt: new Date()
+      })
+      .where(eq(creeks.id, creekId))
+      .returning();
     
-    // Get the most recent value
-    const values = depthSeries.values[0].value;
-    if (!values || values.length === 0) {
-      return null;
-    }
+    logger.info(`Metadata refreshed for creek ${creek.usgsId} (${creek.name})`);
     
-    // Sort by dateTime in descending order and get the first one
-    const sortedValues = [...values].sort((a, b) => {
-      return new Date(b.dateTime).getTime() - new Date(a.dateTime).getTime();
-    });
-    
-    return sortedValues[0]?.value || null;
+    return updatedCreek;
   } catch (error) {
-    logger.error('Error extracting depth value from metadata:', error);
-    return null;
+    logger.error(`Error refreshing creek metadata for ID ${creekId}:`, error);
+    throw error;
   }
 }
 
 /**
- * Extracts the latest flow value from creek metadata
- * 
- * @param metadata The creek metadata object from USGS API
- * @returns The latest flow value or null if not found
+ * Extracts flow values from creek metadata
+ * @param metadata The creek metadata from USGS API
+ * @returns Array of flow values as strings
  */
-export function extractFlowValue(metadata: any): string | null {
-  try {
-    if (!metadata?.value?.timeSeries) {
-      return null;
-    }
-    
-    // Look for the flow/discharge series
-    const flowSeries = metadata.value.timeSeries.find((series: any) => {
-      const variableName = series?.variable?.variableName?.toLowerCase() || '';
-      return variableName.includes('discharge') || variableName.includes('flow');
-    });
-    
-    if (!flowSeries?.values?.[0]?.value) {
-      return null;
-    }
-    
-    // Get the most recent value
-    const values = flowSeries.values[0].value;
-    if (!values || values.length === 0) {
-      return null;
-    }
-    
-    // Sort by dateTime in descending order and get the first one
-    const sortedValues = [...values].sort((a, b) => {
-      return new Date(b.dateTime).getTime() - new Date(a.dateTime).getTime();
-    });
-    
-    return sortedValues[0]?.value || null;
-  } catch (error) {
-    logger.error('Error extracting flow value from metadata:', error);
-    return null;
-  }
-}
-
-/**
- * Compares current value with baseline to determine if conditions are normal
- * 
- * @param currentValue The current value as a string
- * @param baselineValue The baseline value as a string
- * @param tolerance The percentage tolerance (default 15%)
- * @returns Boolean indicating if the current value is within normal range
- */
-export function isWithinNormalRange(
-  currentValue: string | null, 
-  baselineValue: string | null, 
-  tolerance: number = 15
-): boolean {
-  // If either value is missing, we can't determine normalcy
-  if (!currentValue || !baselineValue) {
-    return false;
+export function extractFlowValues(metadata: USGSApiResponse | null): string[] {
+  if (!metadata?.value?.timeSeries) {
+    return [];
   }
   
   try {
-    // Convert string values to numbers
-    const current = parseFloat(currentValue);
-    const baseline = parseFloat(baselineValue);
+    // Find the time series for discharge (flow)
+    const flowTimeSeries = metadata.value.timeSeries.find(ts => 
+      ts.variable?.variableName?.toLowerCase().includes('discharge') ||
+      ts.variable?.variableDescription?.toLowerCase().includes('discharge') ||
+      ts.variable?.variableDescription?.toLowerCase().includes('flow')
+    );
     
-    // Calculate the allowed range
-    const toleranceAmount = (baseline * tolerance) / 100;
-    const lowerBound = baseline - toleranceAmount;
-    const upperBound = baseline + toleranceAmount;
+    if (!flowTimeSeries || !flowTimeSeries.values || !flowTimeSeries.values[0]?.value) {
+      return [];
+    }
     
-    // Check if current value is within the normal range
-    return current >= lowerBound && current <= upperBound;
+    // Extract the flow values
+    return flowTimeSeries.values[0].value
+      .filter(v => v.value !== undefined)
+      .map(v => v.value as string);
   } catch (error) {
-    logger.error('Error comparing values for normal range:', error);
-    return false;
+    logger.error('Error extracting flow values from metadata:', error);
+    return [];
   }
+}
+
+/**
+ * Extracts depth values from creek metadata
+ * @param metadata The creek metadata from USGS API
+ * @returns Array of depth values as strings
+ */
+export function extractDepthValues(metadata: USGSApiResponse | null): string[] {
+  if (!metadata?.value?.timeSeries) {
+    return [];
+  }
+  
+  try {
+    // Find the time series for gage height (depth)
+    const depthTimeSeries = metadata.value.timeSeries.find(ts => 
+      ts.variable?.variableName?.toLowerCase().includes('gage height') ||
+      ts.variable?.variableDescription?.toLowerCase().includes('gage height') ||
+      ts.variable?.variableDescription?.toLowerCase().includes('depth')
+    );
+    
+    if (!depthTimeSeries || !depthTimeSeries.values || !depthTimeSeries.values[0]?.value) {
+      return [];
+    }
+    
+    // Extract the depth values
+    return depthTimeSeries.values[0].value
+      .filter(v => v.value !== undefined)
+      .map(v => v.value as string);
+  } catch (error) {
+    logger.error('Error extracting depth values from metadata:', error);
+    return [];
+  }
+}
+
+/**
+ * Gets the unit for flow measurements
+ * @param metadata The creek metadata from USGS API
+ * @returns Flow unit string (e.g., "cfs")
+ */
+export function getFlowUnit(metadata: USGSApiResponse | null): string {
+  if (!metadata?.value?.timeSeries) {
+    return 'cfs'; // Default unit
+  }
+  
+  try {
+    // Find the time series for discharge (flow)
+    const flowTimeSeries = metadata.value.timeSeries.find(ts => 
+      ts.variable?.variableName?.toLowerCase().includes('discharge') ||
+      ts.variable?.variableDescription?.toLowerCase().includes('discharge') ||
+      ts.variable?.variableDescription?.toLowerCase().includes('flow')
+    );
+    
+    return flowTimeSeries?.variable?.unit?.unitCode || 'cfs';
+  } catch (error) {
+    logger.error('Error extracting flow unit from metadata:', error);
+    return 'cfs'; // Default unit
+  }
+}
+
+/**
+ * Gets the unit for depth measurements
+ * @param metadata The creek metadata from USGS API
+ * @returns Depth unit string (e.g., "ft")
+ */
+export function getDepthUnit(metadata: USGSApiResponse | null): string {
+  if (!metadata?.value?.timeSeries) {
+    return 'ft'; // Default unit
+  }
+  
+  try {
+    // Find the time series for gage height (depth)
+    const depthTimeSeries = metadata.value.timeSeries.find(ts => 
+      ts.variable?.variableName?.toLowerCase().includes('gage height') ||
+      ts.variable?.variableDescription?.toLowerCase().includes('gage height') ||
+      ts.variable?.variableDescription?.toLowerCase().includes('depth')
+    );
+    
+    return depthTimeSeries?.variable?.unit?.unitCode || 'ft';
+  } catch (error) {
+    logger.error('Error extracting depth unit from metadata:', error);
+    return 'ft'; // Default unit
+  }
+}
+
+/**
+ * Clears the metadata cache to force fresh fetches
+ */
+export function clearMetadataCache() {
+  metadataCache.clear();
+  logger.debug('Creek metadata cache cleared');
 }
