@@ -1,5 +1,5 @@
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -22,9 +22,21 @@ export default function CreeksPage() {
   
   // Search states
   const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
   const [selectedCounty, setSelectedCounty] = useState<number | undefined>(undefined);
   const [currentPage, setCurrentPage] = useState(1);
   const limit = 10;
+
+  // Debounce search query to avoid excessive API calls
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearchQuery(searchQuery);
+    }, 1000); // 1000ms debounce time
+
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [searchQuery]);
 
   // User information (would normally come from an auth context)
   const userId = 4; // This should come from your auth context
@@ -32,7 +44,7 @@ export default function CreeksPage() {
   // Data fetching
   const { data: counties } = useCounties();
   const { data: searchResults, isLoading: searchLoading } = useCreekSearch({
-    query: searchQuery,
+    query: debouncedSearchQuery,
     countyId: selectedCounty,
     page: currentPage,
     limit
