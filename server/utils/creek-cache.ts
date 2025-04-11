@@ -194,8 +194,11 @@ export async function getCachedCounties(options: CacheOptions = {}) {
 
 /**
  * Refresh all creek related caches
+ * 
+ * @param {Object} options - Options for the refresh operation
+ * @param {boolean} options.minimal - If true, only refresh essential keys (county list)
  */
-export async function refreshAllCreekCaches() {
+export async function refreshAllCreekCaches(options = { minimal: false }) {
   console.log('Starting creek cache refresh job...');
   
   try {
@@ -208,14 +211,18 @@ export async function refreshAllCreekCaches() {
       console.log(`Cleared ${keys.length} creek cache entries`);
     }
     
-    // Initialize base caches
-    // - County list
+    // Always refresh the county list (small dataset, frequently used)
     await getCachedCounties({ forceRefresh: true });
     
-    // - Default search (first page with no filters)
-    await getCachedCreekSearch({ page: 1, limit: 10 }, { forceRefresh: true });
+    // If minimal refresh requested, skip the rest
+    if (options.minimal) {
+      console.log('Minimal creek cache refresh completed');
+      return;
+    }
     
-    // Could add more common searches here to pre-populate cache
+    // Refresh default search (first page with no filters)
+    // This is done on-demand in the actual code paths now
+    await getCachedCreekSearch({ page: 1, limit: 10 }, { forceRefresh: true });
     
     console.log('Creek cache refresh job completed successfully');
   } catch (error) {
@@ -269,12 +276,17 @@ export async function getCachedCreekDetails(creekId: number, options: CacheOptio
 
 /**
  * Initialize creek caching - called on application startup
+ * We now use a lazier initialization approach to improve startup time
  */
 export async function initializeCreekCache() {
   try {
-    // Attempt to refresh all caches
-    await refreshAllCreekCaches();
-    console.log('Creek cache initialized successfully');
+    // Only initialize the county list cache at startup
+    // This is a small dataset that's frequently used
+    await getCachedCounties({ forceRefresh: false });
+    
+    // Skip refreshing all other creek caches until specifically requested
+    // This significantly improves application startup time
+    console.log('Creek cache initialized with lazy loading strategy');
     return true;
   } catch (error) {
     console.error('Error initializing creek cache:', error);

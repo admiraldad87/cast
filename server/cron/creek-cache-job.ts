@@ -21,8 +21,11 @@ export function startCreekCacheJob() {
   creekCacheJob = new CronJob('0 0 * * * *', async () => {
     console.log(`Running scheduled creek cache refresh: ${new Date().toISOString()}`);
     try {
-      await refreshAllCreekCaches();
-      console.log('Scheduled creek cache refresh completed successfully');
+      // Use minimal refresh to avoid heavy processing
+      // This only refreshes essential caches like county list
+      // Individual creek data will be fetched on-demand when needed
+      await refreshAllCreekCaches({ minimal: true });
+      console.log('Scheduled minimal creek cache refresh completed successfully');
     } catch (error) {
       console.error('Error in scheduled creek cache refresh:', error);
     }
