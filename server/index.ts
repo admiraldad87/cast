@@ -13,6 +13,8 @@ import createMemoryStore from 'memorystore';
 import { setupAuth } from './auth';
 import { setupJwtAuth } from './jwt-auth';
 import cookieParser from 'cookie-parser';
+import { initializeCreekCache } from './utils/creek-cache';
+import { startCreekCacheJob } from './cron/creek-cache-job';
 
 // Run scoring every 15 days at midnight
 new CronJob('0 0 */15 * *', calculateCreatorScores, null, true);
@@ -213,6 +215,18 @@ if (isProduction) {
     // Register API routes FIRST - this is critical
     // This must happen before any Vite setup
     registerRoutes(app);
+
+    // Initialize creek cache and start the background job
+    try {
+      console.log('Initializing creek cache...');
+      await initializeCreekCache();
+      
+      // Start the background job to refresh the cache periodically
+      startCreekCacheJob();
+    } catch (error) {
+      console.error('Error initializing creek cache:', error);
+      // Non-fatal error, continue server startup
+    }
 
     // Add a custom route handler to capture any unhandled API routes
     // This will ensure API routes never fall through to Vite middleware

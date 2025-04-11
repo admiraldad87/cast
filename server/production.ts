@@ -13,6 +13,8 @@ import createMemoryStore from "memorystore";
 import { setupAuth } from "./auth";
 import { setupJwtAuth } from "./jwt-auth";
 import cookieParser from 'cookie-parser';
+import { initializeCreekCache } from './utils/creek-cache';
+import { startCreekCacheJob } from './cron/creek-cache-job';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -124,6 +126,19 @@ export async function startProductionServer() {
 
   // Register API routes
   registerRoutes(app);
+
+  // Initialize creek cache and start the background job for periodic refreshes
+  try {
+    console.log('Initializing creek cache in production mode...');
+    await initializeCreekCache();
+    
+    // Start the background job to refresh the cache periodically
+    startCreekCacheJob();
+    console.log('Creek cache and refresh job started successfully');
+  } catch (error) {
+    console.error('Error initializing creek cache in production:', error);
+    // Non-fatal error, continue server startup
+  }
 
   // Add critical authentication endpoints directly to ensure they work properly
   app.get('/api/user', (req, res) => {

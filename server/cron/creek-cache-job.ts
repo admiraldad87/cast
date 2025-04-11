@@ -1,32 +1,45 @@
-import cron from 'cron';
+import { CronJob } from 'cron';
 import { refreshAllCreekCaches } from '../utils/creek-cache';
 
-// Create a cron job that runs every hour to refresh the creek caches
-// This ensures that even if no one is accessing the site, the data stays fresh
-const creekCacheRefreshJob = new cron.CronJob(
-  '0 * * * *', // Runs at minute 0 of every hour (hourly)
-  async () => {
-    console.log('Running scheduled creek cache refresh job');
+// Cron job instance
+let creekCacheJob: CronJob | null = null;
+
+/**
+ * Start the creek cache refresh cron job
+ * Refreshes the creek cache every hour to ensure data is up-to-date
+ */
+export function startCreekCacheJob() {
+  if (creekCacheJob) {
+    console.log('Creek cache job is already running');
+    return;
+  }
+
+  console.log('Starting creek cache refresh job (hourly)');
+  
+  // Run the job every hour
+  // Cron format: seconds minutes hours dayOfMonth month dayOfWeek
+  creekCacheJob = new CronJob('0 0 * * * *', async () => {
+    console.log(`Running scheduled creek cache refresh: ${new Date().toISOString()}`);
     try {
       await refreshAllCreekCaches();
       console.log('Scheduled creek cache refresh completed successfully');
     } catch (error) {
       console.error('Error in scheduled creek cache refresh:', error);
     }
-  },
-  null, // onComplete
-  false, // start automatically?
-  'America/New_York' // timezone
-);
-
-export function startCreekCacheJob() {
-  creekCacheRefreshJob.start();
-  console.log('Creek cache refresh job scheduled to run hourly');
+  }, null, true);
+  
+  console.log('Creek cache job started successfully');
 }
 
+/**
+ * Stop the creek cache refresh cron job
+ */
 export function stopCreekCacheJob() {
-  creekCacheRefreshJob.stop();
-  console.log('Creek cache refresh job stopped');
+  if (creekCacheJob) {
+    creekCacheJob.stop();
+    creekCacheJob = null;
+    console.log('Creek cache job stopped');
+  } else {
+    console.log('No creek cache job running to stop');
+  }
 }
-
-export default creekCacheRefreshJob;
