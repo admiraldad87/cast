@@ -1,17 +1,50 @@
 
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { useState } from 'react';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Pagination } from '@/components/ui/pagination';
+import { HeartIcon, MessageCircleIcon, ChevronRightIcon, ExternalLinkIcon } from 'lucide-react';
+import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { useCreeks } from '@/hooks/use-creeks';
+import { useCreekSearch, useCounties } from '@/hooks/use-creek-search';
+import { useCreekFavorite, useToggleFavorite } from '@/hooks/use-creek-favorites';
+import { useCreekComments, useAddComment, useDeleteComment } from '@/hooks/use-creek-comments';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Link } from 'wouter';
+import { Badge } from '@/components/ui/badge';
 
 export default function CreeksPage() {
   const { toast } = useToast();
-  const [isLoading, setIsLoading] = useState(false);
+  
+  // Search states
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCounty, setSelectedCounty] = useState<number | undefined>(undefined);
+  const [currentPage, setCurrentPage] = useState(1);
+  const limit = 10;
+
+  // User information (would normally come from an auth context)
+  const userId = 4; // This should come from your auth context
+  
+  // Data fetching
+  const { data: counties } = useCounties();
+  const { data: searchResults, isLoading: searchLoading } = useCreekSearch({
+    query: searchQuery,
+    countyId: selectedCounty,
+    page: currentPage,
+    limit
+  });
+  
+  // For simple list view (keep for compatibility)
   const { data: creeks, isLoading: creeksLoading } = useCreeks();
 
-  if (creeksLoading) {
+  // Loading state
+  const isLoading = searchLoading || creeksLoading;
+
+  if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-[50vh]">
         <div className="animate-spin h-8 w-8 border-4 border-primary rounded-full border-t-transparent" />
@@ -19,60 +52,273 @@ export default function CreeksPage() {
     );
   }
 
-  const handleAction = async () => {
-    try {
-      setIsLoading(true);
-      // Your action logic here
-      toast({
-        title: "Success",
-        description: "Action completed successfully",
-      });
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "Something went wrong",
-        variant: "destructive",
-      });
-    } finally {
-      setIsLoading(false);
-    }
+  // Handle pagination
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
   };
+
+  // Display creek data
+  const creeksToDisplay = searchResults?.creeks || creeks || [];
+  const totalPages = searchResults?.totalPages || 1;
 
   return (
     <div className="space-y-8">
       <div className="border-b pb-8">
         <h1 className="text-4xl font-bold">Creeks</h1>
         <p className="text-muted-foreground mt-2 text-lg">
-          View creek information and water levels
+          Explore, search, and favorite creek information and water levels
         </p>
       </div>
 
+      {/* Search and filter section */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="md:col-span-2">
+          <Input
+            placeholder="Search creeks by name or ID..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full"
+          />
+        </div>
+        <div>
+          <Select
+            value={selectedCounty?.toString() || ''}
+            onValueChange={(value) => setSelectedCounty(value ? parseInt(value) : undefined)}
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="Filter by county" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="">All Counties</SelectItem>
+              {counties?.map((county: any) => (
+                <SelectItem key={county.id} value={county.id.toString()}>
+                  {county.countyName}, {county.stateName}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
+      {/* Creek listings */}
       <div className="grid gap-4">
-        {creeks?.map((creek: any) => (
-          <Card key={creek.id} className="p-6">
-            <h2 className="text-2xl font-semibold mb-4">{creek.name}</h2>
-            <p className="text-muted-foreground mb-4">
+        {creeksToDisplay.length === 0 ? (
+          <div className="text-center py-10">
+            <p className="text-muted-foreground">No creeks found matching your search criteria.</p>
+          </div>
+        ) : (
+          creeksToDisplay.map((creek: any) => (
+            <CreekCard key={creek.id} creek={creek} userId={userId} />
+          ))
+        )}
+      </div>
+
+      {/* Pagination controls */}
+      {searchResults && totalPages > 1 && (
+        <div className="flex justify-center mt-6">
+          <Pagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPageChange={handlePageChange}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CreekCard({ creek, userId }: { creek: any; userId: number }) {
+  const [showDetails, setShowDetails] = useState(false);
+  const [comment, setComment] = useState('');
+  
+  // Data fetching for this specific creek
+  const { data: favoriteStatus } = useCreekFavorite(creek.id, userId);
+  const { data: comments, isLoading: commentsLoading } = useCreekComments(showDetails ? creek.id : undefined);
+  
+  // Mutations
+  const toggleFavorite = useToggleFavorite();
+  const addComment = useAddComment();
+  const deleteComment = useDeleteComment();
+  
+  const handleToggleFavorite = () => {
+    toggleFavorite.mutate({ creekId: creek.id, userId });
+  };
+  
+  const handleAddComment = () => {
+    if (!comment.trim()) return;
+    
+    addComment.mutate({
+      creekId: creek.id,
+      userId,
+      content: comment
+    }, {
+      onSuccess: () => setComment('')
+    });
+  };
+  
+  const handleDeleteComment = (commentId: number) => {
+    deleteComment.mutate({ commentId, creekId: creek.id });
+  };
+
+  return (
+    <Card className="overflow-hidden">
+      <div className="p-6">
+        <div className="flex justify-between items-start">
+          <div>
+            <h2 className="text-2xl font-semibold">{creek.name}</h2>
+            <p className="text-muted-foreground">
               USGS ID: {creek.usgsId}
             </p>
-            <div className="grid grid-cols-2 gap-4 mb-4">
-              <div>
-                <span className="block text-sm text-muted-foreground">Last Updated</span>
-                <span>{new Date(creek.lastUpdated).toLocaleString()}</span>
-              </div>
-              <div>
-                <span className="block text-sm text-muted-foreground">Status</span>
-                <span>{creek.active ? "Active" : "Inactive"}</span>
-              </div>
-            </div>
-            <Button 
-              onClick={() => window.open(`https://waterdata.usgs.gov/monitoring-location/${creek.usgsId}`, '_blank')}
-              variant="outline"
-            >
-              View USGS Data
-            </Button>
-          </Card>
-        ))}
+          </div>
+          <Button
+            size="icon"
+            variant={favoriteStatus?.isFavorite ? "default" : "outline"}
+            onClick={handleToggleFavorite}
+            className={favoriteStatus?.isFavorite ? "text-white bg-red-500 hover:bg-red-600" : ""}
+          >
+            <HeartIcon className="h-4 w-4" />
+          </Button>
+        </div>
+        
+        <div className="grid grid-cols-2 gap-4 mt-4">
+          <div>
+            <span className="block text-sm text-muted-foreground">Last Updated</span>
+            <span>{new Date(creek.lastUpdated).toLocaleString()}</span>
+          </div>
+          <div>
+            <span className="block text-sm text-muted-foreground">Status</span>
+            <Badge variant={creek.active ? "default" : "secondary"}>
+              {creek.active ? "Active" : "Inactive"}
+            </Badge>
+          </div>
+        </div>
+        
+        {creek.county && (
+          <div className="mt-2">
+            <span className="block text-sm text-muted-foreground">County</span>
+            <span>{creek.county.countyName}, {creek.county.stateName}</span>
+          </div>
+        )}
+        
+        <div className="flex justify-between mt-4">
+          <Button 
+            onClick={() => window.open(`https://waterdata.usgs.gov/monitoring-location/${creek.usgsId}`, '_blank')}
+            variant="outline"
+            size="sm"
+          >
+            <ExternalLinkIcon className="h-4 w-4 mr-2" />
+            View USGS Data
+          </Button>
+          
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setShowDetails(!showDetails)}
+          >
+            {showDetails ? "Hide Details" : "Show Details"}
+            <ChevronRightIcon className={`h-4 w-4 ml-1 transition-transform ${showDetails ? 'rotate-90' : ''}`} />
+          </Button>
+        </div>
       </div>
-    </div>
+      
+      {/* Expanded details section */}
+      {showDetails && (
+        <div className="border-t p-6">
+          <Tabs defaultValue="comments">
+            <TabsList className="mb-4">
+              <TabsTrigger value="comments">Comments</TabsTrigger>
+              <TabsTrigger value="details">Creek Details</TabsTrigger>
+            </TabsList>
+            
+            <TabsContent value="comments">
+              <div className="space-y-4">
+                {/* Comment form */}
+                <div className="flex gap-2">
+                  <Textarea
+                    placeholder="Add a comment..."
+                    value={comment}
+                    onChange={(e) => setComment(e.target.value)}
+                    className="flex-grow"
+                  />
+                  <Button onClick={handleAddComment} disabled={!comment.trim()}>
+                    Post
+                  </Button>
+                </div>
+                
+                {/* Comment list */}
+                <div className="space-y-4 max-h-[400px] overflow-y-auto">
+                  {commentsLoading ? (
+                    <div className="py-4 text-center">
+                      <div className="animate-spin h-5 w-5 border-2 border-primary rounded-full border-t-transparent mx-auto" />
+                    </div>
+                  ) : comments?.length > 0 ? (
+                    comments.map((comment: any) => (
+                      <div key={comment.id} className="p-3 bg-muted rounded-md">
+                        <div className="flex justify-between">
+                          <span className="font-medium">{comment.user?.username || 'Anonymous'}</span>
+                          <div className="flex gap-2">
+                            <span className="text-xs text-muted-foreground">
+                              {new Date(comment.createdAt).toLocaleDateString()}
+                            </span>
+                            {(userId === comment.userId) && (
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-5 w-5"
+                                onClick={() => handleDeleteComment(comment.id)}
+                              >
+                                <span className="text-xs text-red-500">×</span>
+                              </Button>
+                            )}
+                          </div>
+                        </div>
+                        <p className="mt-1 text-sm">{comment.content}</p>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="text-muted-foreground text-center py-4">No comments yet. Be the first to add one!</p>
+                  )}
+                </div>
+              </div>
+            </TabsContent>
+            
+            <TabsContent value="details">
+              <div className="space-y-4">
+                {creek.description && (
+                  <div>
+                    <h3 className="font-medium">Description</h3>
+                    <p className="text-sm text-muted-foreground">{creek.description}</p>
+                  </div>
+                )}
+                
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <h3 className="font-medium">USGS ID</h3>
+                    <p className="text-sm">{creek.usgsId}</p>
+                  </div>
+                  <div>
+                    <h3 className="font-medium">Location</h3>
+                    <p className="text-sm">
+                      {creek.latitude && creek.longitude 
+                        ? `${creek.latitude.toFixed(5)}, ${creek.longitude.toFixed(5)}` 
+                        : 'Location not available'}
+                    </p>
+                  </div>
+                </div>
+                
+                {creek.metadata && (
+                  <div>
+                    <h3 className="font-medium">Additional Information</h3>
+                    <pre className="text-xs bg-muted p-2 rounded mt-1 overflow-auto max-h-[200px]">
+                      {JSON.stringify(creek.metadata, null, 2)}
+                    </pre>
+                  </div>
+                )}
+              </div>
+            </TabsContent>
+          </Tabs>
+        </div>
+      )}
+    </Card>
   );
 }
