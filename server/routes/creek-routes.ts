@@ -28,13 +28,14 @@ router.get('/api/creeks/search', async (req, res) => {
 
     let conditions = [];
     
-    // Add search conditions
-    if (query) {
+    // Add search conditions - only if query is not empty
+    if (query && query.trim()) {
+      // Optimize search by using specific conditions
       conditions.push(
         or(
-          like(creeks.name, `%${query}%`),
-          like(creeks.usgsId, `%${query}%`),
-          like(creeks.description || '', `%${query}%`)
+          like(creeks.name, `%${query.trim()}%`),
+          eq(creeks.usgsId, query.trim()), // Exact match for USGS ID is faster
+          like(creeks.description || '', `%${query.trim()}%`)
         )
       );
     }
@@ -49,17 +50,12 @@ router.get('/api/creeks/search', async (req, res) => {
       ? and(...conditions) 
       : undefined;
     
-    // Count total records matching the criteria
-    const countResult = await db
-      .select({ count: sql`count(${creeks.id})` })
-      .from(creeks)
-      .where(whereCondition || undefined);
-    
-    const count = countResult[0]?.count || 0;
-    
-    // Get paginated results
+    // Get paginated results first
     const paginatedCreeks = await db
-      .select()
+      .select({
+        creek: creeks,
+        county: counties
+      })
       .from(creeks)
       .leftJoin(counties, eq(creeks.countyId, counties.id))
       .where(whereCondition || undefined)
@@ -67,14 +63,26 @@ router.get('/api/creeks/search', async (req, res) => {
       .offset(offset)
       .orderBy(desc(creeks.lastUpdated));
     
+    // Count total records only if we have results or are on the first page
+    // This helps avoid unnecessary count queries when there are no results
+    let count = 0;
+    if (paginatedCreeks.length > 0 || page === 1) {
+      const countResult = await db
+        .select({ count: sql`count(${creeks.id})` })
+        .from(creeks)
+        .where(whereCondition || undefined);
+      
+      count = Number(countResult[0]?.count || 0);
+    }
+    
     res.json({
       creeks: paginatedCreeks.map(row => ({
-        ...row.creeks,
-        county: row.counties
+        ...row.creek,
+        county: row.county
       })),
-      total: Number(count),
+      total: count,
       currentPage: page,
-      totalPages: Math.ceil(Number(count) / limit),
+      totalPages: Math.ceil(count / limit),
     });
   } catch (error) {
     console.error('Error searching creeks:', error);
