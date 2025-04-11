@@ -65,30 +65,67 @@ export function useToggleFavorite() {
 
   return useMutation({
     mutationFn: async ({ creekId, userId }: { creekId: number; userId: number }) => {
-      const response = await fetch('/api/creek-favorites/toggle', {
+      // 1. Toggle the favorite status first
+      const favoriteResponse = await fetch('/api/creek-favorites/toggle', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ creekId, userId }),
       });
-      if (!response.ok) throw new Error('Failed to toggle favorite');
-      return response.json();
+      
+      if (!favoriteResponse.ok) throw new Error('Failed to toggle favorite');
+      const favoriteData = await favoriteResponse.json();
+      
+      // 2. Now sync with pin status - if added as favorite, add as pin; if removed as favorite, remove as pin
+      try {
+        if (favoriteData.added) {
+          // Add to pins
+          await fetch('/api/creek-pins', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ creekId, userId }),
+          });
+        } else if (favoriteData.favorite) {
+          // If we have the favorite ID, we can try to find and remove any corresponding pin
+          // First find any existing pins for this creek
+          const pinsResponse = await fetch(`/api/creek-pins?userId=${userId}`);
+          if (pinsResponse.ok) {
+            const pins = await pinsResponse.json();
+            const matchingPin = pins.find((pin: any) => pin.creekId === creekId);
+            
+            if (matchingPin) {
+              // Remove the pin
+              await fetch(`/api/creek-pins/${matchingPin.id}`, {
+                method: 'DELETE',
+                headers: { 'Content-Type': 'application/json' },
+              });
+            }
+          }
+        }
+      } catch (error) {
+        console.error('Error syncing favorite with pin:', error);
+        // Continue anyway, as the favorite toggle was successful
+      }
+      
+      return favoriteData;
     },
     onSuccess: (data, variables) => {
       // Invalidate all related queries
       queryClient.invalidateQueries({ queryKey: ['/api/creek-favorites'] });
       queryClient.invalidateQueries({ queryKey: ['/api/creek-favorites', variables.creekId, variables.userId] });
-      // Also invalidate any batch queries that might include this creek
       queryClient.invalidateQueries({ queryKey: ['/api/creek-favorites/batch'] });
       
+      // Also invalidate pin queries
+      queryClient.invalidateQueries({ queryKey: ['/api/creek-pins'] });
+      
       toast({
-        title: data.added ? 'Creek added to favorites' : 'Creek removed from favorites',
-        description: data.added ? "You'll see this creek in your favorites list" : "This creek has been removed from your favorites",
+        title: data.added ? 'Creek pinned' : 'Creek unpinned',
+        description: data.added ? "You'll see this creek in your pinned list" : "This creek has been removed from your pins",
       });
     },
     onError: () => {
       toast({
         title: 'Error',
-        description: 'Failed to update favorite status. Please try again.',
+        description: 'Failed to pin/unpin creek. Please try again.',
         variant: 'destructive',
       });
     },
