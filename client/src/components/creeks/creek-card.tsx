@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { ExternalLinkIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import CreekWeatherIcon from '@/components/creeks/creek-weather-icon';
+import FavoriteAvatars from '@/components/creeks/favorite-avatars';
 
 // Define common Creek type
 export type CreekCardProps = {
@@ -73,6 +74,11 @@ export default function CreekCard({ creek, measurements, favoriteId, className =
           <span className="text-xs font-medium">Flow:</span>
           <span className="text-xs">{displayMeasurements.flow || 'N/A'}</span>
         </div>
+      </div>
+      
+      {/* Favorite Avatars Display */}
+      <div className="mt-3 mb-1">
+        <FavoriteAvatars creekId={creek.id} />
       </div>
       
       <div className="flex justify-between items-center mt-auto pt-2 border-t">
