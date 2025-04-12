@@ -2,10 +2,24 @@ import React from 'react';
 import { usePopularCreeks } from '@/hooks/use-popular-creeks';
 import CreekCard from '@/components/creeks/creek-card';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
-import { ExternalLinkIcon, RefreshCwIcon } from 'lucide-react';
+import { RefreshCwIcon } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Separator } from '@/components/ui/separator';
+
+// Simple spinner component (since there's no existing one)
+const Spinner = ({ size = 'md', className = '' }: { size?: 'sm' | 'md' | 'lg', className?: string }) => {
+  const sizeClasses = {
+    sm: 'h-4 w-4 border-2',
+    md: 'h-6 w-6 border-2',
+    lg: 'h-10 w-10 border-3',
+  };
+
+  return (
+    <div
+      className={`animate-spin rounded-full border-solid border-primary border-t-transparent ${sizeClasses[size]} ${className}`}
+    />
+  );
+};
 
 export default function PopularCreeksPage() {
   const { data: popularCreeks, isLoading, isError, error } = usePopularCreeks(25);
@@ -64,7 +78,13 @@ export default function PopularCreeksPage() {
             const measurements = { depth: null, flow: null, time: null };
             
             // Look for depth and flow values in the time series data if available
-            if (creek.metadata?.value?.timeSeries) {
+            // Check for metadata with proper type handling
+            if (creek.metadata && typeof creek.metadata === 'object' && 
+                'value' in creek.metadata && creek.metadata.value && 
+                typeof creek.metadata.value === 'object' && 
+                'timeSeries' in creek.metadata.value && 
+                Array.isArray(creek.metadata.value.timeSeries)) {
+              
               creek.metadata.value.timeSeries.forEach((series: any) => {
                 const variableName = series.variable?.variableName || '';
                 const latestValue = series.values?.[0]?.value?.[0]?.value || null;
@@ -82,13 +102,26 @@ export default function PopularCreeksPage() {
               });
             }
             
+            // Convert creek data to match CreekCard props type
+            const formattedCreek = {
+              id: creek.id,
+              name: creek.name,
+              usgsId: creek.usgsId || '',
+              active: creek.active === null ? false : creek.active,
+              lastUpdated: creek.lastUpdated || new Date().toISOString(),
+              baselineDepth: creek.baselineDepth,
+              baselineFlow: creek.baselineFlow,
+              metadata: creek.metadata || {},
+              county: creek.county
+            };
+            
             return (
               <div key={creek.id} className="relative">
                 <div className="absolute -top-1 -right-1 z-10 bg-primary text-white rounded-full px-2 py-1 text-xs font-medium">
                   {item.favoriteCount} {item.favoriteCount === 1 ? 'favorite' : 'favorites'}
                 </div>
                 <CreekCard 
-                  creek={creek}
+                  creek={formattedCreek}
                   measurements={measurements}
                   className="w-full h-full"
                 />

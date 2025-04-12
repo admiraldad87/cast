@@ -383,6 +383,10 @@ function Router() {
           path="/roadmap"
           component={() => <PublicRoute component={RoadmapPage} />}
         />
+        <Route
+          path="/popular-creeks"
+          component={() => <PublicRoute component={PopularCreeksPage} />}
+        />
 
         {/* Public routes - MainLayout */}
         <Route path="/" component={() => <PublicRoute component={Home} />} />
