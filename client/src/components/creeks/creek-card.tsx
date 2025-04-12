@@ -1,6 +1,6 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
-import { ExternalLinkIcon, GripVerticalIcon } from 'lucide-react';
+import { ExternalLinkIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import CreekWeatherIcon from '@/components/creeks/creek-weather-icon';
 
@@ -28,10 +28,9 @@ export type CreekCardProps = {
   };
   favoriteId?: number;
   className?: string;
-  isDraggable?: boolean;
 };
 
-export default function CreekCard({ creek, measurements, favoriteId, className = '', isDraggable = false }: CreekCardProps) {
+export default function CreekCard({ creek, measurements, favoriteId, className = '' }: CreekCardProps) {
   // If measurements aren't provided, initialize with nulls
   const displayMeasurements = measurements || {
     depth: null,
@@ -42,19 +41,12 @@ export default function CreekCard({ creek, measurements, favoriteId, className =
   return (
     <div
       key={favoriteId || creek.id}
-      className={`bg-card border rounded-lg p-3 shadow-sm hover:shadow-md hover:border-primary/50 transition-all duration-200 flex-shrink-0 w-[280px] flex-none flex flex-col min-h-[220px] ${className} ${isDraggable ? 'cursor-grab active:cursor-grabbing' : ''}`}
+      className={`bg-card border rounded-lg p-3 shadow-sm hover:shadow-md hover:border-primary/50 transition-all duration-200 flex-shrink-0 w-[280px] flex-none flex flex-col min-h-[220px] ${className}`}
     >
-      <div className="mb-2 flex items-center gap-2">
-        {isDraggable && (
-          <div className="text-muted-foreground mt-1">
-            <GripVerticalIcon className="h-5 w-5" />
-          </div>
-        )}
-        <div className="flex-1 min-w-0">
-          <h3 className="font-semibold truncate">{creek.name}</h3>
-          <div className="text-xs text-muted-foreground">
-            {creek.county ? `${creek.county.countyName}, ${creek.county.stateName}` : 'Unknown location'}
-          </div>
+      <div className="mb-2">
+        <h3 className="font-semibold truncate">{creek.name}</h3>
+        <div className="text-xs text-muted-foreground">
+          {creek.county ? `${creek.county.countyName}, ${creek.county.stateName}` : 'Unknown location'}
         </div>
       </div>
       

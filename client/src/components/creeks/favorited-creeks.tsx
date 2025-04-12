@@ -1,12 +1,11 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { RefreshCwIcon } from 'lucide-react';
+import { RefreshCwIcon, ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useCreekFavorites } from '@/hooks/use-creek-favorites';
 import { useQueryClient } from '@tanstack/react-query';
 import CreekCard from '@/components/creeks/creek-card';
-import { DragDropContext, Droppable, Draggable, DropResult } from 'react-beautiful-dnd';
 
 // Define a simplified Creek type
 type Creek = {
@@ -32,6 +31,7 @@ export default function FavoritedCreeks({ userId }: { userId: number }) {
   const queryClient = useQueryClient();
   const { data: favorites, isLoading, refetch } = useCreekFavorites(userId);
   const [orderedFavorites, setOrderedFavorites] = useState<any[]>([]);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
   
   // Initialize ordered favorites when data loads
   useEffect(() => {
@@ -40,22 +40,17 @@ export default function FavoritedCreeks({ userId }: { userId: number }) {
     }
   }, [favorites]);
   
-  // Handle drag end event - only for horizontal reordering
-  const handleDragEnd = (result: DropResult) => {
-    // Dropped outside the list or moved vertically
-    if (!result.destination || result.source.index === result.destination.index) {
-      return;
+  // Scroll functions
+  const scrollLeft = () => {
+    if (scrollContainerRef.current) {
+      scrollContainerRef.current.scrollBy({ left: -300, behavior: 'smooth' });
     }
-    
-    // Get the items from the current state
-    const items = [...orderedFavorites];
-    // Remove the dragged item from its position
-    const [reorderedItem] = items.splice(result.source.index, 1);
-    // Insert it at the new position
-    items.splice(result.destination.index, 0, reorderedItem);
-    
-    // Update state with new order
-    setOrderedFavorites(items);
+  };
+
+  const scrollRight = () => {
+    if (scrollContainerRef.current) {
+      scrollContainerRef.current.scrollBy({ left: 300, behavior: 'smooth' });
+    }
   };
   
   // Helper function to get status color based on current vs baseline
@@ -154,48 +149,47 @@ export default function FavoritedCreeks({ userId }: { userId: number }) {
       </div>
       
       <div className="relative">
-        <div className="overflow-x-auto pb-4 hide-scrollbar">
-          <DragDropContext onDragEnd={handleDragEnd}>
-            <Droppable droppableId="creeks" direction="horizontal">
-              {(provided) => (
-                <div 
-                  ref={provided.innerRef}
-                  {...provided.droppableProps}
-                  className="flex gap-4" 
-                  style={{ minWidth: "min-content" }}
-                >
-                  {orderedFavorites.map((favorite: any, index: number) => {
-                    const creek = favorite.creek;
-                    const measurements = getLatestMeasurements(creek);
-                    
-                    return (
-                      <Draggable key={favorite.id} draggableId={favorite.id.toString()} index={index}>
-                        {(provided, snapshot) => (
-                          <div
-                            ref={provided.innerRef}
-                            {...provided.draggableProps}
-                            {...provided.dragHandleProps}
-                            style={{
-                              ...provided.draggableProps.style,
-                              opacity: snapshot.isDragging ? 0.8 : 1
-                            }}
-                          >
-                            <CreekCard 
-                              creek={creek}
-                              measurements={measurements}
-                              favoriteId={favorite.id}
-                              isDraggable={true}
-                            />
-                          </div>
-                        )}
-                      </Draggable>
-                    );
-                  })}
-                  {provided.placeholder}
-                </div>
-              )}
-            </Droppable>
-          </DragDropContext>
+        {/* Navigation buttons */}
+        {orderedFavorites.length > 1 && (
+          <>
+            <Button 
+              className="absolute left-0 top-1/2 -translate-y-1/2 z-10 h-8 w-8 rounded-full p-0 bg-background/80 shadow-md border"
+              onClick={scrollLeft}
+              variant="ghost"
+            >
+              <ChevronLeftIcon className="h-4 w-4" />
+            </Button>
+            
+            <Button 
+              className="absolute right-0 top-1/2 -translate-y-1/2 z-10 h-8 w-8 rounded-full p-0 bg-background/80 shadow-md border"
+              onClick={scrollRight}
+              variant="ghost"
+            >
+              <ChevronRightIcon className="h-4 w-4" />
+            </Button>
+          </>
+        )}
+        
+        {/* Scrollable container */}
+        <div 
+          ref={scrollContainerRef}
+          className="overflow-x-auto pb-4 hide-scrollbar scroll-smooth"
+        >
+          <div className="flex gap-4" style={{ minWidth: "min-content" }}>
+            {orderedFavorites.map((favorite: any) => {
+              const creek = favorite.creek;
+              const measurements = getLatestMeasurements(creek);
+              
+              return (
+                <CreekCard 
+                  key={favorite.id}
+                  creek={creek}
+                  measurements={measurements}
+                  favoriteId={favorite.id}
+                />
+              );
+            })}
+          </div>
         </div>
       </div>
     </Card>
