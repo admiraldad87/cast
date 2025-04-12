@@ -26,7 +26,9 @@ type Creek = {
 
 export default function HomeFavoritedCreeks({ userId }: { userId: number | null }) {
   const { toast } = useToast();
-  const { data: favorites, isLoading } = useCreekFavorites(userId);
+  // Convert null to undefined for the hook
+  const userIdForHook = userId === null ? undefined : userId;
+  const { data: favorites, isLoading } = useCreekFavorites(userIdForHook);
   const [topFavorites, setTopFavorites] = useState<any[]>([]);
 
   // Set the top 3 favorited creeks when data loads
@@ -92,7 +94,7 @@ export default function HomeFavoritedCreeks({ userId }: { userId: number | null 
               return (
                 <div
                   key={favorite.id}
-                  className="bg-card border rounded-lg p-3 shadow-sm hover:shadow-md hover:border-primary/50 transition-all duration-200 flex-shrink-0 w-[calc(100%-8px)] sm:w-[calc(50%-8px)] lg:w-[calc(33.333%-8px)] flex-none flex flex-col"
+                  className="bg-card border rounded-lg p-3 shadow-sm hover:shadow-md hover:border-primary/50 transition-all duration-200 flex-shrink-0 w-[280px] sm:w-[280px] lg:w-[280px] flex-none flex flex-col"
                 >
                   <div className="flex justify-between items-start mb-2">
                     <div className="flex-grow">
