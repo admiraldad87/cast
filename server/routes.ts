@@ -9,6 +9,7 @@ import emailDiagnosticsRoutes from "./routes/email-diagnostics";
 import creekRoutes from "./routes/creek-routes";
 import weatherRoutes from "./routes/weather-routes";
 import featuredCastsRoutes from "./routes/featured-casts";
+import siteNotificationRoutes from "./routes/site-notifications";
 import {
   casts,
   creators,

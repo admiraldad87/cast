@@ -9,6 +9,7 @@ import {
   unique,
   date,
   decimal,
+  sql,
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
@@ -977,3 +978,46 @@ export const featuredCastsRelations = relations(featuredCasts, ({ one }) => ({
 export const insertFeaturedCastSchema = createInsertSchema(featuredCasts);
 export const selectFeaturedCastSchema = createSelectSchema(featuredCasts);
 export type FeaturedCast = typeof featuredCasts.$inferSelect;
+
+// Site Notifications (toast-like banner messages for the homepage)
+export const siteNotifications = pgTable("site_notifications", {
+  id: serial("id").primaryKey(),
+  message: text("message").notNull(),
+  active: boolean("active").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+  bgColor: text("bg_color").default("#FFF9C4"), // Light yellow by default
+  priority: integer("priority").default(0),
+  startDate: timestamp("start_date").defaultNow(),
+  endDate: timestamp("end_date"),
+  // Duration options in hours: 6, 12, 24, 48, 72
+  expiresIn: integer("expires_in").default(24), // Default to 24 hours
+});
+
+// Track which users have dismissed which notifications
+export const userDismissedNotifications = pgTable("user_dismissed_notifications", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  notificationId: integer("notification_id").notNull().references(() => siteNotifications.id, { onDelete: "cascade" }),
+  dismissedAt: timestamp("dismissed_at").defaultNow(),
+});
+
+// Relations for site notifications
+export const siteNotificationsRelations = relations(siteNotifications, ({ many }) => ({
+  userDismissed: many(userDismissedNotifications),
+}));
+
+export const userDismissedNotificationsRelations = relations(userDismissedNotifications, ({ one }) => ({
+  user: one(users, { fields: [userDismissedNotifications.userId], references: [users.id] }),
+  notification: one(siteNotifications, { fields: [userDismissedNotifications.notificationId], references: [siteNotifications.id] }),
+}));
+
+// Create schemas for site notifications
+export const insertSiteNotificationSchema = createInsertSchema(siteNotifications);
+export const selectSiteNotificationSchema = createSelectSchema(siteNotifications);
+export const insertUserDismissedNotificationSchema = createInsertSchema(userDismissedNotifications);
+export const selectUserDismissedNotificationSchema = createSelectSchema(userDismissedNotifications);
+
+// Export types
+export type SiteNotification = typeof siteNotifications.$inferSelect;
+export type UserDismissedNotification = typeof userDismissedNotifications.$inferSelect;
