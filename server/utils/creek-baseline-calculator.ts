@@ -112,14 +112,21 @@ async function calculateCreekBaseline(creek: CreekWithMetadata) {
     const flowUnit = getFlowUnit(creek.metadata);
     
     // Update the creek record with the baseline values
+    // Note: We're storing unit information in the metadata now since the schema doesn't have dedicated unit columns
     const [updatedCreek] = await db
       .update(creeks)
       .set({
         baselineDepth: baselineDepth !== undefined ? baselineDepth : null,
         baselineFlow: baselineFlow !== undefined ? baselineFlow : null,
-        baselineDepthUnit: depthUnit,
-        baselineFlowUnit: flowUnit,
-        baselineLastUpdated: new Date()
+        baselineLastUpdated: new Date(),
+        // Store units in metadata if it exists
+        metadata: creek.metadata ? {
+          ...creek.metadata,
+          baselineUnits: {
+            depth: depthUnit,
+            flow: flowUnit
+          }
+        } : null
       })
       .where(eq(creeks.id, creek.id))
       .returning();

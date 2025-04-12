@@ -287,10 +287,15 @@ export function getWaterConditionDescription(
   flowValue?: number | null,
   depthValue?: number | null,
   baselineFlow?: number | null,
-  baselineDepth?: number | null
+  baselineDepth?: number | null,
+  metadata?: any // Accept metadata to get units
 ): string {
   // Build description including measurement data if available
   let description = '';
+  
+  // Get units from metadata if available, or use defaults
+  const depthUnit = metadata?.baselineUnits?.depth || 'ft';
+  const flowUnit = metadata?.baselineUnits?.flow || 'cfs';
   
   switch (condition) {
     case 'dry':
@@ -326,19 +331,19 @@ export function getWaterConditionDescription(
   
   // Add measurement details if available
   if (depthValue !== null && depthValue !== undefined) {
-    description += `. Current depth: ${depthValue.toFixed(1)} ft`;
+    description += `. Current depth: ${depthValue.toFixed(1)} ${depthUnit}`;
     
     if (baselineDepth !== null && baselineDepth !== undefined) {
-      description += ` (normal: ${baselineDepth.toFixed(1)} ft)`;
+      description += ` (normal: ${baselineDepth.toFixed(1)} ${depthUnit})`;
     }
   }
   
   if (flowValue !== null && flowValue !== undefined) {
     if (depthValue !== null && depthValue !== undefined) description += '.';
-    description += ` Current flow: ${flowValue.toFixed(0)} cfs`;
+    description += ` Current flow: ${flowValue.toFixed(0)} ${flowUnit}`;
     
     if (baselineFlow !== null && baselineFlow !== undefined) {
-      description += ` (normal: ${baselineFlow.toFixed(0)} cfs)`;
+      description += ` (normal: ${baselineFlow.toFixed(0)} ${flowUnit})`;
     }
   }
   
