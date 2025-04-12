@@ -23,7 +23,7 @@ router.get('/api/featured-casts', async (req, res) => {
           with: {
             creator: true,
             category: true,
-            owner: true
+            user: true
           }
         }
       }
@@ -52,14 +52,14 @@ router.get('/api/admin/featured-casts/all-casts', checkPermission('feature', 'ma
       whereConditions.push(
         or(
           like(casts.title, `%${search}%`),
-          like(casts.content, `%${search}%`),
+          like(casts.description, `%${search}%`),
           // Join with creators and search by creator name
           sql`EXISTS (
             SELECT 1 FROM ${creators}
             WHERE ${creators.id} = ${casts.creatorId}
             AND (
-              ${like(creators.name, `%${search}%`)} OR
-              ${like(creators.bio, `%${search}%`)}
+              ${like(creators.creator_channel_name, `%${search}%`)} OR
+              ${like(creators.creator_channel_description, `%${search}%`)}
             )
           )`,
           // Join with categories and search by category name
@@ -93,7 +93,7 @@ router.get('/api/admin/featured-casts/all-casts', checkPermission('feature', 'ma
       with: {
         creator: true,
         category: true,
-        owner: true
+        user: true
       }
     });
 
@@ -128,20 +128,64 @@ router.get('/api/admin/featured-casts/all-casts', checkPermission('feature', 'ma
 // Admin: Get current featured casts (for admin view)
 router.get('/api/admin/featured-casts', checkPermission('feature', 'manage-content'), async (req, res) => {
   try {
-    const featured = await db.query.featuredCasts.findMany({
-      orderBy: asc(featuredCasts.position),
-      with: {
+    // Use a direct join to get the featured casts with related cast info
+    const featured = await db
+      .select({
+        id: featuredCasts.id,
+        castId: featuredCasts.castId,
+        position: featuredCasts.position,
+        createdAt: featuredCasts.createdAt,
+        updatedAt: featuredCasts.updatedAt,
         cast: {
-          with: {
-            creator: true,
-            category: true,
-            owner: true
-          }
+          id: casts.id,
+          title: casts.title,
+          url: casts.url,
+          description: casts.description,
+          thumbnailUrl: casts.thumbnailUrl,
+          createdAt: casts.createdAt,
+          categoryId: casts.categoryId,
+          creatorId: casts.creatorId,
+          userId: casts.userId
         }
-      }
-    });
+      })
+      .from(featuredCasts)
+      .innerJoin(casts, eq(featuredCasts.castId, casts.id))
+      .orderBy(asc(featuredCasts.position));
 
-    res.json(featured);
+    // Now get additional data for each cast
+    const featuredWithDetails = await Promise.all(
+      featured.map(async (item) => {
+        let creator = null;
+        let category = null;
+        
+        if (item.cast.creatorId) {
+          const [creatorData] = await db
+            .select()
+            .from(creators)
+            .where(eq(creators.id, item.cast.creatorId));
+          creator = creatorData || null;
+        }
+        
+        if (item.cast.categoryId) {
+          const [categoryData] = await db
+            .select()
+            .from(categories)
+            .where(eq(categories.id, item.cast.categoryId));
+          category = categoryData || null;
+        }
+        
+        return {
+          ...item,
+          cast: {
+            ...item.cast,
+            creator,
+            category
+          }
+        };
+      })
+    );
+
+    res.json(featuredWithDetails);
   } catch (error) {
     console.error('Error fetching featured casts for admin:', error);
     res.status(500).json({ error: 'Failed to fetch featured casts' });
@@ -189,21 +233,64 @@ router.post('/api/admin/featured-casts', checkPermission('feature', 'manage-cont
       }
     });
 
-    // Return the updated list
-    const updated = await db.query.featuredCasts.findMany({
-      orderBy: asc(featuredCasts.position),
-      with: {
+    // Return the updated list using the same approach as the GET endpoint
+    const updated = await db
+      .select({
+        id: featuredCasts.id,
+        castId: featuredCasts.castId,
+        position: featuredCasts.position,
+        createdAt: featuredCasts.createdAt,
+        updatedAt: featuredCasts.updatedAt,
         cast: {
-          with: {
-            creator: true,
-            category: true,
-            owner: true
-          }
+          id: casts.id,
+          title: casts.title,
+          url: casts.url,
+          description: casts.description,
+          thumbnailUrl: casts.thumbnailUrl,
+          createdAt: casts.createdAt,
+          categoryId: casts.categoryId,
+          creatorId: casts.creatorId,
+          userId: casts.userId
         }
-      }
-    });
+      })
+      .from(featuredCasts)
+      .innerJoin(casts, eq(featuredCasts.castId, casts.id))
+      .orderBy(asc(featuredCasts.position));
 
-    res.json(updated);
+    // Get additional data for each cast
+    const updatedWithDetails = await Promise.all(
+      updated.map(async (item) => {
+        let creator = null;
+        let category = null;
+        
+        if (item.cast.creatorId) {
+          const [creatorData] = await db
+            .select()
+            .from(creators)
+            .where(eq(creators.id, item.cast.creatorId));
+          creator = creatorData || null;
+        }
+        
+        if (item.cast.categoryId) {
+          const [categoryData] = await db
+            .select()
+            .from(categories)
+            .where(eq(categories.id, item.cast.categoryId));
+          category = categoryData || null;
+        }
+        
+        return {
+          ...item,
+          cast: {
+            ...item.cast,
+            creator,
+            category
+          }
+        };
+      })
+    );
+
+    res.json(updatedWithDetails);
   } catch (error) {
     console.error('Error updating featured casts:', error);
     res.status(500).json({ error: 'Failed to update featured casts' });
