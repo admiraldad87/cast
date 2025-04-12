@@ -6,6 +6,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useCreekFavorites } from '@/hooks/use-creek-favorites';
 import { useQueryClient } from '@tanstack/react-query';
 import CreekCard from '@/components/creeks/creek-card';
+import { DragDropContext, Droppable, Draggable, DropResult } from 'react-beautiful-dnd';
 
 // Define a simplified Creek type
 type Creek = {
@@ -30,6 +31,32 @@ export default function FavoritedCreeks({ userId }: { userId: number }) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { data: favorites, isLoading, refetch } = useCreekFavorites(userId);
+  const [orderedFavorites, setOrderedFavorites] = useState<any[]>([]);
+  
+  // Initialize ordered favorites when data loads
+  useEffect(() => {
+    if (favorites && favorites.length > 0) {
+      setOrderedFavorites([...favorites]);
+    }
+  }, [favorites]);
+  
+  // Handle drag end event - only for horizontal reordering
+  const handleDragEnd = (result: DropResult) => {
+    // Dropped outside the list or moved vertically
+    if (!result.destination || result.source.index === result.destination.index) {
+      return;
+    }
+    
+    // Get the items from the current state
+    const items = [...orderedFavorites];
+    // Remove the dragged item from its position
+    const [reorderedItem] = items.splice(result.source.index, 1);
+    // Insert it at the new position
+    items.splice(result.destination.index, 0, reorderedItem);
+    
+    // Update state with new order
+    setOrderedFavorites(items);
+  };
   
   // Helper function to get status color based on current vs baseline
   const getStatusColor = (current: number | null | undefined, baseline: number | null | undefined) => {
@@ -128,32 +155,47 @@ export default function FavoritedCreeks({ userId }: { userId: number }) {
       
       <div className="relative">
         <div className="overflow-x-auto pb-4 hide-scrollbar">
-          <div className="flex gap-4" style={{ minWidth: "min-content" }}>
-            {favorites.map((favorite: any) => {
-              const creek = favorite.creek;
-              const measurements = getLatestMeasurements(creek);
-              
-              // Get status colors
-              const depthStatus = getStatusColor(
-                creek.currentDepth || (measurements.depth ? parseFloat(measurements.depth) : null), 
-                creek.baselineDepth
-              );
-              
-              const flowStatus = getStatusColor(
-                creek.currentFlow || (measurements.flow ? parseFloat(measurements.flow) : null), 
-                creek.baselineFlow
-              );
-              
-              return (
-                <CreekCard 
-                  key={favorite.id}
-                  creek={creek}
-                  measurements={measurements}
-                  favoriteId={favorite.id}
-                />
-              );
-            })}
-          </div>
+          <DragDropContext onDragEnd={handleDragEnd}>
+            <Droppable droppableId="creeks" direction="horizontal">
+              {(provided) => (
+                <div 
+                  ref={provided.innerRef}
+                  {...provided.droppableProps}
+                  className="flex gap-4" 
+                  style={{ minWidth: "min-content" }}
+                >
+                  {orderedFavorites.map((favorite: any, index: number) => {
+                    const creek = favorite.creek;
+                    const measurements = getLatestMeasurements(creek);
+                    
+                    return (
+                      <Draggable key={favorite.id} draggableId={favorite.id.toString()} index={index}>
+                        {(provided, snapshot) => (
+                          <div
+                            ref={provided.innerRef}
+                            {...provided.draggableProps}
+                            {...provided.dragHandleProps}
+                            style={{
+                              ...provided.draggableProps.style,
+                              opacity: snapshot.isDragging ? 0.8 : 1
+                            }}
+                          >
+                            <CreekCard 
+                              creek={creek}
+                              measurements={measurements}
+                              favoriteId={favorite.id}
+                              isDraggable={true}
+                            />
+                          </div>
+                        )}
+                      </Draggable>
+                    );
+                  })}
+                  {provided.placeholder}
+                </div>
+              )}
+            </Droppable>
+          </DragDropContext>
         </div>
       </div>
     </Card>

@@ -38,10 +38,10 @@ export default function HomeFavoritedCreeks({ userId }: { userId: number | null 
     }
   }, [favorites]);
 
-  // Handle drag end event
+  // Handle drag end event - only for horizontal reordering
   const handleDragEnd = (result: DropResult) => {
-    // Dropped outside the list
-    if (!result.destination) {
+    // Dropped outside the list or moved vertically
+    if (!result.destination || result.source.index === result.destination.index) {
       return;
     }
 
