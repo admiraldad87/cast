@@ -198,6 +198,50 @@ router.get('/api/creek-favorites/:creekId', checkPermission('view-creek-favorite
   }
 });
 
+// Get users who favorited a specific creek
+router.get('/api/creek-favorites/:creekId/users', async (req, res) => {
+  try {
+    const creekId = parseInt(req.params.creekId);
+    const limit = parseInt(req.query.limit as string) || 3;
+    
+    if (isNaN(creekId)) {
+      return res.status(400).json({ error: 'Valid Creek ID is required' });
+    }
+    
+    // Get user information for those who favorited this creek
+    const favoritedUsers = await db
+      .select({
+        userId: users.id,
+        username: users.username,
+        avatarUrl: users.avatarUrl,
+        favoriteId: creekFavorites.id,
+        createdAt: creekFavorites.createdAt
+      })
+      .from(creekFavorites)
+      .leftJoin(users, eq(creekFavorites.userId, users.id))
+      .where(eq(creekFavorites.creekId, creekId))
+      .orderBy(desc(creekFavorites.createdAt))
+      .limit(limit);
+    
+    // Get total count of favorites for this creek
+    const [{ count }] = await db
+      .select({ 
+        count: sql<number>`count(*)`.mapWith(Number) 
+      })
+      .from(creekFavorites)
+      .where(eq(creekFavorites.creekId, creekId));
+    
+    res.json({ 
+      users: favoritedUsers, 
+      totalCount: count || 0 
+    });
+    
+  } catch (error) {
+    console.error('Error fetching creek favorite users:', error);
+    res.status(500).json({ error: 'Failed to fetch creek favorite users' });
+  }
+});
+
 // Get batch favorite statuses for multiple creeks
 router.post('/api/creek-favorites/batch', checkPermission('view-creek-favorites'), async (req, res) => {
   try {

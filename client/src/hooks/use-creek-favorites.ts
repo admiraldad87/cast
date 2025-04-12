@@ -2,6 +2,15 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import type { CreekFavorite } from '@/../../db/schema';
 import { useToast } from './use-toast';
 
+// Define a type for the favorite users result
+export type FavoriteUser = {
+  userId: number;
+  username: string;
+  avatarUrl: string | null;
+  favoriteId: number;
+  createdAt: string;
+};
+
 export function useCreekFavorites(userId?: number) {
   return useQuery({
     queryKey: ['/api/creek-favorites', userId],
@@ -56,6 +65,22 @@ export function useBatchCreekFavorites(creekIds: number[], userId?: number) {
       return response.json();
     },
     enabled: creekIds.length > 0 && !!userId,
+  });
+}
+
+// Hook to get users who have favorited a creek
+export function useCreekFavoriteUsers(creekId?: number) {
+  return useQuery({
+    queryKey: ['/api/creek-favorites/users', creekId],
+    queryFn: async () => {
+      const response = await fetch(`/api/creek-favorites/${creekId}/users`);
+      if (!response.ok) {
+        // If there's an error, return an empty result
+        return { users: [], totalCount: 0 };
+      }
+      return response.json();
+    },
+    enabled: !!creekId, // Only run if creekId is provided
   });
 }
 
