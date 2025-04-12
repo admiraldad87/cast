@@ -25,6 +25,7 @@ import CreatorDashboard from "@/pages/creator-dashboard"; // Added import for cr
 import NotificationsPage from "@/pages/notifications"; // Added import for notifications page
 import AdminRoadmap from "@/pages/admin/roadmap"; // Added import for admin roadmap
 import RoadmapPage from "@/pages/roadmap"; // Added import for public roadmap
+import PopularCreeksPage from "@/pages/popular-creeks"; // Added import for popular creeks page
 
 function LayoutWrapper({
   component: Component,
