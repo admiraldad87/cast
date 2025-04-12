@@ -26,6 +26,8 @@ import NotificationsPage from "@/pages/notifications"; // Added import for notif
 import AdminRoadmap from "@/pages/admin/roadmap"; // Added import for admin roadmap
 import RoadmapPage from "@/pages/roadmap"; // Added import for public roadmap
 import PopularCreeksPage from "@/pages/popular-creeks"; // Added import for popular creeks page
+import FeaturedCastsPage from "@/pages/featured-casts"; // Added import for featured casts page
+import AdminFeaturedCastsPage from "@/pages/admin/featured-casts"; // Added import for admin featured casts page
 
 function LayoutWrapper({
   component: Component,
@@ -386,6 +388,20 @@ function Router() {
         <Route
           path="/popular-creeks"
           component={() => <PublicRoute component={PopularCreeksPage} />}
+        />
+        <Route
+          path="/featured-casts"
+          component={() => <PublicRoute component={FeaturedCastsPage} />}
+        />
+        <Route
+          path="/admin/featured-casts"
+          component={() => (
+            <ProtectedRoute
+              component={AdminFeaturedCastsPage}
+              requireAdmin
+              layout={AdminLayout}
+            />
+          )}
         />
 
         {/* Public routes - MainLayout */}
