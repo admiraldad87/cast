@@ -6,6 +6,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useCreekFavorites } from '@/hooks/use-creek-favorites';
 import { Link } from 'wouter';
 import CreekCard from '@/components/creeks/creek-card';
+import { DragDropContext, Droppable, Draggable, DropResult } from 'react-beautiful-dnd';
 
 type Creek = {
   id: number;
@@ -36,6 +37,24 @@ export default function HomeFavoritedCreeks({ userId }: { userId: number | null 
       setTopFavorites(favorites.slice(0, 3));
     }
   }, [favorites]);
+
+  // Handle drag end event
+  const handleDragEnd = (result: DropResult) => {
+    // Dropped outside the list
+    if (!result.destination) {
+      return;
+    }
+
+    // Get the items from the current state
+    const items = [...topFavorites];
+    // Remove the dragged item from its position
+    const [reorderedItem] = items.splice(result.source.index, 1);
+    // Insert it at the new position
+    items.splice(result.destination.index, 0, reorderedItem);
+
+    // Update state with new order
+    setTopFavorites(items);
+  };
 
   // Loading state
   if (isLoading) {
@@ -86,46 +105,72 @@ export default function HomeFavoritedCreeks({ userId }: { userId: number | null 
       
       <div className="relative">
         <div className="overflow-x-auto pb-4 hide-scrollbar">
-          <div className="flex gap-4" style={{ minWidth: "min-content" }}>
-            {topFavorites.map((favorite: any) => {
-              const creek = favorite.creek;
-              
-              // Extract measurements from creek metadata if available
-              const measurements = {
-                depth: null,
-                flow: null,
-                time: null
-              };
+          <DragDropContext onDragEnd={handleDragEnd}>
+            <Droppable droppableId="creeks" direction="horizontal">
+              {(provided) => (
+                <div 
+                  ref={provided.innerRef}
+                  {...provided.droppableProps}
+                  className="flex gap-4" 
+                  style={{ minWidth: "min-content" }}
+                >
+                  {topFavorites.map((favorite: any, index: number) => {
+                    const creek = favorite.creek;
+                    
+                    // Extract measurements from creek metadata if available
+                    const measurements = {
+                      depth: null,
+                      flow: null,
+                      time: null
+                    };
 
-              // Look for depth and flow values in the time series data if available
-              if (creek.metadata?.value?.timeSeries) {
-                creek.metadata.value.timeSeries.forEach((series: any) => {
-                  const variableName = series.variable?.variableName || '';
-                  const latestValue = series.values?.[0]?.value?.[0]?.value || null;
-                  const timeStamp = series.values?.[0]?.value?.[0]?.dateTime || null;
-                  
-                  if (variableName.toLowerCase().includes('gage height') || variableName.toLowerCase().includes('depth')) {
-                    measurements.depth = latestValue;
-                  } else if (variableName.toLowerCase().includes('discharge') || variableName.toLowerCase().includes('flow')) {
-                    measurements.flow = latestValue;
-                  }
-                  
-                  if (timeStamp && !measurements.time) {
-                    measurements.time = timeStamp;
-                  }
-                });
-              }
-              
-              return (
-                <CreekCard 
-                  key={favorite.id}
-                  creek={creek}
-                  measurements={measurements}
-                  favoriteId={favorite.id}
-                />
-              );
-            })}
-          </div>
+                    // Look for depth and flow values in the time series data if available
+                    if (creek.metadata?.value?.timeSeries) {
+                      creek.metadata.value.timeSeries.forEach((series: any) => {
+                        const variableName = series.variable?.variableName || '';
+                        const latestValue = series.values?.[0]?.value?.[0]?.value || null;
+                        const timeStamp = series.values?.[0]?.value?.[0]?.dateTime || null;
+                        
+                        if (variableName.toLowerCase().includes('gage height') || variableName.toLowerCase().includes('depth')) {
+                          measurements.depth = latestValue;
+                        } else if (variableName.toLowerCase().includes('discharge') || variableName.toLowerCase().includes('flow')) {
+                          measurements.flow = latestValue;
+                        }
+                        
+                        if (timeStamp && !measurements.time) {
+                          measurements.time = timeStamp;
+                        }
+                      });
+                    }
+                    
+                    return (
+                      <Draggable key={favorite.id} draggableId={favorite.id.toString()} index={index}>
+                        {(provided, snapshot) => (
+                          <div
+                            ref={provided.innerRef}
+                            {...provided.draggableProps}
+                            {...provided.dragHandleProps}
+                            style={{
+                              ...provided.draggableProps.style,
+                              opacity: snapshot.isDragging ? 0.8 : 1
+                            }}
+                          >
+                            <CreekCard 
+                              creek={creek}
+                              measurements={measurements}
+                              favoriteId={favorite.id}
+                              isDraggable={true}
+                            />
+                          </div>
+                        )}
+                      </Draggable>
+                    );
+                  })}
+                  {provided.placeholder}
+                </div>
+              )}
+            </Droppable>
+          </DragDropContext>
         </div>
       </div>
     </Card>
