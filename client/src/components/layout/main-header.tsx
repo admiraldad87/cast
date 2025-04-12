@@ -109,49 +109,45 @@ export default function MainHeader() {
           </Link>
         </div>
 
-        {/* Header Menu Items - show for all users based on permissions */}
+        {/* Header Menu Items - Static structure based on user requirements */}
         <div className="flex items-center gap-4">
-          {headerMenuItems?.map((item) => {
-            // Debug log to see what's happening with permissions
-            console.log(`Menu item "${item.label}" - permission level: ${item.permissionLevel}, user status:`, {
-              isGuestUser: !isLoggedIn,
-              isLoggedIn,
-              hasCreatorProfile: !!profile,
-              isAdmin: user?.isAdmin
-            });
-            
-            // Handle different permission levels
-            let shouldShow = false;
-            
-            if (item.permissionLevel === "guest") {
-              // Guest items are visible to everyone
-              shouldShow = true;
-            } else if (item.permissionLevel === "user") {
-              // User items are only visible to logged-in users
-              shouldShow = isLoggedIn;
-            } else if (item.permissionLevel === "creator") {
-              // Creator items are only visible to users with creator profiles
-              shouldShow = isLoggedIn && !!profile;
-            } else if (item.permissionLevel === "admin") {
-              // Admin items are only visible to admin users
-              shouldShow = isLoggedIn && !!user?.isAdmin;
-            }
-            
-            // Skip rendering if the user doesn't have permission
-            if (!shouldShow) {
-              return null;
-            }
-            
-            const Icon = item.icon ? (LucideIcons as any)[item.icon] : null;
-            return (
-              <Link key={item.url} href={item.url}>
-                <Button variant="ghost" className="gap-2">
-                  {Icon && <Icon className="h-4 w-4" />}
-                  {item.label}
-                </Button>
-              </Link>
-            );
-          })}
+          {/* Home - visible to everyone */}
+          <Link href="/">
+            <Button variant="ghost" className="gap-2">
+              <LucideIcons.Home className="h-4 w-4" />
+              Home
+            </Button>
+          </Link>
+          
+          {/* Explore Creeks - visible to everyone */}
+          <Link href="/creeks">
+            <Button variant="ghost" className="gap-2">
+              <LucideIcons.Droplets className="h-4 w-4" />
+              Explore Creeks
+            </Button>
+          </Link>
+          
+          {/* Latest Casts - visible to everyone */}
+          <Link href="/casts">
+            <Button variant="ghost" className="gap-2">
+              <LucideIcons.Video className="h-4 w-4" />
+              Latest Casts
+            </Button>
+          </Link>
+          
+          {/* Notifications - only visible to logged-in users */}
+          {isLoggedIn && (
+            <div className="relative">
+              <NotificationsDropdown />
+            </div>
+          )}
+          
+          {/* Search Bar (collapsed into icon on smaller screens) */}
+          <div className="hidden sm:flex items-center relative">
+            <Button variant="ghost" className="h-9 w-9 p-0" size="icon">
+              <LucideIcons.Search className="h-4 w-4" />
+            </Button>
+          </div>
         </div>
 
         {/* User section - two different versions:
