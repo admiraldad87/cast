@@ -8,6 +8,7 @@ import authRoutes from "./routes/auth";
 import emailDiagnosticsRoutes from "./routes/email-diagnostics";
 import creekRoutes from "./routes/creek-routes";
 import weatherRoutes from "./routes/weather-routes";
+import featuredCastsRoutes from "./routes/featured-casts";
 import {
   casts,
   creators,

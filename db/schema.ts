@@ -957,3 +957,23 @@ export const selectRoadmapVoteSchema = createSelectSchema(roadmapVotes);
 export type RoadmapItem = typeof roadmapItems.$inferSelect;
 export type RoadmapComment = typeof roadmapComments.$inferSelect;
 export type RoadmapVote = typeof roadmapVotes.$inferSelect;
+
+// Featured Casts table
+export const featuredCasts = pgTable("featured_casts", {
+  id: serial("id").primaryKey(),
+  castId: integer("cast_id").notNull().references(() => casts.id, { onDelete: 'cascade' }),
+  position: integer("position").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow()
+});
+
+export const featuredCastsRelations = relations(featuredCasts, ({ one }) => ({
+  cast: one(casts, {
+    fields: [featuredCasts.castId],
+    references: [casts.id]
+  })
+}));
+
+export const insertFeaturedCastSchema = createInsertSchema(featuredCasts);
+export const selectFeaturedCastSchema = createSelectSchema(featuredCasts);
+export type FeaturedCast = typeof featuredCasts.$inferSelect;
