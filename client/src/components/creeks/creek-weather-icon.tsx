@@ -65,7 +65,8 @@ const CreekWeatherIcon: React.FC<CreekWeatherIconProps> = ({
     flowValue, 
     depthValue, 
     baselineFlow, 
-    baselineDepth
+    baselineDepth,
+    metadata // Pass the full metadata to get unit information
   );
   
   // Color based on condition - using more appropriate water-related colors

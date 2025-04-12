@@ -26,9 +26,14 @@ import { logger } from './logger';
 interface CreekWithMetadata {
   id: number;
   usgsId: string;
+  name: string;
   metadata: {
     value?: {
       timeSeries?: TimeSeriesData[];
+    };
+    baselineUnits?: {
+      depth: string;
+      flow: string;
     };
   } | null;
 }
@@ -46,8 +51,8 @@ export async function calculateBaselines() {
       .select()
       .from(creeks)
       .where(
-        // Only process creeks that have metadata
-        eq(creeks.hasMetadata, true)
+        // Only process creeks that have metadata (not null)
+        ne(creeks.metadata, null)
       );
     
     logger.info(`Found ${allCreeks.length} creeks with metadata for baseline calculations`);
