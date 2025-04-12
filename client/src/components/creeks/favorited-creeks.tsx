@@ -148,28 +148,26 @@ export default function FavoritedCreeks({ userId }: { userId: number }) {
               return (
                 <div
                   key={favorite.id}
-                  className="bg-card border rounded-lg p-3 shadow-sm hover:shadow-md hover:border-primary/50 transition-all duration-200 flex-shrink-0 w-[280px] sm:w-[280px] lg:w-[280px] flex-none flex flex-col min-h-[200px]"
+                  className="bg-card border rounded-lg p-3 shadow-sm hover:shadow-md hover:border-primary/50 transition-all duration-200 flex-shrink-0 w-[280px] sm:w-[280px] lg:w-[280px] flex-none flex flex-col min-h-[220px]"
                 >
-                  <div className="flex justify-between items-start">
-                    <div className="flex-grow">
-                      <h3 className="font-semibold truncate">{creek.name}</h3>
-                      <div className="text-xs text-muted-foreground">
-                        {creek.county ? `${creek.county.countyName}, ${creek.county.stateName}` : 'Unknown location'}
-                      </div>
+                  <div className="mb-2">
+                    <h3 className="font-semibold truncate">{creek.name}</h3>
+                    <div className="text-xs text-muted-foreground">
+                      {creek.county ? `${creek.county.countyName}, ${creek.county.stateName}` : 'Unknown location'}
                     </div>
+                  </div>
+                  
+                  <div className="flex items-center gap-3 mb-3">
+                    <CreekWeatherIcon 
+                      metadata={creek.metadata} 
+                      baselineDepth={creek.baselineDepth ? parseFloat(creek.baselineDepth) : null}
+                      baselineFlow={creek.baselineFlow ? parseFloat(creek.baselineFlow) : null}
+                      showLabel={true}
+                    />
                     
-                    <div className="flex items-center gap-2">
-                      <CreekWeatherIcon 
-                        metadata={creek.metadata} 
-                        baselineDepth={creek.baselineDepth ? parseFloat(creek.baselineDepth) : null}
-                        baselineFlow={creek.baselineFlow ? parseFloat(creek.baselineFlow) : null}
-                        showLabel={true}
-                      />
-                      
-                      <Badge variant={creek.active ? "default" : "secondary"}>
-                        {creek.active ? "Active" : "Inactive"}
-                      </Badge>
-                    </div>
+                    <Badge variant={creek.active ? "default" : "secondary"}>
+                      {creek.active ? "Active" : "Inactive"}
+                    </Badge>
                   </div>
                   
                   <div className="grid grid-cols-2 gap-2 mt-2">
