@@ -40,16 +40,24 @@ export default function FavoritedCreeks({ userId }: { userId: number }) {
     }
   }, [favorites]);
   
-  // Scroll functions
+  // Scroll functions with slower, smoother animation
   const scrollLeft = () => {
     if (scrollContainerRef.current) {
-      scrollContainerRef.current.scrollBy({ left: -300, behavior: 'smooth' });
+      // Scroll one card width (280px) plus gap (16px) with slower animation
+      scrollContainerRef.current.scrollBy({ 
+        left: -(280 + 16), 
+        behavior: 'smooth' 
+      });
     }
   };
 
   const scrollRight = () => {
     if (scrollContainerRef.current) {
-      scrollContainerRef.current.scrollBy({ left: 300, behavior: 'smooth' });
+      // Scroll one card width (280px) plus gap (16px) with slower animation
+      scrollContainerRef.current.scrollBy({ 
+        left: (280 + 16), 
+        behavior: 'smooth' 
+      });
     }
   };
   
@@ -153,29 +161,30 @@ export default function FavoritedCreeks({ userId }: { userId: number }) {
         {orderedFavorites.length > 1 && (
           <>
             <Button 
-              className="absolute left-0 top-1/2 -translate-y-1/2 z-10 h-8 w-8 rounded-full p-0 bg-background/80 shadow-md border"
+              className="absolute left-0 top-1/2 -translate-y-1/2 z-10 h-9 w-9 rounded-full p-0 bg-background/90 shadow-md border hover:bg-background hover:border-primary"
               onClick={scrollLeft}
               variant="ghost"
             >
-              <ChevronLeftIcon className="h-4 w-4" />
+              <ChevronLeftIcon className="h-5 w-5" />
             </Button>
             
             <Button 
-              className="absolute right-0 top-1/2 -translate-y-1/2 z-10 h-8 w-8 rounded-full p-0 bg-background/80 shadow-md border"
+              className="absolute right-0 top-1/2 -translate-y-1/2 z-10 h-9 w-9 rounded-full p-0 bg-background/90 shadow-md border hover:bg-background hover:border-primary"
               onClick={scrollRight}
               variant="ghost"
             >
-              <ChevronRightIcon className="h-4 w-4" />
+              <ChevronRightIcon className="h-5 w-5" />
             </Button>
           </>
         )}
         
-        {/* Scrollable container */}
+        {/* Scrollable container with padding for navigation buttons */}
         <div 
           ref={scrollContainerRef}
-          className="overflow-x-auto pb-4 hide-scrollbar scroll-smooth"
+          className="overflow-x-auto pb-4 hide-scrollbar scroll-smooth px-2"
+          style={{ scrollBehavior: 'smooth', transition: 'all 0.5s ease' }}
         >
-          <div className="flex gap-4" style={{ minWidth: "min-content" }}>
+          <div className="flex gap-4 px-3" style={{ minWidth: "min-content" }}>
             {orderedFavorites.map((favorite: any) => {
               const creek = favorite.creek;
               const measurements = getLatestMeasurements(creek);
