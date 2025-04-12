@@ -65,7 +65,7 @@ export default function NotFound() {
   }, []);
   
   return (
-    <div className="min-h-screen w-full flex flex-col items-center justify-center relative overflow-hidden bg-gradient-to-b from-blue-50 to-blue-100">
+    <div className="min-h-screen w-full flex flex-col items-center justify-center relative overflow-hidden">
       {/* Bubbles */}
       {bubbles.map(bubble => (
         <div 
