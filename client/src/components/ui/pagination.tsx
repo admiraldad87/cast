@@ -1,219 +1,149 @@
-import * as React from "react"
-import { ChevronLeft, ChevronRight, MoreHorizontal } from "lucide-react"
+import React from 'react';
+import { Button } from './button';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
-import { cn } from "@/lib/utils"
-import { ButtonProps, buttonVariants } from "@/components/ui/button"
-
-// The original shadcn components that some parts of the application use
-const PaginationRoot = ({
-  className,
-  ...props
-}: React.ComponentProps<"nav">) => (
+// Main Pagination Component
+const Pagination = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(({ className, ...props }, ref) => (
   <nav
-    role="navigation"
-    aria-label="pagination"
+    ref={ref}
     className={cn("mx-auto flex w-full justify-center", className)}
     {...props}
   />
-)
-PaginationRoot.displayName = "Pagination"
+));
+Pagination.displayName = "Pagination";
 
-const PaginationContent = ({
-  className,
-  ...props
-}: React.ComponentProps<"ul">) => (
+// Pagination Content
+const PaginationContent = React.forwardRef<HTMLUListElement, React.HTMLAttributes<HTMLUListElement>>(({ className, ...props }, ref) => (
   <ul
+    ref={ref}
     className={cn("flex flex-row items-center gap-1", className)}
     {...props}
   />
-)
-PaginationContent.displayName = "PaginationContent"
+));
+PaginationContent.displayName = "PaginationContent";
 
-const PaginationItem = ({
-  className,
-  ...props
-}: React.ComponentProps<"li">) => (
-  <li className={cn("", className)} {...props} />
-)
-PaginationItem.displayName = "PaginationItem"
+// Pagination Item
+const PaginationItem = React.forwardRef<HTMLLIElement, React.HTMLAttributes<HTMLLIElement>>(({ className, ...props }, ref) => (
+  <li ref={ref} className={cn("", className)} {...props} />
+));
+PaginationItem.displayName = "PaginationItem";
 
+// Pagination Link
 type PaginationLinkProps = {
-  isActive?: boolean
-} & Pick<ButtonProps, "size"> &
-  React.ComponentProps<"a">
+  isActive?: boolean;
+} & React.ComponentProps<typeof Button>;
 
-const PaginationLink = ({
-  className,
-  isActive,
-  size = "icon",
-  ...props
-}: PaginationLinkProps) => (
-  <a
-    aria-current={isActive ? "page" : undefined}
-    className={cn(
-      buttonVariants({
-        variant: isActive ? "default" : "outline",
-        size,
-      }),
-      className
-    )}
+const PaginationLink = ({ className, isActive, ...props }: PaginationLinkProps) => (
+  <Button
+    variant={isActive ? "default" : "outline"}
+    size="sm"
+    className={cn(className)}
     {...props}
   />
-)
-PaginationLink.displayName = "PaginationLink"
+);
+PaginationLink.displayName = "PaginationLink";
 
-const PaginationPrevious = ({
-  className,
-  ...props
-}: React.ComponentProps<typeof PaginationLink>) => (
-  <PaginationLink
-    aria-label="Go to previous page"
+// Pagination Previous
+const PaginationPrevious = ({ className, ...props }: React.ComponentProps<typeof Button>) => (
+  <Button
+    variant="outline"
     size="sm"
-    className={cn("gap-1 pl-2.5", className)}
+    className={cn("gap-1", className)}
     {...props}
   >
     <ChevronLeft className="h-4 w-4" />
     <span>Previous</span>
-  </PaginationLink>
-)
-PaginationPrevious.displayName = "PaginationPrevious"
+  </Button>
+);
+PaginationPrevious.displayName = "PaginationPrevious";
 
-const PaginationNext = ({
-  className,
-  ...props
-}: React.ComponentProps<typeof PaginationLink>) => (
-  <PaginationLink
-    aria-label="Go to next page"
+// Pagination Next
+const PaginationNext = ({ className, ...props }: React.ComponentProps<typeof Button>) => (
+  <Button
+    variant="outline"
     size="sm"
-    className={cn("gap-1 pr-2.5", className)}
+    className={cn("gap-1", className)}
     {...props}
   >
     <span>Next</span>
     <ChevronRight className="h-4 w-4" />
-  </PaginationLink>
-)
-PaginationNext.displayName = "PaginationNext"
+  </Button>
+);
+PaginationNext.displayName = "PaginationNext";
 
-// Our custom Pagination component for creek search
-const Pagination = ({ 
-  currentPage = 1, 
-  totalPages = 1, 
-  onPageChange, 
-  className, 
-  ...props 
-}: { 
-  currentPage: number; 
-  totalPages: number; 
-  onPageChange: (page: number) => void; 
-} & React.ComponentProps<"nav">) => {
-  // Generate the pages array
-  const generatePages = () => {
-    // If 7 or fewer pages, show all
-    if (totalPages <= 7) {
+// Our custom pagination function that uses the components above
+interface SimplePaginationProps {
+  currentPage: number;
+  totalPages: number;
+  onPageChange: (page: number) => void;
+}
+
+function SimplePagination({ currentPage, totalPages, onPageChange }: SimplePaginationProps) {
+  const maxPageNumbers = 5;
+  
+  // Calculate page numbers to show
+  const getPageNumbers = () => {
+    if (totalPages <= maxPageNumbers) {
+      // If we have fewer pages than our max, show all pages
       return Array.from({ length: totalPages }, (_, i) => i + 1);
     }
     
-    // Always include first and last page
-    let pages: (number | 'ellipsis')[] = [1];
+    const leftOffset = Math.floor(maxPageNumbers / 2);
+    const rightOffset = Math.ceil(maxPageNumbers / 2) - 1;
     
-    // Add ellipsis and nearby pages
-    if (currentPage <= 3) {
-      pages = [...pages, 2, 3, 4, 'ellipsis', totalPages];
-    } else if (currentPage >= totalPages - 2) {
-      pages = [...pages, 'ellipsis', totalPages - 3, totalPages - 2, totalPages - 1, totalPages];
-    } else {
-      pages = [...pages, 'ellipsis', currentPage - 1, currentPage, currentPage + 1, 'ellipsis', totalPages];
+    if (currentPage <= leftOffset) {
+      // We're near the start, show first {maxPageNumbers} pages
+      return Array.from({ length: maxPageNumbers }, (_, i) => i + 1);
     }
     
-    return pages;
+    if (currentPage >= totalPages - rightOffset) {
+      // We're near the end, show last {maxPageNumbers} pages
+      return Array.from({ length: maxPageNumbers }, (_, i) => totalPages - maxPageNumbers + i + 1);
+    }
+    
+    // We're in the middle, show current page and surroundings
+    return Array.from({ length: maxPageNumbers }, (_, i) => currentPage - leftOffset + i);
   };
   
-  const pages = generatePages();
-  
   return (
-    <nav
-      role="navigation"
-      aria-label="pagination"
-      className={cn("mx-auto flex w-full justify-center", className)}
-      {...props}
-    >
-      <ul className="flex flex-row items-center gap-1">
-        {/* Previous button */}
-        <li>
-          <button
-            onClick={() => currentPage > 1 && onPageChange(currentPage - 1)}
-            disabled={currentPage === 1}
-            className={cn(
-              buttonVariants({
-                variant: "outline",
-                size: "sm",
-              }),
-              "gap-1 px-2",
-              currentPage === 1 && "opacity-50 cursor-not-allowed"
-            )}
-          >
-            <ChevronLeft className="h-4 w-4" />
-            <span className="sr-only sm:not-sr-only sm:inline-block">Previous</span>
-          </button>
-        </li>
+    <Pagination>
+      <PaginationContent>
+        <PaginationItem>
+          <PaginationPrevious 
+            onClick={() => onPageChange(currentPage - 1)}
+            className={currentPage === 1 ? "pointer-events-none opacity-50" : ""}
+          />
+        </PaginationItem>
         
-        {/* Page numbers */}
-        {pages.map((page, i) => (
-          <li key={i}>
-            {page === 'ellipsis' ? (
-              <span
-                aria-hidden
-                className="flex h-9 w-9 items-center justify-center"
-              >
-                <MoreHorizontal className="h-4 w-4" />
-                <span className="sr-only">More pages</span>
-              </span>
-            ) : (
-              <button
-                onClick={() => onPageChange(page)}
-                aria-current={currentPage === page ? "page" : undefined}
-                className={cn(
-                  buttonVariants({
-                    variant: currentPage === page ? "default" : "outline",
-                    size: "icon",
-                  })
-                )}
-              >
-                {page}
-              </button>
-            )}
-          </li>
+        {getPageNumbers().map(page => (
+          <PaginationItem key={page}>
+            <PaginationLink
+              onClick={() => onPageChange(page)}
+              isActive={currentPage === page}
+            >
+              {page}
+            </PaginationLink>
+          </PaginationItem>
         ))}
         
-        {/* Next button */}
-        <li>
-          <button
-            onClick={() => currentPage < totalPages && onPageChange(currentPage + 1)}
-            disabled={currentPage === totalPages}
-            className={cn(
-              buttonVariants({
-                variant: "outline",
-                size: "sm",
-              }),
-              "gap-1 px-2",
-              currentPage === totalPages && "opacity-50 cursor-not-allowed"
-            )}
-          >
-            <span className="sr-only sm:not-sr-only sm:inline-block">Next</span>
-            <ChevronRight className="h-4 w-4" />
-          </button>
-        </li>
-      </ul>
-    </nav>
+        <PaginationItem>
+          <PaginationNext 
+            onClick={() => onPageChange(currentPage + 1)}
+            className={currentPage === totalPages ? "pointer-events-none opacity-50" : ""}
+          />
+        </PaginationItem>
+      </PaginationContent>
+    </Pagination>
   );
-};
+}
 
 export {
   Pagination,
-  PaginationRoot as Pagination2,
   PaginationContent,
   PaginationItem,
   PaginationLink,
   PaginationNext,
-  PaginationPrevious
-}
+  PaginationPrevious,
+  SimplePagination as FeaturedCastsPagination
+};

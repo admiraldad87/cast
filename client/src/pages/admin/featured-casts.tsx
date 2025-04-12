@@ -1,0 +1,329 @@
+import React, { useState, useEffect } from 'react';
+import { useAdminFeaturedCasts, useAllCastsForFeaturing, useUpdateFeaturedCasts, FeaturedCast } from '@/hooks/use-featured-casts';
+import { Spinner } from '@/components/ui/spinner';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Card, CardContent } from '@/components/ui/card';
+import { FeaturedCastsPagination } from '@/components/ui/pagination';
+import { useToast } from '@/hooks/use-toast';
+import { DragDropContext, Droppable, Draggable, DropResult } from 'react-beautiful-dnd';
+import { queryClient } from '@/lib/queryClient';
+import { Link, useLocation } from 'wouter';
+import { useUser } from '@/hooks/use-user';
+
+export default function AdminFeaturedCastsPage() {
+  const { data: featuredCasts, isLoading: isLoadingFeatured } = useAdminFeaturedCasts();
+  const [searchTerm, setSearchTerm] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [selectedTab, setSelectedTab] = useState<'current' | 'manage'>('current');
+  const [draftFeaturedCasts, setDraftFeaturedCasts] = useState<FeaturedCast[]>([]);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const updateFeaturedCasts = useUpdateFeaturedCasts();
+  const { toast } = useToast();
+  const { user } = useUser();
+  const [, navigate] = useLocation();
+
+  // Search 0.5 seconds after user stops typing
+  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState(searchTerm);
+  useEffect(() => {
+    const timerId = setTimeout(() => {
+      setDebouncedSearchTerm(searchTerm);
+    }, 500);
+    return () => clearTimeout(timerId);
+  }, [searchTerm]);
+
+  const { 
+    data: allCastsData, 
+    isLoading: isLoadingAll 
+  } = useAllCastsForFeaturing(currentPage, 50, debouncedSearchTerm);
+
+  // Initialize draft featured casts when data loads
+  useEffect(() => {
+    if (featuredCasts && !draftFeaturedCasts.length) {
+      setDraftFeaturedCasts([...featuredCasts]);
+    }
+  }, [featuredCasts]);
+
+  // Redirect if not admin
+  useEffect(() => {
+    if (user && !user.isAdmin) {
+      navigate('/');
+      toast({
+        title: "Access Denied",
+        description: "You don't have permission to access this page.",
+        variant: "destructive"
+      });
+    }
+  }, [user, navigate, toast]);
+
+  // Handle drag and drop
+  const handleDragEnd = (result: DropResult) => {
+    if (!result.destination) return;
+    
+    const items = Array.from(draftFeaturedCasts);
+    const [reorderedItem] = items.splice(result.source.index, 1);
+    items.splice(result.destination.index, 0, reorderedItem);
+    
+    setDraftFeaturedCasts(items);
+    setHasUnsavedChanges(true);
+  };
+
+  // Handle adding a cast to featured
+  const handleAddToFeatured = (castId: number) => {
+    // Check if it's already in the draft
+    const exists = draftFeaturedCasts.some(fc => fc.castId === castId);
+    if (exists) {
+      toast({
+        title: "Already Featured",
+        description: "This cast is already in the featured list.",
+        variant: "default"
+      });
+      return;
+    }
+
+    // Get the cast details from allCastsData
+    const cast = allCastsData?.casts.find(c => c.id === castId);
+    if (!cast) return;
+
+    // Create a new featured cast object
+    const newFeaturedCast: FeaturedCast = {
+      id: Date.now(), // Temporary ID
+      castId: castId,
+      position: draftFeaturedCasts.length + 1,
+      cast: {
+        id: cast.id,
+        title: cast.title,
+        url: cast.url,
+        thumbnailUrl: cast.thumbnailUrl,
+        description: cast.description,
+        createdAt: cast.createdAt,
+        creator: cast.creator,
+        category: cast.category,
+        owner: cast.owner
+      }
+    };
+
+    setDraftFeaturedCasts([...draftFeaturedCasts, newFeaturedCast]);
+    setHasUnsavedChanges(true);
+  };
+
+  // Handle removing a cast from featured
+  const handleRemoveFromFeatured = (castId: number) => {
+    setDraftFeaturedCasts(draftFeaturedCasts.filter(fc => fc.castId !== castId));
+    setHasUnsavedChanges(true);
+  };
+
+  // Handle saving changes
+  const handleSaveChanges = async () => {
+    try {
+      // Format data for the API
+      const dataToSave = draftFeaturedCasts.map((fc, index) => ({
+        castId: fc.castId,
+        position: index + 1
+      }));
+
+      // Save to the server
+      await updateFeaturedCasts(dataToSave);
+      
+      // Update local state
+      setHasUnsavedChanges(false);
+      
+      // Invalidate queries to refresh data
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/featured-casts'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/featured-casts'] });
+      
+      toast({
+        title: "Changes Saved",
+        description: "Your featured casts have been updated successfully.",
+        variant: "default"
+      });
+    } catch (error) {
+      console.error('Error saving featured casts:', error);
+      toast({
+        title: "Error",
+        description: "There was a problem saving your changes. Please try again.",
+        variant: "destructive"
+      });
+    }
+  };
+
+  if (!user) {
+    return (
+      <div className="flex justify-center items-center h-96">
+        <Spinner size="lg" />
+      </div>
+    );
+  }
+
+  if (user && !user.isAdmin) {
+    return null; // Will redirect due to useEffect
+  }
+
+  return (
+    <div className="container mx-auto px-4 py-8">
+      <div className="flex flex-row justify-between items-center mb-8">
+        <h1 className="text-3xl font-bold">Manage Featured Casts</h1>
+        <Button asChild variant="outline">
+          <Link href="/featured-casts">View Public Page</Link>
+        </Button>
+      </div>
+
+      <div className="flex border-b mb-8">
+        <button
+          className={`pb-4 px-6 ${selectedTab === 'current' ? 'border-b-2 border-primary font-semibold' : 'text-gray-500'}`}
+          onClick={() => setSelectedTab('current')}
+        >
+          Current Featured
+        </button>
+        <button
+          className={`pb-4 px-6 ${selectedTab === 'manage' ? 'border-b-2 border-primary font-semibold' : 'text-gray-500'}`}
+          onClick={() => setSelectedTab('manage')}
+        >
+          Add New
+        </button>
+      </div>
+
+      {selectedTab === 'current' ? (
+        <div>
+          <div className="mb-4 flex justify-between items-center">
+            <h2 className="text-xl font-semibold">Current Featured Casts</h2>
+            {hasUnsavedChanges && (
+              <Button onClick={handleSaveChanges}>Save Changes</Button>
+            )}
+          </div>
+
+          {isLoadingFeatured ? (
+            <div className="flex justify-center items-center h-96">
+              <Spinner size="lg" />
+            </div>
+          ) : draftFeaturedCasts.length === 0 ? (
+            <div className="p-6 text-center border rounded-lg">
+              <p className="mb-4">No featured casts. Add some from the "Add New" tab.</p>
+              <Button onClick={() => setSelectedTab('manage')}>Add Featured Casts</Button>
+            </div>
+          ) : (
+            <DragDropContext onDragEnd={handleDragEnd}>
+              <Droppable droppableId="featured-casts">
+                {(provided) => (
+                  <div
+                    {...provided.droppableProps}
+                    ref={provided.innerRef}
+                    className="space-y-4"
+                  >
+                    {draftFeaturedCasts.map((featured, index) => (
+                      <Draggable key={featured.id} draggableId={featured.id.toString()} index={index}>
+                        {(provided) => (
+                          <div
+                            ref={provided.innerRef}
+                            {...provided.draggableProps}
+                            {...provided.dragHandleProps}
+                            className="border rounded-lg p-4 bg-white shadow-sm"
+                          >
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center gap-4">
+                                <div className="bg-gray-100 w-8 h-8 flex items-center justify-center rounded-full">
+                                  {index + 1}
+                                </div>
+                                {featured.cast.thumbnailUrl && (
+                                  <img 
+                                    src={featured.cast.thumbnailUrl} 
+                                    alt={featured.cast.title}
+                                    className="w-12 h-12 object-cover rounded-md" 
+                                  />
+                                )}
+                                <div>
+                                  <h3 className="font-medium">{featured.cast.title}</h3>
+                                  <p className="text-sm text-gray-500">
+                                    {featured.cast.creator?.creator_channel_name || featured.cast.owner?.username}
+                                  </p>
+                                </div>
+                              </div>
+                              <Button 
+                                variant="ghost" 
+                                size="sm"
+                                onClick={() => handleRemoveFromFeatured(featured.castId)}
+                              >
+                                Remove
+                              </Button>
+                            </div>
+                          </div>
+                        )}
+                      </Draggable>
+                    ))}
+                    {provided.placeholder}
+                  </div>
+                )}
+              </Droppable>
+            </DragDropContext>
+          )}
+        </div>
+      ) : (
+        <div>
+          <div className="mb-6">
+            <h2 className="text-xl font-semibold mb-4">Search All Casts</h2>
+            <Input
+              placeholder="Search by title, creator, or category..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="max-w-md"
+            />
+          </div>
+
+          {isLoadingAll ? (
+            <div className="flex justify-center items-center h-96">
+              <Spinner size="lg" />
+            </div>
+          ) : (
+            <>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 my-6">
+                {allCastsData?.casts.map((cast) => (
+                  <Card key={cast.id} className="overflow-hidden">
+                    <div className="relative">
+                      {cast.thumbnailUrl ? (
+                        <img 
+                          src={cast.thumbnailUrl} 
+                          alt={cast.title}
+                          className="w-full h-48 object-cover" 
+                        />
+                      ) : (
+                        <div className="w-full h-48 bg-gray-200 flex items-center justify-center">
+                          <span className="text-gray-500">No Thumbnail</span>
+                        </div>
+                      )}
+                    </div>
+                    <CardContent className="p-4">
+                      <h3 className="font-semibold text-lg mb-1 truncate">{cast.title}</h3>
+                      <p className="text-sm text-gray-500 mb-4">
+                        {cast.creator?.creator_channel_name || cast.owner?.username}
+                        {cast.category && ` • ${cast.category.name}`}
+                      </p>
+                      <div className="flex justify-end">
+                        <Button
+                          variant={cast.isFeatured ? "outline" : "default"}
+                          onClick={() => cast.isFeatured 
+                            ? handleRemoveFromFeatured(cast.id)
+                            : handleAddToFeatured(cast.id)
+                          }
+                        >
+                          {cast.isFeatured ? "Remove" : "Add to Featured"}
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+
+              {allCastsData && allCastsData.pagination.totalPages > 1 && (
+                <FeaturedCastsPagination
+                  currentPage={currentPage}
+                  totalPages={allCastsData.pagination.totalPages}
+                  onPageChange={setCurrentPage}
+                />
+              )}
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

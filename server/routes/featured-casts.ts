@@ -8,7 +8,7 @@ import {
   users
 } from '@db/schema';
 import { eq, sql, desc, asc, like, and, or, inArray, isNull } from 'drizzle-orm';
-import { requireAuth, requireAdmin } from '../middlewares/auth';
+import { checkPermission } from '../middleware/check-permission';
 
 const router = express.Router();
 
@@ -37,7 +37,7 @@ router.get('/api/featured-casts', async (req, res) => {
 });
 
 // Admin: Get all casts with search and pagination (for admin featured cast management)
-router.get('/api/admin/featured-casts/all-casts', requireAdmin, async (req, res) => {
+router.get('/api/admin/featured-casts/all-casts', checkPermission('feature', 'manage-content'), async (req, res) => {
   try {
     const search = (req.query.search as string) || '';
     const page = parseInt(req.query.page as string) || 1;
@@ -126,7 +126,7 @@ router.get('/api/admin/featured-casts/all-casts', requireAdmin, async (req, res)
 });
 
 // Admin: Get current featured casts (for admin view)
-router.get('/api/admin/featured-casts', requireAdmin, async (req, res) => {
+router.get('/api/admin/featured-casts', checkPermission('feature', 'manage-content'), async (req, res) => {
   try {
     const featured = await db.query.featuredCasts.findMany({
       orderBy: asc(featuredCasts.position),
@@ -149,7 +149,7 @@ router.get('/api/admin/featured-casts', requireAdmin, async (req, res) => {
 });
 
 // Admin: Update featured casts (replace all with new ordering)
-router.post('/api/admin/featured-casts', requireAdmin, async (req, res) => {
+router.post('/api/admin/featured-casts', checkPermission('feature', 'manage-content'), async (req, res) => {
   try {
     const { featuredCasts: newFeatured } = req.body;
 

@@ -6638,6 +6638,7 @@ export function registerRoutes(app: Express): void {
   app.use('/api/admin/email', adminEmailRoutes);
   app.use('/api/auth', authRoutes);
   app.use('/api/email-diagnostics', emailDiagnosticsRoutes);
+  app.use('/', featuredCastsRoutes);
   app.use('/', creekRoutes);
   app.use('/', weatherRoutes);
 }
