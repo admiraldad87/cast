@@ -28,6 +28,7 @@ import RoadmapPage from "@/pages/roadmap"; // Added import for public roadmap
 import PopularCreeksPage from "@/pages/popular-creeks"; // Added import for popular creeks page
 import FeaturedCastsPage from "@/pages/featured-casts"; // Added import for featured casts page
 import AdminFeaturedCastsPage from "@/pages/admin/featured-casts"; // Added import for admin featured casts page
+import SiteNotificationsAdmin from "@/pages/admin/site-notifications"; // Added import for site notifications admin
 
 function LayoutWrapper({
   component: Component,
@@ -398,6 +399,16 @@ function Router() {
           component={() => (
             <ProtectedRoute
               component={AdminFeaturedCastsPage}
+              requireAdmin
+              layout={AdminLayout}
+            />
+          )}
+        />
+        <Route
+          path="/admin/site-notifications"
+          component={() => (
+            <ProtectedRoute
+              component={SiteNotificationsAdmin}
               requireAdmin
               layout={AdminLayout}
             />
