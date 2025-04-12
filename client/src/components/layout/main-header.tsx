@@ -166,7 +166,6 @@ export default function MainHeader() {
 
               <div className="flex items-center gap-2">
                 <BassCoinsDisplay />
-                <NotificationsDropdown />
                 <div className="flex items-center gap-2">
                   <TooltipProvider>
                     <Tooltip>

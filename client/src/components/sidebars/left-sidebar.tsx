@@ -14,8 +14,15 @@ const CATEGORIES = {
   RESOURCES: 'Resources'
 };
 
+// Define the menu item type for type safety
+type MenuItem = {
+  label: string;
+  url: string;
+  icon: string;
+};
+
 // Define menu items for each category
-const MENU_STRUCTURE = {
+const MENU_STRUCTURE: Record<string, MenuItem[]> = {
   [CATEGORIES.DISCOVERY]: [
     { label: 'Popular Creeks', url: '/popular-creeks', icon: 'Droplets' },
     { label: 'Featured Casts', url: '/featured-casts', icon: 'Video' },
@@ -56,8 +63,10 @@ const CATEGORY_ICONS = {
 
 export default function LeftSidebar() {
   const { data: menuItems } = useMenu('main');
-  const [expandedCategories, setExpandedCategories] = useState(
-    Object.values(CATEGORIES).reduce((acc, category) => ({ ...acc, [category]: true }), {})
+  
+  // Define expanded categories state with proper typing
+  const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>(
+    Object.values(CATEGORIES).reduce((acc, category) => ({ ...acc, [category]: true }), {} as Record<string, boolean>)
   );
 
   // Toggle a category's expanded state
@@ -87,11 +96,18 @@ export default function LeftSidebar() {
               <div key={category} className="space-y-1">
                 {/* Category heading */}
                 <div 
-                  className="flex items-center cursor-pointer px-2 py-1 hover:bg-orange-50/20 rounded"
+                  className="flex items-center justify-between cursor-pointer px-2 py-1 hover:bg-orange-50/20 rounded"
                   onClick={() => toggleCategory(category)}
                 >
-                  <CategoryIcon className="h-4 w-4 mr-2 text-primary" />
-                  <span className="font-medium text-sm">{category}</span>
+                  <div className="flex items-center">
+                    <CategoryIcon className="h-4 w-4 mr-2 text-primary" />
+                    <span className="font-medium text-sm">{category}</span>
+                  </div>
+                  {isExpanded ? (
+                    <LucideIcons.ChevronDown className="h-3 w-3 text-muted-foreground" />
+                  ) : (
+                    <LucideIcons.ChevronRight className="h-3 w-3 text-muted-foreground" />
+                  )}
                 </div>
 
                 {/* Category items */}
