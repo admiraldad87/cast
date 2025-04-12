@@ -6641,6 +6641,7 @@ export function registerRoutes(app: Express): void {
   app.use('/api/email-diagnostics', emailDiagnosticsRoutes);
   app.use('/', featuredCastsRoutes);
   app.use('/', creekRoutes);
+  app.use('/', siteNotificationRoutes);
   app.use('/', weatherRoutes);
 }
 
