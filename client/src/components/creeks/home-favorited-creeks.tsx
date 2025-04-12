@@ -1,12 +1,11 @@
 import { useState, useEffect } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { HeartIcon, ExternalLinkIcon, ChevronRightIcon } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
+import { HeartIcon, ChevronRightIcon } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useCreekFavorites } from '@/hooks/use-creek-favorites';
 import { Link } from 'wouter';
-import CreekWeatherIcon from '@/components/creeks/creek-weather-icon';
+import CreekCard from '@/components/creeks/creek-card';
 
 type Creek = {
   id: number;
@@ -91,46 +90,39 @@ export default function HomeFavoritedCreeks({ userId }: { userId: number | null 
             {topFavorites.map((favorite: any) => {
               const creek = favorite.creek;
               
+              // Extract measurements from creek metadata if available
+              const measurements = {
+                depth: null,
+                flow: null,
+                time: null
+              };
+
+              // Look for depth and flow values in the time series data if available
+              if (creek.metadata?.value?.timeSeries) {
+                creek.metadata.value.timeSeries.forEach((series: any) => {
+                  const variableName = series.variable?.variableName || '';
+                  const latestValue = series.values?.[0]?.value?.[0]?.value || null;
+                  const timeStamp = series.values?.[0]?.value?.[0]?.dateTime || null;
+                  
+                  if (variableName.toLowerCase().includes('gage height') || variableName.toLowerCase().includes('depth')) {
+                    measurements.depth = latestValue;
+                  } else if (variableName.toLowerCase().includes('discharge') || variableName.toLowerCase().includes('flow')) {
+                    measurements.flow = latestValue;
+                  }
+                  
+                  if (timeStamp && !measurements.time) {
+                    measurements.time = timeStamp;
+                  }
+                });
+              }
+              
               return (
-                <div
+                <CreekCard 
                   key={favorite.id}
-                  className="bg-card border rounded-lg p-3 shadow-sm hover:shadow-md hover:border-primary/50 transition-all duration-200 flex-shrink-0 w-[280px] sm:w-[280px] lg:w-[280px] flex-none flex flex-col min-h-[200px]"
-                >
-                  <div className="mb-2">
-                    <h3 className="font-semibold truncate">{creek.name}</h3>
-                    <div className="text-xs text-muted-foreground">
-                      {creek.county ? `${creek.county.countyName}, ${creek.county.stateName}` : 'Unknown location'}
-                    </div>
-                  </div>
-                  
-                  <div className="flex items-center gap-3 mb-3">
-                    <CreekWeatherIcon 
-                      metadata={creek.metadata} 
-                      baselineDepth={creek.baselineDepth ? parseFloat(creek.baselineDepth) : null}
-                      baselineFlow={creek.baselineFlow ? parseFloat(creek.baselineFlow) : null}
-                      showLabel={true}
-                    />
-                    
-                    <Badge variant={creek.active ? "default" : "secondary"}>
-                      {creek.active ? "Active" : "Inactive"}
-                    </Badge>
-                  </div>
-                  
-                  <div className="flex justify-between items-center mt-auto pt-2 border-t">
-                    <span className="text-xs text-muted-foreground">
-                      Last Updated: {new Date(creek.lastUpdated).toLocaleString()}
-                    </span>
-                    
-                    <Button
-                      variant="ghost" 
-                      size="sm"
-                      className="h-6 w-6 p-0"
-                      onClick={() => window.open(`https://waterdata.usgs.gov/monitoring-location/${creek.usgsId}`, '_blank')}
-                    >
-                      <ExternalLinkIcon className="h-3 w-3" />
-                    </Button>
-                  </div>
-                </div>
+                  creek={creek}
+                  measurements={measurements}
+                  favoriteId={favorite.id}
+                />
               );
             })}
           </div>
