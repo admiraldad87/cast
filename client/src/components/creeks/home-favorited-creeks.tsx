@@ -94,7 +94,7 @@ export default function HomeFavoritedCreeks({ userId }: { userId: number | null 
               return (
                 <div
                   key={favorite.id}
-                  className="bg-card border rounded-lg p-3 shadow-sm hover:shadow-md hover:border-primary/50 transition-all duration-200 flex-shrink-0 w-[280px] sm:w-[280px] lg:w-[280px] flex-none flex flex-col"
+                  className="bg-card border rounded-lg p-3 shadow-sm hover:shadow-md hover:border-primary/50 transition-all duration-200 flex-shrink-0 w-[280px] sm:w-[280px] lg:w-[280px] flex-none flex flex-col min-h-[180px]"
                 >
                   <div className="flex justify-between items-start mb-2">
                     <div className="flex-grow">
