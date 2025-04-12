@@ -10,7 +10,7 @@
 
 import { db } from '@db';
 import { creeks } from '@db/schema';
-import { eq } from 'drizzle-orm';
+import { eq, isNotNull } from 'drizzle-orm';
 import {
   refreshCreekMetadata,
   extractDepthValues,
@@ -52,7 +52,7 @@ export async function calculateBaselines() {
       .from(creeks)
       .where(
         // Only process creeks that have metadata (not null)
-        ne(creeks.metadata, null)
+        isNotNull(creeks.metadata)
       );
     
     logger.info(`Found ${allCreeks.length} creeks with metadata for baseline calculations`);
@@ -71,7 +71,15 @@ export async function calculateBaselines() {
     
     for (const creek of allCreeks) {
       try {
-        await calculateCreekBaseline(creek);
+        // Cast the creek object to match our expected type
+        const creekWithMetadata: CreekWithMetadata = {
+          id: creek.id,
+          usgsId: creek.usgsId,
+          name: creek.name,
+          metadata: creek.metadata as CreekWithMetadata['metadata']
+        };
+        
+        await calculateCreekBaseline(creekWithMetadata);
         results.success++;
       } catch (error) {
         logger.error(`Failed to calculate baseline for creek ${creek.usgsId} (${creek.name}):`, error);
@@ -210,8 +218,16 @@ export async function refreshAndCalculateBaseline(creekId?: number) {
       // First, refresh the creek's metadata
       const creek = await refreshCreekMetadata(creekId);
       
+      // Cast the creek object to match our expected type
+      const creekWithMetadata: CreekWithMetadata = {
+        id: creek.id,
+        usgsId: creek.usgsId,
+        name: creek.name,
+        metadata: creek.metadata as CreekWithMetadata['metadata']
+      };
+      
       // Then calculate the baseline
-      return await calculateCreekBaseline(creek);
+      return await calculateCreekBaseline(creekWithMetadata);
     } else {
       // Refresh and calculate for all creeks
       logger.info('Refreshing and calculating baselines for all creeks');
@@ -223,10 +239,18 @@ export async function refreshAndCalculateBaseline(creekId?: number) {
       for (const creek of allCreeks) {
         try {
           // Refresh metadata
-          await refreshCreekMetadata(creek.id);
+          const refreshedCreek = await refreshCreekMetadata(creek.id);
+          
+          // Cast the creek object to match our expected type
+          const creekWithMetadata: CreekWithMetadata = {
+            id: refreshedCreek.id,
+            usgsId: refreshedCreek.usgsId,
+            name: refreshedCreek.name,
+            metadata: refreshedCreek.metadata as CreekWithMetadata['metadata']
+          };
           
           // Calculate baseline
-          await calculateCreekBaseline(creek);
+          await calculateCreekBaseline(creekWithMetadata);
         } catch (error) {
           logger.error(`Error processing creek ${creek.id} (${creek.name}):`, error);
           // Continue with the next creek
