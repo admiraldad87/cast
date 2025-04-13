@@ -145,19 +145,19 @@ type FormData = z.infer<typeof formSchema>;
 interface EditModalProps {
   isOpen: boolean;
   onClose: () => void;
-  item: FormData | null;
-  onSave: (data: FormData) => void;
+  menuItem: FormData | null;
+  menuType: string;
 }
 
 export default function EditModal({
   isOpen,
   onClose,
-  item,
-  onSave,
+  menuItem,
+  menuType,
 }: EditModalProps) {
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
-    defaultValues: item || {
+    defaultValues: menuItem || {
       label: "",
       url: "",
       icon: "",
@@ -166,9 +166,53 @@ export default function EditModal({
     },
   });
 
-  const handleSubmit = (data: FormData) => {
-    onSave(data);
-    onClose();
+  const handleSubmit = async (data: FormData) => {
+    try {
+      // If we're editing an existing item
+      if (menuItem?.id) {
+        const response = await fetch(`/api/admin/menu/${menuItem.id}`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            ...data,
+            menuType: menuType,
+          }),
+        });
+
+        if (!response.ok) {
+          throw new Error('Failed to update menu item');
+        }
+      } else {
+        // If we're creating a new item
+        const response = await fetch('/api/admin/menu', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            ...data,
+            menuType: menuType,
+          }),
+        });
+
+        if (!response.ok) {
+          throw new Error('Failed to create menu item');
+        }
+      }
+      
+      // Invalidate the query cache after successful operation
+      const queryClient = window.queryClient;
+      if (queryClient) {
+        queryClient.invalidateQueries({ queryKey: ['/api/menu'] });
+      }
+      
+      onClose();
+    } catch (error) {
+      console.error('Error saving menu item:', error);
+      // You might want to show an error toast here
+    }
   };
 
   return (
@@ -176,7 +220,7 @@ export default function EditModal({
       <DialogContent className="sm:max-w-[600px] w-[90vw] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-xl font-semibold">
-            {item ? "Edit Menu Item" : "Add Menu Item"}
+            {menuItem ? "Edit Menu Item" : "Add Menu Item"}
           </DialogTitle>
         </DialogHeader>
         <Form {...form}>
@@ -371,7 +415,7 @@ export default function EditModal({
                 Cancel
               </Button>
               <Button type="submit">
-                {item ? "Save Changes" : "Add Item"}
+                {menuItem ? "Save Changes" : "Add Item"}
               </Button>
             </div>
           </form>
