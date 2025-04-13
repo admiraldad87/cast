@@ -368,6 +368,41 @@ export default function CreekManagement() {
               {isImporting ? "Importing..." : "Import Creeks"}
             </label>
           </div>
+          
+          <Button 
+            onClick={() => {
+              if (window.confirm("This will attempt to update all creeks without county information. Continue?")) {
+                // Call the API endpoint to update counties
+                fetch('/api/admin/creeks/update-counties', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' }
+                })
+                .then(response => {
+                  if (!response.ok) throw new Error('Failed to update creek counties');
+                  return response.json();
+                })
+                .then(data => {
+                  toast({ 
+                    title: "County Update Complete", 
+                    description: `Updated ${data.updatedCount} creeks. Failed: ${data.failedCount}.` 
+                  });
+                  // Refresh the creek list
+                  queryClient.invalidateQueries({ queryKey: ["/api/admin/creeks"] });
+                })
+                .catch(error => {
+                  toast({
+                    title: "County Update Failed",
+                    description: error.message,
+                    variant: "destructive",
+                  });
+                });
+              }
+            }}
+            className="bg-blue-500 hover:bg-blue-600"
+          >
+            <div className="mr-2 h-4 w-4">🌎</div>
+            Update Counties
+          </Button>
 
           <Dialog open={isOpen} onOpenChange={setIsOpen}>
             <DialogTrigger asChild>

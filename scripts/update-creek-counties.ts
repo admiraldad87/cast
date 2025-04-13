@@ -1,6 +1,6 @@
 import { db } from "../db";
 import { creeks, counties } from "../db/schema";
-import { eq, and, like } from "drizzle-orm";
+import { isNull, eq, and, like } from "drizzle-orm";
 
 async function updateCreekCounties() {
   try {
@@ -10,7 +10,7 @@ async function updateCreekCounties() {
     const creeksWithoutCounty = await db
       .select()
       .from(creeks)
-      .where(eq(creeks.countyId, null));
+      .where(isNull(creeks.countyId));
     
     console.log(`Found ${creeksWithoutCounty.length} creeks without county information`);
     
