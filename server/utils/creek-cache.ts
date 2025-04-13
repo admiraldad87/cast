@@ -283,42 +283,32 @@ export async function getCachedCreekDetails(creekId: number, options: CacheOptio
   // Create cache key for this creek
   const cacheKey = `${CACHE_KEY_PREFIX}creek:${creekId}`;
   
-  // Try to get from cache first unless force refresh is specified
+  // Always try to refresh the metadata from USGS first to ensure updated data
+  try {
+    // Import here to avoid circular dependencies
+    const { refreshCreekMetadata } = require('./creek-metadata-processor');
+    await refreshCreekMetadata(creekId);
+    console.log(`Refreshed metadata for creek ${creekId} from USGS API`);
+    
+    // Force cache invalidation since we have fresh data
+    forceRefresh = true;
+  } catch (error) {
+    console.warn(`Failed to refresh metadata for creek ${creekId}:`, error);
+    // Continue execution to at least return cached data if available
+  }
+  
+  // Try to get from cache if not forcing refresh
   if (!forceRefresh) {
     const cachedData = await safeGetCache(cacheKey);
     if (cachedData) {
       console.log(`Cache hit for creek details: ${cacheKey}`);
-      
-      // Even on cache hit, refresh the metadata in the background
-      // We don't await this so we can return the cached data immediately
-      try {
-        // Import here to avoid circular dependencies
-        const { refreshCreekMetadata } = require('./creek-metadata-processor');
-        refreshCreekMetadata(creekId).catch(error => {
-          console.warn(`Background metadata refresh failed for creek ${creekId}:`, error);
-        });
-      } catch (error) {
-        console.warn('Failed to import refreshCreekMetadata:', error);
-      }
-      
       return cachedData;
     }
   }
   
   console.log(`Cache miss for creek details: ${cacheKey}`);
   
-  try {
-    // First, refresh the creek metadata from USGS to ensure we have the latest data
-    // Import here to avoid circular dependencies
-    const { refreshCreekMetadata } = require('./creek-metadata-processor');
-    await refreshCreekMetadata(creekId);
-    console.log(`Refreshed metadata for creek ${creekId} from USGS API`);
-  } catch (error) {
-    console.warn(`Failed to refresh metadata for creek ${creekId}:`, error);
-    // Continue execution to at least return the database data
-  }
-  
-  // After metadata refresh, fetch from database to get the updated record
+  // Fetch from database to get the latest record
   const [creek] = await db
     .select()
     .from(creeks)

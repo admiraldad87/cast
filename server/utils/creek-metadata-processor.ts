@@ -122,8 +122,7 @@ export async function refreshCreekMetadata(creekId: number) {
       .update(creeks)
       .set({
         metadata,
-        metadataUpdatedAt: now,
-        lastUpdated: now // Update lastUpdated to match metadataUpdatedAt
+        lastUpdated: now // Update lastUpdated timestamp when metadata is refreshed
       })
       .where(eq(creeks.id, creekId))
       .returning();
