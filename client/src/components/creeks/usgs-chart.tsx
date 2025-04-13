@@ -11,7 +11,7 @@ import {
 } from 'recharts';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ButtonGroup, Button } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 
 type TimeSeriesData = {
   dateTime: string;
@@ -90,10 +90,10 @@ export default function USGSChart({
         const formattedData = values.map((item: TimeSeriesData) => ({
           time: new Date(item.dateTime).toLocaleString(),
           value: parseFloat(item.value as string)
-        })).filter(item => !isNaN(item.value));
+        })).filter((item: ChartData) => !isNaN(item.value));
         
         // Sort by date (oldest first)
-        formattedData.sort((a, b) => new Date(a.time).getTime() - new Date(b.time).getTime());
+        formattedData.sort((a: ChartData, b: ChartData) => new Date(a.time).getTime() - new Date(b.time).getTime());
         
         // Filter based on selected time range
         const filteredData = filterDataByTimeRange(formattedData, timeRange);
@@ -166,7 +166,7 @@ export default function USGSChart({
     <Card className="p-4">
       <div className="flex justify-between items-center mb-4">
         <h3 className="text-lg font-medium">{title}</h3>
-        <ButtonGroup>
+        <div className="flex items-center space-x-1">
           <Button 
             variant={timeRange === '7d' ? 'default' : 'outline'} 
             onClick={() => setTimeRange('7d')}
@@ -195,7 +195,7 @@ export default function USGSChart({
           >
             All
           </Button>
-        </ButtonGroup>
+        </div>
       </div>
       
       {chartData.length > 0 ? (

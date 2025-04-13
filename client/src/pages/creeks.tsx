@@ -539,6 +539,36 @@ function CreekCard({ creek, userId }: { creek: any; userId: number }) {
                   </div>
                 </div>
                 
+                {/* USGS Chart Display */}
+                {creek.metadata?.value?.timeSeries && (
+                  <div className="mb-6">
+                    <h3 className="font-medium mb-3">USGS Data Chart</h3>
+                    <USGSChart 
+                      creekId={creek.id}
+                      usgsId={creek.usgsId}
+                      timeSeries={creek.metadata.value.timeSeries}
+                      // For gage height (depth) chart
+                      parameterCode="00065"
+                      title="Creek Depth Chart"
+                      yAxisLabel="Gage Height (ft)"
+                      color="#3b82f6"
+                    />
+                    
+                    <div className="mt-4">
+                      <USGSChart 
+                        creekId={creek.id}
+                        usgsId={creek.usgsId}
+                        timeSeries={creek.metadata.value.timeSeries}
+                        // For discharge (flow) chart
+                        parameterCode="00060"
+                        title="Creek Flow Chart"
+                        yAxisLabel="Discharge (cfs)"
+                        color="#10b981"
+                      />
+                    </div>
+                  </div>
+                )}
+                
                 {creek.metadata && (
                   <div>
                     <h3 className="font-medium">Additional Information</h3>
