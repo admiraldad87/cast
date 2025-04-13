@@ -47,7 +47,7 @@ export default function CreekCard({ creek, measurements, favoriteId, className =
       <div className="mb-2">
         <h3 className="font-semibold truncate">{creek.name}</h3>
         <div className="text-xs text-muted-foreground">
-          {creek.county ? `${creek.county.countyName}, ${creek.county.stateName.replace(/^[^A-Za-z]+/, '')}` : 'Unknown location'}
+          {creek.county ? `${creek.county.countyName}` : 'Unknown location'}
         </div>
       </div>
       
