@@ -73,12 +73,14 @@ router.get('/api/creeks/search', async (req, res) => {
 router.get('/api/creeks/:id', async (req, res) => {
   try {
     const creekId = parseInt(req.params.id);
+    const forceRefresh = req.query.refresh === 'true';
     
     // Use the caching layer to get creek details
     const { getCachedCreekDetails } = await import('../utils/creek-cache');
     
     // Get cached creek details (or fresh if not cached)
-    const creek = await getCachedCreekDetails(creekId);
+    // Pass forceRefresh option if specified in the query
+    const creek = await getCachedCreekDetails(creekId, { forceRefresh });
     
     if (!creek) {
       return res.status(404).json({ error: 'Creek not found' });
@@ -88,6 +90,39 @@ router.get('/api/creeks/:id', async (req, res) => {
   } catch (error) {
     console.error('Error fetching creek details:', error);
     res.status(500).json({ error: 'Failed to fetch creek details' });
+  }
+});
+
+// Force refresh creek metadata from USGS
+router.post('/api/creeks/:id/refresh', async (req, res) => {
+  try {
+    const creekId = parseInt(req.params.id);
+    
+    // Import refreshCreekMetadata dynamically to avoid circular dependencies
+    const { refreshCreekMetadata } = await import('../utils/creek-metadata-processor');
+    
+    // Force a refresh of the creek metadata from USGS
+    const updatedCreek = await refreshCreekMetadata(creekId);
+    
+    if (!updatedCreek) {
+      return res.status(404).json({ error: 'Creek not found' });
+    }
+    
+    // Import getCachedCreekDetails to get the complete creek info
+    const { getCachedCreekDetails } = await import('../utils/creek-cache');
+    
+    // Get the full creek details from the database after refresh
+    // Force a cache refresh to ensure we get the latest data
+    const creek = await getCachedCreekDetails(creekId, { forceRefresh: true });
+    
+    res.json({ 
+      success: true, 
+      message: 'Creek metadata refreshed successfully',
+      creek
+    });
+  } catch (error) {
+    console.error('Error refreshing creek metadata:', error);
+    res.status(500).json({ error: 'Failed to refresh creek metadata' });
   }
 });
 

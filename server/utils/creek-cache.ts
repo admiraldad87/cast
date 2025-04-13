@@ -278,27 +278,32 @@ export async function refreshAllCreekCaches(options = { minimal: false }) {
  * This function will also refresh the creek metadata from USGS when accessed
  */
 export async function getCachedCreekDetails(creekId: number, options: CacheOptions = {}) {
-  const { ttl = CACHE_TTL, forceRefresh = false } = options;
+  const { ttl = CACHE_TTL, forceRefresh: shouldForceRefresh = false } = options;
   
   // Create cache key for this creek
   const cacheKey = `${CACHE_KEY_PREFIX}creek:${creekId}`;
   
+  // Track if we need to force a cache refresh
+  let needsRefresh = shouldForceRefresh;
+  
   // Always try to refresh the metadata from USGS first to ensure updated data
-  try {
-    // Import here to avoid circular dependencies
-    const { refreshCreekMetadata } = require('./creek-metadata-processor');
-    await refreshCreekMetadata(creekId);
-    console.log(`Refreshed metadata for creek ${creekId} from USGS API`);
-    
-    // Force cache invalidation since we have fresh data
-    forceRefresh = true;
-  } catch (error) {
-    console.warn(`Failed to refresh metadata for creek ${creekId}:`, error);
-    // Continue execution to at least return cached data if available
+  if (shouldForceRefresh) {
+    try {
+      // Import here to avoid circular dependencies
+      const { refreshCreekMetadata } = require('./creek-metadata-processor');
+      await refreshCreekMetadata(creekId);
+      console.log(`Refreshed metadata for creek ${creekId} from USGS API`);
+      
+      // We've refreshed the data, so we should force a cache refresh
+      needsRefresh = true;
+    } catch (error) {
+      console.warn(`Failed to refresh metadata for creek ${creekId}:`, error);
+      // Continue execution to at least return cached data if available
+    }
   }
   
   // Try to get from cache if not forcing refresh
-  if (!forceRefresh) {
+  if (!needsRefresh) {
     const cachedData = await safeGetCache(cacheKey);
     if (cachedData) {
       console.log(`Cache hit for creek details: ${cacheKey}`);
