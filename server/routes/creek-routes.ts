@@ -636,6 +636,9 @@ router.post('/api/admin/creeks/update-counties', async (req, res) => {
       
       for (const creek of batch) {
         try {
+          // Debug the metadata format
+          console.log(`Processing creek ${creek.id} (${creek.name}): Metadata type: ${typeof creek.metadata}`);
+          
           // Extract county code from metadata if it exists
           if (!creek.metadata || typeof creek.metadata !== 'object') {
             failedCount++;
@@ -647,17 +650,28 @@ router.post('/api/admin/creeks/update-counties', async (req, res) => {
             continue;
           }
           
-          if (!creek.metadata?.value?.timeSeries?.[0]?.sourceInfo?.siteProperty) {
+          // Handle the different metadata formats
+          let metadataValue;
+          if ('nil' in creek.metadata && 'value' in creek.metadata) {
+            // This is the format we found with nil/name/value structure
+            metadataValue = creek.metadata.value;
+          } else {
+            // Try using the metadata directly
+            metadataValue = creek.metadata;
+          }
+          
+          // Check if we have timeSeries data
+          if (!metadataValue?.queryInfo || !metadataValue?.timeSeries?.[0]?.sourceInfo?.siteProperty) {
             failedCount++;
             results.failed.push({
               id: creek.id,
               name: creek.name,
-              reason: 'No site property data'
+              reason: 'No site property data in metadata'
             });
             continue;
           }
           
-          const siteInfo = creek.metadata.value.timeSeries[0].sourceInfo;
+          const siteInfo = metadataValue.timeSeries[0].sourceInfo;
           const countyCd = siteInfo.siteProperty.find(p => p.name === "countyCd")?.value;
           const stateCd = siteInfo.siteProperty.find(p => p.name === "stateCd")?.value;
           
