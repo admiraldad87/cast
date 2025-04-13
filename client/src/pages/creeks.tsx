@@ -261,8 +261,6 @@ export default function CreeksPage() {
 }
 
 function CreekCard({ creek, userId }: { creek: any; userId: number }) {
-  const [showDetails, setShowDetails] = useState(false);
-  const [comment, setComment] = useState('');
   const [isRefreshing, setIsRefreshing] = useState(false);
   
   // Get favorites data from context
@@ -284,35 +282,15 @@ function CreekCard({ creek, userId }: { creek: any; userId: number }) {
   const finalFavoriteStatus = favorites ? favoriteStatus : individualFavoriteStatus;
   
   // Only load comments when details are shown
-  const { data: comments, isLoading: commentsLoading } = useCreekComments(showDetails ? creek.id : undefined);
-  
   // Add refresh capability using our new hook
   const refreshCreekData = useRefreshCreekData();
   const { toast } = useToast();
   
-  // Mutations
+  // Mutation for favoriting
   const toggleFavorite = useToggleFavorite();
-  const addComment = useAddComment();
-  const deleteComment = useDeleteComment();
   
   const handleToggleFavorite = () => {
     toggleFavorite.mutate({ creekId: creek.id, userId });
-  };
-  
-  const handleAddComment = () => {
-    if (!comment.trim()) return;
-    
-    addComment.mutate({
-      creekId: creek.id,
-      userId,
-      content: comment
-    }, {
-      onSuccess: () => setComment('')
-    });
-  };
-  
-  const handleDeleteComment = (commentId: number) => {
-    deleteComment.mutate({ commentId, creekId: creek.id });
   };
 
   return (
@@ -408,213 +386,17 @@ function CreekCard({ creek, userId }: { creek: any; userId: number }) {
             View USGS Data
           </Button>
           
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setShowDetails(!showDetails)}
-          >
-            {showDetails ? "Hide Details" : "Show Details"}
-            <ChevronRightIcon className={`h-4 w-4 ml-1 transition-transform ${showDetails ? 'rotate-90' : ''}`} />
-          </Button>
+          <Link href={`/creek/${creek.id}`} className="inline-block">
+            <Button
+              variant="ghost"
+              size="sm"
+            >
+              Show Details
+              <ChevronRightIcon className="h-4 w-4 ml-1" />
+            </Button>
+          </Link>
         </div>
       </div>
-      
-      {/* Expanded details section */}
-      {showDetails && (
-        <div className="border-t p-6">
-          <Tabs defaultValue="comments">
-            <TabsList className="mb-4">
-              <TabsTrigger value="comments">Comments</TabsTrigger>
-              <TabsTrigger value="details">Creek Details</TabsTrigger>
-            </TabsList>
-            
-            <TabsContent value="comments">
-              <div className="space-y-4">
-                {/* Comment form */}
-                <div className="flex gap-2">
-                  <Textarea
-                    placeholder="Add a comment..."
-                    value={comment}
-                    onChange={(e) => setComment(e.target.value)}
-                    className="flex-grow"
-                  />
-                  <Button onClick={handleAddComment} disabled={!comment.trim()}>
-                    Post
-                  </Button>
-                </div>
-                
-                {/* Comment list */}
-                <div className="space-y-4 max-h-[400px] overflow-y-auto">
-                  {commentsLoading ? (
-                    <div className="py-4 text-center">
-                      <div className="animate-spin h-5 w-5 border-2 border-primary rounded-full border-t-transparent mx-auto" />
-                    </div>
-                  ) : comments?.length > 0 ? (
-                    comments.map((comment: any) => (
-                      <div key={comment.id} className="p-3 bg-muted rounded-md">
-                        <div className="flex justify-between">
-                          <span className="font-medium">{comment.user?.username || 'Anonymous'}</span>
-                          <div className="flex gap-2">
-                            <span className="text-xs text-muted-foreground">
-                              {new Date(comment.createdAt).toLocaleDateString()}
-                            </span>
-                            {(userId === comment.userId) && (
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-5 w-5"
-                                onClick={() => handleDeleteComment(comment.id)}
-                              >
-                                <span className="text-xs text-red-500">×</span>
-                              </Button>
-                            )}
-                          </div>
-                        </div>
-                        <p className="mt-1 text-sm">{comment.content}</p>
-                      </div>
-                    ))
-                  ) : (
-                    <p className="text-muted-foreground text-center py-4">No comments yet. Be the first to add one!</p>
-                  )}
-                </div>
-              </div>
-            </TabsContent>
-            
-            <TabsContent value="details">
-              <div className="space-y-4">
-                <div className="flex justify-between items-center">
-                  <h3 className="font-medium">Creek Details</h3>
-                  <Button 
-                    variant="outline" 
-                    size="sm"
-                    className="flex items-center gap-1"
-                    onClick={() => {
-                      setIsRefreshing(true);
-                      refreshCreekData.mutate(creek.id, {
-                        onSuccess: () => {
-                          setIsRefreshing(false);
-                          toast({
-                            title: "Creek data updated!",
-                            description: `Latest data from USGS for ${creek.name} has been loaded.`,
-                            variant: "default"
-                          });
-                        },
-                        onError: (error) => {
-                          setIsRefreshing(false);
-                          toast({
-                            title: "Update failed",
-                            description: "Could not refresh creek data. Please try again later.",
-                            variant: "destructive"
-                          });
-                          console.error('Creek refresh error:', error);
-                        }
-                      });
-                    }}
-                    disabled={isRefreshing}
-                  >
-                    <RefreshCwIcon className={`h-4 w-4 mr-1 ${isRefreshing ? 'animate-spin' : ''}`} />
-                    {isRefreshing ? 'Refreshing...' : 'Refresh Data'}
-                  </Button>
-                </div>
-                
-                {creek.description && (
-                  <div>
-                    <h3 className="font-medium">Description</h3>
-                    <p className="text-sm text-muted-foreground">{creek.description}</p>
-                  </div>
-                )}
-                
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <h3 className="font-medium">USGS ID</h3>
-                    <p className="text-sm">{creek.usgsId}</p>
-                  </div>
-                  <div>
-                    <h3 className="font-medium">Location</h3>
-                    <p className="text-sm">
-                      {creek.latitude && creek.longitude 
-                        ? `${parseFloat(String(creek.latitude)).toFixed(5)}, ${parseFloat(String(creek.longitude)).toFixed(5)}` 
-                        : 'Location not available'}
-                    </p>
-                  </div>
-                </div>
-                
-                {/* USGS Chart Display */}
-                {creek.metadata?.value?.timeSeries && (
-                  <div className="mb-6">
-                    <h3 className="font-medium mb-3">USGS Data Chart</h3>
-                    <USGSChart 
-                      creekId={creek.id}
-                      usgsId={creek.usgsId}
-                      timeSeries={creek.metadata.value.timeSeries}
-                      // For gage height (depth) chart
-                      parameterCode="00065"
-                      title="Creek Depth Chart"
-                      yAxisLabel="Gage Height (ft)"
-                      color="#3b82f6"
-                    />
-                    
-                    <div className="mt-4">
-                      <USGSChart 
-                        creekId={creek.id}
-                        usgsId={creek.usgsId}
-                        timeSeries={creek.metadata.value.timeSeries}
-                        // For discharge (flow) chart
-                        parameterCode="00060"
-                        title="Creek Flow Chart"
-                        yAxisLabel="Discharge (cfs)"
-                        color="#10b981"
-                      />
-                    </div>
-                  </div>
-                )}
-                
-                {creek.metadata && (
-                  <div>
-                    <h3 className="font-medium">Additional Information</h3>
-                    <div className="space-y-2 mt-2">
-                      {creek.metadata.value?.timeSeries && (
-                        <div className="grid grid-cols-2 gap-4">
-                          {creek.metadata.value.timeSeries.map((series: any, index: number) => {
-                            // Extract meaningful information from time series data
-                            const variableName = series.variable?.variableName || 'Unknown Variable';
-                            const variableDescription = series.variable?.variableDescription || '';
-                            const unit = series.variable?.unit?.unitCode || '';
-                            const latestValue = series.values?.[0]?.value?.[0]?.value || 'No data';
-                            const timeStamp = series.values?.[0]?.value?.[0]?.dateTime || '';
-                            
-                            // Format date if available
-                            const formattedDate = timeStamp ? 
-                              new Date(timeStamp).toLocaleString() : 'No timestamp';
-                            
-                            return (
-                              <div key={index} className="bg-muted p-3 rounded">
-                                <h4 className="font-medium text-sm">{variableName}</h4>
-                                <p className="text-xs text-muted-foreground">{variableDescription}</p>
-                                <div className="mt-1">
-                                  <span className="text-sm font-bold">{latestValue} {unit}</span>
-                                  <p className="text-xs text-muted-foreground">as of {formattedDate}</p>
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      )}
-                      
-                      {/* If there's no time series data, display other metadata */}
-                      {!creek.metadata.value?.timeSeries && (
-                        <div className="p-2 bg-muted rounded">
-                          <p className="text-sm">No flow or measurement data available</p>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
-            </TabsContent>
-          </Tabs>
-        </div>
-      )}
     </Card>
   );
 }
