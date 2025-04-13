@@ -637,6 +637,16 @@ router.post('/api/admin/creeks/update-counties', async (req, res) => {
       for (const creek of batch) {
         try {
           // Extract county code from metadata if it exists
+          if (!creek.metadata || typeof creek.metadata !== 'object') {
+            failedCount++;
+            results.failed.push({
+              id: creek.id,
+              name: creek.name,
+              reason: `Invalid metadata: ${JSON.stringify(creek.metadata).substring(0, 100)}`
+            });
+            continue;
+          }
+          
           if (!creek.metadata?.value?.timeSeries?.[0]?.sourceInfo?.siteProperty) {
             failedCount++;
             results.failed.push({

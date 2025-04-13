@@ -395,10 +395,11 @@ export default function CreekManagement() {
                   return response.json();
                 })
                 .then(data => {
+                  console.log("County update response:", data);
                   setCountyUpdateResults({
                     updatedCount: data.updatedCount,
                     failedCount: data.failedCount,
-                    totalProcessed: data.updatedCount + data.failedCount,
+                    totalProcessed: data.totalProcessed || data.updatedCount + data.failedCount,
                     results: data.results || { updated: [], failed: [] }
                   });
                   
