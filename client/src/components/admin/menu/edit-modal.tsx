@@ -168,17 +168,19 @@ export default function EditModal({
 
   const handleSubmit = async (data: FormData) => {
     try {
+      // Extended FormData with id if it exists
+      const extendedData = menuItem && 'id' in menuItem ? 
+        { ...data, id: menuItem.id, menuType } : 
+        { ...data, menuType };
+        
       // If we're editing an existing item
-      if (menuItem?.id) {
+      if (menuItem && 'id' in menuItem) {
         const response = await fetch(`/api/admin/menu/${menuItem.id}`, {
           method: 'PUT',
           headers: {
             'Content-Type': 'application/json',
           },
-          body: JSON.stringify({
-            ...data,
-            menuType: menuType,
-          }),
+          body: JSON.stringify(extendedData),
         });
 
         if (!response.ok) {
@@ -191,10 +193,7 @@ export default function EditModal({
           headers: {
             'Content-Type': 'application/json',
           },
-          body: JSON.stringify({
-            ...data,
-            menuType: menuType,
-          }),
+          body: JSON.stringify(extendedData),
         });
 
         if (!response.ok) {
@@ -202,11 +201,10 @@ export default function EditModal({
         }
       }
       
-      // Invalidate the query cache after successful operation
-      const queryClient = window.queryClient;
-      if (queryClient) {
-        queryClient.invalidateQueries({ queryKey: ['/api/menu'] });
-      }
+      // Refresh page to see updated menu items
+      setTimeout(() => {
+        window.location.reload();
+      }, 500);
       
       onClose();
     } catch (error) {
@@ -323,7 +321,7 @@ export default function EditModal({
                                       value={iconName}
                                       className="flex flex-col items-center justify-center p-2 hover:bg-accent rounded-md cursor-pointer"
                                     >
-                                      <Icon className="h-5 w-5" />
+                                      {React.createElement(Icon as any, { className: "h-5 w-5" })}
                                       <span className="text-xs mt-1 truncate w-full text-center">
                                         {iconName}
                                       </span>
