@@ -34,8 +34,16 @@ export interface TimeSeriesData {
   }[];
 }
 
+// Cache item with expiry time
+interface CacheItem {
+  data: USGSApiResponse;
+  expiry: number; // Timestamp when this cache entry expires
+}
+
 // Cache for creek metadata to avoid duplicate fetches
-const metadataCache = new Map<string, USGSApiResponse>();
+// Each entry expires after 1 hour (3600000 ms)
+const CACHE_TTL = 3600000; // 1 hour in milliseconds
+const metadataCache = new Map<string, CacheItem>();
 
 /**
  * Fetches creek metadata from USGS API
@@ -44,10 +52,20 @@ const metadataCache = new Map<string, USGSApiResponse>();
  */
 export async function fetchCreekMetadata(usgsId: string): Promise<USGSApiResponse> {
   try {
-    // Check if we have cached metadata
+    const now = Date.now();
+    
+    // Check if we have valid cached metadata (not expired)
     if (metadataCache.has(usgsId)) {
-      logger.debug(`Using cached metadata for creek ${usgsId}`);
-      return metadataCache.get(usgsId) as USGSApiResponse;
+      const cacheItem = metadataCache.get(usgsId) as CacheItem;
+      
+      // Only use cache if it hasn't expired
+      if (now < cacheItem.expiry) {
+        logger.debug(`Using cached metadata for creek ${usgsId}`);
+        return cacheItem.data;
+      } else {
+        logger.info(`Cache expired for creek ${usgsId}, fetching fresh data`);
+        // Let the cached item be replaced below
+      }
     }
 
     // USGS API endpoint for station data
@@ -64,8 +82,11 @@ export async function fetchCreekMetadata(usgsId: string): Promise<USGSApiRespons
     
     const data = await response.json() as USGSApiResponse;
     
-    // Cache the metadata
-    metadataCache.set(usgsId, data);
+    // Cache the metadata with expiry time
+    metadataCache.set(usgsId, {
+      data,
+      expiry: now + CACHE_TTL
+    });
     
     return data;
   } catch (error) {
@@ -232,5 +253,5 @@ export function getDepthUnit(metadata: USGSApiResponse | null): string {
  */
 export function clearMetadataCache() {
   metadataCache.clear();
-  logger.debug('Creek metadata cache cleared');
+  logger.info('Creek metadata cache cleared, will fetch fresh data from USGS API');
 }

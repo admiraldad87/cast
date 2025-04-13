@@ -1,5 +1,6 @@
 import { CronJob } from 'cron';
 import { refreshAllCreekCaches } from '../utils/creek-cache';
+import { clearMetadataCache } from '../utils/creek-metadata-processor';
 
 // Cron job instance
 let creekCacheJob: CronJob | null = null;
@@ -21,6 +22,10 @@ export function startCreekCacheJob() {
   creekCacheJob = new CronJob('0 0 * * * *', async () => {
     console.log(`Running scheduled creek cache refresh: ${new Date().toISOString()}`);
     try {
+      // Clear metadata cache to force fresh data from USGS API
+      clearMetadataCache();
+      console.log('Creek metadata cache cleared - will fetch fresh USGS data');
+      
       // Use minimal refresh to avoid heavy processing
       // This only refreshes essential caches like county list
       // Individual creek data will be fetched on-demand when needed
