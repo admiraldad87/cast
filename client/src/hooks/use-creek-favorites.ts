@@ -15,11 +15,15 @@ export function useCreekFavorites(userId?: number) {
   return useQuery({
     queryKey: ['/api/creek-favorites', userId],
     queryFn: async () => {
-      const response = await fetch(`/api/creek-favorites${userId ? `?userId=${userId}` : ''}`);
+      // Add a cache-busting timestamp to ensure we get fresh data
+      const timestamp = new Date().getTime();
+      const response = await fetch(`/api/creek-favorites${userId ? `?userId=${userId}` : ''}&_t=${timestamp}`);
       if (!response.ok) throw new Error('Failed to fetch creek favorites');
       return response.json();
     },
     enabled: !!userId, // Only run the query if we have a userId
+    staleTime: 60 * 1000, // 1 minute stale time - force refresh after this time
+    refetchInterval: 5 * 60 * 1000, // Refetch every 5 minutes even when tab is open
   });
 }
 
