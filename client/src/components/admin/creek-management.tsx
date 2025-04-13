@@ -116,6 +116,16 @@ export default function CreekManagement() {
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(50);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [isUpdatingCounties, setIsUpdatingCounties] = useState(false);
+  const [countyUpdateResults, setCountyUpdateResults] = useState<{
+    totalProcessed?: number;
+    updatedCount?: number;
+    failedCount?: number;
+    results?: {
+      updated: Array<{id: number, name: string, county: string}>;
+      failed: Array<{id: number, name: string, reason: string}>;
+    };
+  } | null>(null);
 
   const debouncedSearchTerm = useDebounce(searchTerm, 1100);
 
@@ -372,6 +382,9 @@ export default function CreekManagement() {
           <Button 
             onClick={() => {
               if (window.confirm("This will attempt to update all creeks without county information. Continue?")) {
+                setIsUpdatingCounties(true);
+                setCountyUpdateResults(null);
+                
                 // Call the API endpoint to update counties
                 fetch('/api/admin/creeks/update-counties', {
                   method: 'POST',
@@ -382,10 +395,18 @@ export default function CreekManagement() {
                   return response.json();
                 })
                 .then(data => {
+                  setCountyUpdateResults({
+                    updatedCount: data.updatedCount,
+                    failedCount: data.failedCount,
+                    totalProcessed: data.updatedCount + data.failedCount,
+                    results: data.results || { updated: [], failed: [] }
+                  });
+                  
                   toast({ 
                     title: "County Update Complete", 
                     description: `Updated ${data.updatedCount} creeks. Failed: ${data.failedCount}.` 
                   });
+                  
                   // Refresh the creek list
                   queryClient.invalidateQueries({ queryKey: ["/api/admin/creeks"] });
                 })
@@ -395,13 +416,26 @@ export default function CreekManagement() {
                     description: error.message,
                     variant: "destructive",
                   });
+                })
+                .finally(() => {
+                  setIsUpdatingCounties(false);
                 });
               }
             }}
             className="bg-blue-500 hover:bg-blue-600"
+            disabled={isUpdatingCounties}
           >
-            <div className="mr-2 h-4 w-4">🌎</div>
-            Update Counties
+            {isUpdatingCounties ? (
+              <>
+                <div className="mr-2 h-4 w-4 animate-spin">⏳</div>
+                Updating...
+              </>
+            ) : (
+              <>
+                <div className="mr-2 h-4 w-4">🌎</div>
+                Update Counties
+              </>
+            )}
           </Button>
 
           <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -610,6 +644,69 @@ export default function CreekManagement() {
           ))}
         </TableBody>
       </Table>
+
+      {countyUpdateResults && (
+        <div className="my-6 p-4 border rounded-lg bg-muted">
+          <h3 className="text-lg font-semibold mb-2">County Update Results</h3>
+          <div className="grid grid-cols-3 gap-4 mb-4">
+            <div className="p-3 bg-green-100 dark:bg-green-900 rounded-md">
+              <p className="text-sm text-muted-foreground">Updated</p>
+              <p className="text-2xl font-bold">{countyUpdateResults.updatedCount || 0}</p>
+            </div>
+            <div className="p-3 bg-red-100 dark:bg-red-900 rounded-md">
+              <p className="text-sm text-muted-foreground">Failed</p>
+              <p className="text-2xl font-bold">{countyUpdateResults.failedCount || 0}</p>
+            </div>
+            <div className="p-3 bg-blue-100 dark:bg-blue-900 rounded-md">
+              <p className="text-sm text-muted-foreground">Total Processed</p>
+              <p className="text-2xl font-bold">{countyUpdateResults.totalProcessed || 0}</p>
+            </div>
+          </div>
+          
+          {countyUpdateResults.results && (
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <h4 className="font-medium mb-2">Successfully Updated</h4>
+                <div className="max-h-60 overflow-y-auto p-2 bg-background rounded border">
+                  {countyUpdateResults.results.updated && countyUpdateResults.results.updated.length > 0 ? (
+                    <ul className="space-y-1">
+                      {countyUpdateResults.results.updated.map((creek) => (
+                        <li key={creek.id} className="text-sm">
+                          {creek.name} <span className="text-muted-foreground">→</span> {creek.county}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">No creeks were updated</p>
+                  )}
+                </div>
+              </div>
+              <div>
+                <h4 className="font-medium mb-2">Failed Updates</h4>
+                <div className="max-h-60 overflow-y-auto p-2 bg-background rounded border">
+                  {countyUpdateResults.results.failed && countyUpdateResults.results.failed.length > 0 ? (
+                    <ul className="space-y-1">
+                      {countyUpdateResults.results.failed.map((creek) => (
+                        <li key={creek.id} className="text-sm">
+                          {creek.name} <span className="text-red-500">→</span> {creek.reason}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">No failures occurred</p>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+          
+          <div className="mt-4 flex justify-end">
+            <Button variant="outline" onClick={() => setCountyUpdateResults(null)}>
+              Close Results
+            </Button>
+          </div>
+        </div>
+      )}
 
       <div className="mt-4">
         <Pagination>
