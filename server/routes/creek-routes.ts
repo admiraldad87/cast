@@ -603,4 +603,134 @@ router.delete('/api/creek-pins/:id', (req, res) => {
   });
 });
 
+// Update county information for creeks without county IDs
+router.post('/api/admin/creeks/update-counties', async (req, res) => {
+  try {
+    if (!req.user?.isAdmin) {
+      return res.status(403).json({ error: 'Admin access required' });
+    }
+    
+    console.log("Starting creek county update process...");
+    
+    // Get all creeks without county_id
+    const creeksWithoutCounty = await db
+      .select()
+      .from(creeks)
+      .where(isNull(creeks.countyId));
+    
+    console.log(`Found ${creeksWithoutCounty.length} creeks without county information`);
+    
+    let updatedCount = 0;
+    let failedCount = 0;
+    
+    // Process creeks in batches to avoid overwhelming the server
+    const batchSize = 25;
+    const results = {
+      totalCreeks: creeksWithoutCounty.length,
+      updated: [] as Array<{id: number, name: string, county: string}>,
+      failed: [] as Array<{id: number, name: string, reason: string}>
+    };
+    
+    for (let i = 0; i < creeksWithoutCounty.length; i += batchSize) {
+      const batch = creeksWithoutCounty.slice(i, i + batchSize);
+      
+      for (const creek of batch) {
+        try {
+          // Extract county code from metadata if it exists
+          if (!creek.metadata?.value?.timeSeries?.[0]?.sourceInfo?.siteProperty) {
+            failedCount++;
+            results.failed.push({
+              id: creek.id,
+              name: creek.name,
+              reason: 'No site property data'
+            });
+            continue;
+          }
+          
+          const siteInfo = creek.metadata.value.timeSeries[0].sourceInfo;
+          const countyCd = siteInfo.siteProperty.find(p => p.name === "countyCd")?.value;
+          const stateCd = siteInfo.siteProperty.find(p => p.name === "stateCd")?.value;
+          
+          if (!countyCd || !stateCd) {
+            failedCount++;
+            results.failed.push({
+              id: creek.id,
+              name: creek.name,
+              reason: 'Missing county or state code'
+            });
+            continue;
+          }
+          
+          // Remove leading zeros from county code to match our format
+          const formattedCountyCd = countyCd.replace(/^0+/, '');
+          const formattedStateCd = stateCd.replace(/^0+/, '');
+          
+          // Look up the county in our database
+          const [countyMatch] = await db
+            .select()
+            .from(counties)
+            .where(
+              and(
+                eq(counties.countyCode, formattedCountyCd),
+                like(counties.stateCode, `%${formattedStateCd}%`)
+              )
+            )
+            .limit(1);
+          
+          if (!countyMatch) {
+            failedCount++;
+            results.failed.push({
+              id: creek.id,
+              name: creek.name,
+              reason: `No county match found for codes: ${stateCd}-${countyCd}`
+            });
+            continue;
+          }
+          
+          // Update the creek with the county id
+          await db
+            .update(creeks)
+            .set({ countyId: countyMatch.id })
+            .where(eq(creeks.id, creek.id));
+          
+          updatedCount++;
+          results.updated.push({
+            id: creek.id,
+            name: creek.name,
+            county: `${countyMatch.countyName}, ${countyMatch.stateName}`
+          });
+        } catch (error) {
+          failedCount++;
+          results.failed.push({
+            id: creek.id,
+            name: creek.name,
+            reason: error instanceof Error ? error.message : String(error)
+          });
+        }
+      }
+      
+      // After each batch, return progress to keep the connection alive
+      if (i + batchSize < creeksWithoutCounty.length) {
+        console.log(`Processed ${Math.min(i + batchSize, creeksWithoutCounty.length)} of ${creeksWithoutCounty.length} creeks...`);
+      }
+    }
+    
+    const summary = {
+      totalProcessed: creeksWithoutCounty.length,
+      updatedCount,
+      failedCount,
+      results
+    };
+    
+    console.log(`County update complete: ${updatedCount} updated, ${failedCount} failed`);
+    res.json(summary);
+  } catch (error) {
+    console.error('Error in county update process:', error);
+    res.status(500).json({ 
+      error: 'Failed to update creek counties',
+      details: error instanceof Error ? error.message : String(error)
+    });
+  }
+});
+
 export default router;
