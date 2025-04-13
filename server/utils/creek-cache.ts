@@ -10,7 +10,7 @@ const CREEK_LIST_CACHE_KEY = `${CACHE_KEY_PREFIX}list`;
 const COUNTY_LIST_CACHE_KEY = `${CACHE_KEY_PREFIX}counties`;
 
 // Cache TTL in seconds (1 hour)
-const CACHE_TTL = 3600;
+const CACHE_TTL = 3600; // 60 minutes * 60 seconds
 
 // Cache interface
 interface CacheOptions {

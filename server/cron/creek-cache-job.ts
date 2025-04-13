@@ -14,9 +14,9 @@ export function startCreekCacheJob() {
     return;
   }
 
-  console.log('Starting creek cache refresh job (hourly)');
+  console.log('Starting creek cache refresh job (every hour)');
   
-  // Run the job every hour
+  // Run the job every hour - execute at the top of every hour
   // Cron format: seconds minutes hours dayOfMonth month dayOfWeek
   creekCacheJob = new CronJob('0 0 * * * *', async () => {
     console.log(`Running scheduled creek cache refresh: ${new Date().toISOString()}`);
