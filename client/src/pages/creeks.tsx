@@ -6,10 +6,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Pagination } from '@/components/ui/pagination';
-import { HeartIcon, MessageCircleIcon, ChevronRightIcon, ExternalLinkIcon } from 'lucide-react';
+import { HeartIcon, MessageCircleIcon, ChevronRightIcon, ExternalLinkIcon, RefreshCwIcon } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { useCreeks } from '@/hooks/use-creeks';
+import { useCreeks, useCreek, useRefreshCreekData } from '@/hooks/use-creeks';
 import { useCreekSearch, useCounties } from '@/hooks/use-creek-search';
 import { useCreekFavorite, useToggleFavorite, useBatchCreekFavorites, useCreekFavorites } from '@/hooks/use-creek-favorites';
 import { useCreekComments, useAddComment, useDeleteComment } from '@/hooks/use-creek-comments';
@@ -262,6 +262,7 @@ export default function CreeksPage() {
 function CreekCard({ creek, userId }: { creek: any; userId: number }) {
   const [showDetails, setShowDetails] = useState(false);
   const [comment, setComment] = useState('');
+  const [isRefreshing, setIsRefreshing] = useState(false);
   
   // Get favorites data from context
   const { favorites, isLoading: favoritesLoading } = useContext(FavoriteStatusContext);
@@ -283,6 +284,10 @@ function CreekCard({ creek, userId }: { creek: any; userId: number }) {
   
   // Only load comments when details are shown
   const { data: comments, isLoading: commentsLoading } = useCreekComments(showDetails ? creek.id : undefined);
+  
+  // Add refresh capability using our new hook
+  const refreshCreekData = useRefreshCreekData();
+  const { toast } = useToast();
   
   // Mutations
   const toggleFavorite = useToggleFavorite();
@@ -476,6 +481,41 @@ function CreekCard({ creek, userId }: { creek: any; userId: number }) {
             
             <TabsContent value="details">
               <div className="space-y-4">
+                <div className="flex justify-between items-center">
+                  <h3 className="font-medium">Creek Details</h3>
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    className="flex items-center gap-1"
+                    onClick={() => {
+                      setIsRefreshing(true);
+                      refreshCreekData.mutate(creek.id, {
+                        onSuccess: () => {
+                          setIsRefreshing(false);
+                          toast({
+                            title: "Creek data updated!",
+                            description: `Latest data from USGS for ${creek.name} has been loaded.`,
+                            variant: "default"
+                          });
+                        },
+                        onError: (error) => {
+                          setIsRefreshing(false);
+                          toast({
+                            title: "Update failed",
+                            description: "Could not refresh creek data. Please try again later.",
+                            variant: "destructive"
+                          });
+                          console.error('Creek refresh error:', error);
+                        }
+                      });
+                    }}
+                    disabled={isRefreshing}
+                  >
+                    <RefreshCwIcon className={`h-4 w-4 mr-1 ${isRefreshing ? 'animate-spin' : ''}`} />
+                    {isRefreshing ? 'Refreshing...' : 'Refresh Data'}
+                  </Button>
+                </div>
+                
                 {creek.description && (
                   <div>
                     <h3 className="font-medium">Description</h3>
