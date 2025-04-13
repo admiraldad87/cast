@@ -6,19 +6,15 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Pagination } from '@/components/ui/pagination';
-import { HeartIcon, MessageCircleIcon, ChevronRightIcon, ExternalLinkIcon, RefreshCwIcon } from 'lucide-react';
-import { Textarea } from '@/components/ui/textarea';
+import { HeartIcon, ChevronRightIcon, ExternalLinkIcon } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { useCreeks, useCreek, useRefreshCreekData } from '@/hooks/use-creeks';
+import { useCreeks, useRefreshCreekData } from '@/hooks/use-creeks';
 import { useCreekSearch, useCounties } from '@/hooks/use-creek-search';
 import { useCreekFavorite, useToggleFavorite, useBatchCreekFavorites, useCreekFavorites } from '@/hooks/use-creek-favorites';
-import { useCreekComments, useAddComment, useDeleteComment } from '@/hooks/use-creek-comments';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Link } from 'wouter';
 import { Badge } from '@/components/ui/badge';
 import FavoritedCreeks from '@/components/creeks/favorited-creeks';
 import CreekWeatherIcon from '@/components/creeks/creek-weather-icon';
-import USGSChart from '@/components/creeks/usgs-chart';
 
 // Context to provide batch favorites data to all CreekCard components
 import { createContext, useContext } from 'react';
@@ -261,8 +257,6 @@ export default function CreeksPage() {
 }
 
 function CreekCard({ creek, userId }: { creek: any; userId: number }) {
-  const [isRefreshing, setIsRefreshing] = useState(false);
-  
   // Get favorites data from context
   const { favorites, isLoading: favoritesLoading } = useContext(FavoriteStatusContext);
   
@@ -281,9 +275,7 @@ function CreekCard({ creek, userId }: { creek: any; userId: number }) {
   // Use data from batch or individual query
   const finalFavoriteStatus = favorites ? favoriteStatus : individualFavoriteStatus;
   
-  // Only load comments when details are shown
-  // Add refresh capability using our new hook
-  const refreshCreekData = useRefreshCreekData();
+  // Favorite mechanism
   const { toast } = useToast();
   
   // Mutation for favoriting
