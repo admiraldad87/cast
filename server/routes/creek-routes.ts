@@ -679,14 +679,46 @@ router.post('/api/admin/creeks/update-counties', async (req, res) => {
           // Try two different formats of siteProperty - could be an array or object with name/value keys
           let countyCd, stateCd;
           
+          console.log(`Creek ${creek.id} (${creek.name}) - siteProperty type: ${typeof siteInfo.siteProperty}`);
+          
           if (Array.isArray(siteInfo.siteProperty)) {
             // Format 1: Array of objects with name/value
             countyCd = siteInfo.siteProperty.find(p => p.name === "countyCd")?.value;
             stateCd = siteInfo.siteProperty.find(p => p.name === "stateCd")?.value;
+            console.log(`  Format 1: Array of objects - Found county: ${countyCd}, state: ${stateCd}`);
           } else if (typeof siteInfo.siteProperty === 'object') {
             // Format 2: Direct object with keys
-            countyCd = siteInfo.siteProperty.countyCd;
-            stateCd = siteInfo.siteProperty.stateCd;
+            if (siteInfo.siteProperty.countyCd) {
+              countyCd = siteInfo.siteProperty.countyCd;
+              stateCd = siteInfo.siteProperty.stateCd;
+              console.log(`  Format 2: Direct object - Found county: ${countyCd}, state: ${stateCd}`);
+            } else {
+              // Try to access properties differently
+              let sitePropertyObj = siteInfo.siteProperty as any;
+              for (const key in sitePropertyObj) {
+                console.log(`  Object property: ${key}`);
+              }
+              
+              // Some metadata might have it as an array of objects
+              let foundCounty = false;
+              for (const key in sitePropertyObj) {
+                if (Array.isArray(sitePropertyObj[key])) {
+                  for (const item of sitePropertyObj[key]) {
+                    if (item.name === "countyCd") {
+                      countyCd = item.value;
+                      foundCounty = true;
+                    }
+                    if (item.name === "stateCd") {
+                      stateCd = item.value;
+                    }
+                  }
+                }
+              }
+              
+              if (foundCounty) {
+                console.log(`  Format 3: Nested array - Found county: ${countyCd}, state: ${stateCd}`);
+              }
+            }
           }
           
           if (!countyCd || !stateCd) {
@@ -704,16 +736,58 @@ router.post('/api/admin/creeks/update-counties', async (req, res) => {
           const formattedStateCd = stateCd.replace(/^0+/, '');
           
           // Look up the county in our database
-          const [countyMatch] = await db
-            .select()
-            .from(counties)
-            .where(
-              and(
-                eq(counties.countyCode, formattedCountyCd),
-                like(counties.stateCode, `%${formattedStateCd}%`)
+          // We need to convert numeric state codes to two-letter state codes
+          let stateAbbreviation = '';
+          
+          // Map of state numeric codes to two-letter abbreviations for common states
+          const stateCodeMap: Record<string, string> = {
+            '01': 'AL', '02': 'AK', '04': 'AZ', '05': 'AR', '06': 'CA',
+            '08': 'CO', '09': 'CT', '10': 'DE', '11': 'DC', '12': 'FL',
+            '13': 'GA', '15': 'HI', '16': 'ID', '17': 'IL', '18': 'IN',
+            '19': 'IA', '20': 'KS', '21': 'KY', '22': 'LA', '23': 'ME',
+            '24': 'MD', '25': 'MA', '26': 'MI', '27': 'MN', '28': 'MS',
+            '29': 'MO', '30': 'MT', '31': 'NE', '32': 'NV', '33': 'NH',
+            '34': 'NJ', '35': 'NM', '36': 'NY', '37': 'NC', '38': 'ND',
+            '39': 'OH', '40': 'OK', '41': 'OR', '42': 'PA', '44': 'RI',
+            '45': 'SC', '46': 'SD', '47': 'TN', '48': 'TX', '49': 'UT',
+            '50': 'VT', '51': 'VA', '53': 'WA', '54': 'WV', '55': 'WI',
+            '56': 'WY', '72': 'PR'
+          };
+          
+          // Look up state code in our map
+          if (stateCodeMap[formattedStateCd]) {
+            stateAbbreviation = stateCodeMap[formattedStateCd];
+          } else {
+            console.log(`No state abbreviation found for code: ${formattedStateCd}`);
+          }
+          
+          console.log(`Looking for county code ${formattedCountyCd} in state ${stateAbbreviation || formattedStateCd}`);
+          
+          // Try to find the county match
+          let countyMatch;
+          
+          if (stateAbbreviation) {
+            // Search by state abbreviation
+            [countyMatch] = await db
+              .select()
+              .from(counties)
+              .where(
+                and(
+                  eq(counties.countyCode, formattedCountyCd),
+                  eq(counties.stateCode, stateAbbreviation)
+                )
               )
-            )
-            .limit(1);
+              .limit(1);
+          }
+          
+          // If no match, try generic search as fallback
+          if (!countyMatch) {
+            [countyMatch] = await db
+              .select()
+              .from(counties)
+              .where(eq(counties.countyCode, formattedCountyCd))
+              .limit(1);
+          }
           
           if (!countyMatch) {
             failedCount++;
