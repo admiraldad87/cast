@@ -4647,6 +4647,44 @@ export function registerRoutes(app: Express): void {
           const siteInfo = timeSeries[0].sourceInfo;
           console.log(`Got USGS data for ${siteId}:`, siteInfo.siteName);
 
+          // Extract county code from USGS data
+          const countyCd = siteInfo.siteProperty?.find(p => p.name === "countyCd")?.value;
+          const stateCd = siteInfo.siteProperty?.find(p => p.name === "stateCd")?.value;
+          
+          let countyId = null;
+          
+          if (countyCd && stateCd) {
+            // Remove leading zeros from county code to match our format
+            const formattedCountyCd = countyCd.replace(/^0+/, '');
+            const formattedStateCd = stateCd.replace(/^0+/, '');
+            
+            // Look up the county in our database
+            try {
+              // Find the matching county by state code and county code
+              const [countyMatch] = await db
+                .select()
+                .from(counties)
+                .where(
+                  and(
+                    eq(counties.countyCode, formattedCountyCd),
+                    like(counties.stateCode, `%${formattedStateCd}%`)
+                  )
+                )
+                .limit(1);
+                
+              if (countyMatch) {
+                countyId = countyMatch.id;
+                console.log(`Matched creek to county: ${countyMatch.countyName}, ${countyMatch.stateName}`);
+              } else {
+                console.log(`No county match found for code: ${stateCd}-${countyCd}`);
+              }
+            } catch (error) {
+              console.error(`Error looking up county: ${error}`);
+            }
+          } else {
+            console.log(`No county code available for site ${siteId}`);
+          }
+
           // Create creek record
           const [creek] = await db
             .insert(creeks)
@@ -4656,6 +4694,7 @@ export function registerRoutes(app: Express): void {
               description: `USGS monitoring location ${siteId}`,
               latitude: String(siteInfo.geoLocation.geogLocation.latitude),
               longitude: String(siteInfo.geoLocation.geogLocation.longitude),
+              countyId: countyId, // Set the county ID if found
               lastUpdated: new Date(),
               metadata: data,
               active: true,

@@ -1,7 +1,7 @@
 import express from 'express';
 import { db } from '@db';
 import { creeks, counties, creekFavorites, creekComments, creekPins, users } from '@db/schema';
-import { eq, and, like, or, desc, asc, sql, inArray } from 'drizzle-orm';
+import { eq, and, like, or, desc, asc, sql, inArray, isNull } from 'drizzle-orm';
 import { checkPermission } from '../middleware/check-permission';
 import { calculateBaselines, refreshAndCalculateBaseline } from '../utils/creek-baseline-calculator';
 import { logger } from '../utils/logger';
