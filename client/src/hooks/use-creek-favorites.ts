@@ -11,19 +11,21 @@ export type FavoriteUser = {
   createdAt: string;
 };
 
-export function useCreekFavorites(userId?: number) {
+export function useCreekFavorites(userId?: number, alwaysLiveData: boolean = false) {
   return useQuery({
-    queryKey: ['/api/creek-favorites', userId],
+    queryKey: ['/api/creek-favorites', userId, alwaysLiveData],
     queryFn: async () => {
       // Add a cache-busting timestamp to ensure we get fresh data
       const timestamp = new Date().getTime();
-      const response = await fetch(`/api/creek-favorites${userId ? `?userId=${userId}` : ''}&_t=${timestamp}`);
+      // Add refresh=true parameter if we want to always get live data
+      const refreshParam = alwaysLiveData ? '&refresh=true' : '';
+      const response = await fetch(`/api/creek-favorites${userId ? `?userId=${userId}` : ''}&_t=${timestamp}${refreshParam}`);
       if (!response.ok) throw new Error('Failed to fetch creek favorites');
       return response.json();
     },
     enabled: !!userId, // Only run the query if we have a userId
-    staleTime: 60 * 1000, // 1 minute stale time - force refresh after this time
-    refetchInterval: 5 * 60 * 1000, // Refetch every 5 minutes even when tab is open
+    staleTime: alwaysLiveData ? 0 : 60 * 1000, // No stale time if we want live data
+    refetchInterval: alwaysLiveData ? 30 * 1000 : 5 * 60 * 1000, // Refetch more frequently for live data
   });
 }
 

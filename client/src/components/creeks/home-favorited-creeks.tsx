@@ -27,7 +27,8 @@ export default function HomeFavoritedCreeks({ userId }: { userId: number | null 
   const { toast } = useToast();
   // Convert null to undefined for the hook
   const userIdForHook = userId === null ? undefined : userId;
-  const { data: favorites, isLoading } = useCreekFavorites(userIdForHook);
+  // Use the alwaysLiveData parameter to ensure we always fetch the latest data from USGS
+  const { data: favorites, isLoading } = useCreekFavorites(userIdForHook, true);
   const [topFavorites, setTopFavorites] = useState<any[]>([]);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 

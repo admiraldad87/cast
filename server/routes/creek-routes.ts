@@ -130,6 +130,7 @@ router.post('/api/creeks/:id/refresh', async (req, res) => {
 router.get('/api/creek-favorites', checkPermission('view-creek-favorites'), async (req, res) => {
   try {
     const userId = req.query.userId ? parseInt(req.query.userId as string) : req.user?.id;
+    const shouldRefreshData = req.query.refresh === 'true';
     
     if (!userId) {
       return res.status(401).json({ error: 'User ID is required' });
@@ -147,6 +148,24 @@ router.get('/api/creek-favorites', checkPermission('view-creek-favorites'), asyn
       .leftJoin(counties, eq(creeks.countyId, counties.id))
       .where(eq(creekFavorites.userId, userId))
       .orderBy(desc(creekFavorites.createdAt));
+      
+    // If refresh is requested, fetch fresh USGS data for all favorite creeks
+    if (shouldRefreshData) {
+      const { refreshCreekMetadata } = await import('../utils/creek-metadata-processor');
+      
+      // Process each creek to refresh its metadata
+      for (const favorite of favorites) {
+        if (favorite.creeks?.id) {
+          try {
+            console.log(`Refreshing metadata for favorite creek ID ${favorite.creeks.id}`);
+            await refreshCreekMetadata(favorite.creeks.id);
+          } catch (error) {
+            console.error(`Error refreshing favorite creek ${favorite.creeks.id}:`, error);
+            // Continue with other creeks even if one fails
+          }
+        }
+      }
+    }
     
     res.json(favorites.map(row => ({
       ...row.creek_favorites,
