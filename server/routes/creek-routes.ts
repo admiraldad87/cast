@@ -671,9 +671,23 @@ router.post('/api/admin/creeks/update-counties', async (req, res) => {
             continue;
           }
           
+          // Log the siteProperty to understand its structure
           const siteInfo = metadataValue.timeSeries[0].sourceInfo;
-          const countyCd = siteInfo.siteProperty.find(p => p.name === "countyCd")?.value;
-          const stateCd = siteInfo.siteProperty.find(p => p.name === "stateCd")?.value;
+          console.log(`Creek ${creek.id} (${creek.name}) site property:`, 
+            JSON.stringify(siteInfo.siteProperty).substring(0, 300));
+          
+          // Try two different formats of siteProperty - could be an array or object with name/value keys
+          let countyCd, stateCd;
+          
+          if (Array.isArray(siteInfo.siteProperty)) {
+            // Format 1: Array of objects with name/value
+            countyCd = siteInfo.siteProperty.find(p => p.name === "countyCd")?.value;
+            stateCd = siteInfo.siteProperty.find(p => p.name === "stateCd")?.value;
+          } else if (typeof siteInfo.siteProperty === 'object') {
+            // Format 2: Direct object with keys
+            countyCd = siteInfo.siteProperty.countyCd;
+            stateCd = siteInfo.siteProperty.stateCd;
+          }
           
           if (!countyCd || !stateCd) {
             failedCount++;
