@@ -217,16 +217,29 @@ export default function CreekDetailsPage() {
               {isRefreshing ? 'Refreshing...' : 'Refresh Data'}
             </Button>
             
-            <Button
-              variant={favoriteStatus?.isFavorite ? "default" : "outline"}
-              size="sm"
-              className="flex items-center gap-1"
-              onClick={handleToggleFavorite}
-              disabled={toggleFavorite.isPending || isFavoriteLoading}
-            >
-              <Heart className={`h-4 w-4 mr-1 ${favoriteStatus?.isFavorite ? 'fill-current' : ''}`} />
-              {favoriteStatus?.isFavorite ? 'Favorited' : 'Add to Favorites'}
-            </Button>
+            {favoriteStatus?.isFavorite ? (
+              <Button
+                variant="default"
+                size="sm"
+                className="flex items-center gap-1"
+                onClick={handleToggleFavorite}
+                disabled={toggleFavorite.isPending || isFavoriteLoading}
+              >
+                <Heart className="h-4 w-4 mr-1 fill-current" />
+                Favorited
+              </Button>
+            ) : (
+              <Button
+                variant="outline"
+                size="sm"
+                className="flex items-center gap-1"
+                onClick={handleToggleFavorite}
+                disabled={toggleFavorite.isPending || isFavoriteLoading}
+              >
+                <Heart className="h-4 w-4 mr-1" />
+                Add to Favorites
+              </Button>
+            )}
             
             <a 
               href={`https://waterdata.usgs.gov/nwis/uv?site_no=${creek.usgsId}`} 
@@ -355,12 +368,21 @@ export default function CreekDetailsPage() {
                       const formattedDate = timeStamp ? 
                         new Date(timeStamp).toLocaleString() : 'No timestamp';
                       
+                      // Format value for consistency with the chart display
+                      let formattedValue = latestValue;
+                      if (latestValue !== 'No data') {
+                        const numValue = parseFloat(latestValue as string);
+                        if (!isNaN(numValue)) {
+                          formattedValue = numValue.toFixed(1);
+                        }
+                      }
+                      
                       return (
                         <div key={index} className="bg-muted p-3 rounded">
                           <h4 className="font-medium text-sm">{variableName}</h4>
                           <p className="text-xs text-muted-foreground">{variableDescription}</p>
                           <div className="mt-1">
-                            <span className="text-sm font-bold">{latestValue} {unit}</span>
+                            <span className="text-sm font-bold">{formattedValue} {unit}</span>
                             <p className="text-xs text-muted-foreground">as of {formattedDate}</p>
                           </div>
                         </div>
