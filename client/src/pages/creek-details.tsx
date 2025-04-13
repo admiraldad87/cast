@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react';
-import { useParams, Link } from 'wouter';
+import { useParams, Link, useLocation } from 'wouter';
 import { useToast } from '@/hooks/use-toast';
 import { useCreek, useRefreshCreekData } from '@/hooks/use-creeks';
 import { useCreekFavorite, useToggleFavorite } from '@/hooks/use-creek-favorites';
 import { useCreekComments, useAddComment, useDeleteComment } from '@/hooks/use-creek-comments';
-import { Heart, MessageCircle, ArrowLeft, RefreshCw, ExternalLink } from 'lucide-react';
+import { Heart, MessageCircle, ArrowLeft, RefreshCw, ExternalLink, LogIn } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -13,6 +13,7 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import USGSChart from '@/components/creeks/usgs-chart';
 import CreekWeatherIcon from '@/components/creeks/creek-weather-icon';
+import { useUser } from '@/hooks/use-user';
 
 export default function CreekDetailsPage() {
   const { id } = useParams<{ id: string }>();
@@ -21,11 +22,17 @@ export default function CreekDetailsPage() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const { toast } = useToast();
   
+  // Get user data to check authentication status
+  const { user, isLoggedIn } = useUser();
+  
   // Get creek details
   const { data: creek, isLoading: isCreekLoading, error: creekError } = useCreek(creekId);
   
-  // Get favorite status
-  const { data: favoriteStatus, isLoading: isFavoriteLoading } = useCreekFavorite(creekId);
+  // Get favorite status - make sure we only check if user is logged in
+  const { data: favoriteStatus, isLoading: isFavoriteLoading } = useCreekFavorite(
+    creekId, 
+    isLoggedIn ? user?.id : undefined
+  );
   const toggleFavorite = useToggleFavorite();
   
   // Get comments
@@ -42,14 +49,30 @@ export default function CreekDetailsPage() {
   // Refresh creek data
   const refreshCreekData = useRefreshCreekData();
   
-  // Handle favoriting
+  // For redirecting to login
+  const [, setLocation] = useLocation();
+  
+  // Handle favoriting with auth check
   const handleToggleFavorite = () => {
     if (!creek) return;
+    
+    // Check if user is logged in before trying to favorite
+    if (!isLoggedIn || !user) {
+      // Redirect to login page with this page as redirect target
+      const currentPath = window.location.pathname;
+      toast({
+        title: 'Authentication required',
+        description: 'Please log in to favorite creeks',
+        variant: 'default',
+      });
+      setLocation(`/login?ref=${encodeURIComponent(currentPath)}`);
+      return;
+    }
     
     toggleFavorite.mutate(
       { 
         creekId: creek.id, 
-        isFavorite: !(favoriteStatus?.isFavorite || false)
+        userId: user.id
       },
       {
         onSuccess: () => {
@@ -71,13 +94,30 @@ export default function CreekDetailsPage() {
     );
   };
   
-  // Handle comment submission
+  // Handle comment submission with auth check
   const handleCommentSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!comment.trim() || !creek) return;
     
+    // Check if user is logged in before trying to comment
+    if (!isLoggedIn || !user) {
+      // Redirect to login page with this page as redirect target
+      const currentPath = window.location.pathname;
+      toast({
+        title: 'Authentication required',
+        description: 'Please log in to add comments',
+        variant: 'default',
+      });
+      setLocation(`/login?ref=${encodeURIComponent(currentPath)}`);
+      return;
+    }
+    
     addComment.mutate(
-      { creekId: creek.id, content: comment },
+      { 
+        creekId: creek.id, 
+        content: comment,
+        userId: user.id 
+      },
       {
         onSuccess: () => {
           setComment('');
