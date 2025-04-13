@@ -116,16 +116,19 @@ export async function refreshCreekMetadata(creekId: number) {
     const metadata = await fetchCreekMetadata(creek.usgsId);
     
     // Update the creek record with the new metadata
+    // Also update lastUpdated to ensure proper sorting and display of recently updated creeks
+    const now = new Date();
     const [updatedCreek] = await db
       .update(creeks)
       .set({
         metadata,
-        metadataUpdatedAt: new Date()
+        metadataUpdatedAt: now,
+        lastUpdated: now // Update lastUpdated to match metadataUpdatedAt
       })
       .where(eq(creeks.id, creekId))
       .returning();
     
-    logger.info(`Metadata refreshed for creek ${creek.usgsId} (${creek.name})`);
+    logger.info(`Metadata refreshed for creek ${creek.usgsId} (${creek.name}), lastUpdated set to: ${now.toISOString()}`);
     
     return updatedCreek;
   } catch (error) {
