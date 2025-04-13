@@ -18,6 +18,7 @@ import { Link } from 'wouter';
 import { Badge } from '@/components/ui/badge';
 import FavoritedCreeks from '@/components/creeks/favorited-creeks';
 import CreekWeatherIcon from '@/components/creeks/creek-weather-icon';
+import USGSChart from '@/components/creeks/usgs-chart';
 
 // Context to provide batch favorites data to all CreekCard components
 import { createContext, useContext } from 'react';
