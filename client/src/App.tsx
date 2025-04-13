@@ -29,6 +29,7 @@ import PopularCreeksPage from "@/pages/popular-creeks"; // Added import for popu
 import FeaturedCastsPage from "@/pages/featured-casts"; // Added import for featured casts page
 import AdminFeaturedCastsPage from "@/pages/admin/featured-casts"; // Added import for admin featured casts page
 import SiteNotificationsAdmin from "@/pages/admin/site-notifications"; // Added import for site notifications admin
+import CreekDetailsPage from "@/pages/creek-details"; // Added import for creek details page
 
 function LayoutWrapper({
   component: Component,
@@ -360,7 +361,11 @@ function Router() {
         />
         <Route
           path="/creeks"
-          component={() => <ProtectedRoute component={CreeksPage} />}
+          component={() => <PublicRoute component={CreeksPage} />}
+        />
+        <Route
+          path="/creek/:id"
+          component={() => <PublicRoute component={CreekDetailsPage} />}
         />
         <Route
           path="/profile"

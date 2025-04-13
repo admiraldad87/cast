@@ -1,0 +1,458 @@
+import { useState, useEffect } from 'react';
+import { useParams, Link } from 'wouter';
+import { useToast } from '@/hooks/use-toast';
+import { useCreek, useRefreshCreekData } from '@/hooks/use-creeks';
+import { useCreekFavorite, useToggleFavorite } from '@/hooks/use-creek-favorites';
+import { useCreekComments, useAddComment, useDeleteComment } from '@/hooks/use-creek-comments';
+import { Heart, MessageCircle, ArrowLeft, RefreshCw, ExternalLink } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Badge } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
+import USGSChart from '@/components/creeks/usgs-chart';
+import CreekWeatherIcon from '@/components/creeks/creek-weather-icon';
+
+export default function CreekDetailsPage() {
+  const { id } = useParams<{ id: string }>();
+  const creekId = parseInt(id);
+  const [comment, setComment] = useState('');
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const { toast } = useToast();
+  
+  // Get creek details
+  const { data: creek, isLoading: isCreekLoading, error: creekError } = useCreek(creekId);
+  
+  // Get favorite status
+  const { data: favoriteStatus, isLoading: isFavoriteLoading } = useCreekFavorite(creekId);
+  const toggleFavorite = useToggleFavorite();
+  
+  // Get comments
+  const { 
+    data: comments, 
+    isLoading: isCommentsLoading, 
+    error: commentsError 
+  } = useCreekComments(creekId);
+  
+  // Comment mutations
+  const addComment = useAddComment();
+  const deleteComment = useDeleteComment();
+  
+  // Refresh creek data
+  const refreshCreekData = useRefreshCreekData();
+  
+  // Handle favoriting
+  const handleToggleFavorite = () => {
+    if (!creek) return;
+    
+    toggleFavorite.mutate(
+      { 
+        creekId: creek.id, 
+        isFavorite: !(favoriteStatus?.isFavorite || false)
+      },
+      {
+        onSuccess: () => {
+          toast({
+            title: favoriteStatus?.isFavorite ? 'Removed from favorites' : 'Added to favorites',
+            description: favoriteStatus?.isFavorite ? 
+              `${creek.name} removed from your favorites` : 
+              `${creek.name} added to your favorites`,
+          });
+        },
+        onError: () => {
+          toast({
+            title: 'Error',
+            description: 'Failed to update favorite status',
+            variant: 'destructive',
+          });
+        }
+      }
+    );
+  };
+  
+  // Handle comment submission
+  const handleCommentSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!comment.trim() || !creek) return;
+    
+    addComment.mutate(
+      { creekId: creek.id, content: comment },
+      {
+        onSuccess: () => {
+          setComment('');
+          toast({
+            title: 'Comment added',
+            description: 'Your comment has been added',
+          });
+        },
+        onError: () => {
+          toast({
+            title: 'Error',
+            description: 'Failed to add comment',
+            variant: 'destructive',
+          });
+        }
+      }
+    );
+  };
+  
+  // Loading state
+  if (isCreekLoading) {
+    return (
+      <div className="container py-8">
+        <div className="mb-6">
+          <Link href="/creeks">
+            <Button variant="outline" size="sm" className="mb-4">
+              <ArrowLeft className="h-4 w-4 mr-2" /> Back to Creeks
+            </Button>
+          </Link>
+          <Skeleton className="h-10 w-2/3 mb-2" />
+          <Skeleton className="h-6 w-1/2" />
+        </div>
+        
+        <Card>
+          <CardHeader>
+            <Skeleton className="h-8 w-1/3 mb-2" />
+            <Skeleton className="h-4 w-1/2" />
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <Skeleton className="h-40 w-full" />
+            <Skeleton className="h-40 w-full" />
+            <Skeleton className="h-20 w-full" />
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+  
+  // Error state
+  if (creekError || !creek) {
+    return (
+      <div className="container py-8">
+        <Link href="/creeks">
+          <Button variant="outline" size="sm" className="mb-4">
+            <ArrowLeft className="h-4 w-4 mr-2" /> Back to Creeks
+          </Button>
+        </Link>
+        
+        <Card className="bg-destructive/10 border-destructive">
+          <CardHeader>
+            <CardTitle>Error Loading Creek</CardTitle>
+            <CardDescription>
+              We couldn't load the creek details. Please try again later.
+            </CardDescription>
+          </CardHeader>
+          <CardFooter>
+            <Link href="/creeks">
+              <Button>Return to Creek List</Button>
+            </Link>
+          </CardFooter>
+        </Card>
+      </div>
+    );
+  }
+  
+  return (
+    <div className="container py-8">
+      <div className="mb-6">
+        <Link href="/creeks">
+          <Button variant="outline" size="sm" className="mb-4">
+            <ArrowLeft className="h-4 w-4 mr-2" /> Back to Creeks
+          </Button>
+        </Link>
+        
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl font-bold">{creek.name}</h1>
+            <div className="flex items-center gap-2 mt-1">
+              {creek.county && (
+                <Badge variant="outline">
+                  {creek.county.countyName}, {creek.county.stateName}
+                </Badge>
+              )}
+              {creek.baselineFlow && (
+                <Badge variant="secondary">
+                  Baseline Flow: {parseFloat(String(creek.baselineFlow)).toFixed(1)} cfs
+                </Badge>
+              )}
+              {creek.baselineDepth && (
+                <Badge variant="secondary">
+                  Baseline Depth: {parseFloat(String(creek.baselineDepth)).toFixed(1)} ft
+                </Badge>
+              )}
+            </div>
+          </div>
+          
+          <div className="flex gap-2">
+            <Button 
+              variant="outline" 
+              size="sm"
+              className="flex items-center gap-1"
+              onClick={() => {
+                setIsRefreshing(true);
+                refreshCreekData.mutate(creek.id, {
+                  onSuccess: () => {
+                    setIsRefreshing(false);
+                    toast({
+                      title: "Creek data updated!",
+                      description: `Latest data from USGS for ${creek.name} has been loaded.`,
+                      variant: "default"
+                    });
+                  },
+                  onError: (error) => {
+                    setIsRefreshing(false);
+                    toast({
+                      title: "Update failed",
+                      description: "Could not refresh creek data. Please try again later.",
+                      variant: "destructive"
+                    });
+                    console.error('Creek refresh error:', error);
+                  }
+                });
+              }}
+              disabled={isRefreshing}
+            >
+              <RefreshCw className={`h-4 w-4 mr-1 ${isRefreshing ? 'animate-spin' : ''}`} />
+              {isRefreshing ? 'Refreshing...' : 'Refresh Data'}
+            </Button>
+            
+            <Button
+              variant={favoriteStatus?.isFavorite ? "default" : "outline"}
+              size="sm"
+              className="flex items-center gap-1"
+              onClick={handleToggleFavorite}
+              disabled={toggleFavorite.isPending || isFavoriteLoading}
+            >
+              <Heart className={`h-4 w-4 mr-1 ${favoriteStatus?.isFavorite ? 'fill-current' : ''}`} />
+              {favoriteStatus?.isFavorite ? 'Favorited' : 'Add to Favorites'}
+            </Button>
+            
+            <a 
+              href={`https://waterdata.usgs.gov/nwis/uv?site_no=${creek.usgsId}`} 
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <Button variant="outline" size="sm" className="flex items-center gap-1">
+                <ExternalLink className="h-4 w-4 mr-1" />
+                USGS Data
+              </Button>
+            </a>
+          </div>
+        </div>
+      </div>
+      
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2">
+          <Card>
+            <CardHeader>
+              <CardTitle>Real-time USGS Data Charts</CardTitle>
+              <CardDescription>
+                View depth and flow data over time
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              {/* Charts display */}
+              {creek.metadata?.value?.timeSeries ? (
+                <>
+                  <div>
+                    <h3 className="font-medium mb-3">Creek Depth Chart</h3>
+                    <USGSChart 
+                      creekId={creek.id}
+                      usgsId={creek.usgsId}
+                      timeSeries={creek.metadata.value.timeSeries}
+                      parameterCode="00065"
+                      title="Creek Depth"
+                      yAxisLabel="Gage Height (ft)"
+                      color="#3b82f6"
+                    />
+                  </div>
+                  
+                  <div>
+                    <h3 className="font-medium mb-3">Creek Flow Chart</h3>
+                    <USGSChart 
+                      creekId={creek.id}
+                      usgsId={creek.usgsId}
+                      timeSeries={creek.metadata.value.timeSeries}
+                      parameterCode="00060"
+                      title="Creek Flow"
+                      yAxisLabel="Discharge (cfs)"
+                      color="#10b981"
+                    />
+                  </div>
+                </>
+              ) : (
+                <div className="flex flex-col items-center justify-center p-12 bg-muted/30 rounded-md">
+                  <p className="text-lg text-muted-foreground">No time series data available</p>
+                  <a 
+                    href={`https://waterdata.usgs.gov/nwis/uv?site_no=${creek.usgsId}`} 
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-sm text-primary hover:underline mt-2"
+                  >
+                    View on USGS Website
+                  </a>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+        
+        <div className="lg:col-span-1">
+          <Card className="mb-6">
+            <CardHeader>
+              <CardTitle>Creek Details</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {creek.description && (
+                <div>
+                  <h3 className="font-medium">Description</h3>
+                  <p className="text-sm text-muted-foreground">{creek.description}</p>
+                </div>
+              )}
+              
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <h3 className="font-medium">USGS ID</h3>
+                  <p className="text-sm">{creek.usgsId}</p>
+                </div>
+                <div>
+                  <h3 className="font-medium">Status</h3>
+                  <p className="text-sm">{creek.active ? 'Active' : 'Inactive'}</p>
+                </div>
+              </div>
+              
+              <div>
+                <h3 className="font-medium">Location</h3>
+                <p className="text-sm">
+                  {creek.latitude && creek.longitude 
+                    ? `${parseFloat(String(creek.latitude)).toFixed(5)}, ${parseFloat(String(creek.longitude)).toFixed(5)}` 
+                    : 'Location not available'}
+                </p>
+              </div>
+              
+              <div>
+                <h3 className="font-medium">Last Updated</h3>
+                <p className="text-sm">
+                  {new Date(creek.lastUpdated).toLocaleString()}
+                </p>
+              </div>
+              
+              {/* Current measurements */}
+              {creek.metadata?.value?.timeSeries && (
+                <div>
+                  <h3 className="font-medium mb-2">Current Measurements</h3>
+                  <div className="grid grid-cols-1 gap-3">
+                    {creek.metadata.value.timeSeries.map((series: any, index: number) => {
+                      // Extract meaningful information from time series data
+                      const variableName = series.variable?.variableName || 'Unknown Variable';
+                      const variableDescription = series.variable?.variableDescription || '';
+                      const unit = series.variable?.unit?.unitCode || '';
+                      const latestValue = series.values?.[0]?.value?.[0]?.value || 'No data';
+                      const timeStamp = series.values?.[0]?.value?.[0]?.dateTime || '';
+                      
+                      // Format date if available
+                      const formattedDate = timeStamp ? 
+                        new Date(timeStamp).toLocaleString() : 'No timestamp';
+                      
+                      return (
+                        <div key={index} className="bg-muted p-3 rounded">
+                          <h4 className="font-medium text-sm">{variableName}</h4>
+                          <p className="text-xs text-muted-foreground">{variableDescription}</p>
+                          <div className="mt-1">
+                            <span className="text-sm font-bold">{latestValue} {unit}</span>
+                            <p className="text-xs text-muted-foreground">as of {formattedDate}</p>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+          
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <MessageCircle className="h-5 w-5 mr-2" /> 
+                Comments {comments?.length ? `(${comments.length})` : ''}
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {isCommentsLoading ? (
+                <div className="space-y-3">
+                  <Skeleton className="h-16 w-full" />
+                  <Skeleton className="h-16 w-full" />
+                </div>
+              ) : comments?.length ? (
+                <div className="space-y-3 max-h-[400px] overflow-y-auto">
+                  {comments.map((comment) => (
+                    <div key={comment.id} className="bg-muted/50 p-3 rounded">
+                      <div className="flex justify-between items-start">
+                        <div>
+                          <p className="font-medium text-sm">{comment.username || 'Anonymous'}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {new Date(comment.createdAt).toLocaleString()}
+                          </p>
+                        </div>
+                        {/* Only show delete button for user's own comments when logged in */}
+                        {comment.isOwnComment && (
+                          <Button 
+                            variant="ghost" 
+                            size="sm"
+                            className="h-7 px-2"
+                            onClick={() => {
+                              if (window.confirm('Are you sure you want to delete this comment?')) {
+                                deleteComment.mutate(comment.id, {
+                                  onSuccess: () => {
+                                    toast({
+                                      title: 'Comment deleted',
+                                      description: 'Your comment has been removed',
+                                    });
+                                  },
+                                  onError: () => {
+                                    toast({
+                                      title: 'Error',
+                                      description: 'Failed to delete comment',
+                                      variant: 'destructive',
+                                    });
+                                  }
+                                });
+                              }
+                            }}
+                          >
+                            Delete
+                          </Button>
+                        )}
+                      </div>
+                      <p className="mt-1 text-sm">{comment.content}</p>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-center text-muted-foreground py-4">No comments yet</p>
+              )}
+              
+              <form onSubmit={handleCommentSubmit} className="mt-4">
+                <Textarea
+                  value={comment}
+                  onChange={(e) => setComment(e.target.value)}
+                  placeholder="Add a comment..."
+                  className="mb-2"
+                />
+                <Button 
+                  type="submit" 
+                  className="w-full"
+                  disabled={!comment.trim() || addComment.isPending}
+                >
+                  {addComment.isPending ? 'Posting...' : 'Post Comment'}
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}

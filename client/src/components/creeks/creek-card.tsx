@@ -1,9 +1,10 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
-import { ExternalLinkIcon } from 'lucide-react';
+import { ExternalLinkIcon, ArrowRight } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import CreekWeatherIcon from '@/components/creeks/creek-weather-icon';
 import FavoriteAvatars from '@/components/creeks/favorite-avatars';
+import { Link } from 'wouter';
 
 // Define common Creek type
 export type CreekCardProps = {
@@ -88,14 +89,24 @@ export default function CreekCard({ creek, measurements, favoriteId, className =
             : `Last Updated: ${new Date(creek.lastUpdated).toLocaleString()}`}
         </span>
         
-        <Button
-          variant="ghost" 
-          size="sm"
-          className="h-6 w-6 p-0"
-          onClick={() => window.open(`https://waterdata.usgs.gov/monitoring-location/${creek.usgsId}`, '_blank')}
-        >
-          <ExternalLinkIcon className="h-3 w-3" />
-        </Button>
+        <div className="flex space-x-1">
+          <Link href={`/creek/${creek.id}`}>
+            <Button variant="ghost" size="sm" className="h-6 px-2 text-xs flex items-center">
+              <ArrowRight className="h-3 w-3 mr-1" />
+              Details
+            </Button>
+          </Link>
+          
+          <Button
+            variant="ghost" 
+            size="sm"
+            className="h-6 w-6 p-0"
+            onClick={() => window.open(`https://waterdata.usgs.gov/monitoring-location/${creek.usgsId}`, '_blank')}
+            title="View on USGS"
+          >
+            <ExternalLinkIcon className="h-3 w-3" />
+          </Button>
+        </div>
       </div>
     </div>
   );
