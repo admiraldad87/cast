@@ -100,16 +100,29 @@ router.get('/api/creek-favorites', checkPermission('view-creek-favorites'), asyn
       return res.status(401).json({ error: 'User ID is required' });
     }
     
+    // Update the query to include county information
     const favorites = await db
-      .select()
+      .select({
+        creek_favorites: creekFavorites,
+        creeks: creeks,
+        county: counties
+      })
       .from(creekFavorites)
       .leftJoin(creeks, eq(creekFavorites.creekId, creeks.id))
+      .leftJoin(counties, eq(creeks.countyId, counties.id))
       .where(eq(creekFavorites.userId, userId))
       .orderBy(desc(creekFavorites.createdAt));
     
     res.json(favorites.map(row => ({
       ...row.creek_favorites,
-      creek: row.creeks
+      creek: {
+        ...row.creeks,
+        county: row.county ? {
+          id: row.county.id,
+          countyName: row.county.countyName,
+          stateName: row.county.stateName
+        } : null
+      }
     })));
   } catch (error) {
     console.error('Error fetching creek favorites:', error);
