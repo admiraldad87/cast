@@ -274,9 +274,12 @@ export function OnboardingTutorial({
     return null;
   }
 
+  // Create a tutorial step description for accessibility 
+  const tutorialDescription = `${currentStep?.title || tutorialData?.title || "Tutorial"} - Step ${currentStepIndex + 1} of ${steps.length}`;
+
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="sm:max-w-[500px]" aria-describedby="tutorial-content">
+      <DialogContent className="sm:max-w-[500px]" description={tutorialDescription}>
         <DialogHeader>
           <DialogTitle className="text-xl">
             {currentStep?.title || tutorialData?.title || "Tutorial"}
@@ -287,8 +290,11 @@ export function OnboardingTutorial({
         </DialogHeader>
         
         <Suspense fallback={<div className="py-8 flex justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>}>
-          <div className="py-4" id="tutorial-content">
-            <DefaultIllustration step={currentStep} index={currentStepIndex} />
+          <div className="py-4">
+            {currentStep && (
+              <DefaultIllustration step={currentStep} index={currentStepIndex} />
+            )}
+            
             <p className="text-sm text-gray-700">{currentStep?.content}</p>
             
             {currentStep?.stepReward > 0 && (
