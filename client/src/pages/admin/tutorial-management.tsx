@@ -131,6 +131,7 @@ function TutorialManagement() {
       // Handle case where API returns a single object instead of an array
       const tutorialsArray = Array.isArray(data) ? data : data ? [data] : [];
       console.log("PROCESSED TUTORIALS:", tutorialsArray);
+      console.log("PROCESSED TUTORIALS LENGTH:", tutorialsArray.length);
       
       return tutorialsArray;
     },
