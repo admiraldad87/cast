@@ -157,8 +157,30 @@ function TutorialManagement() {
         
         console.log("TUTORIALS API RESPONSE:", data);
         
-        // Always ensure we have an array
-        const tutorialsArray = Array.isArray(data) ? data : data ? [data] : [];
+        // Always ensure we have an array - with enhanced array detection
+        let tutorialsArray = [];
+        
+        if (Array.isArray(data)) {
+          // Data is already an array
+          tutorialsArray = data;
+        } else if (data && typeof data === 'object') {
+          if (data.id) {
+            // Single tutorial object
+            tutorialsArray = [data];
+          } else if (data[0] || data[1] || data[2]) {
+            // Might be an array-like object with numeric indices
+            const converted = Object.values(data).filter(val => val && typeof val === 'object');
+            if (converted.length > 0) {
+              tutorialsArray = converted;
+            } else {
+              tutorialsArray = [data];
+            }
+          } else {
+            // Object but not a tutorial or array-like, just wrap it
+            tutorialsArray = [data];
+          }
+        }
+        
         console.log("PROCESSED TUTORIALS:", tutorialsArray);
         console.log("PROCESSED TUTORIALS LENGTH:", tutorialsArray.length);
         

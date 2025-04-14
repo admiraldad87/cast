@@ -518,12 +518,16 @@ router.get('/list', async (req, res) => {
       });
     }
     
+    const tutorialsJson = JSON.stringify(manuallyBuildTutorials);
+    
     console.log(`Tutorials API manually returning ${manuallyBuildTutorials.length} tutorials:`, 
                 manuallyBuildTutorials.map(t => t.id));
+    console.log(`RESPONSE JSON LENGTH: ${tutorialsJson.length}`);
+    console.log(`RESPONSE JSON PREVIEW: ${tutorialsJson.substring(0, 100)}...`);
     
     // Explicitly set the content type to ensure proper array handling
     res.setHeader('Content-Type', 'application/json');
-    res.send(JSON.stringify(manuallyBuildTutorials));
+    res.send(tutorialsJson);
   } catch (error) {
     console.error('Error fetching tutorials list:', error);
     res.status(500).json({ error: 'Failed to fetch tutorials' });
