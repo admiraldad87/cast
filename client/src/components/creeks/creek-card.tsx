@@ -6,6 +6,7 @@ import CreekWeatherIcon from '@/components/creeks/creek-weather-icon';
 import FavoriteAvatars from '@/components/creeks/favorite-avatars';
 import { Link } from 'wouter';
 import { createCreekUrl } from '@/utils/url-helpers';
+import { useUser } from '@/hooks/use-user';
 
 // Define common Creek type
 export type CreekCardProps = {
@@ -34,6 +35,9 @@ export type CreekCardProps = {
 };
 
 export default function CreekCard({ creek, measurements, favoriteId, className = '' }: CreekCardProps) {
+  // Get user authentication status
+  const { isLoggedIn } = useUser();
+  
   // If measurements aren't provided, initialize with nulls
   const displayMeasurements = measurements || {
     depth: null,

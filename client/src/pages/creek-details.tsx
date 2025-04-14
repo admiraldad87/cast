@@ -470,75 +470,122 @@ export default function CreekDetailsPage() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              {isCommentsLoading ? (
-                <div className="space-y-3">
-                  <Skeleton className="h-16 w-full" />
-                  <Skeleton className="h-16 w-full" />
-                </div>
-              ) : comments?.length ? (
-                <div className="space-y-3 max-h-[400px] overflow-y-auto">
-                  {comments.map((comment) => (
-                    <div key={comment.id} className="bg-muted/50 p-3 rounded">
-                      <div className="flex justify-between items-start">
-                        <div>
-                          <p className="font-medium text-sm">{comment.username || 'Anonymous'}</p>
-                          <p className="text-xs text-muted-foreground">
-                            {new Date(comment.createdAt).toLocaleString()}
-                          </p>
-                        </div>
-                        {/* Only show delete button for user's own comments when logged in */}
-                        {comment.isOwnComment && (
-                          <Button 
-                            variant="ghost" 
-                            size="sm"
-                            className="h-7 px-2"
-                            onClick={() => {
-                              if (window.confirm('Are you sure you want to delete this comment?')) {
-                                deleteComment.mutate(comment.id, {
-                                  onSuccess: () => {
-                                    toast({
-                                      title: 'Comment deleted',
-                                      description: 'Your comment has been removed',
-                                    });
-                                  },
-                                  onError: () => {
-                                    toast({
-                                      title: 'Error',
-                                      description: 'Failed to delete comment',
-                                      variant: 'destructive',
-                                    });
-                                  }
-                                });
-                              }
-                            }}
-                          >
-                            Delete
-                          </Button>
-                        )}
+              {!isLoggedIn ? (
+                // Guest user view - blurred comments with login prompt
+                <div className="relative">
+                  <div className="absolute inset-0 bg-background/80 backdrop-blur-sm z-10 flex flex-col items-center justify-center">
+                    <LogIn className="h-8 w-8 text-primary mb-2" />
+                    <p className="text-center font-medium">Sign in to view and post comments</p>
+                    <p className="text-center text-muted-foreground text-sm mb-4">Join the community to interact with other creek enthusiasts</p>
+                    <Link href={`/login?ref=${encodeURIComponent(window.location.pathname)}`}>
+                      <Button>Sign In</Button>
+                    </Link>
+                  </div>
+                  
+                  {/* Blurred background content */}
+                  <div className="opacity-20 pointer-events-none">
+                    {isCommentsLoading ? (
+                      <div className="space-y-3">
+                        <Skeleton className="h-16 w-full" />
+                        <Skeleton className="h-16 w-full" />
                       </div>
-                      <p className="mt-1 text-sm">{comment.content}</p>
+                    ) : comments?.length ? (
+                      <div className="space-y-3 max-h-[400px] overflow-y-auto">
+                        {comments.map((comment) => (
+                          <div key={comment.id} className="bg-muted/50 p-3 rounded">
+                            <div className="flex justify-between items-start">
+                              <div>
+                                <p className="font-medium text-sm">{comment.username || 'Anonymous'}</p>
+                              </div>
+                            </div>
+                            <p className="mt-1 text-sm">Sample comment content</p>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-center text-muted-foreground py-4">No comments yet</p>
+                    )}
+                    
+                    <div className="mt-4">
+                      <div className="h-[80px] bg-muted rounded-md mb-2"></div>
+                      <div className="h-10 bg-primary/30 rounded-md"></div>
                     </div>
-                  ))}
+                  </div>
                 </div>
               ) : (
-                <p className="text-center text-muted-foreground py-4">No comments yet</p>
+                // Regular logged in user view
+                <>
+                  {isCommentsLoading ? (
+                    <div className="space-y-3">
+                      <Skeleton className="h-16 w-full" />
+                      <Skeleton className="h-16 w-full" />
+                    </div>
+                  ) : comments?.length ? (
+                    <div className="space-y-3 max-h-[400px] overflow-y-auto">
+                      {comments.map((comment) => (
+                        <div key={comment.id} className="bg-muted/50 p-3 rounded">
+                          <div className="flex justify-between items-start">
+                            <div>
+                              <p className="font-medium text-sm">{comment.username || 'Anonymous'}</p>
+                              <p className="text-xs text-muted-foreground">
+                                {new Date(comment.createdAt).toLocaleString()}
+                              </p>
+                            </div>
+                            {/* Only show delete button for user's own comments when logged in */}
+                            {comment.isOwnComment && (
+                              <Button 
+                                variant="ghost" 
+                                size="sm"
+                                className="h-7 px-2"
+                                onClick={() => {
+                                  if (window.confirm('Are you sure you want to delete this comment?')) {
+                                    deleteComment.mutate(comment.id, {
+                                      onSuccess: () => {
+                                        toast({
+                                          title: 'Comment deleted',
+                                          description: 'Your comment has been removed',
+                                        });
+                                      },
+                                      onError: () => {
+                                        toast({
+                                          title: 'Error',
+                                          description: 'Failed to delete comment',
+                                          variant: 'destructive',
+                                        });
+                                      }
+                                    });
+                                  }
+                                }}
+                              >
+                                Delete
+                              </Button>
+                            )}
+                          </div>
+                          <p className="mt-1 text-sm">{comment.content}</p>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-center text-muted-foreground py-4">No comments yet</p>
+                  )}
+                  
+                  <form onSubmit={handleCommentSubmit} className="mt-4">
+                    <Textarea
+                      value={comment}
+                      onChange={(e) => setComment(e.target.value)}
+                      placeholder="Add a comment..."
+                      className="mb-2"
+                    />
+                    <Button 
+                      type="submit" 
+                      className="w-full"
+                      disabled={!comment.trim() || addComment.isPending}
+                    >
+                      {addComment.isPending ? 'Posting...' : 'Post Comment'}
+                    </Button>
+                  </form>
+                </>
               )}
-              
-              <form onSubmit={handleCommentSubmit} className="mt-4">
-                <Textarea
-                  value={comment}
-                  onChange={(e) => setComment(e.target.value)}
-                  placeholder="Add a comment..."
-                  className="mb-2"
-                />
-                <Button 
-                  type="submit" 
-                  className="w-full"
-                  disabled={!comment.trim() || addComment.isPending}
-                >
-                  {addComment.isPending ? 'Posting...' : 'Post Comment'}
-                </Button>
-              </form>
             </CardContent>
           </Card>
         </div>
