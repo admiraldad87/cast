@@ -244,7 +244,22 @@ export default function CreekDetailsPage() {
         
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold">{creek.name}</h1>
+            <div className="flex items-center">
+              <h1 className="text-3xl font-bold">{creek.name}</h1>
+              {creek.metadata && (
+                <div className="ml-3 flex items-center">
+                  <CreekWeatherIcon 
+                    metadata={creek.metadata} 
+                    baselineDepth={creek.baselineDepth} 
+                    baselineFlow={creek.baselineFlow}
+                    showTooltip={true}
+                    showTrend={true}
+                    showLabel={true}
+                    className="h-6 w-6"
+                  />
+                </div>
+              )}
+            </div>
             <div className="flex items-center gap-2 mt-1">
               {creek.county && (
                 <Badge variant="outline">
