@@ -87,13 +87,22 @@ export default function FavoritedCreeks({ userId }: { userId: number }) {
     // Look for depth and flow values in the time series data
     creek.metadata.value.timeSeries.forEach((series: any) => {
       const variableName = series.variable?.variableName || '';
-      const latestValue = series.values?.[0]?.value?.[0]?.value || null;
+      const rawValue = series.values?.[0]?.value?.[0]?.value || null;
       const timeStamp = series.values?.[0]?.value?.[0]?.dateTime || null;
       
+      // Format the raw value to ensure consistency with chart display
+      let formattedValue = null;
+      if (rawValue !== null) {
+        const numValue = parseFloat(rawValue as string);
+        if (!isNaN(numValue)) {
+          formattedValue = numValue.toFixed(1);
+        }
+      }
+      
       if (variableName.toLowerCase().includes('gage height') || variableName.toLowerCase().includes('depth')) {
-        measurements.depth = latestValue;
+        measurements.depth = formattedValue;
       } else if (variableName.toLowerCase().includes('discharge') || variableName.toLowerCase().includes('flow')) {
-        measurements.flow = latestValue;
+        measurements.flow = formattedValue;
       }
       
       if (timeStamp && !measurements.time) {

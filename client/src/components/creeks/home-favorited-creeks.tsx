@@ -33,6 +33,45 @@ export default function HomeFavoritedCreeks({ userId }: { userId: number | null 
   const [topFavorites, setTopFavorites] = useState<any[]>([]);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
+  // Helper function to extract latest measurements from metadata
+  const getLatestMeasurements = (creek: Creek) => {
+    const measurements = {
+      depth: null as string | null,
+      flow: null as string | null,
+      time: null as string | null
+    };
+    
+    if (!creek.metadata?.value?.timeSeries) return measurements;
+    
+    // Look for depth and flow values in the time series data
+    creek.metadata.value.timeSeries.forEach((series: any) => {
+      const variableName = series.variable?.variableName || '';
+      const rawValue = series.values?.[0]?.value?.[0]?.value || null;
+      const timeStamp = series.values?.[0]?.value?.[0]?.dateTime || null;
+      
+      // Format the raw value to ensure consistency with chart display
+      let formattedValue = null;
+      if (rawValue !== null) {
+        const numValue = parseFloat(rawValue as string);
+        if (!isNaN(numValue)) {
+          formattedValue = numValue.toFixed(1);
+        }
+      }
+      
+      if (variableName.toLowerCase().includes('gage height') || variableName.toLowerCase().includes('depth')) {
+        measurements.depth = formattedValue;
+      } else if (variableName.toLowerCase().includes('discharge') || variableName.toLowerCase().includes('flow')) {
+        measurements.flow = formattedValue;
+      }
+      
+      if (timeStamp && !measurements.time) {
+        measurements.time = timeStamp;
+      }
+    });
+    
+    return measurements;
+  };
+
   // Set the top 5 favorited creeks when data loads
   useEffect(() => {
     if (favorites && favorites.length > 0) {
@@ -139,32 +178,7 @@ export default function HomeFavoritedCreeks({ userId }: { userId: number | null 
           <div className="flex gap-4 px-3" style={{ minWidth: "min-content" }}>
             {topFavorites.map((favorite: any) => {
               const creek = favorite.creek;
-              
-              // Extract measurements from creek metadata if available
-              const measurements = {
-                depth: null,
-                flow: null,
-                time: null
-              };
-
-              // Look for depth and flow values in the time series data if available
-              if (creek.metadata?.value?.timeSeries) {
-                creek.metadata.value.timeSeries.forEach((series: any) => {
-                  const variableName = series.variable?.variableName || '';
-                  const latestValue = series.values?.[0]?.value?.[0]?.value || null;
-                  const timeStamp = series.values?.[0]?.value?.[0]?.dateTime || null;
-                  
-                  if (variableName.toLowerCase().includes('gage height') || variableName.toLowerCase().includes('depth')) {
-                    measurements.depth = latestValue;
-                  } else if (variableName.toLowerCase().includes('discharge') || variableName.toLowerCase().includes('flow')) {
-                    measurements.flow = latestValue;
-                  }
-                  
-                  if (timeStamp && !measurements.time) {
-                    measurements.time = timeStamp;
-                  }
-                });
-              }
+              const measurements = getLatestMeasurements(creek);
               
               return (
                 <CreekCard 
