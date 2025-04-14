@@ -1,0 +1,63 @@
+{
+  "tutorial": {
+    "title": "Exploring Creeks and Favorites",
+    "description": "Learn how to use the Creeks page and manage your favorite creeks for quick access.",
+    "requiredRole": "user",
+    "status": "published",
+    "isOnboarding": false,
+    "autoStart": true,
+    "skippable": true,
+    "triggerPage": "/creeks"
+  },
+  "steps": [
+    {
+      "title": "Welcome to the Creeks Page",
+      "content": "Welcome to the Creeks feature! Here you can explore all available creeks, view their current conditions, and mark your favorites for quick access later. This tutorial will guide you through the main features.",
+      "stepType": "text",
+      "stepReward": 5,
+      "order": 1
+    },
+    {
+      "title": "Exploring Creek Details",
+      "content": "Each creek card displays crucial information including: 1) The creek name and location, 2) Current water level and flow rate, 3) A visual indicator showing if conditions are high, normal, or low compared to baseline measurements.",
+      "stepType": "text",
+      "stepReward": 5,
+      "order": 2
+    },
+    {
+      "title": "Adding Creeks to Favorites",
+      "content": "To add a creek to your favorites, click the heart icon on any creek card. Your favorite creeks will appear on your homepage for quick access and are always updated with the latest data. This helps you monitor your preferred fishing spots without searching.",
+      "stepType": "text",
+      "stepReward": 10,
+      "order": 3
+    },
+    {
+      "title": "Managing Your Favorites",
+      "content": "You can view all your favorited creeks in the 'My Favorite Creeks' section on your profile page. From there, you can remove creeks from your favorites by clicking the heart icon again. The system will remember your favorites across sessions.",
+      "stepType": "text",
+      "stepReward": 10,
+      "order": 4
+    },
+    {
+      "title": "Refreshing Creek Data",
+      "content": "To get the most current creek data, use the refresh button at the top of the creeks list. This pulls the latest information directly from the USGS database. We recommend refreshing when you're planning to go fishing to ensure you have accurate conditions.",
+      "stepType": "text",
+      "stepReward": 10,
+      "order": 5
+    },
+    {
+      "title": "Creek Detail Pages",
+      "content": "For more comprehensive information about a creek, click on its name to visit the detailed view. There you'll find historical data, USGS charts, and detailed metrics that can help you make better fishing decisions.",
+      "stepType": "text",
+      "stepReward": 10,
+      "order": 6
+    },
+    {
+      "title": "Congratulations!",
+      "content": "You've completed the Creeks tutorial! Now you can easily find, favorite, and monitor your preferred fishing locations. Don't forget to check creek conditions before heading out on your next fishing trip. Happy fishing!",
+      "stepType": "text",
+      "stepReward": 20,
+      "order": 7
+    }
+  ]
+}
