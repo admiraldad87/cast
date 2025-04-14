@@ -334,7 +334,8 @@ export function getWaterConditionDescription(
     description += `. Current depth: ${depthValue.toFixed(1)} ${depthUnit}`;
     
     if (baselineDepth !== null && baselineDepth !== undefined) {
-      description += ` (normal: ${baselineDepth.toFixed(1)} ${depthUnit})`;
+      const baselineDepthNum = parseFloat(String(baselineDepth));
+      description += ` (normal: ${baselineDepthNum.toFixed(1)} ${depthUnit})`;
     }
   }
   
@@ -343,7 +344,8 @@ export function getWaterConditionDescription(
     description += ` Current flow: ${flowValue.toFixed(0)} ${flowUnit}`;
     
     if (baselineFlow !== null && baselineFlow !== undefined) {
-      description += ` (normal: ${baselineFlow.toFixed(0)} ${flowUnit})`;
+      const baselineFlowNum = parseFloat(String(baselineFlow));
+      description += ` (normal: ${baselineFlowNum.toFixed(0)} ${flowUnit})`;
     }
   }
   
