@@ -88,7 +88,7 @@ router.get('/:id', async (req, res) => {
     
     // Fetch tutorial details using raw SQL due to schema mismatches
     // Make sure tutorialId is a valid number to prevent SQL injection or NaN errors
-    const tutorialIdSafe = Number.isNaN(tutorialId) ? 1 : tutorialId; 
+    const tutorialIdSafe = Number.isNaN(Number(tutorialId)) ? 1 : Number(tutorialId); 
     const { rows: tutorialData } = await db.execute(`
       SELECT * FROM "tutorials" WHERE "id" = ${tutorialIdSafe}
     `);
@@ -99,7 +99,7 @@ router.get('/:id', async (req, res) => {
       // Get steps with correct ordering
       const { rows: stepsData } = await db.execute(`
         SELECT * FROM "tutorial_steps" 
-        WHERE "tutorialId" = ${tutorialId}
+        WHERE "tutorialId" = ${tutorialIdSafe}
         ORDER BY "order" ASC
       `);
       
@@ -117,7 +117,7 @@ router.get('/:id', async (req, res) => {
         SUM(CASE WHEN "completed" = true THEN 1 ELSE 0 END) AS completed_count,
         SUM(CASE WHEN "skipped" = true THEN 1 ELSE 0 END) AS skipped_count
       FROM "user_tutorial_progress"
-      WHERE "tutorialId" = ${tutorialId}
+      WHERE "tutorialId" = ${tutorialIdSafe}
     `);
     
     // Ensure stats are properly typed for TypeScript
