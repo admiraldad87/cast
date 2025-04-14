@@ -115,7 +115,7 @@ router.get('/api/tutorials/:id', async (req, res) => {
         SUM(CASE WHEN "completed" = true THEN 1 ELSE 0 END) AS completed_count,
         SUM(CASE WHEN "skipped" = true THEN 1 ELSE 0 END) AS skipped_count
       FROM "user_tutorial_progress"
-      WHERE "tutorial_id" = ${tutorialId}
+      WHERE "tutorialId" = ${tutorialId}
     `);
     
     // Ensure stats are properly typed for TypeScript
