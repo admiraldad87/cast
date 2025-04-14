@@ -169,18 +169,48 @@ export function OnboardingTutorial({
   });
 
   // Update progress mutation
-  const updateProgress = useMutation({
-    mutationFn: async (data: { step?: number, completed?: boolean, skipped?: boolean }) => {
-      return apiRequest('/api/tutorials/progress', {
+  const updateStepMutation = useMutation({
+    mutationFn: async (step: number) => {
+      return apiRequest('/api/tutorials/update-step', {
         method: 'POST',
         data: {
-          tutorialId: 1, // Default to onboarding tutorial
-          ...data
+          tutorialId,
+          step
         }
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/tutorials/status'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/tutorials/status', tutorialId] });
+    }
+  });
+
+  // Complete tutorial mutation
+  const completeTutorialMutation = useMutation({
+    mutationFn: async () => {
+      return apiRequest('/api/tutorials/complete', {
+        method: 'POST',
+        data: {
+          tutorialId
+        }
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/tutorials/status', tutorialId] });
+    }
+  });
+
+  // Skip tutorial mutation
+  const skipTutorialMutation = useMutation({
+    mutationFn: async () => {
+      return apiRequest('/api/tutorials/skip', {
+        method: 'POST',
+        data: {
+          tutorialId
+        }
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/tutorials/status', tutorialId] });
     }
   });
 
@@ -200,15 +230,11 @@ export function OnboardingTutorial({
     setCurrentStep(nextStep);
     
     // Update progress in the backend
-    updateProgress.mutate({ 
-      step: nextStep 
-    });
+    updateStepMutation.mutate(nextStep);
     
     // If it's the last step, mark as completed
     if (nextStep >= 4) {
-      updateProgress.mutate({ 
-        completed: true 
-      });
+      completeTutorialMutation.mutate();
       setOpen(false);
     }
   };
@@ -217,19 +243,14 @@ export function OnboardingTutorial({
   const handlePrevious = () => {
     const prevStep = Math.max(0, currentStep - 1);
     setCurrentStep(prevStep);
-    updateProgress.mutate({ 
-      step: prevStep 
-    });
+    updateStepMutation.mutate(prevStep);
   };
 
   // Handle skip
   const handleSkip = () => {
     setSkipped(true);
     setOpen(false);
-    updateProgress.mutate({ 
-      skipped: true,
-      completed: true
-    });
+    skipTutorialMutation.mutate();
   };
 
   // Tutorial content
@@ -296,7 +317,7 @@ export function OnboardingTutorial({
               <Button 
                 variant="outline" 
                 onClick={handlePrevious}
-                disabled={updateProgress.isPending}
+                disabled={updateStepMutation.isPending}
               >
                 <ChevronLeft className="w-4 h-4 mr-1" />
                 Previous
@@ -304,9 +325,9 @@ export function OnboardingTutorial({
             )}
             <Button 
               onClick={handleNext}
-              disabled={updateProgress.isPending}
+              disabled={updateStepMutation.isPending || completeTutorialMutation.isPending}
             >
-              {updateProgress.isPending ? (
+              {updateStepMutation.isPending || completeTutorialMutation.isPending ? (
                 <Loader2 className="w-4 h-4 mr-1 animate-spin" />
               ) : (
                 <>

@@ -166,7 +166,7 @@ router.post('/api/tutorials/skip', async (req, res) => {
 });
 
 // Update current tutorial step
-router.post('/api/tutorials/update-step', checkPermission('individual', 'interact-tutorials'), async (req, res) => {
+router.post('/api/tutorials/update-step', async (req, res) => {
   try {
     const { tutorialId = 1, step } = req.body;
     const userId = req.user?.id;
