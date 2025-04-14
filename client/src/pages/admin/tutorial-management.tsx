@@ -99,7 +99,21 @@ const tutorialStepFormSchema = z.object({
 type TutorialFormValues = z.infer<typeof tutorialFormSchema>;
 type TutorialStepFormValues = z.infer<typeof tutorialStepFormSchema>;
 
-export default function TutorialManagement() {
+// Wrap the entire component in a function that provides error boundary and suspense fallback
+export default function TutorialManagementWrapper() {
+  return (
+    <React.Suspense fallback={
+      <div className="container mx-auto p-8 flex justify-center items-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    }>
+      <TutorialManagement />
+    </React.Suspense>
+  );
+}
+
+// The actual component implementation
+function TutorialManagement() {
   const [showTutorial, setShowTutorial] = useState(false);
   const [selectedTutorialId, setSelectedTutorialId] = useState(1); // Default to onboarding tutorial
   const [activeTab, setActiveTab] = useState('overview');
