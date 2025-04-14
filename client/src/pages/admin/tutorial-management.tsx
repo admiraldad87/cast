@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { useState } from 'react';
+import { useState, useTransition, Suspense } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { OnboardingTutorial } from '@/components/tutorial/onboarding-tutorial';
@@ -109,6 +109,7 @@ export default function TutorialManagement() {
   const [isEditingStep, setIsEditingStep] = useState(false);
   const [currentStep, setCurrentStep] = useState<TutorialStep | null>(null);
   const [showNewTutorialDialog, setShowNewTutorialDialog] = useState(false);
+  const [isPending, startTransition] = useTransition();
   
   const queryClient = useQueryClient();
 
