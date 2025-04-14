@@ -1021,3 +1021,71 @@ export const selectUserDismissedNotificationSchema = createSelectSchema(userDism
 // Export types
 export type SiteNotification = typeof siteNotifications.$inferSelect;
 export type UserDismissedNotification = typeof userDismissedNotifications.$inferSelect;
+
+// Tutorial system tables
+export const tutorials = pgTable("tutorials", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(),
+  description: text("description"),
+  category: text("category"),
+  active: boolean("active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const tutorialSteps = pgTable("tutorial_steps", {
+  id: serial("id").primaryKey(),
+  tutorialId: integer("tutorial_id").references(() => tutorials.id).notNull(),
+  title: text("title").notNull(),
+  content: text("content").notNull(),
+  stepOrder: integer("step_order").notNull(),
+  iconName: text("icon_name"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const userTutorialProgress = pgTable("user_tutorial_progress", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  tutorialId: integer("tutorial_id").references(() => tutorials.id).notNull(),
+  currentStep: integer("current_step").default(0),
+  completed: boolean("completed").default(false),
+  skipped: boolean("skipped").default(false),
+  completedAt: timestamp("completed_at"),
+  skippedAt: timestamp("skipped_at"),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const tutorialsRelations = relations(tutorials, ({ many }) => ({
+  steps: many(tutorialSteps),
+  userProgress: many(userTutorialProgress),
+}));
+
+export const tutorialStepsRelations = relations(tutorialSteps, ({ one }) => ({
+  tutorial: one(tutorials, {
+    fields: [tutorialSteps.tutorialId],
+    references: [tutorials.id],
+  }),
+}));
+
+export const userTutorialProgressRelations = relations(userTutorialProgress, ({ one }) => ({
+  user: one(users, {
+    fields: [userTutorialProgress.userId],
+    references: [users.id],
+  }),
+  tutorial: one(tutorials, {
+    fields: [userTutorialProgress.tutorialId],
+    references: [tutorials.id],
+  }),
+}));
+
+export const insertTutorialSchema = createInsertSchema(tutorials);
+export const selectTutorialSchema = createSelectSchema(tutorials);
+export const insertTutorialStepSchema = createInsertSchema(tutorialSteps);
+export const selectTutorialStepSchema = createSelectSchema(tutorialSteps);
+export const insertUserTutorialProgressSchema = createInsertSchema(userTutorialProgress);
+export const selectUserTutorialProgressSchema = createSelectSchema(userTutorialProgress);
+
+export type Tutorial = typeof tutorials.$inferSelect;
+export type TutorialStep = typeof tutorialSteps.$inferSelect;
+export type UserTutorialProgress = typeof userTutorialProgress.$inferSelect;
