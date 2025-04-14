@@ -1,64 +1,125 @@
-import React, { useState, useEffect } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
+import { useState, useEffect } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useLocation } from 'wouter';
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogHeader, 
+  DialogTitle, 
   DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
+  DialogFooter
 } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
-import { Heart, MapPin, BarChart, Filter, MessageCircle, Award } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
+import { apiRequest } from '@/lib/queryClient';
 import { useUser } from '@/hooks/use-user';
+import { Loader2, ChevronLeft, ChevronRight, XCircle, Fish, Anchor, Compass, MapPin, Users } from 'lucide-react';
 
-// Define the tutorial steps
-const tutorialSteps = [
-  {
-    id: 1,
-    title: 'Welcome to Creek Monitor!',
-    content: 'This short tutorial will help you get started with our platform. We\'ll show you how to track creek conditions, save your favorite spots, and join our fishing community.',
-    icon: null,
-  },
-  {
-    id: 2,
-    title: 'Finding Creeks',
-    content: 'Use the "Explore Creeks" page to discover creeks in your area. You can filter by location, water level, and more to find the perfect fishing spot.',
-    icon: <Filter className="h-12 w-12 text-primary mb-2" />,
-  },
-  {
-    id: 3,
-    title: 'Understanding Creek Data',
-    content: 'Each creek shows real-time data from USGS including water depth, flow rate, and condition indicators. The colored icons show you at a glance if conditions are normal, high, or low.',
-    icon: <BarChart className="h-12 w-12 text-primary mb-2" />,
-  },
-  {
-    id: 4,
-    title: 'Saving Favorites',
-    content: 'Click the heart icon on any creek to add it to your favorites. Your favorite creeks will appear on your homepage for quick access.',
-    icon: <Heart className="h-12 w-12 text-primary mb-2" />,
-  },
-  {
-    id: 5,
-    title: 'Viewing Detailed Information',
-    content: 'Click "Details" on any creek card to see comprehensive data, including historical charts and trend information. This helps you plan your fishing trips effectively.',
-    icon: <MapPin className="h-12 w-12 text-primary mb-2" />,
-  },
-  {
-    id: 6,
-    title: 'Joining the Community',
-    content: 'Add comments to creeks, follow other anglers, and share your experiences through "Casts". Engage with the community to discover new tips and fishing spots.',
-    icon: <MessageCircle className="h-12 w-12 text-primary mb-2" />,
-  },
-  {
-    id: 7,
-    title: 'Earning Bass Coins',
-    content: 'As you use the platform, you\'ll earn Bass Coins that can be used for special features. Complete tutorials like this one, add comments, and engage with content to earn more!',
-    icon: <Award className="h-12 w-12 text-primary mb-2" />,
-  },
-];
+// Tutorial step illustrations
+const TutorialIllustration = ({ stepIndex }: { stepIndex: number }) => {
+  // Different illustration for each step
+  const illustrations = [
+    <div className="w-full h-40 bg-primary-50 rounded-lg flex items-center justify-center mb-4">
+      <Fish className="text-primary w-16 h-16" />
+      <span className="ml-4 text-xl font-semibold">Welcome to Creek Scout!</span>
+    </div>,
+    <div className="w-full h-40 bg-primary-50 rounded-lg flex flex-col items-center justify-center mb-4">
+      <Compass className="text-primary w-12 h-12 mb-2" />
+      <div className="grid grid-cols-3 gap-4 w-4/5">
+        <div className="bg-white p-2 rounded shadow text-center">
+          <MapPin className="w-6 h-6 mx-auto text-primary" />
+          <p className="text-xs mt-1">Explore Creeks</p>
+        </div>
+        <div className="bg-white p-2 rounded shadow text-center">
+          <Anchor className="w-6 h-6 mx-auto text-primary" />
+          <p className="text-xs mt-1">Latest Casts</p>
+        </div>
+        <div className="bg-white p-2 rounded shadow text-center">
+          <Users className="w-6 h-6 mx-auto text-primary" />
+          <p className="text-xs mt-1">Community</p>
+        </div>
+      </div>
+    </div>,
+    <div className="w-full h-40 bg-primary-50 rounded-lg flex items-center justify-center mb-4">
+      <div className="w-4/5 relative">
+        <div className="absolute -top-5 right-0 bg-yellow-100 text-yellow-800 rounded-full px-2 py-1 text-xs animate-pulse">
+          New!
+        </div>
+        <div className="bg-white p-3 rounded-lg shadow-md">
+          <div className="flex items-center mb-2">
+            <MapPin className="w-5 h-5 text-primary mr-2" />
+            <span className="font-medium">Paint Creek</span>
+          </div>
+          <div className="bg-gray-100 h-4 w-4/5 rounded mb-2"></div>
+          <div className="flex justify-between">
+            <div className="bg-gray-100 h-4 w-1/3 rounded"></div>
+            <Button size="sm" variant="outline" className="h-6 text-xs py-0">Details</Button>
+          </div>
+        </div>
+      </div>
+    </div>,
+    <div className="w-full h-40 bg-primary-50 rounded-lg flex items-center justify-center mb-4">
+      <div className="w-4/5">
+        <div className="bg-white p-3 rounded-t-lg shadow-md">
+          <div className="flex items-center justify-between">
+            <span className="font-medium">My Creek Lists</span>
+            <Button size="sm" variant="outline" className="h-6 text-xs py-0">+ New</Button>
+          </div>
+        </div>
+        <div className="bg-gray-50 p-3 rounded-b-lg shadow-md">
+          <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center">
+              <MapPin className="w-4 h-4 text-primary mr-2" />
+              <span className="text-sm">Favorite Spots</span>
+            </div>
+            <span className="text-xs text-gray-500">3 creeks</span>
+          </div>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center">
+              <Compass className="w-4 h-4 text-primary mr-2" />
+              <span className="text-sm">Weekend Trip</span>
+            </div>
+            <span className="text-xs text-gray-500">2 creeks</span>
+          </div>
+        </div>
+      </div>
+    </div>,
+    <div className="w-full h-40 bg-primary-50 rounded-lg flex items-center justify-center mb-4">
+      <div className="w-4/5 text-center">
+        <Fish className="text-primary w-12 h-12 mx-auto mb-2" />
+        <p className="text-lg font-medium mb-1">You're all set!</p>
+        <p className="text-sm text-gray-600">Explore creeks, share casts, and connect with fellow anglers</p>
+      </div>
+    </div>
+  ];
+
+  return illustrations[stepIndex] || null;
+};
+
+// Types for tutorial data
+interface TutorialStep {
+  id: number;
+  tutorialId: number;
+  title: string;
+  content: string;
+  order: number;
+}
+
+interface Tutorial {
+  id: number;
+  title: string;
+  description: string;
+  required: boolean;
+  steps?: TutorialStep[];
+}
+
+interface TutorialProgress {
+  userId: number;
+  tutorialId: number;
+  completed: boolean;
+  currentStep: number;
+  completedAt?: string;
+}
 
 interface OnboardingTutorialProps {
   open?: boolean;
@@ -67,177 +128,196 @@ interface OnboardingTutorialProps {
   tutorialId?: number;
 }
 
-const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({
+export function OnboardingTutorial({
   open: externalOpen,
   onOpenChange,
-  autoStart = false,
-  tutorialId = 1, // Default to the onboarding tutorial
-}) => {
-  const [open, setOpen] = useState<boolean>(externalOpen || autoStart);
-  const [currentStep, setCurrentStep] = useState<number>(0);
-  const [completed, setCompleted] = useState<boolean>(false);
-  const { toast } = useToast();
-  const { user } = useUser();
+  autoStart = true,
+  tutorialId = 1
+}: OnboardingTutorialProps = {}) {
+  const [location, setLocation] = useLocation();
+  const { user, isLoading: userLoading } = useUser();
   const queryClient = useQueryClient();
-
-  // Control open state from props
-  useEffect(() => {
-    if (externalOpen !== undefined) {
-      setOpen(externalOpen);
-    }
-  }, [externalOpen]);
-
-  // Handle dialog closed
-  const handleOpenChange = (open: boolean) => {
-    setOpen(open);
+  const [internalOpen, setInternalOpen] = useState(autoStart);
+  const [currentStep, setCurrentStep] = useState(0);
+  const [skipped, setSkipped] = useState(false);
+  
+  // Control the open state based on props or internal state
+  const open = externalOpen !== undefined ? externalOpen : internalOpen;
+  const setOpen = (value: boolean) => {
     if (onOpenChange) {
-      onOpenChange(open);
-    }
-    
-    // If closing without completing, mark as skipped
-    if (!open && !completed && currentStep > 0) {
-      skipTutorialMutation.mutate();
-    }
-  };
-
-  // Mark tutorial as completed
-  const completeTutorialMutation = useMutation({
-    mutationFn: async () => {
-      const response = await fetch('/api/tutorials/complete', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tutorialId }),
-      });
-      
-      if (!response.ok) throw new Error('Failed to complete tutorial');
-      return response.json();
-    },
-    onSuccess: () => {
-      toast({
-        title: '🎉 Tutorial Completed!',
-        description: 'You\'ve earned 50 Bass Coins for completing this tutorial.',
-      });
-      queryClient.invalidateQueries({ queryKey: ['/api/user/bass-coins'] });
-    },
-    onError: () => {
-      toast({
-        title: 'Error',
-        description: 'Failed to record tutorial completion. Please try again.',
-        variant: 'destructive',
-      });
-    },
-  });
-
-  // Mark tutorial as skipped
-  const skipTutorialMutation = useMutation({
-    mutationFn: async () => {
-      const response = await fetch('/api/tutorials/skip', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tutorialId }),
-      });
-      
-      if (!response.ok) throw new Error('Failed to skip tutorial');
-      return response.json();
-    },
-    onSuccess: () => {
-      // No toast for skipping
-    },
-    onError: () => {
-      // Silent error for skipping
-    },
-  });
-
-  // Next step handler
-  const handleNext = () => {
-    if (currentStep < tutorialSteps.length - 1) {
-      setCurrentStep(currentStep + 1);
+      onOpenChange(value);
     } else {
-      // Complete the tutorial
-      setCompleted(true);
-      completeTutorialMutation.mutate();
-      setTimeout(() => {
-        setOpen(false);
-        if (onOpenChange) {
-          onOpenChange(false);
+      setInternalOpen(value);
+    }
+  };
+  
+  // Skip tutorial in specific routes
+  const skipRoutes = ['/login', '/register', '/admin'];
+  const shouldSkipOnRoute = skipRoutes.some(route => location.startsWith(route));
+
+  // Tutorial data from API
+  const { data: tutorial, isLoading: tutorialLoading } = useQuery({
+    queryKey: ['/api/tutorials/status', tutorialId],
+    queryFn: async () => {
+      const response = await apiRequest(`/api/tutorials/status?tutorialId=${tutorialId}`, {
+        method: 'GET'
+      });
+      return response;
+    },
+    enabled: !!user?.id && !shouldSkipOnRoute,
+    retry: false,
+  });
+
+  // Update progress mutation
+  const updateProgress = useMutation({
+    mutationFn: async (data: { step?: number, completed?: boolean, skipped?: boolean }) => {
+      return apiRequest('/api/tutorials/progress', {
+        method: 'POST',
+        data: {
+          tutorialId: 1, // Default to onboarding tutorial
+          ...data
         }
-      }, 1000);
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/tutorials/status'] });
+    }
+  });
+
+  useEffect(() => {
+    // Only show tutorial to authenticated users who haven't completed it
+    if (user?.id && tutorial && tutorial.hasOwnProperty('completed') && !tutorial.completed && !shouldSkipOnRoute && !skipped) {
+      setOpen(true);
+      setCurrentStep(tutorial.currentStep || 0);
+    } else {
+      setOpen(false);
+    }
+  }, [user, tutorial, shouldSkipOnRoute, skipped]);
+
+  // Handle next step
+  const handleNext = () => {
+    const nextStep = currentStep + 1;
+    setCurrentStep(nextStep);
+    
+    // Update progress in the backend
+    updateProgress.mutate({ 
+      step: nextStep 
+    });
+    
+    // If it's the last step, mark as completed
+    if (nextStep >= 4) {
+      updateProgress.mutate({ 
+        completed: true 
+      });
+      setOpen(false);
     }
   };
 
-  // Previous step handler
+  // Handle previous step
   const handlePrevious = () => {
-    if (currentStep > 0) {
-      setCurrentStep(currentStep - 1);
-    }
+    const prevStep = Math.max(0, currentStep - 1);
+    setCurrentStep(prevStep);
+    updateProgress.mutate({ 
+      step: prevStep 
+    });
   };
 
-  // Skip tutorial handler
+  // Handle skip
   const handleSkip = () => {
-    skipTutorialMutation.mutate();
+    setSkipped(true);
     setOpen(false);
-    if (onOpenChange) {
-      onOpenChange(false);
-    }
+    updateProgress.mutate({ 
+      skipped: true,
+      completed: true
+    });
   };
 
-  // Calculate progress percentage
-  const progress = ((currentStep + 1) / tutorialSteps.length) * 100;
+  // Tutorial content
+  const tutorialSteps = [
+    {
+      title: "Welcome to Creek Scout",
+      content: "Your gateway to exploring creek data, connecting with fellow anglers, and sharing your fishing experiences. Let's get you familiar with the platform!"
+    },
+    {
+      title: "Navigation & Features",
+      content: "Explore creeks in your area, check water conditions, browse the latest casts from the community, and access your personalized content through the sidebar."
+    },
+    {
+      title: "Favoriting Creeks",
+      content: "Add creeks to your favorites for quick access. Favorite creeks appear on your homepage and update in real-time with the latest conditions."
+    },
+    {
+      title: "Collections & Organization",
+      content: "Create collections to organize creeks for different trips or purposes. Add notes, share with friends, and plan your fishing adventures."
+    },
+    {
+      title: "Ready to Explore",
+      content: "You're all set! Start exploring creeks, sharing your catches, and connecting with the community. Happy fishing!"
+    }
+  ];
+
+  if (userLoading || tutorialLoading || shouldSkipOnRoute) {
+    return null;
+  }
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-md">
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
-          <DialogTitle>{tutorialSteps[currentStep].title}</DialogTitle>
+          <DialogTitle className="text-xl">
+            {tutorialSteps[currentStep]?.title || "Creek Scout Tutorial"}
+          </DialogTitle>
           <DialogDescription>
-            {/* Progress indicator */}
-            <div className="my-2">
-              <Progress value={progress} className="h-2" />
-              <div className="text-xs text-right mt-1 text-muted-foreground">
-                Step {currentStep + 1} of {tutorialSteps.length}
-              </div>
-            </div>
+            Step {currentStep + 1} of {tutorialSteps.length}
           </DialogDescription>
         </DialogHeader>
-
+        
         <div className="py-4">
-          {/* Center icon if present */}
-          {tutorialSteps[currentStep].icon && (
-            <div className="flex justify-center mb-4">
-              {tutorialSteps[currentStep].icon}
-            </div>
-          )}
+          <TutorialIllustration stepIndex={currentStep} />
+          <p className="text-sm text-gray-700">{tutorialSteps[currentStep]?.content}</p>
           
-          {/* Step content */}
-          <p className="text-center px-2">
-            {tutorialSteps[currentStep].content}
-          </p>
+          <div className="mt-6">
+            <Progress value={((currentStep + 1) / tutorialSteps.length) * 100} className="h-2" />
+          </div>
         </div>
-
-        <DialogFooter className="flex justify-between">
+        
+        <DialogFooter className="flex justify-between items-center">
+          <div>
+            <Button 
+              variant="ghost" 
+              onClick={handleSkip}
+              className="text-gray-500"
+            >
+              Skip Tutorial
+            </Button>
+          </div>
           <div className="flex gap-2">
             {currentStep > 0 && (
               <Button 
                 variant="outline" 
                 onClick={handlePrevious}
-                disabled={currentStep === 0}
+                disabled={updateProgress.isPending}
               >
+                <ChevronLeft className="w-4 h-4 mr-1" />
                 Previous
               </Button>
             )}
-            {currentStep === 0 && (
-              <Button variant="outline" onClick={handleSkip}>
-                Skip Tutorial
-              </Button>
-            )}
+            <Button 
+              onClick={handleNext}
+              disabled={updateProgress.isPending}
+            >
+              {updateProgress.isPending ? (
+                <Loader2 className="w-4 h-4 mr-1 animate-spin" />
+              ) : (
+                <>
+                  {currentStep === tutorialSteps.length - 1 ? 'Finish' : 'Next'}
+                  {currentStep < tutorialSteps.length - 1 && <ChevronRight className="w-4 h-4 ml-1" />}
+                </>
+              )}
+            </Button>
           </div>
-          <Button onClick={handleNext}>
-            {currentStep < tutorialSteps.length - 1 ? 'Next' : 'Complete'}
-          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
-};
-
-export default OnboardingTutorial;
+}

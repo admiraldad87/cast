@@ -5,7 +5,7 @@ import {
   AccordionItem, 
   AccordionTrigger 
 } from '@/components/ui/accordion';
-import OnboardingTutorial from "@/components/tutorial/onboarding-tutorial";
+import { OnboardingTutorial } from "@/components/tutorial/onboarding-tutorial";
 import { Button } from '@/components/ui/button';
 import { Share2, DownloadCloud, Heart, Fish, HelpCircle, Droplets, MapPin, BarChart2 } from 'lucide-react';
 import { useUser } from '@/hooks/use-user';

@@ -8,7 +8,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import HomeFavoritedCreeks from "@/components/creeks/home-favorited-creeks";
 import PopularCreeks from "@/components/creeks/popular-creeks";
 import { useUser } from "@/hooks/use-user";
-import OnboardingTutorial from "@/components/tutorial/onboarding-tutorial";
+import { OnboardingTutorial } from "@/components/tutorial/onboarding-tutorial";
 import { useQuery } from "@tanstack/react-query";
 
 const breakpointColumns = {

@@ -447,12 +447,14 @@ function Router() {
 }
 
 import { ThemeProvider } from "@/hooks/use-theme";
+import { OnboardingTutorial } from "@/components/tutorial/onboarding-tutorial";
 
 function App() {
   return (
     <ThemeProvider>
       <QueryClientProvider client={queryClient}>
         <Router />
+        <OnboardingTutorial />
         <Toaster />
       </QueryClientProvider>
     </ThemeProvider>
