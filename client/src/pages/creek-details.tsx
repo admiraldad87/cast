@@ -438,11 +438,54 @@ export default function CreekDetailsPage() {
                       
                       // Format value for consistency with the chart display
                       let formattedValue = latestValue;
+                      let baselineValue = null;
+                      let comparisonText = null;
+                      
                       if (latestValue !== 'No data') {
                         const numValue = parseFloat(latestValue as string);
                         if (!isNaN(numValue)) {
                           // Always make sure we format to 1 decimal place for consistency with other components
                           formattedValue = numValue.toFixed(1);
+                          
+                          // Check if this is a gage height (depth) measurement and add baseline comparison
+                          if (variableName.toLowerCase().includes('gage height') || 
+                              variableName.toLowerCase().includes('depth')) {
+                            if (creek.baselineDepth) {
+                              const baselineDepth = parseFloat(String(creek.baselineDepth));
+                              baselineValue = baselineDepth.toFixed(1);
+                              
+                              // Calculate percentage difference from baseline
+                              const percentDiff = ((numValue - baselineDepth) / baselineDepth) * 100;
+                              
+                              if (Math.abs(percentDiff) < 10) {
+                                comparisonText = "Near normal levels";
+                              } else if (percentDiff > 0) {
+                                comparisonText = `${Math.abs(Math.round(percentDiff))}% higher than normal`;
+                              } else {
+                                comparisonText = `${Math.abs(Math.round(percentDiff))}% lower than normal`;
+                              }
+                            }
+                          }
+                          
+                          // Check if this is a flow measurement and add baseline comparison
+                          if (variableName.toLowerCase().includes('discharge') || 
+                              variableName.toLowerCase().includes('flow')) {
+                            if (creek.baselineFlow) {
+                              const baselineFlow = parseFloat(String(creek.baselineFlow));
+                              baselineValue = baselineFlow.toFixed(0);
+                              
+                              // Calculate percentage difference from baseline
+                              const percentDiff = ((numValue - baselineFlow) / baselineFlow) * 100;
+                              
+                              if (Math.abs(percentDiff) < 10) {
+                                comparisonText = "Near normal levels";
+                              } else if (percentDiff > 0) {
+                                comparisonText = `${Math.abs(Math.round(percentDiff))}% higher than normal`;
+                              } else {
+                                comparisonText = `${Math.abs(Math.round(percentDiff))}% lower than normal`;
+                              }
+                            }
+                          }
                         }
                       }
                       
@@ -452,7 +495,15 @@ export default function CreekDetailsPage() {
                           <p className="text-xs text-muted-foreground">{variableDescription}</p>
                           <div className="mt-1">
                             <span className="text-sm font-bold">{formattedValue} {unit}</span>
+                            {baselineValue && (
+                              <span className="text-xs text-muted-foreground ml-2">
+                                (Normal: {baselineValue} {unit})
+                              </span>
+                            )}
                             <p className="text-xs text-muted-foreground">as of {formattedDate}</p>
+                            {comparisonText && (
+                              <p className="text-xs font-medium mt-1">{comparisonText}</p>
+                            )}
                           </div>
                         </div>
                       );
