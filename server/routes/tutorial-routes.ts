@@ -72,7 +72,7 @@ router.get('/status', async (req, res) => {
 });
 
 // Get details of a specific tutorial with steps and stats
-router.get('/api/tutorials/:id', async (req, res) => {
+router.get('/:id', async (req, res) => {
   try {
     const tutorialId = Number(req.params.id);
     const userId = req.user?.id;
@@ -308,7 +308,7 @@ router.post('/api/tutorials/reset', async (req, res) => {
 });
 
 // Get all tutorials with stats (for admin management)
-router.get('/api/tutorials/list', async (req, res) => {
+router.get('/list', async (req, res) => {
   try {
     // Check if user is admin (optional, depending on your permissions system)
     const userId = req.user?.id;

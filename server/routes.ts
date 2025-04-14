@@ -6683,6 +6683,6 @@ export function registerRoutes(app: Express): void {
   app.use('/', creekRoutes);
   app.use('/', siteNotificationRoutes);
   app.use('/', weatherRoutes);
-  app.use('/', tutorialRoutes);
+  app.use('/api/tutorials', tutorialRoutes);
 }
 
