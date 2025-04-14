@@ -366,7 +366,7 @@ function Router() {
         />
         {/* Support both numeric IDs and slug-based URLs */}
         <Route
-          path="/creek/:id"
+          path="/creek/:slug"
           component={() => <PublicRoute component={CreekDetailsPage} />}
         />
         <Route
