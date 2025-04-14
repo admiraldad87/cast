@@ -6,6 +6,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useCreekFavorites } from '@/hooks/use-creek-favorites';
 import { Link } from 'wouter';
 import CreekCard from '@/components/creeks/creek-card';
+import { createCreekUrl } from '@/utils/url-helpers';
 
 type Creek = {
   id: number;

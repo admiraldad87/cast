@@ -21,20 +21,48 @@ export function slugify(text: string): string {
 /**
  * Creates a creek URL from a creek object
  * @param creek The creek object with name and ID
- * @returns A URL string in the format "/creek/[id]-[slugified-name]"
+ * @returns A URL string in the format "/creek/[slugified-name]"
  */
 export function createCreekUrl(creek: { id: number; name: string }): string {
   const slug = slugify(creek.name);
-  return `/creek/${creek.id}-${slug}`;
+  // Store the creek ID in a data attribute within the HTML rather than in the URL
+  return `/creek/${slug}`;
 }
 
 /**
- * Extracts creek ID from a slug URL
- * @param slug URL slug in format "123-creek-name-here"
- * @returns The extracted creek ID
+ * Map to store the relationship between slugs and creek IDs
+ * This is a simple solution to maintain the relationship for client-side lookups
+ */
+export const slugToIdMap = new Map<string, number>();
+
+/**
+ * Tracks a slug and its associated creek ID in the map
+ * @param slug The creek slug
+ * @param id The creek ID
+ */
+export function trackCreekSlug(slug: string, id: number): void {
+  slugToIdMap.set(slug, id);
+}
+
+/**
+ * Gets the creek ID for a given slug
+ * @param slug The creek slug
+ * @returns The creek ID if found, null otherwise
  */
 export function getCreekIdFromSlug(slug: string): number | null {
-  const match = slug.match(/^(\d+)-/);
-  if (!match) return null;
-  return parseInt(match[1], 10);
+  // First check if we have an ID tracked for this slug
+  if (slugToIdMap.has(slug)) {
+    return slugToIdMap.get(slug) || null;
+  }
+  
+  // For backward compatibility, check if the slug has an ID prefix
+  const match = slug.match(/^(\d+)-(.+)$/);
+  if (match) {
+    const id = parseInt(match[1], 10);
+    // Store this mapping for future lookups
+    trackCreekSlug(match[2], id);
+    return id;
+  }
+  
+  return null;
 }

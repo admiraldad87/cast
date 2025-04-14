@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { RefreshCwIcon } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Separator } from '@/components/ui/separator';
+import { createCreekUrl } from '@/utils/url-helpers';
 
 // Simple spinner component (since there's no existing one)
 const Spinner = ({ size = 'md', className = '' }: { size?: 'sm' | 'md' | 'lg', className?: string }) => {

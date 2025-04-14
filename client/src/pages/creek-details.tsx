@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link, useLocation } from 'wouter';
 import { useToast } from '@/hooks/use-toast';
-import { useCreek, useRefreshCreekData } from '@/hooks/use-creeks';
+import { useCreek, useCreekBySlug, useRefreshCreekData } from '@/hooks/use-creeks';
 import { useCreekFavorite, useToggleFavorite } from '@/hooks/use-creek-favorites';
 import { useCreekComments, useAddComment, useDeleteComment } from '@/hooks/use-creek-comments';
 import { Heart, MessageCircle, ArrowLeft, RefreshCw, ExternalLink, LogIn } from 'lucide-react';
@@ -14,30 +14,36 @@ import { Skeleton } from '@/components/ui/skeleton';
 import USGSChart from '@/components/creeks/usgs-chart';
 import CreekWeatherIcon from '@/components/creeks/creek-weather-icon';
 import { useUser } from '@/hooks/use-user';
-import { getCreekIdFromSlug } from '@/utils/url-helpers';
+import { getCreekIdFromSlug, trackCreekSlug } from '@/utils/url-helpers';
 
 export default function CreekDetailsPage() {
-  const { id } = useParams<{ id: string }>();
-  // Handle both numeric IDs and slugified URLs
-  let creekId: number;
-  
-  // Check if the ID is a slug (containing non-numeric characters)
-  if (isNaN(parseInt(id))) {
-    // This is not a numeric ID, try to extract ID from slug
-    const extractedId = getCreekIdFromSlug(id);
-    if (!extractedId) {
-      // If we can't extract an ID, show an error
-      throw new Error('Invalid creek ID or URL format');
-    }
-    creekId = extractedId;
-  } else {
-    // This is a plain numeric ID
-    creekId = parseInt(id);
-  }
-  
+  const { id: urlSlug } = useParams<{ id: string }>();
+  const [creekId, setCreekId] = useState<number | null>(null);
+  const [isLoadingId, setIsLoadingId] = useState(true);
   const [comment, setComment] = useState('');
   const [isRefreshing, setIsRefreshing] = useState(false);
   const { toast } = useToast();
+
+  // First, try to extract the ID from the slug if it contains a numeric prefix
+  useEffect(() => {
+    // Check if the slug is a direct number
+    if (!isNaN(parseInt(urlSlug))) {
+      setCreekId(parseInt(urlSlug));
+      setIsLoadingId(false);
+      return;
+    }
+    
+    // Check if we can extract ID from the slug format "123-name-here"
+    const extractedId = getCreekIdFromSlug(urlSlug);
+    if (extractedId) {
+      setCreekId(extractedId);
+      setIsLoadingId(false);
+      return;
+    }
+
+    // If we don't have an ID yet, we'll need to fetch the creek by slug
+    setIsLoadingId(true);
+  }, [urlSlug]);
   
   // Get user data to check authentication status
   const { user, isLoggedIn } = useUser();
