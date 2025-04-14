@@ -441,7 +441,10 @@ router.get('/list', async (req, res) => {
       };
     });
     
-    res.json(tutorialsWithStats);
+    // Always return an array, even if there's only one tutorial
+    // This ensures consistent response format for the frontend
+    console.log(`Tutorials API returning ${tutorialsWithStats.length} tutorials`);
+    res.json(tutorialsWithStats.length === 1 ? [tutorialsWithStats[0]] : tutorialsWithStats);
   } catch (error) {
     console.error('Error fetching tutorials list:', error);
     res.status(500).json({ error: 'Failed to fetch tutorials' });
