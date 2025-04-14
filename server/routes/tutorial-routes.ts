@@ -8,7 +8,7 @@ import { tutorials, tutorialSteps, userTutorialProgress } from '@db/schema';
 const router = express.Router();
 
 // Get tutorial status for a specific tutorial
-router.get('/api/tutorials/status', async (req, res) => {
+router.get('/status', async (req, res) => {
   try {
     const tutorialId = req.query.tutorialId ? Number(req.query.tutorialId) : 1; // Default to onboarding tutorial
     const userId = req.user?.id;
