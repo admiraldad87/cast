@@ -17,7 +17,7 @@ import { useUser } from '@/hooks/use-user';
 import { getCreekIdFromSlug, trackCreekSlug, slugify } from '@/utils/url-helpers';
 
 export default function CreekDetailsPage() {
-  const { id: urlSlug } = useParams<{ id: string }>();
+  const { slug } = useParams<{ slug: string }>();
   const [comment, setComment] = useState('');
   const [isRefreshing, setIsRefreshing] = useState(false);
   const { toast } = useToast();
@@ -26,12 +26,12 @@ export default function CreekDetailsPage() {
   // or extract it from the old style URL format (id-name)
   let initialCreekId: number | null = null;
 
-  if (!isNaN(parseInt(urlSlug))) {
+  if (slug && !isNaN(parseInt(slug))) {
     // Direct numeric ID
-    initialCreekId = parseInt(urlSlug);
-  } else {
+    initialCreekId = parseInt(slug);
+  } else if (slug) {
     // Check for old style ID-name format
-    const extractedId = getCreekIdFromSlug(urlSlug);
+    const extractedId = getCreekIdFromSlug(slug);
     if (extractedId) {
       initialCreekId = extractedId;
     }
@@ -40,7 +40,7 @@ export default function CreekDetailsPage() {
   // If we couldn't find the creek ID directly from the URL,
   // use the slug to look it up
   const slugLookupResult = useCreekBySlug(
-    initialCreekId ? null : urlSlug
+    initialCreekId ? null : slug
   );
   
   // Determine the creek ID to use based on our lookups

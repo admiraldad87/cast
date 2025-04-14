@@ -49,7 +49,12 @@ export function trackCreekSlug(slug: string, id: number): void {
  * @param slug The creek slug
  * @returns The creek ID if found, null otherwise
  */
-export function getCreekIdFromSlug(slug: string): number | null {
+export function getCreekIdFromSlug(slug?: string): number | null {
+  // Handle undefined or empty slugs
+  if (!slug) {
+    return null;
+  }
+  
   // First check if we have an ID tracked for this slug
   if (slugToIdMap.has(slug)) {
     return slugToIdMap.get(slug) || null;
