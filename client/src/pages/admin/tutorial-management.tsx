@@ -577,6 +577,27 @@ function TutorialManagement() {
                             )}
                           />
                         </div>
+                        
+                        <FormField
+                          control={tutorialForm.control}
+                          name="triggerPage"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Trigger Page</FormLabel>
+                              <FormControl>
+                                <Input 
+                                  placeholder="e.g., /creeks" 
+                                  {...field} 
+                                  value={field.value || ''}
+                                />
+                              </FormControl>
+                              <FormDescription>
+                                The page that will trigger this tutorial. Leave empty for manual triggers.
+                              </FormDescription>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
 
                         <DialogFooter>
                           <Button 
