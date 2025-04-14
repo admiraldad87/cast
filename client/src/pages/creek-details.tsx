@@ -16,6 +16,18 @@ import CreekWeatherIcon from '@/components/creeks/creek-weather-icon';
 import { useUser } from '@/hooks/use-user';
 import { getCreekIdFromSlug, trackCreekSlug, slugify } from '@/utils/url-helpers';
 
+// Define interfaces for type safety
+interface CreekComment {
+  id: number;
+  userId: number;
+  creekId: number;
+  content: string;
+  createdAt: string;
+  updatedAt: string;
+  username?: string;
+  isOwnComment?: boolean;
+}
+
 export default function CreekDetailsPage() {
   const { slug } = useParams<{ slug: string }>();
   const [comment, setComment] = useState('');
@@ -425,21 +437,27 @@ export default function CreekDetailsPage() {
                   <h3 className="font-medium mb-2">Current Measurements</h3>
                   <div className="grid grid-cols-1 gap-3">
                     {(() => {
-                      // Find specific data series first
-                      const gageHeightSeries = creek.metadata.value.timeSeries.find((series: any) => 
-                        (series.variable?.variableName?.toLowerCase().includes('gage height') || 
-                         series.variable?.variableDescription?.toLowerCase().includes('gage height') ||
-                         series.variable?.variableCode?.[0]?.value === '00065')
-                      );
+                      // Use the exact same matching technique as in the chart component
+                      // to ensure consistency in what we consider the gage height series
+                      const gageHeightSeries = creek.metadata.value.timeSeries.find((series: any) => {
+                        if (series.variable?.variableCode?.[0]?.value === '00065') {
+                          return true;
+                        }
+                        return series.variable?.variableName?.toLowerCase().includes('gage height') || 
+                               series.variable?.variableDescription?.toLowerCase().includes('gage height');
+                      });
                       
-                      const flowSeries = creek.metadata.value.timeSeries.find((series: any) => 
-                        (series.variable?.variableName?.toLowerCase().includes('discharge') || 
-                         series.variable?.variableName?.toLowerCase().includes('flow') ||
-                         series.variable?.variableCode?.[0]?.value === '00060')
-                      );
+                      // Same for flow series
+                      const flowSeries = creek.metadata.value.timeSeries.find((series: any) => {
+                        if (series.variable?.variableCode?.[0]?.value === '00060') {
+                          return true;
+                        }
+                        return series.variable?.variableName?.toLowerCase().includes('discharge') || 
+                               series.variable?.variableName?.toLowerCase().includes('flow');
+                      });
                       
                       // Create an array to hold our measurement components
-                      const measurements = [];
+                      const measurements: React.ReactNode[] = [];
                       
                       // Debug logging to help diagnose the issue
                       console.log('Found gage height series:', !!gageHeightSeries);
@@ -449,8 +467,14 @@ export default function CreekDetailsPage() {
                         const variableName = gageHeightSeries.variable?.variableName || 'Gage Height';
                         const variableDescription = gageHeightSeries.variable?.variableDescription || '';
                         const unit = gageHeightSeries.variable?.unit?.unitCode || 'ft';
-                        const latestValue = gageHeightSeries.values?.[0]?.value?.[0]?.value || 'No data';
-                        const timeStamp = gageHeightSeries.values?.[0]?.value?.[0]?.dateTime || '';
+                        
+                        // Debug actual values to see what's happening
+                        console.log('Gage height series data:', gageHeightSeries.values);
+                        
+                        // Get the latest value same way the chart does
+                        const values = gageHeightSeries.values?.[0]?.value || [];
+                        const latestValue = values.length > 0 ? values[0].value : 'No data';
+                        const timeStamp = values.length > 0 ? values[0].dateTime : '';
                         
                         // Log the raw value from the API
                         console.log('Gage height raw value:', latestValue);
@@ -511,8 +535,17 @@ export default function CreekDetailsPage() {
                         const variableName = flowSeries.variable?.variableName || 'Flow';
                         const variableDescription = flowSeries.variable?.variableDescription || '';
                         const unit = flowSeries.variable?.unit?.unitCode || 'cfs';
-                        const latestValue = flowSeries.values?.[0]?.value?.[0]?.value || 'No data';
-                        const timeStamp = flowSeries.values?.[0]?.value?.[0]?.dateTime || '';
+                        
+                        // Debug actual values
+                        console.log('Flow series data:', flowSeries.values);
+                        
+                        // Get the latest value same way the chart does
+                        const values = flowSeries.values?.[0]?.value || [];
+                        const latestValue = values.length > 0 ? values[0].value : 'No data';
+                        const timeStamp = values.length > 0 ? values[0].dateTime : '';
+                        
+                        // Log raw value
+                        console.log('Flow raw value:', latestValue);
                         
                         // Format date
                         const formattedDate = timeStamp ? new Date(timeStamp).toLocaleString() : 'No timestamp';
