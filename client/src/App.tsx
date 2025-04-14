@@ -429,6 +429,10 @@ function Router() {
           component={() => <PublicRoute component={Creators} />}
         />
         <Route
+          path="/faq"
+          component={() => <PublicRoute component={FAQPage} />}
+        />
+        <Route
           path="/creator/:id"
           component={() => <PublicRoute component={CreatorDetailPage} />} /> {/* Legacy numeric ID route */}
         <Route
@@ -470,6 +474,7 @@ import AdminBassCoins from "@/pages/admin/bass-coins";
 import AchievementsAdmin from "@/pages/admin/achievements";
 import VerificationRequestsPage from "@/pages/admin/verification-requests";
 import VerifyCreatorPage from "@/pages/verify-creator";
+import FAQPage from "@/pages/faq";
 
 
 export default App;
