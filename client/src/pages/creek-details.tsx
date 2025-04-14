@@ -762,7 +762,7 @@ export default function CreekDetailsPage() {
                                 className="h-7 px-2"
                                 onClick={() => {
                                   if (window.confirm('Are you sure you want to delete this comment?')) {
-                                    deleteComment.mutate(comment.id, {
+                                    deleteComment.mutate({ commentId: comment.id, creekId: creek.id }, {
                                       onSuccess: () => {
                                         toast({
                                           title: 'Comment deleted',
