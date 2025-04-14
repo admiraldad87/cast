@@ -332,92 +332,111 @@ export default function TutorialManagement() {
   });
 
   const handleResetAndView = (tutorialId: number) => {
-    setSelectedTutorialId(tutorialId);
-    resetTutorialMutation.mutate(tutorialId);
+    startTransition(() => {
+      setSelectedTutorialId(tutorialId);
+      resetTutorialMutation.mutate(tutorialId);
+    });
   };
 
   const handleViewTutorial = (tutorialId: number) => {
-    setSelectedTutorialId(tutorialId);
-    setShowTutorial(true);
+    startTransition(() => {
+      setSelectedTutorialId(tutorialId);
+      setShowTutorial(true);
+    });
   };
 
   const handleEditTutorial = (tutorial: Tutorial) => {
-    setCurrentTutorial(tutorial);
-    tutorialForm.reset({
-      title: tutorial.title,
-      description: tutorial.description || undefined,
-      icon: tutorial.icon || undefined,
-      requiredRole: tutorial.requiredRole,
-      status: tutorial.status,
-      isOnboarding: tutorial.isOnboarding,
-      autoStart: tutorial.autoStart,
-      skippable: tutorial.skippable,
-      triggerPage: tutorial.triggerPage || undefined,
+    startTransition(() => {
+      setCurrentTutorial(tutorial);
+      tutorialForm.reset({
+        title: tutorial.title,
+        description: tutorial.description || undefined,
+        icon: tutorial.icon || undefined,
+        requiredRole: tutorial.requiredRole,
+        status: tutorial.status,
+        isOnboarding: tutorial.isOnboarding,
+        autoStart: tutorial.autoStart,
+        skippable: tutorial.skippable,
+        triggerPage: tutorial.triggerPage || undefined,
+      });
+      setIsEditingTutorial(true);
     });
-    setIsEditingTutorial(true);
   };
 
   const handleAddStep = () => {
-    stepForm.reset({
-      title: '',
-      content: '',
-      stepType: 'text',
-      stepReward: 0,
-      order: tutorialDetails?.steps?.length ? tutorialDetails.steps.length + 1 : 1,
+    startTransition(() => {
+      stepForm.reset({
+        title: '',
+        content: '',
+        stepType: 'text',
+        stepReward: 0,
+        order: tutorialDetails?.steps?.length ? tutorialDetails.steps.length + 1 : 1,
+      });
+      setIsAddingStep(true);
     });
-    setIsAddingStep(true);
   };
 
   const handleEditStep = (step: TutorialStep) => {
-    setCurrentStep(step);
-    stepForm.reset({
-      title: step.title,
-      content: step.content,
-      stepType: step.stepType,
-      stepReward: step.stepReward,
-      order: step.order,
+    startTransition(() => {
+      setCurrentStep(step);
+      stepForm.reset({
+        title: step.title,
+        content: step.content,
+        stepType: step.stepType,
+        stepReward: step.stepReward,
+        order: step.order,
+      });
+      setIsEditingStep(true);
     });
-    setIsEditingStep(true);
   };
 
   const handleDeleteStep = (stepId: number) => {
     if (confirm('Are you sure you want to delete this step?')) {
-      deleteStepMutation.mutate({ 
-        tutorialId: selectedTutorialId,
-        stepId
+      startTransition(() => {
+        deleteStepMutation.mutate({ 
+          tutorialId: selectedTutorialId,
+          stepId
+        });
       });
     }
   };
 
   const handleSubmitTutorial = (data: TutorialFormValues) => {
-    if (isEditingTutorial && currentTutorial) {
-      updateTutorialMutation.mutate({
-        id: currentTutorial.id,
-        tutorial: data
-      });
-    } else {
-      createTutorialMutation.mutate(data);
-    }
+    startTransition(() => {
+      if (isEditingTutorial && currentTutorial) {
+        updateTutorialMutation.mutate({
+          id: currentTutorial.id,
+          tutorial: data
+        });
+      } else {
+        createTutorialMutation.mutate(data);
+      }
+    });
   };
 
   const handleSubmitStep = (data: TutorialStepFormValues) => {
-    if (isEditingStep && currentStep) {
-      updateStepMutation.mutate({
-        tutorialId: selectedTutorialId,
-        stepId: currentStep.id,
-        step: data
-      });
-    } else {
-      addStepMutation.mutate({
-        tutorialId: selectedTutorialId,
-        step: data
-      });
-    }
+    startTransition(() => {
+      if (isEditingStep && currentStep) {
+        updateStepMutation.mutate({
+          tutorialId: selectedTutorialId,
+          stepId: currentStep.id,
+          step: data
+        });
+      } else {
+        addStepMutation.mutate({
+          tutorialId: selectedTutorialId,
+          step: data
+        });
+      }
+    });
   };
 
   const handleTutorialSelect = (tutorialId: number) => {
-    setSelectedTutorialId(tutorialId);
-    setActiveTab('details');
+    // Use startTransition to avoid suspension during state update
+    startTransition(() => {
+      setSelectedTutorialId(tutorialId);
+      setActiveTab('details');
+    });
   };
 
   const getStatusBadge = (status: string) => {
@@ -620,7 +639,7 @@ export default function TutorialManagement() {
                     </div>
                   ) : (
                     <div className="grid gap-4">
-                      {tutorials?.length > 0 ? (
+                      {tutorials && tutorials.length > 0 ? (
                         tutorials.map((tutorial: Tutorial) => (
                           <div 
                             key={tutorial.id} 
