@@ -174,14 +174,19 @@ export function OnboardingTutorial({
       return;
     }
     
+    // Check if tutorial is complete in the log
+    console.log("Tutorial status:", tutorialStatus);
+    
     // Only show tutorial to authenticated users who haven't completed it
     if (
       user?.id && 
       tutorialStatus && 
       tutorialStatus.hasOwnProperty('completed') && 
       !tutorialStatus.completed && 
+      !tutorialStatus.skipped &&
       !shouldSkipOnRoute && 
-      !skipped
+      !skipped &&
+      tutorialStatus.showTutorial
     ) {
       setOpen(true);
       // If we have a current step from the status, use it

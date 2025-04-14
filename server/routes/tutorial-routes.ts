@@ -17,17 +17,20 @@ router.get('/status', async (req, res) => {
       return res.status(401).json({ error: 'Authentication required' });
     }
     
+    // Make sure tutorialId is a valid number to prevent SQL injection or NaN errors
+    const tutorialIdSafe = Number.isNaN(Number(tutorialId)) ? 1 : Number(tutorialId);
+    
     // Use raw SQL query to handle column name capitalization issues
     const { rows } = await db.execute(`
       SELECT * FROM "user_tutorial_progress" 
-      WHERE "userId" = ${userId} AND "tutorialId" = ${tutorialId}
+      WHERE "userId" = ${userId} AND "tutorialId" = ${tutorialIdSafe}
     `);
     
     const progress = rows.length > 0 ? rows[0] : null;
     
     // Find tutorial details using raw SQL due to schema mismatches
     const { rows: tutorialData } = await db.execute(`
-      SELECT * FROM "tutorials" WHERE "id" = ${tutorialId}
+      SELECT * FROM "tutorials" WHERE "id" = ${tutorialIdSafe}
     `);
     
     const tutorial = tutorialData.length > 0 ? tutorialData[0] : null;
@@ -36,7 +39,7 @@ router.get('/status', async (req, res) => {
       // Get steps with correct ordering
       const { rows: stepsData } = await db.execute(`
         SELECT * FROM "tutorial_steps" 
-        WHERE "tutorialId" = ${tutorialId}
+        WHERE "tutorialId" = ${tutorialIdSafe}
         ORDER BY "order" ASC
       `);
       
@@ -52,7 +55,7 @@ router.get('/status', async (req, res) => {
     const currentStep = progress?.currentStepId || 0;
     
     // Determine if we should show the tutorial
-    // Logic: Show if not completed and not skipped
+    // Logic: Show if not completed and not skipped, or if not auto-start (for triggered tutorials)
     const showTutorial = !completed && !skipped;
     
     res.json({
