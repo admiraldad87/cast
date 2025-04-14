@@ -30,7 +30,7 @@ router.get('/api/tutorials/status', async (req, res) => {
       where: eq(tutorials.id, tutorialId),
       with: {
         steps: {
-          orderBy: asc(tutorialSteps.order),
+          orderBy: asc(tutorialSteps.stepOrder),
         }
       }
     });
@@ -83,7 +83,7 @@ router.get('/api/tutorials/:id', async (req, res) => {
       where: eq(tutorials.id, tutorialId),
       with: {
         steps: {
-          orderBy: asc(tutorialSteps.order),
+          orderBy: asc(tutorialSteps.stepOrder),
         }
       }
     });
