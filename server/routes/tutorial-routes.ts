@@ -1,7 +1,7 @@
 import express from 'express';
 import { db } from '@db';
 import { checkPermission } from '../middleware/check-permission';
-import { eq, and, desc, asc } from 'drizzle-orm';
+import { eq, and, desc, asc, count } from 'drizzle-orm';
 import { z } from 'zod';
 import { tutorials, tutorialSteps, userTutorialProgress } from '@db/schema';
 
@@ -30,7 +30,7 @@ router.get('/api/tutorials/status', async (req, res) => {
       where: eq(tutorials.id, tutorialId),
       with: {
         steps: {
-          orderBy: asc(tutorialSteps.stepOrder),
+          orderBy: asc(tutorialSteps.order),
         }
       }
     });
@@ -41,7 +41,7 @@ router.get('/api/tutorials/status', async (req, res) => {
     
     const completed = progress?.completed || false;
     const skipped = progress?.skipped || false;
-    const currentStep = progress?.currentStep || 0;
+    const currentStep = progress?.current_step_id || 0;
     
     // Determine if we should show the tutorial
     // Logic: Show if not completed and not skipped
@@ -60,6 +60,66 @@ router.get('/api/tutorials/status', async (req, res) => {
   } catch (error) {
     console.error('Error getting tutorial status:', error);
     res.status(500).json({ error: 'Failed to get tutorial status' });
+  }
+});
+
+// Get details of a specific tutorial with steps and stats
+router.get('/api/tutorials/:id', async (req, res) => {
+  try {
+    const tutorialId = Number(req.params.id);
+    const userId = req.user?.id;
+    const isAdmin = req.user?.role === 'admin' || req.user?.isAdmin;
+    
+    if (!userId) {
+      return res.status(401).json({ error: 'Authentication required' });
+    }
+    
+    if (!isAdmin) {
+      return res.status(403).json({ error: 'Admin permission required' });
+    }
+    
+    // Fetch tutorial details
+    const tutorial = await db.query.tutorials.findFirst({
+      where: eq(tutorials.id, tutorialId),
+      with: {
+        steps: {
+          orderBy: asc(tutorialSteps.order),
+        }
+      }
+    });
+    
+    if (!tutorial) {
+      return res.status(404).json({ error: 'Tutorial not found' });
+    }
+    
+    // Get usage statistics
+    const { rows: progressStats } = await db.execute(`
+      SELECT
+        COUNT(*) AS user_progress_count,
+        SUM(CASE WHEN "completed" = true THEN 1 ELSE 0 END) AS completed_count,
+        SUM(CASE WHEN "skipped" = true THEN 1 ELSE 0 END) AS skipped_count
+      FROM "user_tutorial_progress"
+      WHERE "tutorial_id" = ${tutorialId}
+    `);
+    
+    const stats = progressStats.length > 0 ? progressStats[0] : {
+      user_progress_count: 0,
+      completed_count: 0,
+      skipped_count: 0
+    };
+    
+    // Combine tutorial data with stats
+    const tutorialWithStats = {
+      ...tutorial,
+      userProgressCount: parseInt(stats.user_progress_count || 0),
+      completedCount: parseInt(stats.completed_count || 0),
+      skippedCount: parseInt(stats.skipped_count || 0)
+    };
+    
+    res.json(tutorialWithStats);
+  } catch (error) {
+    console.error('Error fetching tutorial details:', error);
+    res.status(500).json({ error: 'Failed to fetch tutorial details' });
   }
 });
 
@@ -94,7 +154,7 @@ router.post('/api/tutorials/complete', async (req, res) => {
       const now = new Date().toISOString();
       await db.execute(`
         INSERT INTO "user_tutorial_progress" 
-        ("user_id", "tutorial_id", "completed", "skipped", "current_step", "completed_at")
+        ("user_id", "tutorial_id", "completed", "skipped", "current_step_id", "completed_at")
         VALUES (${userId}, ${tutorialId}, true, false, 0, '${now}')
       `);
     }
@@ -148,7 +208,7 @@ router.post('/api/tutorials/skip', async (req, res) => {
       const now = new Date().toISOString();
       await db.execute(`
         INSERT INTO "user_tutorial_progress" 
-        ("user_id", "tutorial_id", "completed", "skipped", "current_step", "skipped_at")
+        ("user_id", "tutorial_id", "completed", "skipped", "current_step_id", "skipped_at")
         VALUES (${userId}, ${tutorialId}, false, true, 0, '${now}')
       `);
     }
@@ -187,7 +247,7 @@ router.post('/api/tutorials/update-step', async (req, res) => {
       const now = new Date().toISOString();
       await db.execute(`
         UPDATE "user_tutorial_progress" 
-        SET "current_step" = ${step}, "updated_at" = '${now}'
+        SET "current_step_id" = ${step}, "updated_at" = '${now}'
         WHERE "id" = ${existingProgress.id}
       `);
     } else {
@@ -195,7 +255,7 @@ router.post('/api/tutorials/update-step', async (req, res) => {
       const now = new Date().toISOString();
       await db.execute(`
         INSERT INTO "user_tutorial_progress" 
-        ("user_id", "tutorial_id", "completed", "skipped", "current_step", "updated_at")
+        ("user_id", "tutorial_id", "completed", "skipped", "current_step_id", "updated_at")
         VALUES (${userId}, ${tutorialId}, false, false, ${step}, '${now}')
       `);
     }
@@ -230,7 +290,7 @@ router.post('/api/tutorials/reset', async (req, res) => {
   }
 });
 
-// Get all tutorials (for admin management)
+// Get all tutorials with stats (for admin management)
 router.get('/api/tutorials/list', async (req, res) => {
   try {
     // Check if user is admin (optional, depending on your permissions system)
@@ -250,10 +310,389 @@ router.get('/api/tutorials/list', async (req, res) => {
       orderBy: asc(tutorials.id),
     });
     
-    res.json(tutorialsResult);
+    // Get usage statistics for all tutorials
+    const { rows: progressStats } = await db.execute(`
+      SELECT 
+        "tutorial_id",
+        COUNT(*) AS user_progress_count,
+        SUM(CASE WHEN "completed" = true THEN 1 ELSE 0 END) AS completed_count,
+        SUM(CASE WHEN "skipped" = true THEN 1 ELSE 0 END) AS skipped_count
+      FROM "user_tutorial_progress"
+      GROUP BY "tutorial_id"
+    `);
+    
+    // Create a map of tutorial ID to stats
+    const statsMap = progressStats.reduce((acc, stat) => {
+      acc[stat.tutorial_id] = {
+        userProgressCount: parseInt(stat.user_progress_count || 0),
+        completedCount: parseInt(stat.completed_count || 0),
+        skippedCount: parseInt(stat.skipped_count || 0)
+      };
+      return acc;
+    }, {});
+    
+    // Combine tutorial data with stats
+    const tutorialsWithStats = tutorialsResult.map(tutorial => ({
+      ...tutorial,
+      userProgressCount: statsMap[tutorial.id]?.userProgressCount || 0,
+      completedCount: statsMap[tutorial.id]?.completedCount || 0,
+      skippedCount: statsMap[tutorial.id]?.skippedCount || 0
+    }));
+    
+    res.json(tutorialsWithStats);
   } catch (error) {
     console.error('Error fetching tutorials list:', error);
     res.status(500).json({ error: 'Failed to fetch tutorials' });
+  }
+});
+
+// Create new tutorial
+router.post('/api/tutorials', async (req, res) => {
+  try {
+    const userId = req.user?.id;
+    const isAdmin = req.user?.role === 'admin' || req.user?.isAdmin;
+    
+    if (!userId) {
+      return res.status(401).json({ error: 'Authentication required' });
+    }
+    
+    if (!isAdmin) {
+      return res.status(403).json({ error: 'Admin permission required' });
+    }
+    
+    const tutorialSchema = z.object({
+      title: z.string().min(2, "Title must be at least 2 characters"),
+      description: z.string().optional().nullable(),
+      icon: z.string().optional().nullable(),
+      requiredRole: z.string().default("user"),
+      status: z.enum(["draft", "published", "archived"]).default("draft"),
+      isOnboarding: z.boolean().default(false),
+      autoStart: z.boolean().default(false),
+      skippable: z.boolean().default(true),
+      triggerPage: z.string().optional().nullable(),
+    });
+    
+    const validatedData = tutorialSchema.parse(req.body);
+    
+    // Insert into database using raw SQL
+    const now = new Date().toISOString();
+    const { rows } = await db.execute(`
+      INSERT INTO "tutorials" (
+        "title", 
+        "description", 
+        "icon", 
+        "requiredRole", 
+        "status", 
+        "isOnboarding", 
+        "autoStart", 
+        "skippable", 
+        "triggerPage", 
+        "createdAt", 
+        "updatedAt",
+        "createdBy"
+      )
+      VALUES (
+        '${validatedData.title}', 
+        ${validatedData.description ? `'${validatedData.description}'` : 'NULL'}, 
+        ${validatedData.icon ? `'${validatedData.icon}'` : 'NULL'}, 
+        '${validatedData.requiredRole}', 
+        '${validatedData.status}', 
+        ${validatedData.isOnboarding}, 
+        ${validatedData.autoStart}, 
+        ${validatedData.skippable}, 
+        ${validatedData.triggerPage ? `'${validatedData.triggerPage}'` : 'NULL'}, 
+        '${now}', 
+        '${now}',
+        ${userId}
+      )
+      RETURNING *
+    `);
+    
+    const newTutorial = rows[0];
+    
+    res.status(201).json(newTutorial);
+  } catch (error) {
+    console.error('Error creating tutorial:', error);
+    res.status(500).json({ error: 'Failed to create tutorial' });
+  }
+});
+
+// Update tutorial
+router.patch('/api/tutorials/:id', async (req, res) => {
+  try {
+    const tutorialId = Number(req.params.id);
+    const userId = req.user?.id;
+    const isAdmin = req.user?.role === 'admin' || req.user?.isAdmin;
+    
+    if (!userId) {
+      return res.status(401).json({ error: 'Authentication required' });
+    }
+    
+    if (!isAdmin) {
+      return res.status(403).json({ error: 'Admin permission required' });
+    }
+    
+    const tutorialSchema = z.object({
+      title: z.string().min(2, "Title must be at least 2 characters"),
+      description: z.string().optional().nullable(),
+      icon: z.string().optional().nullable(),
+      requiredRole: z.string(),
+      status: z.enum(["draft", "published", "archived"]),
+      isOnboarding: z.boolean(),
+      autoStart: z.boolean(),
+      skippable: z.boolean(),
+      triggerPage: z.string().optional().nullable(),
+    });
+    
+    const validatedData = tutorialSchema.parse(req.body);
+    
+    // Check if tutorial exists
+    const { rows: existingRows } = await db.execute(`
+      SELECT * FROM "tutorials" WHERE "id" = ${tutorialId}
+    `);
+    
+    if (existingRows.length === 0) {
+      return res.status(404).json({ error: 'Tutorial not found' });
+    }
+    
+    // Update tutorial
+    const now = new Date().toISOString();
+    const { rows } = await db.execute(`
+      UPDATE "tutorials" SET
+        "title" = '${validatedData.title}',
+        "description" = ${validatedData.description ? `'${validatedData.description}'` : 'NULL'},
+        "icon" = ${validatedData.icon ? `'${validatedData.icon}'` : 'NULL'},
+        "requiredRole" = '${validatedData.requiredRole}',
+        "status" = '${validatedData.status}',
+        "isOnboarding" = ${validatedData.isOnboarding},
+        "autoStart" = ${validatedData.autoStart},
+        "skippable" = ${validatedData.skippable},
+        "triggerPage" = ${validatedData.triggerPage ? `'${validatedData.triggerPage}'` : 'NULL'},
+        "updatedAt" = '${now}',
+        "updatedBy" = ${userId}
+      WHERE "id" = ${tutorialId}
+      RETURNING *
+    `);
+    
+    const updatedTutorial = rows[0];
+    
+    res.json(updatedTutorial);
+  } catch (error) {
+    console.error('Error updating tutorial:', error);
+    res.status(500).json({ error: 'Failed to update tutorial' });
+  }
+});
+
+// Add a new tutorial step
+router.post('/api/tutorials/:tutorialId/steps', async (req, res) => {
+  try {
+    const tutorialId = Number(req.params.tutorialId);
+    const userId = req.user?.id;
+    const isAdmin = req.user?.role === 'admin' || req.user?.isAdmin;
+    
+    if (!userId) {
+      return res.status(401).json({ error: 'Authentication required' });
+    }
+    
+    if (!isAdmin) {
+      return res.status(403).json({ error: 'Admin permission required' });
+    }
+    
+    const stepSchema = z.object({
+      title: z.string().min(2, "Title must be at least 2 characters"),
+      content: z.string().min(5, "Content must be at least 5 characters"),
+      stepType: z.string().default("text"),
+      stepReward: z.number().default(0),
+      order: z.number().min(1, "Order must be at least 1"),
+    });
+    
+    const validatedData = stepSchema.parse(req.body);
+    
+    // Check if tutorial exists
+    const { rows: existingRows } = await db.execute(`
+      SELECT * FROM "tutorials" WHERE "id" = ${tutorialId}
+    `);
+    
+    if (existingRows.length === 0) {
+      return res.status(404).json({ error: 'Tutorial not found' });
+    }
+    
+    // Insert step
+    const now = new Date().toISOString();
+    const { rows } = await db.execute(`
+      INSERT INTO "tutorial_steps" (
+        "tutorialId",
+        "title",
+        "content",
+        "stepType",
+        "stepReward",
+        "order",
+        "createdAt",
+        "updatedAt"
+      )
+      VALUES (
+        ${tutorialId},
+        '${validatedData.title}',
+        '${validatedData.content.replace(/'/g, "''")}',
+        '${validatedData.stepType}',
+        ${validatedData.stepReward},
+        ${validatedData.order},
+        '${now}',
+        '${now}'
+      )
+      RETURNING *
+    `);
+    
+    const newStep = rows[0];
+    
+    // Update the tutorial's totalReward
+    await db.execute(`
+      UPDATE "tutorials"
+      SET "totalReward" = (
+        SELECT COALESCE(SUM("stepReward"), 0)
+        FROM "tutorial_steps"
+        WHERE "tutorialId" = ${tutorialId}
+      )
+      WHERE "id" = ${tutorialId}
+    `);
+    
+    res.status(201).json(newStep);
+  } catch (error) {
+    console.error('Error adding tutorial step:', error);
+    res.status(500).json({ error: 'Failed to add tutorial step' });
+  }
+});
+
+// Update a tutorial step
+router.patch('/api/tutorials/:tutorialId/steps/:stepId', async (req, res) => {
+  try {
+    const tutorialId = Number(req.params.tutorialId);
+    const stepId = Number(req.params.stepId);
+    const userId = req.user?.id;
+    const isAdmin = req.user?.role === 'admin' || req.user?.isAdmin;
+    
+    if (!userId) {
+      return res.status(401).json({ error: 'Authentication required' });
+    }
+    
+    if (!isAdmin) {
+      return res.status(403).json({ error: 'Admin permission required' });
+    }
+    
+    const stepSchema = z.object({
+      title: z.string().min(2, "Title must be at least 2 characters"),
+      content: z.string().min(5, "Content must be at least 5 characters"),
+      stepType: z.string(),
+      stepReward: z.number(),
+      order: z.number().min(1, "Order must be at least 1"),
+    });
+    
+    const validatedData = stepSchema.parse(req.body);
+    
+    // Check if step exists
+    const { rows: existingRows } = await db.execute(`
+      SELECT * FROM "tutorial_steps" 
+      WHERE "id" = ${stepId} AND "tutorialId" = ${tutorialId}
+    `);
+    
+    if (existingRows.length === 0) {
+      return res.status(404).json({ error: 'Tutorial step not found' });
+    }
+    
+    // Update step
+    const now = new Date().toISOString();
+    const { rows } = await db.execute(`
+      UPDATE "tutorial_steps" SET
+        "title" = '${validatedData.title}',
+        "content" = '${validatedData.content.replace(/'/g, "''")}',
+        "stepType" = '${validatedData.stepType}',
+        "stepReward" = ${validatedData.stepReward},
+        "order" = ${validatedData.order},
+        "updatedAt" = '${now}'
+      WHERE "id" = ${stepId} AND "tutorialId" = ${tutorialId}
+      RETURNING *
+    `);
+    
+    const updatedStep = rows[0];
+    
+    // Update the tutorial's totalReward
+    await db.execute(`
+      UPDATE "tutorials"
+      SET "totalReward" = (
+        SELECT COALESCE(SUM("stepReward"), 0)
+        FROM "tutorial_steps"
+        WHERE "tutorialId" = ${tutorialId}
+      )
+      WHERE "id" = ${tutorialId}
+    `);
+    
+    res.json(updatedStep);
+  } catch (error) {
+    console.error('Error updating tutorial step:', error);
+    res.status(500).json({ error: 'Failed to update tutorial step' });
+  }
+});
+
+// Delete a tutorial step
+router.delete('/api/tutorials/:tutorialId/steps/:stepId', async (req, res) => {
+  try {
+    const tutorialId = Number(req.params.tutorialId);
+    const stepId = Number(req.params.stepId);
+    const userId = req.user?.id;
+    const isAdmin = req.user?.role === 'admin' || req.user?.isAdmin;
+    
+    if (!userId) {
+      return res.status(401).json({ error: 'Authentication required' });
+    }
+    
+    if (!isAdmin) {
+      return res.status(403).json({ error: 'Admin permission required' });
+    }
+    
+    // Check if step exists
+    const { rows: existingRows } = await db.execute(`
+      SELECT * FROM "tutorial_steps" 
+      WHERE "id" = ${stepId} AND "tutorialId" = ${tutorialId}
+    `);
+    
+    if (existingRows.length === 0) {
+      return res.status(404).json({ error: 'Tutorial step not found' });
+    }
+    
+    // Delete step
+    await db.execute(`
+      DELETE FROM "tutorial_steps"
+      WHERE "id" = ${stepId} AND "tutorialId" = ${tutorialId}
+    `);
+    
+    // Update the tutorial's totalReward
+    await db.execute(`
+      UPDATE "tutorials"
+      SET "totalReward" = (
+        SELECT COALESCE(SUM("stepReward"), 0)
+        FROM "tutorial_steps"
+        WHERE "tutorialId" = ${tutorialId}
+      )
+      WHERE "id" = ${tutorialId}
+    `);
+    
+    // Reorder remaining steps if needed
+    await db.execute(`
+      WITH ordered_steps AS (
+        SELECT id, ROW_NUMBER() OVER (ORDER BY "order") as new_order
+        FROM "tutorial_steps"
+        WHERE "tutorialId" = ${tutorialId}
+      )
+      UPDATE "tutorial_steps" 
+      SET "order" = ordered_steps.new_order
+      FROM ordered_steps
+      WHERE "tutorial_steps"."id" = ordered_steps.id
+    `);
+    
+    res.json({ success: true, message: 'Tutorial step deleted successfully' });
+  } catch (error) {
+    console.error('Error deleting tutorial step:', error);
+    res.status(500).json({ error: 'Failed to delete tutorial step' });
   }
 });
 
