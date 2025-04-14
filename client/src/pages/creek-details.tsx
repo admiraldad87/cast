@@ -440,18 +440,22 @@ export default function CreekDetailsPage() {
                       // Use the exact same matching technique as in the chart component
                       // to ensure consistency in what we consider the gage height series
                       const gageHeightSeries = creek.metadata.value.timeSeries.find((series: any) => {
+                        // First check for the specific USGS parameter code (most reliable method)
                         if (series.variable?.variableCode?.[0]?.value === '00065') {
                           return true;
                         }
+                        // Fallback to name-based matching
                         return series.variable?.variableName?.toLowerCase().includes('gage height') || 
                                series.variable?.variableDescription?.toLowerCase().includes('gage height');
                       });
                       
                       // Same for flow series
                       const flowSeries = creek.metadata.value.timeSeries.find((series: any) => {
+                        // First check for the specific USGS parameter code (most reliable method)
                         if (series.variable?.variableCode?.[0]?.value === '00060') {
                           return true;
                         }
+                        // Fallback to name-based matching 
                         return series.variable?.variableName?.toLowerCase().includes('discharge') || 
                                series.variable?.variableName?.toLowerCase().includes('flow');
                       });
@@ -471,10 +475,21 @@ export default function CreekDetailsPage() {
                         // Debug actual values to see what's happening
                         console.log('Gage height series data:', gageHeightSeries.values);
                         
-                        // Get the latest value same way the chart does
-                        const values = gageHeightSeries.values?.[0]?.value || [];
-                        const latestValue = values.length > 0 ? values[0].value : 'No data';
-                        const timeStamp = values.length > 0 ? values[0].dateTime : '';
+                        // Get the most recent data from the values array - sort by date first
+                        let values = gageHeightSeries.values?.[0]?.value || [];
+                        
+                        // Make a sortable copy with parsed dates
+                        let sortableValues = [...values].map(v => ({
+                          ...v,
+                          parsedDate: new Date(v.dateTime)
+                        }));
+                        
+                        // Sort by most recent first 
+                        sortableValues.sort((a, b) => b.parsedDate.getTime() - a.parsedDate.getTime());
+                        
+                        // Use the most recent value after sorting
+                        const latestValue = sortableValues.length > 0 ? sortableValues[0].value : 'No data';
+                        const timeStamp = sortableValues.length > 0 ? sortableValues[0].dateTime : '';
                         
                         // Log the raw value from the API
                         console.log('Gage height raw value:', latestValue);
@@ -539,10 +554,21 @@ export default function CreekDetailsPage() {
                         // Debug actual values
                         console.log('Flow series data:', flowSeries.values);
                         
-                        // Get the latest value same way the chart does
-                        const values = flowSeries.values?.[0]?.value || [];
-                        const latestValue = values.length > 0 ? values[0].value : 'No data';
-                        const timeStamp = values.length > 0 ? values[0].dateTime : '';
+                        // Get the most recent data from the values array - sort by date first
+                        let values = flowSeries.values?.[0]?.value || [];
+                        
+                        // Make a sortable copy with parsed dates
+                        let sortableValues = [...values].map(v => ({
+                          ...v,
+                          parsedDate: new Date(v.dateTime)
+                        }));
+                        
+                        // Sort by most recent first 
+                        sortableValues.sort((a, b) => b.parsedDate.getTime() - a.parsedDate.getTime());
+                        
+                        // Use the most recent value after sorting
+                        const latestValue = sortableValues.length > 0 ? sortableValues[0].value : 'No data';
+                        const timeStamp = sortableValues.length > 0 ? sortableValues[0].dateTime : '';
                         
                         // Log raw value
                         console.log('Flow raw value:', latestValue);
@@ -604,8 +630,22 @@ export default function CreekDetailsPage() {
                           const variableName = series.variable?.variableName || 'Unknown Variable';
                           const variableDescription = series.variable?.variableDescription || '';
                           const unit = series.variable?.unit?.unitCode || '';
-                          const latestValue = series.values?.[0]?.value?.[0]?.value || 'No data';
-                          const timeStamp = series.values?.[0]?.value?.[0]?.dateTime || '';
+                          
+                          // Get the most recent data from the values array - sort by date first
+                          let values = series.values?.[0]?.value || [];
+                          
+                          // Make a sortable copy with parsed dates
+                          let sortableValues = [...values].map((v: any) => ({
+                            ...v,
+                            parsedDate: new Date(v.dateTime)
+                          }));
+                          
+                          // Sort by most recent first 
+                          sortableValues.sort((a: any, b: any) => b.parsedDate.getTime() - a.parsedDate.getTime());
+                          
+                          // Use the most recent value after sorting
+                          const latestValue = sortableValues.length > 0 ? sortableValues[0].value : 'No data';
+                          const timeStamp = sortableValues.length > 0 ? sortableValues[0].dateTime : '';
                           
                           const formattedDate = timeStamp ? new Date(timeStamp).toLocaleString() : 'No timestamp';
                           
@@ -659,7 +699,7 @@ export default function CreekDetailsPage() {
                       </div>
                     ) : comments?.length ? (
                       <div className="space-y-3 max-h-[400px] overflow-y-auto">
-                        {comments.map((comment) => (
+                        {comments.map((comment: CreekComment) => (
                           <div key={comment.id} className="bg-muted/50 p-3 rounded">
                             <div className="flex justify-between items-start">
                               <div>
@@ -690,7 +730,7 @@ export default function CreekDetailsPage() {
                     </div>
                   ) : comments?.length ? (
                     <div className="space-y-3 max-h-[400px] overflow-y-auto">
-                      {comments.map((comment) => (
+                      {comments.map((comment: CreekComment) => (
                         <div key={comment.id} className="bg-muted/50 p-3 rounded">
                           <div className="flex justify-between items-start">
                             <div>
