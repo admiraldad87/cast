@@ -62,7 +62,7 @@ router.get('/status', async (req, res) => {
       tutorialId,
       title: tutorial.title,
       description: tutorial.description,
-      totalSteps: tutorial.steps.length,
+      totalSteps: ((tutorial as any).steps || []).length,
       completed,
       skipped,
       currentStep,
@@ -296,7 +296,7 @@ router.post('/update-step', async (req, res) => {
           WHERE table_name = 'user_tutorial_progress'
         `);
         
-        const columns = columnInfo.map(col => (col.column_name || '').toLowerCase());
+        const columns = columnInfo.map(col => ((col.column_name as string) || '').toLowerCase());
         
         // Determine correct column name
         let stepColumnName = "currentStepId";
@@ -313,10 +313,24 @@ router.post('/update-step', async (req, res) => {
           WHERE "id" = ${existingProgress.id}
         `);
       } else {
-        // Use the columns and stepColumnName from the existing code above
-        
         // Create new record with raw SQL using proper column name
         const now = new Date().toISOString();
+        
+        // Check what columns exist in the table
+        const { rows: columnInfo } = await db.execute(`
+          SELECT column_name 
+          FROM information_schema.columns 
+          WHERE table_name = 'user_tutorial_progress'
+        `);
+        
+        const columns = columnInfo.map(col => ((col.column_name as string) || '').toLowerCase());
+        
+        // Determine correct column name
+        let stepColumnName = "currentStepId";
+        if (!columns.includes("currentstepid") && columns.includes("currentstep")) {
+          stepColumnName = "currentStep";
+        }
+        
         const hasUpdatedAt = columns.includes("updatedat");
         
         // Build the query dynamically based on available columns
@@ -333,11 +347,11 @@ router.post('/update-step', async (req, res) => {
           VALUES (${columnValues})
         `);
       }
-    } catch (dbError) {
+    } catch (dbError: any) {
       console.error("Database operation error:", dbError);
       return res.status(500).json({ 
         error: 'Failed to update tutorial step', 
-        details: dbError.message || "Unknown database error"
+        details: dbError?.message || "Unknown database error"
       });
     }
     
@@ -403,7 +417,7 @@ router.get('/list', async (req, res) => {
     `);
     
     // Create a map of tutorial ID to stats with proper type safety
-    const statsMap = progressStats.reduce((acc, stat) => {
+    const statsMap = progressStats.reduce((acc, stat: any) => {
       // Make sure the tutorial ID is a valid number and not NaN
       const tutorialId = stat && stat.tutorialId ? Number(stat.tutorialId) : 0;
       if (tutorialId > 0) {
@@ -417,12 +431,15 @@ router.get('/list', async (req, res) => {
     }, {} as Record<number, { userProgressCount: number, completedCount: number, skippedCount: number }>);
     
     // Combine tutorial data with stats
-    const tutorialsWithStats = tutorialsResult.map(tutorial => ({
-      ...tutorial,
-      userProgressCount: statsMap[tutorial.id]?.userProgressCount || 0,
-      completedCount: statsMap[tutorial.id]?.completedCount || 0,
-      skippedCount: statsMap[tutorial.id]?.skippedCount || 0
-    }));
+    const tutorialsWithStats = tutorialsResult.map((tutorial) => {
+      const tutorialId = tutorial.id;
+      return {
+        ...tutorial,
+        userProgressCount: tutorialId && statsMap[tutorialId] ? statsMap[tutorialId].userProgressCount : 0,
+        completedCount: tutorialId && statsMap[tutorialId] ? statsMap[tutorialId].completedCount : 0,
+        skippedCount: tutorialId && statsMap[tutorialId] ? statsMap[tutorialId].skippedCount : 0
+      };
+    });
     
     res.json(tutorialsWithStats);
   } catch (error) {
