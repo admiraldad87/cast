@@ -8,7 +8,7 @@ import { tutorials, tutorialSteps, userTutorialProgress } from '@db/schema';
 const router = express.Router();
 
 // Get tutorial status for a specific tutorial
-router.get('/api/tutorials/status', checkPermission('feature', 'view-tutorials'), async (req, res) => {
+router.get('/api/tutorials/status', checkPermission('individual', 'view-tutorials'), async (req, res) => {
   try {
     const tutorialId = req.query.tutorialId ? Number(req.query.tutorialId) : 1; // Default to onboarding tutorial
     const userId = req.user?.id;
@@ -64,7 +64,7 @@ router.get('/api/tutorials/status', checkPermission('feature', 'view-tutorials')
 });
 
 // Mark tutorial as completed
-router.post('/api/tutorials/complete', checkPermission('feature', 'interact-tutorials'), async (req, res) => {
+router.post('/api/tutorials/complete', checkPermission('individual', 'interact-tutorials'), async (req, res) => {
   try {
     const { tutorialId = 1 } = req.body;
     const userId = req.user?.id;
@@ -121,7 +121,7 @@ router.post('/api/tutorials/complete', checkPermission('feature', 'interact-tuto
 });
 
 // Mark tutorial as skipped
-router.post('/api/tutorials/skip', checkPermission('feature', 'interact-tutorials'), async (req, res) => {
+router.post('/api/tutorials/skip', checkPermission('individual', 'interact-tutorials'), async (req, res) => {
   try {
     const { tutorialId = 1 } = req.body;
     const userId = req.user?.id;
@@ -166,7 +166,7 @@ router.post('/api/tutorials/skip', checkPermission('feature', 'interact-tutorial
 });
 
 // Update current tutorial step
-router.post('/api/tutorials/update-step', checkPermission('feature', 'interact-tutorials'), async (req, res) => {
+router.post('/api/tutorials/update-step', checkPermission('individual', 'interact-tutorials'), async (req, res) => {
   try {
     const { tutorialId = 1, step } = req.body;
     const userId = req.user?.id;
