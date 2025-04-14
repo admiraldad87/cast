@@ -53,7 +53,7 @@ export default function CreekDetailsPage() {
   const { data: creek, isLoading: isCreekLoading, error: creekError } = useCreek(
     creekId || 0,  // Pass 0 as default but disable the query with enabled: false
     false,
-    false
+    true // Force a refresh to get the latest data
   );
   
   // Get favorite status - make sure we only check if user is logged in and we have a creek ID
@@ -419,37 +419,55 @@ export default function CreekDetailsPage() {
                 </p>
               </div>
               
-              {/* Current measurements */}
+              {/* Current measurements section */}
               {creek.metadata?.value?.timeSeries && (
                 <div>
                   <h3 className="font-medium mb-2">Current Measurements</h3>
                   <div className="grid grid-cols-1 gap-3">
-                    {creek.metadata.value.timeSeries.map((series: any, index: number) => {
-                      // Extract meaningful information from time series data
-                      const variableName = series.variable?.variableName || 'Unknown Variable';
-                      const variableDescription = series.variable?.variableDescription || '';
-                      const unit = series.variable?.unit?.unitCode || '';
-                      const latestValue = series.values?.[0]?.value?.[0]?.value || 'No data';
-                      const timeStamp = series.values?.[0]?.value?.[0]?.dateTime || '';
+                    {(() => {
+                      // Find specific data series first
+                      const gageHeightSeries = creek.metadata.value.timeSeries.find((series: any) => 
+                        (series.variable?.variableName?.toLowerCase().includes('gage height') || 
+                         series.variable?.variableDescription?.toLowerCase().includes('gage height') ||
+                         series.variable?.variableCode?.[0]?.value === '00065')
+                      );
                       
-                      // Format date if available
-                      const formattedDate = timeStamp ? 
-                        new Date(timeStamp).toLocaleString() : 'No timestamp';
+                      const flowSeries = creek.metadata.value.timeSeries.find((series: any) => 
+                        (series.variable?.variableName?.toLowerCase().includes('discharge') || 
+                         series.variable?.variableName?.toLowerCase().includes('flow') ||
+                         series.variable?.variableCode?.[0]?.value === '00060')
+                      );
                       
-                      // Format value for consistency with the chart display
-                      let formattedValue = latestValue;
-                      let baselineValue = null;
-                      let comparisonText = null;
+                      // Create an array to hold our measurement components
+                      const measurements = [];
                       
-                      if (latestValue !== 'No data') {
-                        const numValue = parseFloat(latestValue as string);
-                        if (!isNaN(numValue)) {
-                          // Always make sure we format to 1 decimal place for consistency with other components
-                          formattedValue = numValue.toFixed(1);
-                          
-                          // Check if this is a gage height (depth) measurement and add baseline comparison
-                          if (variableName.toLowerCase().includes('gage height') || 
-                              variableName.toLowerCase().includes('depth')) {
+                      // Debug logging to help diagnose the issue
+                      console.log('Found gage height series:', !!gageHeightSeries);
+                      
+                      // Process gage height data if available
+                      if (gageHeightSeries) {
+                        const variableName = gageHeightSeries.variable?.variableName || 'Gage Height';
+                        const variableDescription = gageHeightSeries.variable?.variableDescription || '';
+                        const unit = gageHeightSeries.variable?.unit?.unitCode || 'ft';
+                        const latestValue = gageHeightSeries.values?.[0]?.value?.[0]?.value || 'No data';
+                        const timeStamp = gageHeightSeries.values?.[0]?.value?.[0]?.dateTime || '';
+                        
+                        // Log the raw value from the API
+                        console.log('Gage height raw value:', latestValue);
+                        
+                        // Format date
+                        const formattedDate = timeStamp ? new Date(timeStamp).toLocaleString() : 'No timestamp';
+                        
+                        // Process numeric value
+                        let formattedValue = latestValue;
+                        let baselineValue = null;
+                        let comparisonText = null;
+                        
+                        if (latestValue !== 'No data') {
+                          const numValue = parseFloat(latestValue as string);
+                          if (!isNaN(numValue)) {
+                            formattedValue = numValue.toFixed(1);
+                            
                             if (creek.baselineDepth) {
                               const baselineDepth = parseFloat(String(creek.baselineDepth));
                               baselineValue = baselineDepth.toFixed(1);
@@ -466,10 +484,49 @@ export default function CreekDetailsPage() {
                               }
                             }
                           }
-                          
-                          // Check if this is a flow measurement and add baseline comparison
-                          if (variableName.toLowerCase().includes('discharge') || 
-                              variableName.toLowerCase().includes('flow')) {
+                        }
+                        
+                        measurements.push(
+                          <div key="gage-height" className="bg-muted p-3 rounded">
+                            <h4 className="font-medium text-sm">{variableName}</h4>
+                            <p className="text-xs text-muted-foreground">{variableDescription}</p>
+                            <div className="mt-1">
+                              <span className="text-sm font-bold">{formattedValue} {unit}</span>
+                              {baselineValue && (
+                                <span className="text-xs text-muted-foreground ml-2">
+                                  (Normal: {baselineValue} {unit})
+                                </span>
+                              )}
+                              <p className="text-xs text-muted-foreground">as of {formattedDate}</p>
+                              {comparisonText && (
+                                <p className="text-xs font-medium mt-1">{comparisonText}</p>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      }
+                      
+                      // Process flow data if available
+                      if (flowSeries) {
+                        const variableName = flowSeries.variable?.variableName || 'Flow';
+                        const variableDescription = flowSeries.variable?.variableDescription || '';
+                        const unit = flowSeries.variable?.unit?.unitCode || 'cfs';
+                        const latestValue = flowSeries.values?.[0]?.value?.[0]?.value || 'No data';
+                        const timeStamp = flowSeries.values?.[0]?.value?.[0]?.dateTime || '';
+                        
+                        // Format date
+                        const formattedDate = timeStamp ? new Date(timeStamp).toLocaleString() : 'No timestamp';
+                        
+                        // Process numeric value
+                        let formattedValue = latestValue;
+                        let baselineValue = null;
+                        let comparisonText = null;
+                        
+                        if (latestValue !== 'No data') {
+                          const numValue = parseFloat(latestValue as string);
+                          if (!isNaN(numValue)) {
+                            formattedValue = numValue.toFixed(0);
+                            
                             if (creek.baselineFlow) {
                               const baselineFlow = parseFloat(String(creek.baselineFlow));
                               baselineValue = baselineFlow.toFixed(0);
@@ -487,27 +544,53 @@ export default function CreekDetailsPage() {
                             }
                           }
                         }
+                        
+                        measurements.push(
+                          <div key="flow" className="bg-muted p-3 rounded">
+                            <h4 className="font-medium text-sm">{variableName}</h4>
+                            <p className="text-xs text-muted-foreground">{variableDescription}</p>
+                            <div className="mt-1">
+                              <span className="text-sm font-bold">{formattedValue} {unit}</span>
+                              {baselineValue && (
+                                <span className="text-xs text-muted-foreground ml-2">
+                                  (Normal: {baselineValue} {unit})
+                                </span>
+                              )}
+                              <p className="text-xs text-muted-foreground">as of {formattedDate}</p>
+                              {comparisonText && (
+                                <p className="text-xs font-medium mt-1">{comparisonText}</p>
+                              )}
+                            </div>
+                          </div>
+                        );
                       }
                       
-                      return (
-                        <div key={index} className="bg-muted p-3 rounded">
-                          <h4 className="font-medium text-sm">{variableName}</h4>
-                          <p className="text-xs text-muted-foreground">{variableDescription}</p>
-                          <div className="mt-1">
-                            <span className="text-sm font-bold">{formattedValue} {unit}</span>
-                            {baselineValue && (
-                              <span className="text-xs text-muted-foreground ml-2">
-                                (Normal: {baselineValue} {unit})
-                              </span>
-                            )}
-                            <p className="text-xs text-muted-foreground">as of {formattedDate}</p>
-                            {comparisonText && (
-                              <p className="text-xs font-medium mt-1">{comparisonText}</p>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
+                      // If no specific series were found, render all time series as fallback
+                      if (measurements.length === 0) {
+                        return creek.metadata.value.timeSeries.map((series: any, index: number) => {
+                          const variableName = series.variable?.variableName || 'Unknown Variable';
+                          const variableDescription = series.variable?.variableDescription || '';
+                          const unit = series.variable?.unit?.unitCode || '';
+                          const latestValue = series.values?.[0]?.value?.[0]?.value || 'No data';
+                          const timeStamp = series.values?.[0]?.value?.[0]?.dateTime || '';
+                          
+                          const formattedDate = timeStamp ? new Date(timeStamp).toLocaleString() : 'No timestamp';
+                          
+                          return (
+                            <div key={index} className="bg-muted p-3 rounded">
+                              <h4 className="font-medium text-sm">{variableName}</h4>
+                              <p className="text-xs text-muted-foreground">{variableDescription}</p>
+                              <div className="mt-1">
+                                <span className="text-sm font-bold">{latestValue} {unit}</span>
+                                <p className="text-xs text-muted-foreground">as of {formattedDate}</p>
+                              </div>
+                            </div>
+                          );
+                        });
+                      }
+                      
+                      return measurements;
+                    })()}
                   </div>
                 </div>
               )}
