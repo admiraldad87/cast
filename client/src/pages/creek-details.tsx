@@ -14,46 +14,51 @@ import { Skeleton } from '@/components/ui/skeleton';
 import USGSChart from '@/components/creeks/usgs-chart';
 import CreekWeatherIcon from '@/components/creeks/creek-weather-icon';
 import { useUser } from '@/hooks/use-user';
-import { getCreekIdFromSlug, trackCreekSlug } from '@/utils/url-helpers';
+import { getCreekIdFromSlug, trackCreekSlug, slugify } from '@/utils/url-helpers';
 
 export default function CreekDetailsPage() {
   const { id: urlSlug } = useParams<{ id: string }>();
-  const [creekId, setCreekId] = useState<number | null>(null);
-  const [isLoadingId, setIsLoadingId] = useState(true);
   const [comment, setComment] = useState('');
   const [isRefreshing, setIsRefreshing] = useState(false);
   const { toast } = useToast();
+  
+  // First check if we can directly parse the URL slug as a creek ID
+  // or extract it from the old style URL format (id-name)
+  let initialCreekId: number | null = null;
 
-  // First, try to extract the ID from the slug if it contains a numeric prefix
-  useEffect(() => {
-    // Check if the slug is a direct number
-    if (!isNaN(parseInt(urlSlug))) {
-      setCreekId(parseInt(urlSlug));
-      setIsLoadingId(false);
-      return;
-    }
-    
-    // Check if we can extract ID from the slug format "123-name-here"
+  if (!isNaN(parseInt(urlSlug))) {
+    // Direct numeric ID
+    initialCreekId = parseInt(urlSlug);
+  } else {
+    // Check for old style ID-name format
     const extractedId = getCreekIdFromSlug(urlSlug);
     if (extractedId) {
-      setCreekId(extractedId);
-      setIsLoadingId(false);
-      return;
+      initialCreekId = extractedId;
     }
+  }
 
-    // If we don't have an ID yet, we'll need to fetch the creek by slug
-    setIsLoadingId(true);
-  }, [urlSlug]);
+  // If we couldn't find the creek ID directly from the URL,
+  // use the slug to look it up
+  const slugLookupResult = useCreekBySlug(
+    initialCreekId ? null : urlSlug
+  );
+  
+  // Determine the creek ID to use based on our lookups
+  const creekId = initialCreekId || slugLookupResult.creekId;
   
   // Get user data to check authentication status
   const { user, isLoggedIn } = useUser();
   
-  // Get creek details
-  const { data: creek, isLoading: isCreekLoading, error: creekError } = useCreek(creekId);
+  // Get creek details - only fetch if we have a creek ID
+  const { data: creek, isLoading: isCreekLoading, error: creekError } = useCreek(
+    creekId || 0,  // Pass 0 as default but disable the query with enabled: false
+    false,
+    false
+  );
   
-  // Get favorite status - make sure we only check if user is logged in
+  // Get favorite status - make sure we only check if user is logged in and we have a creek ID
   const { data: favoriteStatus, isLoading: isFavoriteLoading } = useCreekFavorite(
-    creekId, 
+    creekId || 0, 
     isLoggedIn ? user?.id : undefined
   );
   const toggleFavorite = useToggleFavorite();
@@ -63,7 +68,7 @@ export default function CreekDetailsPage() {
     data: comments, 
     isLoading: isCommentsLoading, 
     error: commentsError 
-  } = useCreekComments(creekId);
+  } = useCreekComments(creekId || undefined);
   
   // Comment mutations
   const addComment = useAddComment();

@@ -1,7 +1,9 @@
 
+import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Creek } from '@/../../db/schema';
 import { useToast } from '@/hooks/use-toast';
+import { trackCreekSlug, slugify } from '@/utils/url-helpers';
 
 export function useCreeks(isAdmin = false) {
   return useQuery({
@@ -108,4 +110,49 @@ export function useUpdateCreek() {
       queryClient.invalidateQueries({ queryKey: ['/api/creeks'] });
     },
   });
+}
+
+/**
+ * Hook to find a creek by its slug
+ * This is used to support our new URL format where we no longer have IDs in the URL
+ */
+export function useCreekBySlug(slug: string | null, isAdmin = false) {
+  const [creekId, setCreekId] = useState<number | null>(null);
+  
+  // First fetch all creeks to find the one with the matching slug
+  const { data: creeks, isLoading: isCreeksLoading, error: creeksError } = useQuery({
+    queryKey: [isAdmin ? '/api/admin/creeks' : '/api/creeks', 'by-slug', slug],
+    enabled: !!slug,
+    queryFn: async () => {
+      const response = await fetch(isAdmin ? '/api/admin/creeks' : '/api/creeks');
+      if (!response.ok) throw new Error('Failed to fetch creeks');
+      return response.json();
+    },
+    select: (data) => {
+      if (!slug) return null;
+      
+      const found = data.find((creek: any) => {
+        const creekSlug = slugify(creek.name);
+        // Track this relationship for future lookups
+        trackCreekSlug(creekSlug, creek.id);
+        return creekSlug === slug;
+      });
+      
+      return found || null;
+    }
+  });
+  
+  // Use useEffect to update the creek ID when data changes
+  useEffect(() => {
+    if (creeks && creeks.id) {
+      setCreekId(creeks.id);
+    }
+  }, [creeks]);
+  
+  return {
+    creek: creeks,
+    creekId,
+    isLoading: isCreeksLoading,
+    error: creeksError
+  };
 }
