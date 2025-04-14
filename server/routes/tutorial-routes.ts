@@ -207,4 +207,54 @@ router.post('/api/tutorials/update-step', async (req, res) => {
   }
 });
 
+// Reset tutorial progress (mainly for admins to test)
+router.post('/api/tutorials/reset', async (req, res) => {
+  try {
+    const { tutorialId = 1 } = req.body;
+    const userId = req.user?.id;
+
+    if (!userId) {
+      return res.status(401).json({ error: 'Authentication required' });
+    }
+    
+    // Delete any existing progress
+    await db.execute(`
+      DELETE FROM "user_tutorial_progress"
+      WHERE "userId" = ${userId} AND "tutorialId" = ${tutorialId}
+    `);
+    
+    res.json({ success: true, message: 'Tutorial progress reset successfully' });
+  } catch (error) {
+    console.error('Error resetting tutorial progress:', error);
+    res.status(500).json({ error: 'Failed to reset tutorial progress' });
+  }
+});
+
+// Get all tutorials (for admin management)
+router.get('/api/tutorials/list', async (req, res) => {
+  try {
+    // Check if user is admin (optional, depending on your permissions system)
+    const userId = req.user?.id;
+    const isAdmin = req.user?.role === 'admin' || req.user?.isAdmin;
+    
+    if (!userId) {
+      return res.status(401).json({ error: 'Authentication required' });
+    }
+    
+    if (!isAdmin) {
+      return res.status(403).json({ error: 'Admin permission required' });
+    }
+    
+    // Fetch all tutorials
+    const tutorialsResult = await db.query.tutorials.findMany({
+      orderBy: asc(tutorials.id),
+    });
+    
+    res.json(tutorialsResult);
+  } catch (error) {
+    console.error('Error fetching tutorials list:', error);
+    res.status(500).json({ error: 'Failed to fetch tutorials' });
+  }
+});
+
 export default router;

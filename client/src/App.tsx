@@ -421,6 +421,16 @@ function Router() {
             />
           )}
         />
+        <Route
+          path="/admin/tutorial-management"
+          component={() => (
+            <ProtectedRoute
+              component={lazy(() => import("@/pages/admin/tutorial-management"))}
+              requireAdmin
+              layout={AdminLayout}
+            />
+          )}
+        />
 
         {/* Public routes - MainLayout */}
         <Route path="/" component={() => <PublicRoute component={Home} />} />
