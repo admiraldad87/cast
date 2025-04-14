@@ -41,21 +41,27 @@ interface CacheItem {
 }
 
 // Cache for creek metadata to avoid duplicate fetches
-// Each entry expires after 1 hour (3600000 ms)
-const CACHE_TTL = 3600000; // 1 hour in milliseconds
+// Each entry expires after 15 minutes (900000 ms) to ensure more frequent updates
+const CACHE_TTL = 900000; // 15 minutes in milliseconds
 const metadataCache = new Map<string, CacheItem>();
 
 /**
  * Fetches creek metadata from USGS API
  * @param usgsId The USGS station ID
+ * @param options Optional parameters
+ * @param options.forceRefresh Force a refresh from USGS API, bypassing cache
  * @returns Parsed metadata from USGS API
  */
-export async function fetchCreekMetadata(usgsId: string): Promise<USGSApiResponse> {
+export async function fetchCreekMetadata(
+  usgsId: string, 
+  options: { forceRefresh?: boolean } = {}
+): Promise<USGSApiResponse> {
   try {
     const now = Date.now();
+    const { forceRefresh = false } = options;
     
-    // Check if we have valid cached metadata (not expired)
-    if (metadataCache.has(usgsId)) {
+    // Skip cache check if forceRefresh is true
+    if (!forceRefresh && metadataCache.has(usgsId)) {
       const cacheItem = metadataCache.get(usgsId) as CacheItem;
       
       // Only use cache if it hasn't expired
@@ -66,6 +72,10 @@ export async function fetchCreekMetadata(usgsId: string): Promise<USGSApiRespons
         logger.info(`Cache expired for creek ${usgsId}, fetching fresh data`);
         // Let the cached item be replaced below
       }
+    }
+    
+    if (forceRefresh) {
+      logger.info(`Force refresh requested for creek ${usgsId}, bypassing cache`);
     }
 
     // USGS API endpoint for station data
@@ -112,8 +122,8 @@ export async function refreshCreekMetadata(creekId: number) {
       throw new Error(`Creek with ID ${creekId} not found`);
     }
     
-    // Fetch fresh metadata from USGS API
-    const metadata = await fetchCreekMetadata(creek.usgsId);
+    // Fetch fresh metadata from USGS API with force refresh to bypass cache
+    const metadata = await fetchCreekMetadata(creek.usgsId, { forceRefresh: true });
     
     // Update the creek record with the new metadata
     // Also update lastUpdated to ensure proper sorting and display of recently updated creeks
