@@ -1,14 +1,14 @@
 import express from 'express';
-import { db } from '../db';
-import { authorizeRoute } from '../middleware/auth';
+import { db } from '@db';
+import { checkPermission } from '../middleware/check-permission';
 import { eq, and, desc, asc } from 'drizzle-orm';
 import { z } from 'zod';
-import { tutorials, tutorialSteps, userTutorialProgress } from '../db/schema';
+import { tutorials, tutorialSteps, userTutorialProgress } from '@db/schema';
 
 const router = express.Router();
 
 // Get tutorial status for a specific tutorial
-router.get('/status', authorizeRoute('view-tutorials'), async (req, res) => {
+router.get('/api/tutorials/status', checkPermission('feature', 'view-tutorials'), async (req, res) => {
   try {
     const tutorialId = req.query.tutorialId ? Number(req.query.tutorialId) : 1; // Default to onboarding tutorial
     const userId = req.user?.id;
@@ -64,7 +64,7 @@ router.get('/status', authorizeRoute('view-tutorials'), async (req, res) => {
 });
 
 // Mark tutorial as completed
-router.post('/complete', authorizeRoute('interact-tutorials'), async (req, res) => {
+router.post('/api/tutorials/complete', checkPermission('feature', 'interact-tutorials'), async (req, res) => {
   try {
     const { tutorialId = 1 } = req.body;
     const userId = req.user?.id;
@@ -121,7 +121,7 @@ router.post('/complete', authorizeRoute('interact-tutorials'), async (req, res) 
 });
 
 // Mark tutorial as skipped
-router.post('/skip', authorizeRoute('interact-tutorials'), async (req, res) => {
+router.post('/api/tutorials/skip', checkPermission('feature', 'interact-tutorials'), async (req, res) => {
   try {
     const { tutorialId = 1 } = req.body;
     const userId = req.user?.id;
@@ -166,7 +166,7 @@ router.post('/skip', authorizeRoute('interact-tutorials'), async (req, res) => {
 });
 
 // Update current tutorial step
-router.post('/update-step', authorizeRoute('interact-tutorials'), async (req, res) => {
+router.post('/api/tutorials/update-step', checkPermission('feature', 'interact-tutorials'), async (req, res) => {
   try {
     const { tutorialId = 1, step } = req.body;
     const userId = req.user?.id;

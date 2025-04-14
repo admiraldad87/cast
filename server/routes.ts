@@ -10,6 +10,7 @@ import creekRoutes from "./routes/creek-routes";
 import weatherRoutes from "./routes/weather-routes";
 import featuredCastsRoutes from "./routes/featured-casts";
 import siteNotificationRoutes from "./routes/site-notifications";
+import tutorialRoutes from "./routes/tutorial-routes";
 import {
   casts,
   creators,
@@ -6682,5 +6683,6 @@ export function registerRoutes(app: Express): void {
   app.use('/', creekRoutes);
   app.use('/', siteNotificationRoutes);
   app.use('/', weatherRoutes);
+  app.use('/', tutorialRoutes);
 }
 
