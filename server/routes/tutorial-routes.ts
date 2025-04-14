@@ -20,7 +20,7 @@ router.get('/api/tutorials/status', async (req, res) => {
     // Use raw SQL query to handle column name capitalization issues
     const { rows } = await db.execute(`
       SELECT * FROM "user_tutorial_progress" 
-      WHERE "user_id" = ${userId} AND "tutorial_id" = ${tutorialId}
+      WHERE "userId" = ${userId} AND "tutorialId" = ${tutorialId}
     `);
     
     const progress = rows.length > 0 ? rows[0] : null;
@@ -49,7 +49,7 @@ router.get('/api/tutorials/status', async (req, res) => {
     
     const completed = progress?.completed || false;
     const skipped = progress?.skipped || false;
-    const currentStep = progress?.current_step_id || 0;
+    const currentStep = progress?.currentStepId || 0;
     
     // Determine if we should show the tutorial
     // Logic: Show if not completed and not skipped
@@ -153,7 +153,7 @@ router.post('/api/tutorials/complete', async (req, res) => {
     // Use raw SQL to check if there's existing progress
     const { rows } = await db.execute(`
       SELECT * FROM "user_tutorial_progress" 
-      WHERE "user_id" = ${userId} AND "tutorial_id" = ${tutorialId}
+      WHERE "userId" = ${userId} AND "tutorialId" = ${tutorialId}
     `);
     
     const existingProgress = rows.length > 0 ? rows[0] : null;
@@ -171,7 +171,7 @@ router.post('/api/tutorials/complete', async (req, res) => {
       const now = new Date().toISOString();
       await db.execute(`
         INSERT INTO "user_tutorial_progress" 
-        ("user_id", "tutorial_id", "completed", "skipped", "current_step_id", "completed_at")
+        ("userId", "tutorialId", "completed", "skipped", "currentStepId", "completed_at")
         VALUES (${userId}, ${tutorialId}, true, false, 0, '${now}')
       `);
     }
@@ -207,7 +207,7 @@ router.post('/api/tutorials/skip', async (req, res) => {
     // Use raw SQL to check if there's existing progress
     const { rows } = await db.execute(`
       SELECT * FROM "user_tutorial_progress" 
-      WHERE "user_id" = ${userId} AND "tutorial_id" = ${tutorialId}
+      WHERE "userId" = ${userId} AND "tutorialId" = ${tutorialId}
     `);
     
     const existingProgress = rows.length > 0 ? rows[0] : null;
@@ -225,7 +225,7 @@ router.post('/api/tutorials/skip', async (req, res) => {
       const now = new Date().toISOString();
       await db.execute(`
         INSERT INTO "user_tutorial_progress" 
-        ("user_id", "tutorial_id", "completed", "skipped", "current_step_id", "skipped_at")
+        ("userId", "tutorialId", "completed", "skipped", "currentStepId", "skipped_at")
         VALUES (${userId}, ${tutorialId}, false, true, 0, '${now}')
       `);
     }
@@ -254,7 +254,7 @@ router.post('/api/tutorials/update-step', async (req, res) => {
     // Use raw SQL to check if there's existing progress
     const { rows } = await db.execute(`
       SELECT * FROM "user_tutorial_progress" 
-      WHERE "user_id" = ${userId} AND "tutorial_id" = ${tutorialId}
+      WHERE "userId" = ${userId} AND "tutorialId" = ${tutorialId}
     `);
     
     const existingProgress = rows.length > 0 ? rows[0] : null;
@@ -264,7 +264,7 @@ router.post('/api/tutorials/update-step', async (req, res) => {
       const now = new Date().toISOString();
       await db.execute(`
         UPDATE "user_tutorial_progress" 
-        SET "current_step_id" = ${step}, "updated_at" = '${now}'
+        SET "currentStepId" = ${step}, "updated_at" = '${now}'
         WHERE "id" = ${existingProgress.id}
       `);
     } else {
@@ -272,7 +272,7 @@ router.post('/api/tutorials/update-step', async (req, res) => {
       const now = new Date().toISOString();
       await db.execute(`
         INSERT INTO "user_tutorial_progress" 
-        ("user_id", "tutorial_id", "completed", "skipped", "current_step_id", "updated_at")
+        ("userId", "tutorialId", "completed", "skipped", "currentStepId", "updated_at")
         VALUES (${userId}, ${tutorialId}, false, false, ${step}, '${now}')
       `);
     }
@@ -297,7 +297,7 @@ router.post('/api/tutorials/reset', async (req, res) => {
     // Delete any existing progress
     await db.execute(`
       DELETE FROM "user_tutorial_progress"
-      WHERE "user_id" = ${userId} AND "tutorial_id" = ${tutorialId}
+      WHERE "userId" = ${userId} AND "tutorialId" = ${tutorialId}
     `);
     
     res.json({ success: true, message: 'Tutorial progress reset successfully' });
