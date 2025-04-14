@@ -441,6 +441,7 @@ export default function CreekDetailsPage() {
                       if (latestValue !== 'No data') {
                         const numValue = parseFloat(latestValue as string);
                         if (!isNaN(numValue)) {
+                          // Always make sure we format to 1 decimal place for consistency with other components
                           formattedValue = numValue.toFixed(1);
                         }
                       }

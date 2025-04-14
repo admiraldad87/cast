@@ -87,10 +87,14 @@ export default function USGSChart({
         }
         
         // Convert to chart data format
-        const formattedData = values.map((item: TimeSeriesData) => ({
-          time: new Date(item.dateTime).toLocaleString(),
-          value: parseFloat(item.value as string)
-        })).filter((item: ChartData) => !isNaN(item.value));
+        const formattedData = values.map((item: TimeSeriesData) => {
+          // Parse the value and format to one decimal place for consistency
+          const numValue = parseFloat(item.value as string);
+          return {
+            time: new Date(item.dateTime).toLocaleString(),
+            value: isNaN(numValue) ? 0 : numValue // Keep as number for chart display
+          };
+        }).filter((item: ChartData) => !isNaN(item.value));
         
         // Sort by date (oldest first)
         formattedData.sort((a: ChartData, b: ChartData) => new Date(a.time).getTime() - new Date(b.time).getTime());
@@ -219,7 +223,7 @@ export default function USGSChart({
               <YAxis label={{ value: yAxisLabel, angle: -90, position: 'insideLeft' }} />
               <Tooltip 
                 labelFormatter={(label) => new Date(label).toLocaleString()}
-                formatter={(value) => [value, yAxisLabel]}
+                formatter={(value) => [parseFloat(value.toString()).toFixed(1), yAxisLabel]}
               />
               <Line 
                 type="monotone" 
