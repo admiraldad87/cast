@@ -25,15 +25,23 @@ router.get('/api/tutorials/status', async (req, res) => {
     
     const progress = rows.length > 0 ? rows[0] : null;
     
-    // Find tutorial details
-    const tutorial = await db.query.tutorials.findFirst({
-      where: eq(tutorials.id, tutorialId),
-      with: {
-        steps: {
-          orderBy: asc(tutorialSteps.stepOrder),
-        }
-      }
-    });
+    // Find tutorial details using raw SQL due to schema mismatches
+    const { rows: tutorialData } = await db.execute(`
+      SELECT * FROM "tutorials" WHERE "id" = ${tutorialId}
+    `);
+    
+    const tutorial = tutorialData.length > 0 ? tutorialData[0] : null;
+    
+    if (tutorial) {
+      // Get steps with correct ordering
+      const { rows: stepsData } = await db.execute(`
+        SELECT * FROM "tutorial_steps" 
+        WHERE "tutorialId" = ${tutorialId}
+        ORDER BY "order" ASC
+      `);
+      
+      tutorial.steps = stepsData;
+    }
     
     if (!tutorial) {
       return res.status(404).json({ error: 'Tutorial not found' });
@@ -78,15 +86,23 @@ router.get('/api/tutorials/:id', async (req, res) => {
       return res.status(403).json({ error: 'Admin permission required' });
     }
     
-    // Fetch tutorial details
-    const tutorial = await db.query.tutorials.findFirst({
-      where: eq(tutorials.id, tutorialId),
-      with: {
-        steps: {
-          orderBy: asc(tutorialSteps.stepOrder),
-        }
-      }
-    });
+    // Fetch tutorial details using raw SQL due to schema mismatches
+    const { rows: tutorialData } = await db.execute(`
+      SELECT * FROM "tutorials" WHERE "id" = ${tutorialId}
+    `);
+    
+    const tutorial = tutorialData.length > 0 ? tutorialData[0] : null;
+    
+    if (tutorial) {
+      // Get steps with correct ordering
+      const { rows: stepsData } = await db.execute(`
+        SELECT * FROM "tutorial_steps" 
+        WHERE "tutorialId" = ${tutorialId}
+        ORDER BY "order" ASC
+      `);
+      
+      tutorial.steps = stepsData;
+    }
     
     if (!tutorial) {
       return res.status(404).json({ error: 'Tutorial not found' });
@@ -102,10 +118,11 @@ router.get('/api/tutorials/:id', async (req, res) => {
       WHERE "tutorial_id" = ${tutorialId}
     `);
     
+    // Ensure stats are properly typed for TypeScript
     const stats = progressStats.length > 0 ? progressStats[0] : {
-      user_progress_count: 0,
-      completed_count: 0,
-      skipped_count: 0
+      user_progress_count: "0",
+      completed_count: "0",
+      skipped_count: "0"
     };
     
     // Combine tutorial data with stats

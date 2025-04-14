@@ -66,6 +66,7 @@ interface TutorialStep {
   content: string;
   stepType: string;
   stepReward: number;
+  // Note: In the database this is "order", not "stepOrder"
   order: number;
   createdAt: string;
   updatedAt: string;
@@ -90,6 +91,7 @@ const tutorialStepFormSchema = z.object({
   content: z.string().min(5, "Content must be at least 5 characters"),
   stepType: z.string().default("text"),
   stepReward: z.number().default(0),
+  // This matches the database column name which is "order", not "stepOrder"
   order: z.number().min(1, "Order must be at least 1"),
 });
 
