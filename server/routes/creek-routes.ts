@@ -98,8 +98,11 @@ router.post('/api/creeks/:id/refresh', async (req, res) => {
   try {
     const creekId = parseInt(req.params.id);
     
-    // Import refreshCreekMetadata dynamically to avoid circular dependencies
-    const { refreshCreekMetadata } = await import('../utils/creek-metadata-processor');
+    // Import metadata utilities dynamically to avoid circular dependencies
+    const { refreshCreekMetadata, clearMetadataCache } = await import('../utils/creek-metadata-processor');
+    
+    // Clear in-memory cache to ensure fresh data on forced refresh
+    clearMetadataCache();
     
     // Force a refresh of the creek metadata from USGS
     const updatedCreek = await refreshCreekMetadata(creekId);
@@ -151,7 +154,10 @@ router.get('/api/creek-favorites', checkPermission('view-creek-favorites'), asyn
       
     // If refresh is requested, fetch fresh USGS data for all favorite creeks
     if (shouldRefreshData) {
-      const { refreshCreekMetadata } = await import('../utils/creek-metadata-processor');
+      const { refreshCreekMetadata, clearMetadataCache } = await import('../utils/creek-metadata-processor');
+      
+      // Clear metadata cache when refreshing favorites to ensure fresh data
+      clearMetadataCache();
       
       // Process each creek to refresh its metadata
       for (const favorite of favorites) {
