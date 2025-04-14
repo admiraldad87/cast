@@ -15,6 +15,7 @@ import { Link } from 'wouter';
 import { Badge } from '@/components/ui/badge';
 import FavoritedCreeks from '@/components/creeks/favorited-creeks';
 import CreekWeatherIcon from '@/components/creeks/creek-weather-icon';
+import { createCreekUrl } from '@/utils/url-helpers';
 
 // Context to provide batch favorites data to all CreekCard components
 import { createContext, useContext } from 'react';
@@ -378,7 +379,7 @@ function CreekCard({ creek, userId }: { creek: any; userId: number }) {
             View USGS Data
           </Button>
           
-          <Link href={`/creek/${creek.id}`} className="inline-block">
+          <Link href={createCreekUrl(creek)} className="inline-block">
             <Button
               variant="ghost"
               size="sm"
