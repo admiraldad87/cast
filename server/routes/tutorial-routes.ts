@@ -172,12 +172,22 @@ router.post('/complete', async (req, res) => {
         WHERE "id" = ${existingProgress.id}
       `);
     } else {
-      // Create new record with raw SQL
+      // Check for valid steps first to handle foreign key constraint
+      const { rows: stepsCheck } = await db.execute(`
+        SELECT id FROM "tutorial_steps" 
+        WHERE "tutorialId" = ${tutorialId}
+        ORDER BY "order" ASC
+        LIMIT 1
+      `);
+      
+      // Create new record with raw SQL - use null for currentStepId if no steps exist
       const now = new Date().toISOString();
+      const firstStepId = stepsCheck.length > 0 ? stepsCheck[0].id : null;
+      
       await db.execute(`
         INSERT INTO "user_tutorial_progress" 
         ("userId", "tutorialId", "completed", "skipped", "currentStepId", "completedAt")
-        VALUES (${userId}, ${tutorialId}, true, false, 0, '${now}')
+        VALUES (${userId}, ${tutorialId}, true, false, ${firstStepId !== null ? firstStepId : 'NULL'}, '${now}')
       `);
     }
     
@@ -226,12 +236,22 @@ router.post('/skip', async (req, res) => {
         WHERE "id" = ${existingProgress.id}
       `);
     } else {
-      // Create new record with raw SQL
+      // Check for valid steps first to handle foreign key constraint
+      const { rows: stepsCheck } = await db.execute(`
+        SELECT id FROM "tutorial_steps" 
+        WHERE "tutorialId" = ${tutorialId}
+        ORDER BY "order" ASC
+        LIMIT 1
+      `);
+      
+      // Create new record with raw SQL - use null for currentStepId if no steps exist
       const now = new Date().toISOString();
+      const firstStepId = stepsCheck.length > 0 ? stepsCheck[0].id : null;
+      
       await db.execute(`
         INSERT INTO "user_tutorial_progress" 
         ("userId", "tutorialId", "completed", "skipped", "currentStepId", "skippedAt")
-        VALUES (${userId}, ${tutorialId}, false, true, 0, '${now}')
+        VALUES (${userId}, ${tutorialId}, false, true, ${firstStepId !== null ? firstStepId : 'NULL'}, '${now}')
       `);
     }
     
@@ -276,7 +296,7 @@ router.post('/update-step', async (req, res) => {
           WHERE table_name = 'user_tutorial_progress'
         `);
         
-        const columns = columnInfo.map(col => col.column_name.toLowerCase());
+        const columns = columnInfo.map(col => (col.column_name || '').toLowerCase());
         
         // Determine correct column name
         let stepColumnName = "currentStepId";
@@ -284,34 +304,33 @@ router.post('/update-step', async (req, res) => {
           stepColumnName = "currentStep";
         }
         
-        // Use the proper column name
+        const hasUpdatedAt = columns.includes("updatedat");
+        
+        // Use the proper column name and conditionally include updatedAt
         await db.execute(`
           UPDATE "user_tutorial_progress" 
-          SET "${stepColumnName}" = ${step}, "updatedAt" = '${now}'
+          SET "${stepColumnName}" = ${step}${hasUpdatedAt ? `, "updatedAt" = '${now}'` : ''}
           WHERE "id" = ${existingProgress.id}
         `);
       } else {
-        // Check what columns exist in the table
-        const { rows: columnInfo } = await db.execute(`
-          SELECT column_name 
-          FROM information_schema.columns 
-          WHERE table_name = 'user_tutorial_progress'
-        `);
-        
-        const columns = columnInfo.map(col => col.column_name.toLowerCase());
-        
-        // Determine correct column name
-        let stepColumnName = "currentStepId";
-        if (!columns.includes("currentstepid") && columns.includes("currentstep")) {
-          stepColumnName = "currentStep";
-        }
+        // Use the columns and stepColumnName from the existing code above
         
         // Create new record with raw SQL using proper column name
         const now = new Date().toISOString();
+        const hasUpdatedAt = columns.includes("updatedat");
+        
+        // Build the query dynamically based on available columns
+        let columnNames = `"userId", "tutorialId", "completed", "skipped", "${stepColumnName}"`;
+        let columnValues = `${userId}, ${tutorialId}, false, false, ${step}`;
+        
+        if (hasUpdatedAt) {
+          columnNames += `, "updatedAt"`;
+          columnValues += `, '${now}'`;
+        }
+        
         await db.execute(`
-          INSERT INTO "user_tutorial_progress" 
-          ("userId", "tutorialId", "completed", "skipped", "${stepColumnName}", "updatedAt")
-          VALUES (${userId}, ${tutorialId}, false, false, ${step}, '${now}')
+          INSERT INTO "user_tutorial_progress" (${columnNames})
+          VALUES (${columnValues})
         `);
       }
     } catch (dbError) {
