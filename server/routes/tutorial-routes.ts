@@ -17,13 +17,14 @@ router.get('/api/tutorials/status', async (req, res) => {
       return res.status(401).json({ error: 'Authentication required' });
     }
     
-    // Check if user has completed this tutorial
-    const progress = await db.query.userTutorialProgress.findFirst({
-      where: and(
-        eq(userTutorialProgress.userId, userId),
-        eq(userTutorialProgress.tutorialId, tutorialId)
-      )
-    });
+    // Use raw SQL query to handle column name capitalization issues
+    const { rows } = await db.execute(
+      `SELECT * FROM "user_tutorial_progress" 
+       WHERE "userId" = $1 AND "tutorialId" = $2`,
+      [userId, tutorialId]
+    );
+    
+    const progress = rows.length > 0 ? rows[0] : null;
     
     // Find tutorial details
     const tutorial = await db.query.tutorials.findFirst({
@@ -73,33 +74,31 @@ router.post('/api/tutorials/complete', async (req, res) => {
       return res.status(401).json({ error: 'Authentication required' });
     }
     
-    // Check if there's existing progress
-    const existingProgress = await db.query.userTutorialProgress.findFirst({
-      where: and(
-        eq(userTutorialProgress.userId, userId),
-        eq(userTutorialProgress.tutorialId, tutorialId)
-      )
-    });
+    // Use raw SQL to check if there's existing progress
+    const { rows } = await db.execute(
+      `SELECT * FROM "user_tutorial_progress" 
+       WHERE "userId" = $1 AND "tutorialId" = $2`,
+      [userId, tutorialId]
+    );
+    
+    const existingProgress = rows.length > 0 ? rows[0] : null;
     
     if (existingProgress) {
-      // Update existing record
-      await db.update(userTutorialProgress)
-        .set({
-          completed: true,
-          skipped: false,
-          completedAt: new Date(),
-        })
-        .where(eq(userTutorialProgress.id, existingProgress.id));
+      // Update existing record with raw SQL
+      await db.execute(
+        `UPDATE "user_tutorial_progress" 
+         SET "completed" = true, "skipped" = false, "completedAt" = $1
+         WHERE "id" = $2`,
+        [new Date(), existingProgress.id]
+      );
     } else {
-      // Create new record
-      await db.insert(userTutorialProgress).values({
-        userId,
-        tutorialId,
-        completed: true,
-        skipped: false,
-        currentStep: 0,
-        completedAt: new Date(),
-      });
+      // Create new record with raw SQL
+      await db.execute(
+        `INSERT INTO "user_tutorial_progress" 
+         ("userId", "tutorialId", "completed", "skipped", "currentStep", "completedAt")
+         VALUES ($1, $2, $3, $4, $5, $6)`,
+        [userId, tutorialId, true, false, 0, new Date()]
+      );
     }
     
     // Award BassCoins for completing tutorial
