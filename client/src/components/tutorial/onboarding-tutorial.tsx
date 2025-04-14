@@ -203,17 +203,19 @@ export function OnboardingTutorial({
     const currentStepId = steps[currentStepIndex]?.id;
     const nextStepId = steps[nextStepIndex]?.id;
     
+    // If it's the last step, mark as completed and close
+    if (nextStepIndex >= steps.length) {
+      completeTutorialMutation.mutate();
+      setOpen(false);
+      return;
+    }
+    
+    // Otherwise, move to the next step
     setCurrentStepIndex(nextStepIndex);
     
     // Update progress in the backend with the step ID
     if (nextStepId) {
       updateStepMutation.mutate(nextStepId);
-    }
-    
-    // If it's the last step, mark as completed
-    if (nextStepIndex >= steps.length - 1) {
-      completeTutorialMutation.mutate();
-      setOpen(false);
     }
   };
 
@@ -321,7 +323,10 @@ export function OnboardingTutorial({
               disabled={updateStepMutation.isPending || completeTutorialMutation.isPending}
             >
               {updateStepMutation.isPending || completeTutorialMutation.isPending ? (
-                <Loader2 className="w-4 h-4 mr-1 animate-spin" />
+                <>
+                  <Loader2 className="w-4 h-4 mr-1 animate-spin" />
+                  {currentStepIndex === steps.length - 1 ? 'Finishing...' : 'Saving...'}
+                </>
               ) : (
                 <>
                   {currentStepIndex === steps.length - 1 ? 'Finish' : 'Next'}
