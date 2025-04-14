@@ -133,9 +133,9 @@ router.get('/:id', async (req, res) => {
     // Combine tutorial data with stats
     const tutorialWithStats = {
       ...tutorial,
-      userProgressCount: parseInt(stats.user_progress_count || 0),
-      completedCount: parseInt(stats.completed_count || 0),
-      skippedCount: parseInt(stats.skipped_count || 0)
+      userProgressCount: parseInt(stats && stats.user_progress_count ? stats.user_progress_count : '0'),
+      completedCount: parseInt(stats && stats.completed_count ? stats.completed_count : '0'),
+      skippedCount: parseInt(stats && stats.skipped_count ? stats.skipped_count : '0')
     };
     
     res.json(tutorialWithStats);
