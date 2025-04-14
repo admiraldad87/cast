@@ -65,13 +65,15 @@ interface OnboardingTutorialProps {
   onOpenChange?: (open: boolean) => void;
   autoStart?: boolean;
   tutorialId?: number;
+  onClose?: () => void;
 }
 
 export function OnboardingTutorial({
   open: externalOpen,
   onOpenChange,
   autoStart = true,
-  tutorialId = 1
+  tutorialId = 1,
+  onClose
 }: OnboardingTutorialProps = {}) {
   const [location, setLocation] = useLocation();
   const { user, isLoading: userLoading } = useUser();
@@ -88,6 +90,11 @@ export function OnboardingTutorial({
       onOpenChange(value);
     } else {
       setInternalOpen(value);
+    }
+    
+    // If dialog is being closed and we have an onClose callback, call it
+    if (!value && onClose) {
+      onClose();
     }
   };
   

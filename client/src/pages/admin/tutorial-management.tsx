@@ -127,7 +127,12 @@ function TutorialManagement() {
       }
       const data = await response.json();
       console.log("TUTORIALS API RESPONSE:", data);
-      return data as Promise<Tutorial[]>;
+      
+      // Handle case where API returns a single object instead of an array
+      const tutorialsArray = Array.isArray(data) ? data : data ? [data] : [];
+      console.log("PROCESSED TUTORIALS:", tutorialsArray);
+      
+      return tutorialsArray;
     },
     staleTime: 1000 * 60 * 5, // 5 minutes
   });
