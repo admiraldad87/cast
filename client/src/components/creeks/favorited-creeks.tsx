@@ -84,31 +84,60 @@ export default function FavoritedCreeks({ userId }: { userId: number }) {
     
     if (!creek.metadata?.value?.timeSeries) return measurements;
     
-    // Look for depth and flow values in the time series data
-    creek.metadata.value.timeSeries.forEach((series: any) => {
-      const variableName = series.variable?.variableName || '';
-      const rawValue = series.values?.[0]?.value?.[0]?.value || null;
-      const timeStamp = series.values?.[0]?.value?.[0]?.dateTime || null;
+    // Find the gage height series using variable code (more reliable)
+    const gageHeightSeries = creek.metadata.value.timeSeries.find((series: any) => {
+      if (series.variable?.variableCode?.[0]?.value === '00065') {
+        return true;
+      }
+      return series.variable?.variableName?.toLowerCase().includes('gage height') || 
+             series.variable?.variableDescription?.toLowerCase().includes('gage height');
+    });
+    
+    // Find the flow series using variable code (more reliable)
+    const flowSeries = creek.metadata.value.timeSeries.find((series: any) => {
+      if (series.variable?.variableCode?.[0]?.value === '00060') {
+        return true;
+      }
+      return series.variable?.variableName?.toLowerCase().includes('discharge') || 
+             series.variable?.variableName?.toLowerCase().includes('flow');
+    });
+    
+    // Process gage height data if available
+    if (gageHeightSeries) {
+      const values = gageHeightSeries.values?.[0]?.value || [];
+      const rawValue = values.length > 0 ? values[0].value : null;
+      const timeStamp = values.length > 0 ? values[0].dateTime : null;
       
-      // Format the raw value to ensure consistency with chart display
-      let formattedValue = null;
       if (rawValue !== null) {
         const numValue = parseFloat(rawValue as string);
         if (!isNaN(numValue)) {
-          formattedValue = numValue.toFixed(1);
+          measurements.depth = numValue.toFixed(1);
         }
       }
       
-      if (variableName.toLowerCase().includes('gage height') || variableName.toLowerCase().includes('depth')) {
-        measurements.depth = formattedValue;
-      } else if (variableName.toLowerCase().includes('discharge') || variableName.toLowerCase().includes('flow')) {
-        measurements.flow = formattedValue;
+      if (timeStamp) {
+        measurements.time = timeStamp;
+      }
+    }
+    
+    // Process flow data if available
+    if (flowSeries) {
+      const values = flowSeries.values?.[0]?.value || [];
+      const rawValue = values.length > 0 ? values[0].value : null;
+      const timeStamp = values.length > 0 ? values[0].dateTime : null;
+      
+      if (rawValue !== null) {
+        const numValue = parseFloat(rawValue as string);
+        if (!isNaN(numValue)) {
+          measurements.flow = numValue.toFixed(1);
+        }
       }
       
+      // Only update time if we don't already have it from gage height
       if (timeStamp && !measurements.time) {
         measurements.time = timeStamp;
       }
-    });
+    }
     
     return measurements;
   };
