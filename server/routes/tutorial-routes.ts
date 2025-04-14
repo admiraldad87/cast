@@ -163,7 +163,7 @@ router.post('/api/tutorials/complete', async (req, res) => {
       const now = new Date().toISOString();
       await db.execute(`
         UPDATE "user_tutorial_progress" 
-        SET "completed" = true, "skipped" = false, "completed_at" = '${now}'
+        SET "completed" = true, "skipped" = false, "completedAt" = '${now}'
         WHERE "id" = ${existingProgress.id}
       `);
     } else {
@@ -171,7 +171,7 @@ router.post('/api/tutorials/complete', async (req, res) => {
       const now = new Date().toISOString();
       await db.execute(`
         INSERT INTO "user_tutorial_progress" 
-        ("userId", "tutorialId", "completed", "skipped", "currentStepId", "completed_at")
+        ("userId", "tutorialId", "completed", "skipped", "currentStepId", "completedAt")
         VALUES (${userId}, ${tutorialId}, true, false, 0, '${now}')
       `);
     }
@@ -217,7 +217,7 @@ router.post('/api/tutorials/skip', async (req, res) => {
       const now = new Date().toISOString();
       await db.execute(`
         UPDATE "user_tutorial_progress" 
-        SET "skipped" = true, "skipped_at" = '${now}'
+        SET "skipped" = true, "skippedAt" = '${now}'
         WHERE "id" = ${existingProgress.id}
       `);
     } else {
@@ -225,7 +225,7 @@ router.post('/api/tutorials/skip', async (req, res) => {
       const now = new Date().toISOString();
       await db.execute(`
         INSERT INTO "user_tutorial_progress" 
-        ("userId", "tutorialId", "completed", "skipped", "currentStepId", "skipped_at")
+        ("userId", "tutorialId", "completed", "skipped", "currentStepId", "skippedAt")
         VALUES (${userId}, ${tutorialId}, false, true, 0, '${now}')
       `);
     }
@@ -264,7 +264,7 @@ router.post('/api/tutorials/update-step', async (req, res) => {
       const now = new Date().toISOString();
       await db.execute(`
         UPDATE "user_tutorial_progress" 
-        SET "currentStepId" = ${step}, "updated_at" = '${now}'
+        SET "currentStepId" = ${step}, "updatedAt" = '${now}'
         WHERE "id" = ${existingProgress.id}
       `);
     } else {
@@ -272,7 +272,7 @@ router.post('/api/tutorials/update-step', async (req, res) => {
       const now = new Date().toISOString();
       await db.execute(`
         INSERT INTO "user_tutorial_progress" 
-        ("userId", "tutorialId", "completed", "skipped", "currentStepId", "updated_at")
+        ("userId", "tutorialId", "completed", "skipped", "currentStepId", "updatedAt")
         VALUES (${userId}, ${tutorialId}, false, false, ${step}, '${now}')
       `);
     }
@@ -330,17 +330,17 @@ router.get('/api/tutorials/list', async (req, res) => {
     // Get usage statistics for all tutorials
     const { rows: progressStats } = await db.execute(`
       SELECT 
-        "tutorial_id",
+        "tutorialId",
         COUNT(*) AS user_progress_count,
         SUM(CASE WHEN "completed" = true THEN 1 ELSE 0 END) AS completed_count,
         SUM(CASE WHEN "skipped" = true THEN 1 ELSE 0 END) AS skipped_count
       FROM "user_tutorial_progress"
-      GROUP BY "tutorial_id"
+      GROUP BY "tutorialId"
     `);
     
     // Create a map of tutorial ID to stats
     const statsMap = progressStats.reduce((acc, stat) => {
-      acc[stat.tutorial_id] = {
+      acc[stat.tutorialId] = {
         userProgressCount: parseInt(stat.user_progress_count || 0),
         completedCount: parseInt(stat.completed_count || 0),
         skippedCount: parseInt(stat.skipped_count || 0)
