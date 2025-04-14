@@ -18,11 +18,10 @@ router.get('/api/tutorials/status', async (req, res) => {
     }
     
     // Use raw SQL query to handle column name capitalization issues
-    const { rows } = await db.execute(
-      `SELECT * FROM "user_tutorial_progress" 
-       WHERE "userId" = $1 AND "tutorialId" = $2`,
-      [userId, tutorialId]
-    );
+    const { rows } = await db.execute(`
+      SELECT * FROM "user_tutorial_progress" 
+      WHERE "userId" = ${userId} AND "tutorialId" = ${tutorialId}
+    `);
     
     const progress = rows.length > 0 ? rows[0] : null;
     
@@ -75,30 +74,29 @@ router.post('/api/tutorials/complete', async (req, res) => {
     }
     
     // Use raw SQL to check if there's existing progress
-    const { rows } = await db.execute(
-      `SELECT * FROM "user_tutorial_progress" 
-       WHERE "userId" = $1 AND "tutorialId" = $2`,
-      [userId, tutorialId]
-    );
+    const { rows } = await db.execute(`
+      SELECT * FROM "user_tutorial_progress" 
+      WHERE "userId" = ${userId} AND "tutorialId" = ${tutorialId}
+    `);
     
     const existingProgress = rows.length > 0 ? rows[0] : null;
     
     if (existingProgress) {
       // Update existing record with raw SQL
-      await db.execute(
-        `UPDATE "user_tutorial_progress" 
-         SET "completed" = true, "skipped" = false, "completedAt" = $1
-         WHERE "id" = $2`,
-        [new Date(), existingProgress.id]
-      );
+      const now = new Date().toISOString();
+      await db.execute(`
+        UPDATE "user_tutorial_progress" 
+        SET "completed" = true, "skipped" = false, "completedAt" = '${now}'
+        WHERE "id" = ${existingProgress.id}
+      `);
     } else {
       // Create new record with raw SQL
-      await db.execute(
-        `INSERT INTO "user_tutorial_progress" 
-         ("userId", "tutorialId", "completed", "skipped", "currentStep", "completedAt")
-         VALUES ($1, $2, $3, $4, $5, $6)`,
-        [userId, tutorialId, true, false, 0, new Date()]
-      );
+      const now = new Date().toISOString();
+      await db.execute(`
+        INSERT INTO "user_tutorial_progress" 
+        ("userId", "tutorialId", "completed", "skipped", "currentStep", "completedAt")
+        VALUES (${userId}, ${tutorialId}, true, false, 0, '${now}')
+      `);
     }
     
     // Award BassCoins for completing tutorial
@@ -129,32 +127,30 @@ router.post('/api/tutorials/skip', async (req, res) => {
       return res.status(401).json({ error: 'Authentication required' });
     }
     
-    // Check if there's existing progress
-    const existingProgress = await db.query.userTutorialProgress.findFirst({
-      where: and(
-        eq(userTutorialProgress.userId, userId),
-        eq(userTutorialProgress.tutorialId, tutorialId)
-      )
-    });
+    // Use raw SQL to check if there's existing progress
+    const { rows } = await db.execute(`
+      SELECT * FROM "user_tutorial_progress" 
+      WHERE "userId" = ${userId} AND "tutorialId" = ${tutorialId}
+    `);
+    
+    const existingProgress = rows.length > 0 ? rows[0] : null;
     
     if (existingProgress) {
-      // Update existing record
-      await db.update(userTutorialProgress)
-        .set({
-          skipped: true,
-          skippedAt: new Date(),
-        })
-        .where(eq(userTutorialProgress.id, existingProgress.id));
+      // Update existing record with raw SQL
+      const now = new Date().toISOString();
+      await db.execute(`
+        UPDATE "user_tutorial_progress" 
+        SET "skipped" = true, "skippedAt" = '${now}'
+        WHERE "id" = ${existingProgress.id}
+      `);
     } else {
-      // Create new record
-      await db.insert(userTutorialProgress).values({
-        userId,
-        tutorialId,
-        completed: false,
-        skipped: true,
-        currentStep: 0,
-        skippedAt: new Date(),
-      });
+      // Create new record with raw SQL
+      const now = new Date().toISOString();
+      await db.execute(`
+        INSERT INTO "user_tutorial_progress" 
+        ("userId", "tutorialId", "completed", "skipped", "currentStep", "skippedAt")
+        VALUES (${userId}, ${tutorialId}, false, true, 0, '${now}')
+      `);
     }
     
     res.json({ success: true, message: 'Tutorial marked as skipped' });
@@ -178,32 +174,30 @@ router.post('/api/tutorials/update-step', async (req, res) => {
       return res.status(400).json({ error: 'Step is required' });
     }
     
-    // Check if there's existing progress
-    const existingProgress = await db.query.userTutorialProgress.findFirst({
-      where: and(
-        eq(userTutorialProgress.userId, userId),
-        eq(userTutorialProgress.tutorialId, tutorialId)
-      )
-    });
+    // Use raw SQL to check if there's existing progress
+    const { rows } = await db.execute(`
+      SELECT * FROM "user_tutorial_progress" 
+      WHERE "userId" = ${userId} AND "tutorialId" = ${tutorialId}
+    `);
+    
+    const existingProgress = rows.length > 0 ? rows[0] : null;
     
     if (existingProgress) {
-      // Update existing record
-      await db.update(userTutorialProgress)
-        .set({
-          currentStep: step,
-          updatedAt: new Date(),
-        })
-        .where(eq(userTutorialProgress.id, existingProgress.id));
+      // Update existing record with raw SQL
+      const now = new Date().toISOString();
+      await db.execute(`
+        UPDATE "user_tutorial_progress" 
+        SET "currentStep" = ${step}, "updatedAt" = '${now}'
+        WHERE "id" = ${existingProgress.id}
+      `);
     } else {
-      // Create new record
-      await db.insert(userTutorialProgress).values({
-        userId,
-        tutorialId,
-        completed: false,
-        skipped: false,
-        currentStep: step,
-        updatedAt: new Date(),
-      });
+      // Create new record with raw SQL
+      const now = new Date().toISOString();
+      await db.execute(`
+        INSERT INTO "user_tutorial_progress" 
+        ("userId", "tutorialId", "completed", "skipped", "currentStep", "updatedAt")
+        VALUES (${userId}, ${tutorialId}, false, false, ${step}, '${now}')
+      `);
     }
     
     res.json({ success: true, message: 'Tutorial step updated' });
