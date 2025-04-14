@@ -459,7 +459,7 @@ router.get('/list', async (req, res) => {
       return acc;
     }, {} as Record<number, { userProgressCount: number, completedCount: number, skippedCount: number }>);
     
-    // Process tutorials and add stats
+    // Process tutorials and add stats - this will include both tutorials
     const tutorialsWithStats = allTutorialsWithSteps.map(tutorial => {
       const tutorialId = Number(tutorial.id || 0);
       return {
@@ -470,64 +470,12 @@ router.get('/list', async (req, res) => {
       };
     });
     
-    // FORCE APPROACH: Manually build the response with both tutorials
-    // Get tutorial 1 directly
-    const { rows: tutorial1Direct } = await db.execute(`
-      SELECT 
-        t.*,
-        (SELECT json_agg(s.*) 
-         FROM "tutorial_steps" s 
-         WHERE s."tutorialId" = 1
-         ORDER BY s."order" ASC
-        ) as steps
-      FROM "tutorials" t
-      WHERE t.id = 1
-    `);
-    
-    // Get tutorial 2 directly
-    const { rows: tutorial2DirectFetch } = await db.execute(`
-      SELECT 
-        t.*,
-        (SELECT json_agg(s.*) 
-         FROM "tutorial_steps" s 
-         WHERE s."tutorialId" = 2
-         ORDER BY s."order" ASC
-        ) as steps
-      FROM "tutorials" t
-      WHERE t.id = 2
-    `);
-    
-    // Manual build of both tutorials
-    const manuallyBuildTutorials = [];
-    
-    if (tutorial1Direct.length > 0) {
-      manuallyBuildTutorials.push({
-        ...tutorial1Direct[0],
-        userProgressCount: statsMap[1]?.userProgressCount || 0,
-        completedCount: statsMap[1]?.completedCount || 0,
-        skippedCount: statsMap[1]?.skippedCount || 0
-      });
-    }
-    
-    if (tutorial2DirectFetch.length > 0) {
-      manuallyBuildTutorials.push({
-        ...tutorial2DirectFetch[0],
-        userProgressCount: statsMap[2]?.userProgressCount || 0,
-        completedCount: statsMap[2]?.completedCount || 0,
-        skippedCount: statsMap[2]?.skippedCount || 0
-      });
-    }
-    
-    const tutorialsJson = JSON.stringify(manuallyBuildTutorials);
-    
-    console.log(`Tutorials API manually returning ${manuallyBuildTutorials.length} tutorials:`, 
-                manuallyBuildTutorials.map(t => t.id));
-    console.log(`RESPONSE JSON LENGTH: ${tutorialsJson.length}`);
-    console.log(`RESPONSE JSON PREVIEW: ${tutorialsJson.substring(0, 100)}...`);
+    console.log(`Tutorials API returning ${tutorialsWithStats.length} tutorials from direct query:`, 
+                tutorialsWithStats.map(t => t.id));
     
     // Explicitly set the content type to ensure proper array handling
     res.setHeader('Content-Type', 'application/json');
-    res.send(tutorialsJson);
+    res.json(tutorialsWithStats);
   } catch (error) {
     console.error('Error fetching tutorials list:', error);
     res.status(500).json({ error: 'Failed to fetch tutorials' });
