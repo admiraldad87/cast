@@ -87,8 +87,10 @@ router.get('/:id', async (req, res) => {
     }
     
     // Fetch tutorial details using raw SQL due to schema mismatches
+    // Make sure tutorialId is a valid number to prevent SQL injection or NaN errors
+    const tutorialIdSafe = Number.isNaN(tutorialId) ? 1 : tutorialId; 
     const { rows: tutorialData } = await db.execute(`
-      SELECT * FROM "tutorials" WHERE "id" = ${tutorialId}
+      SELECT * FROM "tutorials" WHERE "id" = ${tutorialIdSafe}
     `);
     
     const tutorial = tutorialData.length > 0 ? tutorialData[0] : null;
@@ -378,15 +380,19 @@ router.get('/list', async (req, res) => {
       GROUP BY "tutorialId"
     `);
     
-    // Create a map of tutorial ID to stats
+    // Create a map of tutorial ID to stats with proper type safety
     const statsMap = progressStats.reduce((acc, stat) => {
-      acc[stat.tutorialId] = {
-        userProgressCount: parseInt(stat.user_progress_count || 0),
-        completedCount: parseInt(stat.completed_count || 0),
-        skippedCount: parseInt(stat.skipped_count || 0)
-      };
+      // Make sure the tutorial ID is a valid number and not NaN
+      const tutorialId = stat && stat.tutorialId ? Number(stat.tutorialId) : 0;
+      if (tutorialId > 0) {
+        acc[tutorialId] = {
+          userProgressCount: parseInt(stat.user_progress_count || '0'),
+          completedCount: parseInt(stat.completed_count || '0'),
+          skippedCount: parseInt(stat.skipped_count || '0')
+        };
+      }
       return acc;
-    }, {});
+    }, {} as Record<number, { userProgressCount: number, completedCount: number, skippedCount: number }>);
     
     // Combine tutorial data with stats
     const tutorialsWithStats = tutorialsResult.map(tutorial => ({

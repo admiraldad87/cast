@@ -279,12 +279,12 @@ export function OnboardingTutorial({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="sm:max-w-[500px]" description={tutorialDescription}>
+      <DialogContent className="sm:max-w-[500px]" aria-describedby="tutorial-description">
         <DialogHeader>
           <DialogTitle className="text-xl">
             {currentStep?.title || tutorialData?.title || "Tutorial"}
           </DialogTitle>
-          <DialogDescription>
+          <DialogDescription id="tutorial-description">
             Step {currentStepIndex + 1} of {steps.length}
           </DialogDescription>
         </DialogHeader>
