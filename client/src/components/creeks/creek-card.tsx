@@ -26,8 +26,8 @@ export type CreekCardProps = {
     } | null;
   };
   measurements?: {
-    depth: string | null;
-    flow: string | null;
+    depth: string | number | null;
+    flow: string | number | null;
     time: string | null;
   };
   favoriteId?: number;
@@ -73,12 +73,24 @@ export default function CreekCard({ creek, measurements, favoriteId, className =
       <div className="grid grid-cols-2 gap-2 mt-2">
         <div className="flex items-center space-x-1">
           <span className="text-xs font-medium">Depth:</span>
-          <span className="text-xs">{displayMeasurements.depth || 'N/A'}</span>
+          <span className="text-xs">
+            {displayMeasurements.depth ? (
+              typeof displayMeasurements.depth === 'number' 
+                ? `${displayMeasurements.depth} ft` 
+                : `${displayMeasurements.depth} ft`
+            ) : 'N/A'}
+          </span>
         </div>
         
         <div className="flex items-center space-x-1">
           <span className="text-xs font-medium">Flow:</span>
-          <span className="text-xs">{displayMeasurements.flow || 'N/A'}</span>
+          <span className="text-xs">
+            {displayMeasurements.flow ? (
+              typeof displayMeasurements.flow === 'number'
+                ? `${displayMeasurements.flow} cfs`
+                : `${displayMeasurements.flow} cfs`
+            ) : 'N/A'}
+          </span>
         </div>
       </div>
       
