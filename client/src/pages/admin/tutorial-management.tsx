@@ -125,7 +125,9 @@ function TutorialManagement() {
       if (!response.ok) {
         throw new Error('Failed to fetch tutorials');
       }
-      return response.json() as Promise<Tutorial[]>;
+      const data = await response.json();
+      console.log("TUTORIALS API RESPONSE:", data);
+      return data as Promise<Tutorial[]>;
     },
     staleTime: 1000 * 60 * 5, // 5 minutes
   });
@@ -1164,7 +1166,8 @@ function TutorialManagement() {
                 </div>
               ) : tutorials && tutorials.length > 0 ? (
                 <div className="grid gap-4">
-                  {tutorials.map((tutorial) => (
+                  {console.log("RENDERING TUTORIALS:", tutorials)}
+                  {(tutorials || []).map((tutorial) => (
                     <div 
                       key={tutorial.id} 
                       className="p-4 border rounded-lg hover:border-primary cursor-pointer"
