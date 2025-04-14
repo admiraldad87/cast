@@ -1,4 +1,4 @@
-import { useState, useEffect, useTransition } from 'react';
+import { useState, useEffect, useTransition, lazy, Suspense } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useLocation } from 'wouter';
 import { 
@@ -276,7 +276,7 @@ export function OnboardingTutorial({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="sm:max-w-[500px]">
+      <DialogContent className="sm:max-w-[500px]" aria-describedby="tutorial-content">
         <DialogHeader>
           <DialogTitle className="text-xl">
             {currentStep?.title || tutorialData?.title || "Tutorial"}
@@ -286,21 +286,23 @@ export function OnboardingTutorial({
           </DialogDescription>
         </DialogHeader>
         
-        <div className="py-4">
-          <DefaultIllustration step={currentStep} index={currentStepIndex} />
-          <p className="text-sm text-gray-700">{currentStep?.content}</p>
-          
-          {currentStep?.stepReward > 0 && (
-            <div className="mt-4 bg-yellow-50 border border-yellow-200 rounded-md p-3 text-sm flex items-center">
-              <div className="mr-2 text-yellow-500">💰</div>
-              <span>Complete this step to earn <strong>{currentStep.stepReward} Bass Coins</strong></span>
+        <Suspense fallback={<div className="py-8 flex justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>}>
+          <div className="py-4" id="tutorial-content">
+            <DefaultIllustration step={currentStep} index={currentStepIndex} />
+            <p className="text-sm text-gray-700">{currentStep?.content}</p>
+            
+            {currentStep?.stepReward > 0 && (
+              <div className="mt-4 bg-yellow-50 border border-yellow-200 rounded-md p-3 text-sm flex items-center">
+                <div className="mr-2 text-yellow-500">💰</div>
+                <span>Complete this step to earn <strong>{currentStep.stepReward} Bass Coins</strong></span>
+              </div>
+            )}
+            
+            <div className="mt-6">
+              <Progress value={((currentStepIndex + 1) / steps.length) * 100} className="h-2" />
             </div>
-          )}
-          
-          <div className="mt-6">
-            <Progress value={((currentStepIndex + 1) / steps.length) * 100} className="h-2" />
           </div>
-        </div>
+        </Suspense>
         
         <DialogFooter className="flex justify-between items-center">
           <div>

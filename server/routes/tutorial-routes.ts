@@ -259,22 +259,62 @@ router.post('/update-step', async (req, res) => {
     
     const existingProgress = rows.length > 0 ? rows[0] : null;
     
-    if (existingProgress) {
-      // Update existing record with raw SQL
-      const now = new Date().toISOString();
-      await db.execute(`
-        UPDATE "user_tutorial_progress" 
-        SET "currentStepId" = ${step}, "updatedAt" = '${now}'
-        WHERE "id" = ${existingProgress.id}
-      `);
-    } else {
-      // Create new record with raw SQL
-      const now = new Date().toISOString();
-      await db.execute(`
-        INSERT INTO "user_tutorial_progress" 
-        ("userId", "tutorialId", "completed", "skipped", "currentStepId", "updatedAt")
-        VALUES (${userId}, ${tutorialId}, false, false, ${step}, '${now}')
-      `);
+    try {
+      if (existingProgress) {
+        // Update existing record with raw SQL
+        const now = new Date().toISOString();
+        
+        // Check what columns exist in the table
+        const { rows: columnInfo } = await db.execute(`
+          SELECT column_name 
+          FROM information_schema.columns 
+          WHERE table_name = 'user_tutorial_progress'
+        `);
+        
+        const columns = columnInfo.map(col => col.column_name.toLowerCase());
+        
+        // Determine correct column name
+        let stepColumnName = "currentStepId";
+        if (!columns.includes("currentstepid") && columns.includes("currentstep")) {
+          stepColumnName = "currentStep";
+        }
+        
+        // Use the proper column name
+        await db.execute(`
+          UPDATE "user_tutorial_progress" 
+          SET "${stepColumnName}" = ${step}, "updatedAt" = '${now}'
+          WHERE "id" = ${existingProgress.id}
+        `);
+      } else {
+        // Check what columns exist in the table
+        const { rows: columnInfo } = await db.execute(`
+          SELECT column_name 
+          FROM information_schema.columns 
+          WHERE table_name = 'user_tutorial_progress'
+        `);
+        
+        const columns = columnInfo.map(col => col.column_name.toLowerCase());
+        
+        // Determine correct column name
+        let stepColumnName = "currentStepId";
+        if (!columns.includes("currentstepid") && columns.includes("currentstep")) {
+          stepColumnName = "currentStep";
+        }
+        
+        // Create new record with raw SQL using proper column name
+        const now = new Date().toISOString();
+        await db.execute(`
+          INSERT INTO "user_tutorial_progress" 
+          ("userId", "tutorialId", "completed", "skipped", "${stepColumnName}", "updatedAt")
+          VALUES (${userId}, ${tutorialId}, false, false, ${step}, '${now}')
+        `);
+      }
+    } catch (dbError) {
+      console.error("Database operation error:", dbError);
+      return res.status(500).json({ 
+        error: 'Failed to update tutorial step', 
+        details: dbError.message || "Unknown database error"
+      });
     }
     
     res.json({ success: true, message: 'Tutorial step updated' });
