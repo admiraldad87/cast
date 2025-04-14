@@ -30,6 +30,7 @@ import FeaturedCastsPage from "@/pages/featured-casts"; // Added import for feat
 import AdminFeaturedCastsPage from "@/pages/admin/featured-casts"; // Added import for admin featured casts page
 import SiteNotificationsAdmin from "@/pages/admin/site-notifications"; // Added import for site notifications admin
 import CreekDetailsPage from "@/pages/creek-details"; // Added import for creek details page
+import { getCreekIdFromSlug } from "@/utils/url-helpers"; // Import the helper function for creek slugs
 
 function LayoutWrapper({
   component: Component,
@@ -363,6 +364,7 @@ function Router() {
           path="/creeks"
           component={() => <PublicRoute component={CreeksPage} />}
         />
+        {/* Support both numeric IDs and slug-based URLs */}
         <Route
           path="/creek/:id"
           component={() => <PublicRoute component={CreekDetailsPage} />}

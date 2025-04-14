@@ -14,10 +14,27 @@ import { Skeleton } from '@/components/ui/skeleton';
 import USGSChart from '@/components/creeks/usgs-chart';
 import CreekWeatherIcon from '@/components/creeks/creek-weather-icon';
 import { useUser } from '@/hooks/use-user';
+import { getCreekIdFromSlug } from '@/utils/url-helpers';
 
 export default function CreekDetailsPage() {
   const { id } = useParams<{ id: string }>();
-  const creekId = parseInt(id);
+  // Handle both numeric IDs and slugified URLs
+  let creekId: number;
+  
+  // Check if the ID is a slug (containing non-numeric characters)
+  if (isNaN(parseInt(id))) {
+    // This is not a numeric ID, try to extract ID from slug
+    const extractedId = getCreekIdFromSlug(id);
+    if (!extractedId) {
+      // If we can't extract an ID, show an error
+      throw new Error('Invalid creek ID or URL format');
+    }
+    creekId = extractedId;
+  } else {
+    // This is a plain numeric ID
+    creekId = parseInt(id);
+  }
+  
   const [comment, setComment] = useState('');
   const [isRefreshing, setIsRefreshing] = useState(false);
   const { toast } = useToast();

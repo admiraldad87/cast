@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import CreekWeatherIcon from '@/components/creeks/creek-weather-icon';
 import FavoriteAvatars from '@/components/creeks/favorite-avatars';
 import { Link } from 'wouter';
+import { createCreekUrl } from '@/utils/url-helpers';
 
 // Define common Creek type
 export type CreekCardProps = {
@@ -90,7 +91,7 @@ export default function CreekCard({ creek, measurements, favoriteId, className =
         </span>
         
         <div className="flex">
-          <Link href={`/creek/${creek.id}`}>
+          <Link href={createCreekUrl(creek)}>
             <Button variant="ghost" size="sm" className="h-6 px-2 text-xs flex items-center">
               <ArrowRight className="h-3 w-3 mr-1" />
               Details
