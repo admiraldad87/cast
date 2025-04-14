@@ -619,8 +619,14 @@ router.post('/:tutorialId/steps', async (req, res) => {
       return res.status(404).json({ error: 'Tutorial not found' });
     }
     
-    // Insert step
+    // Insert step with properly escaped SQL
     const now = new Date().toISOString();
+    
+    // Properly escape string values
+    const escapedTitle = validatedData.title.replace(/'/g, "''");
+    const escapedContent = validatedData.content.replace(/'/g, "''");
+    const escapedStepType = validatedData.stepType.replace(/'/g, "''");
+    
     const { rows } = await db.execute(`
       INSERT INTO "tutorial_steps" (
         "tutorialId",
@@ -634,9 +640,9 @@ router.post('/:tutorialId/steps', async (req, res) => {
       )
       VALUES (
         ${tutorialId},
-        '${validatedData.title}',
-        '${validatedData.content.replace(/'/g, "''")}',
-        '${validatedData.stepType}',
+        '${escapedTitle}',
+        '${escapedContent}',
+        '${escapedStepType}',
         ${validatedData.stepReward},
         ${validatedData.order},
         '${now}',
@@ -701,13 +707,18 @@ router.patch('/:tutorialId/steps/:stepId', async (req, res) => {
       return res.status(404).json({ error: 'Tutorial step not found' });
     }
     
-    // Update step
+    // Update step with properly escaped SQL
     const now = new Date().toISOString();
+    // Properly escape string values
+    const escapedTitle = validatedData.title.replace(/'/g, "''");
+    const escapedContent = validatedData.content.replace(/'/g, "''");
+    const escapedStepType = validatedData.stepType.replace(/'/g, "''");
+    
     const { rows } = await db.execute(`
       UPDATE "tutorial_steps" SET
-        "title" = '${validatedData.title}',
-        "content" = '${validatedData.content.replace(/'/g, "''")}',
-        "stepType" = '${validatedData.stepType}',
+        "title" = '${escapedTitle}',
+        "content" = '${escapedContent}',
+        "stepType" = '${escapedStepType}',
         "stepReward" = ${validatedData.stepReward},
         "order" = ${validatedData.order},
         "updatedAt" = '${now}'
