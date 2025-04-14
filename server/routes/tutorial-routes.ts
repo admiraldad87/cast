@@ -50,9 +50,9 @@ router.get('/status', async (req, res) => {
       return res.status(404).json({ error: 'Tutorial not found' });
     }
     
-    const completed = progress?.completed || false;
-    const skipped = progress?.skipped || false;
-    const currentStep = progress?.currentStepId || 0;
+    const completed = progress?.completed === true;
+    const skipped = progress?.skipped === true;
+    const currentStep = progress?.currentStepId ? Number(progress.currentStepId) : 0;
     
     // Determine if we should show the tutorial
     // Logic: Show if not completed and not skipped, or if not auto-start (for triggered tutorials)
