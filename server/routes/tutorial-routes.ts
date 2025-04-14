@@ -388,7 +388,7 @@ router.post('/reset', async (req, res) => {
 // Get all tutorials with stats (for admin management)
 router.get('/list', async (req, res) => {
   try {
-    // Check if user is admin (optional, depending on your permissions system)
+    console.log("Tutorial list endpoint called");
     const userId = req.user?.id;
     const isAdmin = req.user?.role === 'admin' || req.user?.isAdmin;
     
@@ -400,10 +400,20 @@ router.get('/list', async (req, res) => {
       return res.status(403).json({ error: 'Admin permission required' });
     }
     
-    // Fetch all tutorials
-    const tutorialsResult = await db.query.tutorials.findMany({
-      orderBy: asc(tutorials.id),
-    });
+    // COMPLETELY NEW APPROACH: Use direct SQL query to fetch all tutorials with steps
+    const { rows: allTutorialsWithSteps } = await db.execute(`
+      SELECT 
+        t.*,
+        (SELECT json_agg(s.*) 
+         FROM "tutorial_steps" s 
+         WHERE s."tutorialId" = t.id
+         ORDER BY s."order" ASC
+        ) as steps
+      FROM "tutorials" t
+      ORDER BY t.id ASC
+    `);
+    
+    console.log("Raw tutorials from DB:", allTutorialsWithSteps.map(t => t.id));
     
     // Get usage statistics for all tutorials
     const { rows: progressStats } = await db.execute(`
@@ -416,10 +426,9 @@ router.get('/list', async (req, res) => {
       GROUP BY "tutorialId"
     `);
     
-    // Create a map of tutorial ID to stats with proper type safety
-    const statsMap = progressStats.reduce((acc, stat: any) => {
-      // Make sure the tutorial ID is a valid number and not NaN
-      const tutorialId = stat && stat.tutorialId ? Number(stat.tutorialId) : 0;
+    // Create a map of tutorial ID to stats
+    const statsMap = progressStats.reduce((acc, stat) => {
+      const tutorialId = Number(stat.tutorialId || 0);
       if (tutorialId > 0) {
         acc[tutorialId] = {
           userProgressCount: parseInt(stat.user_progress_count || '0'),
@@ -430,43 +439,26 @@ router.get('/list', async (req, res) => {
       return acc;
     }, {} as Record<number, { userProgressCount: number, completedCount: number, skippedCount: number }>);
     
-    // Combine tutorial data with stats
-    const tutorialsWithStats = tutorialsResult.map((tutorial) => {
-      const tutorialId = tutorial.id;
+    // Process tutorials and add stats
+    const tutorialsWithStats = allTutorialsWithSteps.map(tutorial => {
+      const tutorialId = Number(tutorial.id || 0);
       return {
         ...tutorial,
-        userProgressCount: tutorialId && statsMap[tutorialId] ? statsMap[tutorialId].userProgressCount : 0,
-        completedCount: tutorialId && statsMap[tutorialId] ? statsMap[tutorialId].completedCount : 0,
-        skippedCount: tutorialId && statsMap[tutorialId] ? statsMap[tutorialId].skippedCount : 0
+        userProgressCount: statsMap[tutorialId]?.userProgressCount || 0,
+        completedCount: statsMap[tutorialId]?.completedCount || 0,
+        skippedCount: statsMap[tutorialId]?.skippedCount || 0
       };
     });
     
-    // Fetch the second tutorial directly if it exists
-    try {
-      // First check if tutorial with ID 2 exists
-      const { rows: tutorial2Check } = await db.execute(`
-        SELECT * FROM "tutorials" WHERE "id" = 2
-      `);
-      
-      // If we only have one tutorial in tutorialsWithStats but ID 2 exists, explicitly add it
-      if (tutorialsWithStats.length === 1 && tutorial2Check.length > 0) {
-        // Get stats for tutorial 2
-        const tutorial2WithStats = {
-          ...tutorial2Check[0],
-          userProgressCount: statsMap[2] ? statsMap[2].userProgressCount : 0,
-          completedCount: statsMap[2] ? statsMap[2].completedCount : 0,
-          skippedCount: statsMap[2] ? statsMap[2].skippedCount : 0
-        };
-        
-        // Add it to the array
-        tutorialsWithStats.push(tutorial2WithStats);
-      }
-    } catch (e) {
-      console.error("Error checking for tutorial 2:", e);
-    }
+    // IMPORTANT: Ensure we're returning an array even if there's only one result
+    // This fixes a common serialization issue in Express
+    const resultArray = Array.isArray(tutorialsWithStats) ? tutorialsWithStats : [tutorialsWithStats];
     
-    console.log(`Tutorials API returning ${tutorialsWithStats.length} tutorials:`, tutorialsWithStats.map(t => t.id));
-    res.json(tutorialsWithStats);
+    console.log(`Tutorials API returning ${resultArray.length} tutorials:`, resultArray.map(t => t.id));
+    
+    // Explicitly set the content type to ensure proper array handling
+    res.setHeader('Content-Type', 'application/json');
+    res.send(JSON.stringify(resultArray));
   } catch (error) {
     console.error('Error fetching tutorials list:', error);
     res.status(500).json({ error: 'Failed to fetch tutorials' });

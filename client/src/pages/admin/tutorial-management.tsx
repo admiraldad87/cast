@@ -121,21 +121,60 @@ function TutorialManagement() {
   const { data: tutorials, isLoading: loadingTutorials } = useQuery({
     queryKey: ['/api/tutorials/list'],
     queryFn: async () => {
-      const response = await fetch('/api/tutorials/list');
-      if (!response.ok) {
-        throw new Error('Failed to fetch tutorials');
+      try {
+        console.log("Starting tutorial list fetch");
+        const response = await fetch('/api/tutorials/list', {
+          headers: {
+            'Accept': 'application/json',
+            'Content-Type': 'application/json'
+          },
+          cache: 'no-store'  // Force fresh data
+        });
+        
+        if (!response.ok) {
+          console.error("Tutorial list fetch failed with status:", response.status);
+          throw new Error(`Failed to fetch tutorials: ${response.status}`);
+        }
+        
+        const text = await response.text();
+        console.log("Raw response:", text);
+        
+        // Check if response is empty
+        if (!text || text.trim() === '') {
+          console.warn("Received empty response");
+          return [];
+        }
+        
+        // Safely parse the response
+        let data;
+        try {
+          data = JSON.parse(text);
+          console.log("Parsed data:", data);
+        } catch (e) {
+          console.error("JSON parse error:", e);
+          return [];
+        }
+        
+        console.log("TUTORIALS API RESPONSE:", data);
+        
+        // Always ensure we have an array
+        const tutorialsArray = Array.isArray(data) ? data : data ? [data] : [];
+        console.log("PROCESSED TUTORIALS:", tutorialsArray);
+        console.log("PROCESSED TUTORIALS LENGTH:", tutorialsArray.length);
+        
+        return tutorialsArray;
+      } catch (error) {
+        console.error("Error in tutorial fetch:", error);
+        toast({
+          title: "Error",
+          description: "Failed to load tutorials. Please try refreshing the page.",
+          variant: "destructive"
+        });
+        return [];
       }
-      const data = await response.json();
-      console.log("TUTORIALS API RESPONSE:", data);
-      
-      // Handle case where API returns a single object instead of an array
-      const tutorialsArray = Array.isArray(data) ? data : data ? [data] : [];
-      console.log("PROCESSED TUTORIALS:", tutorialsArray);
-      console.log("PROCESSED TUTORIALS LENGTH:", tutorialsArray.length);
-      
-      return tutorialsArray;
     },
-    staleTime: 1000 * 60 * 5, // 5 minutes
+    staleTime: 0, // Always fetch fresh data
+    retry: 2
   });
 
   // Fetch tutorial details by id when selected
