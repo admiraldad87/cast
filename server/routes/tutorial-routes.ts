@@ -141,7 +141,7 @@ router.get('/:id', async (req, res) => {
 });
 
 // Mark tutorial as completed
-router.post('/api/tutorials/complete', async (req, res) => {
+router.post('/complete', async (req, res) => {
   try {
     const { tutorialId = 1 } = req.body;
     const userId = req.user?.id;
@@ -195,7 +195,7 @@ router.post('/api/tutorials/complete', async (req, res) => {
 });
 
 // Mark tutorial as skipped
-router.post('/api/tutorials/skip', async (req, res) => {
+router.post('/skip', async (req, res) => {
   try {
     const { tutorialId = 1 } = req.body;
     const userId = req.user?.id;
@@ -238,7 +238,7 @@ router.post('/api/tutorials/skip', async (req, res) => {
 });
 
 // Update current tutorial step
-router.post('/api/tutorials/update-step', async (req, res) => {
+router.post('/update-step', async (req, res) => {
   try {
     const { tutorialId = 1, step } = req.body;
     const userId = req.user?.id;
@@ -285,7 +285,7 @@ router.post('/api/tutorials/update-step', async (req, res) => {
 });
 
 // Reset tutorial progress (mainly for admins to test)
-router.post('/api/tutorials/reset', async (req, res) => {
+router.post('/reset', async (req, res) => {
   try {
     const { tutorialId = 1 } = req.body;
     const userId = req.user?.id;
@@ -364,7 +364,7 @@ router.get('/list', async (req, res) => {
 });
 
 // Create new tutorial
-router.post('/api/tutorials', async (req, res) => {
+router.post('/', async (req, res) => {
   try {
     const userId = req.user?.id;
     const isAdmin = req.user?.role === 'admin' || req.user?.isAdmin;
@@ -435,7 +435,7 @@ router.post('/api/tutorials', async (req, res) => {
 });
 
 // Update tutorial
-router.patch('/api/tutorials/:id', async (req, res) => {
+router.patch('/:id', async (req, res) => {
   try {
     const tutorialId = Number(req.params.id);
     const userId = req.user?.id;
@@ -501,7 +501,7 @@ router.patch('/api/tutorials/:id', async (req, res) => {
 });
 
 // Add a new tutorial step
-router.post('/api/tutorials/:tutorialId/steps', async (req, res) => {
+router.post('/:tutorialId/steps', async (req, res) => {
   try {
     const tutorialId = Number(req.params.tutorialId);
     const userId = req.user?.id;
@@ -581,7 +581,7 @@ router.post('/api/tutorials/:tutorialId/steps', async (req, res) => {
 });
 
 // Update a tutorial step
-router.patch('/api/tutorials/:tutorialId/steps/:stepId', async (req, res) => {
+router.patch('/:tutorialId/steps/:stepId', async (req, res) => {
   try {
     const tutorialId = Number(req.params.tutorialId);
     const stepId = Number(req.params.stepId);
@@ -651,7 +651,7 @@ router.patch('/api/tutorials/:tutorialId/steps/:stepId', async (req, res) => {
 });
 
 // Delete a tutorial step
-router.delete('/api/tutorials/:tutorialId/steps/:stepId', async (req, res) => {
+router.delete('/:tutorialId/steps/:stepId', async (req, res) => {
   try {
     const tutorialId = Number(req.params.tutorialId);
     const stepId = Number(req.params.stepId);
