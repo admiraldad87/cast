@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useTransition } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useLocation } from 'wouter';
 import { 
@@ -79,6 +79,7 @@ export function OnboardingTutorial({
   const [internalOpen, setInternalOpen] = useState(autoStart);
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   const [skipped, setSkipped] = useState(false);
+  const [isPending, startTransition] = useTransition();
   
   // Control the open state based on props or internal state
   const open = externalOpen !== undefined ? externalOpen : internalOpen;
@@ -199,47 +200,53 @@ export function OnboardingTutorial({
   const handleNext = () => {
     if (!steps.length) return;
     
-    const nextStepIndex = currentStepIndex + 1;
-    const currentStepId = steps[currentStepIndex]?.id;
-    const nextStepId = steps[nextStepIndex]?.id;
-    
-    // If it's the last step, mark as completed and close
-    if (nextStepIndex >= steps.length) {
-      completeTutorialMutation.mutate();
-      setOpen(false);
-      return;
-    }
-    
-    // Otherwise, move to the next step
-    setCurrentStepIndex(nextStepIndex);
-    
-    // Update progress in the backend with the step ID
-    if (nextStepId) {
-      updateStepMutation.mutate(nextStepId);
-    }
+    startTransition(() => {
+      const nextStepIndex = currentStepIndex + 1;
+      const currentStepId = steps[currentStepIndex]?.id;
+      const nextStepId = steps[nextStepIndex]?.id;
+      
+      // If it's the last step, mark as completed and close
+      if (nextStepIndex >= steps.length) {
+        completeTutorialMutation.mutate();
+        setOpen(false);
+        return;
+      }
+      
+      // Otherwise, move to the next step
+      setCurrentStepIndex(nextStepIndex);
+      
+      // Update progress in the backend with the step ID
+      if (nextStepId) {
+        updateStepMutation.mutate(nextStepId);
+      }
+    });
   };
 
   // Handle previous step
   const handlePrevious = () => {
     if (!steps.length) return;
     
-    const prevStepIndex = Math.max(0, currentStepIndex - 1);
-    const prevStepId = steps[prevStepIndex]?.id;
-    
-    setCurrentStepIndex(prevStepIndex);
-    
-    if (prevStepId) {
-      updateStepMutation.mutate(prevStepId);
-    }
+    startTransition(() => {
+      const prevStepIndex = Math.max(0, currentStepIndex - 1);
+      const prevStepId = steps[prevStepIndex]?.id;
+      
+      setCurrentStepIndex(prevStepIndex);
+      
+      if (prevStepId) {
+        updateStepMutation.mutate(prevStepId);
+      }
+    });
   };
 
   // Handle skip
   const handleSkip = () => {
     // Only allow skipping if the tutorial is configured to be skippable
     if (tutorialData?.skippable !== false) {
-      setSkipped(true);
-      setOpen(false);
-      skipTutorialMutation.mutate();
+      startTransition(() => {
+        setSkipped(true);
+        setOpen(false);
+        skipTutorialMutation.mutate();
+      });
     }
   };
 
@@ -302,6 +309,7 @@ export function OnboardingTutorial({
                 variant="ghost" 
                 onClick={handleSkip}
                 className="text-gray-500"
+                disabled={isPending || skipTutorialMutation.isPending}
               >
                 Skip Tutorial
               </Button>
@@ -312,7 +320,7 @@ export function OnboardingTutorial({
               <Button 
                 variant="outline" 
                 onClick={handlePrevious}
-                disabled={updateStepMutation.isPending}
+                disabled={isPending || updateStepMutation.isPending}
               >
                 <ChevronLeft className="w-4 h-4 mr-1" />
                 Previous
@@ -320,9 +328,9 @@ export function OnboardingTutorial({
             )}
             <Button 
               onClick={handleNext}
-              disabled={updateStepMutation.isPending || completeTutorialMutation.isPending}
+              disabled={isPending || updateStepMutation.isPending || completeTutorialMutation.isPending}
             >
-              {updateStepMutation.isPending || completeTutorialMutation.isPending ? (
+              {isPending || updateStepMutation.isPending || completeTutorialMutation.isPending ? (
                 <>
                   <Loader2 className="w-4 h-4 mr-1 animate-spin" />
                   {currentStepIndex === steps.length - 1 ? 'Finishing...' : 'Saving...'}
