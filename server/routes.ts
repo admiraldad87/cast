@@ -1295,7 +1295,7 @@ export function registerRoutes(app: Express): void {
             stepType: "text",
             stepReward: "10",
             tutorialId: newTutorial.id,
-            order: 1,
+            stepOrder: 1,
           },
           {
             title: "Earning Bass Coins",
@@ -1303,7 +1303,7 @@ export function registerRoutes(app: Express): void {
             stepType: "text",
             stepReward: "10",
             tutorialId: newTutorial.id,
-            order: 2,
+            stepOrder: 2,
           },
           {
             title: "Tracking Your Balance",
@@ -1311,7 +1311,7 @@ export function registerRoutes(app: Express): void {
             stepType: "text",
             stepReward: "10",
             tutorialId: newTutorial.id,
-            order: 3,
+            stepOrder: 3,
           },
           {
             title: "Using Bass Coins",
@@ -1319,7 +1319,7 @@ export function registerRoutes(app: Express): void {
             stepType: "text",
             stepReward: "10",
             tutorialId: newTutorial.id,
-            order: 4,
+            stepOrder: 4,
           },
           {
             title: "Congratulations!",
@@ -1327,7 +1327,7 @@ export function registerRoutes(app: Express): void {
             stepType: "completion",
             stepReward: "10",
             tutorialId: newTutorial.id,
-            order: 5,
+            stepOrder: 5,
           },
         ];
 
