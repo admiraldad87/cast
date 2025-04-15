@@ -461,27 +461,27 @@ router.get('/list', async (req, res) => {
     
     // Process tutorials and add stats - this will include both tutorials
     const tutorialsWithStats = allTutorialsWithSteps.map(tutorial => {
-      const tutorialId = Number(tutorial.id || 0);
+      if (!tutorial) return null;
+      
+      // Ensure we have a valid tutorial ID
+      const tutorialId = parseInt(tutorial.id || '0');
+      if (isNaN(tutorialId) || tutorialId <= 0) return null;
+      
+      // Add statistics to tutorial object
       return {
         ...tutorial,
         userProgressCount: statsMap[tutorialId]?.userProgressCount || 0,
         completedCount: statsMap[tutorialId]?.completedCount || 0,
         skippedCount: statsMap[tutorialId]?.skippedCount || 0
       };
-    });
+    }).filter(Boolean); // Remove any null values
     
     console.log(`Tutorials API returning ${tutorialsWithStats.length} tutorials from direct query:`, 
-                tutorialsWithStats.map(t => t.id));
-    
-    // Key fix: Make sure we're returning an array even if there's only one tutorial
-    // Instead of an object that might be parsed incorrectly by the client
-    const responseArray = Array.isArray(tutorialsWithStats) ? tutorialsWithStats : [tutorialsWithStats];
-    
-    console.log(`FINAL RESPONSE type: ${typeof responseArray}, isArray: ${Array.isArray(responseArray)}, length: ${responseArray.length}`);
+                tutorialsWithStats.map(t => t?.id || 'unknown'));
     
     // Explicitly set the content type to ensure proper array handling
     res.setHeader('Content-Type', 'application/json');
-    res.send(JSON.stringify(responseArray));
+    res.json(tutorialsWithStats);
   } catch (error) {
     console.error('Error fetching tutorials list:', error);
     res.status(500).json({ error: 'Failed to fetch tutorials' });
