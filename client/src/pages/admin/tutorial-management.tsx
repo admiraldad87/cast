@@ -157,7 +157,7 @@ function TutorialManagement() {
         
         console.log("TUTORIALS API RESPONSE:", data);
         
-        // Always ensure we have an array - with enhanced array detection
+        // Always ensure we have an array using a simpler approach
         let tutorialsArray = [];
         
         if (Array.isArray(data)) {
@@ -167,17 +167,14 @@ function TutorialManagement() {
           if (data.id) {
             // Single tutorial object
             tutorialsArray = [data];
-          } else if (data[0] || data[1] || data[2]) {
-            // Might be an array-like object with numeric indices
-            const converted = Object.values(data).filter(val => val && typeof val === 'object');
-            if (converted.length > 0) {
-              tutorialsArray = converted;
+          } else {
+            // Try to get values from object - we might have an array-like object
+            const values = Object.values(data);
+            if (values.length > 0) {
+              tutorialsArray = values;
             } else {
               tutorialsArray = [data];
             }
-          } else {
-            // Object but not a tutorial or array-like, just wrap it
-            tutorialsArray = [data];
           }
         }
         
