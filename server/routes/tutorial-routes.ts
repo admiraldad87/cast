@@ -480,7 +480,14 @@ router.get('/list', async (req, res) => {
     
     // Explicitly set the content type to ensure proper array handling
     res.setHeader('Content-Type', 'application/json');
-    res.json(tutorialsWithStats);
+    
+    // Make sure we always return an array, even if there's only one result
+    if (tutorialsWithStats.length === 1) {
+      console.log('Wrapping single tutorial in array to ensure consistent response format');
+      res.json([tutorialsWithStats[0]]);
+    } else {
+      res.json(tutorialsWithStats);
+    }
   } catch (error) {
     console.error('Error fetching tutorials list:', error);
     res.status(500).json({ error: 'Failed to fetch tutorials' });

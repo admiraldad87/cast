@@ -11,9 +11,38 @@ interface TutorialProgress {
   completedAt?: string;
 }
 
-export function useTutorial(tutorialId = 1) {
+export function useTutorial(tutorialId: number | undefined = undefined) {
   const { user } = useUser();
   const queryClient = useQueryClient();
+  
+  // If no tutorialId provided, first fetch the onboarding tutorial
+  const onboardingTutorialQuery = useQuery({
+    queryKey: ['/api/tutorials/onboarding'],
+    queryFn: async () => {
+      if (tutorialId) return { id: tutorialId }; // Skip if we already have an ID
+      try {
+        const response = await apiRequest('/api/tutorials/list');
+        if (Array.isArray(response)) {
+          // Find the tutorial marked as onboarding
+          const onboardingTutorial = response.find(t => t.isOnboarding === true);
+          if (onboardingTutorial) {
+            console.log("Found onboarding tutorial:", onboardingTutorial.id);
+            return { id: onboardingTutorial.id };
+          }
+          console.log("No onboarding tutorial found, using first tutorial");
+          return response[0] ? { id: response[0].id } : { id: 1 };
+        }
+        return { id: 1 }; // Fallback
+      } catch (error) {
+        console.error("Error finding onboarding tutorial:", error);
+        return { id: 1 }; // Fallback
+      }
+    },
+    enabled: !tutorialId && !!user?.id,
+  });
+  
+  // Use the resolved ID
+  const resolvedTutorialId = tutorialId || onboardingTutorialQuery.data?.id || 1;
   
   // Get tutorial status
   const tutorialQuery = useQuery({
