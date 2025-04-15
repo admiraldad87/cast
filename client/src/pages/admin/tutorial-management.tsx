@@ -102,6 +102,32 @@ const TutorialManagement: React.FC = () => {
   const [isDeleteStepDialogOpen, setIsDeleteStepDialogOpen] = useState(false);
   const [deleteItemId, setDeleteItemId] = useState<number | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  
+  // Seed Bass Coins Tutorial mutation
+  const seedTutorialMutation = useMutation({
+    mutationFn: async () => {
+      return await apiRequest('/api/admin/tutorials/seed', {
+        method: 'POST'
+      });
+    },
+    onSuccess: (data) => {
+      toast({
+        title: 'Success',
+        description: 'Bass Coins tutorial created successfully',
+      });
+      queryClient.invalidateQueries({ queryKey: ['tutorials'] });
+      // Select the new tutorial
+      setSelectedTutorial(data);
+    },
+    onError: (error) => {
+      console.error('Failed to seed Bass Coins tutorial:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to create Bass Coins tutorial',
+        variant: 'destructive',
+      });
+    }
+  });
 
   // Fetch tutorials
   const { data: tutorials = [], isLoading: isLoadingTutorials, refetch: refetchTutorials } = useQuery({
@@ -568,9 +594,23 @@ const TutorialManagement: React.FC = () => {
     <div className="container mx-auto py-6">
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-3xl font-bold">Tutorial Management</h1>
-        <Button onClick={handleAddTutorial}>
-          <Plus className="mr-2 h-4 w-4" /> New Tutorial
-        </Button>
+        <div className="flex space-x-2">
+          <Button 
+            onClick={() => seedTutorialMutation.mutate()}
+            disabled={seedTutorialMutation.isPending}
+            variant="outline"
+          >
+            {seedTutorialMutation.isPending ? (
+              <Loader2 className="h-4 w-4 animate-spin mr-2" />
+            ) : (
+              <Coins className="h-4 w-4 mr-2" />
+            )}
+            Seed Bass Coins Tutorial
+          </Button>
+          <Button onClick={handleAddTutorial}>
+            <Plus className="mr-2 h-4 w-4" /> New Tutorial
+          </Button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
