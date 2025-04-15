@@ -38,7 +38,7 @@ router.get('/status', async (req, res) => {
     if (!userId) {
       return res.status(401).json({ error: 'Authentication required' });
     }
-    
+
     // If no tutorialId provided, find the onboarding tutorial
     if (!tutorialId) {
       tutorialId = await findOnboardingTutorialId();
@@ -46,28 +46,28 @@ router.get('/status', async (req, res) => {
         return res.status(404).json({ error: 'No tutorial found' });
       }
     }
-    
+
     // Make sure tutorialId is a valid number to prevent SQL injection or NaN errors
     const tutorialIdSafe = Number.isNaN(Number(tutorialId)) ? null : Number(tutorialId);
     if (tutorialIdSafe === null) {
       return res.status(400).json({ error: 'Invalid tutorial ID' });
     }
-    
+
     // Use raw SQL query to handle column name capitalization issues
     const { rows } = await db.execute(`
       SELECT * FROM "user_tutorial_progress" 
       WHERE "userId" = ${userId} AND "tutorialId" = ${tutorialIdSafe}
     `);
-    
+
     const progress = rows.length > 0 ? rows[0] : null;
-    
+
     // Find tutorial details using raw SQL due to schema mismatches
     const { rows: tutorialData } = await db.execute(`
       SELECT * FROM "tutorials" WHERE "id" = ${tutorialIdSafe}
     `);
-    
+
     const tutorial = tutorialData.length > 0 ? tutorialData[0] : null;
-    
+
     if (tutorial) {
       // Get steps with correct ordering
       const { rows: stepsData } = await db.execute(`
@@ -75,22 +75,22 @@ router.get('/status', async (req, res) => {
         WHERE "tutorialId" = ${tutorialIdSafe}
         ORDER BY "order" ASC
       `);
-      
+
       tutorial.steps = stepsData;
     }
-    
+
     if (!tutorial) {
       return res.status(404).json({ error: 'Tutorial not found' });
     }
-    
+
     const completed = progress?.completed === true;
     const skipped = progress?.skipped === true;
     const currentStep = progress?.currentStepId ? Number(progress.currentStepId) : 0;
-    
+
     // Determine if we should show the tutorial
     // Logic: Show if not completed and not skipped, or if not auto-start (for triggered tutorials)
     const showTutorial = !completed && !skipped;
-    
+
     res.json({
       tutorialId,
       title: tutorial.title,
@@ -113,28 +113,28 @@ router.get('/:id', async (req, res) => {
     const tutorialId = Number(req.params.id);
     const userId = req.user?.id;
     const isAdmin = req.user?.role === 'admin' || req.user?.isAdmin;
-    
+
     if (!userId) {
       return res.status(401).json({ error: 'Authentication required' });
     }
-    
+
     if (!isAdmin) {
       return res.status(403).json({ error: 'Admin permission required' });
     }
-    
+
     // Fetch tutorial details using raw SQL due to schema mismatches
     // Make sure tutorialId is a valid number to prevent SQL injection or NaN errors
     const tutorialIdSafe = Number.isNaN(Number(tutorialId)) ? null : Number(tutorialId);
-    
+
     if (tutorialIdSafe === null) {
       return res.status(400).json({ error: 'Invalid tutorial ID' });
     }
     const { rows: tutorialData } = await db.execute(`
       SELECT * FROM "tutorials" WHERE "id" = ${tutorialIdSafe}
     `);
-    
+
     const tutorial = tutorialData.length > 0 ? tutorialData[0] : null;
-    
+
     if (tutorial) {
       // Get steps with correct ordering
       const { rows: stepsData } = await db.execute(`
@@ -142,14 +142,14 @@ router.get('/:id', async (req, res) => {
         WHERE "tutorialId" = ${tutorialIdSafe}
         ORDER BY "order" ASC
       `);
-      
+
       tutorial.steps = stepsData;
     }
-    
+
     if (!tutorial) {
       return res.status(404).json({ error: 'Tutorial not found' });
     }
-    
+
     // Get usage statistics
     const { rows: progressStats } = await db.execute(`
       SELECT
@@ -159,19 +159,19 @@ router.get('/:id', async (req, res) => {
       FROM "user_tutorial_progress"
       WHERE "tutorialId" = ${tutorialIdSafe}
     `);
-    
+
     // Ensure stats are properly typed for TypeScript
     const stats = progressStats.length > 0 ? progressStats[0] : {
       user_progress_count: "0",
       completed_count: "0",
       skipped_count: "0"
     };
-    
+
     // Parse stat values with appropriate type handling
     const userProgressCount = parseInt(stats.user_progress_count?.toString() || '0');
     const completedCount = parseInt(stats.completed_count?.toString() || '0');
     const skippedCount = parseInt(stats.skipped_count?.toString() || '0');
-    
+
     // Combine tutorial data with stats
     const tutorialWithStats = {
       ...tutorial,
@@ -179,7 +179,7 @@ router.get('/:id', async (req, res) => {
       completedCount,
       skippedCount
     };
-    
+
     res.json(tutorialWithStats);
   } catch (error) {
     console.error('Error fetching tutorial details:', error);
@@ -191,7 +191,7 @@ router.get('/:id', async (req, res) => {
 router.post('/complete', async (req, res) => {
   try {
     let { tutorialId } = req.body;
-    
+
     // If no tutorial ID provided, find the onboarding tutorial
     if (!tutorialId) {
       tutorialId = await findOnboardingTutorialId();
@@ -199,21 +199,21 @@ router.post('/complete', async (req, res) => {
         return res.status(404).json({ error: 'No tutorial found' });
       }
     }
-    
+
     const userId = req.user?.id;
 
     if (!userId) {
       return res.status(401).json({ error: 'Authentication required' });
     }
-    
+
     // Use raw SQL to check if there's existing progress
     const { rows } = await db.execute(`
       SELECT * FROM "user_tutorial_progress" 
       WHERE "userId" = ${userId} AND "tutorialId" = ${tutorialId}
     `);
-    
+
     const existingProgress = rows.length > 0 ? rows[0] : null;
-    
+
     if (existingProgress) {
       // Update existing record with raw SQL
       const now = new Date().toISOString();
@@ -230,18 +230,18 @@ router.post('/complete', async (req, res) => {
         ORDER BY "order" ASC
         LIMIT 1
       `);
-      
+
       // Create new record with raw SQL - use null for currentStepId if no steps exist
       const now = new Date().toISOString();
       const firstStepId = stepsCheck.length > 0 ? stepsCheck[0].id : null;
-      
+
       await db.execute(`
         INSERT INTO "user_tutorial_progress" 
         ("userId", "tutorialId", "completed", "skipped", "currentStepId", "completedAt")
         VALUES (${userId}, ${tutorialId}, true, false, ${firstStepId !== null ? firstStepId : 'NULL'}, '${now}')
       `);
     }
-    
+
     // Award BassCoins for completing tutorial
     // This is a simplified version - you'd typically handle this in a transaction
     try {
@@ -252,7 +252,7 @@ router.post('/complete', async (req, res) => {
       console.error('Error awarding BassCoins for tutorial completion:', coinError);
       // Continue even if BassCoins award fails
     }
-    
+
     res.json({ success: true, message: 'Tutorial marked as completed' });
   } catch (error) {
     console.error('Error completing tutorial:', error);
@@ -264,7 +264,7 @@ router.post('/complete', async (req, res) => {
 router.post('/skip', async (req, res) => {
   try {
     let { tutorialId } = req.body;
-    
+
     // If no tutorial ID provided, find the onboarding tutorial
     if (!tutorialId) {
       tutorialId = await findOnboardingTutorialId();
@@ -272,21 +272,21 @@ router.post('/skip', async (req, res) => {
         return res.status(404).json({ error: 'No tutorial found' });
       }
     }
-    
+
     const userId = req.user?.id;
 
     if (!userId) {
       return res.status(401).json({ error: 'Authentication required' });
     }
-    
+
     // Use raw SQL to check if there's existing progress
     const { rows } = await db.execute(`
       SELECT * FROM "user_tutorial_progress" 
       WHERE "userId" = ${userId} AND "tutorialId" = ${tutorialId}
     `);
-    
+
     const existingProgress = rows.length > 0 ? rows[0] : null;
-    
+
     if (existingProgress) {
       // Update existing record with raw SQL
       const now = new Date().toISOString();
@@ -303,18 +303,18 @@ router.post('/skip', async (req, res) => {
         ORDER BY "order" ASC
         LIMIT 1
       `);
-      
+
       // Create new record with raw SQL - use null for currentStepId if no steps exist
       const now = new Date().toISOString();
       const firstStepId = stepsCheck.length > 0 ? stepsCheck[0].id : null;
-      
+
       await db.execute(`
         INSERT INTO "user_tutorial_progress" 
         ("userId", "tutorialId", "completed", "skipped", "currentStepId", "skippedAt")
         VALUES (${userId}, ${tutorialId}, false, true, ${firstStepId !== null ? firstStepId : 'NULL'}, '${now}')
       `);
     }
-    
+
     res.json({ success: true, message: 'Tutorial marked as skipped' });
   } catch (error) {
     console.error('Error skipping tutorial:', error);
@@ -326,7 +326,7 @@ router.post('/skip', async (req, res) => {
 router.post('/update-step', async (req, res) => {
   try {
     let { tutorialId, step } = req.body;
-    
+
     // If no tutorial ID provided, find the onboarding tutorial
     if (!tutorialId) {
       tutorialId = await findOnboardingTutorialId();
@@ -334,47 +334,47 @@ router.post('/update-step', async (req, res) => {
         return res.status(404).json({ error: 'No tutorial found' });
       }
     }
-    
+
     const userId = req.user?.id;
 
     if (!userId) {
       return res.status(401).json({ error: 'Authentication required' });
     }
-    
+
     if (step === undefined) {
       return res.status(400).json({ error: 'Step is required' });
     }
-    
+
     // Use raw SQL to check if there's existing progress
     const { rows } = await db.execute(`
       SELECT * FROM "user_tutorial_progress" 
       WHERE "userId" = ${userId} AND "tutorialId" = ${tutorialId}
     `);
-    
+
     const existingProgress = rows.length > 0 ? rows[0] : null;
-    
+
     try {
       if (existingProgress) {
         // Update existing record with raw SQL
         const now = new Date().toISOString();
-        
+
         // Check what columns exist in the table
         const { rows: columnInfo } = await db.execute(`
           SELECT column_name 
           FROM information_schema.columns 
           WHERE table_name = 'user_tutorial_progress'
         `);
-        
+
         const columns = columnInfo.map(col => ((col.column_name as string) || '').toLowerCase());
-        
+
         // Determine correct column name
         let stepColumnName = "currentStepId";
         if (!columns.includes("currentstepid") && columns.includes("currentstep")) {
           stepColumnName = "currentStep";
         }
-        
+
         const hasUpdatedAt = columns.includes("updatedat");
-        
+
         // Use the proper column name and conditionally include updatedAt
         await db.execute(`
           UPDATE "user_tutorial_progress" 
@@ -384,33 +384,33 @@ router.post('/update-step', async (req, res) => {
       } else {
         // Create new record with raw SQL using proper column name
         const now = new Date().toISOString();
-        
+
         // Check what columns exist in the table
         const { rows: columnInfo } = await db.execute(`
           SELECT column_name 
           FROM information_schema.columns 
           WHERE table_name = 'user_tutorial_progress'
         `);
-        
+
         const columns = columnInfo.map(col => ((col.column_name as string) || '').toLowerCase());
-        
+
         // Determine correct column name
         let stepColumnName = "currentStepId";
         if (!columns.includes("currentstepid") && columns.includes("currentstep")) {
           stepColumnName = "currentStep";
         }
-        
+
         const hasUpdatedAt = columns.includes("updatedat");
-        
+
         // Build the query dynamically based on available columns
         let columnNames = `"userId", "tutorialId", "completed", "skipped", "${stepColumnName}"`;
         let columnValues = `${userId}, ${tutorialId}, false, false, ${step}`;
-        
+
         if (hasUpdatedAt) {
           columnNames += `, "updatedAt"`;
           columnValues += `, '${now}'`;
         }
-        
+
         await db.execute(`
           INSERT INTO "user_tutorial_progress" (${columnNames})
           VALUES (${columnValues})
@@ -423,7 +423,7 @@ router.post('/update-step', async (req, res) => {
         details: dbError?.message || "Unknown database error"
       });
     }
-    
+
     res.json({ success: true, message: 'Tutorial step updated' });
   } catch (error) {
     console.error('Error updating tutorial step:', error);
@@ -435,7 +435,7 @@ router.post('/update-step', async (req, res) => {
 router.post('/reset', async (req, res) => {
   try {
     let { tutorialId } = req.body;
-    
+
     // If no tutorial ID provided, find the onboarding tutorial
     if (!tutorialId) {
       tutorialId = await findOnboardingTutorialId();
@@ -443,19 +443,19 @@ router.post('/reset', async (req, res) => {
         return res.status(404).json({ error: 'No tutorial found' });
       }
     }
-    
+
     const userId = req.user?.id;
 
     if (!userId) {
       return res.status(401).json({ error: 'Authentication required' });
     }
-    
+
     // Delete any existing progress
     await db.execute(`
       DELETE FROM "user_tutorial_progress"
       WHERE "userId" = ${userId} AND "tutorialId" = ${tutorialId}
     `);
-    
+
     res.json({ success: true, message: 'Tutorial progress reset successfully' });
   } catch (error) {
     console.error('Error resetting tutorial progress:', error);
@@ -468,40 +468,40 @@ router.get('/list', async (req, res) => {
   try {
     const userId = req.user?.id;
     const isAdmin = req.user?.role === 'admin' || req.user?.isAdmin;
-    
+
     // Parse pagination parameters
     const page = parseInt(req.query.page as string) || 1;
     const pageSize = parseInt(req.query.pageSize as string) || 5;
-    
+
     if (!userId) {
       return res.status(401).json({ error: 'Authentication required' });
     }
-    
+
     if (!isAdmin) {
       return res.status(403).json({ error: 'Admin permission required' });
     }
-    
-    console.log("Fetching tutorials list for admin with pagination:", { page, pageSize });
-    
+
     // Get total count of tutorials
     const { rows: countResult } = await db.execute(`
       SELECT COUNT(*) as total FROM "tutorials"
     `);
-    
+
     const totalTutorials = parseInt(countResult[0]?.total || '0');
     const totalPages = Math.ceil(totalTutorials / pageSize);
-    
-    // Get paginated tutorials - most recent first
+
+    // Calculate offset for pagination
     const offset = (page - 1) * pageSize;
-    const { rows: paginatedTutorials } = await db.execute(`
-      SELECT * FROM "tutorials" 
+
+    // Get paginated tutorials
+    const { rows: tutorials } = await db.execute(`
+      SELECT * FROM "tutorials"
       ORDER BY "createdAt" DESC
       LIMIT ${pageSize} OFFSET ${offset}
     `);
-    
+
     // Get tutorial IDs for the current page
-    const tutorialIds = paginatedTutorials.map(t => Number(t.id));
-    
+    const tutorialIds = tutorials.map(t => Number(t.id));
+
     if (tutorialIds.length === 0) {
       // Return early with pagination metadata if no tutorials found
       return res.json({
@@ -514,14 +514,14 @@ router.get('/list', async (req, res) => {
         }
       });
     }
-    
+
     // Fetch steps for only the current page's tutorials
     const { rows: pageSteps } = await db.execute(`
       SELECT * FROM "tutorial_steps" 
       WHERE "tutorialId" IN (${tutorialIds.join(',')})
       ORDER BY "tutorialId", "order" ASC
     `);
-    
+
     // Organize steps by tutorial ID
     const stepsByTutorial: Record<number, any[]> = pageSteps.reduce((acc: Record<number, any[]>, step: any) => {
       const tutorialId = Number(step.tutorialId);
@@ -529,7 +529,7 @@ router.get('/list', async (req, res) => {
       acc[tutorialId].push(step);
       return acc;
     }, {});
-    
+
     // Get usage statistics for only the current page's tutorials
     const { rows: statsRows } = await db.execute(`
       SELECT 
@@ -541,7 +541,7 @@ router.get('/list', async (req, res) => {
       WHERE "tutorialId" IN (${tutorialIds.join(',')})
       GROUP BY "tutorialId"
     `);
-    
+
     // Create a map of tutorial ID to stats
     const statsMap: Record<number, {
       userProgressCount: number;
@@ -558,9 +558,9 @@ router.get('/list', async (req, res) => {
       }
       return acc;
     }, {});
-    
+
     // Combine tutorials with their steps and stats
-    const tutorialsWithData = paginatedTutorials.map(tutorial => {
+    const tutorialsWithData = tutorials.map(tutorial => {
       const tutorialId = Number(tutorial.id);
       return {
         ...tutorial,
@@ -570,7 +570,7 @@ router.get('/list', async (req, res) => {
         skippedCount: statsMap[tutorialId]?.skippedCount || 0
       };
     });
-    
+
     // Return tutorials with pagination metadata
     res.json({
       data: tutorialsWithData,
@@ -592,15 +592,15 @@ router.post('/', async (req, res) => {
   try {
     const userId = req.user?.id;
     const isAdmin = req.user?.role === 'admin' || req.user?.isAdmin;
-    
+
     if (!userId) {
       return res.status(401).json({ error: 'Authentication required' });
     }
-    
+
     if (!isAdmin) {
       return res.status(403).json({ error: 'Admin permission required' });
     }
-    
+
     const tutorialSchema = z.object({
       title: z.string().min(2, "Title must be at least 2 characters"),
       description: z.string().optional().nullable(),
@@ -612,9 +612,9 @@ router.post('/', async (req, res) => {
       skippable: z.boolean().default(true),
       triggerPage: z.string().optional().nullable(),
     });
-    
+
     const validatedData = tutorialSchema.parse(req.body);
-    
+
     // Insert into database using raw SQL
     const now = new Date().toISOString();
     const { rows } = await db.execute(`
@@ -648,9 +648,9 @@ router.post('/', async (req, res) => {
       )
       RETURNING *
     `);
-    
+
     const newTutorial = rows[0];
-    
+
     res.status(201).json(newTutorial);
   } catch (error) {
     console.error('Error creating tutorial:', error);
@@ -664,15 +664,15 @@ router.patch('/:id', async (req, res) => {
     const tutorialId = Number(req.params.id);
     const userId = req.user?.id;
     const isAdmin = req.user?.role === 'admin' || req.user?.isAdmin;
-    
+
     if (!userId) {
       return res.status(401).json({ error: 'Authentication required' });
     }
-    
+
     if (!isAdmin) {
       return res.status(403).json({ error: 'Admin permission required' });
     }
-    
+
     const tutorialSchema = z.object({
       title: z.string().min(2, "Title must be at least 2 characters"),
       description: z.string().optional().nullable(),
@@ -684,18 +684,18 @@ router.patch('/:id', async (req, res) => {
       skippable: z.boolean(),
       triggerPage: z.string().optional().nullable(),
     });
-    
+
     const validatedData = tutorialSchema.parse(req.body);
-    
+
     // Check if tutorial exists
     const { rows: existingRows } = await db.execute(`
       SELECT * FROM "tutorials" WHERE "id" = ${tutorialId}
     `);
-    
+
     if (existingRows.length === 0) {
       return res.status(404).json({ error: 'Tutorial not found' });
     }
-    
+
     // Update tutorial
     const now = new Date().toISOString();
     const { rows } = await db.execute(`
@@ -714,9 +714,9 @@ router.patch('/:id', async (req, res) => {
       WHERE "id" = ${tutorialId}
       RETURNING *
     `);
-    
+
     const updatedTutorial = rows[0];
-    
+
     res.json(updatedTutorial);
   } catch (error) {
     console.error('Error updating tutorial:', error);
@@ -730,15 +730,15 @@ router.post('/:tutorialId/steps', async (req, res) => {
     const tutorialId = Number(req.params.tutorialId);
     const userId = req.user?.id;
     const isAdmin = req.user?.role === 'admin' || req.user?.isAdmin;
-    
+
     if (!userId) {
       return res.status(401).json({ error: 'Authentication required' });
     }
-    
+
     if (!isAdmin) {
       return res.status(403).json({ error: 'Admin permission required' });
     }
-    
+
     const stepSchema = z.object({
       title: z.string().min(2, "Title must be at least 2 characters"),
       content: z.string().min(5, "Content must be at least 5 characters"),
@@ -746,26 +746,26 @@ router.post('/:tutorialId/steps', async (req, res) => {
       stepReward: z.number().default(0),
       order: z.number().min(1, "Order must be at least 1"),
     });
-    
+
     const validatedData = stepSchema.parse(req.body);
-    
+
     // Check if tutorial exists
     const { rows: existingRows } = await db.execute(`
       SELECT * FROM "tutorials" WHERE "id" = ${tutorialId}
     `);
-    
+
     if (existingRows.length === 0) {
       return res.status(404).json({ error: 'Tutorial not found' });
     }
-    
+
     // Insert step with properly escaped SQL
     const now = new Date().toISOString();
-    
+
     // Properly escape string values
     const escapedTitle = validatedData.title.replace(/'/g, "''");
     const escapedContent = validatedData.content.replace(/'/g, "''");
     const escapedStepType = validatedData.stepType.replace(/'/g, "''");
-    
+
     const { rows } = await db.execute(`
       INSERT INTO "tutorial_steps" (
         "tutorialId",
@@ -789,9 +789,9 @@ router.post('/:tutorialId/steps', async (req, res) => {
       )
       RETURNING *
     `);
-    
+
     const newStep = rows[0];
-    
+
     // Update the tutorial's totalReward
     await db.execute(`
       UPDATE "tutorials"
@@ -802,7 +802,7 @@ router.post('/:tutorialId/steps', async (req, res) => {
       )
       WHERE "id" = ${tutorialId}
     `);
-    
+
     res.status(201).json(newStep);
   } catch (error) {
     console.error('Error adding tutorial step:', error);
@@ -817,15 +817,15 @@ router.patch('/:tutorialId/steps/:stepId', async (req, res) => {
     const stepId = Number(req.params.stepId);
     const userId = req.user?.id;
     const isAdmin = req.user?.role === 'admin' || req.user?.isAdmin;
-    
+
     if (!userId) {
       return res.status(401).json({ error: 'Authentication required' });
     }
-    
+
     if (!isAdmin) {
       return res.status(403).json({ error: 'Admin permission required' });
     }
-    
+
     const stepSchema = z.object({
       title: z.string().min(2, "Title must be at least 2 characters"),
       content: z.string().min(5, "Content must be at least 5 characters"),
@@ -833,26 +833,26 @@ router.patch('/:tutorialId/steps/:stepId', async (req, res) => {
       stepReward: z.number(),
       order: z.number().min(1, "Order must be at least 1"),
     });
-    
+
     const validatedData = stepSchema.parse(req.body);
-    
+
     // Check if step exists
     const { rows: existingRows } = await db.execute(`
       SELECT * FROM "tutorial_steps" 
       WHERE "id" = ${stepId} AND "tutorialId" = ${tutorialId}
     `);
-    
+
     if (existingRows.length === 0) {
       return res.status(404).json({ error: 'Tutorial step not found' });
     }
-    
+
     // Update step with properly escaped SQL
     const now = new Date().toISOString();
     // Properly escape string values
     const escapedTitle = validatedData.title.replace(/'/g, "''");
     const escapedContent = validatedData.content.replace(/'/g, "''");
     const escapedStepType = validatedData.stepType.replace(/'/g, "''");
-    
+
     const { rows } = await db.execute(`
       UPDATE "tutorial_steps" SET
         "title" = '${escapedTitle}',
@@ -864,9 +864,9 @@ router.patch('/:tutorialId/steps/:stepId', async (req, res) => {
       WHERE "id" = ${stepId} AND "tutorialId" = ${tutorialId}
       RETURNING *
     `);
-    
+
     const updatedStep = rows[0];
-    
+
     // Update the tutorial's totalReward
     await db.execute(`
       UPDATE "tutorials"
@@ -877,7 +877,7 @@ router.patch('/:tutorialId/steps/:stepId', async (req, res) => {
       )
       WHERE "id" = ${tutorialId}
     `);
-    
+
     res.json(updatedStep);
   } catch (error) {
     console.error('Error updating tutorial step:', error);
@@ -892,31 +892,31 @@ router.delete('/:tutorialId/steps/:stepId', async (req, res) => {
     const stepId = Number(req.params.stepId);
     const userId = req.user?.id;
     const isAdmin = req.user?.role === 'admin' || req.user?.isAdmin;
-    
+
     if (!userId) {
       return res.status(401).json({ error: 'Authentication required' });
     }
-    
+
     if (!isAdmin) {
       return res.status(403).json({ error: 'Admin permission required' });
     }
-    
+
     // Check if step exists
     const { rows: existingRows } = await db.execute(`
       SELECT * FROM "tutorial_steps" 
       WHERE "id" = ${stepId} AND "tutorialId" = ${tutorialId}
     `);
-    
+
     if (existingRows.length === 0) {
       return res.status(404).json({ error: 'Tutorial step not found' });
     }
-    
+
     // Delete step
     await db.execute(`
       DELETE FROM "tutorial_steps"
       WHERE "id" = ${stepId} AND "tutorialId" = ${tutorialId}
     `);
-    
+
     // Update the tutorial's totalReward
     await db.execute(`
       UPDATE "tutorials"
@@ -927,7 +927,7 @@ router.delete('/:tutorialId/steps/:stepId', async (req, res) => {
       )
       WHERE "id" = ${tutorialId}
     `);
-    
+
     // Reorder remaining steps if needed
     await db.execute(`
       WITH ordered_steps AS (
@@ -940,7 +940,7 @@ router.delete('/:tutorialId/steps/:stepId', async (req, res) => {
       FROM ordered_steps
       WHERE "tutorial_steps"."id" = ordered_steps.id
     `);
-    
+
     res.json({ success: true, message: 'Tutorial step deleted successfully' });
   } catch (error) {
     console.error('Error deleting tutorial step:', error);
