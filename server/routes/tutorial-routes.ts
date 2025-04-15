@@ -15,6 +15,19 @@ async function findOnboardingTutorialId() {
   return null;
 }
 
+// Add an endpoint to find onboarding tutorials
+router.get('/onboarding', async (req, res) => {
+  try {
+    console.log("Onboarding tutorial lookup endpoint called - returning null by design");
+    // This endpoint now intentionally returns null to prevent automatic tutorials
+    // Tutorials must be explicitly triggered by context/UI
+    res.json(null);
+  } catch (error) {
+    console.error('Error finding onboarding tutorial:', error);
+    res.status(500).json({ error: 'Failed to find onboarding tutorial' });
+  }
+});
+
 // Get tutorial status for a specific tutorial
 router.get('/status', async (req, res) => {
   try {

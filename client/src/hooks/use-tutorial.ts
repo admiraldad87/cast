@@ -54,13 +54,11 @@ export function useTutorial(tutorialId: number | undefined = undefined): UseTuto
     queryFn: async () => {
       if (tutorialId) return { id: tutorialId }; // Skip if we already have an ID
       try {
-        const response = await apiRequest('/api/tutorials/list');
-        if (Array.isArray(response)) {
-          // Don't automatically look for onboarding tutorials
-          // Only use specific tutorials that are triggered based on content
-          console.log("Not showing default tutorial - must be explicitly triggered by context");
-          return null; // Don't default to any tutorial
-        }
+        // Use onboarding endpoint to find an appropriate tutorial
+        const response = await apiRequest('/api/tutorials/onboarding');
+        console.log("Onboarding lookup disabled - tutorials must be explicitly triggered");
+        // Don't automatically look for onboarding tutorials
+        // Only use specific tutorials that are triggered based on content
         return null; // No fallback ID - we'll let the backend determine it
       } catch (error) {
         console.error("Error finding onboarding tutorial:", error);
