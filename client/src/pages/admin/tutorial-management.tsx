@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
@@ -111,7 +111,8 @@ const TutorialManagement: React.FC = () => {
       try {
         const response = await apiRequest('/api/tutorials/list');
         console.log('TUTORIALS API RESPONSE:', response);
-        return Array.isArray(response) ? response : [response];
+        // Make sure we return an array even if we get a single tutorial
+        return Array.isArray(response) ? response : (response ? [response] : []);
       } catch (error) {
         console.error('Failed to fetch tutorials:', error);
         return [];
@@ -120,10 +121,10 @@ const TutorialManagement: React.FC = () => {
   });
 
   // Filter tutorials based on search query and active tab
-  useEffect(() => {
+  // Using a memoized value instead of useEffect to avoid infinite loops
+  const filteredTutorialsValue = useMemo(() => {
     if (!tutorials || !Array.isArray(tutorials) || tutorials.length === 0) {
-      setFilteredTutorials([]);
-      return;
+      return [];
     }
     
     const lowercaseQuery = searchQuery.toLowerCase();
@@ -142,9 +143,13 @@ const TutorialManagement: React.FC = () => {
       filtered = filtered.filter(tutorial => tutorial.isOnboarding);
     }
     
-    console.log('FILTERED TUTORIALS:', filtered);
-    setFilteredTutorials(filtered);
+    return filtered;
   }, [tutorials, searchQuery, activeTab]);
+  
+  // Update filtered tutorials state when the memoized value changes
+  useEffect(() => {
+    setFilteredTutorials(filteredTutorialsValue);
+  }, [filteredTutorialsValue]);
 
   // Create tutorial mutation
   const createTutorialMutation = useMutation({
