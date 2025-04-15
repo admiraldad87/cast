@@ -28,7 +28,17 @@ interface Tutorial {
   updatedAt: string;
 }
 
-export function useTutorial(tutorialId: number | undefined = undefined) {
+// Define the return type of the useTutorial hook
+interface UseTutorialResult {
+  tutorialProgress: TutorialProgress;
+  tutorialDetails: Tutorial | null;
+  isLoading: boolean;
+  updateProgress: ReturnType<typeof useMutation<any, Error, { step?: number, completed?: boolean, skipped?: boolean }>>;
+  onboardingTutorialQuery: ReturnType<typeof useQuery<{id: number}, Error>>;
+  resolvedTutorialId: number;
+}
+
+export function useTutorial(tutorialId: number | undefined = undefined): UseTutorialResult {
   const { user } = useUser();
   const queryClient = useQueryClient();
   
@@ -63,14 +73,14 @@ export function useTutorial(tutorialId: number | undefined = undefined) {
   
   // Get tutorial status
   const tutorialQuery = useQuery({
-    queryKey: ['/api/tutorials/status', tutorialId],
+    queryKey: ['/api/tutorials/status', resolvedTutorialId],
     queryFn: async () => {
-      const response = await apiRequest(`/api/tutorials/status?tutorialId=${tutorialId}`, {
+      const response = await apiRequest(`/api/tutorials/status?tutorialId=${resolvedTutorialId}`, {
         method: 'GET'
       });
       return response;
     },
-    enabled: !!user?.id,
+    enabled: !!user?.id && !!resolvedTutorialId,
     retry: false,
   });
   
@@ -81,31 +91,35 @@ export function useTutorial(tutorialId: number | undefined = undefined) {
       completed?: boolean; 
       skipped?: boolean;
     }) => {
+      if (!resolvedTutorialId) return null;
       return apiRequest('/api/tutorials/progress', {
         method: 'POST',
         data: {
-          tutorialId,
+          tutorialId: resolvedTutorialId,
           ...data
         }
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ 
-        queryKey: ['/api/tutorials/status', tutorialId] 
-      });
+      if (resolvedTutorialId) {
+        queryClient.invalidateQueries({ 
+          queryKey: ['/api/tutorials/status', resolvedTutorialId] 
+        });
+      }
     }
   });
   
   // Get tutorial details
   const tutorialDetailsQuery = useQuery({
-    queryKey: ['/api/tutorials', tutorialId],
+    queryKey: ['/api/tutorials', resolvedTutorialId],
     queryFn: async () => {
-      const response = await apiRequest(`/api/tutorials/${tutorialId}`, {
+      if (!resolvedTutorialId) return null;
+      const response = await apiRequest(`/api/tutorials/${resolvedTutorialId}`, {
         method: 'GET'
       });
       return response;
     },
-    enabled: !!user?.id && !!tutorialQuery.data,
+    enabled: !!user?.id && !!tutorialQuery.data && !!resolvedTutorialId,
   });
   
   return {

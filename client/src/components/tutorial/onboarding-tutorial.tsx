@@ -103,89 +103,43 @@ export function OnboardingTutorial({
   const skipRoutes = ['/login', '/register'];
   const shouldSkipOnRoute = skipRoutes.some(route => location.startsWith(route));
 
-  // Use the updated hook to get the resolved tutorial ID
-  const { onboardingTutorialQuery, resolvedTutorialId } = useTutorial(tutorialId);
+  // Use the tutorial hook to get all necessary tutorial data and functions
+  const { 
+    tutorialDetails, 
+    tutorialProgress, 
+    isLoading: tutorialApiLoading,
+    updateProgress,
+    onboardingTutorialQuery, 
+    resolvedTutorialId 
+  } = useTutorial(tutorialId);
   
-  // Fetch tutorial details with steps using the resolved ID
-  const { data: tutorialData, isLoading: tutorialDetailsLoading } = useQuery({
-    queryKey: ['/api/tutorials', resolvedTutorialId],
-    queryFn: async () => {
-      if (!resolvedTutorialId) return null;
-      const response = await fetch(`/api/tutorials/${resolvedTutorialId}`);
-      if (!response.ok) {
-        throw new Error('Failed to fetch tutorial details');
-      }
-      return response.json() as Promise<Tutorial>;
-    },
-    enabled: !!resolvedTutorialId && open,
-  });
+  // Use the data from our hook
+  const tutorialData = tutorialDetails as Tutorial;
+  const tutorialStatus = tutorialProgress;
+  const tutorialDetailsLoading = tutorialApiLoading;
+  const tutorialStatusLoading = tutorialApiLoading;
 
-  // Fetch tutorial progress status
-  const { data: tutorialStatus, isLoading: tutorialStatusLoading } = useQuery({
-    queryKey: ['/api/tutorials/status', resolvedTutorialId],
-    queryFn: async () => {
-      if (!resolvedTutorialId) return null;
-      const response = await apiRequest(`/api/tutorials/status?tutorialId=${resolvedTutorialId}`, {
-        method: 'GET'
-      });
-      return response;
-    },
-    enabled: !!user?.id && !!resolvedTutorialId && !shouldSkipOnRoute,
-    retry: false,
-  });
-
-  // Update progress mutation
+  // We'll use the updateProgress function from the hook
+  // for the various tutorial operations
+  
+  // Create wrapper mutations for better UX feedback
   const updateStepMutation = useMutation({
     mutationFn: async (step: number) => {
-      if (!resolvedTutorialId) return null;
-      return apiRequest('/api/tutorials/update-step', {
-        method: 'POST',
-        data: {
-          tutorialId: resolvedTutorialId,
-          step
-        }
-      });
-    },
-    onSuccess: () => {
-      if (resolvedTutorialId) {
-        queryClient.invalidateQueries({ queryKey: ['/api/tutorials/status', resolvedTutorialId] });
-      }
+      return updateProgress.mutateAsync({ step });
     }
   });
 
   // Complete tutorial mutation
   const completeTutorialMutation = useMutation({
     mutationFn: async () => {
-      if (!resolvedTutorialId) return null;
-      return apiRequest('/api/tutorials/complete', {
-        method: 'POST',
-        data: {
-          tutorialId: resolvedTutorialId
-        }
-      });
-    },
-    onSuccess: () => {
-      if (resolvedTutorialId) {
-        queryClient.invalidateQueries({ queryKey: ['/api/tutorials/status', resolvedTutorialId] });
-      }
+      return updateProgress.mutateAsync({ completed: true });
     }
   });
 
   // Skip tutorial mutation
   const skipTutorialMutation = useMutation({
     mutationFn: async () => {
-      if (!resolvedTutorialId) return null;
-      return apiRequest('/api/tutorials/skip', {
-        method: 'POST',
-        data: {
-          tutorialId: resolvedTutorialId
-        }
-      });
-    },
-    onSuccess: () => {
-      if (resolvedTutorialId) {
-        queryClient.invalidateQueries({ queryKey: ['/api/tutorials/status', resolvedTutorialId] });
-      }
+      return updateProgress.mutateAsync({ skipped: true });
     }
   });
 
