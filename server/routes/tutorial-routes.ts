@@ -460,21 +460,20 @@ router.get('/list', async (req, res) => {
     }, {} as Record<number, { userProgressCount: number, completedCount: number, skippedCount: number }>);
     
     // Process tutorials and add stats - this will include both tutorials
-    const tutorialsWithStats = allTutorialsWithSteps.map(tutorial => {
-      if (!tutorial) return null;
-      
-      // Ensure we have a valid tutorial ID
-      const tutorialId = parseInt(tutorial.id || '0');
-      if (isNaN(tutorialId) || tutorialId <= 0) return null;
-      
-      // Add statistics to tutorial object
-      return {
-        ...tutorial,
-        userProgressCount: statsMap[tutorialId]?.userProgressCount || 0,
-        completedCount: statsMap[tutorialId]?.completedCount || 0,
-        skippedCount: statsMap[tutorialId]?.skippedCount || 0
-      };
-    }).filter(Boolean); // Remove any null values
+    const tutorialsWithStats = allTutorialsWithSteps
+      .filter(tutorial => tutorial && typeof tutorial.id === 'number')
+      .map(tutorial => {
+        const tutorialId = Number(tutorial.id || 0);
+        if (isNaN(tutorialId) || tutorialId <= 0) return null;
+        
+        return {
+          ...tutorial,
+          userProgressCount: statsMap[tutorialId]?.userProgressCount || 0,
+          completedCount: statsMap[tutorialId]?.completedCount || 0,
+          skippedCount: statsMap[tutorialId]?.skippedCount || 0
+        };
+      })
+      .filter(Boolean); // Remove any null values
     
     console.log(`Tutorials API returning ${tutorialsWithStats.length} tutorials from direct query:`, 
                 tutorialsWithStats.map(t => t?.id || 'unknown'));

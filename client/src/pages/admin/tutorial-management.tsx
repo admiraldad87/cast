@@ -1,45 +1,28 @@
-import * as React from 'react';
-import { useState, useTransition, Suspense } from 'react';
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
-import { OnboardingTutorial } from '@/components/tutorial/onboarding-tutorial';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Loader2, PenLine, Plus, Trash2, ChevronRight, BookOpen, Users, ArrowLeft } from 'lucide-react';
-import { apiRequest } from '@/lib/queryClient';
+import React, { useState, useEffect } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from '@/hooks/use-toast';
-import { 
-  Dialog, 
-  DialogContent, 
-  DialogDescription, 
-  DialogFooter, 
-  DialogHeader, 
-  DialogTitle,
-  DialogTrigger
-} from "@/components/ui/dialog";
-import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Switch } from "@/components/ui/switch";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
-import { Badge } from "@/components/ui/badge";
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Badge } from '@/components/ui/badge';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Spinner } from '@/components/ui/spinner';
+import { DragDropContext, Droppable, Draggable } from 'react-beautiful-dnd';
+import { Pencil, Trash2, Plus, MoveVertical, ArrowDown, Save, Check, HelpCircle, Award, LayoutGrid, BookOpen, ListChecks, AlertTriangle } from 'lucide-react';
+import { apiRequest } from '@/lib/queryClient';
 
-// Define the types for tutorials
 interface Tutorial {
   id: number;
   title: string;
   description: string | null;
   icon: string | null;
-  totalReward: number;
+  totalReward: string;
   requiredRole: string;
   status: 'draft' | 'published' | 'archived';
   isOnboarding: boolean;
@@ -48,7 +31,9 @@ interface Tutorial {
   triggerPage: string | null;
   createdAt: string;
   updatedAt: string;
-  steps?: TutorialStep[];
+  createdBy: number | null;
+  updatedBy: number | null;
+  steps: TutorialStep[];
   userProgressCount?: number;
   completedCount?: number;
   skippedCount?: number;
@@ -60,230 +45,126 @@ interface TutorialStep {
   title: string;
   content: string;
   stepType: string;
-  stepReward: number;
+  stepReward: string;
   order: number;
   createdAt: string;
   updatedAt: string;
 }
 
-// Define the validation schema for tutorial form
-const tutorialFormSchema = z.object({
-  title: z.string().min(2, "Title must be at least 2 characters"),
-  description: z.string().optional().nullable(),
-  icon: z.string().optional().nullable(),
-  requiredRole: z.string().default("user"),
-  status: z.enum(["draft", "published", "archived"]).default("draft"),
-  isOnboarding: z.boolean().default(false),
-  autoStart: z.boolean().default(false),
-  skippable: z.boolean().default(true),
-  triggerPage: z.string().optional().nullable(),
-});
-
-// Define the validation schema for tutorial step form
-const tutorialStepFormSchema = z.object({
-  title: z.string().min(2, "Title must be at least 2 characters"),
-  content: z.string().min(5, "Content must be at least 5 characters"),
-  stepType: z.string().default("text"),
-  stepReward: z.number().default(0),
-  order: z.number().min(1, "Order must be at least 1"),
-});
-
-type TutorialFormValues = z.infer<typeof tutorialFormSchema>;
-type TutorialStepFormValues = z.infer<typeof tutorialStepFormSchema>;
-
-// Wrap the entire component in a function that provides error boundary and suspense fallback
-export default function TutorialManagementWrapper() {
-  return (
-    <React.Suspense fallback={
-      <div className="container mx-auto p-8 flex justify-center items-center">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    }>
-      <TutorialManagement />
-    </React.Suspense>
-  );
+interface TutorialFormData {
+  title: string;
+  description: string;
+  icon: string;
+  requiredRole: string;
+  status: 'draft' | 'published' | 'archived';
+  isOnboarding: boolean;
+  autoStart: boolean;
+  skippable: boolean;
+  triggerPage: string;
 }
 
-// The actual component implementation
-function TutorialManagement() {
-  const [showTutorial, setShowTutorial] = useState(false);
+interface StepFormData {
+  title: string;
+  content: string;
+  stepType: string;
+  stepReward: string;
+  order: number;
+}
+
+const TutorialManagement: React.FC = () => {
+  const queryClient = useQueryClient();
+  const [activeTab, setActiveTab] = useState('all');
   const [selectedTutorial, setSelectedTutorial] = useState<Tutorial | null>(null);
   const [isEditingTutorial, setIsEditingTutorial] = useState(false);
-  const [currentStep, setCurrentStep] = useState<TutorialStep | null>(null);
-  const [isAddingStep, setIsAddingStep] = useState(false);
   const [isEditingStep, setIsEditingStep] = useState(false);
-  const [showNewTutorialDialog, setShowNewTutorialDialog] = useState(false);
-  const [isPending, startTransition] = useTransition();
-  
-  const queryClient = useQueryClient();
+  const [tutorialFormData, setTutorialFormData] = useState<TutorialFormData>({
+    title: '',
+    description: '',
+    icon: '',
+    requiredRole: 'user',
+    status: 'draft',
+    isOnboarding: false,
+    autoStart: false,
+    skippable: true,
+    triggerPage: '',
+  });
+  const [stepFormData, setStepFormData] = useState<StepFormData>({
+    title: '',
+    content: '',
+    stepType: 'text',
+    stepReward: '0',
+    order: 1,
+  });
+  const [selectedStep, setSelectedStep] = useState<TutorialStep | null>(null);
+  const [isAddingTutorial, setIsAddingTutorial] = useState(false);
+  const [isAddingStep, setIsAddingStep] = useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [isDeleteStepDialogOpen, setIsDeleteStepDialogOpen] = useState(false);
+  const [deleteItemId, setDeleteItemId] = useState<number | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filteredTutorials, setFilteredTutorials] = useState<Tutorial[]>([]);
 
-  // Fetch tutorials list
-  const { data: tutorials, isLoading: loadingTutorials } = useQuery({
-    queryKey: ['/api/tutorials/list'],
+  // Fetch tutorials
+  const { data: tutorials = [], isLoading: isLoadingTutorials, refetch: refetchTutorials } = useQuery({
+    queryKey: ['tutorials'],
     queryFn: async () => {
       try {
-        console.log("Starting tutorial list fetch");
-        const response = await fetch('/api/tutorials/list', {
-          headers: {
-            'Accept': 'application/json',
-            'Content-Type': 'application/json'
-          },
-          cache: 'no-store'  // Force fresh data
-        });
-        
-        if (!response.ok) {
-          console.error("Tutorial list fetch failed with status:", response.status);
-          throw new Error(`Failed to fetch tutorials: ${response.status}`);
-        }
-        
-        const text = await response.text();
-        console.log("Raw response:", text);
-        
-        // Check if response is empty
-        if (!text || text.trim() === '') {
-          console.warn("Received empty response");
-          return [];
-        }
-        
-        // Safely parse the response
-        let data;
-        try {
-          data = JSON.parse(text);
-          console.log("Parsed data:", data);
-        } catch (e) {
-          console.error("JSON parse error:", e);
-          return [];
-        }
-        
-        console.log("TUTORIALS API RESPONSE:", data);
-        
-        // Always ensure we have an array using a simpler approach
-        let tutorialsArray = [];
-        
-        if (Array.isArray(data)) {
-          // Data is already an array
-          tutorialsArray = data;
-        } else if (data && typeof data === 'object') {
-          if (data.id) {
-            // Single tutorial object
-            tutorialsArray = [data];
-          } else {
-            // Try to get values from object - we might have an array-like object
-            const values = Object.values(data);
-            if (values.length > 0) {
-              tutorialsArray = values;
-            } else {
-              tutorialsArray = [data];
-            }
-          }
-        }
-        
-        console.log("PROCESSED TUTORIALS:", tutorialsArray);
-        console.log("PROCESSED TUTORIALS LENGTH:", tutorialsArray.length);
-        
-        return tutorialsArray;
+        const response = await apiRequest('/api/tutorials/list');
+        console.log('TUTORIALS API RESPONSE:', response);
+        return Array.isArray(response) ? response : [response];
       } catch (error) {
-        console.error("Error in tutorial fetch:", error);
-        toast({
-          title: "Error",
-          description: "Failed to load tutorials. Please try refreshing the page.",
-          variant: "destructive"
-        });
+        console.error('Failed to fetch tutorials:', error);
         return [];
       }
-    },
-    staleTime: 0, // Always fetch fresh data
-    retry: 2
-  });
-
-  // Fetch tutorial details by id when selected
-  const { data: tutorialDetails, isLoading: loadingTutorialDetails } = useQuery({
-    queryKey: ['/api/tutorials', selectedTutorial?.id],
-    queryFn: async () => {
-      const response = await fetch(`/api/tutorials/${selectedTutorial?.id}`);
-      if (!response.ok) {
-        throw new Error('Failed to fetch tutorial details');
-      }
-      return response.json() as Promise<Tutorial>;
-    },
-    enabled: !!selectedTutorial?.id,
-    staleTime: 1000 * 60 * 5, // 5 minutes
-  });
-
-  // Form for adding/editing tutorials
-  const tutorialForm = useForm<TutorialFormValues>({
-    resolver: zodResolver(tutorialFormSchema),
-    defaultValues: {
-      title: '',
-      description: '',
-      icon: '',
-      requiredRole: 'user',
-      status: 'draft',
-      isOnboarding: false,
-      autoStart: false,
-      skippable: true,
-      triggerPage: '',
     }
   });
 
-  // Form for adding/editing steps
-  const stepForm = useForm<TutorialStepFormValues>({
-    resolver: zodResolver(tutorialStepFormSchema),
-    defaultValues: {
-      title: '',
-      content: '',
-      stepType: 'text',
-      stepReward: 0,
-      order: 1,
+  // Filter tutorials based on search query and active tab
+  useEffect(() => {
+    if (!tutorials || !Array.isArray(tutorials) || tutorials.length === 0) {
+      setFilteredTutorials([]);
+      return;
     }
-  });
-
-  // Reset tutorial progress mutation
-  const resetTutorialMutation = useMutation({
-    mutationFn: async (tutorialId: number) => {
-      return apiRequest(`/api/tutorials/reset`, {
-        method: 'POST',
-        data: { tutorialId }
-      });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/tutorials/status'] });
-      toast({
-        title: 'Tutorial progress reset',
-        description: 'You can now view the tutorial again',
-      });
-      // Show the tutorial after reset
-      setShowTutorial(true);
-    },
-    onError: (error) => {
-      console.error('Error resetting tutorial progress:', error);
-      toast({
-        title: 'Error',
-        description: 'Failed to reset tutorial progress',
-        variant: 'destructive',
-      });
+    
+    const lowercaseQuery = searchQuery.toLowerCase();
+    let filtered = tutorials.filter(tutorial => 
+      tutorial?.title?.toLowerCase().includes(lowercaseQuery) || 
+      (tutorial?.description && tutorial.description.toLowerCase().includes(lowercaseQuery))
+    );
+    
+    if (activeTab === 'published') {
+      filtered = filtered.filter(tutorial => tutorial.status === 'published');
+    } else if (activeTab === 'draft') {
+      filtered = filtered.filter(tutorial => tutorial.status === 'draft');
+    } else if (activeTab === 'archived') {
+      filtered = filtered.filter(tutorial => tutorial.status === 'archived');
+    } else if (activeTab === 'onboarding') {
+      filtered = filtered.filter(tutorial => tutorial.isOnboarding);
     }
-  });
+    
+    console.log('FILTERED TUTORIALS:', filtered);
+    setFilteredTutorials(filtered);
+  }, [tutorials, searchQuery, activeTab]);
 
   // Create tutorial mutation
   const createTutorialMutation = useMutation({
-    mutationFn: async (data: TutorialFormValues) => {
-      return apiRequest(`/api/tutorials`, {
+    mutationFn: async (data: TutorialFormData) => {
+      return await apiRequest('/api/tutorials', {
         method: 'POST',
         data
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/tutorials/list'] });
       toast({
-        title: 'Tutorial created',
-        description: 'The tutorial has been created successfully',
+        title: 'Success',
+        description: 'Tutorial created successfully',
       });
-      setShowNewTutorialDialog(false);
-      tutorialForm.reset();
+      setIsAddingTutorial(false);
+      resetTutorialForm();
+      queryClient.invalidateQueries({ queryKey: ['tutorials'] });
     },
     onError: (error) => {
-      console.error('Error creating tutorial:', error);
+      console.error('Failed to create tutorial:', error);
       toast({
         title: 'Error',
         description: 'Failed to create tutorial',
@@ -294,25 +175,22 @@ function TutorialManagement() {
 
   // Update tutorial mutation
   const updateTutorialMutation = useMutation({
-    mutationFn: async (data: { id: number, tutorial: TutorialFormValues }) => {
-      return apiRequest(`/api/tutorials/${data.id}`, {
+    mutationFn: async ({ id, data }: { id: number, data: TutorialFormData }) => {
+      return await apiRequest(`/api/tutorials/${id}`, {
         method: 'PATCH',
-        data: data.tutorial
+        data
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/tutorials/list'] });
-      if (selectedTutorial) {
-        queryClient.invalidateQueries({ queryKey: ['/api/tutorials', selectedTutorial.id] });
-      }
       toast({
-        title: 'Tutorial updated',
-        description: 'The tutorial has been updated successfully',
+        title: 'Success',
+        description: 'Tutorial updated successfully',
       });
       setIsEditingTutorial(false);
+      queryClient.invalidateQueries({ queryKey: ['tutorials'] });
     },
     onError: (error) => {
-      console.error('Error updating tutorial:', error);
+      console.error('Failed to update tutorial:', error);
       toast({
         title: 'Error',
         description: 'Failed to update tutorial',
@@ -321,980 +199,936 @@ function TutorialManagement() {
     }
   });
 
-  // Add tutorial step mutation
-  const addStepMutation = useMutation({
-    mutationFn: async (data: { tutorialId: number, step: TutorialStepFormValues }) => {
-      return apiRequest(`/api/tutorials/${data.tutorialId}/steps`, {
-        method: 'POST',
-        data: data.step
-      });
-    },
-    onSuccess: () => {
-      if (selectedTutorial) {
-        queryClient.invalidateQueries({ queryKey: ['/api/tutorials', selectedTutorial.id] });
-      }
-      toast({
-        title: 'Step added',
-        description: 'The tutorial step has been added successfully',
-      });
-      setIsAddingStep(false);
-      stepForm.reset();
-    },
-    onError: (error) => {
-      console.error('Error adding step:', error);
-      toast({
-        title: 'Error',
-        description: 'Failed to add tutorial step',
-        variant: 'destructive',
-      });
-    }
-  });
-
-  // Update tutorial step mutation
-  const updateStepMutation = useMutation({
-    mutationFn: async (data: { 
-      tutorialId: number, 
-      stepId: number, 
-      step: TutorialStepFormValues 
-    }) => {
-      return apiRequest(`/api/tutorials/${data.tutorialId}/steps/${data.stepId}`, {
-        method: 'PATCH',
-        data: data.step
-      });
-    },
-    onSuccess: () => {
-      if (selectedTutorial) {
-        queryClient.invalidateQueries({ queryKey: ['/api/tutorials', selectedTutorial.id] });
-      }
-      toast({
-        title: 'Step updated',
-        description: 'The tutorial step has been updated successfully',
-      });
-      setIsEditingStep(false);
-      stepForm.reset();
-    },
-    onError: (error) => {
-      console.error('Error updating step:', error);
-      toast({
-        title: 'Error',
-        description: 'Failed to update tutorial step',
-        variant: 'destructive',
-      });
-    }
-  });
-
-  // Delete tutorial step mutation
-  const deleteStepMutation = useMutation({
-    mutationFn: async (data: { tutorialId: number, stepId: number }) => {
-      return apiRequest(`/api/tutorials/${data.tutorialId}/steps/${data.stepId}`, {
+  // Delete tutorial mutation
+  const deleteTutorialMutation = useMutation({
+    mutationFn: async (id: number) => {
+      return await apiRequest(`/api/tutorials/${id}`, {
         method: 'DELETE'
       });
     },
     onSuccess: () => {
-      if (selectedTutorial) {
-        queryClient.invalidateQueries({ queryKey: ['/api/tutorials', selectedTutorial.id] });
-      }
       toast({
-        title: 'Step deleted',
-        description: 'The tutorial step has been deleted successfully',
+        title: 'Success',
+        description: 'Tutorial deleted successfully',
       });
+      setIsDeleteDialogOpen(false);
+      setDeleteItemId(null);
+      setSelectedTutorial(null);
+      queryClient.invalidateQueries({ queryKey: ['tutorials'] });
     },
     onError: (error) => {
-      console.error('Error deleting step:', error);
+      console.error('Failed to delete tutorial:', error);
       toast({
         title: 'Error',
-        description: 'Failed to delete tutorial step',
+        description: 'Failed to delete tutorial',
         variant: 'destructive',
       });
     }
   });
 
-  const handleViewTutorial = (tutorial: Tutorial) => {
-    startTransition(() => {
-      setSelectedTutorial(tutorial);
-      setShowTutorial(true);
-    });
-  };
-
-  const handleResetAndView = (tutorial: Tutorial) => {
-    startTransition(() => {
-      setSelectedTutorial(tutorial);
-      resetTutorialMutation.mutate(tutorial.id);
-    });
-  };
-
-  const handleEditTutorial = (tutorial: Tutorial) => {
-    startTransition(() => {
-      setSelectedTutorial(tutorial);
-      tutorialForm.reset({
-        title: tutorial.title,
-        description: tutorial.description || undefined,
-        icon: tutorial.icon || undefined,
-        requiredRole: tutorial.requiredRole,
-        status: tutorial.status,
-        isOnboarding: tutorial.isOnboarding,
-        autoStart: tutorial.autoStart,
-        skippable: tutorial.skippable,
-        triggerPage: tutorial.triggerPage || undefined,
+  // Create step mutation
+  const createStepMutation = useMutation({
+    mutationFn: async ({ tutorialId, data }: { tutorialId: number, data: StepFormData }) => {
+      return await apiRequest(`/api/tutorials/${tutorialId}/steps`, {
+        method: 'POST',
+        data
       });
-      setIsEditingTutorial(true);
+    },
+    onSuccess: () => {
+      toast({
+        title: 'Success',
+        description: 'Step added successfully',
+      });
+      setIsAddingStep(false);
+      resetStepForm();
+      queryClient.invalidateQueries({ queryKey: ['tutorials'] });
+    },
+    onError: (error) => {
+      console.error('Failed to add step:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to add step',
+        variant: 'destructive',
+      });
+    }
+  });
+
+  // Update step mutation
+  const updateStepMutation = useMutation({
+    mutationFn: async ({ tutorialId, stepId, data }: { tutorialId: number, stepId: number, data: StepFormData }) => {
+      return await apiRequest(`/api/tutorials/${tutorialId}/steps/${stepId}`, {
+        method: 'PATCH',
+        data
+      });
+    },
+    onSuccess: () => {
+      toast({
+        title: 'Success',
+        description: 'Step updated successfully',
+      });
+      setIsEditingStep(false);
+      setSelectedStep(null);
+      queryClient.invalidateQueries({ queryKey: ['tutorials'] });
+    },
+    onError: (error) => {
+      console.error('Failed to update step:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to update step',
+        variant: 'destructive',
+      });
+    }
+  });
+
+  // Delete step mutation
+  const deleteStepMutation = useMutation({
+    mutationFn: async ({ tutorialId, stepId }: { tutorialId: number, stepId: number }) => {
+      return await apiRequest(`/api/tutorials/${tutorialId}/steps/${stepId}`, {
+        method: 'DELETE'
+      });
+    },
+    onSuccess: () => {
+      toast({
+        title: 'Success',
+        description: 'Step deleted successfully',
+      });
+      setIsDeleteStepDialogOpen(false);
+      setDeleteItemId(null);
+      queryClient.invalidateQueries({ queryKey: ['tutorials'] });
+    },
+    onError: (error) => {
+      console.error('Failed to delete step:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to delete step',
+        variant: 'destructive',
+      });
+    }
+  });
+
+  // Reset form states
+  const resetTutorialForm = () => {
+    setTutorialFormData({
+      title: '',
+      description: '',
+      icon: '',
+      requiredRole: 'user',
+      status: 'draft',
+      isOnboarding: false,
+      autoStart: false,
+      skippable: true,
+      triggerPage: '',
     });
   };
 
-  const handleAddStep = () => {
+  const resetStepForm = () => {
+    setStepFormData({
+      title: '',
+      content: '',
+      stepType: 'text',
+      stepReward: '0',
+      order: selectedTutorial?.steps?.length ? selectedTutorial.steps.length + 1 : 1,
+    });
+  };
+
+  // Handle tutorial selection
+  const handleSelectTutorial = (tutorial: Tutorial) => {
+    setSelectedTutorial(tutorial);
+    setIsEditingTutorial(false);
+    setIsEditingStep(false);
+    setSelectedStep(null);
+  };
+
+  // Handle tutorial form changes
+  const handleTutorialFormChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+    const { name, value } = e.target;
+    setTutorialFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  // Handle boolean switches
+  const handleSwitchChange = (name: string, checked: boolean) => {
+    setTutorialFormData(prev => ({ ...prev, [name]: checked }));
+  };
+
+  // Handle step form changes
+  const handleStepFormChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+    const { name, value } = e.target;
+    setStepFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  // Begin editing tutorial
+  const handleEditTutorial = () => {
     if (!selectedTutorial) return;
     
-    startTransition(() => {
-      stepForm.reset({
-        title: '',
-        content: '',
-        stepType: 'text',
-        stepReward: 0,
-        order: tutorialDetails?.steps?.length ? tutorialDetails.steps.length + 1 : 1,
-      });
-      setIsAddingStep(true);
+    setTutorialFormData({
+      title: selectedTutorial.title,
+      description: selectedTutorial.description || '',
+      icon: selectedTutorial.icon || '',
+      requiredRole: selectedTutorial.requiredRole,
+      status: selectedTutorial.status,
+      isOnboarding: selectedTutorial.isOnboarding,
+      autoStart: selectedTutorial.autoStart,
+      skippable: selectedTutorial.skippable,
+      triggerPage: selectedTutorial.triggerPage || '',
     });
-  };
-
-  const handleEditStep = (step: TutorialStep) => {
-    startTransition(() => {
-      setCurrentStep(step);
-      stepForm.reset({
-        title: step.title,
-        content: step.content,
-        stepType: step.stepType,
-        stepReward: step.stepReward,
-        order: step.order,
-      });
-      setIsEditingStep(true);
-    });
-  };
-
-  const handleDeleteStep = (step: TutorialStep) => {
-    if (!selectedTutorial) return;
     
-    if (confirm('Are you sure you want to delete this step?')) {
-      startTransition(() => {
-        deleteStepMutation.mutate({ 
-          tutorialId: selectedTutorial.id,
-          stepId: step.id
-        });
+    setIsEditingTutorial(true);
+  };
+
+  // Submit tutorial form
+  const handleTutorialSubmit = () => {
+    if (isAddingTutorial) {
+      createTutorialMutation.mutate(tutorialFormData);
+    } else if (isEditingTutorial && selectedTutorial) {
+      updateTutorialMutation.mutate({
+        id: selectedTutorial.id,
+        data: tutorialFormData
       });
     }
   };
 
-  const handleSubmitTutorial = (data: TutorialFormValues) => {
-    startTransition(() => {
-      if (isEditingTutorial && selectedTutorial) {
-        updateTutorialMutation.mutate({
-          id: selectedTutorial.id,
-          tutorial: data
-        });
-      } else {
-        createTutorialMutation.mutate(data);
-      }
+  // Begin editing step
+  const handleEditStep = (step: TutorialStep) => {
+    setSelectedStep(step);
+    setStepFormData({
+      title: step.title,
+      content: step.content,
+      stepType: step.stepType,
+      stepReward: step.stepReward,
+      order: step.order,
     });
+    setIsEditingStep(true);
+    setIsAddingStep(false);
   };
 
-  const handleSubmitStep = (data: TutorialStepFormValues) => {
+  // Submit step form
+  const handleStepSubmit = () => {
     if (!selectedTutorial) return;
     
-    startTransition(() => {
-      if (isEditingStep && currentStep) {
-        updateStepMutation.mutate({
-          tutorialId: selectedTutorial.id,
-          stepId: currentStep.id,
-          step: data
-        });
-      } else {
-        addStepMutation.mutate({
-          tutorialId: selectedTutorial.id,
-          step: data
-        });
-      }
-    });
+    if (isAddingStep) {
+      createStepMutation.mutate({
+        tutorialId: selectedTutorial.id,
+        data: stepFormData
+      });
+    } else if (isEditingStep && selectedStep) {
+      updateStepMutation.mutate({
+        tutorialId: selectedTutorial.id,
+        stepId: selectedStep.id,
+        data: stepFormData
+      });
+    }
   };
 
-  const handleBackToList = () => {
+  // Delete tutorial
+  const handleDeleteTutorial = (id: number) => {
+    setDeleteItemId(id);
+    setIsDeleteDialogOpen(true);
+  };
+
+  // Confirm tutorial deletion
+  const confirmDeleteTutorial = () => {
+    if (deleteItemId) {
+      deleteTutorialMutation.mutate(deleteItemId);
+    }
+  };
+
+  // Delete step
+  const handleDeleteStep = (stepId: number) => {
+    setDeleteItemId(stepId);
+    setIsDeleteStepDialogOpen(true);
+  };
+
+  // Confirm step deletion
+  const confirmDeleteStep = () => {
+    if (deleteItemId && selectedTutorial) {
+      deleteStepMutation.mutate({
+        tutorialId: selectedTutorial.id,
+        stepId: deleteItemId
+      });
+    }
+  };
+
+  // Handle drag and drop reordering of steps
+  const handleDragEnd = async (result: any) => {
+    if (!result.destination || !selectedTutorial) return;
+    
+    const items = Array.from(selectedTutorial.steps);
+    const [reorderedItem] = items.splice(result.source.index, 1);
+    items.splice(result.destination.index, 0, reorderedItem);
+    
+    // Update local state first for responsive UI
+    setSelectedTutorial({
+      ...selectedTutorial,
+      steps: items.map((item, index) => ({
+        ...item,
+        order: index + 1,
+      }))
+    });
+    
+    // Then make API calls to update each step's order
+    try {
+      // Create an array of promises for each step update
+      const updatePromises = items.map((step, index) =>
+        apiRequest(`/api/tutorials/${selectedTutorial.id}/steps/${step.id}`, {
+          method: 'PATCH',
+          data: {
+            ...step,
+            order: index + 1,
+          }
+        })
+      );
+      
+      // Wait for all updates to complete
+      await Promise.all(updatePromises);
+      
+      // Refresh the data
+      queryClient.invalidateQueries({ queryKey: ['tutorials'] });
+      
+      toast({
+        title: 'Success',
+        description: 'Steps reordered successfully',
+      });
+    } catch (error) {
+      console.error('Failed to reorder steps:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to reorder steps',
+        variant: 'destructive',
+      });
+      // Refetch to restore correct order
+      refetchTutorials();
+    }
+  };
+
+  // Begin adding a new tutorial
+  const handleAddTutorial = () => {
+    resetTutorialForm();
+    setIsAddingTutorial(true);
     setSelectedTutorial(null);
   };
 
-  const getStatusBadge = (status: string) => {
+  // Begin adding a new step
+  const handleAddStep = () => {
+    resetStepForm();
+    setIsAddingStep(true);
+    setIsEditingStep(false);
+    setSelectedStep(null);
+  };
+
+  // Cancel editing
+  const handleCancelEdit = () => {
+    setIsEditingTutorial(false);
+    setIsAddingTutorial(false);
+  };
+
+  // Cancel step editing
+  const handleCancelStepEdit = () => {
+    setIsEditingStep(false);
+    setIsAddingStep(false);
+    setSelectedStep(null);
+  };
+
+  // Get status badge color
+  const getStatusBadgeColor = (status: string) => {
     switch (status) {
       case 'published':
-        return <Badge className="bg-green-500">Published</Badge>;
+        return 'bg-green-500';
       case 'draft':
-        return <Badge variant="outline">Draft</Badge>;
+        return 'bg-yellow-500';
       case 'archived':
-        return <Badge variant="secondary">Archived</Badge>;
+        return 'bg-gray-500';
       default:
-        return null;
+        return 'bg-blue-500';
     }
   };
 
-  // Simplified render function without tabs
+  // Format step reward for display
+  const formatStepReward = (reward: string) => {
+    const value = parseFloat(reward);
+    return isNaN(value) ? '0' : value.toString();
+  };
+
+  if (isLoadingTutorials) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <Spinner size="lg" />
+      </div>
+    );
+  }
+
   return (
-    <div className="container mx-auto p-4">
-      <h1 className="text-2xl font-bold mb-6">Tutorial Management</h1>
-      
-      {/* Display Tutorial Preview Modal */}
-      {showTutorial && selectedTutorial && (
-        <OnboardingTutorial 
-          tutorialId={selectedTutorial.id} 
-          onClose={() => setShowTutorial(false)} 
-        />
-      )}
-      
-      {/* New Tutorial Dialog */}
-      <Dialog open={showNewTutorialDialog} onOpenChange={setShowNewTutorialDialog}>
-        <DialogTrigger asChild>
-          <Button className="mb-4">
-            <Plus className="mr-2 h-4 w-4" />
-            Create New Tutorial
-          </Button>
-        </DialogTrigger>
-        <DialogContent className="sm:max-w-[500px]">
-          <DialogHeader>
-            <DialogTitle>Create New Tutorial</DialogTitle>
-            <DialogDescription>
-              Enter the details for your new tutorial.
-            </DialogDescription>
-          </DialogHeader>
-          <Form {...tutorialForm}>
-            <form onSubmit={tutorialForm.handleSubmit(handleSubmitTutorial)} className="space-y-4">
-              <FormField
-                control={tutorialForm.control}
-                name="title"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Title</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Enter tutorial title" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+    <div className="container mx-auto py-6">
+      <div className="flex justify-between items-center mb-6">
+        <h1 className="text-3xl font-bold">Tutorial Management</h1>
+        <Button onClick={handleAddTutorial}>
+          <Plus className="mr-2 h-4 w-4" /> New Tutorial
+        </Button>
+      </div>
 
-              <FormField
-                control={tutorialForm.control}
-                name="description"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Description</FormLabel>
-                    <FormControl>
-                      <Textarea 
-                        placeholder="Enter tutorial description" 
-                        {...field} 
-                        value={field.value || ''}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              
-              <div className="grid grid-cols-2 gap-4">
-                <FormField
-                  control={tutorialForm.control}
-                  name="isOnboarding"
-                  render={({ field }) => (
-                    <FormItem className="flex flex-row items-center justify-between p-3 border rounded-md">
-                      <div className="space-y-0.5">
-                        <FormLabel>Onboarding Tutorial</FormLabel>
-                        <FormDescription>
-                          Show to new users
-                        </FormDescription>
-                      </div>
-                      <FormControl>
-                        <Switch
-                          checked={field.value}
-                          onCheckedChange={field.onChange}
-                        />
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
-                
-                <FormField
-                  control={tutorialForm.control}
-                  name="skippable"
-                  render={({ field }) => (
-                    <FormItem className="flex flex-row items-center justify-between p-3 border rounded-md">
-                      <div className="space-y-0.5">
-                        <FormLabel>Skippable</FormLabel>
-                        <FormDescription>
-                          Allow users to skip
-                        </FormDescription>
-                      </div>
-                      <FormControl>
-                        <Switch
-                          checked={field.value}
-                          onCheckedChange={field.onChange}
-                        />
-                      </FormControl>
-                    </FormItem>
-                  )}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        {/* Left panel - Tutorial list */}
+        <div className="md:col-span-1">
+          <Card>
+            <CardHeader>
+              <CardTitle>Tutorials</CardTitle>
+              <CardDescription>Manage your tutorials and guided experiences</CardDescription>
+              <div className="mt-2">
+                <Input
+                  placeholder="Search tutorials..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full"
                 />
               </div>
-              
-              <FormField
-                control={tutorialForm.control}
-                name="triggerPage"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Trigger Page</FormLabel>
-                    <FormControl>
-                      <Input 
-                        placeholder="e.g., /creeks" 
-                        {...field} 
-                        value={field.value || ''}
-                      />
-                    </FormControl>
-                    <FormDescription>
-                      The page that will trigger this tutorial. Leave empty for manual triggers.
-                    </FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={tutorialForm.control}
-                name="status"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Status</FormLabel>
-                    <div className="relative">
-                      <select
-                        className="w-full p-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
-                        value={field.value}
-                        onChange={field.onChange}
+              <Tabs defaultValue="all" value={activeTab} onValueChange={setActiveTab} className="mt-4">
+                <TabsList className="grid grid-cols-4 mb-4">
+                  <TabsTrigger value="all">All</TabsTrigger>
+                  <TabsTrigger value="published">Published</TabsTrigger>
+                  <TabsTrigger value="draft">Draft</TabsTrigger>
+                  <TabsTrigger value="onboarding">Onboarding</TabsTrigger>
+                </TabsList>
+              </Tabs>
+            </CardHeader>
+            <CardContent>
+              <ScrollArea className="h-[500px] pr-4">
+                <div className="space-y-2">
+                  {filteredTutorials.length > 0 ? (
+                    filteredTutorials.map((tutorial) => (
+                      <div
+                        key={tutorial.id}
+                        className={`p-3 rounded-md cursor-pointer transition-colors hover:bg-accent ${
+                          selectedTutorial?.id === tutorial.id ? 'bg-accent' : ''
+                        }`}
+                        onClick={() => handleSelectTutorial(tutorial)}
                       >
-                        <option value="draft">Draft</option>
-                        <option value="published">Published</option>
-                        <option value="archived">Archived</option>
-                      </select>
+                        <div className="flex justify-between items-start">
+                          <div>
+                            <h3 className="font-medium">{tutorial.title}</h3>
+                            <p className="text-sm text-muted-foreground line-clamp-1">{tutorial.description}</p>
+                          </div>
+                          <Badge className={getStatusBadgeColor(tutorial.status)}>
+                            {tutorial.status}
+                          </Badge>
+                        </div>
+                        <div className="flex mt-2 gap-2 text-xs">
+                          {tutorial.isOnboarding && (
+                            <Badge variant="outline" className="bg-blue-100">Onboarding</Badge>
+                          )}
+                          <Badge variant="outline" className="bg-purple-100">
+                            {tutorial.steps?.length || 0} steps
+                          </Badge>
+                          <Badge variant="outline" className="bg-green-100">
+                            {tutorial.totalReward} coins
+                          </Badge>
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="text-center py-4 text-muted-foreground">
+                      No tutorials found
                     </div>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <DialogFooter>
-                <Button type="submit" disabled={isPending}>
-                  {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  Save Tutorial
-                </Button>
-              </DialogFooter>
-            </form>
-          </Form>
-        </DialogContent>
-      </Dialog>
-
-      {/* Edit Tutorial Dialog */}
-      <Dialog open={isEditingTutorial} onOpenChange={setIsEditingTutorial}>
-        <DialogContent className="sm:max-w-[500px]">
-          <DialogHeader>
-            <DialogTitle>Edit Tutorial</DialogTitle>
-            <DialogDescription>
-              Update the tutorial details.
-            </DialogDescription>
-          </DialogHeader>
-          <Form {...tutorialForm}>
-            <form onSubmit={tutorialForm.handleSubmit(handleSubmitTutorial)} className="space-y-4">
-              <FormField
-                control={tutorialForm.control}
-                name="title"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Title</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Enter tutorial title" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={tutorialForm.control}
-                name="description"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Description</FormLabel>
-                    <FormControl>
-                      <Textarea 
-                        placeholder="Enter tutorial description" 
-                        {...field} 
-                        value={field.value || ''}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              
-              <div className="grid grid-cols-2 gap-4">
-                <FormField
-                  control={tutorialForm.control}
-                  name="isOnboarding"
-                  render={({ field }) => (
-                    <FormItem className="flex flex-row items-center justify-between p-3 border rounded-md">
-                      <div className="space-y-0.5">
-                        <FormLabel>Onboarding Tutorial</FormLabel>
-                        <FormDescription>
-                          Show to new users
-                        </FormDescription>
-                      </div>
-                      <FormControl>
-                        <Switch
-                          checked={field.value}
-                          onCheckedChange={field.onChange}
-                        />
-                      </FormControl>
-                    </FormItem>
                   )}
-                />
-                
-                <FormField
-                  control={tutorialForm.control}
-                  name="skippable"
-                  render={({ field }) => (
-                    <FormItem className="flex flex-row items-center justify-between p-3 border rounded-md">
-                      <div className="space-y-0.5">
-                        <FormLabel>Skippable</FormLabel>
-                        <FormDescription>
-                          Allow users to skip
-                        </FormDescription>
-                      </div>
-                      <FormControl>
-                        <Switch
-                          checked={field.value}
-                          onCheckedChange={field.onChange}
-                        />
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
-              </div>
-              
-              <FormField
-                control={tutorialForm.control}
-                name="triggerPage"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Trigger Page</FormLabel>
-                    <FormControl>
-                      <Input 
-                        placeholder="e.g., /creeks" 
-                        {...field} 
-                        value={field.value || ''}
-                      />
-                    </FormControl>
-                    <FormDescription>
-                      The page that will trigger this tutorial. Leave empty for manual triggers.
-                    </FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+                </div>
+              </ScrollArea>
+            </CardContent>
+          </Card>
+        </div>
 
-              <FormField
-                control={tutorialForm.control}
-                name="status"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Status</FormLabel>
-                    <div className="relative">
-                      <select
-                        className="w-full p-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
-                        value={field.value}
-                        onChange={field.onChange}
+        {/* Right panel - Detail view */}
+        <div className="md:col-span-2">
+          {isAddingTutorial || isEditingTutorial ? (
+            <Card>
+              <CardHeader>
+                <CardTitle>{isAddingTutorial ? 'Create New Tutorial' : 'Edit Tutorial'}</CardTitle>
+                <CardDescription>
+                  {isAddingTutorial 
+                    ? 'Create a new interactive tutorial for your users' 
+                    : 'Modify this tutorial\'s details'
+                  }
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="title">Title</Label>
+                      <Input
+                        id="title"
+                        name="title"
+                        value={tutorialFormData.title}
+                        onChange={handleTutorialFormChange}
+                        placeholder="Enter tutorial title"
+                        required
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="icon">Icon (optional)</Label>
+                      <Input
+                        id="icon"
+                        name="icon"
+                        value={tutorialFormData.icon}
+                        onChange={handleTutorialFormChange}
+                        placeholder="Icon name or URL"
+                      />
+                    </div>
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="description">Description</Label>
+                    <Textarea
+                      id="description"
+                      name="description"
+                      value={tutorialFormData.description}
+                      onChange={handleTutorialFormChange}
+                      placeholder="Enter tutorial description"
+                      rows={3}
+                    />
+                  </div>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="status">Status</Label>
+                      <Select
+                        name="status"
+                        value={tutorialFormData.status}
+                        onValueChange={(value) => setTutorialFormData(prev => ({ ...prev, status: value as 'draft' | 'published' | 'archived' }))}
                       >
-                        <option value="draft">Draft</option>
-                        <option value="published">Published</option>
-                        <option value="archived">Archived</option>
-                      </select>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select status" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="draft">Draft</SelectItem>
+                          <SelectItem value="published">Published</SelectItem>
+                          <SelectItem value="archived">Archived</SelectItem>
+                        </SelectContent>
+                      </Select>
                     </div>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <DialogFooter>
-                <Button type="submit" disabled={isPending}>
-                  {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  Update Tutorial
-                </Button>
-              </DialogFooter>
-            </form>
-          </Form>
-        </DialogContent>
-      </Dialog>
-
-      {/* Add Step Dialog */}
-      <Dialog open={isAddingStep} onOpenChange={setIsAddingStep}>
-        <DialogContent className="sm:max-w-[500px]">
-          <DialogHeader>
-            <DialogTitle>Add Tutorial Step</DialogTitle>
-            <DialogDescription>
-              Add a new step to the tutorial.
-            </DialogDescription>
-          </DialogHeader>
-          <Form {...stepForm}>
-            <form onSubmit={stepForm.handleSubmit(handleSubmitStep)} className="space-y-4">
-              <FormField
-                control={stepForm.control}
-                name="title"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Title</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Enter step title" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={stepForm.control}
-                name="content"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Content</FormLabel>
-                    <FormControl>
-                      <Textarea 
-                        placeholder="Enter step content" 
-                        {...field} 
-                        rows={4}
+                    
+                    <div className="space-y-2">
+                      <Label htmlFor="requiredRole">Required Role</Label>
+                      <Select
+                        name="requiredRole"
+                        value={tutorialFormData.requiredRole}
+                        onValueChange={(value) => setTutorialFormData(prev => ({ ...prev, requiredRole: value }))}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select required role" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="user">User</SelectItem>
+                          <SelectItem value="creator">Creator</SelectItem>
+                          <SelectItem value="admin">Admin</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="triggerPage">Trigger Page (optional)</Label>
+                      <Input
+                        id="triggerPage"
+                        name="triggerPage"
+                        value={tutorialFormData.triggerPage}
+                        onChange={handleTutorialFormChange}
+                        placeholder="e.g., /creeks or /profile"
                       />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              
-              <div className="grid grid-cols-2 gap-4">
-                <FormField
-                  control={stepForm.control}
-                  name="stepType"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Step Type</FormLabel>
-                      <div className="relative">
-                        <select
-                          className="w-full p-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
-                          value={field.value}
-                          onChange={field.onChange}
-                        >
-                          <option value="text">Text</option>
-                          <option value="info">Info</option>
-                          <option value="action">Action</option>
-                        </select>
+                    </div>
+                  </div>
+                  
+                  <div className="space-y-4 pt-4">
+                    <div className="flex items-center justify-between">
+                      <div className="space-y-0.5">
+                        <Label htmlFor="isOnboarding">Onboarding Tutorial</Label>
+                        <p className="text-sm text-muted-foreground">
+                          Show this tutorial to new users
+                        </p>
                       </div>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                
-                <FormField
-                  control={stepForm.control}
-                  name="stepReward"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Step Reward (Bass Coins)</FormLabel>
-                      <FormControl>
-                        <Input 
-                          type="number" 
-                          placeholder="0" 
-                          {...field}
-                          onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-              
-              <FormField
-                control={stepForm.control}
-                name="order"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Order</FormLabel>
-                    <FormControl>
-                      <Input 
-                        type="number" 
-                        placeholder="1" 
-                        {...field}
-                        onChange={(e) => field.onChange(parseInt(e.target.value) || 1)}
+                      <Switch
+                        id="isOnboarding"
+                        checked={tutorialFormData.isOnboarding}
+                        onCheckedChange={(checked) => handleSwitchChange('isOnboarding', checked)}
                       />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <DialogFooter>
-                <Button type="submit" disabled={isPending}>
-                  {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  Add Step
-                </Button>
-              </DialogFooter>
-            </form>
-          </Form>
-        </DialogContent>
-      </Dialog>
-
-      {/* Edit Step Dialog */}
-      <Dialog open={isEditingStep} onOpenChange={setIsEditingStep}>
-        <DialogContent className="sm:max-w-[500px]">
-          <DialogHeader>
-            <DialogTitle>Edit Tutorial Step</DialogTitle>
-            <DialogDescription>
-              Update the tutorial step.
-            </DialogDescription>
-          </DialogHeader>
-          <Form {...stepForm}>
-            <form onSubmit={stepForm.handleSubmit(handleSubmitStep)} className="space-y-4">
-              <FormField
-                control={stepForm.control}
-                name="title"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Title</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Enter step title" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={stepForm.control}
-                name="content"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Content</FormLabel>
-                    <FormControl>
-                      <Textarea 
-                        placeholder="Enter step content" 
-                        {...field} 
-                        rows={4}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              
-              <div className="grid grid-cols-2 gap-4">
-                <FormField
-                  control={stepForm.control}
-                  name="stepType"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Step Type</FormLabel>
-                      <div className="relative">
-                        <select
-                          className="w-full p-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
-                          value={field.value}
-                          onChange={field.onChange}
-                        >
-                          <option value="text">Text</option>
-                          <option value="info">Info</option>
-                          <option value="action">Action</option>
-                        </select>
+                    </div>
+                    
+                    <div className="flex items-center justify-between">
+                      <div className="space-y-0.5">
+                        <Label htmlFor="autoStart">Auto Start</Label>
+                        <p className="text-sm text-muted-foreground">
+                          Automatically start when user visits trigger page
+                        </p>
                       </div>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                
-                <FormField
-                  control={stepForm.control}
-                  name="stepReward"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Step Reward (Bass Coins)</FormLabel>
-                      <FormControl>
-                        <Input 
-                          type="number" 
-                          placeholder="0" 
-                          {...field}
-                          onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-              
-              <FormField
-                control={stepForm.control}
-                name="order"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Order</FormLabel>
-                    <FormControl>
-                      <Input 
-                        type="number" 
-                        placeholder="1" 
-                        {...field}
-                        onChange={(e) => field.onChange(parseInt(e.target.value) || 1)}
+                      <Switch
+                        id="autoStart"
+                        checked={tutorialFormData.autoStart}
+                        onCheckedChange={(checked) => handleSwitchChange('autoStart', checked)}
                       />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <DialogFooter>
-                <Button type="submit" disabled={isPending}>
-                  {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  Update Step
+                    </div>
+                    
+                    <div className="flex items-center justify-between">
+                      <div className="space-y-0.5">
+                        <Label htmlFor="skippable">Skippable</Label>
+                        <p className="text-sm text-muted-foreground">
+                          Allow users to skip this tutorial
+                        </p>
+                      </div>
+                      <Switch
+                        id="skippable"
+                        checked={tutorialFormData.skippable}
+                        onCheckedChange={(checked) => handleSwitchChange('skippable', checked)}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+              <CardFooter className="flex justify-between">
+                <Button variant="outline" onClick={handleCancelEdit}>
+                  Cancel
                 </Button>
-              </DialogFooter>
-            </form>
-          </Form>
-        </DialogContent>
-      </Dialog>
-
-      {/* Main Content */}
-      <div className="space-y-6">
-        {selectedTutorial ? (
-          // Tutorial Details View
-          <div>
-            <div className="flex items-center mb-4">
-              <Button 
-                variant="outline" 
-                size="sm" 
-                className="mr-2"
-                onClick={handleBackToList}
-              >
-                <ArrowLeft className="h-4 w-4 mr-2" />
-                Back to List
-              </Button>
-              <h2 className="text-xl font-semibold">{selectedTutorial.title}</h2>
-              {getStatusBadge(selectedTutorial.status)}
-            </div>
-
+                <Button onClick={handleTutorialSubmit} disabled={!tutorialFormData.title}>
+                  {isAddingTutorial ? 'Create' : 'Save Changes'}
+                </Button>
+              </CardFooter>
+            </Card>
+          ) : selectedTutorial ? (
             <Card>
               <CardHeader>
                 <div className="flex justify-between items-start">
                   <div>
-                    <CardTitle>Tutorial Details</CardTitle>
+                    <CardTitle>{selectedTutorial.title}</CardTitle>
                     <CardDescription>{selectedTutorial.description}</CardDescription>
                   </div>
                   <div className="flex gap-2">
-                    <Button 
-                      variant="outline" 
-                      size="sm"
-                      onClick={() => handleEditTutorial(selectedTutorial)}
-                    >
-                      <PenLine className="h-4 w-4 mr-2" />
-                      Edit Tutorial
+                    <Button variant="outline" size="sm" onClick={handleEditTutorial}>
+                      <Pencil className="h-4 w-4 mr-1" /> Edit
                     </Button>
-                    <Button 
-                      size="sm"
-                      onClick={() => handleViewTutorial(selectedTutorial)}
-                    >
-                      <BookOpen className="h-4 w-4 mr-2" />
-                      Preview
+                    <Button variant="destructive" size="sm" onClick={() => handleDeleteTutorial(selectedTutorial.id)}>
+                      <Trash2 className="h-4 w-4 mr-1" /> Delete
                     </Button>
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-2 mt-2">
+                  <Badge className={getStatusBadgeColor(selectedTutorial.status)}>
+                    {selectedTutorial.status}
+                  </Badge>
+                  {selectedTutorial.isOnboarding && (
+                    <Badge variant="outline" className="bg-blue-100">Onboarding</Badge>
+                  )}
+                  {!selectedTutorial.skippable && (
+                    <Badge variant="outline" className="bg-red-100">Required</Badge>
+                  )}
+                  {selectedTutorial.autoStart && (
+                    <Badge variant="outline" className="bg-green-100">Auto-start</Badge>
+                  )}
+                  {selectedTutorial.triggerPage && (
+                    <Badge variant="outline" className="bg-purple-100">
+                      Trigger: {selectedTutorial.triggerPage}
+                    </Badge>
+                  )}
+                </div>
+                
+                <div className="grid grid-cols-3 gap-2 mt-4">
+                  <div className="bg-muted rounded-md p-3 text-center">
+                    <p className="text-sm text-muted-foreground">Total Steps</p>
+                    <p className="text-2xl font-bold">{selectedTutorial.steps?.length || 0}</p>
+                  </div>
+                  <div className="bg-muted rounded-md p-3 text-center">
+                    <p className="text-sm text-muted-foreground">Total Reward</p>
+                    <p className="text-2xl font-bold">{selectedTutorial.totalReward || 0}</p>
+                  </div>
+                  <div className="bg-muted rounded-md p-3 text-center">
+                    <p className="text-sm text-muted-foreground">Completion Rate</p>
+                    <p className="text-2xl font-bold">
+                      {selectedTutorial.userProgressCount ? 
+                        Math.round((selectedTutorial.completedCount || 0) / selectedTutorial.userProgressCount * 100) + '%' 
+                        : '0%'}
+                    </p>
                   </div>
                 </div>
               </CardHeader>
+              
               <CardContent>
-                <div className="grid grid-cols-2 gap-6">
-                  <div className="space-y-1">
-                    <p className="text-sm font-medium">Onboarding Tutorial</p>
-                    <p>{selectedTutorial.isOnboarding ? 'Yes' : 'No'}</p>
-                  </div>
-                  <div className="space-y-1">
-                    <p className="text-sm font-medium">Skippable</p>
-                    <p>{selectedTutorial.skippable ? 'Yes' : 'No'}</p>
-                  </div>
-                  <div className="space-y-1">
-                    <p className="text-sm font-medium">Auto Start</p>
-                    <p>{selectedTutorial.autoStart ? 'Yes' : 'No'}</p>
-                  </div>
-                  <div className="space-y-1">
-                    <p className="text-sm font-medium">Trigger Page</p>
-                    <p>{selectedTutorial.triggerPage || 'None'}</p>
-                  </div>
-                  <div className="space-y-1">
-                    <p className="text-sm font-medium">Total Reward</p>
-                    <p>{selectedTutorial.totalReward || 0} Bass Coins</p>
-                  </div>
-                  <div className="space-y-1">
-                    <p className="text-sm font-medium">Required Role</p>
-                    <p>{selectedTutorial.requiredRole}</p>
-                  </div>
+                <div className="mb-4 flex justify-between items-center">
+                  <h3 className="text-lg font-semibold">Tutorial Steps</h3>
+                  <Button size="sm" onClick={handleAddStep}>
+                    <Plus className="h-4 w-4 mr-1" /> Add Step
+                  </Button>
                 </div>
+                
+                {isAddingStep || isEditingStep ? (
+                  <Card>
+                    <CardHeader>
+                      <CardTitle>{isAddingStep ? 'Add New Step' : 'Edit Step'}</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-4">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          <div className="space-y-2">
+                            <Label htmlFor="step-title">Title</Label>
+                            <Input
+                              id="step-title"
+                              name="title"
+                              value={stepFormData.title}
+                              onChange={handleStepFormChange}
+                              placeholder="Step title"
+                              required
+                            />
+                          </div>
+                          <div className="space-y-2">
+                            <Label htmlFor="step-type">Step Type</Label>
+                            <Select
+                              name="stepType"
+                              value={stepFormData.stepType}
+                              onValueChange={(value) => setStepFormData(prev => ({ ...prev, stepType: value }))}
+                            >
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select step type" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="text">Text</SelectItem>
+                                <SelectItem value="info">Info</SelectItem>
+                                <SelectItem value="action">Action</SelectItem>
+                                <SelectItem value="quiz">Quiz</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        </div>
+                        
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          <div className="space-y-2">
+                            <Label htmlFor="step-reward">
+                              Step Reward
+                              <Badge className="ml-2 bg-green-100 text-green-800">Bass Coins</Badge>
+                            </Label>
+                            <Input
+                              id="step-reward"
+                              name="stepReward"
+                              type="number"
+                              min="0"
+                              value={stepFormData.stepReward}
+                              onChange={handleStepFormChange}
+                              placeholder="0"
+                            />
+                          </div>
+                          <div className="space-y-2">
+                            <Label htmlFor="step-order">Order</Label>
+                            <Input
+                              id="step-order"
+                              name="order"
+                              type="number"
+                              min="1"
+                              value={stepFormData.order}
+                              onChange={handleStepFormChange}
+                              placeholder="1"
+                              required
+                            />
+                          </div>
+                        </div>
+                        
+                        <div className="space-y-2">
+                          <Label htmlFor="step-content">Content</Label>
+                          <Textarea
+                            id="step-content"
+                            name="content"
+                            value={stepFormData.content}
+                            onChange={handleStepFormChange}
+                            placeholder="Step content or instructions"
+                            rows={5}
+                            required
+                          />
+                        </div>
+                      </div>
+                    </CardContent>
+                    <CardFooter className="flex justify-between">
+                      <Button variant="outline" onClick={handleCancelStepEdit}>
+                        Cancel
+                      </Button>
+                      <Button 
+                        onClick={handleStepSubmit} 
+                        disabled={!stepFormData.title || !stepFormData.content}
+                      >
+                        {isAddingStep ? 'Add Step' : 'Save Changes'}
+                      </Button>
+                    </CardFooter>
+                  </Card>
+                ) : (
+                  <div>
+                    {selectedTutorial.steps?.length > 0 ? (
+                      <DragDropContext onDragEnd={handleDragEnd}>
+                        <Droppable droppableId="steps">
+                          {(provided) => (
+                            <div
+                              {...provided.droppableProps}
+                              ref={provided.innerRef}
+                              className="space-y-2"
+                            >
+                              {selectedTutorial.steps.map((step, index) => (
+                                <Draggable key={step.id} draggableId={step.id.toString()} index={index}>
+                                  {(provided) => (
+                                    <div
+                                      ref={provided.innerRef}
+                                      {...provided.draggableProps}
+                                      className="border rounded-md p-3 bg-card"
+                                    >
+                                      <div className="flex justify-between items-start">
+                                        <div className="flex items-start gap-2">
+                                          <div
+                                            {...provided.dragHandleProps}
+                                            className="p-1 rounded-md hover:bg-muted cursor-grab"
+                                          >
+                                            <MoveVertical className="h-5 w-5 text-muted-foreground" />
+                                          </div>
+                                          <div>
+                                            <div className="flex items-center">
+                                              <Badge variant="outline" className="mr-2 bg-muted">
+                                                {step.order}
+                                              </Badge>
+                                              <h4 className="font-medium">{step.title}</h4>
+                                            </div>
+                                            <p className="text-sm text-muted-foreground mt-1 line-clamp-2">
+                                              {step.content}
+                                            </p>
+                                            <div className="flex gap-2 mt-2">
+                                              <Badge variant="outline" className="bg-blue-50 text-blue-700">
+                                                {step.stepType}
+                                              </Badge>
+                                              {parseFloat(step.stepReward) > 0 && (
+                                                <Badge variant="outline" className="bg-green-50 text-green-700">
+                                                  {formatStepReward(step.stepReward)} coins
+                                                </Badge>
+                                              )}
+                                            </div>
+                                          </div>
+                                        </div>
+                                        <div className="flex gap-1">
+                                          <Button
+                                            variant="ghost"
+                                            size="icon"
+                                            onClick={() => handleEditStep(step)}
+                                          >
+                                            <Pencil className="h-4 w-4" />
+                                          </Button>
+                                          <Button
+                                            variant="ghost"
+                                            size="icon"
+                                            onClick={() => handleDeleteStep(step.id)}
+                                            className="text-destructive"
+                                          >
+                                            <Trash2 className="h-4 w-4" />
+                                          </Button>
+                                        </div>
+                                      </div>
+                                    </div>
+                                  )}
+                                </Draggable>
+                              ))}
+                              {provided.placeholder}
+                            </div>
+                          )}
+                        </Droppable>
+                      </DragDropContext>
+                    ) : (
+                      <div className="text-center py-8 border rounded-md">
+                        <HelpCircle className="h-10 w-10 mx-auto text-muted-foreground" />
+                        <p className="mt-2 text-muted-foreground">
+                          No steps have been created for this tutorial yet
+                        </p>
+                        <Button variant="outline" className="mt-4" onClick={handleAddStep}>
+                          <Plus className="h-4 w-4 mr-1" /> Add First Step
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                )}
               </CardContent>
             </Card>
-
-            <div className="mt-6">
-              <div className="flex justify-between items-center mb-4">
-                <h3 className="text-lg font-semibold">Tutorial Steps</h3>
-                <Button 
-                  size="sm"
-                  onClick={handleAddStep}
-                >
-                  <Plus className="h-4 w-4 mr-2" />
-                  Add Step
+          ) : (
+            <Card className="h-full flex flex-col items-center justify-center py-12">
+              <div className="text-center max-w-md">
+                <BookOpen className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+                <h3 className="text-xl font-semibold mb-2">Tutorial Management</h3>
+                <p className="text-muted-foreground mb-6">
+                  Create interactive tutorials to guide users through your platform's features.
+                  Select a tutorial from the list or create a new one to get started.
+                </p>
+                <div className="space-y-4">
+                  <div className="flex items-center">
+                    <div className="bg-blue-100 p-2 rounded-full">
+                      <BookOpen className="h-5 w-5 text-blue-700" />
+                    </div>
+                    <p className="ml-3 text-left">Create step-by-step tutorials with rich content</p>
+                  </div>
+                  <div className="flex items-center">
+                    <div className="bg-green-100 p-2 rounded-full">
+                      <Award className="h-5 w-5 text-green-700" />
+                    </div>
+                    <p className="ml-3 text-left">Reward users with Bass Coins for completing steps</p>
+                  </div>
+                  <div className="flex items-center">
+                    <div className="bg-purple-100 p-2 rounded-full">
+                      <LayoutGrid className="h-5 w-5 text-purple-700" />
+                    </div>
+                    <p className="ml-3 text-left">Customize triggers, visibility, and user permissions</p>
+                  </div>
+                </div>
+                <Button className="mt-6" onClick={handleAddTutorial}>
+                  <Plus className="mr-2 h-4 w-4" /> Create New Tutorial
                 </Button>
               </div>
-
-              {loadingTutorialDetails ? (
-                <div className="flex justify-center p-8">
-                  <Loader2 className="h-8 w-8 animate-spin" />
-                </div>
-              ) : tutorialDetails?.steps && tutorialDetails.steps.length > 0 ? (
-                <div className="space-y-4">
-                  {tutorialDetails.steps
-                    .sort((a, b) => a.order - b.order)
-                    .map((step) => (
-                      <Card key={step.id}>
-                        <CardHeader className="py-4">
-                          <div className="flex justify-between items-start">
-                            <div className="flex items-center">
-                              <div className="h-6 w-6 rounded-full bg-primary text-white flex items-center justify-center mr-2">
-                                {step.order}
-                              </div>
-                              <CardTitle className="text-md">{step.title}</CardTitle>
-                            </div>
-                            <div className="flex gap-2">
-                              <Button 
-                                variant="outline" 
-                                size="sm"
-                                onClick={() => handleEditStep(step)}
-                              >
-                                <PenLine className="h-4 w-4" />
-                              </Button>
-                              <Button 
-                                variant="outline" 
-                                size="sm" 
-                                className="text-destructive border-destructive hover:bg-destructive/10"
-                                onClick={() => handleDeleteStep(step)}
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
-                            </div>
-                          </div>
-                        </CardHeader>
-                        <CardContent className="py-2">
-                          <p className="text-muted-foreground whitespace-pre-wrap">{step.content}</p>
-                          <div className="flex mt-2 gap-4 text-xs text-muted-foreground">
-                            <div className="flex items-center">
-                              Type: <Badge variant="outline" className="ml-1">{step.stepType}</Badge>
-                            </div>
-                            <div className="flex items-center">
-                              Reward: <Badge variant="outline" className="ml-1">{step.stepReward} Coins</Badge>
-                            </div>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    ))}
-                </div>
-              ) : (
-                <Card>
-                  <CardContent className="py-6">
-                    <p className="text-center text-muted-foreground">
-                      No steps found for this tutorial. Click "Add Step" to create the first step.
-                    </p>
-                  </CardContent>
-                </Card>
-              )}
-            </div>
-          </div>
-        ) : (
-          // Tutorial List View
-          <Card>
-            <CardHeader>
-              <CardTitle>Available Tutorials</CardTitle>
-              <CardDescription>
-                Manage all your tutorials from this dashboard
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {loadingTutorials ? (
-                <div className="flex justify-center p-8">
-                  <Loader2 className="h-8 w-8 animate-spin" />
-                </div>
-              ) : tutorials && tutorials.length > 0 ? (
-                <div className="grid gap-4">
-                  {console.log("RENDERING TUTORIALS:", tutorials)}
-                  {(tutorials || []).map((tutorial) => (
-                    <div 
-                      key={tutorial.id} 
-                      className="p-4 border rounded-lg hover:border-primary cursor-pointer"
-                      onClick={() => setSelectedTutorial(tutorial)}
-                    >
-                      <div className="flex justify-between items-start mb-2">
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <h3 className="font-medium">{tutorial.title}</h3>
-                            {getStatusBadge(tutorial.status)}
-                            {tutorial.isOnboarding && (
-                              <Badge variant="secondary">Onboarding</Badge>
-                            )}
-                          </div>
-                          <p className="text-sm text-muted-foreground">{tutorial.description}</p>
-                        </div>
-                        <div className="flex gap-2">
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleViewTutorial(tutorial);
-                            }}
-                          >
-                            <BookOpen className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setSelectedTutorial(tutorial);
-                            }}
-                          >
-                            <ChevronRight className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </div>
-                      <div className="flex gap-2 text-xs text-muted-foreground">
-                        <div className="flex items-center">
-                          <Users className="h-3 w-3 mr-1" />
-                          Progress: {tutorial.userProgressCount || 0} users
-                        </div>
-                        <div>
-                          Completed: {tutorial.completedCount || 0}
-                        </div>
-                        <div>
-                          Skipped: {tutorial.skippedCount || 0}
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-center text-muted-foreground py-4">
-                  No tutorials found in the system. Create your first tutorial using the button above.
-                </p>
-              )}
-            </CardContent>
-          </Card>
-        )}
+            </Card>
+          )}
+        </div>
       </div>
+
+      {/* Delete tutorial confirmation dialog */}
+      <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete Tutorial</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to delete this tutorial? This action cannot be undone and will
+              also delete all steps and user progress associated with this tutorial.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="bg-amber-50 border border-amber-200 rounded-md p-3 flex items-start">
+            <AlertTriangle className="h-5 w-5 text-amber-500 mr-2 flex-shrink-0 mt-0.5" />
+            <p className="text-sm text-amber-800">
+              This will remove any Bass Coins rewards users have earned from this tutorial.
+            </p>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsDeleteDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button variant="destructive" onClick={confirmDeleteTutorial}>
+              Delete Tutorial
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete step confirmation dialog */}
+      <Dialog open={isDeleteStepDialogOpen} onOpenChange={setIsDeleteStepDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete Step</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to delete this tutorial step? This action cannot be undone.
+              The remaining steps will be automatically reordered.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsDeleteStepDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button variant="destructive" onClick={confirmDeleteStep}>
+              Delete Step
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
-}
+};
+
+export default TutorialManagement;
