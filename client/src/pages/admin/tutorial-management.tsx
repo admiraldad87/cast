@@ -14,7 +14,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Spinner } from '@/components/ui/spinner';
 import { DragDropContext, Droppable, Draggable } from 'react-beautiful-dnd';
-import { Pencil, Trash2, Plus, MoveVertical, ArrowDown, Save, Check, HelpCircle, Award, LayoutGrid, BookOpen, ListChecks, AlertTriangle } from 'lucide-react';
+import { Pencil, Trash2, Plus, MoveVertical, ArrowDown, Save, Check, HelpCircle, Award, LayoutGrid, BookOpen, ListChecks, AlertTriangle, Coins, Loader2 } from 'lucide-react';
 import { apiRequest } from '@/lib/queryClient';
 
 interface Tutorial {
