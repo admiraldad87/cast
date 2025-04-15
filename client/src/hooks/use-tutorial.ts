@@ -56,14 +56,10 @@ export function useTutorial(tutorialId: number | undefined = undefined): UseTuto
       try {
         const response = await apiRequest('/api/tutorials/list');
         if (Array.isArray(response)) {
-          // Find the tutorial marked as onboarding
-          const onboardingTutorial = response.find(t => t.isOnboarding === true);
-          if (onboardingTutorial) {
-            console.log("Found onboarding tutorial:", onboardingTutorial.id);
-            return { id: onboardingTutorial.id };
-          }
-          console.log("No onboarding tutorial found, using first tutorial");
-          return response[0] ? { id: response[0].id } : null;
+          // Don't automatically look for onboarding tutorials
+          // Only use specific tutorials that are triggered based on content
+          console.log("Not showing default tutorial - must be explicitly triggered by context");
+          return null; // Don't default to any tutorial
         }
         return null; // No fallback ID - we'll let the backend determine it
       } catch (error) {

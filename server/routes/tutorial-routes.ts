@@ -7,21 +7,12 @@ import { tutorials, tutorialSteps, userTutorialProgress } from '@db/schema';
 
 const router = express.Router();
 
-// Find onboarding tutorial ID
+// Find onboarding tutorial ID - now returns null to disable any automatic onboarding
 async function findOnboardingTutorialId() {
-  try {
-    const { rows } = await db.execute(`
-      SELECT id FROM "tutorials" 
-      WHERE "isOnboarding" = true 
-      ORDER BY id ASC 
-      LIMIT 1
-    `);
-    
-    return rows.length > 0 ? Number(rows[0].id) : null;
-  } catch (error) {
-    console.error("Error finding onboarding tutorial:", error);
-    return null;
-  }
+  // No longer automatically find any onboarding tutorials
+  // Tutorials must be explicitly triggered by context
+  console.log("Automatic tutorial lookup disabled - must be explicitly triggered");
+  return null;
 }
 
 // Get tutorial status for a specific tutorial
@@ -120,7 +111,11 @@ router.get('/:id', async (req, res) => {
     
     // Fetch tutorial details using raw SQL due to schema mismatches
     // Make sure tutorialId is a valid number to prevent SQL injection or NaN errors
-    const tutorialIdSafe = Number.isNaN(Number(tutorialId)) ? 1 : Number(tutorialId); 
+    const tutorialIdSafe = Number.isNaN(Number(tutorialId)) ? null : Number(tutorialId);
+    
+    if (tutorialIdSafe === null) {
+      return res.status(400).json({ error: 'Invalid tutorial ID' });
+    }
     const { rows: tutorialData } = await db.execute(`
       SELECT * FROM "tutorials" WHERE "id" = ${tutorialIdSafe}
     `);
@@ -159,12 +154,17 @@ router.get('/:id', async (req, res) => {
       skipped_count: "0"
     };
     
+    // Parse stat values with appropriate type handling
+    const userProgressCount = parseInt(stats.user_progress_count?.toString() || '0');
+    const completedCount = parseInt(stats.completed_count?.toString() || '0');
+    const skippedCount = parseInt(stats.skipped_count?.toString() || '0');
+    
     // Combine tutorial data with stats
     const tutorialWithStats = {
       ...tutorial,
-      userProgressCount: parseInt(stats && stats.user_progress_count ? stats.user_progress_count : '0'),
-      completedCount: parseInt(stats && stats.completed_count ? stats.completed_count : '0'),
-      skippedCount: parseInt(stats && stats.skipped_count ? stats.skipped_count : '0')
+      userProgressCount,
+      completedCount,
+      skippedCount
     };
     
     res.json(tutorialWithStats);
@@ -475,8 +475,8 @@ router.get('/list', async (req, res) => {
     `);
     
     // Organize steps by tutorial ID
-    const stepsByTutorial = allSteps.reduce((acc, step) => {
-      const tutorialId = step.tutorialId;
+    const stepsByTutorial: Record<number, any[]> = allSteps.reduce((acc: Record<number, any[]>, step: any) => {
+      const tutorialId = Number(step.tutorialId);
       if (!acc[tutorialId]) acc[tutorialId] = [];
       acc[tutorialId].push(step);
       return acc;
@@ -494,13 +494,17 @@ router.get('/list', async (req, res) => {
     `);
     
     // Create a map of tutorial ID to stats
-    const statsMap = statsRows.reduce((acc, stat) => {
+    const statsMap: Record<number, {
+      userProgressCount: number;
+      completedCount: number;
+      skippedCount: number;
+    }> = statsRows.reduce((acc: Record<number, any>, stat: any) => {
       const tutorialId = Number(stat.tutorialId || 0);
       if (tutorialId > 0) {
         acc[tutorialId] = {
-          userProgressCount: parseInt(stat.user_progress_count || '0'),
-          completedCount: parseInt(stat.completed_count || '0'),
-          skippedCount: parseInt(stat.skipped_count || '0')
+          userProgressCount: parseInt(stat.user_progress_count?.toString() || '0'),
+          completedCount: parseInt(stat.completed_count?.toString() || '0'),
+          skippedCount: parseInt(stat.skipped_count?.toString() || '0')
         };
       }
       return acc;

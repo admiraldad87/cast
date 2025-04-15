@@ -472,7 +472,7 @@ function App() {
     <ThemeProvider>
       <QueryClientProvider client={queryClient}>
         <Router />
-        <OnboardingTutorial />
+        {/* Removed hardcoded OnboardingTutorial component */}
         <Toaster />
       </QueryClientProvider>
     </ThemeProvider>

@@ -1,4 +1,4 @@
-import { useState, useEffect, useTransition, lazy, Suspense } from 'react';
+import { useState, useEffect, useTransition, lazy, Suspense, useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useLocation } from 'wouter';
 import { 
@@ -76,7 +76,10 @@ export function OnboardingTutorial({
   tutorialId,
   onClose
 }: OnboardingTutorialProps = {}) {
-  const [location, setLocation] = useLocation();
+  // ⭐ IMPORTANT: All hooks must be defined before any conditional returns ⭐
+  
+  // Basic state and hooks
+  const [location] = useLocation();
   const { user, isLoading: userLoading } = useUser();
   const queryClient = useQueryClient();
   const [internalOpen, setInternalOpen] = useState(autoStart);
@@ -84,26 +87,11 @@ export function OnboardingTutorial({
   const [skipped, setSkipped] = useState(false);
   const [isPending, startTransition] = useTransition();
   
-  // Control the open state based on props or internal state
-  const open = externalOpen !== undefined ? externalOpen : internalOpen;
-  const setOpen = (value: boolean) => {
-    if (onOpenChange) {
-      onOpenChange(value);
-    } else {
-      setInternalOpen(value);
-    }
-    
-    // If dialog is being closed and we have an onClose callback, call it
-    if (!value && onClose) {
-      onClose();
-    }
-  };
-  
   // Skip tutorial in specific routes
   const skipRoutes = ['/login', '/register'];
   const shouldSkipOnRoute = skipRoutes.some(route => location.startsWith(route));
 
-  // Use the tutorial hook to get all necessary tutorial data and functions
+  // The tutorial hook provides all necessary tutorial data and functions
   const { 
     tutorialDetails, 
     tutorialProgress, 
@@ -113,15 +101,6 @@ export function OnboardingTutorial({
     resolvedTutorialId 
   } = useTutorial(tutorialId);
   
-  // Use the data from our hook
-  const tutorialData = tutorialDetails as Tutorial;
-  const tutorialStatus = tutorialProgress;
-  const tutorialDetailsLoading = tutorialApiLoading;
-  const tutorialStatusLoading = tutorialApiLoading;
-
-  // We'll use the updateProgress function from the hook
-  // for the various tutorial operations
-  
   // Create wrapper mutations for better UX feedback
   const updateStepMutation = useMutation({
     mutationFn: async (step: number) => {
@@ -129,29 +108,117 @@ export function OnboardingTutorial({
     }
   });
 
-  // Complete tutorial mutation
   const completeTutorialMutation = useMutation({
     mutationFn: async () => {
       return updateProgress.mutateAsync({ completed: true });
     }
   });
 
-  // Skip tutorial mutation
   const skipTutorialMutation = useMutation({
     mutationFn: async () => {
       return updateProgress.mutateAsync({ skipped: true });
     }
   });
 
+  // Process data after hooks are defined
+  const tutorialData = tutorialDetails as Tutorial | null;
+  const tutorialStatus = tutorialProgress;
+  const isLoading = userLoading || tutorialApiLoading;
+  const steps = tutorialData?.steps?.sort((a, b) => a.order - b.order) || [];
+  const currentStep = steps[currentStepIndex];
+  const canSkip = tutorialData?.skippable !== false;
+  const shouldShow = !isLoading && tutorialData && steps.length > 0 && !shouldSkipOnRoute;
+  
+  // Add debug logging to help diagnose tutorial display issues
+  useEffect(() => {
+    if (!shouldShow) {
+      if (isLoading) {
+        console.log("Tutorial not showing: Still loading data");
+      } else if (!tutorialData) {
+        console.log("Tutorial not showing: No tutorial data available");
+      } else if (steps.length === 0) {
+        console.log("Tutorial not showing: No steps found in tutorial");
+      } else if (shouldSkipOnRoute) {
+        console.log("Tutorial not showing: On a route where tutorials are skipped");
+      }
+    }
+  }, [isLoading, tutorialData, steps.length, shouldSkipOnRoute, shouldShow]);
+  
+  // Open state management
+  const open = externalOpen !== undefined ? externalOpen : internalOpen;
+  const setOpen = useCallback(
+    (value: boolean) => {
+      if (onOpenChange) {
+        onOpenChange(value);
+      } else {
+        setInternalOpen(value);
+      }
+      
+      // If dialog is being closed and we have an onClose callback, call it
+      if (!value && onClose) {
+        onClose();
+      }
+    }, 
+    [onOpenChange, onClose]
+  );
+
+  // Handle event callbacks
+  const handleNext = useCallback(() => {
+    if (!steps.length) return;
+    
+    startTransition(() => {
+      const nextStepIndex = currentStepIndex + 1;
+      const nextStepId = steps[nextStepIndex]?.id;
+      
+      // If it's the last step, mark as completed and close
+      if (nextStepIndex >= steps.length) {
+        completeTutorialMutation.mutate();
+        setOpen(false);
+        return;
+      }
+      
+      // Otherwise, move to the next step
+      setCurrentStepIndex(nextStepIndex);
+      
+      // Update progress in the backend with the step ID
+      if (nextStepId) {
+        updateStepMutation.mutate(nextStepId);
+      }
+    });
+  }, [steps, currentStepIndex, setOpen, completeTutorialMutation, updateStepMutation]);
+
+  const handlePrevious = useCallback(() => {
+    if (!steps.length) return;
+    
+    startTransition(() => {
+      const prevStepIndex = Math.max(0, currentStepIndex - 1);
+      const prevStepId = steps[prevStepIndex]?.id;
+      
+      setCurrentStepIndex(prevStepIndex);
+      
+      if (prevStepId) {
+        updateStepMutation.mutate(prevStepId);
+      }
+    });
+  }, [steps, currentStepIndex, updateStepMutation]);
+
+  const handleSkip = useCallback(() => {
+    if (tutorialData?.skippable !== false) {
+      startTransition(() => {
+        setSkipped(true);
+        setOpen(false);
+        skipTutorialMutation.mutate();
+      });
+    }
+  }, [tutorialData, setOpen, skipTutorialMutation]);
+
+  // Set up tutorial auto-opening effect
   useEffect(() => {
     // Handle automatic start for admin preview or normal user flow
     if (externalOpen !== undefined) {
       // This is explicitly controlled by parent (likely admin preview)
       return;
     }
-    
-    // Check if tutorial is complete in the log
-    console.log("Tutorial status:", tutorialStatus);
     
     // Only show tutorial to authenticated users who haven't completed it
     if (
@@ -175,75 +242,18 @@ export function OnboardingTutorial({
     } else if (!externalOpen) {
       setOpen(false);
     }
-  }, [user, tutorialStatus, shouldSkipOnRoute, skipped, externalOpen]);
+  }, [user, tutorialStatus, shouldSkipOnRoute, skipped, externalOpen, setOpen]);
 
-  // Get sorted steps
-  const steps = tutorialData?.steps?.sort((a, b) => a.order - b.order) || [];
-  
-  // Handle next step
-  const handleNext = () => {
-    if (!steps.length) return;
-    
-    startTransition(() => {
-      const nextStepIndex = currentStepIndex + 1;
-      const currentStepId = steps[currentStepIndex]?.id;
-      const nextStepId = steps[nextStepIndex]?.id;
-      
-      // If it's the last step, mark as completed and close
-      if (nextStepIndex >= steps.length) {
-        completeTutorialMutation.mutate();
-        setOpen(false);
-        return;
-      }
-      
-      // Otherwise, move to the next step
-      setCurrentStepIndex(nextStepIndex);
-      
-      // Update progress in the backend with the step ID
-      if (nextStepId) {
-        updateStepMutation.mutate(nextStepId);
-      }
-    });
-  };
-
-  // Handle previous step
-  const handlePrevious = () => {
-    if (!steps.length) return;
-    
-    startTransition(() => {
-      const prevStepIndex = Math.max(0, currentStepIndex - 1);
-      const prevStepId = steps[prevStepIndex]?.id;
-      
-      setCurrentStepIndex(prevStepIndex);
-      
-      if (prevStepId) {
-        updateStepMutation.mutate(prevStepId);
-      }
-    });
-  };
-
-  // Handle skip
-  const handleSkip = () => {
-    // Only allow skipping if the tutorial is configured to be skippable
-    if (tutorialData?.skippable !== false) {
-      startTransition(() => {
-        setSkipped(true);
-        setOpen(false);
-        skipTutorialMutation.mutate();
-      });
+  // Log for debugging when tutorial is not shown
+  useEffect(() => {
+    if (!tutorialApiLoading && !tutorialData) {
+      console.log("No tutorial data available, not showing tutorial");
     }
-  };
+  }, [tutorialApiLoading, tutorialData]);
 
-  const isLoading = userLoading || tutorialDetailsLoading || tutorialStatusLoading;
-  
-  // Determine if we can show the skip button
-  const canSkip = tutorialData?.skippable !== false;
-  
-  // Get the current step data
-  const currentStep = steps[currentStepIndex];
-
-  if (isLoading || shouldSkipOnRoute || !steps.length) {
-    // If in admin preview mode, show loading state
+  // Don't render anything if we shouldn't show the tutorial
+  if (!shouldShow) {
+    // Show loading state if in admin preview mode
     if (externalOpen) {
       return (
         <Dialog open={open} onOpenChange={setOpen}>
@@ -258,9 +268,10 @@ export function OnboardingTutorial({
     return null;
   }
 
-  // Create a tutorial step description for accessibility 
+  // Create accessibility description
   const tutorialDescription = `${currentStep?.title || tutorialData?.title || "Tutorial"} - Step ${currentStepIndex + 1} of ${steps.length}`;
 
+  // Render the tutorial dialog
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="sm:max-w-[500px]" aria-describedby="tutorial-description">
