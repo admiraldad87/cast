@@ -663,7 +663,7 @@ const TutorialManagement: React.FC = () => {
               </Tabs>
             </CardHeader>
             <CardContent>
-              <ScrollArea className="h-[500px] pr-4">
+              <ScrollArea className="h-[450px] pr-4">
                 <div className="space-y-2">
                   {filteredTutorials.length > 0 ? (
                     filteredTutorials.map((tutorial) => (
@@ -703,6 +703,33 @@ const TutorialManagement: React.FC = () => {
                   )}
                 </div>
               </ScrollArea>
+              
+              {/* Pagination controls */}
+              <div className="flex items-center justify-between mt-4 border-t pt-4">
+                <div className="text-sm text-muted-foreground">
+                  Page {pagination.page} of {pagination.totalPages}
+                </div>
+                <div className="flex gap-2">
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    onClick={handlePrevPage}
+                    disabled={currentPage <= 1 || isLoadingTutorials}
+                  >
+                    <ChevronLeft className="h-4 w-4 mr-1" />
+                    Previous
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    onClick={handleNextPage}
+                    disabled={currentPage >= pagination.totalPages || isLoadingTutorials}
+                  >
+                    Next
+                    <ChevronRight className="h-4 w-4 ml-1" />
+                  </Button>
+                </div>
+              </div>
             </CardContent>
           </Card>
         </div>
