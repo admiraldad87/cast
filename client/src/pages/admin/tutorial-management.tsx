@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
@@ -102,7 +102,6 @@ const TutorialManagement: React.FC = () => {
   const [isDeleteStepDialogOpen, setIsDeleteStepDialogOpen] = useState(false);
   const [deleteItemId, setDeleteItemId] = useState<number | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const [filteredTutorials, setFilteredTutorials] = useState<Tutorial[]>([]);
 
   // Fetch tutorials
   const { data: tutorials = [], isLoading: isLoadingTutorials, refetch: refetchTutorials } = useQuery({
@@ -110,9 +109,8 @@ const TutorialManagement: React.FC = () => {
     queryFn: async () => {
       try {
         const response = await apiRequest('/api/tutorials/list');
-        console.log('TUTORIALS API RESPONSE:', response);
-        // Make sure we return an array even if we get a single tutorial
-        return Array.isArray(response) ? response : (response ? [response] : []);
+        // Always ensure we have an array
+        return Array.isArray(response) ? response : [];
       } catch (error) {
         console.error('Failed to fetch tutorials:', error);
         return [];
@@ -120,12 +118,11 @@ const TutorialManagement: React.FC = () => {
     }
   });
 
-  // Filter tutorials based on search query and active tab directly 
-  // without extra useEffect to avoid the Maximum update depth error
-  useEffect(() => {
+  // Use useMemo instead of useEffect to filter tutorials
+  // This prevents the maximum update depth error
+  const filteredTutorials = useMemo(() => {
     if (!tutorials || !Array.isArray(tutorials) || tutorials.length === 0) {
-      setFilteredTutorials([]);
-      return;
+      return [];
     }
     
     const lowercaseQuery = searchQuery.toLowerCase();
@@ -144,7 +141,7 @@ const TutorialManagement: React.FC = () => {
       filtered = filtered.filter(tutorial => tutorial.isOnboarding);
     }
     
-    setFilteredTutorials(filtered);
+    return filtered;
   }, [tutorials, searchQuery, activeTab]);
 
   // Create tutorial mutation
@@ -409,7 +406,9 @@ const TutorialManagement: React.FC = () => {
     // Convert stepReward from string to number to match the server's expectation
     const processedData = {
       ...stepFormData,
-      stepReward: parseFloat(stepFormData.stepReward) || 0
+      stepReward: typeof stepFormData.stepReward === 'string' 
+        ? parseFloat(stepFormData.stepReward) || 0 
+        : stepFormData.stepReward
     };
     
     if (isAddingStep) {

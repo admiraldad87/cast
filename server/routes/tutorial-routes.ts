@@ -453,7 +453,6 @@ router.post('/reset', async (req, res) => {
 // Get all tutorials with stats (for admin management)
 router.get('/list', async (req, res) => {
   try {
-    console.log("Tutorial list endpoint called");
     const userId = req.user?.id;
     const isAdmin = req.user?.role === 'admin' || req.user?.isAdmin;
     
@@ -465,43 +464,26 @@ router.get('/list', async (req, res) => {
       return res.status(403).json({ error: 'Admin permission required' });
     }
     
-    console.log("DEBUG: Starting tutorial query");
-    
-    // Direct test to count tutorials
-    const { rows: countResult } = await db.execute(`
-      SELECT COUNT(*) FROM "tutorials"
-    `);
-    console.log("DEBUG: Total tutorial count in database:", countResult);
-    
-    // Explicitly query tutorial with ID 2 to see if it exists
-    const { rows: tutorial2Query } = await db.execute(`
-      SELECT * FROM "tutorials" WHERE id = 2
-    `);
-    console.log("DEBUG: Direct query for tutorial 2:", tutorial2Query);
-    
-    // Directly query all tutorials without steps
-    const { rows: allTutorialsBasic } = await db.execute(`
+    // Simple, direct query to get all tutorials
+    const { rows: allTutorials } = await db.execute(`
       SELECT * FROM "tutorials" ORDER BY id ASC
     `);
-    console.log("DEBUG: All tutorials basic query:", allTutorialsBasic.map(t => t.id));
     
-    // COMPLETELY NEW APPROACH: Use direct SQL query to fetch all tutorials with steps
-    const { rows: allTutorialsWithSteps } = await db.execute(`
-      SELECT 
-        t.*,
-        (SELECT json_agg(s.*) 
-         FROM "tutorial_steps" s 
-         WHERE s."tutorialId" = t.id
-         ORDER BY s."order" ASC
-        ) as steps
-      FROM "tutorials" t
-      ORDER BY t.id ASC
+    // Fetch all steps in one query
+    const { rows: allSteps } = await db.execute(`
+      SELECT * FROM "tutorial_steps" ORDER BY "tutorialId", "order" ASC
     `);
     
-    console.log("DEBUG: Raw tutorials from DB:", allTutorialsWithSteps.map(t => t.id || "missing ID"));
+    // Organize steps by tutorial ID
+    const stepsByTutorial = allSteps.reduce((acc, step) => {
+      const tutorialId = step.tutorialId;
+      if (!acc[tutorialId]) acc[tutorialId] = [];
+      acc[tutorialId].push(step);
+      return acc;
+    }, {});
     
-    // Get usage statistics for all tutorials
-    const { rows: progressStats } = await db.execute(`
+    // Get usage statistics for all tutorials in one query
+    const { rows: statsRows } = await db.execute(`
       SELECT 
         "tutorialId",
         COUNT(*) AS user_progress_count,
@@ -512,7 +494,7 @@ router.get('/list', async (req, res) => {
     `);
     
     // Create a map of tutorial ID to stats
-    const statsMap = progressStats.reduce((acc, stat) => {
+    const statsMap = statsRows.reduce((acc, stat) => {
       const tutorialId = Number(stat.tutorialId || 0);
       if (tutorialId > 0) {
         acc[tutorialId] = {
@@ -522,33 +504,22 @@ router.get('/list', async (req, res) => {
         };
       }
       return acc;
-    }, {} as Record<number, { userProgressCount: number, completedCount: number, skippedCount: number }>);
+    }, {});
     
-    // Process tutorials and add stats - this will include both tutorials
-    const tutorialsWithStats = allTutorialsWithSteps
-      .filter(tutorial => tutorial && typeof tutorial.id === 'number')
-      .map(tutorial => {
-        const tutorialId = Number(tutorial.id || 0);
-        if (isNaN(tutorialId) || tutorialId <= 0) return null;
-        
-        return {
-          ...tutorial,
-          userProgressCount: statsMap[tutorialId]?.userProgressCount || 0,
-          completedCount: statsMap[tutorialId]?.completedCount || 0,
-          skippedCount: statsMap[tutorialId]?.skippedCount || 0
-        };
-      })
-      .filter(Boolean); // Remove any null values
+    // Combine tutorials with their steps and stats
+    const result = allTutorials.map(tutorial => {
+      const tutorialId = Number(tutorial.id);
+      return {
+        ...tutorial,
+        steps: stepsByTutorial[tutorialId] || [],
+        userProgressCount: statsMap[tutorialId]?.userProgressCount || 0,
+        completedCount: statsMap[tutorialId]?.completedCount || 0,
+        skippedCount: statsMap[tutorialId]?.skippedCount || 0
+      };
+    });
     
-    console.log(`Tutorials API returning ${tutorialsWithStats.length} tutorials from direct query:`, 
-                tutorialsWithStats.map(t => t?.id || 'unknown'));
-    
-    // Explicitly set the content type to ensure proper array handling
-    res.setHeader('Content-Type', 'application/json');
-    
-    // Always return the full array of tutorials
-    console.log('Returning full array of tutorials:', tutorialsWithStats.map(t => t.id));
-    res.json(tutorialsWithStats);
+    // Always return an array, NEVER a single object
+    res.json(result);
   } catch (error) {
     console.error('Error fetching tutorials list:', error);
     res.status(500).json({ error: 'Failed to fetch tutorials' });
