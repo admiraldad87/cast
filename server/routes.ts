@@ -1342,7 +1342,7 @@ export function registerRoutes(app: Express): void {
         where: eq(tutorials.id, tutorial.id),
         with: {
           steps: {
-            orderBy: (steps, { asc }) => [asc(steps.order)],
+            orderBy: [asc(tutorialSteps.order)],
           },
         },
       });
