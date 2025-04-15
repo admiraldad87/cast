@@ -67,7 +67,7 @@ interface StepFormData {
   title: string;
   content: string;
   stepType: string;
-  stepReward: string;
+  stepReward: string | number;  // Allow both string and number to handle frontend/backend differences
   order: number;
 }
 
@@ -120,11 +120,12 @@ const TutorialManagement: React.FC = () => {
     }
   });
 
-  // Filter tutorials based on search query and active tab
-  // Using a memoized value instead of useEffect to avoid infinite loops
-  const filteredTutorialsValue = useMemo(() => {
+  // Filter tutorials based on search query and active tab directly 
+  // without extra useEffect to avoid the Maximum update depth error
+  useEffect(() => {
     if (!tutorials || !Array.isArray(tutorials) || tutorials.length === 0) {
-      return [];
+      setFilteredTutorials([]);
+      return;
     }
     
     const lowercaseQuery = searchQuery.toLowerCase();
@@ -143,13 +144,8 @@ const TutorialManagement: React.FC = () => {
       filtered = filtered.filter(tutorial => tutorial.isOnboarding);
     }
     
-    return filtered;
+    setFilteredTutorials(filtered);
   }, [tutorials, searchQuery, activeTab]);
-  
-  // Update filtered tutorials state when the memoized value changes
-  useEffect(() => {
-    setFilteredTutorials(filteredTutorialsValue);
-  }, [filteredTutorialsValue]);
 
   // Create tutorial mutation
   const createTutorialMutation = useMutation({
@@ -410,16 +406,22 @@ const TutorialManagement: React.FC = () => {
   const handleStepSubmit = () => {
     if (!selectedTutorial) return;
     
+    // Convert stepReward from string to number to match the server's expectation
+    const processedData = {
+      ...stepFormData,
+      stepReward: parseFloat(stepFormData.stepReward) || 0
+    };
+    
     if (isAddingStep) {
       createStepMutation.mutate({
         tutorialId: selectedTutorial.id,
-        data: stepFormData
+        data: processedData
       });
     } else if (isEditingStep && selectedStep) {
       updateStepMutation.mutate({
         tutorialId: selectedTutorial.id,
         stepId: selectedStep.id,
-        data: stepFormData
+        data: processedData
       });
     }
   };
@@ -478,7 +480,9 @@ const TutorialManagement: React.FC = () => {
           method: 'PATCH',
           data: {
             ...step,
+            // Convert any string values to proper types for API validation
             order: index + 1,
+            stepReward: typeof step.stepReward === 'string' ? parseFloat(step.stepReward) || 0 : step.stepReward,
           }
         })
       );
