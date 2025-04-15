@@ -14,7 +14,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Spinner } from '@/components/ui/spinner';
 import { DragDropContext, Droppable, Draggable } from 'react-beautiful-dnd';
-import { Pencil, Trash2, Plus, MoveVertical, ArrowDown, Save, Check, HelpCircle, Award, LayoutGrid, BookOpen, ListChecks, AlertTriangle, Coins, Loader2 } from 'lucide-react';
+import { Pencil, Trash2, Plus, MoveVertical, ArrowDown, Save, Check, HelpCircle, Award, LayoutGrid, BookOpen, ListChecks, AlertTriangle, Coins, Loader2, ChevronLeft, ChevronRight } from 'lucide-react';
 import { apiRequest } from '@/lib/queryClient';
 
 interface Tutorial {
@@ -103,6 +103,10 @@ const TutorialManagement: React.FC = () => {
   const [deleteItemId, setDeleteItemId] = useState<number | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize] = useState(5);
+  
   // Seed Bass Coins Tutorial mutation
   const seedTutorialMutation = useMutation({
     mutationFn: async () => {
@@ -129,23 +133,44 @@ const TutorialManagement: React.FC = () => {
     }
   });
 
-  // Fetch tutorials
-  const { data: tutorials = [], isLoading: isLoadingTutorials, refetch: refetchTutorials } = useQuery({
-    queryKey: ['tutorials'],
+  // Fetch tutorials with pagination
+  const { data: tutorialsResponse, isLoading: isLoadingTutorials, refetch: refetchTutorials } = useQuery({
+    queryKey: ['tutorials', currentPage, pageSize],
     queryFn: async () => {
       try {
-        const response = await apiRequest('/api/tutorials/list');
-        // Always ensure we have an array
-        return Array.isArray(response) ? response : [];
+        const response = await apiRequest(`/api/tutorials/list?page=${currentPage}&pageSize=${pageSize}`);
+        // Return the response which should contain both tutorials and pagination info
+        return response || { data: [], pagination: { page: 1, pageSize, totalPages: 1, totalItems: 0 } };
       } catch (error) {
         console.error('Failed to fetch tutorials:', error);
-        return [];
+        return { data: [], pagination: { page: 1, pageSize, totalPages: 1, totalItems: 0 } };
       }
     }
   });
+  
+  // Extract tutorials array and pagination data
+  const tutorials = useMemo(() => tutorialsResponse?.data || [], [tutorialsResponse]);
+  const pagination = useMemo(() => tutorialsResponse?.pagination || { 
+    page: 1, 
+    pageSize, 
+    totalPages: 1, 
+    totalItems: 0 
+  }, [tutorialsResponse, pageSize]);
 
-  // Use useMemo instead of useEffect to filter tutorials
-  // This prevents the maximum update depth error
+  // Handle pagination navigation
+  const handleNextPage = () => {
+    if (currentPage < pagination.totalPages) {
+      setCurrentPage(currentPage + 1);
+    }
+  };
+
+  const handlePrevPage = () => {
+    if (currentPage > 1) {
+      setCurrentPage(currentPage - 1);
+    }
+  };
+
+  // Use useMemo to filter tutorials
   const filteredTutorials = useMemo(() => {
     if (!tutorials || !Array.isArray(tutorials) || tutorials.length === 0) {
       return [];

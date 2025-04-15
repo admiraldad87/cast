@@ -450,11 +450,15 @@ router.post('/reset', async (req, res) => {
   }
 });
 
-// Get all tutorials with stats (for admin management)
+// Get tutorials with pagination (for admin management)
 router.get('/list', async (req, res) => {
   try {
     const userId = req.user?.id;
     const isAdmin = req.user?.role === 'admin' || req.user?.isAdmin;
+    
+    // Parse pagination parameters
+    const page = parseInt(req.query.page as string) || 1;
+    const pageSize = parseInt(req.query.pageSize as string) || 5;
     
     if (!userId) {
       return res.status(401).json({ error: 'Authentication required' });
@@ -464,25 +468,54 @@ router.get('/list', async (req, res) => {
       return res.status(403).json({ error: 'Admin permission required' });
     }
     
-    // Simple, direct query to get all tutorials
-    const { rows: allTutorials } = await db.execute(`
-      SELECT * FROM "tutorials" ORDER BY id ASC
+    // Get total count of tutorials
+    const { rows: countResult } = await db.execute(`
+      SELECT COUNT(*) as total FROM "tutorials"
     `);
     
-    // Fetch all steps in one query
-    const { rows: allSteps } = await db.execute(`
-      SELECT * FROM "tutorial_steps" ORDER BY "tutorialId", "order" ASC
+    const totalTutorials = parseInt(countResult[0]?.total || '0');
+    const totalPages = Math.ceil(totalTutorials / pageSize);
+    
+    // Get paginated tutorials - most recent first
+    const offset = (page - 1) * pageSize;
+    const { rows: paginatedTutorials } = await db.execute(`
+      SELECT * FROM "tutorials" 
+      ORDER BY "createdAt" DESC
+      LIMIT ${pageSize} OFFSET ${offset}
+    `);
+    
+    // Get tutorial IDs for the current page
+    const tutorialIds = paginatedTutorials.map(t => Number(t.id));
+    
+    if (tutorialIds.length === 0) {
+      // Return early with pagination metadata if no tutorials found
+      return res.json({
+        data: [],
+        pagination: {
+          page,
+          pageSize,
+          totalPages,
+          totalItems: totalTutorials
+        }
+      });
+    }
+    
+    // Fetch steps for only the current page's tutorials
+    const { rows: pageSteps } = await db.execute(`
+      SELECT * FROM "tutorial_steps" 
+      WHERE "tutorialId" IN (${tutorialIds.join(',')})
+      ORDER BY "tutorialId", "order" ASC
     `);
     
     // Organize steps by tutorial ID
-    const stepsByTutorial: Record<number, any[]> = allSteps.reduce((acc: Record<number, any[]>, step: any) => {
+    const stepsByTutorial: Record<number, any[]> = pageSteps.reduce((acc: Record<number, any[]>, step: any) => {
       const tutorialId = Number(step.tutorialId);
       if (!acc[tutorialId]) acc[tutorialId] = [];
       acc[tutorialId].push(step);
       return acc;
     }, {});
     
-    // Get usage statistics for all tutorials in one query
+    // Get usage statistics for only the current page's tutorials
     const { rows: statsRows } = await db.execute(`
       SELECT 
         "tutorialId",
@@ -490,6 +523,7 @@ router.get('/list', async (req, res) => {
         SUM(CASE WHEN "completed" = true THEN 1 ELSE 0 END) AS completed_count,
         SUM(CASE WHEN "skipped" = true THEN 1 ELSE 0 END) AS skipped_count
       FROM "user_tutorial_progress"
+      WHERE "tutorialId" IN (${tutorialIds.join(',')})
       GROUP BY "tutorialId"
     `);
     
@@ -511,7 +545,7 @@ router.get('/list', async (req, res) => {
     }, {});
     
     // Combine tutorials with their steps and stats
-    const result = allTutorials.map(tutorial => {
+    const tutorialsWithData = paginatedTutorials.map(tutorial => {
       const tutorialId = Number(tutorial.id);
       return {
         ...tutorial,
@@ -522,8 +556,16 @@ router.get('/list', async (req, res) => {
       };
     });
     
-    // Always return an array, NEVER a single object
-    res.json(result);
+    // Return tutorials with pagination metadata
+    res.json({
+      data: tutorialsWithData,
+      pagination: {
+        page,
+        pageSize,
+        totalPages,
+        totalItems: totalTutorials
+      }
+    });
   } catch (error) {
     console.error('Error fetching tutorials list:', error);
     res.status(500).json({ error: 'Failed to fetch tutorials' });
