@@ -1249,9 +1249,7 @@ export function registerRoutes(app: Express): void {
       const completeData = await db.query.tutorials.findFirst({
         where: eq(tutorials.id, result.id),
         with: {
-          steps: {
-            orderBy: (steps, { asc }) => [asc(steps.order)],
-          },
+          steps: true
         },
       });
 
@@ -1341,9 +1339,7 @@ export function registerRoutes(app: Express): void {
       const completeData = await db.query.tutorials.findFirst({
         where: eq(tutorials.id, tutorial.id),
         with: {
-          steps: {
-            orderBy: [asc(tutorialSteps.order)],
-          },
+          steps: true
         },
       });
 
