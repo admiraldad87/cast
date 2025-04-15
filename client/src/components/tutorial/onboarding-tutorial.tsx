@@ -162,12 +162,15 @@ export function OnboardingTutorial({
       !tutorialStatus.skipped &&
       !shouldSkipOnRoute && 
       !skipped &&
-      tutorialStatus.showTutorial
+      // If showTutorial isn't explicitly set to false (for backward compatibility)
+      tutorialStatus.showTutorial !== false
     ) {
       setOpen(true);
       // If we have a current step from the status, use it
       if (tutorialStatus.currentStep) {
-        setCurrentStepIndex(parseInt(tutorialStatus.currentStep) || 0);
+        setCurrentStepIndex(typeof tutorialStatus.currentStep === 'string' 
+          ? parseInt(tutorialStatus.currentStep) || 0
+          : tutorialStatus.currentStep || 0);
       }
     } else if (!externalOpen) {
       setOpen(false);

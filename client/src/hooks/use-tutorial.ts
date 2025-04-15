@@ -9,6 +9,7 @@ interface TutorialProgress {
   completed: boolean;
   skipped: boolean;
   completedAt?: string;
+  showTutorial?: boolean; // Optional for backward compatibility
 }
 
 // Interface for the tutorial data returned from the API
@@ -33,9 +34,14 @@ interface UseTutorialResult {
   tutorialProgress: TutorialProgress;
   tutorialDetails: Tutorial | null;
   isLoading: boolean;
-  updateProgress: ReturnType<typeof useMutation<any, Error, { step?: number, completed?: boolean, skipped?: boolean }>>;
-  onboardingTutorialQuery: ReturnType<typeof useQuery<{id: number}, Error>>;
-  resolvedTutorialId: number;
+  updateProgress: ReturnType<typeof useMutation<any, Error, { 
+    step?: number; 
+    completed?: boolean; 
+    skipped?: boolean;
+    tutorialId?: number;
+  }>>;
+  onboardingTutorialQuery: ReturnType<typeof useQuery<{id: number} | null, Error>>;
+  resolvedTutorialId: number | undefined;
 }
 
 export function useTutorial(tutorialId: number | undefined = undefined): UseTutorialResult {
@@ -75,12 +81,14 @@ export function useTutorial(tutorialId: number | undefined = undefined): UseTuto
   const tutorialQuery = useQuery({
     queryKey: ['/api/tutorials/status', resolvedTutorialId],
     queryFn: async () => {
-      const response = await apiRequest(`/api/tutorials/status?tutorialId=${resolvedTutorialId}`, {
+      // If we have a specific tutorial ID, use it in the query
+      const queryParam = resolvedTutorialId ? `?tutorialId=${resolvedTutorialId}` : '';
+      const response = await apiRequest(`/api/tutorials/status${queryParam}`, {
         method: 'GET'
       });
       return response;
     },
-    enabled: !!user?.id && !!resolvedTutorialId,
+    enabled: !!user?.id, // Allow query to run even without resolvedTutorialId - backend will find onboarding
     retry: false,
   });
   
@@ -90,17 +98,28 @@ export function useTutorial(tutorialId: number | undefined = undefined): UseTuto
       step?: number; 
       completed?: boolean; 
       skipped?: boolean;
+      tutorialId?: number; // Allow explicit tutorial ID in the data
     }) => {
-      if (!resolvedTutorialId) return null;
+      // If we have a tutorial ID in the data, use it; otherwise use resolvedTutorialId
+      const tutorialIdToUse = data.tutorialId || resolvedTutorialId;
+      
+      // If we still don't have a tutorial ID, let the backend find the onboarding tutorial
       return apiRequest('/api/tutorials/progress', {
         method: 'POST',
         data: {
-          tutorialId: resolvedTutorialId,
-          ...data
+          // Only include tutorialId in the request if we have one
+          ...(tutorialIdToUse && { tutorialId: tutorialIdToUse }),
+          // Exclude tutorialId from the data object to avoid duplicating it
+          ...Object.fromEntries(Object.entries(data).filter(([key]) => key !== 'tutorialId'))
         }
       });
     },
     onSuccess: () => {
+      // Invalidate both the specific tutorial status and the general tutorial status endpoint
+      queryClient.invalidateQueries({ 
+        queryKey: ['/api/tutorials/status'] 
+      });
+      
       if (resolvedTutorialId) {
         queryClient.invalidateQueries({ 
           queryKey: ['/api/tutorials/status', resolvedTutorialId] 
@@ -113,13 +132,24 @@ export function useTutorial(tutorialId: number | undefined = undefined): UseTuto
   const tutorialDetailsQuery = useQuery({
     queryKey: ['/api/tutorials', resolvedTutorialId],
     queryFn: async () => {
-      if (!resolvedTutorialId) return null;
+      if (!resolvedTutorialId) {
+        // If we don't have a specific tutorial ID but we have tutorial status with a tutorialId
+        if (tutorialQuery.data?.tutorialId) {
+          const response = await apiRequest(`/api/tutorials/${tutorialQuery.data.tutorialId}`, {
+            method: 'GET'
+          });
+          return response;
+        }
+        return null;
+      }
+      
       const response = await apiRequest(`/api/tutorials/${resolvedTutorialId}`, {
         method: 'GET'
       });
       return response;
     },
-    enabled: !!user?.id && !!tutorialQuery.data && !!resolvedTutorialId,
+    // Enable the query if we have either resolvedTutorialId or a tutorialId in the status response
+    enabled: !!user?.id && !!tutorialQuery.data && (!!resolvedTutorialId || !!tutorialQuery.data?.tutorialId),
   });
   
   return {
