@@ -57,19 +57,19 @@ export function useTutorial(tutorialId: number | undefined = undefined): UseTuto
             return { id: onboardingTutorial.id };
           }
           console.log("No onboarding tutorial found, using first tutorial");
-          return response[0] ? { id: response[0].id } : { id: 1 };
+          return response[0] ? { id: response[0].id } : null;
         }
-        return { id: 1 }; // Fallback
+        return null; // No fallback ID - we'll let the backend determine it
       } catch (error) {
         console.error("Error finding onboarding tutorial:", error);
-        return { id: 1 }; // Fallback
+        return null; // No fallback ID - we'll let the backend determine it
       }
     },
     enabled: !tutorialId && !!user?.id,
   });
   
   // Use the resolved ID
-  const resolvedTutorialId = tutorialId || onboardingTutorialQuery.data?.id || 1;
+  const resolvedTutorialId = tutorialId || onboardingTutorialQuery.data?.id;
   
   // Get tutorial status
   const tutorialQuery = useQuery({

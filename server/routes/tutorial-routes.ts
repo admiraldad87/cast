@@ -7,18 +7,47 @@ import { tutorials, tutorialSteps, userTutorialProgress } from '@db/schema';
 
 const router = express.Router();
 
+// Find onboarding tutorial ID
+async function findOnboardingTutorialId() {
+  try {
+    const { rows } = await db.execute(`
+      SELECT id FROM "tutorials" 
+      WHERE "isOnboarding" = true 
+      ORDER BY id ASC 
+      LIMIT 1
+    `);
+    
+    return rows.length > 0 ? Number(rows[0].id) : null;
+  } catch (error) {
+    console.error("Error finding onboarding tutorial:", error);
+    return null;
+  }
+}
+
 // Get tutorial status for a specific tutorial
 router.get('/status', async (req, res) => {
   try {
-    const tutorialId = req.query.tutorialId ? Number(req.query.tutorialId) : 1; // Default to onboarding tutorial
+    // If no tutorialId provided, try to find the onboarding tutorial
+    let tutorialId = req.query.tutorialId ? Number(req.query.tutorialId) : null;
     const userId = req.user?.id;
 
     if (!userId) {
       return res.status(401).json({ error: 'Authentication required' });
     }
     
+    // If no tutorialId provided, find the onboarding tutorial
+    if (!tutorialId) {
+      tutorialId = await findOnboardingTutorialId();
+      if (!tutorialId) {
+        return res.status(404).json({ error: 'No tutorial found' });
+      }
+    }
+    
     // Make sure tutorialId is a valid number to prevent SQL injection or NaN errors
-    const tutorialIdSafe = Number.isNaN(Number(tutorialId)) ? 1 : Number(tutorialId);
+    const tutorialIdSafe = Number.isNaN(Number(tutorialId)) ? null : Number(tutorialId);
+    if (tutorialIdSafe === null) {
+      return res.status(400).json({ error: 'Invalid tutorial ID' });
+    }
     
     // Use raw SQL query to handle column name capitalization issues
     const { rows } = await db.execute(`
@@ -148,7 +177,16 @@ router.get('/:id', async (req, res) => {
 // Mark tutorial as completed
 router.post('/complete', async (req, res) => {
   try {
-    const { tutorialId = 1 } = req.body;
+    let { tutorialId } = req.body;
+    
+    // If no tutorial ID provided, find the onboarding tutorial
+    if (!tutorialId) {
+      tutorialId = await findOnboardingTutorialId();
+      if (!tutorialId) {
+        return res.status(404).json({ error: 'No tutorial found' });
+      }
+    }
+    
     const userId = req.user?.id;
 
     if (!userId) {
@@ -212,7 +250,16 @@ router.post('/complete', async (req, res) => {
 // Mark tutorial as skipped
 router.post('/skip', async (req, res) => {
   try {
-    const { tutorialId = 1 } = req.body;
+    let { tutorialId } = req.body;
+    
+    // If no tutorial ID provided, find the onboarding tutorial
+    if (!tutorialId) {
+      tutorialId = await findOnboardingTutorialId();
+      if (!tutorialId) {
+        return res.status(404).json({ error: 'No tutorial found' });
+      }
+    }
+    
     const userId = req.user?.id;
 
     if (!userId) {
@@ -265,7 +312,16 @@ router.post('/skip', async (req, res) => {
 // Update current tutorial step
 router.post('/update-step', async (req, res) => {
   try {
-    const { tutorialId = 1, step } = req.body;
+    let { tutorialId, step } = req.body;
+    
+    // If no tutorial ID provided, find the onboarding tutorial
+    if (!tutorialId) {
+      tutorialId = await findOnboardingTutorialId();
+      if (!tutorialId) {
+        return res.status(404).json({ error: 'No tutorial found' });
+      }
+    }
+    
     const userId = req.user?.id;
 
     if (!userId) {
@@ -365,7 +421,16 @@ router.post('/update-step', async (req, res) => {
 // Reset tutorial progress (mainly for admins to test)
 router.post('/reset', async (req, res) => {
   try {
-    const { tutorialId = 1 } = req.body;
+    let { tutorialId } = req.body;
+    
+    // If no tutorial ID provided, find the onboarding tutorial
+    if (!tutorialId) {
+      tutorialId = await findOnboardingTutorialId();
+      if (!tutorialId) {
+        return res.status(404).json({ error: 'No tutorial found' });
+      }
+    }
+    
     const userId = req.user?.id;
 
     if (!userId) {
