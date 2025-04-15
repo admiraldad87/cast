@@ -468,6 +468,8 @@ router.get('/list', async (req, res) => {
       return res.status(403).json({ error: 'Admin permission required' });
     }
     
+    console.log("Fetching tutorials list for admin with pagination:", { page, pageSize });
+    
     // Get total count of tutorials
     const { rows: countResult } = await db.execute(`
       SELECT COUNT(*) as total FROM "tutorials"
