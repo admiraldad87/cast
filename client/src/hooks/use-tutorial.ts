@@ -11,6 +11,23 @@ interface TutorialProgress {
   completedAt?: string;
 }
 
+// Interface for the tutorial data returned from the API
+interface Tutorial {
+  id: number;
+  title: string;
+  description: string | null;
+  icon: string | null;
+  totalReward: number;
+  requiredRole: string;
+  status: 'draft' | 'published' | 'archived';
+  isOnboarding: boolean;
+  autoStart: boolean;
+  skippable: boolean;
+  triggerPage: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export function useTutorial(tutorialId: number | undefined = undefined) {
   const { user } = useUser();
   const queryClient = useQueryClient();
@@ -95,6 +112,9 @@ export function useTutorial(tutorialId: number | undefined = undefined) {
     tutorialProgress: tutorialQuery.data as TutorialProgress,
     tutorialDetails: tutorialDetailsQuery.data,
     isLoading: tutorialQuery.isLoading || tutorialDetailsQuery.isLoading,
-    updateProgress
+    updateProgress,
+    // Add these properties for use in OnboardingTutorial component
+    onboardingTutorialQuery,
+    resolvedTutorialId
   };
 }

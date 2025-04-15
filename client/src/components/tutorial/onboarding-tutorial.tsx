@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { apiRequest } from '@/lib/queryClient';
 import { useUser } from '@/hooks/use-user';
+import { useTutorial } from '@/hooks/use-tutorial';
 import { Loader2, ChevronLeft, ChevronRight, XCircle, Fish, Anchor, Compass, MapPin, Users, Lightbulb } from 'lucide-react';
 
 // Default tutorial step illustration
@@ -72,7 +73,7 @@ export function OnboardingTutorial({
   open: externalOpen,
   onOpenChange,
   autoStart = true,
-  tutorialId = 1,
+  tutorialId,
   onClose
 }: OnboardingTutorialProps = {}) {
   const [location, setLocation] = useLocation();
@@ -102,75 +103,89 @@ export function OnboardingTutorial({
   const skipRoutes = ['/login', '/register'];
   const shouldSkipOnRoute = skipRoutes.some(route => location.startsWith(route));
 
-  // Fetch tutorial details with steps
+  // Use the updated hook to get the resolved tutorial ID
+  const { onboardingTutorialQuery, resolvedTutorialId } = useTutorial(tutorialId);
+  
+  // Fetch tutorial details with steps using the resolved ID
   const { data: tutorialData, isLoading: tutorialDetailsLoading } = useQuery({
-    queryKey: ['/api/tutorials', tutorialId],
+    queryKey: ['/api/tutorials', resolvedTutorialId],
     queryFn: async () => {
-      const response = await fetch(`/api/tutorials/${tutorialId}`);
+      if (!resolvedTutorialId) return null;
+      const response = await fetch(`/api/tutorials/${resolvedTutorialId}`);
       if (!response.ok) {
         throw new Error('Failed to fetch tutorial details');
       }
       return response.json() as Promise<Tutorial>;
     },
-    enabled: !!tutorialId && open,
+    enabled: !!resolvedTutorialId && open,
   });
 
   // Fetch tutorial progress status
   const { data: tutorialStatus, isLoading: tutorialStatusLoading } = useQuery({
-    queryKey: ['/api/tutorials/status', tutorialId],
+    queryKey: ['/api/tutorials/status', resolvedTutorialId],
     queryFn: async () => {
-      const response = await apiRequest(`/api/tutorials/status?tutorialId=${tutorialId}`, {
+      if (!resolvedTutorialId) return null;
+      const response = await apiRequest(`/api/tutorials/status?tutorialId=${resolvedTutorialId}`, {
         method: 'GET'
       });
       return response;
     },
-    enabled: !!user?.id && !shouldSkipOnRoute,
+    enabled: !!user?.id && !!resolvedTutorialId && !shouldSkipOnRoute,
     retry: false,
   });
 
   // Update progress mutation
   const updateStepMutation = useMutation({
     mutationFn: async (step: number) => {
+      if (!resolvedTutorialId) return null;
       return apiRequest('/api/tutorials/update-step', {
         method: 'POST',
         data: {
-          tutorialId,
+          tutorialId: resolvedTutorialId,
           step
         }
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/tutorials/status', tutorialId] });
+      if (resolvedTutorialId) {
+        queryClient.invalidateQueries({ queryKey: ['/api/tutorials/status', resolvedTutorialId] });
+      }
     }
   });
 
   // Complete tutorial mutation
   const completeTutorialMutation = useMutation({
     mutationFn: async () => {
+      if (!resolvedTutorialId) return null;
       return apiRequest('/api/tutorials/complete', {
         method: 'POST',
         data: {
-          tutorialId
+          tutorialId: resolvedTutorialId
         }
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/tutorials/status', tutorialId] });
+      if (resolvedTutorialId) {
+        queryClient.invalidateQueries({ queryKey: ['/api/tutorials/status', resolvedTutorialId] });
+      }
     }
   });
 
   // Skip tutorial mutation
   const skipTutorialMutation = useMutation({
     mutationFn: async () => {
+      if (!resolvedTutorialId) return null;
       return apiRequest('/api/tutorials/skip', {
         method: 'POST',
         data: {
-          tutorialId
+          tutorialId: resolvedTutorialId
         }
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/tutorials/status', tutorialId] });
+      if (resolvedTutorialId) {
+        queryClient.invalidateQueries({ queryKey: ['/api/tutorials/status', resolvedTutorialId] });
+      }
     }
   });
 
