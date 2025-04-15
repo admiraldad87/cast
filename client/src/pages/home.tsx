@@ -2,14 +2,12 @@ import { useCasts } from "@/hooks/use-casts";
 import CastCard from "@/components/casts/cast-card";
 import { Button } from "@/components/ui/button";
 import { LayoutGrid, List, Clock, Shuffle } from "lucide-react";
-import { useState, useEffect } from "react"; // Add useEffect
+import { useState, useEffect } from "react"; 
 import Masonry from "react-masonry-css";
 import { useIsMobile } from "@/hooks/use-mobile";
 import HomeFavoritedCreeks from "@/components/creeks/home-favorited-creeks";
 import PopularCreeks from "@/components/creeks/popular-creeks";
 import { useUser } from "@/hooks/use-user";
-import { OnboardingTutorial } from "@/components/tutorial/onboarding-tutorial";
-import { useQuery } from "@tanstack/react-query";
 
 const breakpointColumns = {
   default: 3,
@@ -26,43 +24,10 @@ export default function Home() {
   const { casts, isLoading } = useCasts({ sort: sortMode });
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const isMobile = useIsMobile();
-  const [showTutorial, setShowTutorial] = useState<boolean>(false);
 
   // Get the actual user state
   const { user, isLoading: isUserLoading, isLoggedIn } = useUser();
   const userId = isLoggedIn && user?.id ? user.id : null;
-
-  // Get tutorial status
-  const { data: tutorialStatus } = useQuery({
-    queryKey: ['/api/tutorials/status', userId],
-    queryFn: async () => {
-      // Only fetch if user is logged in
-      if (!isLoggedIn || !userId) return { completed: true, showTutorial: false };
-      
-      try {
-        // For now, we'll simulate this API call since it might not exist yet
-        // In a real implementation, you would fetch from an actual endpoint
-        // const response = await fetch('/api/tutorials/status?tutorialId=1');
-        // if (!response.ok) return { completed: true, showTutorial: false };
-        // return response.json();
-        
-        // For new users, show tutorial
-        const isNewUser = localStorage.getItem('tutorial_completed') !== 'true';
-        return { completed: !isNewUser, showTutorial: isNewUser };
-      } catch (error) {
-        console.error('Error fetching tutorial status:', error);
-        return { completed: true, showTutorial: false };
-      }
-    },
-    enabled: !!userId && isLoggedIn,
-  });
-  
-  // Effect to show tutorial for new users
-  useEffect(() => {
-    if (tutorialStatus && isLoggedIn && !tutorialStatus.completed) {
-      setShowTutorial(true);
-    }
-  }, [tutorialStatus, isLoggedIn]);
   
   // Effect to change viewMode based on mobile state
   useEffect(() => {
@@ -84,15 +49,7 @@ export default function Home() {
 
   return (
     <div className="space-y-6 relative w-full max-w-full mx-auto px-4 sm:max-w-[min(calc(100vw-32px-256px-256px), 1200px)]">
-      {/* Onboarding Tutorial */}
-      {isLoggedIn && (
-        <OnboardingTutorial 
-          open={showTutorial} 
-          onOpenChange={setShowTutorial} 
-          autoStart={false}
-          tutorialId={1}
-        />
-      )}
+      {/* Removed hardcoded onboarding tutorial - no tutorials will be auto-displayed */}
       
       {/* Creek Sections - Show favorites for logged in users, popular for guests only */}
       {isLoggedIn && userId !== null ? (
