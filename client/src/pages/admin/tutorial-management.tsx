@@ -665,10 +665,11 @@ const TutorialManagement: React.FC = () => {
             <CardContent>
               <ScrollArea className="h-[450px] pr-4">
                 <div className="space-y-2">
-                  {filteredTutorials.length > 0 ? (
+                  {JSON.stringify(tutorials, null, 2)}
+                  {/* {filteredTutorials.length > 0 ? (
                     filteredTutorials.map((tutorial) => (
                       <div
-                        key={tutorial.id}
+                        key={tutorial.id} */}
                         className={`p-3 rounded-md cursor-pointer transition-colors hover:bg-accent ${
                           selectedTutorial?.id === tutorial.id ? 'bg-accent' : ''
                         }`}
@@ -695,12 +696,12 @@ const TutorialManagement: React.FC = () => {
                           </Badge>
                         </div>
                       </div>
-                    ))
-                  ) : (
+                    {/* )) */}
+                  {/* ) : (
                     <div className="text-center py-4 text-muted-foreground">
                       No tutorials found
                     </div>
-                  )}
+                  )} */}
                 </div>
               </ScrollArea>
               
