@@ -138,12 +138,23 @@ router.get('/:id', async (req, res) => {
     if (tutorial) {
       // Get steps with correct ordering
       const { rows: stepsData } = await db.execute(`
-        SELECT * FROM "tutorial_steps" 
+        SELECT 
+          id,
+          "tutorialId",
+          title,
+          content,
+          "stepType",
+          "stepReward",
+          "order",
+          "createdAt",
+          "updatedAt"
+        FROM "tutorial_steps" 
         WHERE "tutorialId" = ${tutorialIdSafe}
         ORDER BY "order" ASC
       `);
 
-      tutorial.steps = stepsData;
+      console.log('Steps data for tutorial:', tutorialIdSafe, stepsData);
+      tutorial.steps = stepsData || [];
     }
 
     if (!tutorial) {
@@ -910,7 +921,7 @@ router.patch('/:tutorialId/steps/:stepId', async (req, res) => {
     `);
 
     if (existingRows.length === 0) {
-      return res.status(404json({ error: 'Tutorial step not found' });
+      return res.status(404).json({ error: 'Tutorial step not found' });
     }
 
     // Update step with properly escaped SQL
