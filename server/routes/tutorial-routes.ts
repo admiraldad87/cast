@@ -611,12 +611,12 @@ router.get('/list', async (req, res) => {
 
     // Return tutorials with pagination metadata
     res.json({
-      data: tutorialsWithData,
+      tutorials: tutorialsWithData,
       pagination: {
         page,
         pageSize,
-        totalPages,
-        totalItems: totalTutorials
+        pages: totalPages,
+        total: totalTutorials
       }
     });
   } catch (error) {
