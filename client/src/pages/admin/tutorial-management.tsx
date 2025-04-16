@@ -190,14 +190,14 @@ const TutorialManagement: React.FC = () => {
         return (
           response || {
             data: [],
-            pagination: { page: 1, pageSize, totalPages: 1, totalItems: 5 },
+            pagination: { page: 1, pageSize, pages: 1, total: 5 },
           }
         );
       } catch (error) {
         console.error("Failed to fetch tutorials:", error);
         return {
           data: [],
-          pagination: { page: 1, pageSize, totalPages: 1, totalItems: 5 },
+          pagination: { page: 1, pageSize, pages: 1, total: 5 },
         };
       }
     },
@@ -858,7 +858,7 @@ const TutorialManagement: React.FC = () => {
                     size="sm"
                     onClick={handleNextPage}
                     disabled={
-                      currentPage >= pagination.totalPages || isLoadingTutorials
+                      currentPage >= pagination.pages || isLoadingTutorials
                     }
                   >
                     Next
