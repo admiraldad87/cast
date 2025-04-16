@@ -757,6 +757,40 @@ router.patch('/:id', async (req, res) => {
   }
 });
 
+// Delete tutorial
+router.delete('/:id', async (req, res) => {
+  try {
+    const tutorialId = Number(req.params.id);
+    const userId = req.user?.id;
+    const isAdmin = req.user?.role === 'admin' || req.user?.isAdmin;
+
+    if (!userId) {
+      return res.status(401).json({ error: 'Authentication required' });
+    }
+
+    if (!isAdmin) {
+      return res.status(403).json({ error: 'Admin permission required' });
+    }
+
+    // Delete all steps first (due to foreign key constraints)
+    await db.execute(`
+      DELETE FROM "tutorial_steps"
+      WHERE "tutorialId" = ${tutorialId}
+    `);
+
+    // Delete the tutorial
+    await db.execute(`
+      DELETE FROM "tutorials"
+      WHERE "id" = ${tutorialId}
+    `);
+
+    res.json({ success: true, message: 'Tutorial deleted successfully' });
+  } catch (error) {
+    console.error('Error deleting tutorial:', error);
+    res.status(500).json({ error: 'Failed to delete tutorial' });
+  }
+});
+
 // Add a new tutorial step
 router.post('/:tutorialId/steps', async (req, res) => {
   try {
@@ -876,7 +910,7 @@ router.patch('/:tutorialId/steps/:stepId', async (req, res) => {
     `);
 
     if (existingRows.length === 0) {
-      return res.status(404).json({ error: 'Tutorial step not found' });
+      return res.status(404json({ error: 'Tutorial step not found' });
     }
 
     // Update step with properly escaped SQL
