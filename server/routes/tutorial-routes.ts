@@ -468,6 +468,12 @@ router.get('/list', async (req, res) => {
   try {
     const userId = req.user?.id;
     const isAdmin = req.user?.role === 'admin' || req.user?.isAdmin;
+    
+    console.log('Tutorial list request:', {
+      userId,
+      isAdmin,
+      query: req.query
+    });
 
     // Parse pagination parameters
     const page = parseInt(req.query.page as string) || 1;
@@ -492,12 +498,17 @@ router.get('/list', async (req, res) => {
     // Calculate offset for pagination
     const offset = (page - 1) * pageSize;
 
-    // Get paginated tutorials
+    console.log('Fetching tutorials with params:', { page, pageSize, offset });
+    
+    // Get paginated tutorials with error handling
     const { rows: tutorials } = await db.execute(`
-      SELECT * FROM "tutorials"
+      SELECT * FROM tutorials
       ORDER BY "createdAt" DESC
       LIMIT ${pageSize} OFFSET ${offset}
-    `);
+    `).catch(err => {
+      console.error('Error fetching tutorials:', err);
+      return { rows: [] };
+    });
 
     // Only proceed if we found tutorials
     if (!tutorials || tutorials.length === 0) {
