@@ -7,7 +7,6 @@ import {
   Card,
   CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -178,6 +177,7 @@ const TutorialManagement: React.FC = () => {
   const {
     data: tutorialsResponse,
     isLoading: isLoadingTutorials,
+    error: tutorialsError,
     refetch: refetchTutorials,
   } = useQuery({
     queryKey: ["tutorials", currentPage, pageSize],
@@ -719,6 +719,15 @@ const TutorialManagement: React.FC = () => {
     );
   }
 
+  if (tutorialsError) {
+    console.error("Error fetching tutorials:", tutorialsError);
+    return (
+      <div className="flex items-center justify-center h-96">
+        <p>Failed to fetch tutorials: {tutorialsError.message}</p>
+      </div>
+    );
+  }
+
   return (
     <div className="container mx-auto py-6">
       <div className="flex justify-between items-center mb-6">
@@ -1075,7 +1084,7 @@ const TutorialManagement: React.FC = () => {
                     {selectedTutorial.status}
                   </Badge>
                   {selectedTutorial.isOnboarding && (
-                    <Badge variant="outline" className="bg-blue-100">
+                                        <Badge variant="outline" className="bg-blue-100">
                       Onboarding
                     </Badge>
                   )}
