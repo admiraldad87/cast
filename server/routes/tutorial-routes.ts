@@ -722,24 +722,27 @@ router.patch('/:id', async (req, res) => {
     // Update tutorial
     const now = new Date().toISOString();
     const { rows } = await db.execute(`
-      UPDATE "tutorials" SET
-        "title" = '${title.replace(/'/g, "''")}',
-        "description" = ${description ? `'${description.replace(/'/g, "''")}'` : 'NULL'},
-        "icon" = ${icon ? `'${icon.replace(/'/g, "''")}'` : 'NULL'},
-        "requiredRole" = '${requiredRole}',
-        "status" = '${status}',
-        "isOnboarding" = ${isOnboarding},
-        "autoStart" = ${autoStart},
-        "skippable" = ${skippable},
-        "triggerPage" = ${triggerPage ? `'${triggerPage.replace(/'/g, "''")}'` : 'NULL'},
-        "updatedAt" = '${now}',
-        "updatedBy" = ${userId}
-      WHERE "id" = ${tutorialId}
-      RETURNING *
-    `);
+        UPDATE "tutorials" SET
+          "title" = '${title.replace(/'/g, "''")}',
+          "description" = ${description ? `'${description.replace(/'/g, "''")}'` : 'NULL'},
+          "icon" = ${icon ? `'${icon.replace(/'/g, "''")}'` : 'NULL'},
+          "requiredRole" = '${requiredRole}',
+          "status" = '${status}',
+          "isOnboarding" = ${isOnboarding},
+          "autoStart" = ${autoStart},
+          "skippable" = ${skippable},
+          "triggerPage" = ${triggerPage ? `'${triggerPage.replace(/'/g, "''")}'` : 'NULL'},
+          "updatedAt" = '${now}',
+          "updatedBy" = ${userId}
+        WHERE "id" = ${tutorialId}
+        RETURNING *
+      `);
 
-    const updatedTutorial = rows[0];
-    res.json(updatedTutorial);
+      if (rows.length === 0) {
+        return res.status(404).json({ error: 'Tutorial not found' });
+      }
+
+      res.json(rows[0]);
   } catch (error) {
     console.error('Error updating tutorial:', error);
     res.status(500).json({ error: 'Failed to update tutorial' });
