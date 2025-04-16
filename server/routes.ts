@@ -10,7 +10,7 @@ import creekRoutes from "./routes/creek-routes";
 import weatherRoutes from "./routes/weather-routes";
 import featuredCastsRoutes from "./routes/featured-casts";
 import siteNotificationRoutes from "./routes/site-notifications";
-import tutorialRoutes from "./routes/tutorial-routes";
+// Tutorial routes are now directly integrated in this file
 import {
   casts,
   creators,
@@ -6679,6 +6679,573 @@ export function registerRoutes(app: Express): void {
   app.use('/', creekRoutes);
   app.use('/', siteNotificationRoutes);
   app.use('/', weatherRoutes);
-  app.use('/api/tutorials', tutorialRoutes);
+  
+  // Tutorial routes (integrated directly rather than imported)
+  
+  // Find onboarding tutorial ID - now returns null to disable any automatic onboarding
+  async function findOnboardingTutorialId() {
+    // No longer automatically find any onboarding tutorials
+    // Tutorials must be explicitly triggered by context
+    console.log("Automatic tutorial lookup disabled - must be explicitly triggered");
+    return null;
+  }
+
+  // Add an endpoint to find onboarding tutorials
+  app.get('/api/tutorials/onboarding', async (req, res) => {
+    try {
+      console.log("Onboarding tutorial lookup endpoint called - returning null by design");
+      // This endpoint now intentionally returns null to prevent automatic tutorials
+      // Tutorials must be explicitly triggered by context/UI
+      res.json(null);
+    } catch (error) {
+      console.error('Error finding onboarding tutorial:', error);
+      res.status(500).json({ error: 'Failed to find onboarding tutorial' });
+    }
+  });
+
+  // Get tutorial status for a specific tutorial
+  app.get('/api/tutorials/status', async (req, res) => {
+    try {
+      // If no tutorialId provided, try to find the onboarding tutorial
+      let tutorialId = req.query.tutorialId ? Number(req.query.tutorialId) : null;
+      const userId = req.user?.id;
+
+      if (!userId) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+
+      // If no tutorialId provided, find the onboarding tutorial
+      if (!tutorialId) {
+        tutorialId = await findOnboardingTutorialId();
+        if (!tutorialId) {
+          return res.status(404).json({ error: 'No tutorial found' });
+        }
+      }
+
+      // Make sure tutorialId is a valid number to prevent SQL injection or NaN errors
+      const tutorialIdSafe = Number.isNaN(Number(tutorialId)) ? null : Number(tutorialId);
+      if (tutorialIdSafe === null) {
+        return res.status(400).json({ error: 'Invalid tutorial ID' });
+      }
+
+      // Use raw SQL query to handle column name capitalization issues
+      const { rows } = await db.execute(`
+        SELECT * FROM "user_tutorial_progress" 
+        WHERE "userId" = ${userId} AND "tutorialId" = ${tutorialIdSafe}
+      `);
+
+      const progress = rows.length > 0 ? rows[0] : null;
+
+      // Find tutorial details using raw SQL due to schema mismatches
+      const { rows: tutorialData } = await db.execute(`
+        SELECT * FROM "tutorials" WHERE "id" = ${tutorialIdSafe}
+      `);
+
+      const tutorial = tutorialData.length > 0 ? tutorialData[0] : null;
+
+      if (tutorial) {
+        // Get steps with correct ordering
+        const { rows: stepsData } = await db.execute(`
+          SELECT * FROM "tutorial_steps" 
+          WHERE "tutorialId" = ${tutorialIdSafe}
+          ORDER BY "order" ASC
+        `);
+
+        tutorial.steps = stepsData;
+      }
+
+      if (!tutorial) {
+        return res.status(404).json({ error: 'Tutorial not found' });
+      }
+
+      const completed = progress?.completed === true;
+      const skipped = progress?.skipped === true;
+      const currentStep = progress?.currentStepId ? Number(progress.currentStepId) : 0;
+
+      // Determine if we should show the tutorial
+      // Logic: Show if not completed and not skipped, or if not auto-start (for triggered tutorials)
+      const showTutorial = !completed && !skipped;
+
+      res.json({
+        tutorialId,
+        title: tutorial.title,
+        description: tutorial.description,
+        totalSteps: ((tutorial as any).steps || []).length,
+        completed,
+        skipped,
+        currentStep,
+        showTutorial,
+      });
+    } catch (error) {
+      console.error('Error getting tutorial status:', error);
+      res.status(500).json({ error: 'Failed to get tutorial status' });
+    }
+  });
+
+  // Get a specific tutorial with stats (for admin)
+  app.get('/api/tutorials/:id', async (req, res) => {
+    try {
+      const tutorialId = Number(req.params.id);
+      const userId = req.user?.id;
+      const isAdmin = req.user?.role === 'admin' || req.user?.isAdmin;
+
+      if (!userId) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+
+      if (!isAdmin) {
+        return res.status(403).json({ error: 'Admin permission required' });
+      }
+
+      // Fetch tutorial details using raw SQL due to schema mismatches
+      // Make sure tutorialId is a valid number to prevent SQL injection or NaN errors
+      const tutorialIdSafe = Number.isNaN(Number(tutorialId)) ? null : Number(tutorialId);
+
+      if (tutorialIdSafe === null) {
+        return res.status(400).json({ error: 'Invalid tutorial ID' });
+      }
+      const { rows: tutorialData } = await db.execute(`
+        SELECT * FROM "tutorials" WHERE "id" = ${tutorialIdSafe}
+      `);
+
+      const tutorial = tutorialData.length > 0 ? tutorialData[0] : null;
+
+      if (tutorial) {
+        // Get steps with correct ordering
+        const { rows: stepsData } = await db.execute(`
+          SELECT * FROM "tutorial_steps" 
+          WHERE "tutorialId" = ${tutorialIdSafe}
+          ORDER BY "order" ASC
+        `);
+
+        tutorial.steps = stepsData;
+      }
+
+      if (!tutorial) {
+        return res.status(404).json({ error: 'Tutorial not found' });
+      }
+
+      // Get usage statistics
+      const { rows: progressStats } = await db.execute(`
+        SELECT
+          COUNT(*) AS user_progress_count,
+          SUM(CASE WHEN "completed" = true THEN 1 ELSE 0 END) AS completed_count,
+          SUM(CASE WHEN "skipped" = true THEN 1 ELSE 0 END) AS skipped_count
+        FROM "user_tutorial_progress"
+        WHERE "tutorialId" = ${tutorialIdSafe}
+      `);
+
+      // Ensure stats are properly typed for TypeScript
+      const stats = progressStats.length > 0 ? progressStats[0] : {
+        user_progress_count: "0",
+        completed_count: "0",
+        skipped_count: "0"
+      };
+
+      // Parse stat values with appropriate type handling
+      const userProgressCount = parseInt(stats.user_progress_count?.toString() || '0');
+      const completedCount = parseInt(stats.completed_count?.toString() || '0');
+      const skippedCount = parseInt(stats.skipped_count?.toString() || '0');
+
+      // Combine tutorial data with stats
+      const tutorialWithStats = {
+        ...tutorial,
+        userProgressCount,
+        completedCount,
+        skippedCount
+      };
+
+      res.json(tutorialWithStats);
+    } catch (error) {
+      console.error('Error fetching tutorial details:', error);
+      res.status(500).json({ error: 'Failed to fetch tutorial details' });
+    }
+  });
+
+  // Get list of tutorials (admin management)
+  app.get('/api/tutorials/list', async (req, res) => {
+    try {
+      const userId = req.user?.id;
+      const isAdmin = req.user?.role === 'admin' || req.user?.isAdmin;
+
+      if (!userId) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+
+      if (!isAdmin) {
+        return res.status(403).json({ error: 'Admin permission required' });
+      }
+
+      // Calculate pagination parameters
+      const page = parseInt(req.query.page as string) || 1;
+      const pageSize = parseInt(req.query.pageSize as string) || 10;
+      const offset = (page - 1) * pageSize;
+
+      // Fetch total count for pagination
+      const { rows: countResult } = await db.execute(`
+        SELECT COUNT(*) as total FROM "tutorials"
+      `);
+      
+      const total = parseInt(countResult?.[0]?.total || '0', 10);
+
+      // Fetch tutorials with pagination using raw SQL due to schema issues
+      const { rows: tutorialsData } = await db.execute(`
+        SELECT t.*, 
+          (SELECT COUNT(*) FROM "tutorial_steps" WHERE "tutorialId" = t.id) as step_count,
+          (SELECT COUNT(*) FROM "user_tutorial_progress" WHERE "tutorialId" = t.id) as progress_count
+        FROM "tutorials" t
+        ORDER BY t.id DESC
+        LIMIT ${pageSize} OFFSET ${offset}
+      `);
+
+      if (!tutorialsData || tutorialsData.length === 0) {
+        return res.json({
+          tutorials: [],
+          pagination: {
+            total: 0,
+            page,
+            pageSize,
+            pages: 0
+          }
+        });
+      }
+
+      // Get all tutorial IDs to fetch stats
+      const tutorialIds = tutorialsData.map(t => t.id).filter(Boolean);
+      
+      // For each tutorial, get completion stats
+      let statsData: Record<number, { userProgressCount: number, completedCount: number, skippedCount: number }> = {};
+      
+      if (tutorialIds.length > 0) {
+        // Build the IN clause safely
+        const inClause = tutorialIds.join(',');
+        
+        const { rows: statsRows } = await db.execute(`
+          SELECT 
+            "tutorialId",
+            COUNT(*) AS user_progress_count,
+            SUM(CASE WHEN "completed" = true THEN 1 ELSE 0 END) AS completed_count,
+            SUM(CASE WHEN "skipped" = true THEN 1 ELSE 0 END) AS skipped_count
+          FROM "user_tutorial_progress"
+          WHERE "tutorialId" IN (${inClause})
+          GROUP BY "tutorialId"
+        `);
+        
+        // Build statsData object indexed by tutorialId
+        statsRows.forEach(row => {
+          statsData[Number(row.tutorialId)] = {
+            userProgressCount: parseInt(row.user_progress_count || '0'),
+            completedCount: parseInt(row.completed_count || '0'),
+            skippedCount: parseInt(row.skipped_count || '0')
+          };
+        });
+      }
+
+      // Process and enrich each tutorial with stats
+      const tutorials = tutorialsData.map(tutorial => {
+        const tutorialId = Number(tutorial.id);
+        const stats = statsData[tutorialId] || {
+          userProgressCount: 0,
+          completedCount: 0,
+          skippedCount: 0
+        };
+        
+        return {
+          ...tutorial,
+          stepCount: parseInt(tutorial.step_count || '0'),
+          ...stats
+        };
+      });
+
+      res.json({
+        tutorials,
+        pagination: {
+          total,
+          page,
+          pageSize,
+          pages: Math.ceil(total / pageSize)
+        }
+      });
+    } catch (error) {
+      console.error('Error listing tutorials:', error);
+      res.status(500).json({ error: 'Failed to list tutorials' });
+    }
+  });
+
+  // Mark tutorial as completed
+  app.post('/api/tutorials/complete', async (req, res) => {
+    try {
+      let { tutorialId } = req.body;
+
+      // If no tutorial ID provided, find the onboarding tutorial
+      if (!tutorialId) {
+        tutorialId = await findOnboardingTutorialId();
+        if (!tutorialId) {
+          return res.status(404).json({ error: 'No tutorial found' });
+        }
+      }
+
+      const userId = req.user?.id;
+
+      if (!userId) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+
+      // Use raw SQL to check if there's existing progress
+      const { rows } = await db.execute(`
+        SELECT * FROM "user_tutorial_progress" 
+        WHERE "userId" = ${userId} AND "tutorialId" = ${tutorialId}
+      `);
+
+      const existingProgress = rows.length > 0 ? rows[0] : null;
+
+      if (existingProgress) {
+        // Update existing record with raw SQL
+        const now = new Date().toISOString();
+        await db.execute(`
+          UPDATE "user_tutorial_progress" 
+          SET "completed" = true, "skipped" = false, "completedAt" = '${now}'
+          WHERE "id" = ${existingProgress.id}
+        `);
+      } else {
+        // Check for valid steps first to handle foreign key constraint
+        const { rows: stepsCheck } = await db.execute(`
+          SELECT id FROM "tutorial_steps" 
+          WHERE "tutorialId" = ${tutorialId}
+          ORDER BY "order" ASC
+          LIMIT 1
+        `);
+
+        // Create new record with raw SQL - use null for currentStepId if no steps exist
+        const now = new Date().toISOString();
+        const firstStepId = stepsCheck.length > 0 ? stepsCheck[0].id : null;
+
+        await db.execute(`
+          INSERT INTO "user_tutorial_progress" 
+          ("userId", "tutorialId", "completed", "skipped", "currentStepId", "completedAt")
+          VALUES (${userId}, ${tutorialId}, true, false, ${firstStepId !== null ? firstStepId : 'NULL'}, '${now}')
+        `);
+      }
+
+      // Award BassCoins for completing tutorial
+      // This is a simplified version - you'd typically handle this in a transaction
+      try {
+        // Import the bassCoins types/functions
+        const { awardBassCoins } = require('./utils/bass-coins');
+        await awardBassCoins(userId, 'tutorial_completion', 50, `Completed tutorial: ${tutorialId}`);
+      } catch (coinError) {
+        console.error('Error awarding BassCoins for tutorial completion:', coinError);
+        // Continue even if BassCoins award fails
+      }
+
+      res.json({ success: true, message: 'Tutorial marked as completed' });
+    } catch (error) {
+      console.error('Error completing tutorial:', error);
+      res.status(500).json({ error: 'Failed to complete tutorial' });
+    }
+  });
+
+  // Mark tutorial as skipped
+  app.post('/api/tutorials/skip', async (req, res) => {
+    try {
+      let { tutorialId } = req.body;
+
+      // If no tutorial ID provided, find the onboarding tutorial
+      if (!tutorialId) {
+        tutorialId = await findOnboardingTutorialId();
+        if (!tutorialId) {
+          return res.status(404).json({ error: 'No tutorial found' });
+        }
+      }
+
+      const userId = req.user?.id;
+
+      if (!userId) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+
+      // Use raw SQL to check if there's existing progress
+      const { rows } = await db.execute(`
+        SELECT * FROM "user_tutorial_progress" 
+        WHERE "userId" = ${userId} AND "tutorialId" = ${tutorialId}
+      `);
+
+      const existingProgress = rows.length > 0 ? rows[0] : null;
+
+      if (existingProgress) {
+        // Update existing record with raw SQL
+        const now = new Date().toISOString();
+        await db.execute(`
+          UPDATE "user_tutorial_progress" 
+          SET "skipped" = true, "skippedAt" = '${now}'
+          WHERE "id" = ${existingProgress.id}
+        `);
+      } else {
+        // Check for valid steps first to handle foreign key constraint
+        const { rows: stepsCheck } = await db.execute(`
+          SELECT id FROM "tutorial_steps" 
+          WHERE "tutorialId" = ${tutorialId}
+          ORDER BY "order" ASC
+          LIMIT 1
+        `);
+
+        // Create new record with raw SQL - use null for currentStepId if no steps exist
+        const now = new Date().toISOString();
+        const firstStepId = stepsCheck.length > 0 ? stepsCheck[0].id : null;
+
+        await db.execute(`
+          INSERT INTO "user_tutorial_progress" 
+          ("userId", "tutorialId", "completed", "skipped", "currentStepId", "skippedAt")
+          VALUES (${userId}, ${tutorialId}, false, true, ${firstStepId !== null ? firstStepId : 'NULL'}, '${now}')
+        `);
+      }
+
+      res.json({ success: true, message: 'Tutorial marked as skipped' });
+    } catch (error) {
+      console.error('Error skipping tutorial:', error);
+      res.status(500).json({ error: 'Failed to skip tutorial' });
+    }
+  });
+
+  // Update current tutorial step
+  app.post('/api/tutorials/update-step', async (req, res) => {
+    try {
+      let { tutorialId, step } = req.body;
+
+      // If no tutorial ID provided, find the onboarding tutorial
+      if (!tutorialId) {
+        tutorialId = await findOnboardingTutorialId();
+        if (!tutorialId) {
+          return res.status(404).json({ error: 'No tutorial found' });
+        }
+      }
+
+      const userId = req.user?.id;
+
+      if (!userId) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+
+      if (step === undefined) {
+        return res.status(400).json({ error: 'Step is required' });
+      }
+
+      // Use raw SQL to check if there's existing progress
+      const { rows } = await db.execute(`
+        SELECT * FROM "user_tutorial_progress" 
+        WHERE "userId" = ${userId} AND "tutorialId" = ${tutorialId}
+      `);
+
+      const existingProgress = rows.length > 0 ? rows[0] : null;
+
+      try {
+        if (existingProgress) {
+          // Update existing record with raw SQL
+          const now = new Date().toISOString();
+
+          // Check what columns exist in the table
+          const { rows: columnInfo } = await db.execute(`
+            SELECT column_name 
+            FROM information_schema.columns 
+            WHERE table_name = 'user_tutorial_progress'
+          `);
+
+          const columns = columnInfo.map(col => ((col.column_name as string) || '').toLowerCase());
+
+          // Determine correct column name
+          let stepColumnName = "currentStepId";
+          if (!columns.includes("currentstepid") && columns.includes("currentstep")) {
+            stepColumnName = "currentStep";
+          }
+
+          const hasUpdatedAt = columns.includes("updatedat");
+
+          // Use the proper column name and conditionally include updatedAt
+          await db.execute(`
+            UPDATE "user_tutorial_progress" 
+            SET "${stepColumnName}" = ${step}${hasUpdatedAt ? `, "updatedAt" = '${now}'` : ''}
+            WHERE "id" = ${existingProgress.id}
+          `);
+        } else {
+          // Create new record with raw SQL using proper column name
+          const now = new Date().toISOString();
+
+          // Check what columns exist in the table
+          const { rows: columnInfo } = await db.execute(`
+            SELECT column_name 
+            FROM information_schema.columns 
+            WHERE table_name = 'user_tutorial_progress'
+          `);
+
+          const columns = columnInfo.map(col => ((col.column_name as string) || '').toLowerCase());
+
+          // Determine correct column name
+          let stepColumnName = "currentStepId";
+          if (!columns.includes("currentstepid") && columns.includes("currentstep")) {
+            stepColumnName = "currentStep";
+          }
+
+          const hasUpdatedAt = columns.includes("updatedat");
+
+          // Build the query dynamically based on available columns
+          let columnNames = `"userId", "tutorialId", "completed", "skipped", "${stepColumnName}"`;
+          let columnValues = `${userId}, ${tutorialId}, false, false, ${step}`;
+
+          if (hasUpdatedAt) {
+            columnNames += `, "updatedAt"`;
+            columnValues += `, '${now}'`;
+          }
+
+          await db.execute(`
+            INSERT INTO "user_tutorial_progress" (${columnNames})
+            VALUES (${columnValues})
+          `);
+        }
+      } catch (dbError: any) {
+        console.error("Database operation error:", dbError);
+        return res.status(500).json({ 
+          error: 'Failed to update tutorial step', 
+          details: dbError?.message || "Unknown database error"
+        });
+      }
+
+      res.json({ success: true, message: 'Tutorial step updated' });
+    } catch (error) {
+      console.error('Error updating tutorial step:', error);
+      res.status(500).json({ error: 'Failed to update tutorial step' });
+    }
+  });
+
+  // Reset tutorial progress (mainly for admins to test)
+  app.post('/api/tutorials/reset', async (req, res) => {
+    try {
+      let { tutorialId } = req.body;
+
+      // If no tutorial ID provided, find the onboarding tutorial
+      if (!tutorialId) {
+        tutorialId = await findOnboardingTutorialId();
+        if (!tutorialId) {
+          return res.status(404).json({ error: 'No tutorial found' });
+        }
+      }
+
+      const userId = req.user?.id;
+
+      if (!userId) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+
+      // Delete any existing progress
+      await db.execute(`
+        DELETE FROM "user_tutorial_progress"
+        WHERE "userId" = ${userId} AND "tutorialId" = ${tutorialId}
+      `);
+
+      res.json({ success: true, message: 'Tutorial progress reset successfully' });
+    } catch (error) {
+      console.error('Error resetting tutorial progress:', error);
+      res.status(500).json({ error: 'Failed to reset tutorial progress' });
+    }
+  });
 }
 
