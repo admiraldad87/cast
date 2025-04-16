@@ -1366,7 +1366,12 @@ const TutorialManagement: React.FC = () => {
                       <div className="mb-4 p-4 border-2 border-blue-500 bg-gray-50 rounded-md overflow-auto max-h-[500px]">
                         <h3 className="font-semibold mb-2 text-lg">Tutorial Steps Data</h3>
                         <div className="bg-white p-4 rounded">
-                          <pre className="text-sm whitespace-pre-wrap">{JSON.stringify(selectedTutorial.steps, null, 2)}</pre>
+                          {console.log('Selected Tutorial:', selectedTutorial)}
+                          <pre className="text-sm whitespace-pre-wrap">
+                            {selectedTutorial && selectedTutorial.steps ? 
+                              JSON.stringify(selectedTutorial.steps, null, 2) : 
+                              'No steps data available'}
+                          </pre>
                         </div>
                       </div>
                       <div className="text-center py-8 border rounded-md">
