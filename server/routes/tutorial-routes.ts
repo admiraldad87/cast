@@ -717,42 +717,21 @@ router.patch('/:id', async (req, res) => {
       return res.status(403).json({ error: 'Admin permission required' });
     }
 
-    const tutorialSchema = z.object({
-      title: z.string().min(2, "Title must be at least 2 characters"),
-      description: z.string().optional().nullable(),
-      icon: z.string().optional().nullable(),
-      requiredRole: z.string(),
-      status: z.enum(["draft", "published", "archived"]),
-      isOnboarding: z.boolean(),
-      autoStart: z.boolean(),
-      skippable: z.boolean(),
-      triggerPage: z.string().optional().nullable(),
-    });
-
-    const validatedData = tutorialSchema.parse(req.body);
-
-    // Check if tutorial exists
-    const { rows: existingRows } = await db.execute(`
-      SELECT * FROM "tutorials" WHERE "id" = ${tutorialId}
-    `);
-
-    if (existingRows.length === 0) {
-      return res.status(404).json({ error: 'Tutorial not found' });
-    }
+    const { title, description, icon, requiredRole, status, isOnboarding, autoStart, skippable, triggerPage } = req.body;
 
     // Update tutorial
     const now = new Date().toISOString();
     const { rows } = await db.execute(`
       UPDATE "tutorials" SET
-        "title" = '${validatedData.title}',
-        "description" = ${validatedData.description ? `'${validatedData.description}'` : 'NULL'},
-        "icon" = ${validatedData.icon ? `'${validatedData.icon}'` : 'NULL'},
-        "requiredRole" = '${validatedData.requiredRole}',
-        "status" = '${validatedData.status}',
-        "isOnboarding" = ${validatedData.isOnboarding},
-        "autoStart" = ${validatedData.autoStart},
-        "skippable" = ${validatedData.skippable},
-        "triggerPage" = ${validatedData.triggerPage ? `'${validatedData.triggerPage}'` : 'NULL'},
+        "title" = '${title.replace(/'/g, "''")}',
+        "description" = ${description ? `'${description.replace(/'/g, "''")}'` : 'NULL'},
+        "icon" = ${icon ? `'${icon.replace(/'/g, "''")}'` : 'NULL'},
+        "requiredRole" = '${requiredRole}',
+        "status" = '${status}',
+        "isOnboarding" = ${isOnboarding},
+        "autoStart" = ${autoStart},
+        "skippable" = ${skippable},
+        "triggerPage" = ${triggerPage ? `'${triggerPage.replace(/'/g, "''")}'` : 'NULL'},
         "updatedAt" = '${now}',
         "updatedBy" = ${userId}
       WHERE "id" = ${tutorialId}
@@ -760,7 +739,6 @@ router.patch('/:id', async (req, res) => {
     `);
 
     const updatedTutorial = rows[0];
-
     res.json(updatedTutorial);
   } catch (error) {
     console.error('Error updating tutorial:', error);
@@ -929,7 +907,7 @@ router.patch('/:tutorialId/steps/:stepId', async (req, res) => {
     // Properly escape string values
     const escapedTitle = validatedData.title.replace(/'/g, "''");
     const escapedContent = validatedData.content.replace(/'/g, "''");
-    const escapedStepType = validatedData.stepType.replace(/'/g, "''");
+    const escapedStepType = validatedData.stepType.replace(/g, "''");
 
     const { rows } = await db.execute(`
       UPDATE "tutorial_steps" SET
