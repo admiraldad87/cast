@@ -6872,6 +6872,40 @@ export function registerRoutes(app: Express): void {
   });
   
   // Get a specific tutorial with stats (for admin)
+  // Delete tutorial
+  app.delete('/api/tutorials/:id', async (req, res) => {
+    try {
+      const tutorialId = Number(req.params.id);
+      const userId = req.user?.id;
+      const isAdmin = req.user?.role === 'admin' || req.user?.isAdmin;
+
+      if (!userId) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+
+      if (!isAdmin) {
+        return res.status(403).json({ error: 'Admin permission required' });
+      }
+
+      // Delete all steps first (due to foreign key constraints)
+      await db.execute(`
+        DELETE FROM "tutorial_steps"
+        WHERE "tutorialId" = ${tutorialId}
+      `);
+
+      // Delete the tutorial
+      await db.execute(`
+        DELETE FROM "tutorials"
+        WHERE "id" = ${tutorialId}
+      `);
+
+      res.json({ success: true, message: 'Tutorial deleted successfully' });
+    } catch (error) {
+      console.error('Error deleting tutorial:', error);
+      res.status(500).json({ error: 'Failed to delete tutorial' });
+    }
+  });
+
   app.get('/api/tutorials/:id', async (req, res) => {
     try {
       const tutorialId = Number(req.params.id);
