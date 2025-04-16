@@ -6682,31 +6682,13 @@ export function registerRoutes(app: Express): void {
   
   // Tutorial routes (integrated directly rather than imported)
   
-  // Find onboarding tutorial ID - now returns null to disable any automatic onboarding
-  async function findOnboardingTutorialId() {
-    // No longer automatically find any onboarding tutorials
-    // Tutorials must be explicitly triggered by context
-    console.log("Automatic tutorial lookup disabled - must be explicitly triggered");
-    return null;
-  }
-
-  // Add an endpoint to find onboarding tutorials
-  app.get('/api/tutorials/onboarding', async (req, res) => {
-    try {
-      console.log("Onboarding tutorial lookup endpoint called - returning null by design");
-      // This endpoint now intentionally returns null to prevent automatic tutorials
-      // Tutorials must be explicitly triggered by context/UI
-      res.json(null);
-    } catch (error) {
-      console.error('Error finding onboarding tutorial:', error);
-      res.status(500).json({ error: 'Failed to find onboarding tutorial' });
-    }
-  });
+  // Tutorial system - simplified approach with no special onboarding case
+  // All tutorials are treated equally and triggered based on context
 
   // Get tutorial status for a specific tutorial
   app.get('/api/tutorials/status', async (req, res) => {
     try {
-      // If no tutorialId provided, try to find the onboarding tutorial
+      // Require explicit tutorial ID (no more implicit "onboarding" tutorials)
       let tutorialId = req.query.tutorialId ? Number(req.query.tutorialId) : null;
       const userId = req.user?.id;
 
@@ -6714,12 +6696,9 @@ export function registerRoutes(app: Express): void {
         return res.status(401).json({ error: 'Authentication required' });
       }
 
-      // If no tutorialId provided, find the onboarding tutorial
+      // If no tutorial ID provided, return an error
       if (!tutorialId) {
-        tutorialId = await findOnboardingTutorialId();
-        if (!tutorialId) {
-          return res.status(404).json({ error: 'No tutorial found' });
-        }
+        return res.status(400).json({ error: 'Tutorial ID is required' });
       }
 
       // Make sure tutorialId is a valid number to prevent SQL injection or NaN errors
@@ -6779,86 +6758,6 @@ export function registerRoutes(app: Express): void {
     } catch (error) {
       console.error('Error getting tutorial status:', error);
       res.status(500).json({ error: 'Failed to get tutorial status' });
-    }
-  });
-
-  // Get a specific tutorial with stats (for admin)
-  app.get('/api/tutorials/:id', async (req, res) => {
-    try {
-      const tutorialId = Number(req.params.id);
-      const userId = req.user?.id;
-      const isAdmin = req.user?.role === 'admin' || req.user?.isAdmin;
-
-      if (!userId) {
-        return res.status(401).json({ error: 'Authentication required' });
-      }
-
-      if (!isAdmin) {
-        return res.status(403).json({ error: 'Admin permission required' });
-      }
-
-      // Fetch tutorial details using raw SQL due to schema mismatches
-      // Make sure tutorialId is a valid number to prevent SQL injection or NaN errors
-      const tutorialIdSafe = Number.isNaN(Number(tutorialId)) ? null : Number(tutorialId);
-
-      if (tutorialIdSafe === null) {
-        return res.status(400).json({ error: 'Invalid tutorial ID' });
-      }
-      const { rows: tutorialData } = await db.execute(`
-        SELECT * FROM "tutorials" WHERE "id" = ${tutorialIdSafe}
-      `);
-
-      const tutorial = tutorialData.length > 0 ? tutorialData[0] : null;
-
-      if (tutorial) {
-        // Get steps with correct ordering
-        const { rows: stepsData } = await db.execute(`
-          SELECT * FROM "tutorial_steps" 
-          WHERE "tutorialId" = ${tutorialIdSafe}
-          ORDER BY "order" ASC
-        `);
-
-        tutorial.steps = stepsData;
-      }
-
-      if (!tutorial) {
-        return res.status(404).json({ error: 'Tutorial not found' });
-      }
-
-      // Get usage statistics
-      const { rows: progressStats } = await db.execute(`
-        SELECT
-          COUNT(*) AS user_progress_count,
-          SUM(CASE WHEN "completed" = true THEN 1 ELSE 0 END) AS completed_count,
-          SUM(CASE WHEN "skipped" = true THEN 1 ELSE 0 END) AS skipped_count
-        FROM "user_tutorial_progress"
-        WHERE "tutorialId" = ${tutorialIdSafe}
-      `);
-
-      // Ensure stats are properly typed for TypeScript
-      const stats = progressStats.length > 0 ? progressStats[0] : {
-        user_progress_count: "0",
-        completed_count: "0",
-        skipped_count: "0"
-      };
-
-      // Parse stat values with appropriate type handling
-      const userProgressCount = parseInt(stats.user_progress_count?.toString() || '0');
-      const completedCount = parseInt(stats.completed_count?.toString() || '0');
-      const skippedCount = parseInt(stats.skipped_count?.toString() || '0');
-
-      // Combine tutorial data with stats
-      const tutorialWithStats = {
-        ...tutorial,
-        userProgressCount,
-        completedCount,
-        skippedCount
-      };
-
-      res.json(tutorialWithStats);
-    } catch (error) {
-      console.error('Error fetching tutorial details:', error);
-      res.status(500).json({ error: 'Failed to fetch tutorial details' });
     }
   });
 
@@ -6971,18 +6870,95 @@ export function registerRoutes(app: Express): void {
       res.status(500).json({ error: 'Failed to list tutorials' });
     }
   });
+  
+  // Get a specific tutorial with stats (for admin)
+  app.get('/api/tutorials/:id', async (req, res) => {
+    try {
+      const tutorialId = Number(req.params.id);
+      const userId = req.user?.id;
+      const isAdmin = req.user?.role === 'admin' || req.user?.isAdmin;
+
+      if (!userId) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+
+      if (!isAdmin) {
+        return res.status(403).json({ error: 'Admin permission required' });
+      }
+
+      // Fetch tutorial details using raw SQL due to schema mismatches
+      // Make sure tutorialId is a valid number to prevent SQL injection or NaN errors
+      const tutorialIdSafe = Number.isNaN(Number(tutorialId)) ? null : Number(tutorialId);
+
+      if (tutorialIdSafe === null) {
+        return res.status(400).json({ error: 'Invalid tutorial ID' });
+      }
+      const { rows: tutorialData } = await db.execute(`
+        SELECT * FROM "tutorials" WHERE "id" = ${tutorialIdSafe}
+      `);
+
+      const tutorial = tutorialData.length > 0 ? tutorialData[0] : null;
+
+      if (tutorial) {
+        // Get steps with correct ordering
+        const { rows: stepsData } = await db.execute(`
+          SELECT * FROM "tutorial_steps" 
+          WHERE "tutorialId" = ${tutorialIdSafe}
+          ORDER BY "order" ASC
+        `);
+
+        tutorial.steps = stepsData;
+      }
+
+      if (!tutorial) {
+        return res.status(404).json({ error: 'Tutorial not found' });
+      }
+
+      // Get usage statistics
+      const { rows: progressStats } = await db.execute(`
+        SELECT
+          COUNT(*) AS user_progress_count,
+          SUM(CASE WHEN "completed" = true THEN 1 ELSE 0 END) AS completed_count,
+          SUM(CASE WHEN "skipped" = true THEN 1 ELSE 0 END) AS skipped_count
+        FROM "user_tutorial_progress"
+        WHERE "tutorialId" = ${tutorialIdSafe}
+      `);
+
+      // Ensure stats are properly typed for TypeScript
+      const stats = progressStats.length > 0 ? progressStats[0] : {
+        user_progress_count: "0",
+        completed_count: "0",
+        skipped_count: "0"
+      };
+
+      // Parse stat values with appropriate type handling
+      const userProgressCount = parseInt(stats.user_progress_count?.toString() || '0');
+      const completedCount = parseInt(stats.completed_count?.toString() || '0');
+      const skippedCount = parseInt(stats.skipped_count?.toString() || '0');
+
+      // Combine tutorial data with stats
+      const tutorialWithStats = {
+        ...tutorial,
+        userProgressCount,
+        completedCount,
+        skippedCount
+      };
+
+      res.json(tutorialWithStats);
+    } catch (error) {
+      console.error('Error fetching tutorial details:', error);
+      res.status(500).json({ error: 'Failed to fetch tutorial details' });
+    }
+  });
 
   // Mark tutorial as completed
   app.post('/api/tutorials/complete', async (req, res) => {
     try {
       let { tutorialId } = req.body;
 
-      // If no tutorial ID provided, find the onboarding tutorial
+      // Tutorial ID is required
       if (!tutorialId) {
-        tutorialId = await findOnboardingTutorialId();
-        if (!tutorialId) {
-          return res.status(404).json({ error: 'No tutorial found' });
-        }
+        return res.status(400).json({ error: 'Tutorial ID is required' });
       }
 
       const userId = req.user?.id;
@@ -7050,12 +7026,9 @@ export function registerRoutes(app: Express): void {
     try {
       let { tutorialId } = req.body;
 
-      // If no tutorial ID provided, find the onboarding tutorial
+      // Tutorial ID is required
       if (!tutorialId) {
-        tutorialId = await findOnboardingTutorialId();
-        if (!tutorialId) {
-          return res.status(404).json({ error: 'No tutorial found' });
-        }
+        return res.status(400).json({ error: 'Tutorial ID is required' });
       }
 
       const userId = req.user?.id;
@@ -7112,12 +7085,9 @@ export function registerRoutes(app: Express): void {
     try {
       let { tutorialId, step } = req.body;
 
-      // If no tutorial ID provided, find the onboarding tutorial
+      // Tutorial ID is required
       if (!tutorialId) {
-        tutorialId = await findOnboardingTutorialId();
-        if (!tutorialId) {
-          return res.status(404).json({ error: 'No tutorial found' });
-        }
+        return res.status(400).json({ error: 'Tutorial ID is required' });
       }
 
       const userId = req.user?.id;
@@ -7221,12 +7191,9 @@ export function registerRoutes(app: Express): void {
     try {
       let { tutorialId } = req.body;
 
-      // If no tutorial ID provided, find the onboarding tutorial
+      // Tutorial ID is required
       if (!tutorialId) {
-        tutorialId = await findOnboardingTutorialId();
-        if (!tutorialId) {
-          return res.status(404).json({ error: 'No tutorial found' });
-        }
+        return res.status(400).json({ error: 'Tutorial ID is required' });
       }
 
       const userId = req.user?.id;
