@@ -20,7 +20,7 @@ export async function apiRequest(url: string, options: ApiRequestOptions = {}) {
     data = undefined, 
     credentials = 'include' 
   } = options;
-  
+
   const requestOptions: RequestInit = {
     method,
     headers: {
@@ -40,17 +40,19 @@ export async function apiRequest(url: string, options: ApiRequestOptions = {}) {
     // Try to get detailed error message from response
     let errorMessage;
     try {
-      const errorData = await response.json();
+      // Clone the response before reading it
+      const responseClone = response.clone();
+      const errorData = await responseClone.json();
       errorMessage = errorData.message || errorData.error || `${response.status}: ${response.statusText}`;
     } catch (e) {
-      errorMessage = await response.text() || `${response.status}: ${response.statusText}`;
+      errorMessage = `${response.status}: ${response.statusText}`;
     }
 
     if (response.status === 401) {
       const currentPath = window.location.pathname;
       window.location.href = `/login?ref=${encodeURIComponent(currentPath)}`;
     }
-    
+
     throw new Error(errorMessage);
   }
 
@@ -68,26 +70,26 @@ export const queryClient = new QueryClient({
       queryFn: async ({ queryKey }) => {
         // Handle query parameters if they exist in the second element of the queryKey
         let url = queryKey[0] as string;
-        
+
         if (queryKey.length > 1 && typeof queryKey[1] === 'object') {
           const params = queryKey[1] as Record<string, any>;
           const searchParams = new URLSearchParams();
-          
+
           // Convert the object to URL search parameters
           Object.entries(params).forEach(([key, value]) => {
             if (value !== undefined && value !== null && value !== '') {
               searchParams.append(key, String(value));
             }
           });
-          
+
           const queryString = searchParams.toString();
           if (queryString) {
             url = `${url}?${queryString}`;
           }
-          
+
           console.log('Fetching with URL:', url);
         }
-        
+
         return apiRequest(url);
       },
       refetchInterval: false,
