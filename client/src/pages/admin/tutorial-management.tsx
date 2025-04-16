@@ -1,21 +1,60 @@
-import React, { useState, useMemo } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { toast } from '@/hooks/use-toast';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Badge } from '@/components/ui/badge';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Switch } from '@/components/ui/switch';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { Spinner } from '@/components/ui/spinner';
-import { DragDropContext, Droppable, Draggable } from 'react-beautiful-dnd';
-import { Pencil, Trash2, Plus, MoveVertical, ArrowDown, Save, Check, HelpCircle, Award, LayoutGrid, BookOpen, ListChecks, AlertTriangle, Coins, Loader2, ChevronLeft, ChevronRight } from 'lucide-react';
-import { apiRequest } from '@/lib/queryClient';
+import React, { useState, useMemo } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "@/hooks/use-toast";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Badge } from "@/components/ui/badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Spinner } from "@/components/ui/spinner";
+import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
+import {
+  Pencil,
+  Trash2,
+  Plus,
+  MoveVertical,
+  ArrowDown,
+  Save,
+  Check,
+  HelpCircle,
+  Award,
+  LayoutGrid,
+  BookOpen,
+  ListChecks,
+  AlertTriangle,
+  Coins,
+  Loader2,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react";
+import { apiRequest } from "@/lib/queryClient";
 
 interface Tutorial {
   id: number;
@@ -24,7 +63,7 @@ interface Tutorial {
   icon: string | null;
   totalReward: string;
   requiredRole: string;
-  status: 'draft' | 'published' | 'archived';
+  status: "draft" | "published" | "archived";
   isOnboarding: boolean;
   autoStart: boolean;
   skippable: boolean;
@@ -56,7 +95,7 @@ interface TutorialFormData {
   description: string;
   icon: string;
   requiredRole: string;
-  status: 'draft' | 'published' | 'archived';
+  status: "draft" | "published" | "archived";
   isOnboarding: boolean;
   autoStart: boolean;
   skippable: boolean;
@@ -67,32 +106,34 @@ interface StepFormData {
   title: string;
   content: string;
   stepType: string;
-  stepReward: string | number;  // Allow both string and number to handle frontend/backend differences
+  stepReward: string | number; // Allow both string and number to handle frontend/backend differences
   order: number;
 }
 
 const TutorialManagement: React.FC = () => {
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState('all');
-  const [selectedTutorial, setSelectedTutorial] = useState<Tutorial | null>(null);
+  const [activeTab, setActiveTab] = useState("all");
+  const [selectedTutorial, setSelectedTutorial] = useState<Tutorial | null>(
+    null,
+  );
   const [isEditingTutorial, setIsEditingTutorial] = useState(false);
   const [isEditingStep, setIsEditingStep] = useState(false);
   const [tutorialFormData, setTutorialFormData] = useState<TutorialFormData>({
-    title: '',
-    description: '',
-    icon: '',
-    requiredRole: 'user',
-    status: 'draft',
+    title: "",
+    description: "",
+    icon: "",
+    requiredRole: "user",
+    status: "draft",
     isOnboarding: false,
     autoStart: false,
     skippable: true,
-    triggerPage: '',
+    triggerPage: "",
   });
   const [stepFormData, setStepFormData] = useState<StepFormData>({
-    title: '',
-    content: '',
-    stepType: 'text',
-    stepReward: '0',
+    title: "",
+    content: "",
+    stepType: "text",
+    stepReward: "0",
     order: 1,
   });
   const [selectedStep, setSelectedStep] = useState<TutorialStep | null>(null);
@@ -101,61 +142,82 @@ const TutorialManagement: React.FC = () => {
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [isDeleteStepDialogOpen, setIsDeleteStepDialogOpen] = useState(false);
   const [deleteItemId, setDeleteItemId] = useState<number | null>(null);
-  const [searchQuery, setSearchQuery] = useState('');
-  
+  const [searchQuery, setSearchQuery] = useState("");
+
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize] = useState(5);
-  
+
   // Seed Bass Coins Tutorial mutation
   const seedTutorialMutation = useMutation({
     mutationFn: async () => {
-      return await apiRequest('/api/admin/tutorials/seed', {
-        method: 'POST'
+      return await apiRequest("/api/admin/tutorials/seed", {
+        method: "POST",
       });
     },
     onSuccess: (data) => {
       toast({
-        title: 'Success',
-        description: 'Bass Coins tutorial created successfully',
+        title: "Success",
+        description: "Bass Coins tutorial created successfully",
       });
-      queryClient.invalidateQueries({ queryKey: ['tutorials'] });
+      queryClient.invalidateQueries({ queryKey: ["tutorials"] });
       // Select the new tutorial
       setSelectedTutorial(data);
     },
     onError: (error) => {
-      console.error('Failed to seed Bass Coins tutorial:', error);
+      console.error("Failed to seed Bass Coins tutorial:", error);
       toast({
-        title: 'Error',
-        description: 'Failed to create Bass Coins tutorial',
-        variant: 'destructive',
+        title: "Error",
+        description: "Failed to create Bass Coins tutorial",
+        variant: "destructive",
       });
-    }
+    },
   });
 
   // Fetch tutorials with pagination
-  const { data: tutorialsResponse, isLoading: isLoadingTutorials, refetch: refetchTutorials } = useQuery({
-    queryKey: ['tutorials', currentPage, pageSize],
+  const {
+    data: tutorialsResponse,
+    isLoading: isLoadingTutorials,
+    refetch: refetchTutorials,
+  } = useQuery({
+    queryKey: ["tutorials", currentPage, pageSize],
     queryFn: async () => {
       try {
-        const response = await apiRequest(`/api/admin/tutorials/list?page=${currentPage}&pageSize=${pageSize}`);
+        const response = await apiRequest(
+          `/api/admin/tutorials/list?page=${currentPage}&pageSize=${pageSize}`,
+        );
         // Return the response which should contain both tutorials and pagination info
-        return response || { data: [], pagination: { page: 1, pageSize, totalPages: 1, totalItems: 0 } };
+        return (
+          response || {
+            data: [],
+            pagination: { page: 1, pageSize, totalPages: 1, totalItems: 5 },
+          }
+        );
       } catch (error) {
-        console.error('Failed to fetch tutorials:', error);
-        return { data: [], pagination: { page: 1, pageSize, totalPages: 1, totalItems: 0 } };
+        console.error("Failed to fetch tutorials:", error);
+        return {
+          data: [],
+          pagination: { page: 1, pageSize, totalPages: 1, totalItems: 5 },
+        };
       }
-    }
+    },
   });
-  
+
   // Extract tutorials array and pagination data
-  const tutorials = useMemo(() => tutorialsResponse?.data || [], [tutorialsResponse]);
-  const pagination = useMemo(() => tutorialsResponse?.pagination || { 
-    page: 1, 
-    pageSize, 
-    totalPages: 1, 
-    totalItems: 0 
-  }, [tutorialsResponse, pageSize]);
+  const tutorials = useMemo(
+    () => tutorialsResponse?.data || [],
+    [tutorialsResponse],
+  );
+  const pagination = useMemo(
+    () =>
+      tutorialsResponse?.pagination || {
+        page: 1,
+        pageSize,
+        totalPages: 1,
+        totalItems: 0,
+      },
+    [tutorialsResponse, pageSize],
+  );
 
   // Handle pagination navigation
   const handleNextPage = () => {
@@ -175,208 +237,238 @@ const TutorialManagement: React.FC = () => {
     if (!tutorials || !Array.isArray(tutorials) || tutorials.length === 0) {
       return [];
     }
-    
+
     const lowercaseQuery = searchQuery.toLowerCase();
-    let filtered = tutorials.filter(tutorial => 
-      tutorial?.title?.toLowerCase().includes(lowercaseQuery) || 
-      (tutorial?.description && tutorial.description.toLowerCase().includes(lowercaseQuery))
+    let filtered = tutorials.filter(
+      (tutorial) =>
+        tutorial?.title?.toLowerCase().includes(lowercaseQuery) ||
+        (tutorial?.description &&
+          tutorial.description.toLowerCase().includes(lowercaseQuery)),
     );
-    
-    if (activeTab === 'published') {
-      filtered = filtered.filter(tutorial => tutorial.status === 'published');
-    } else if (activeTab === 'draft') {
-      filtered = filtered.filter(tutorial => tutorial.status === 'draft');
-    } else if (activeTab === 'archived') {
-      filtered = filtered.filter(tutorial => tutorial.status === 'archived');
-    } else if (activeTab === 'onboarding') {
-      filtered = filtered.filter(tutorial => tutorial.isOnboarding);
+
+    if (activeTab === "published") {
+      filtered = filtered.filter((tutorial) => tutorial.status === "published");
+    } else if (activeTab === "draft") {
+      filtered = filtered.filter((tutorial) => tutorial.status === "draft");
+    } else if (activeTab === "archived") {
+      filtered = filtered.filter((tutorial) => tutorial.status === "archived");
+    } else if (activeTab === "onboarding") {
+      filtered = filtered.filter((tutorial) => tutorial.isOnboarding);
     }
-    
+
     return filtered;
   }, [tutorials, searchQuery, activeTab]);
 
   // Create tutorial mutation
   const createTutorialMutation = useMutation({
     mutationFn: async (data: TutorialFormData) => {
-      return await apiRequest('/api/tutorials', {
-        method: 'POST',
-        data
+      return await apiRequest("/api/tutorials", {
+        method: "POST",
+        data,
       });
     },
     onSuccess: () => {
       toast({
-        title: 'Success',
-        description: 'Tutorial created successfully',
+        title: "Success",
+        description: "Tutorial created successfully",
       });
       setIsAddingTutorial(false);
       resetTutorialForm();
-      queryClient.invalidateQueries({ queryKey: ['tutorials'] });
+      queryClient.invalidateQueries({ queryKey: ["tutorials"] });
     },
     onError: (error) => {
-      console.error('Failed to create tutorial:', error);
+      console.error("Failed to create tutorial:", error);
       toast({
-        title: 'Error',
-        description: 'Failed to create tutorial',
-        variant: 'destructive',
+        title: "Error",
+        description: "Failed to create tutorial",
+        variant: "destructive",
       });
-    }
+    },
   });
 
   // Update tutorial mutation
   const updateTutorialMutation = useMutation({
-    mutationFn: async ({ id, data }: { id: number, data: TutorialFormData }) => {
+    mutationFn: async ({
+      id,
+      data,
+    }: {
+      id: number;
+      data: TutorialFormData;
+    }) => {
       return await apiRequest(`/api/tutorials/${id}`, {
-        method: 'PATCH',
-        data
+        method: "PATCH",
+        data,
       });
     },
     onSuccess: () => {
       toast({
-        title: 'Success',
-        description: 'Tutorial updated successfully',
+        title: "Success",
+        description: "Tutorial updated successfully",
       });
       setIsEditingTutorial(false);
-      queryClient.invalidateQueries({ queryKey: ['tutorials'] });
+      queryClient.invalidateQueries({ queryKey: ["tutorials"] });
     },
     onError: (error) => {
-      console.error('Failed to update tutorial:', error);
+      console.error("Failed to update tutorial:", error);
       toast({
-        title: 'Error',
-        description: 'Failed to update tutorial',
-        variant: 'destructive',
+        title: "Error",
+        description: "Failed to update tutorial",
+        variant: "destructive",
       });
-    }
+    },
   });
 
   // Delete tutorial mutation
   const deleteTutorialMutation = useMutation({
     mutationFn: async (id: number) => {
       return await apiRequest(`/api/tutorials/${id}`, {
-        method: 'DELETE'
+        method: "DELETE",
       });
     },
     onSuccess: () => {
       toast({
-        title: 'Success',
-        description: 'Tutorial deleted successfully',
+        title: "Success",
+        description: "Tutorial deleted successfully",
       });
       setIsDeleteDialogOpen(false);
       setDeleteItemId(null);
       setSelectedTutorial(null);
-      queryClient.invalidateQueries({ queryKey: ['tutorials'] });
+      queryClient.invalidateQueries({ queryKey: ["tutorials"] });
     },
     onError: (error) => {
-      console.error('Failed to delete tutorial:', error);
+      console.error("Failed to delete tutorial:", error);
       toast({
-        title: 'Error',
-        description: 'Failed to delete tutorial',
-        variant: 'destructive',
+        title: "Error",
+        description: "Failed to delete tutorial",
+        variant: "destructive",
       });
-    }
+    },
   });
 
   // Create step mutation
   const createStepMutation = useMutation({
-    mutationFn: async ({ tutorialId, data }: { tutorialId: number, data: StepFormData }) => {
+    mutationFn: async ({
+      tutorialId,
+      data,
+    }: {
+      tutorialId: number;
+      data: StepFormData;
+    }) => {
       return await apiRequest(`/api/tutorials/${tutorialId}/steps`, {
-        method: 'POST',
-        data
+        method: "POST",
+        data,
       });
     },
     onSuccess: () => {
       toast({
-        title: 'Success',
-        description: 'Step added successfully',
+        title: "Success",
+        description: "Step added successfully",
       });
       setIsAddingStep(false);
       resetStepForm();
-      queryClient.invalidateQueries({ queryKey: ['tutorials'] });
+      queryClient.invalidateQueries({ queryKey: ["tutorials"] });
     },
     onError: (error) => {
-      console.error('Failed to add step:', error);
+      console.error("Failed to add step:", error);
       toast({
-        title: 'Error',
-        description: 'Failed to add step',
-        variant: 'destructive',
+        title: "Error",
+        description: "Failed to add step",
+        variant: "destructive",
       });
-    }
+    },
   });
 
   // Update step mutation
   const updateStepMutation = useMutation({
-    mutationFn: async ({ tutorialId, stepId, data }: { tutorialId: number, stepId: number, data: StepFormData }) => {
+    mutationFn: async ({
+      tutorialId,
+      stepId,
+      data,
+    }: {
+      tutorialId: number;
+      stepId: number;
+      data: StepFormData;
+    }) => {
       return await apiRequest(`/api/tutorials/${tutorialId}/steps/${stepId}`, {
-        method: 'PATCH',
-        data
+        method: "PATCH",
+        data,
       });
     },
     onSuccess: () => {
       toast({
-        title: 'Success',
-        description: 'Step updated successfully',
+        title: "Success",
+        description: "Step updated successfully",
       });
       setIsEditingStep(false);
       setSelectedStep(null);
-      queryClient.invalidateQueries({ queryKey: ['tutorials'] });
+      queryClient.invalidateQueries({ queryKey: ["tutorials"] });
     },
     onError: (error) => {
-      console.error('Failed to update step:', error);
+      console.error("Failed to update step:", error);
       toast({
-        title: 'Error',
-        description: 'Failed to update step',
-        variant: 'destructive',
+        title: "Error",
+        description: "Failed to update step",
+        variant: "destructive",
       });
-    }
+    },
   });
 
   // Delete step mutation
   const deleteStepMutation = useMutation({
-    mutationFn: async ({ tutorialId, stepId }: { tutorialId: number, stepId: number }) => {
+    mutationFn: async ({
+      tutorialId,
+      stepId,
+    }: {
+      tutorialId: number;
+      stepId: number;
+    }) => {
       return await apiRequest(`/api/tutorials/${tutorialId}/steps/${stepId}`, {
-        method: 'DELETE'
+        method: "DELETE",
       });
     },
     onSuccess: () => {
       toast({
-        title: 'Success',
-        description: 'Step deleted successfully',
+        title: "Success",
+        description: "Step deleted successfully",
       });
       setIsDeleteStepDialogOpen(false);
       setDeleteItemId(null);
-      queryClient.invalidateQueries({ queryKey: ['tutorials'] });
+      queryClient.invalidateQueries({ queryKey: ["tutorials"] });
     },
     onError: (error) => {
-      console.error('Failed to delete step:', error);
+      console.error("Failed to delete step:", error);
       toast({
-        title: 'Error',
-        description: 'Failed to delete step',
-        variant: 'destructive',
+        title: "Error",
+        description: "Failed to delete step",
+        variant: "destructive",
       });
-    }
+    },
   });
 
   // Reset form states
   const resetTutorialForm = () => {
     setTutorialFormData({
-      title: '',
-      description: '',
-      icon: '',
-      requiredRole: 'user',
-      status: 'draft',
+      title: "",
+      description: "",
+      icon: "",
+      requiredRole: "user",
+      status: "draft",
       isOnboarding: false,
       autoStart: false,
       skippable: true,
-      triggerPage: '',
+      triggerPage: "",
     });
   };
 
   const resetStepForm = () => {
     setStepFormData({
-      title: '',
-      content: '',
-      stepType: 'text',
-      stepReward: '0',
-      order: selectedTutorial?.steps?.length ? selectedTutorial.steps.length + 1 : 1,
+      title: "",
+      content: "",
+      stepType: "text",
+      stepReward: "0",
+      order: selectedTutorial?.steps?.length
+        ? selectedTutorial.steps.length + 1
+        : 1,
     });
   };
 
@@ -389,38 +481,46 @@ const TutorialManagement: React.FC = () => {
   };
 
   // Handle tutorial form changes
-  const handleTutorialFormChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+  const handleTutorialFormChange = (
+    e: React.ChangeEvent<
+      HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+    >,
+  ) => {
     const { name, value } = e.target;
-    setTutorialFormData(prev => ({ ...prev, [name]: value }));
+    setTutorialFormData((prev) => ({ ...prev, [name]: value }));
   };
 
   // Handle boolean switches
   const handleSwitchChange = (name: string, checked: boolean) => {
-    setTutorialFormData(prev => ({ ...prev, [name]: checked }));
+    setTutorialFormData((prev) => ({ ...prev, [name]: checked }));
   };
 
   // Handle step form changes
-  const handleStepFormChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+  const handleStepFormChange = (
+    e: React.ChangeEvent<
+      HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+    >,
+  ) => {
     const { name, value } = e.target;
-    setStepFormData(prev => ({ ...prev, [name]: value }));
+    setStepFormData((prev) => ({ ...prev, [name]: value }));
   };
 
   // Begin editing tutorial
   const handleEditTutorial = () => {
     if (!selectedTutorial) return;
-    
+
     setTutorialFormData({
       title: selectedTutorial.title,
-      description: selectedTutorial.description || '',
-      icon: selectedTutorial.icon || '',
+      description: selectedTutorial.description || "",
+      icon: selectedTutorial.icon || "",
       requiredRole: selectedTutorial.requiredRole,
       status: selectedTutorial.status,
       isOnboarding: selectedTutorial.isOnboarding,
       autoStart: selectedTutorial.autoStart,
       skippable: selectedTutorial.skippable,
-      triggerPage: selectedTutorial.triggerPage || '',
+      triggerPage: selectedTutorial.triggerPage || "",
     });
-    
+
     setIsEditingTutorial(true);
   };
 
@@ -431,7 +531,7 @@ const TutorialManagement: React.FC = () => {
     } else if (isEditingTutorial && selectedTutorial) {
       updateTutorialMutation.mutate({
         id: selectedTutorial.id,
-        data: tutorialFormData
+        data: tutorialFormData,
       });
     }
   };
@@ -453,25 +553,26 @@ const TutorialManagement: React.FC = () => {
   // Submit step form
   const handleStepSubmit = () => {
     if (!selectedTutorial) return;
-    
+
     // Convert stepReward from string to number to match the server's expectation
     const processedData = {
       ...stepFormData,
-      stepReward: typeof stepFormData.stepReward === 'string' 
-        ? parseFloat(stepFormData.stepReward) || 0 
-        : stepFormData.stepReward
+      stepReward:
+        typeof stepFormData.stepReward === "string"
+          ? parseFloat(stepFormData.stepReward) || 0
+          : stepFormData.stepReward,
     };
-    
+
     if (isAddingStep) {
       createStepMutation.mutate({
         tutorialId: selectedTutorial.id,
-        data: processedData
+        data: processedData,
       });
     } else if (isEditingStep && selectedStep) {
       updateStepMutation.mutate({
         tutorialId: selectedTutorial.id,
         stepId: selectedStep.id,
-        data: processedData
+        data: processedData,
       });
     }
   };
@@ -500,7 +601,7 @@ const TutorialManagement: React.FC = () => {
     if (deleteItemId && selectedTutorial) {
       deleteStepMutation.mutate({
         tutorialId: selectedTutorial.id,
-        stepId: deleteItemId
+        stepId: deleteItemId,
       });
     }
   };
@@ -508,51 +609,54 @@ const TutorialManagement: React.FC = () => {
   // Handle drag and drop reordering of steps
   const handleDragEnd = async (result: any) => {
     if (!result.destination || !selectedTutorial) return;
-    
+
     const items = Array.from(selectedTutorial.steps);
     const [reorderedItem] = items.splice(result.source.index, 1);
     items.splice(result.destination.index, 0, reorderedItem);
-    
+
     // Update local state first for responsive UI
     setSelectedTutorial({
       ...selectedTutorial,
       steps: items.map((item, index) => ({
         ...item,
         order: index + 1,
-      }))
+      })),
     });
-    
+
     // Then make API calls to update each step's order
     try {
       // Create an array of promises for each step update
       const updatePromises = items.map((step, index) =>
         apiRequest(`/api/tutorials/${selectedTutorial.id}/steps/${step.id}`, {
-          method: 'PATCH',
+          method: "PATCH",
           data: {
             ...step,
             // Convert any string values to proper types for API validation
             order: index + 1,
-            stepReward: typeof step.stepReward === 'string' ? parseFloat(step.stepReward) || 0 : step.stepReward,
-          }
-        })
+            stepReward:
+              typeof step.stepReward === "string"
+                ? parseFloat(step.stepReward) || 0
+                : step.stepReward,
+          },
+        }),
       );
-      
+
       // Wait for all updates to complete
       await Promise.all(updatePromises);
-      
+
       // Refresh the data
-      queryClient.invalidateQueries({ queryKey: ['tutorials'] });
-      
+      queryClient.invalidateQueries({ queryKey: ["tutorials"] });
+
       toast({
-        title: 'Success',
-        description: 'Steps reordered successfully',
+        title: "Success",
+        description: "Steps reordered successfully",
       });
     } catch (error) {
-      console.error('Failed to reorder steps:', error);
+      console.error("Failed to reorder steps:", error);
       toast({
-        title: 'Error',
-        description: 'Failed to reorder steps',
-        variant: 'destructive',
+        title: "Error",
+        description: "Failed to reorder steps",
+        variant: "destructive",
       });
       // Refetch to restore correct order
       refetchTutorials();
@@ -590,21 +694,21 @@ const TutorialManagement: React.FC = () => {
   // Get status badge color
   const getStatusBadgeColor = (status: string) => {
     switch (status) {
-      case 'published':
-        return 'bg-green-500';
-      case 'draft':
-        return 'bg-yellow-500';
-      case 'archived':
-        return 'bg-gray-500';
+      case "published":
+        return "bg-green-500";
+      case "draft":
+        return "bg-yellow-500";
+      case "archived":
+        return "bg-gray-500";
       default:
-        return 'bg-blue-500';
+        return "bg-blue-500";
     }
   };
 
   // Format step reward for display
   const formatStepReward = (reward: string) => {
     const value = parseFloat(reward);
-    return isNaN(value) ? '0' : value.toString();
+    return isNaN(value) ? "0" : value.toString();
   };
 
   if (isLoadingTutorials) {
@@ -620,7 +724,7 @@ const TutorialManagement: React.FC = () => {
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-3xl font-bold">Tutorial Management</h1>
         <div className="flex space-x-2">
-          <Button 
+          <Button
             onClick={() => seedTutorialMutation.mutate()}
             disabled={seedTutorialMutation.isPending}
             variant="outline"
@@ -644,7 +748,9 @@ const TutorialManagement: React.FC = () => {
           <Card>
             <CardHeader>
               <CardTitle>Tutorials</CardTitle>
-              <CardDescription>Manage your tutorials and guided experiences</CardDescription>
+              <CardDescription>
+                Manage your tutorials and guided experiences
+              </CardDescription>
               <div className="mt-2">
                 <Input
                   placeholder="Search tutorials..."
@@ -653,7 +759,12 @@ const TutorialManagement: React.FC = () => {
                   className="w-full"
                 />
               </div>
-              <Tabs defaultValue="all" value={activeTab} onValueChange={setActiveTab} className="mt-4">
+              <Tabs
+                defaultValue="all"
+                value={activeTab}
+                onValueChange={setActiveTab}
+                className="mt-4"
+              >
                 <TabsList className="grid grid-cols-4 mb-4">
                   <TabsTrigger value="all">All</TabsTrigger>
                   <TabsTrigger value="published">Published</TabsTrigger>
@@ -676,7 +787,9 @@ const TutorialManagement: React.FC = () => {
                       <div
                         key={tutorial.id}
                         className={`p-3 rounded-md cursor-pointer transition-colors hover:bg-accent ${
-                          selectedTutorial?.id === tutorial.id ? 'bg-accent' : ''
+                          selectedTutorial?.id === tutorial.id
+                            ? "bg-accent"
+                            : ""
                         }`}
                         onClick={() => handleSelectTutorial(tutorial)}
                       >
@@ -687,7 +800,9 @@ const TutorialManagement: React.FC = () => {
                               {tutorial.description}
                             </p>
                           </div>
-                          <Badge className={getStatusBadgeColor(tutorial.status)}>
+                          <Badge
+                            className={getStatusBadgeColor(tutorial.status)}
+                          >
                             {tutorial.status}
                           </Badge>
                         </div>
@@ -713,27 +828,29 @@ const TutorialManagement: React.FC = () => {
                   )}
                 </div>
               </ScrollArea>
-              
+
               {/* Pagination controls */}
               <div className="flex items-center justify-between mt-4 border-t pt-4">
                 <div className="text-sm text-muted-foreground">
                   Page {pagination.page} of {pagination.totalPages}
                 </div>
                 <div className="flex gap-2">
-                  <Button 
-                    variant="outline" 
-                    size="sm" 
+                  <Button
+                    variant="outline"
+                    size="sm"
                     onClick={handlePrevPage}
                     disabled={currentPage <= 1 || isLoadingTutorials}
                   >
                     <ChevronLeft className="h-4 w-4 mr-1" />
                     Previous
                   </Button>
-                  <Button 
-                    variant="outline" 
-                    size="sm" 
+                  <Button
+                    variant="outline"
+                    size="sm"
                     onClick={handleNextPage}
-                    disabled={currentPage >= pagination.totalPages || isLoadingTutorials}
+                    disabled={
+                      currentPage >= pagination.totalPages || isLoadingTutorials
+                    }
                   >
                     Next
                     <ChevronRight className="h-4 w-4 ml-1" />
@@ -749,12 +866,13 @@ const TutorialManagement: React.FC = () => {
           {isAddingTutorial || isEditingTutorial ? (
             <Card>
               <CardHeader>
-                <CardTitle>{isAddingTutorial ? 'Create New Tutorial' : 'Edit Tutorial'}</CardTitle>
+                <CardTitle>
+                  {isAddingTutorial ? "Create New Tutorial" : "Edit Tutorial"}
+                </CardTitle>
                 <CardDescription>
-                  {isAddingTutorial 
-                    ? 'Create a new interactive tutorial for your users' 
-                    : 'Modify this tutorial\'s details'
-                  }
+                  {isAddingTutorial
+                    ? "Create a new interactive tutorial for your users"
+                    : "Modify this tutorial's details"}
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -782,7 +900,7 @@ const TutorialManagement: React.FC = () => {
                       />
                     </div>
                   </div>
-                  
+
                   <div className="space-y-2">
                     <Label htmlFor="description">Description</Label>
                     <Textarea
@@ -794,14 +912,19 @@ const TutorialManagement: React.FC = () => {
                       rows={3}
                     />
                   </div>
-                  
+
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <Label htmlFor="status">Status</Label>
                       <Select
                         name="status"
                         value={tutorialFormData.status}
-                        onValueChange={(value) => setTutorialFormData(prev => ({ ...prev, status: value as 'draft' | 'published' | 'archived' }))}
+                        onValueChange={(value) =>
+                          setTutorialFormData((prev) => ({
+                            ...prev,
+                            status: value as "draft" | "published" | "archived",
+                          }))
+                        }
                       >
                         <SelectTrigger>
                           <SelectValue placeholder="Select status" />
@@ -813,13 +936,18 @@ const TutorialManagement: React.FC = () => {
                         </SelectContent>
                       </Select>
                     </div>
-                    
+
                     <div className="space-y-2">
                       <Label htmlFor="requiredRole">Required Role</Label>
                       <Select
                         name="requiredRole"
                         value={tutorialFormData.requiredRole}
-                        onValueChange={(value) => setTutorialFormData(prev => ({ ...prev, requiredRole: value }))}
+                        onValueChange={(value) =>
+                          setTutorialFormData((prev) => ({
+                            ...prev,
+                            requiredRole: value,
+                          }))
+                        }
                       >
                         <SelectTrigger>
                           <SelectValue placeholder="Select required role" />
@@ -832,10 +960,12 @@ const TutorialManagement: React.FC = () => {
                       </Select>
                     </div>
                   </div>
-                  
+
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <Label htmlFor="triggerPage">Trigger Page (optional)</Label>
+                      <Label htmlFor="triggerPage">
+                        Trigger Page (optional)
+                      </Label>
                       <Input
                         id="triggerPage"
                         name="triggerPage"
@@ -845,11 +975,13 @@ const TutorialManagement: React.FC = () => {
                       />
                     </div>
                   </div>
-                  
+
                   <div className="space-y-4 pt-4">
                     <div className="flex items-center justify-between">
                       <div className="space-y-0.5">
-                        <Label htmlFor="isOnboarding">Onboarding Tutorial</Label>
+                        <Label htmlFor="isOnboarding">
+                          Onboarding Tutorial
+                        </Label>
                         <p className="text-sm text-muted-foreground">
                           Show this tutorial to new users
                         </p>
@@ -857,10 +989,12 @@ const TutorialManagement: React.FC = () => {
                       <Switch
                         id="isOnboarding"
                         checked={tutorialFormData.isOnboarding}
-                        onCheckedChange={(checked) => handleSwitchChange('isOnboarding', checked)}
+                        onCheckedChange={(checked) =>
+                          handleSwitchChange("isOnboarding", checked)
+                        }
                       />
                     </div>
-                    
+
                     <div className="flex items-center justify-between">
                       <div className="space-y-0.5">
                         <Label htmlFor="autoStart">Auto Start</Label>
@@ -871,10 +1005,12 @@ const TutorialManagement: React.FC = () => {
                       <Switch
                         id="autoStart"
                         checked={tutorialFormData.autoStart}
-                        onCheckedChange={(checked) => handleSwitchChange('autoStart', checked)}
+                        onCheckedChange={(checked) =>
+                          handleSwitchChange("autoStart", checked)
+                        }
                       />
                     </div>
-                    
+
                     <div className="flex items-center justify-between">
                       <div className="space-y-0.5">
                         <Label htmlFor="skippable">Skippable</Label>
@@ -885,7 +1021,9 @@ const TutorialManagement: React.FC = () => {
                       <Switch
                         id="skippable"
                         checked={tutorialFormData.skippable}
-                        onCheckedChange={(checked) => handleSwitchChange('skippable', checked)}
+                        onCheckedChange={(checked) =>
+                          handleSwitchChange("skippable", checked)
+                        }
                       />
                     </div>
                   </div>
@@ -895,8 +1033,11 @@ const TutorialManagement: React.FC = () => {
                 <Button variant="outline" onClick={handleCancelEdit}>
                   Cancel
                 </Button>
-                <Button onClick={handleTutorialSubmit} disabled={!tutorialFormData.title}>
-                  {isAddingTutorial ? 'Create' : 'Save Changes'}
+                <Button
+                  onClick={handleTutorialSubmit}
+                  disabled={!tutorialFormData.title}
+                >
+                  {isAddingTutorial ? "Create" : "Save Changes"}
                 </Button>
               </CardFooter>
             </Card>
@@ -906,29 +1047,47 @@ const TutorialManagement: React.FC = () => {
                 <div className="flex justify-between items-start">
                   <div>
                     <CardTitle>{selectedTutorial.title}</CardTitle>
-                    <CardDescription>{selectedTutorial.description}</CardDescription>
+                    <CardDescription>
+                      {selectedTutorial.description}
+                    </CardDescription>
                   </div>
                   <div className="flex gap-2">
-                    <Button variant="outline" size="sm" onClick={handleEditTutorial}>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={handleEditTutorial}
+                    >
                       <Pencil className="h-4 w-4 mr-1" /> Edit
                     </Button>
-                    <Button variant="destructive" size="sm" onClick={() => handleDeleteTutorial(selectedTutorial.id)}>
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      onClick={() => handleDeleteTutorial(selectedTutorial.id)}
+                    >
                       <Trash2 className="h-4 w-4 mr-1" /> Delete
                     </Button>
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2 mt-2">
-                  <Badge className={getStatusBadgeColor(selectedTutorial.status)}>
+                  <Badge
+                    className={getStatusBadgeColor(selectedTutorial.status)}
+                  >
                     {selectedTutorial.status}
                   </Badge>
                   {selectedTutorial.isOnboarding && (
-                    <Badge variant="outline" className="bg-blue-100">Onboarding</Badge>
+                    <Badge variant="outline" className="bg-blue-100">
+                      Onboarding
+                    </Badge>
                   )}
                   {!selectedTutorial.skippable && (
-                    <Badge variant="outline" className="bg-red-100">Required</Badge>
+                    <Badge variant="outline" className="bg-red-100">
+                      Required
+                    </Badge>
                   )}
                   {selectedTutorial.autoStart && (
-                    <Badge variant="outline" className="bg-green-100">Auto-start</Badge>
+                    <Badge variant="outline" className="bg-green-100">
+                      Auto-start
+                    </Badge>
                   )}
                   {selectedTutorial.triggerPage && (
                     <Badge variant="outline" className="bg-purple-100">
@@ -936,27 +1095,39 @@ const TutorialManagement: React.FC = () => {
                     </Badge>
                   )}
                 </div>
-                
+
                 <div className="grid grid-cols-3 gap-2 mt-4">
                   <div className="bg-muted rounded-md p-3 text-center">
                     <p className="text-sm text-muted-foreground">Total Steps</p>
-                    <p className="text-2xl font-bold">{selectedTutorial.steps?.length || 0}</p>
-                  </div>
-                  <div className="bg-muted rounded-md p-3 text-center">
-                    <p className="text-sm text-muted-foreground">Total Reward</p>
-                    <p className="text-2xl font-bold">{selectedTutorial.totalReward || 0}</p>
-                  </div>
-                  <div className="bg-muted rounded-md p-3 text-center">
-                    <p className="text-sm text-muted-foreground">Completion Rate</p>
                     <p className="text-2xl font-bold">
-                      {selectedTutorial.userProgressCount ? 
-                        Math.round((selectedTutorial.completedCount || 0) / selectedTutorial.userProgressCount * 100) + '%' 
-                        : '0%'}
+                      {selectedTutorial.steps?.length || 0}
+                    </p>
+                  </div>
+                  <div className="bg-muted rounded-md p-3 text-center">
+                    <p className="text-sm text-muted-foreground">
+                      Total Reward
+                    </p>
+                    <p className="text-2xl font-bold">
+                      {selectedTutorial.totalReward || 0}
+                    </p>
+                  </div>
+                  <div className="bg-muted rounded-md p-3 text-center">
+                    <p className="text-sm text-muted-foreground">
+                      Completion Rate
+                    </p>
+                    <p className="text-2xl font-bold">
+                      {selectedTutorial.userProgressCount
+                        ? Math.round(
+                            ((selectedTutorial.completedCount || 0) /
+                              selectedTutorial.userProgressCount) *
+                              100,
+                          ) + "%"
+                        : "0%"}
                     </p>
                   </div>
                 </div>
               </CardHeader>
-              
+
               <CardContent>
                 <div className="mb-4 flex justify-between items-center">
                   <h3 className="text-lg font-semibold">Tutorial Steps</h3>
@@ -964,11 +1135,13 @@ const TutorialManagement: React.FC = () => {
                     <Plus className="h-4 w-4 mr-1" /> Add Step
                   </Button>
                 </div>
-                
+
                 {isAddingStep || isEditingStep ? (
                   <Card>
                     <CardHeader>
-                      <CardTitle>{isAddingStep ? 'Add New Step' : 'Edit Step'}</CardTitle>
+                      <CardTitle>
+                        {isAddingStep ? "Add New Step" : "Edit Step"}
+                      </CardTitle>
                     </CardHeader>
                     <CardContent>
                       <div className="space-y-4">
@@ -989,7 +1162,12 @@ const TutorialManagement: React.FC = () => {
                             <Select
                               name="stepType"
                               value={stepFormData.stepType}
-                              onValueChange={(value) => setStepFormData(prev => ({ ...prev, stepType: value }))}
+                              onValueChange={(value) =>
+                                setStepFormData((prev) => ({
+                                  ...prev,
+                                  stepType: value,
+                                }))
+                              }
                             >
                               <SelectTrigger>
                                 <SelectValue placeholder="Select step type" />
@@ -1003,12 +1181,14 @@ const TutorialManagement: React.FC = () => {
                             </Select>
                           </div>
                         </div>
-                        
+
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                           <div className="space-y-2">
                             <Label htmlFor="step-reward">
                               Step Reward
-                              <Badge className="ml-2 bg-green-100 text-green-800">Bass Coins</Badge>
+                              <Badge className="ml-2 bg-green-100 text-green-800">
+                                Bass Coins
+                              </Badge>
                             </Label>
                             <Input
                               id="step-reward"
@@ -1034,7 +1214,7 @@ const TutorialManagement: React.FC = () => {
                             />
                           </div>
                         </div>
-                        
+
                         <div className="space-y-2">
                           <Label htmlFor="step-content">Content</Label>
                           <Textarea
@@ -1053,11 +1233,11 @@ const TutorialManagement: React.FC = () => {
                       <Button variant="outline" onClick={handleCancelStepEdit}>
                         Cancel
                       </Button>
-                      <Button 
-                        onClick={handleStepSubmit} 
+                      <Button
+                        onClick={handleStepSubmit}
                         disabled={!stepFormData.title || !stepFormData.content}
                       >
-                        {isAddingStep ? 'Add Step' : 'Save Changes'}
+                        {isAddingStep ? "Add Step" : "Save Changes"}
                       </Button>
                     </CardFooter>
                   </Card>
@@ -1073,7 +1253,11 @@ const TutorialManagement: React.FC = () => {
                               className="space-y-2"
                             >
                               {selectedTutorial.steps.map((step, index) => (
-                                <Draggable key={step.id} draggableId={step.id.toString()} index={index}>
+                                <Draggable
+                                  key={step.id}
+                                  draggableId={step.id.toString()}
+                                  index={index}
+                                >
                                   {(provided) => (
                                     <div
                                       ref={provided.innerRef}
@@ -1090,21 +1274,36 @@ const TutorialManagement: React.FC = () => {
                                           </div>
                                           <div>
                                             <div className="flex items-center">
-                                              <Badge variant="outline" className="mr-2 bg-muted">
+                                              <Badge
+                                                variant="outline"
+                                                className="mr-2 bg-muted"
+                                              >
                                                 {step.order}
                                               </Badge>
-                                              <h4 className="font-medium">{step.title}</h4>
+                                              <h4 className="font-medium">
+                                                {step.title}
+                                              </h4>
                                             </div>
                                             <p className="text-sm text-muted-foreground mt-1 line-clamp-2">
                                               {step.content}
                                             </p>
                                             <div className="flex gap-2 mt-2">
-                                              <Badge variant="outline" className="bg-blue-50 text-blue-700">
+                                              <Badge
+                                                variant="outline"
+                                                className="bg-blue-50 text-blue-700"
+                                              >
                                                 {step.stepType}
                                               </Badge>
-                                              {parseFloat(step.stepReward) > 0 && (
-                                                <Badge variant="outline" className="bg-green-50 text-green-700">
-                                                  {formatStepReward(step.stepReward)} coins
+                                              {parseFloat(step.stepReward) >
+                                                0 && (
+                                                <Badge
+                                                  variant="outline"
+                                                  className="bg-green-50 text-green-700"
+                                                >
+                                                  {formatStepReward(
+                                                    step.stepReward,
+                                                  )}{" "}
+                                                  coins
                                                 </Badge>
                                               )}
                                             </div>
@@ -1121,7 +1320,9 @@ const TutorialManagement: React.FC = () => {
                                           <Button
                                             variant="ghost"
                                             size="icon"
-                                            onClick={() => handleDeleteStep(step.id)}
+                                            onClick={() =>
+                                              handleDeleteStep(step.id)
+                                            }
                                             className="text-destructive"
                                           >
                                             <Trash2 className="h-4 w-4" />
@@ -1143,7 +1344,11 @@ const TutorialManagement: React.FC = () => {
                         <p className="mt-2 text-muted-foreground">
                           No steps have been created for this tutorial yet
                         </p>
-                        <Button variant="outline" className="mt-4" onClick={handleAddStep}>
+                        <Button
+                          variant="outline"
+                          className="mt-4"
+                          onClick={handleAddStep}
+                        >
                           <Plus className="h-4 w-4 mr-1" /> Add First Step
                         </Button>
                       </div>
@@ -1156,29 +1361,38 @@ const TutorialManagement: React.FC = () => {
             <Card className="h-full flex flex-col items-center justify-center py-12">
               <div className="text-center max-w-md">
                 <BookOpen className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-                <h3 className="text-xl font-semibold mb-2">Tutorial Management</h3>
+                <h3 className="text-xl font-semibold mb-2">
+                  Tutorial Management
+                </h3>
                 <p className="text-muted-foreground mb-6">
-                  Create interactive tutorials to guide users through your platform's features.
-                  Select a tutorial from the list or create a new one to get started.
+                  Create interactive tutorials to guide users through your
+                  platform's features. Select a tutorial from the list or create
+                  a new one to get started.
                 </p>
                 <div className="space-y-4">
                   <div className="flex items-center">
                     <div className="bg-blue-100 p-2 rounded-full">
                       <BookOpen className="h-5 w-5 text-blue-700" />
                     </div>
-                    <p className="ml-3 text-left">Create step-by-step tutorials with rich content</p>
+                    <p className="ml-3 text-left">
+                      Create step-by-step tutorials with rich content
+                    </p>
                   </div>
                   <div className="flex items-center">
                     <div className="bg-green-100 p-2 rounded-full">
                       <Award className="h-5 w-5 text-green-700" />
                     </div>
-                    <p className="ml-3 text-left">Reward users with Bass Coins for completing steps</p>
+                    <p className="ml-3 text-left">
+                      Reward users with Bass Coins for completing steps
+                    </p>
                   </div>
                   <div className="flex items-center">
                     <div className="bg-purple-100 p-2 rounded-full">
                       <LayoutGrid className="h-5 w-5 text-purple-700" />
                     </div>
-                    <p className="ml-3 text-left">Customize triggers, visibility, and user permissions</p>
+                    <p className="ml-3 text-left">
+                      Customize triggers, visibility, and user permissions
+                    </p>
                   </div>
                 </div>
                 <Button className="mt-6" onClick={handleAddTutorial}>
@@ -1196,18 +1410,23 @@ const TutorialManagement: React.FC = () => {
           <DialogHeader>
             <DialogTitle>Delete Tutorial</DialogTitle>
             <DialogDescription>
-              Are you sure you want to delete this tutorial? This action cannot be undone and will
-              also delete all steps and user progress associated with this tutorial.
+              Are you sure you want to delete this tutorial? This action cannot
+              be undone and will also delete all steps and user progress
+              associated with this tutorial.
             </DialogDescription>
           </DialogHeader>
           <div className="bg-amber-50 border border-amber-200 rounded-md p-3 flex items-start">
             <AlertTriangle className="h-5 w-5 text-amber-500 mr-2 flex-shrink-0 mt-0.5" />
             <p className="text-sm text-amber-800">
-              This will remove any Bass Coins rewards users have earned from this tutorial.
+              This will remove any Bass Coins rewards users have earned from
+              this tutorial.
             </p>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setIsDeleteDialogOpen(false)}>
+            <Button
+              variant="outline"
+              onClick={() => setIsDeleteDialogOpen(false)}
+            >
               Cancel
             </Button>
             <Button variant="destructive" onClick={confirmDeleteTutorial}>
@@ -1218,17 +1437,24 @@ const TutorialManagement: React.FC = () => {
       </Dialog>
 
       {/* Delete step confirmation dialog */}
-      <Dialog open={isDeleteStepDialogOpen} onOpenChange={setIsDeleteStepDialogOpen}>
+      <Dialog
+        open={isDeleteStepDialogOpen}
+        onOpenChange={setIsDeleteStepDialogOpen}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Delete Step</DialogTitle>
             <DialogDescription>
-              Are you sure you want to delete this tutorial step? This action cannot be undone.
-              The remaining steps will be automatically reordered.
+              Are you sure you want to delete this tutorial step? This action
+              cannot be undone. The remaining steps will be automatically
+              reordered.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setIsDeleteStepDialogOpen(false)}>
+            <Button
+              variant="outline"
+              onClick={() => setIsDeleteStepDialogOpen(false)}
+            >
               Cancel
             </Button>
             <Button variant="destructive" onClick={confirmDeleteStep}>
