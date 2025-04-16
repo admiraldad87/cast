@@ -205,7 +205,7 @@ const TutorialManagement: React.FC = () => {
 
   // Extract tutorials array and pagination data
   const tutorials = useMemo(
-    () => tutorialsResponse?.data || [],
+    () => tutorialsResponse?.tutorials || [],
     [tutorialsResponse],
   );
   const pagination = useMemo(
@@ -213,15 +213,15 @@ const TutorialManagement: React.FC = () => {
       tutorialsResponse?.pagination || {
         page: 1,
         pageSize,
-        totalPages: 1,
-        totalItems: 0,
+        total: 0,
+        pages: 1
       },
     [tutorialsResponse, pageSize],
   );
 
   // Handle pagination navigation
   const handleNextPage = () => {
-    if (currentPage < pagination.totalPages) {
+    if (currentPage < pagination.pages) {
       setCurrentPage(currentPage + 1);
     }
   };
@@ -841,7 +841,7 @@ const TutorialManagement: React.FC = () => {
               {/* Pagination controls */}
               <div className="flex items-center justify-between mt-4 border-t pt-4">
                 <div className="text-sm text-muted-foreground">
-                  Page {pagination.page} of {pagination.totalPages}
+                  Page {pagination.page} of {pagination.pages}
                 </div>
                 <div className="flex gap-2">
                   <Button
