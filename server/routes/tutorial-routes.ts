@@ -509,6 +509,7 @@ router.get('/list', async (req, res) => {
     console.log('Fetching tutorials with params:', { page, pageSize, offset });
 
     // Get paginated tutorials with error handling
+    console.log('Fetching tutorials with pagination...');
     const { rows: tutorials } = await db.execute(`
       SELECT * FROM tutorials
       ORDER BY "createdAt" DESC
@@ -517,6 +518,8 @@ router.get('/list', async (req, res) => {
       console.error('Error fetching tutorials:', err);
       return { rows: [] };
     });
+    
+    console.log('Found tutorials:', tutorials);
 
     // Only proceed if we found tutorials
     if (!tutorials || tutorials.length === 0) {
@@ -549,11 +552,13 @@ router.get('/list', async (req, res) => {
     }
 
     // Fetch steps for only the current page's tutorials
+    console.log('Fetching steps for tutorial IDs:', tutorialIds);
     const { rows: pageSteps } = await db.execute(`
       SELECT * FROM "tutorial_steps" 
-      WHERE "tutorialId" IN (${tutorialIds.join(',')})
-      ORDER BY "tutorialId", "order" ASC
+      WHERE "tutorial_id" IN (${tutorialIds.join(',')})
+      ORDER BY "tutorial_id", "order" ASC
     `);
+    console.log('Found steps:', pageSteps);
 
     // Organize steps by tutorial ID
     const stepsByTutorial: Record<number, any[]> = pageSteps.reduce((acc: Record<number, any[]>, step: any) => {
