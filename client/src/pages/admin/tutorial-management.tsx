@@ -711,25 +711,42 @@ const TutorialManagement: React.FC = () => {
     return isNaN(value) ? "0" : value.toString();
   };
 
+  // Raw JSON display for debugging
+  const RawJsonDisplay = () => (
+    <div className="container mx-auto mb-4">
+      <div className="p-4 border border-gray-300 bg-gray-50 rounded-md overflow-auto max-h-[300px]">
+        <h3 className="font-semibold mb-2 text-lg">Raw API Response</h3>
+        <pre className="text-xs">{JSON.stringify(tutorialsResponse, null, 2)}</pre>
+      </div>
+    </div>
+  );
+
   if (isLoadingTutorials) {
     return (
-      <div className="flex items-center justify-center h-96">
-        <Spinner size="lg" />
-      </div>
+      <>
+        <RawJsonDisplay />
+        <div className="flex items-center justify-center h-96">
+          <Spinner size="lg" />
+        </div>
+      </>
     );
   }
 
   if (tutorialsError) {
     console.error("Error fetching tutorials:", tutorialsError);
     return (
-      <div className="flex items-center justify-center h-96">
-        <p>Failed to fetch tutorials: {tutorialsError.message}</p>
-      </div>
+      <>
+        <RawJsonDisplay />
+        <div className="flex items-center justify-center h-96">
+          <p>Failed to fetch tutorials: {tutorialsError.message}</p>
+        </div>
+      </>
     );
   }
 
   return (
     <div className="container mx-auto py-6">
+      <RawJsonDisplay />
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-3xl font-bold">Tutorial Management</h1>
         <div className="flex space-x-2">
