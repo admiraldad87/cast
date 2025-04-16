@@ -661,6 +661,13 @@ const TutorialManagement: React.FC = () => {
                   <TabsTrigger value="onboarding">Onboarding</TabsTrigger>
                 </TabsList>
               </Tabs>
+              <div className="text-xs font-mono bg-muted p-2 rounded-md overflow-auto max-h-32">
+                <p className="font-semibold mb-1">API Debug:</p>
+                <p>Total Tutorials: {tutorials?.length || 0}</p>
+                <p>Current Page: {pagination.page} / {pagination.totalPages}</p>
+                <p>Active Tab: {activeTab}</p>
+                <p>Filtered Count: {filteredTutorials?.length || 0}</p>
+              </div>
             </CardHeader>
             <CardContent>
               <ScrollArea className="h-[450px] pr-4">
