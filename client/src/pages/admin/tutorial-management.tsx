@@ -661,29 +661,11 @@ const TutorialManagement: React.FC = () => {
                   <TabsTrigger value="onboarding">Onboarding</TabsTrigger>
                 </TabsList>
               </Tabs>
-              <div className="text-xs font-mono bg-muted p-2 rounded-md overflow-auto max-h-48">
-                <p className="font-semibold mb-1">API Debug:</p>
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <p className="font-medium text-blue-500">Query Stats:</p>
-                    <p>Total Tutorials: {tutorials?.length || 0}</p>
-                    <p>Current Page: {pagination.page} / {pagination.totalPages}</p>
-                    <p>Active Tab: {activeTab}</p>
-                    <p>Filtered Count: {filteredTutorials?.length || 0}</p>
-                  </div>
-                  <div>
-                    <p className="font-medium text-green-500">Database Tables:</p>
-                    <p>tutorials - Main tutorial data</p>
-                    <p>tutorial_steps - Step content</p>
-                    <p>user_tutorial_progress - Usage stats</p>
-                  </div>
-                </div>
-                <div className="mt-2 pt-2 border-t border-muted-foreground/20">
-                  <p className="font-medium text-amber-500">Table Structure:</p>
-                  <p>tutorials: id, title, description, status, isOnboarding, etc.</p>
-                  <p>steps: id, tutorialId, title, content, stepType, order</p>
-                  <p>progress: userId, tutorialId, completed, skipped</p>
-                </div>
+              <div className="text-xs font-mono bg-muted p-2 rounded-md overflow-auto max-h-96">
+                <p className="font-semibold mb-1">Raw API Response:</p>
+                <pre className="whitespace-pre-wrap">
+                  {JSON.stringify(tutorialsResponse, null, 2)}
+                </pre>
               </div>
             </CardHeader>
             <CardContent>
