@@ -468,7 +468,7 @@ router.get('/list', async (req, res) => {
   try {
     const userId = req.user?.id;
     const isAdmin = req.user?.role === 'admin' || req.user?.isAdmin;
-    
+
     console.log('Tutorial list request:', {
       userId,
       isAdmin,
@@ -476,7 +476,7 @@ router.get('/list', async (req, res) => {
       query: req.query,
       auth: req.user
     });
-    
+
     console.log('Tutorial list request:', {
       userId,
       isAdmin,
@@ -507,7 +507,7 @@ router.get('/list', async (req, res) => {
     const offset = (page - 1) * pageSize;
 
     console.log('Fetching tutorials with params:', { page, pageSize, offset });
-    
+
     // Get paginated tutorials with error handling
     const { rows: tutorials } = await db.execute(`
       SELECT * FROM tutorials
@@ -531,7 +531,7 @@ router.get('/list', async (req, res) => {
         }
       });
     }
-    
+
     // Get tutorial IDs for the current page
     const tutorialIds = tutorials.map(t => Number(t.id));
 
