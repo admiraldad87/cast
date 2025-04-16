@@ -748,7 +748,6 @@ const TutorialManagement: React.FC = () => {
 
   return (
     <div className="container mx-auto py-6">
-      <RawJsonDisplay />
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-3xl font-bold">Tutorial Management</h1>
         <div className="flex space-x-2">
@@ -1362,6 +1361,13 @@ const TutorialManagement: React.FC = () => {
                         </Droppable>
                       </DragDropContext>
                     ) : (
+                      <div>
+                      <div className="mb-4 p-4 border-2 border-blue-500 bg-gray-50 rounded-md overflow-auto max-h-[500px]">
+                        <h3 className="font-semibold mb-2 text-lg">Raw API Response for Selected Tutorial</h3>
+                        <div className="bg-white p-4 rounded">
+                          <pre className="text-sm whitespace-pre-wrap">{JSON.stringify(selectedTutorial, null, 2)}</pre>
+                        </div>
+                      </div>
                       <div className="text-center py-8 border rounded-md">
                         <HelpCircle className="h-10 w-10 mx-auto text-muted-foreground" />
                         <p className="mt-2 text-muted-foreground">
@@ -1375,6 +1381,7 @@ const TutorialManagement: React.FC = () => {
                           <Plus className="h-4 w-4 mr-1" /> Add First Step
                         </Button>
                       </div>
+                    </div>
                     )}
                   </div>
                 )}
