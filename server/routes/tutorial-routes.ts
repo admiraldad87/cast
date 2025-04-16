@@ -499,6 +499,20 @@ router.get('/list', async (req, res) => {
       LIMIT ${pageSize} OFFSET ${offset}
     `);
 
+    // Only proceed if we found tutorials
+    if (!tutorials || tutorials.length === 0) {
+      // Return early with pagination metadata if no tutorials found
+      return res.json({
+        data: [],
+        pagination: {
+          page,
+          pageSize,
+          totalPages,
+          totalItems: totalTutorials
+        }
+      });
+    }
+    
     // Get tutorial IDs for the current page
     const tutorialIds = tutorials.map(t => Number(t.id));
 
