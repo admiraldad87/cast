@@ -522,12 +522,12 @@ router.get('/list', async (req, res) => {
     if (!tutorials || tutorials.length === 0) {
       // Return early with pagination metadata if no tutorials found
       return res.json({
-        data: [],
+        tutorials: [],
         pagination: {
           page,
           pageSize,
-          totalPages,
-          totalItems: totalTutorials
+          pages: totalPages,
+          total: totalTutorials
         }
       });
     }
@@ -538,12 +538,12 @@ router.get('/list', async (req, res) => {
     if (tutorialIds.length === 0) {
       // Return early with pagination metadata if no tutorials found
       return res.json({
-        data: [],
+        tutorials: [],
         pagination: {
           page,
           pageSize,
-          totalPages,
-          totalItems: totalTutorials
+          pages: totalPages,
+          total: totalTutorials
         }
       });
     }
@@ -606,12 +606,12 @@ router.get('/list', async (req, res) => {
 
     // Return tutorials with pagination metadata
     res.json({
-      data: tutorialsWithData,
+      tutorials: tutorialsWithData,
       pagination: {
         page,
         pageSize,
-        totalPages,
-        totalItems: totalTutorials
+        pages: totalPages, // Changed from totalPages to pages to match frontend expectations
+        total: totalTutorials // Changed from totalItems to total to match frontend expectations
       }
     });
   } catch (error) {
