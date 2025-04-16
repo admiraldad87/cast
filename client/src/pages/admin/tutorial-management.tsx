@@ -714,9 +714,11 @@ const TutorialManagement: React.FC = () => {
   // Raw JSON display for debugging
   const RawJsonDisplay = () => (
     <div className="container mx-auto mb-4">
-      <div className="p-4 border border-gray-300 bg-gray-50 rounded-md overflow-auto max-h-[300px]">
-        <h3 className="font-semibold mb-2 text-lg">Raw API Response</h3>
-        <pre className="text-xs">{JSON.stringify(tutorialsResponse, null, 2)}</pre>
+      <div className="p-4 border-2 border-blue-500 bg-gray-50 rounded-md overflow-auto max-h-[500px]">
+        <h3 className="font-semibold mb-2 text-lg">Raw API Response from /api/tutorials/list</h3>
+        <div className="bg-white p-4 rounded">
+          <pre className="text-sm whitespace-pre-wrap">{JSON.stringify(tutorialsResponse, null, 2)}</pre>
+        </div>
       </div>
     </div>
   );
