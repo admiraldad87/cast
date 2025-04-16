@@ -9,6 +9,7 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  CardFooter,
 } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
@@ -781,7 +782,6 @@ const TutorialManagement: React.FC = () => {
                   <TabsTrigger value="onboarding">Onboarding</TabsTrigger>
                 </TabsList>
               </Tabs>
-              
             </CardHeader>
             <CardContent>
               <ScrollArea className="h-[450px] pr-4">
@@ -1079,7 +1079,7 @@ const TutorialManagement: React.FC = () => {
                     {selectedTutorial.status}
                   </Badge>
                   {selectedTutorial.isOnboarding && (
-                                        <Badge variant="outline" className="bg-blue-100">
+                    <Badge variant="outline" className="bg-blue-100">
                       Onboarding
                     </Badge>
                   )}
@@ -1094,8 +1094,7 @@ const TutorialManagement: React.FC = () => {
                     </Badge>
                   )}
                   {selectedTutorial.triggerPage && (
-                    <Badge variant="outline" className="bg-purple-100">
-                      Trigger: {selectedTutorial.triggerPage}
+                    <Badge variant="outline" className="bg-purple-100">                    Trigger: {selectedTutorial.triggerPage}
                     </Badge>
                   )}
                 </div>
