@@ -1364,9 +1364,9 @@ const TutorialManagement: React.FC = () => {
                     ) : (
                       <div>
                       <div className="mb-4 p-4 border-2 border-blue-500 bg-gray-50 rounded-md overflow-auto max-h-[500px]">
-                        <h3 className="font-semibold mb-2 text-lg">Raw API Response for Selected Tutorial</h3>
+                        <h3 className="font-semibold mb-2 text-lg">Tutorial Steps Data</h3>
                         <div className="bg-white p-4 rounded">
-                          <pre className="text-sm whitespace-pre-wrap">{JSON.stringify(selectedTutorial, null, 2)}</pre>
+                          <pre className="text-sm whitespace-pre-wrap">{JSON.stringify(selectedTutorial.steps, null, 2)}</pre>
                         </div>
                       </div>
                       <div className="text-center py-8 border rounded-md">
