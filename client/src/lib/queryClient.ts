@@ -21,6 +21,9 @@ export async function apiRequest(url: string, options: ApiRequestOptions = {}) {
     credentials = 'include' 
   } = options;
 
+  // Get token from localStorage if available
+  const token = localStorage.getItem('auth_token');
+  
   const requestOptions: RequestInit = {
     method,
     headers: {
@@ -28,6 +31,7 @@ export async function apiRequest(url: string, options: ApiRequestOptions = {}) {
       'Accept': 'application/json',
       'X-Requested-With': 'XMLHttpRequest',
       'X-API-Request': 'true',
+      ...(token && { 'Authorization': `Bearer ${token}` }),
       ...headers,
     },
     credentials,
