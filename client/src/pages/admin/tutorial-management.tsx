@@ -138,7 +138,7 @@ const TutorialManagement: React.FC = () => {
     queryKey: ['tutorials', currentPage, pageSize],
     queryFn: async () => {
       try {
-        const response = await apiRequest(`/api/tutorials/list?page=${currentPage}&pageSize=${pageSize}`);
+        const response = await apiRequest(`/api/admin/tutorials/list?page=${currentPage}&pageSize=${pageSize}`);
         // Return the response which should contain both tutorials and pagination info
         return response || { data: [], pagination: { page: 1, pageSize, totalPages: 1, totalItems: 0 } };
       } catch (error) {
