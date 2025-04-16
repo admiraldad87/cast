@@ -72,7 +72,7 @@ router.get('/status', async (req, res) => {
       // Get steps with correct ordering
       const { rows: stepsData } = await db.execute(`
         SELECT * FROM "tutorial_steps" 
-        WHERE "tutorialId" = ${tutorialIdSafe}
+        WHERE "tutorial_id" = ${tutorialIdSafe}
         ORDER BY "order" ASC
       `);
 
@@ -139,7 +139,7 @@ router.get('/:id', async (req, res) => {
       // Get steps with correct ordering
       const { rows: stepsData } = await db.execute(`
         SELECT * FROM "tutorial_steps" 
-        WHERE "tutorialId" = ${tutorialIdSafe}
+        WHERE "tutorial_id" = ${tutorialIdSafe}
         ORDER BY "order" ASC
       `);
 
@@ -906,7 +906,7 @@ router.patch('/:tutorialId/steps/:stepId', async (req, res) => {
       SET "totalReward" = (
         SELECT COALESCE(SUM("stepReward"), 0)
         FROM "tutorial_steps"
-        WHERE "tutorialId" = ${tutorialId}
+        WHERE "tutorialId" =${tutorialId}
       )
       WHERE "id" = ${tutorialId}
     `);
