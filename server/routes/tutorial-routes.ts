@@ -72,7 +72,7 @@ router.get('/status', async (req, res) => {
       // Get steps with correct ordering
       const { rows: stepsData } = await db.execute(`
         SELECT * FROM "tutorial_steps" 
-        WHERE "tutorial_id" = ${tutorialIdSafe}
+        WHERE "tutorialId" = ${tutorialIdSafe}
         ORDER BY "order" ASC
       `);
 
@@ -139,7 +139,7 @@ router.get('/:id', async (req, res) => {
       // Get steps with correct ordering
       const { rows: stepsData } = await db.execute(`
         SELECT * FROM "tutorial_steps" 
-        WHERE "tutorial_id" = ${tutorialIdSafe}
+        WHERE "tutorialId" = ${tutorialIdSafe}
         ORDER BY "order" ASC
       `);
 
@@ -509,7 +509,6 @@ router.get('/list', async (req, res) => {
     console.log('Fetching tutorials with params:', { page, pageSize, offset });
 
     // Get paginated tutorials with error handling
-    console.log('Fetching tutorials with pagination...');
     const { rows: tutorials } = await db.execute(`
       SELECT * FROM tutorials
       ORDER BY "createdAt" DESC
@@ -518,8 +517,6 @@ router.get('/list', async (req, res) => {
       console.error('Error fetching tutorials:', err);
       return { rows: [] };
     });
-    
-    console.log('Found tutorials:', tutorials);
 
     // Only proceed if we found tutorials
     if (!tutorials || tutorials.length === 0) {
@@ -552,13 +549,11 @@ router.get('/list', async (req, res) => {
     }
 
     // Fetch steps for only the current page's tutorials
-    console.log('Fetching steps for tutorial IDs:', tutorialIds);
     const { rows: pageSteps } = await db.execute(`
       SELECT * FROM "tutorial_steps" 
-      WHERE "tutorial_id" IN (${tutorialIds.join(',')})
-      ORDER BY "tutorial_id", "order" ASC
+      WHERE "tutorialId" IN (${tutorialIds.join(',')})
+      ORDER BY "tutorialId", "order" ASC
     `);
-    console.log('Found steps:', pageSteps);
 
     // Organize steps by tutorial ID
     const stepsByTutorial: Record<number, any[]> = pageSteps.reduce((acc: Record<number, any[]>, step: any) => {
@@ -611,12 +606,12 @@ router.get('/list', async (req, res) => {
 
     // Return tutorials with pagination metadata
     res.json({
-      tutorials: tutorialsWithData,
+      data: tutorialsWithData,
       pagination: {
         page,
         pageSize,
-        pages: totalPages,
-        total: totalTutorials
+        totalPages,
+        totalItems: totalTutorials
       }
     });
   } catch (error) {
@@ -911,7 +906,7 @@ router.patch('/:tutorialId/steps/:stepId', async (req, res) => {
       SET "totalReward" = (
         SELECT COALESCE(SUM("stepReward"), 0)
         FROM "tutorial_steps"
-        WHERE "tutorialId" =${tutorialId}
+        WHERE "tutorialId" = ${tutorialId}
       )
       WHERE "id" = ${tutorialId}
     `);
