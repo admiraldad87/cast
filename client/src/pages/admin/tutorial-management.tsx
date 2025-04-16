@@ -781,12 +781,7 @@ const TutorialManagement: React.FC = () => {
                   <TabsTrigger value="onboarding">Onboarding</TabsTrigger>
                 </TabsList>
               </Tabs>
-              <div className="text-xs font-mono bg-muted p-2 rounded-md overflow-auto max-h-96">
-                <p className="font-semibold mb-1">Raw API Response:</p>
-                <pre className="whitespace-pre-wrap">
-                  {JSON.stringify(tutorialsResponse, null, 2)}
-                </pre>
-              </div>
+              
             </CardHeader>
             <CardContent>
               <ScrollArea className="h-[450px] pr-4">
