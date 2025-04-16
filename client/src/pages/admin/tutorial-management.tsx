@@ -474,8 +474,10 @@ const TutorialManagement: React.FC = () => {
   };
 
   // Handle tutorial selection
-  const handleSelectTutorial = (tutorial: Tutorial) => {
-    setSelectedTutorial(tutorial);
+  const handleSelectTutorial = async (tutorial: Tutorial) => {
+    // Fetch the full tutorial details including steps
+    const response = await apiRequest(`/api/tutorials/${tutorial.id}`);
+    setSelectedTutorial(response);
     setIsEditingTutorial(false);
     setIsEditingStep(false);
     setSelectedStep(null);
