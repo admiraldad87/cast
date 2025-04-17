@@ -838,7 +838,7 @@ const TutorialManagement: React.FC = () => {
                             </Badge>
                           )}
                           <Badge variant="outline" className="bg-purple-100">
-                            {tutorial.steps?.length || 0} steps
+                            {Array.isArray(tutorial.steps) ? tutorial.steps.length : 0} steps
                           </Badge>
                           <Badge variant="outline" className="bg-green-100">
                             {tutorial.totalReward} coins
