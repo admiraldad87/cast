@@ -466,13 +466,15 @@ function Router() {
 
 import { ThemeProvider } from "@/hooks/use-theme";
 import { OnboardingTutorial } from "@/components/tutorial/onboarding-tutorial";
+import { RouteTutorialHandler } from "@/components/tutorial/route-tutorial-handler";
 
 function App() {
   return (
     <ThemeProvider>
       <QueryClientProvider client={queryClient}>
         <Router />
-        {/* Removed hardcoded OnboardingTutorial component */}
+        {/* Route-based tutorial trigger system */}
+        <RouteTutorialHandler />
         <Toaster />
       </QueryClientProvider>
     </ThemeProvider>
