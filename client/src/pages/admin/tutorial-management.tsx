@@ -811,38 +811,49 @@ const TutorialManagement: React.FC = () => {
                     filteredTutorials.map((tutorial) => (
                       <div
                         key={tutorial.id}
-                        className={`p-3 rounded-md cursor-pointer transition-colors hover:bg-accent ${
-                          selectedTutorial?.id === tutorial.id
-                            ? "bg-accent"
-                            : ""
-                        }`}
-                        onClick={() => handleSelectTutorial(tutorial)}
+                        className="mb-4 border rounded-md overflow-hidden"
                       >
-                        <div className="flex justify-between items-start">
-                          <div>
-                            <h3 className="font-medium">{tutorial.title}</h3>
-                            <p className="text-sm text-muted-foreground line-clamp-1">
-                              {tutorial.description}
-                            </p>
-                          </div>
-                          <Badge
-                            className={getStatusBadgeColor(tutorial.status)}
-                          >
-                            {tutorial.status}
-                          </Badge>
-                        </div>
-                        <div className="flex mt-2 gap-2 text-xs">
-                          {tutorial.isOnboarding && (
-                            <Badge variant="outline" className="bg-blue-100">
-                              Onboarding
+                        <div 
+                          className={`p-3 cursor-pointer transition-colors hover:bg-accent ${
+                            selectedTutorial?.id === tutorial.id
+                              ? "bg-accent"
+                              : ""
+                          }`}
+                          onClick={() => handleSelectTutorial(tutorial)}
+                        >
+                          <div className="flex justify-between items-start">
+                            <div>
+                              <h3 className="font-medium">{tutorial.title}</h3>
+                              <p className="text-sm text-muted-foreground line-clamp-1">
+                                {tutorial.description}
+                              </p>
+                            </div>
+                            <Badge
+                              className={getStatusBadgeColor(tutorial.status)}
+                            >
+                              {tutorial.status}
                             </Badge>
-                          )}
-                          <Badge variant="outline" className="bg-purple-100">
-                            {Array.isArray(tutorial.steps) ? tutorial.steps.length : 0} steps
-                          </Badge>
-                          <Badge variant="outline" className="bg-green-100">
-                            {tutorial.totalReward} coins
-                          </Badge>
+                          </div>
+                          <div className="flex mt-2 gap-2 text-xs">
+                            {tutorial.isOnboarding && (
+                              <Badge variant="outline" className="bg-blue-100">
+                                Onboarding
+                              </Badge>
+                            )}
+                            <Badge variant="outline" className="bg-purple-100">
+                              {Array.isArray(tutorial.steps) ? tutorial.steps.length : 0} steps
+                            </Badge>
+                            <Badge variant="outline" className="bg-green-100">
+                              {tutorial.totalReward} coins
+                            </Badge>
+                          </div>
+                        </div>
+                        <div className="p-2 bg-slate-50 border-t">
+                          <div className="text-xs bg-white rounded p-2 overflow-auto max-h-[200px]">
+                            <pre className="whitespace-pre-wrap break-words">
+                              {JSON.stringify(tutorial, null, 2)}
+                            </pre>
+                          </div>
                         </div>
                       </div>
                     ))
