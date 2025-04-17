@@ -28,6 +28,84 @@ router.get('/onboarding', async (req, res) => {
   }
 });
 
+// Find tutorials for a specific page route
+router.get('/by-route', async (req, res) => {
+  try {
+    const route = req.query.route as string;
+    const userId = req.user?.id;
+
+    if (!userId) {
+      return res.status(401).json({ error: 'Authentication required' });
+    }
+
+    if (!route) {
+      return res.status(400).json({ error: 'Route parameter is required' });
+    }
+
+    console.log(`Looking for tutorials for route: ${route}`);
+
+    // Find tutorials that match the current route
+    const { rows: matchingTutorials } = await db.execute(`
+      SELECT * FROM "tutorials" 
+      WHERE "triggerPage" = '${route.replace(/'/g, "''")}'
+      AND "status" = 'published'
+    `);
+
+    if (!matchingTutorials || matchingTutorials.length === 0) {
+      return res.json({ tutorials: [] });
+    }
+
+    // Get tutorial IDs for the matched tutorials
+    const tutorialIds = matchingTutorials.map(t => Number(t.id));
+    
+    // Check user progress for these tutorials
+    const { rows: userProgress } = await db.execute(`
+      SELECT * FROM "user_tutorial_progress"
+      WHERE "userId" = ${userId} AND "tutorialId" IN (${tutorialIds.join(',')})
+    `);
+
+    // Create a map of tutorial ID to progress
+    const progressMap = userProgress.reduce((map, progress) => {
+      map[progress.tutorialId] = progress;
+      return map;
+    }, {});
+
+    // Fetch steps for these tutorials
+    const { rows: steps } = await db.execute(`
+      SELECT * FROM "tutorial_steps"
+      WHERE "tutorialId" IN (${tutorialIds.join(',')})
+      ORDER BY "tutorialId", "order" ASC
+    `);
+
+    // Group steps by tutorial ID
+    const stepsByTutorial = steps.reduce((map, step) => {
+      const tutorialId = Number(step.tutorialId);
+      if (!map[tutorialId]) map[tutorialId] = [];
+      map[tutorialId].push(step);
+      return map;
+    }, {});
+
+    // Enrich tutorials with steps and progress data
+    const enrichedTutorials = matchingTutorials.map(tutorial => {
+      const tutorialId = Number(tutorial.id);
+      const userProgressData = progressMap[tutorialId] || null;
+      return {
+        ...tutorial,
+        steps: stepsByTutorial[tutorialId] || [],
+        progress: userProgressData,
+        // Only show if it's set to autoStart and not already completed or skipped
+        shouldAutoStart: tutorial.autoStart && 
+          (!userProgressData || (!userProgressData.completed && !userProgressData.skipped))
+      };
+    });
+
+    res.json({ tutorials: enrichedTutorials });
+  } catch (error) {
+    console.error('Error finding tutorials for route:', error);
+    res.status(500).json({ error: 'Failed to find tutorials for route' });
+  }
+});
+
 // Get tutorial status for a specific tutorial
 router.get('/status', async (req, res) => {
   try {
