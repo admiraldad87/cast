@@ -6985,6 +6985,77 @@ export function registerRoutes(app: Express): void {
     }
   });
 
+  // Update tutorial endpoint
+  app.patch('/api/tutorials/:id', async (req, res) => {
+    try {
+      const tutorialId = Number(req.params.id);
+      const userId = req.user?.id;
+      const isAdmin = req.user?.role === 'admin' || req.user?.isAdmin;
+
+      if (!userId) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+
+      if (!isAdmin) {
+        return res.status(403).json({ error: 'Admin permission required' });
+      }
+
+      // Validate the tutorial ID
+      if (isNaN(tutorialId)) {
+        return res.status(400).json({ error: 'Invalid tutorial ID' });
+      }
+
+      // Check if the tutorial exists
+      const { rows: existingTutorial } = await db.execute(`
+        SELECT * FROM "tutorials" WHERE "id" = ${tutorialId}
+      `);
+
+      if (existingTutorial.length === 0) {
+        return res.status(404).json({ error: 'Tutorial not found' });
+      }
+
+      // Extract update fields from the request body
+      const { 
+        title, 
+        description, 
+        icon, 
+        requiredRole, 
+        status, 
+        isOnboarding, 
+        autoStart, 
+        skippable, 
+        triggerPage 
+      } = req.body;
+
+      // Update tutorial with properly escaped values
+      const now = new Date().toISOString();
+      const { rows } = await db.execute(`
+        UPDATE "tutorials" SET
+          "title" = '${title.replace(/'/g, "''")}',
+          "description" = ${description ? `'${description.replace(/'/g, "''")}'` : 'NULL'},
+          "icon" = ${icon ? `'${icon.replace(/'/g, "''")}'` : 'NULL'},
+          "requiredRole" = '${requiredRole}',
+          "status" = '${status}',
+          "isOnboarding" = ${isOnboarding},
+          "autoStart" = ${autoStart},
+          "skippable" = ${skippable},
+          "triggerPage" = ${triggerPage ? `'${triggerPage.replace(/'/g, "''")}'` : 'NULL'},
+          "updatedAt" = '${now}',
+          "updatedBy" = ${userId}
+        WHERE "id" = ${tutorialId}
+        RETURNING *
+      `);
+
+      const updatedTutorial = rows[0];
+      
+      // Return the updated tutorial
+      res.json(updatedTutorial);
+    } catch (error) {
+      console.error('Error updating tutorial:', error);
+      res.status(500).json({ error: 'Failed to update tutorial' });
+    }
+  });
+
   // Mark tutorial as completed
   app.post('/api/tutorials/complete', async (req, res) => {
     try {
