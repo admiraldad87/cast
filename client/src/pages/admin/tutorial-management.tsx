@@ -1376,18 +1376,28 @@ const TutorialManagement: React.FC = () => {
                           </pre>
                         </div>
                       </div>
-                      <div className="text-center py-8 border rounded-md">
-                        <HelpCircle className="h-10 w-10 mx-auto text-muted-foreground" />
-                        <p className="mt-2 text-muted-foreground">
-                          No steps have been created for this tutorial yet
-                        </p>
-                        <Button
-                          variant="outline"
-                          className="mt-4"
-                          onClick={handleAddStep}
-                        >
-                          <Plus className="h-4 w-4 mr-1" /> Add First Step
-                        </Button>
+                      <div>
+                        <div className="mb-4 p-4 border-2 border-blue-500 bg-gray-50 rounded-md overflow-auto max-h-[500px]">
+                          <h3 className="font-semibold mb-2 text-lg">Tutorial Data</h3>
+                          <div className="bg-white p-4 rounded">
+                            <pre className="text-sm whitespace-pre-wrap">
+                              {JSON.stringify(selectedTutorial, null, 2)}
+                            </pre>
+                          </div>
+                        </div>
+                        <div className="text-center py-8 border rounded-md">
+                          <HelpCircle className="h-10 w-10 mx-auto text-muted-foreground" />
+                          <p className="mt-2 text-muted-foreground">
+                            No steps have been created for this tutorial yet
+                          </p>
+                          <Button
+                            variant="outline"
+                            className="mt-4"
+                            onClick={handleAddStep}
+                          >
+                            <Plus className="h-4 w-4 mr-1" /> Add First Step
+                          </Button>
+                        </div>
                       </div>
                     </div>
                     )}
