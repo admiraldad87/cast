@@ -906,8 +906,8 @@ router.patch('/:tutorialId/steps/:stepId', async (req, res) => {
     const now = new Date().toISOString();
     // Properly escape string values
     const escapedTitle = validatedData.title.replace(/'/g, "''");
-    constescapedContent = validatedData.content.replace(/'/g, "''");
-    const escapedStepType = validatedData.stepType.replace(/g, "''");
+    const escapedContent = validatedData.content.replace(/'/g, "''");
+    const escapedStepType = validatedData.stepType.replace(/'/g, "''");
 
     const { rows } = await db.execute(`
       UPDATE "tutorial_steps" SET
