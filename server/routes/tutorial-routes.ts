@@ -703,7 +703,7 @@ router.post('/', async (req, res) => {
 });
 
 // Update tutorial endpoint
-router.patch('/:id', async (req, res) => {
+router.patch('/api/tutorials/:id', async (req, res) => {
   try {
     const tutorialId = Number(req.params.id);
     const userId = req.user?.id;
