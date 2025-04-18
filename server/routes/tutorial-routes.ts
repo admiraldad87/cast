@@ -50,9 +50,12 @@ router.get('/by-route', async (req, res) => {
       FROM "tutorials" t
       LEFT JOIN "tutorial_steps" s ON t.id = s."tutorialId"
       WHERE t."triggerPage" = '${route.replace(/'/g, "''")}'
-      AND t."status" = 'published'
+      AND t."status" = 'published' 
+      AND t."autoStart" = true
       ORDER BY s."order" ASC
     `);
+
+    console.log('Found tutorials for route:', route, matchingTutorials);
 
     if (!matchingTutorials || matchingTutorials.length === 0) {
       return res.json({ tutorials: [] });
