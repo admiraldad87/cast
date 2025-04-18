@@ -61,7 +61,7 @@ export function useBatchCreekFavorites(creekIds: number[], userId?: number) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ creekIds, userId }),
       });
-      
+
       if (!response.ok) {
         if (response.status === 404) {
           // Create a default response with all creeks marked as not favorites
@@ -72,7 +72,7 @@ export function useBatchCreekFavorites(creekIds: number[], userId?: number) {
         }
         throw new Error('Failed to fetch batch creek favorite statuses');
       }
-      
+
       return response.json();
     },
     enabled: creekIds.length > 0 && !!userId,
@@ -107,16 +107,16 @@ export function useToggleFavorite() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ creekId, userId }),
       });
-      
+
       if (!favoriteResponse.ok) throw new Error('Failed to toggle favorite');
       const favoriteData = await favoriteResponse.json();
-      
+
       // We no longer sync with pins as we've eliminated that system
       // Just log any errors from the favorites toggle itself
       if (!favoriteData) {
         console.error('Failed to toggle favorite status');
       }
-      
+
       return favoriteData;
     },
     onSuccess: (data, variables) => {
@@ -124,7 +124,7 @@ export function useToggleFavorite() {
       queryClient.invalidateQueries({ queryKey: ['/api/creek-favorites'] });
       queryClient.invalidateQueries({ queryKey: ['/api/creek-favorites', variables.creekId, variables.userId] });
       queryClient.invalidateQueries({ queryKey: ['/api/creek-favorites/batch'] });
-      
+
       toast({
         title: data.added ? 'Creek favorited' : 'Creek unfavorited',
         description: data.added ? "You'll see this creek in your favorites list" : "This creek has been removed from your favorites",
