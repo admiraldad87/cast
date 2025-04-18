@@ -38,13 +38,14 @@ export interface TimeSeriesData {
 // Cache item with expiry time
 interface CacheItem {
   data: USGSApiResponse;
-  expiry: number; // Timestamp when this cache entry expires
+  expiry: number;
+  hourlyCache?: {
+    data: USGSApiResponse;
+    timestamp: number;
+  };
 }
 
-// Cache for creek metadata to avoid duplicate fetches
-// Each entry expires after 60 seconds (60000 ms) to ensure very frequent updates
-// Reduced from 5 minutes to ensure more real-time data
-const CACHE_TTL = 60000; // 60 seconds in milliseconds
+const HOUR_IN_MS = 3600000; // 1 hour in milliseconds
 const metadataCache = new Map<string, CacheItem>();
 
 /**
@@ -71,20 +72,39 @@ export async function fetchCreekMetadata(
       metadataCache.delete(usgsId);
     }
 
-    // First try to get hourly data
+    const now = Date.now();
     let apiUrl = `https://waterservices.usgs.gov/nwis/iv/?format=json&sites=${usgsId}&parameterCd=00060,00065&period=PT1H`;
 
     logger.info(`Fetching hourly metadata for creek ${usgsId} from USGS API`);
     let response = await fetch(apiUrl);
     let data = await response.json() as USGSApiResponse;
 
-    // Check if we got valid data, if not fall back to daily
-    if (!data?.value?.timeSeries?.[0]?.values?.[0]?.value?.length) {
+    // Get existing cache
+    const existingCache = metadataCache.get(usgsId);
+    
+    // If we have valid current data, store it as hourly cache
+    if (data?.value?.timeSeries?.[0]?.values?.[0]?.value?.length) {
+      if (existingCache?.data) {
+        existingCache.hourlyCache = {
+          data: existingCache.data,
+          timestamp: now
+        };
+      }
+    } else {
+      // Fall back to daily data if hourly not available
       logger.warn(`No hourly data available for creek ${usgsId}, falling back to daily data`);
       apiUrl = `https://waterservices.usgs.gov/nwis/iv/?format=json&sites=${usgsId}&parameterCd=00060,00065&period=P1D`;
       response = await fetch(apiUrl);
-      data.cached = true; // Add flag to indicate cached/older data
+      data = await response.json();
+      data.cached = true;
     }
+
+    // Store new data in cache
+    metadataCache.set(usgsId, {
+      data,
+      expiry: now + HOUR_IN_MS,
+      hourlyCache: existingCache?.hourlyCache
+    });
 
 
     // Cache the metadata with expiry time
