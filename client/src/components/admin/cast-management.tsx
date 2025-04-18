@@ -1028,7 +1028,7 @@ export default function CastManagement() {
                                   size="sm"
                                   className="h-8"
                                   onClick={() => {
-                                    const urlInput = document.querySelector(`#edit-url-${cast.id}`) as HTMLInputElement;
+                                    const urlInput = document.querySelector("#edit-url-" + cast.id) as HTMLInputElement;
                                     if (urlInput && urlInput.value) {
                                       setCurrentEditCast(cast.id);
                                       setEditMetadataLoading(true);
