@@ -228,12 +228,21 @@ export default function FavoritedCreeks({ userId }: { userId: number }) {
               const measurements = getLatestMeasurements(creek);
               
               return (
-                <CreekCard 
-                  key={favorite.id}
-                  creek={creek}
-                  measurements={measurements}
-                  favoriteId={favorite.id}
-                />
+                <div key={favorite.id}>
+                  <CreekCard 
+                    creek={creek}
+                    measurements={measurements}
+                    favoriteId={favorite.id}
+                  />
+                  <div className="mt-2 p-2 bg-muted rounded-lg">
+                    <details>
+                      <summary className="cursor-pointer text-sm font-medium">Show Raw JSON</summary>
+                      <pre className="mt-2 p-2 text-xs overflow-auto max-h-48 bg-background rounded">
+                        {JSON.stringify({creek, measurements, favoriteId: favorite.id}, null, 2)}
+                      </pre>
+                    </details>
+                  </div>
+                </div>
               );
             })}
           </div>
