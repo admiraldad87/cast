@@ -44,6 +44,19 @@ router.get('/by-route', async (req, res) => {
 
     console.log(`Looking for tutorials for route: ${route}`);
 
+    // Default to empty array if no tutorials found
+    const tutorialResult = await db.execute(`
+      SELECT t.*, ts.*
+      FROM tutorials t
+      LEFT JOIN tutorial_steps ts ON t.id = ts."tutorialId"
+      WHERE t."triggerPage" = '${route.replace(/'/g, "''")}'
+      AND t.status = 'published'
+      AND t."autoStart" = true
+      ORDER BY ts."order" ASC
+    `);
+
+    const tutorials = tutorialResult.rows || [];
+
     // Find tutorials that match the current route
     const { rows: matchingTutorials } = await db.execute(`
       SELECT t.*, s.id as step_id, s.title as step_title, s.content, s."stepType", s."stepReward", s."order"
