@@ -993,9 +993,9 @@ export default function CastManagement() {
                         }} className="space-y-4">
                           <div className="grid w-full gap-4">
                             <div className="flex flex-col space-y-1.5">
-                              <Label htmlFor={"edit-title-" + cast.id}>Title</Label>
+                              <Label htmlFor={`edit-title-${cast.id}`}>Title</Label>
                               <Input
-                                id={"edit-title-" + cast.id}
+                                id={`edit-title-${cast.id}`}
                                 name="title"
                                 defaultValue={cast.title}
                                 required
@@ -1028,7 +1028,7 @@ export default function CastManagement() {
                                   size="sm"
                                   className="h-8"
                                   onClick={() => {
-                                    const urlInput = document.querySelector("#edit-url-" + cast.id) as HTMLInputElement;
+                                    const urlInput = document.querySelector(`#edit-url-${cast.id}`) as HTMLInputElement;
                                     if (urlInput && urlInput.value) {
                                       setCurrentEditCast(cast.id);
                                       setEditMetadataLoading(true);
