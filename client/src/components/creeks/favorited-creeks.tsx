@@ -84,23 +84,31 @@ export default function FavoritedCreeks({ userId }: { userId: number }) {
     
     if (!creek.metadata?.value?.timeSeries) return measurements;
     
-    // Find the gage height series using variable code (more reliable)
-    const gageHeightSeries = creek.metadata.value.timeSeries.find((series: any) => {
-      if (series.variable?.variableCode?.[0]?.value === '00065') {
-        return true;
-      }
-      return series.variable?.variableName?.toLowerCase().includes('gage height') || 
-             series.variable?.variableDescription?.toLowerCase().includes('gage height');
-    });
+    // Find the most recent gage height series using variable code (more reliable)
+    const gageHeightSeries = creek.metadata.value.timeSeries
+      .filter((series: any) => {
+        if (series.variable?.variableCode?.[0]?.value === '00065') return true;
+        return series.variable?.variableName?.toLowerCase().includes('gage height') || 
+               series.variable?.variableDescription?.toLowerCase().includes('gage height');
+      })
+      .sort((a: any, b: any) => {
+        const aTime = a.values?.[0]?.value?.[0]?.dateTime;
+        const bTime = b.values?.[0]?.value?.[0]?.dateTime;
+        return new Date(bTime).getTime() - new Date(aTime).getTime();
+      })[0];
     
-    // Find the flow series using variable code (more reliable)
-    const flowSeries = creek.metadata.value.timeSeries.find((series: any) => {
-      if (series.variable?.variableCode?.[0]?.value === '00060') {
-        return true;
-      }
-      return series.variable?.variableName?.toLowerCase().includes('discharge') || 
-             series.variable?.variableName?.toLowerCase().includes('flow');
-    });
+    // Find the most recent flow series using variable code (more reliable)
+    const flowSeries = creek.metadata.value.timeSeries
+      .filter((series: any) => {
+        if (series.variable?.variableCode?.[0]?.value === '00060') return true;
+        return series.variable?.variableName?.toLowerCase().includes('discharge') || 
+               series.variable?.variableName?.toLowerCase().includes('flow');
+      })
+      .sort((a: any, b: any) => {
+        const aTime = a.values?.[0]?.value?.[0]?.dateTime;
+        const bTime = b.values?.[0]?.value?.[0]?.dateTime;
+        return new Date(bTime).getTime() - new Date(aTime).getTime();
+      })[0];
     
     // Process gage height data if available
     if (gageHeightSeries) {
