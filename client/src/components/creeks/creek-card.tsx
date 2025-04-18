@@ -37,7 +37,7 @@ export type CreekCardProps = {
 export default function CreekCard({ creek, measurements, favoriteId, className = '' }: CreekCardProps) {
   // Get user authentication status
   const { isLoggedIn } = useUser();
-  
+
   // If measurements aren't provided, initialize with nulls
   const displayMeasurements = measurements || {
     depth: null,
@@ -45,18 +45,51 @@ export default function CreekCard({ creek, measurements, favoriteId, className =
     time: null
   };
 
+  //Simulate fetching data -  replace with actual data fetching logic.
+  const getMeasurements = async () => {
+    try {
+      //Attempt to fetch PT1H data
+      const response = await fetch('/api/data?interval=PT1H');
+      if(!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      const data = await response.json();
+      return data;
+    } catch(error) {
+      console.error("PT1H data fetch failed:", error);
+      try {
+        //Fallback to P1D data
+        const response = await fetch('/api/data?interval=P1D');
+        if(!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        const data = await response.json();
+        return {...data, cached: true}; // Indicate cached data
+      } catch(error) {
+        console.error("P1D data fetch failed:", error);
+        return {depth: null, flow: null, time: null, cached: false};
+      }
+    }
+  }
+
+
   return (
     <div
       key={favoriteId || creek.id}
       className={`bg-card border rounded-lg p-3 shadow-sm hover:shadow-md hover:border-primary/50 transition-all duration-200 flex-shrink-0 w-[280px] flex-none flex flex-col min-h-[220px] ${className}`}
     >
       <div className="mb-2">
-        <h3 className="font-semibold truncate">{creek.name}</h3>
+        <h3 className="font-semibold truncate">
+          {creek.name}
+          {creek.metadata?.cached && (
+            <span className="text-xs text-yellow-500 ml-2">(Using cached data)</span>
+          )}
+        </h3>
         <div className="text-xs text-muted-foreground">
           {creek.county ? `${creek.county.countyName}` : 'Unknown location'}
         </div>
       </div>
-      
+
       <div className="flex items-center gap-3 mb-3">
         <CreekWeatherIcon 
           metadata={creek.metadata} 
@@ -64,12 +97,12 @@ export default function CreekCard({ creek, measurements, favoriteId, className =
           baselineFlow={creek.baselineFlow ? parseFloat(creek.baselineFlow.toString()) : null}
           showLabel={true}
         />
-        
+
         <Badge variant={creek.active ? "default" : "secondary"}>
           {creek.active ? "Active" : "Inactive"}
         </Badge>
       </div>
-      
+
       <div className="grid grid-cols-2 gap-2 mt-2">
         <div className="flex items-center space-x-1">
           <span className="text-xs font-medium">Depth:</span>
@@ -77,7 +110,7 @@ export default function CreekCard({ creek, measurements, favoriteId, className =
             {displayMeasurements.depth ? `${displayMeasurements.depth} ft` : 'N/A'}
           </span>
         </div>
-        
+
         <div className="flex items-center space-x-1">
           <span className="text-xs font-medium">Flow:</span>
           <span className="text-xs">
@@ -85,19 +118,19 @@ export default function CreekCard({ creek, measurements, favoriteId, className =
           </span>
         </div>
       </div>
-      
+
       {/* Favorite Avatars Display */}
       <div className="mt-3 mb-1">
         <FavoriteAvatars creekId={creek.id} />
       </div>
-      
+
       <div className="flex justify-between items-center mt-auto pt-2 border-t">
         <span className="text-xs text-muted-foreground">
           {displayMeasurements.time 
             ? new Date(displayMeasurements.time).toLocaleString() 
             : `Last Updated: ${new Date(creek.lastUpdated).toLocaleString()}`}
         </span>
-        
+
         <div className="flex">
           <Link href={createCreekUrl(creek)}>
             <Button variant="ghost" size="sm" className="h-6 px-2 text-xs flex items-center">

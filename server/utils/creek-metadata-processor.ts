@@ -16,6 +16,7 @@ export interface USGSApiResponse {
   value?: {
     timeSeries?: TimeSeriesData[];
   };
+  cached?: boolean; // Added to indicate cached data
 }
 
 export interface TimeSeriesData {
@@ -70,19 +71,21 @@ export async function fetchCreekMetadata(
       metadataCache.delete(usgsId);
     }
 
-    // USGS API endpoint for station data
-    // Using parameterCd=00060 for discharge (flow) and 00065 for gage height (depth)
-    // period=PT30M to get 30 minutes of data
-    const apiUrl = `https://waterservices.usgs.gov/nwis/iv/?format=json&sites=${usgsId}&parameterCd=00060,00065&period=PT1H`;
+    // First try to get hourly data
+    let apiUrl = `https://waterservices.usgs.gov/nwis/iv/?format=json&sites=${usgsId}&parameterCd=00060,00065&period=PT1H`;
 
-    logger.info(`Fetching metadata for creek ${usgsId} from USGS API`);
-    const response = await fetch(apiUrl);
+    logger.info(`Fetching hourly metadata for creek ${usgsId} from USGS API`);
+    let response = await fetch(apiUrl);
+    let data = await response.json() as USGSApiResponse;
 
-    if (!response.ok) {
-      throw new Error(`USGS API returned status ${response.status}`);
+    // Check if we got valid data, if not fall back to daily
+    if (!data?.value?.timeSeries?.[0]?.values?.[0]?.value?.length) {
+      logger.warn(`No hourly data available for creek ${usgsId}, falling back to daily data`);
+      apiUrl = `https://waterservices.usgs.gov/nwis/iv/?format=json&sites=${usgsId}&parameterCd=00060,00065&period=P1D`;
+      response = await fetch(apiUrl);
+      data.cached = true; // Add flag to indicate cached/older data
     }
 
-    const data = (await response.json()) as USGSApiResponse;
 
     // Cache the metadata with expiry time
     metadataCache.set(usgsId, {
