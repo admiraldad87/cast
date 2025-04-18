@@ -46,9 +46,12 @@ router.get('/by-route', async (req, res) => {
 
     // Find tutorials that match the current route
     const { rows: matchingTutorials } = await db.execute(`
-      SELECT * FROM "tutorials" 
-      WHERE "triggerPage" = '${route.replace(/'/g, "''")}'
-      AND "status" = 'published'
+      SELECT t.*, s.id as step_id, s.title as step_title, s.content, s."stepType", s."stepReward", s."order"
+      FROM "tutorials" t
+      LEFT JOIN "tutorial_steps" s ON t.id = s."tutorialId"
+      WHERE t."triggerPage" = '${route.replace(/'/g, "''")}'
+      AND t."status" = 'published'
+      ORDER BY s."order" ASC
     `);
 
     if (!matchingTutorials || matchingTutorials.length === 0) {
