@@ -1491,7 +1491,7 @@ export default function CastManagement() {
                     <Button
                       variant="ghost"
                       size="icon"
-                      onClick={() => {
+                      onClick={async () => {
                         const featuredCasts = await fetch('/api/admin/featured-casts', {
                           method: 'POST',
                           headers: {
