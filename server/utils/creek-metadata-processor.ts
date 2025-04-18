@@ -72,8 +72,8 @@ export async function fetchCreekMetadata(
 
     // USGS API endpoint for station data
     // Using parameterCd=00060 for discharge (flow) and 00065 for gage height (depth)
-    // period=P30D to get 30 days of data
-    const apiUrl = `https://waterservices.usgs.gov/nwis/iv/?format=json&sites=${usgsId}&parameterCd=00060,00065&period=P30D`;
+    // period=PT30M to get 30 minutes of data
+    const apiUrl = `https://waterservices.usgs.gov/nwis/iv/?format=json&sites=${usgsId}&parameterCd=00060,00065&period=PT30M`;
 
     logger.info(`Fetching metadata for creek ${usgsId} from USGS API`);
     const response = await fetch(apiUrl);
