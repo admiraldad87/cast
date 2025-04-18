@@ -133,7 +133,10 @@ router.post('/api/creeks/:id/refresh', async (req, res) => {
 router.get('/api/creek-favorites', checkPermission('view-creek-favorites'), async (req, res) => {
   try {
     const userId = req.query.userId ? parseInt(req.query.userId as string) : req.user?.id;
-    const shouldRefreshData = req.query.refresh === 'true';
+    // Always force refresh for creek favorites regardless of query parameter
+    // This ensures favorites always show the latest real-time data
+    const shouldRefreshData = true; // Changed to always be true - favorite creeks should always refresh
+    const forceFresh = req.query.forceFresh === 'true';
     
     if (!userId) {
       return res.status(401).json({ error: 'User ID is required' });
@@ -152,23 +155,21 @@ router.get('/api/creek-favorites', checkPermission('view-creek-favorites'), asyn
       .where(eq(creekFavorites.userId, userId))
       .orderBy(desc(creekFavorites.createdAt));
       
-    // If refresh is requested, fetch fresh USGS data for all favorite creeks
-    if (shouldRefreshData) {
-      const { refreshCreekMetadata, clearMetadataCache } = await import('../utils/creek-metadata-processor');
-      
-      // Clear metadata cache when refreshing favorites to ensure fresh data
-      clearMetadataCache();
-      
-      // Process each creek to refresh its metadata
-      for (const favorite of favorites) {
-        if (favorite.creeks?.id) {
-          try {
-            console.log(`Refreshing metadata for favorite creek ID ${favorite.creeks.id}`);
-            await refreshCreekMetadata(favorite.creeks.id);
-          } catch (error) {
-            console.error(`Error refreshing favorite creek ${favorite.creeks.id}:`, error);
-            // Continue with other creeks even if one fails
-          }
+    // Always fetch fresh USGS data for all favorite creeks - critical for real-time updates
+    const { refreshCreekMetadata, clearMetadataCache } = await import('../utils/creek-metadata-processor');
+    
+    // Always clear metadata cache when fetching favorites to ensure fresh data
+    clearMetadataCache();
+    
+    // Process each creek to refresh its metadata from USGS
+    for (const favorite of favorites) {
+      if (favorite.creeks?.id) {
+        try {
+          console.log(`Refreshing metadata for favorite creek ID ${favorite.creeks.id}`);
+          await refreshCreekMetadata(favorite.creeks.id);
+        } catch (error) {
+          console.error(`Error refreshing favorite creek ${favorite.creeks.id}:`, error);
+          // Continue with other creeks even if one fails
         }
       }
     }

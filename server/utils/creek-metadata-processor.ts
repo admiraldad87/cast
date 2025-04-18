@@ -41,8 +41,9 @@ interface CacheItem {
 }
 
 // Cache for creek metadata to avoid duplicate fetches
-// Each entry expires after 5 minutes (300000 ms) to ensure more frequent updates
-const CACHE_TTL = 300000; // 5 minutes in milliseconds
+// Each entry expires after 60 seconds (60000 ms) to ensure very frequent updates
+// Reduced from 5 minutes to ensure more real-time data
+const CACHE_TTL = 60000; // 60 seconds in milliseconds
 const metadataCache = new Map<string, CacheItem>();
 
 /**

@@ -16,14 +16,21 @@ export function useCreekFavorites(userId?: number) {
     queryKey: ['/api/creek-favorites', userId],
     queryFn: async () => {
       const timestamp = new Date().getTime();
-      // Always use refresh=true to get fresh data
-      const response = await fetch(`/api/creek-favorites${userId ? `?userId=${userId}` : ''}&_t=${timestamp}&refresh=true`);
+      // Always use refresh=true and force fresh data with cache-busting timestamp
+      const response = await fetch(`/api/creek-favorites${userId ? `?userId=${userId}` : ''}&_t=${timestamp}&refresh=true&forceFresh=true`, {
+        headers: {
+          'Cache-Control': 'no-cache, no-store, must-revalidate',
+          'Pragma': 'no-cache',
+          'Expires': '0'
+        }
+      });
       if (!response.ok) throw new Error('Failed to fetch creek favorites');
       return response.json();
     },
     enabled: !!userId,
     staleTime: 0, // Never consider data as fresh
-    refetchInterval: 15 * 1000, // Refetch every 15 seconds
+    refetchInterval: 10 * 1000, // Refetch every 10 seconds (reduced from 15)
+    refetchOnWindowFocus: true, // Refetch when window regains focus
   });
 }
 
