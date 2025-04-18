@@ -196,23 +196,10 @@ export async function getCachedCounties(options: CacheOptions = {}) {
  * Get cached creek list or fetch from DB if not cached
  */
 export async function getCachedCreeks(options: CacheOptions = {}) {
-  const { ttl = CACHE_TTL, forceRefresh = false } = options;
+  // Always get fresh data, completely bypassing cache
+  console.log(`Fetching fresh data for all creeks, completely bypassing cache`);
   
-  // Create cache key for the full creek list
-  const cacheKey = `${CREEK_LIST_CACHE_KEY}`;
-  
-  // Try to get from cache first unless force refresh is specified
-  if (!forceRefresh) {
-    const cachedData = await safeGetCache(cacheKey);
-    if (cachedData) {
-      console.log(`Cache hit for creeks list: ${cacheKey}`);
-      return cachedData;
-    }
-  }
-  
-  console.log(`Cache miss for creeks list: ${cacheKey}`);
-  
-  // If not in cache or force refresh, fetch from database
+  // Always fetch directly from database
   const allCreeks = await db
     .select({
       creek: creeks,
@@ -228,9 +215,7 @@ export async function getCachedCreeks(options: CacheOptions = {}) {
     county: row.county
   }));
   
-  // Cache the results
-  await safeSetCache(cacheKey, results, ttl);
-  
+  // Don't cache the results anymore
   return results;
 }
 
@@ -278,42 +263,22 @@ export async function refreshAllCreekCaches(options = { minimal: false }) {
  * This function will also refresh the creek metadata from USGS when accessed
  */
 export async function getCachedCreekDetails(creekId: number, options: CacheOptions = {}) {
-  const { ttl = CACHE_TTL, forceRefresh: shouldForceRefresh = false } = options;
+  // Always refresh data, completely bypassing cache
+  console.log(`Fetching fresh data for creek ${creekId}, completely bypassing cache`);
   
-  // Create cache key for this creek
-  const cacheKey = `${CACHE_KEY_PREFIX}creek:${creekId}`;
-  
-  // Track if we need to force a cache refresh
-  let needsRefresh = shouldForceRefresh;
-  
-  // Always try to refresh the metadata from USGS first to ensure updated data
-  if (shouldForceRefresh) {
-    try {
-      // Import here to avoid circular dependencies
-      const { refreshCreekMetadata } = require('./creek-metadata-processor');
-      await refreshCreekMetadata(creekId);
-      console.log(`Refreshed metadata for creek ${creekId} from USGS API`);
-      
-      // We've refreshed the data, so we should force a cache refresh
-      needsRefresh = true;
-    } catch (error) {
-      console.warn(`Failed to refresh metadata for creek ${creekId}:`, error);
-      // Continue execution to at least return cached data if available
-    }
+  try {
+    // Dynamic import to avoid circular dependencies
+    const { refreshCreekMetadata } = await import('./creek-metadata-processor');
+    
+    // Always refresh metadata from USGS API first
+    await refreshCreekMetadata(creekId);
+    console.log(`Refreshed metadata for creek ${creekId} from USGS API`);
+  } catch (error) {
+    console.warn(`Failed to refresh metadata for creek ${creekId}:`, error);
+    // Continue to get the latest DB record even if refresh fails
   }
   
-  // Try to get from cache if not forcing refresh
-  if (!needsRefresh) {
-    const cachedData = await safeGetCache(cacheKey);
-    if (cachedData) {
-      console.log(`Cache hit for creek details: ${cacheKey}`);
-      return cachedData;
-    }
-  }
-  
-  console.log(`Cache miss for creek details: ${cacheKey}`);
-  
-  // Fetch from database to get the latest record
+  // Fetch directly from database to get the most current record
   const [creek] = await db
     .select()
     .from(creeks)
@@ -324,15 +289,13 @@ export async function getCachedCreekDetails(creekId: number, options: CacheOptio
     return null;
   }
   
-  // Format the results
+  // Format the results without caching
   const results = {
     ...creek.creeks,
     county: creek.counties
   };
   
-  // Cache the results
-  await safeSetCache(cacheKey, results, ttl);
-  
+  // Don't cache the results anymore
   return results;
 }
 

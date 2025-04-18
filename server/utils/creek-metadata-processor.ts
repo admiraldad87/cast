@@ -59,24 +59,15 @@ export async function fetchCreekMetadata(
 ): Promise<USGSApiResponse> {
   try {
     const now = Date.now();
-    const { forceRefresh = false } = options;
-
-    // Skip cache check if forceRefresh is true
-    if (!forceRefresh && metadataCache.has(usgsId)) {
-      const cacheItem = metadataCache.get(usgsId) as CacheItem;
-
-      // Only use cache if it hasn't expired
-      if (now < cacheItem.expiry) {
-        logger.debug(`Using cached metadata for creek ${usgsId}`);
-        return cacheItem.data;
-      } else {
-        logger.info(`Cache expired for creek ${usgsId}, fetching fresh data`);
-        // Let the cached item be replaced below
-      }
-    }
-
-    if (forceRefresh) {
-      logger.info(`Force refresh requested for creek ${usgsId}, bypassing cache`);
+    // We're always forcing a refresh now - cache is completely disabled
+    const forceRefresh = true;
+    
+    // Log that we're fetching fresh data
+    logger.info(`Fetching fresh data for creek ${usgsId}, caching disabled`);
+    
+    // Clear any existing cache entry for this creek to ensure no stale data
+    if (metadataCache.has(usgsId)) {
+      metadataCache.delete(usgsId);
     }
 
     // USGS API endpoint for station data
