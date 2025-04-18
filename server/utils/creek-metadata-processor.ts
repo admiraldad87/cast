@@ -72,7 +72,6 @@ export async function fetchCreekMetadata(
       metadataCache.delete(usgsId);
     }
 
-    const now = Date.now();
     let apiUrl = `https://waterservices.usgs.gov/nwis/iv/?format=json&sites=${usgsId}&parameterCd=00060,00065&period=PT1H`;
 
     logger.info(`Fetching hourly metadata for creek ${usgsId} from USGS API`);
