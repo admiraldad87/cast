@@ -85,21 +85,9 @@ export async function getCachedCreekSearch(params: {
   limit: number;
 }, options: CacheOptions = {}) {
   const { query, countyId, page, limit } = params;
-  const { ttl = CACHE_TTL, forceRefresh = false } = options;
   
-  // Create cache key based on search parameters
-  const cacheKey = `${CREEK_SEARCH_CACHE_KEY}:${query || ''}:${countyId || 'all'}:${page}:${limit}`;
-  
-  // Try to get from cache first unless force refresh is specified
-  if (!forceRefresh) {
-    const cachedData = await safeGetCache(cacheKey);
-    if (cachedData) {
-      console.log(`Cache hit for creek search: ${cacheKey}`);
-      return cachedData;
-    }
-  }
-  
-  console.log(`Cache miss for creek search: ${cacheKey}`);
+  // Always fetch fresh data for creek searches, bypassing cache entirely
+  console.log(`Fetching fresh creek search results, cache completely bypassed`);
   
   // If not in cache or force refresh, fetch from database
   const offset = (page - 1) * limit;
@@ -146,7 +134,7 @@ export async function getCachedCreekSearch(params: {
     .offset(offset)
     .orderBy(desc(creeks.lastUpdated));
   
-  // Format results
+  // Format results without caching
   const results = {
     creeks: paginatedCreeks.map(row => ({
       ...row.creek,
@@ -157,9 +145,7 @@ export async function getCachedCreekSearch(params: {
     totalPages: Math.ceil(count / limit),
   };
   
-  // Cache the results
-  await safeSetCache(cacheKey, results, ttl);
-  
+  // Don't cache the results anymore
   return results;
 }
 
@@ -167,28 +153,16 @@ export async function getCachedCreekSearch(params: {
  * Get cached list of all counties or fetch from DB if not cached
  */
 export async function getCachedCounties(options: CacheOptions = {}) {
-  const { ttl = CACHE_TTL, forceRefresh = false } = options;
+  // Always fetch fresh data, completely bypassing cache
+  console.log('Fetching fresh data for counties, completely bypassing cache');
   
-  // Try to get from cache first unless force refresh is specified
-  if (!forceRefresh) {
-    const cachedData = await safeGetCache(COUNTY_LIST_CACHE_KEY);
-    if (cachedData) {
-      console.log('Cache hit for counties list');
-      return cachedData;
-    }
-  }
-  
-  console.log('Cache miss for counties list');
-  
-  // If not in cache or force refresh, fetch from database
+  // Always fetch directly from database
   const allCounties = await db
     .select()
     .from(counties)
     .orderBy(counties.stateName, counties.countyName);
   
-  // Cache the results
-  await safeSetCache(COUNTY_LIST_CACHE_KEY, allCounties, ttl);
-  
+  // Don't cache the results anymore
   return allCounties;
 }
 
