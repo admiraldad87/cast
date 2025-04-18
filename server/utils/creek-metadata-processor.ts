@@ -41,8 +41,8 @@ interface CacheItem {
 }
 
 // Cache for creek metadata to avoid duplicate fetches
-// Each entry expires after 15 minutes (900000 ms) to ensure more frequent updates
-const CACHE_TTL = 900000; // 15 minutes in milliseconds
+// Each entry expires after 5 minutes (300000 ms) to ensure more frequent updates
+const CACHE_TTL = 300000; // 5 minutes in milliseconds
 const metadataCache = new Map<string, CacheItem>();
 
 /**
@@ -59,11 +59,11 @@ export async function fetchCreekMetadata(
   try {
     const now = Date.now();
     const { forceRefresh = false } = options;
-    
+
     // Skip cache check if forceRefresh is true
     if (!forceRefresh && metadataCache.has(usgsId)) {
       const cacheItem = metadataCache.get(usgsId) as CacheItem;
-      
+
       // Only use cache if it hasn't expired
       if (now < cacheItem.expiry) {
         logger.debug(`Using cached metadata for creek ${usgsId}`);
@@ -73,7 +73,7 @@ export async function fetchCreekMetadata(
         // Let the cached item be replaced below
       }
     }
-    
+
     if (forceRefresh) {
       logger.info(`Force refresh requested for creek ${usgsId}, bypassing cache`);
     }
@@ -82,22 +82,22 @@ export async function fetchCreekMetadata(
     // Using parameterCd=00060 for discharge (flow) and 00065 for gage height (depth)
     // period=P30D to get 30 days of data
     const apiUrl = `https://waterservices.usgs.gov/nwis/iv/?format=json&sites=${usgsId}&parameterCd=00060,00065&period=P30D`;
-    
+
     logger.info(`Fetching metadata for creek ${usgsId} from USGS API`);
     const response = await fetch(apiUrl);
-    
+
     if (!response.ok) {
       throw new Error(`USGS API returned status ${response.status}`);
     }
-    
+
     const data = await response.json() as USGSApiResponse;
-    
+
     // Cache the metadata with expiry time
     metadataCache.set(usgsId, {
       data,
       expiry: now + CACHE_TTL
     });
-    
+
     return data;
   } catch (error) {
     logger.error(`Error fetching metadata for creek ${usgsId}:`, error);
@@ -117,14 +117,14 @@ export async function refreshCreekMetadata(creekId: number) {
       .select()
       .from(creeks)
       .where(eq(creeks.id, creekId));
-    
+
     if (!creek) {
       throw new Error(`Creek with ID ${creekId} not found`);
     }
-    
+
     // Fetch fresh metadata from USGS API with force refresh to bypass cache
     const metadata = await fetchCreekMetadata(creek.usgsId, { forceRefresh: true });
-    
+
     // Update the creek record with the new metadata
     // Also update lastUpdated to ensure proper sorting and display of recently updated creeks
     const now = new Date();
@@ -136,9 +136,9 @@ export async function refreshCreekMetadata(creekId: number) {
       })
       .where(eq(creeks.id, creekId))
       .returning();
-    
+
     logger.info(`Metadata refreshed for creek ${creek.usgsId} (${creek.name}), lastUpdated set to: ${now.toISOString()}`);
-    
+
     return updatedCreek;
   } catch (error) {
     logger.error(`Error refreshing creek metadata for ID ${creekId}:`, error);
@@ -155,7 +155,7 @@ export function extractFlowValues(metadata: USGSApiResponse | null): string[] {
   if (!metadata?.value?.timeSeries) {
     return [];
   }
-  
+
   try {
     // Find the time series for discharge (flow)
     const flowTimeSeries = metadata.value.timeSeries.find(ts => 
@@ -163,11 +163,11 @@ export function extractFlowValues(metadata: USGSApiResponse | null): string[] {
       ts.variable?.variableDescription?.toLowerCase().includes('discharge') ||
       ts.variable?.variableDescription?.toLowerCase().includes('flow')
     );
-    
+
     if (!flowTimeSeries || !flowTimeSeries.values || !flowTimeSeries.values[0]?.value) {
       return [];
     }
-    
+
     // Extract the flow values
     return flowTimeSeries.values[0].value
       .filter(v => v.value !== undefined)
@@ -187,7 +187,7 @@ export function extractDepthValues(metadata: USGSApiResponse | null): string[] {
   if (!metadata?.value?.timeSeries) {
     return [];
   }
-  
+
   try {
     // Find the time series for gage height (depth)
     const depthTimeSeries = metadata.value.timeSeries.find(ts => 
@@ -195,11 +195,11 @@ export function extractDepthValues(metadata: USGSApiResponse | null): string[] {
       ts.variable?.variableDescription?.toLowerCase().includes('gage height') ||
       ts.variable?.variableDescription?.toLowerCase().includes('depth')
     );
-    
+
     if (!depthTimeSeries || !depthTimeSeries.values || !depthTimeSeries.values[0]?.value) {
       return [];
     }
-    
+
     // Extract the depth values
     return depthTimeSeries.values[0].value
       .filter(v => v.value !== undefined)
@@ -219,7 +219,7 @@ export function getFlowUnit(metadata: USGSApiResponse | null): string {
   if (!metadata?.value?.timeSeries) {
     return 'cfs'; // Default unit
   }
-  
+
   try {
     // Find the time series for discharge (flow)
     const flowTimeSeries = metadata.value.timeSeries.find(ts => 
@@ -227,7 +227,7 @@ export function getFlowUnit(metadata: USGSApiResponse | null): string {
       ts.variable?.variableDescription?.toLowerCase().includes('discharge') ||
       ts.variable?.variableDescription?.toLowerCase().includes('flow')
     );
-    
+
     return flowTimeSeries?.variable?.unit?.unitCode || 'cfs';
   } catch (error) {
     logger.error('Error extracting flow unit from metadata:', error);
@@ -244,7 +244,7 @@ export function getDepthUnit(metadata: USGSApiResponse | null): string {
   if (!metadata?.value?.timeSeries) {
     return 'ft'; // Default unit
   }
-  
+
   try {
     // Find the time series for gage height (depth)
     const depthTimeSeries = metadata.value.timeSeries.find(ts => 
@@ -252,7 +252,7 @@ export function getDepthUnit(metadata: USGSApiResponse | null): string {
       ts.variable?.variableDescription?.toLowerCase().includes('gage height') ||
       ts.variable?.variableDescription?.toLowerCase().includes('depth')
     );
-    
+
     return depthTimeSeries?.variable?.unit?.unitCode || 'ft';
   } catch (error) {
     logger.error('Error extracting depth unit from metadata:', error);

@@ -23,7 +23,7 @@ export function useCreekFavorites(userId?: number) {
     },
     enabled: !!userId,
     staleTime: 0, // Never consider data as fresh
-    refetchInterval: 30 * 1000, // Refetch every 30 seconds
+    refetchInterval: 15 * 1000, // Refetch every 15 seconds
   });
 }
 
