@@ -18,10 +18,17 @@ export default function EditCast() {
     const fetchCast = async () => {
       try {
         const response = await fetch(`/api/casts/${id}`);
-        if (!response.ok) throw new Error('Cast not found');
+        console.log('Raw API Response:', {
+          status: response.status,
+          statusText: response.statusText,
+          headers: Object.fromEntries(response.headers.entries())
+        });
         const data = await response.json();
+        console.log('Parsed Cast Data:', data);
+        if (!response.ok) throw new Error('Cast not found');
         setCast(data);
       } catch (err) {
+        console.error('Error fetching cast:', err);
         setError(err.message);
       } finally {
         setLoading(false);
