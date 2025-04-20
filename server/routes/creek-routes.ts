@@ -409,34 +409,27 @@ router.get('/api/creeks/trending', async (req, res) => {
     // Get creeks with most views in last 24 hours
     const trendingCreeks = await db
       .select({
-        creek: {
-          id: creeks.id,
-          name: creeks.name,
-          usgsId: creeks.usgsId,
-          active: creeks.active,
-          lastUpdated: creeks.lastUpdated,
-          baselineDepth: creeks.baselineDepth,
-          baselineFlow: creeks.baselineFlow,
-          metadata: creeks.metadata,
-          views: creeks.views,
-          clickThroughs: creeks.clickThroughs,
-          currentDepth: creeks.currentDepth,
-          currentFlow: creeks.currentFlow
-        },
+        id: creeks.id,
+        name: creeks.name,
+        usgsId: creeks.usgsId,
+        active: creeks.active,
+        lastUpdated: creeks.lastUpdated,
+        baselineDepth: creeks.baselineDepth,
+        baselineFlow: creeks.baselineFlow,
+        metadata: creeks.metadata,
+        views: creeks.views,
+        clickThroughs: creeks.clickThroughs,
+        currentDepth: creeks.currentDepth,
+        currentFlow: creeks.currentFlow,
         county: counties
       })
       .from(creeks)
       .leftJoin(counties, eq(creeks.countyId, counties.id))
+      .where(eq(creeks.active, true))
       .orderBy(desc(creeks.views))
       .limit(10);
 
-    // Format the response
-    const formattedCreeks = trendingCreeks.map(row => ({
-      ...row.creek,
-      county: row.county
-    }));
-
-    res.json(formattedCreeks);
+    res.json(trendingCreeks);
   } catch (error) {
     console.error('Error fetching trending creeks:', error);
     res.status(500).json({ error: 'Failed to fetch trending creeks' });
