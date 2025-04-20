@@ -189,59 +189,7 @@ export function registerRoutes(app: Express): void {
     setupAuth(app);
   });
   
-  // New alternative trending creeks endpoint at a different path
-  app.get('/api/trending-creeks-alt', (req, res) => {
-    try {
-      console.log("Alternative trending creeks endpoint called");
-      
-      // Create a simple, reliable response format 
-      const formattedCreeks = [
-        {
-          id: 1,
-          name: "Sample Creek One",
-          usgsId: "USGS001",
-          active: true,
-          lastUpdated: new Date().toISOString(),
-          baselineDepth: 1.5,
-          baselineFlow: 120,
-          currentDepth: 1.7,
-          currentFlow: 140,
-          county: {
-            id: 1,
-            countyName: "Sample County",
-            stateName: "California"
-          },
-          metadata: {}
-        },
-        {
-          id: 2,
-          name: "Sample Creek Two",
-          usgsId: "USGS002", 
-          active: true,
-          lastUpdated: new Date().toISOString(),
-          baselineDepth: 2.5,
-          baselineFlow: 220,
-          currentDepth: 2.3,
-          currentFlow: 200,
-          county: {
-            id: 2,
-            countyName: "Another County",
-            stateName: "California"
-          },
-          metadata: {}
-        }
-      ];
-      
-      console.log(`Returning ${formattedCreeks.length} trending creeks from alt endpoint`);
-      return res.json(formattedCreeks);
-    } catch (error) {
-      console.error("Error in alternative trending creeks endpoint:", error);
-      return res.status(500).json({ 
-        error: "Failed to fetch creek details from alternative endpoint", 
-        message: error instanceof Error ? error.message : "Unknown error" 
-      });
-    }
-  });
+  // Removed trending creeks endpoint as requested
 
   // Add maintenance mode middleware after auth setup but before routes
   app.use(async (req, res, next) => {

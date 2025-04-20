@@ -32,7 +32,7 @@ import SiteNotificationsAdmin from "@/pages/admin/site-notifications";
 import CreekDetailsPage from "@/pages/creek-details";
 import { getCreekIdFromSlug } from "@/utils/url-helpers";
 import EditCast from "@/pages/edit-cast";
-import TrendingLocationsPage from "@/pages/trending-locations"; // Added import for trending locations page
+// Removed TrendingLocationsPage import
 
 
 function LayoutWrapper({
@@ -456,7 +456,7 @@ function Router() {
           path="/creator/@:username"
           component={() => <PublicRoute component={CreatorDetailPage} />}
         />
-        <Route path="/trending-locations" component={() => <PublicRoute component={TrendingLocationsPage} />} /> {/* Added trending locations route */}
+        {/* Removed trending locations route */}
         <Route component={() => <PublicRoute component={NotFound} />} />
       </Switch>
     </MaintenanceCheck>
