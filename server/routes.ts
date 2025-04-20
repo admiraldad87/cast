@@ -3334,12 +3334,50 @@ export function registerRoutes(app: Express): void {
       
       console.log("Creating new cast with data:", req.body);
 
-      // Check if URL already exists
-      const [existingCast] = await db
+      // Extract video platform and ID
+      const videoInfo = extractVideoId(url);
+      if (!videoInfo) {
+        return res.status(400).json({ error: "Invalid video URL format" });
+      }
+
+      // Check for duplicate video ID
+      const [existingCastByVideoId] = await db
         .select()
         .from(casts)
-        .where(eq(casts.url, url))
+        .where(sql`LOWER(url) LIKE ${`%${videoInfo.id}%`}`)
         .limit(1);
+
+      if (existingCastByVideoId) {
+        // If same creator, suggest editing
+        if (existingCastByVideoId.creatorId === parseInt(creatorId)) {
+          return res.status(409).json({ 
+            error: "This video has already been shared",
+            existingCastId: existingCastByVideoId.id,
+            suggestEdit: true
+          });
+        }
+        return res.status(400).json({ error: "This video has already been shared by another creator" });
+      }
+
+      // Check for duplicate title by same creator
+      const [existingCastByTitle] = await db
+        .select()
+        .from(casts)
+        .where(
+          and(
+            eq(casts.creatorId, parseInt(creatorId)),
+            sql`LOWER(title) = LOWER(${title})`
+          )
+        )
+        .limit(1);
+
+      if (existingCastByTitle) {
+        return res.status(409).json({
+          error: "You already have a cast with this title",
+          existingCastId: existingCastByTitle.id,
+          suggestEdit: true
+        });
+      }it(1);
 
       if (existingCast) {
         return res.status(400).send("This video has already been shared");

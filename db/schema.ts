@@ -110,6 +110,7 @@ export const casts = pgTable("casts", {
   id: serial("id").primaryKey(),
   title: text("title").notNull(),
   url: text("url").notNull().unique(),
+  secondaryUrl: text("secondary_url"),
   description: text("description"),
   thumbnailUrl: text("thumbnail_url"),
   creatorId: integer("creator_id").references(() => creators.id),

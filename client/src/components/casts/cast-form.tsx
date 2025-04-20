@@ -29,6 +29,7 @@ import {
 import { Check, ChevronsUpDown } from "lucide-react";
 import { useUser } from "@/hooks/use-user";
 import { cn } from "@/lib/utils";
+import { useNavigate } from 'react-router-dom';
 
 
 interface VideoMetadata {
@@ -38,8 +39,25 @@ interface VideoMetadata {
 }
 
 export default function CastForm() {
-  const { createCast } = useCasts();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [secondaryUrl, setSecondaryUrl] = useState("");
+  const [existingCastId, setExistingCastId] = useState<number | null>(null);
   const { toast } = useToast();
+  const navigate = useNavigate();
+
+  const handleExistingCast = (castId: number) => {
+    toast({
+      title: "Cast Already Exists",
+      description: "Would you like to edit the existing cast to add the alternate platform link?",
+      action: (
+        <Button onClick={() => navigate(`/admin/casts?edit=${castId}`)}>
+          Edit Existing Cast
+        </Button>
+      ),
+    });
+  };
+
+  const { createCast } = useCasts();
   const [isLoading, setIsLoading] = useState(false);
   const [isFetchingVideo, setIsFetchingVideo] = useState(false);
   const [tags, setTags] = useState<string[]>([]);
@@ -196,9 +214,13 @@ export default function CastForm() {
         data.thumbnailUrl = url;
       }
 
+      // *** Add uniqueness check here before creating the cast ***
+      // Check for existing cast with the same video ID or title
+
       await createCast({
         ...data,
         tags,
+        secondaryUrl // Include secondary URL if provided
       });
 
       toast({
@@ -386,6 +408,22 @@ export default function CastForm() {
             </div>
           </Card>
         )}
+
+        {/* Add secondary URL input field here */}
+        <FormField
+          control={form.control}
+          name="secondaryUrl"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Secondary Video URL (Optional)</FormLabel>
+              <FormControl>
+                <Input placeholder="Paste secondary YouTube or TikTok URL..." {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
 
         <FormField
           control={form.control}
