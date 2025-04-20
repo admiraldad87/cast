@@ -22,9 +22,9 @@ import {
 import { useCasts } from "@/hooks/use-casts";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery } from "@tanstack/react-query";
-import { X, Loader2, Youtube, Video, Upload, Link } from "lucide-react";
+import { X, Loader2, Youtube, Video, Upload, Link, Cast as CastIcon } from "lucide-react";
 import { SiTiktok } from "react-icons/si";
-import type { Cast, Category } from "@db/schema";
+import type { Cast as CastModel, Category } from "@db/schema";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -98,7 +98,7 @@ export default function CastForm({ isEditing = false, initialData = null }: Cast
   });
 
   // Initialize form based on whether we're editing or creating a new cast
-  const form = useForm<Partial<Cast>>({
+  const form = useForm<Partial<CastModel>>({
     defaultValues: isEditing && initialData
       ? {
           title: initialData.title || "",
@@ -262,7 +262,7 @@ export default function CastForm({ isEditing = false, initialData = null }: Cast
     form.setValue("thumbnailUrl", ""); // Clear URL when file is uploaded
   };
 
-  async function onSubmit(data: Partial<Cast>) {
+  async function onSubmit(data: Partial<CastModel>) {
     try {
       setIsLoading(true);
       setIsSubmitting(true); // Prevent double submission
@@ -766,7 +766,7 @@ export default function CastForm({ isEditing = false, initialData = null }: Cast
             </>
           ) : (
             <>
-              <Cast className="mr-2 h-4 w-4" />
+              <CastIcon className="mr-2 h-4 w-4" />
               {isEditing ? "Update Cast" : "Share Cast"}
             </>
           )}
