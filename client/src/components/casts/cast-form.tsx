@@ -759,13 +759,16 @@ export default function CastForm({ isEditing = false, initialData = null }: Cast
           disabled={isLoading || isSubmitting} // Disable button during submission
           className="w-full"
         >
-          {isLoading ? (
+          {isLoading || isSubmitting ? (
             <>
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Sharing your cast...
+              {isEditing ? "Updating..." : "Sharing..."}
             </>
           ) : (
-            "Share Cast"
+            <>
+              <Cast className="mr-2 h-4 w-4" />
+              {isEditing ? "Update Cast" : "Share Cast"}
+            </>
           )}
         </Button>
       </form>
