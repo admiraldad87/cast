@@ -195,6 +195,7 @@ export default function CastForm() {
   async function onSubmit(data: Partial<Cast>) {
     try {
       setIsLoading(true);
+      setIsSubmitting(true); // Prevent double submission
 
       // If we have a file, we need to upload it first
       if (thumbnailFile) {
@@ -213,6 +214,7 @@ export default function CastForm() {
         const { url } = await uploadResponse.json();
         data.thumbnailUrl = url;
       }
+
 
       try {
         const response = await createCast({
@@ -232,59 +234,22 @@ export default function CastForm() {
         setVideoMetadata(null);
         setSecondaryUrl('');
       } catch (error: any) {
-        if (error.response?.status === 409) {
-          const data = await error.response.json();
-          if (data.suggestEdit && data.existingCastId) {
-            setExistingCastId(data.existingCastId);
-            handleExistingCast(data.existingCastId);
-          } else {
-            toast({
-              title: 'Error',
-              description: data.error || 'Failed to share cast',
-              variant: 'destructive',
-            });
-          }
+        console.error('Error creating cast:', error);
+        const response = error.response?.data;
+
+        if (response?.existingCastId && response?.suggestEdit) {
+          handleExistingCast(response.existingCastId);
         } else {
-          throw error;
+          toast({
+            title: 'Error',
+            description: response?.error || error.message || 'Could not create cast',
+            variant: 'destructive'
+          });
         }
+      } finally {
+        setIsSubmitting(false);
       }
 
-      // If we have a file, we need to upload it first
-      if (thumbnailFile) {
-        const formData = new FormData();
-        formData.append('thumbnail', thumbnailFile);
-
-        const uploadResponse = await fetch('/api/upload-thumbnail', {
-          method: 'POST',
-          body: formData,
-        });
-
-        if (!uploadResponse.ok) {
-          throw new Error('Failed to upload thumbnail');
-        }
-
-        const { url } = await uploadResponse.json();
-        data.thumbnailUrl = url;
-      }
-
-      // *** Add uniqueness check here before creating the cast ***
-      // Check for existing cast with the same video ID or title
-
-      await createCast({
-        ...data,
-        tags,
-        secondaryUrl // Include secondary URL if provided
-      });
-
-      toast({
-        title: 'Success! 🎣',
-        description: 'Your cast has been shared with the community.',
-      });
-      form.reset();
-      setTags([]);
-      setThumbnailPreview('');
-      setThumbnailFile(null);
-      setVideoMetadata(null);
     } catch (error) {
       toast({
         title: 'Error',
@@ -659,7 +624,7 @@ export default function CastForm() {
 
         <Button 
           type="submit" 
-          disabled={isLoading}
+          disabled={isLoading || isSubmitting} // Disable button during submission
           className="w-full"
         >
           {isLoading ? (
