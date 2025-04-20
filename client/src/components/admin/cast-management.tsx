@@ -91,7 +91,7 @@ function extractVideoId(url: string) {
 
     // YouTube
     if (urlObj.hostname.includes('youtube.com') || urlObj.hostname.includes('youtu.be')) {
-
+      
       // Handle YouTube shorts
       if (urlObj.hostname.includes('youtube.com') && urlObj.pathname.includes('/shorts/')) {
         // Extract ID from /shorts/VIDEO_ID
@@ -198,7 +198,7 @@ export default function CastManagement() {
   const createCastMutation = useMutation({
     mutationFn: async (data: FormData) => {
       const tagsArray = data.tags ? data.tags.split(',').map(t => t.trim()) : undefined;
-
+      
       // Ensure we have all data, including thumbnailUrl
       console.log('Creating cast with data:', data);
 
@@ -228,7 +228,7 @@ export default function CastManagement() {
         title: "Success",
         description: "Cast created successfully",
       });
-
+      
       // Reset form
       form.reset({
         title: '',
@@ -255,11 +255,11 @@ export default function CastManagement() {
       const tagsArray = typeof data.tags === 'string'
         ? data.tags.split(',').map((t: string) => t.trim())
         : data.tags;
-
+      
       // Enhanced debugging for thumbnailUrl
       console.log('Updating cast with data:', data);
       console.log('thumbnailUrl before JSON.stringify:', data.thumbnailUrl);
-
+      
       // Create the payload explicitly for better debugging
       const payload = {
         ...data,
@@ -268,13 +268,13 @@ export default function CastManagement() {
         creatorId: data.creatorId ? parseInt(String(data.creatorId)) : null,
         thumbnailUrl: data.thumbnailUrl || null, // Explicitly include thumbnailUrl
       };
-
+      
       console.log('Final payload being sent to server:', payload);
       console.log('thumbnailUrl in final payload:', payload.thumbnailUrl);
-
+      
       const jsonBody = JSON.stringify(payload);
       console.log('JSON body being sent:', jsonBody);
-
+      
       const response = await fetch(`/api/admin/casts/${castId}`, {
         method: 'PUT',
         headers: {
@@ -283,13 +283,13 @@ export default function CastManagement() {
         credentials: 'include',
         body: jsonBody,
       });
-
+      
       if (!response.ok) {
         const errorText = await response.text();
         console.error('Server error response:', errorText);
         throw new Error(errorText);
       }
-
+      
       const responseData = await response.json();
       console.log('Server response:', responseData);
       return responseData;
@@ -406,7 +406,7 @@ export default function CastManagement() {
   const handleUpdateCast = (castId: number, data: any) => {
     console.log('handleUpdateCast called with data:', data);
     console.log('thumbnailUrl being sent to mutation:', data.thumbnailUrl);
-
+    
     // Make sure data is processed as a regular object, not FormData
     updateCastMutation.mutate({ 
       castId, 
@@ -503,7 +503,7 @@ export default function CastManagement() {
               className="pl-8 w-full sm:w-[200px] md:w-[250px]"
             />
           </div>
-
+          
           <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-row">
             <Select
               value={selectedCategory}
@@ -521,7 +521,7 @@ export default function CastManagement() {
                 ))}
               </SelectContent>
             </Select>
-
+            
             <Select
               value={perPage}
               onValueChange={(value) => {
@@ -587,7 +587,7 @@ export default function CastManagement() {
                                   }
                                   if (metadata.thumbnailUrl) {
                                     form.setValue('thumbnailUrl', metadata.thumbnailUrl, { shouldDirty: true });
-
+                                    
                                     // Update thumbnail preview
                                     const thumbnailPreview = document.querySelector('#thumbnail-preview') as HTMLImageElement;
                                     if (thumbnailPreview) {
@@ -595,7 +595,7 @@ export default function CastManagement() {
                                       thumbnailPreview.style.display = 'block';
                                     }
                                   }
-
+                                  
                                   toast({
                                     title: "Success",
                                     description: "Video metadata fetched successfully",
@@ -959,25 +959,25 @@ export default function CastManagement() {
                           e.preventDefault();
                           const formData = new FormData(e.currentTarget);
                           const tags = formData.get('tags') as string;
-
+                          
                           // Enhanced debugging for thumbnail handling
                           console.log('Form element ID we are looking for:', `edit-thumbnail-url-${cast.id}`);
-
+                          
                           // Look for the element by ID
                           const thumbnailInputById = document.getElementById(`edit-thumbnail-url-${cast.id}`) as HTMLInputElement;
                           console.log('Thumbnail input by ID:', thumbnailInputById);
-
+                          
                           // Also try querySelector as backup
-                          const thumbnailInputByQuery = document.querySelector(`#edit-thumbnail-url-${cast.id`) as HTMLInputElement;
+                          const thumbnailInputByQuery = document.querySelector(`#edit-thumbnail-url-${cast.id}`) as HTMLInputElement;
                           console.log('Thumbnail input by querySelector:', thumbnailInputByQuery);
-
+                          
                           // Get the form's thumbnailUrl input value directly
                           const formThumbnailUrl = formData.get('thumbnailUrl');
                           console.log('thumbnailUrl from FormData:', formThumbnailUrl);
-
+                          
                           // Determine final thumbnailUrl value with proper fallbacks
                           const thumbnailUrl = (thumbnailInputById?.value || thumbnailInputByQuery?.value || formThumbnailUrl || cast.thumbnailUrl) as string;
-
+                          
                           console.log('Final thumbnailUrl value for submission:', thumbnailUrl);
                           console.log('Original cast.thumbnailUrl:', cast.thumbnailUrl);
 
@@ -993,9 +993,9 @@ export default function CastManagement() {
                         }} className="space-y-4">
                           <div className="grid w-full gap-4">
                             <div className="flex flex-col space-y-1.5">
-                              <Label htmlFor={"edit-title-" + cast.id}>Title</Label>
+                              <Label htmlFor={`edit-title-${cast.id}`}>Title</Label>
                               <Input
-                                id={"edit-title-" + cast.id}
+                                id={`edit-title-${cast.id}`}
                                 name="title"
                                 defaultValue={cast.title}
                                 required
@@ -1032,22 +1032,22 @@ export default function CastManagement() {
                                     if (urlInput && urlInput.value) {
                                       setCurrentEditCast(cast.id);
                                       setEditMetadataLoading(true);
-
+                                      
                                       // Step 1: Clear thumbnail in the form
                                       const thumbnailInput = document.querySelector(`#edit-thumbnail-url-${cast.id}`) as HTMLInputElement;
                                       const thumbnailPreview = document.querySelector(`#edit-thumbnail-preview-${cast.id}`) as HTMLImageElement;
-
+                                      
                                       if (thumbnailInput) {
                                         thumbnailInput.value = '';
                                         const event = new Event('input', { bubbles: true });
                                         thumbnailInput.dispatchEvent(event);
                                         console.log('Cleared thumbnailUrl input before fetching metadata');
                                       }
-
+                                      
                                       if (thumbnailPreview) {
                                         thumbnailPreview.style.display = 'none';
                                       }
-
+                                      
                                       // Step 2: Clear thumbnail in database by updating with empty string
                                       fetch(`/api/admin/casts/${cast.id}/clear-thumbnail`, {
                                         method: 'POST',
@@ -1063,7 +1063,7 @@ export default function CastManagement() {
                                       .catch(error => {
                                         console.error('Error clearing thumbnail:', error);
                                       });
-
+                                      
                                       try {
                                         const videoInfo = extractVideoId(urlInput.value);
                                         if (videoInfo) {
@@ -1079,35 +1079,35 @@ export default function CastManagement() {
                                             const descriptionInput = document.querySelector(`#edit-description-${cast.id}`) as HTMLTextAreaElement;
                                             const thumbnailPreview = document.querySelector(`#edit-thumbnail-preview-${cast.id}`) as HTMLImageElement;
                                             const thumbnailInput = document.querySelector(`#edit-thumbnail-url-${cast.id}`) as HTMLInputElement;
-
+                                            
                                             if (titleInput && metadata.title) {
                                               titleInput.value = metadata.title;
                                             }
-
+                                            
                                             if (descriptionInput && metadata.description) {
                                               descriptionInput.value = metadata.description;
                                             }
-
+                                            
                                             if (metadata.thumbnailUrl) {
                                               console.log('Got new thumbnailUrl from metadata:', metadata.thumbnailUrl);
                                               console.log('Platform type:', metadata.platform);
-
+                                              
                                               if (thumbnailInput) {
                                                 thumbnailInput.value = metadata.thumbnailUrl;
-
+                                                
                                                 // Create a change event to ensure React form state is updated too
                                                 const event = new Event('input', { bubbles: true });
                                                 thumbnailInput.dispatchEvent(event);
                                                 console.log('Updated thumbnailUrl input with event dispatch');
                                               }
-
+                                              
                                               if (thumbnailPreview) {
                                                 thumbnailPreview.src = metadata.thumbnailUrl;
                                                 thumbnailPreview.style.display = 'block';
                                                 console.log('Updated thumbnail preview image');
                                               }
                                             }
-
+                                            
                                             // Step 4: Auto-save the updated data
                                             // Use a direct approach without relying on form data
                                             try {
@@ -1117,7 +1117,7 @@ export default function CastManagement() {
                                               const categorySelect = document.querySelector(`form select[name="categoryId"]`) as HTMLSelectElement;
                                               const creatorSelect = document.querySelector(`form select[name="creatorId"]`) as HTMLSelectElement;
                                               const tagsInput = document.querySelector(`#edit-tags-${cast.id}`) as HTMLInputElement;
-
+                                              
                                               console.log('Found form elements:', {
                                                 titleInput: !!titleInput,
                                                 descriptionInput: !!descriptionInput,
@@ -1129,7 +1129,7 @@ export default function CastManagement() {
                                               // Transform tags from comma-separated string to array for database
                                               const tagsValue = tagsInput?.value || '';
                                               const tagsArray = tagsValue.split(',').map(tag => tag.trim()).filter(tag => tag !== '');
-
+                                              
                                               const castData = {
                                                 title: titleValue,
                                                 description: descriptionValue,
@@ -1139,9 +1139,9 @@ export default function CastManagement() {
                                                 thumbnailUrl: metadata.thumbnailUrl,
                                                 tags: tagsArray // Now passing as array as required by the schema
                                               };
-
+                                              
                                               console.log('Auto-saving cast data:', castData);
-
+                                              
                                               // Make the API request to update the cast
                                               fetch(`/api/admin/casts/${cast.id}`, {
                                                 method: 'PUT',
@@ -1161,7 +1161,7 @@ export default function CastManagement() {
                                                   title: "Success",
                                                   description: "Metadata applied and cast updated successfully",
                                                 });
-
+                                                
                                                 // Step 5: Close the modal
                                                 const closeButton = document.querySelector(`button[data-dialog-close][aria-label="Close"]`);
                                                 if (closeButton) {
@@ -1176,7 +1176,7 @@ export default function CastManagement() {
                                                     console.log('Closed the dialog using alternative method');
                                                   }
                                                 }
-
+                                                
                                                 // Refresh the casts list
                                                 refetch();
                                               })
@@ -1248,7 +1248,7 @@ export default function CastManagement() {
                                   onChange={(e) => {
                                     const videoUrl = e.target.value;
                                     setCurrentEditCast(cast.id);
-
+                                    
                                     // Clear thumbnailUrl when URL changes
                                     const thumbnailInput = document.querySelector(`#edit-thumbnail-url-${cast.id}`) as HTMLInputElement;
                                     if (thumbnailInput) {
@@ -1256,7 +1256,7 @@ export default function CastManagement() {
                                       const event = new Event('input', { bubbles: true });
                                       thumbnailInput.dispatchEvent(event);
                                     }
-
+                                    
                                     try {
                                       const videoInfo = extractVideoId(videoUrl);
                                       if (videoInfo) {
@@ -1272,15 +1272,15 @@ export default function CastManagement() {
                                             const titleInput = document.querySelector(`#edit-title-${cast.id}`) as HTMLInputElement;
                                             const descriptionInput = document.querySelector(`#edit-description-${cast.id}`) as HTMLTextAreaElement;
                                             const thumbnailPreview = document.querySelector(`#edit-thumbnail-preview-${cast.id}`) as HTMLImageElement;
-
+                                            
                                             if (titleInput && metadata.title) {
                                               titleInput.value = metadata.title;
                                             }
-
+                                            
                                             if (descriptionInput && metadata.description) {
                                               descriptionInput.value = metadata.description;
                                             }
-
+                                            
                                             // Always update thumbnail regardless of preview element
                                             if (metadata.thumbnailUrl) {
                                               // Update hidden input for thumbnail URL
@@ -1288,10 +1288,10 @@ export default function CastManagement() {
                                               if (thumbnailInput) {
                                                 console.log('Got new thumbnailUrl from metadata API:', metadata.thumbnailUrl);
                                                 console.log('URL platform type:', metadata.platform);
-
+                                                
                                                 thumbnailInput.value = metadata.thumbnailUrl;
                                                 console.log('Updated thumbnailUrl input to:', metadata.thumbnailUrl);
-
+                                                
                                                 // Create a change event to ensure React form state is updated too
                                                 const event = new Event('input', { bubbles: true });
                                                 thumbnailInput.dispatchEvent(event);
@@ -1299,7 +1299,7 @@ export default function CastManagement() {
                                               } else {
                                                 console.error('Could not find thumbnail input element');
                                               }
-
+                                              
                                               // Update thumbnail preview if it exists
                                               if (thumbnailPreview) {
                                                 thumbnailPreview.src = metadata.thumbnailUrl;
@@ -1307,7 +1307,7 @@ export default function CastManagement() {
                                                 console.log('Updated thumbnail preview with new URL');
                                               }
                                             }
-
+                                            
                                             toast({
                                               title: "Success",
                                               description: "Video metadata fetched successfully",
@@ -1404,7 +1404,7 @@ export default function CastManagement() {
                                       if (file) {
                                         const thumbnailPreview = document.querySelector(`#edit-thumbnail-preview-${cast.id}`) as HTMLImageElement;
                                         const thumbnailInput = document.querySelector(`#edit-thumbnail-url-${cast.id}`) as HTMLInputElement;
-
+                                        
                                         // Upload the file
                                         uploadThumbnailMutation.mutate(file, {
                                           onSuccess: (data) => {
@@ -1491,48 +1491,24 @@ export default function CastManagement() {
                     <Button
                       variant="ghost"
                       size="icon"
-                      onClick={async () => {
-                        try {
-                          const response = await fetch('/api/admin/featured-casts', {
-                            method: 'POST',
-                            headers: {
-                              'Content-Type': 'application/json',
-                            },
-                            credentials: 'include',
-                            body: JSON.stringify({
-                              featuredCasts: [{
-                                castId: cast.id,
-                                featured: !cast.isFeatured
-                              }]
-                            })
-                          });
-
-                          if (!response.ok) {
-                            throw new Error('Failed to update featured status');
-                          }
-
-                          // Update local state immediately for better UX
-                          queryClient.setQueryData(['/api/admin/casts'], (oldData: any) => ({
-                            ...oldData,
-                            casts: oldData.casts.map((c: any) => 
-                              c.id === cast.id ? {...c, isFeatured: !c.isFeatured} : c
-                            )
-                          }));
-
+                      onClick={() => {
+                        const featuredCasts = await fetch('/api/admin/featured-casts', {
+                          method: 'POST',
+                          headers: {
+                            'Content-Type': 'application/json',
+                          },
+                          credentials: 'include',
+                          body: JSON.stringify({
+                            featuredCasts: [{castId: cast.id}]
+                          })
+                        });
+                        
+                        if (featuredCasts.ok) {
                           toast({
                             title: "Success",
-                            description: cast.isFeatured ? "Cast removed from featured" : "Cast added to featured",
+                            description: "Cast featured status updated",
                           });
-
-                          // Refetch to ensure sync with server
                           refetch();
-                        } catch (error) {
-                          console.error('Error updating featured status:', error);
-                          toast({
-                            title: "Error",
-                            description: "Failed to update featured status",
-                            variant: "destructive"
-                          });
                         }
                       }}
                     >
@@ -1545,7 +1521,7 @@ export default function CastManagement() {
           </TableBody>
         </Table>
       </div>
-
+      
       {/* Mobile Card View - Only visible on small screens */}
       <div className="block md:hidden space-y-4">
         {isLoading ? (
@@ -1585,7 +1561,7 @@ export default function CastManagement() {
                     )}
                   </div>
                 </div>
-
+                
                 {/* Stats Row */}
                 <div className="grid grid-cols-2 px-4 py-2 border-t text-sm">
                   <div className="flex items-center">
@@ -1599,7 +1575,7 @@ export default function CastManagement() {
                     <span>{cast.likes || 0} likes</span>
                   </div>
                 </div>
-
+                
                 {/* Actions Row */}
                 <div className="flex justify-between px-4 py-2 border-t bg-muted/50">
                   <Dialog>
@@ -1620,7 +1596,7 @@ export default function CastManagement() {
                       {/* This references the same form structure as desktop view */}
                     </DialogContent>
                   </Dialog>
-
+                  
                   <div className="flex gap-1">
                     <Button variant="ghost" size="sm" asChild>
                       <a
@@ -1632,7 +1608,7 @@ export default function CastManagement() {
                         View
                       </a>
                     </Button>
-
+                    
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
                         <Button variant="ghost" size="sm" className="text-destructive">
@@ -1689,7 +1665,7 @@ export default function CastManagement() {
             <ChevronLeft className="mr-2 h-4 w-4" />
             <span className="sm:inline">Previous</span>
           </Button>
-
+          
           <div className="text-sm px-4 py-2 bg-muted rounded-md text-center">
             <span className="hidden sm:inline">Page </span>
             {page} of {totalPages}
@@ -1697,7 +1673,7 @@ export default function CastManagement() {
               (Total: {data?.total || 0})
             </span>
           </div>
-
+          
           <Button
             variant="default"
             onClick={() => {
