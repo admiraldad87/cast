@@ -766,7 +766,7 @@ export default function CastForm({ isEditing = false, initialData = null }: Cast
             </>
           ) : (
             <>
-              <CastIcon className="mr-2 h-4 w-4" />
+              <Video className="mr-2 h-4 w-4" />
               {isEditing ? "Update Cast" : "Share Cast"}
             </>
           )}
