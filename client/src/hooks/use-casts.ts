@@ -50,7 +50,7 @@ export function useCasts({ sort = 'latest' }: { sort?: 'latest' | 'random' } = {
 
   const updateCast = useMutation({
     mutationFn: async ({ id, cast }: { id: number; cast: Partial<Cast> }) => {
-      const res = await fetch(`/api/admin/casts/${id}`, {
+      const res = await fetch(`/api/casts/${id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(cast),

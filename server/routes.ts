@@ -1093,6 +1093,78 @@ export function registerRoutes(app: Express): void {
     }
   });
 
+  // PUT endpoint for creators to update their own casts
+  app.put("/api/casts/:id", async (req, res) => {
+    if (!req.user) {
+      return res.status(401).send("Unauthorized");
+    }
+
+    const castId = parseInt(req.params.id);
+    if (isNaN(castId)) {
+      return res.status(400).send("Invalid cast ID");
+    }
+
+    try {
+      // First find the cast to check ownership
+      const [existingCast] = await db
+        .select()
+        .from(casts)
+        .where(eq(casts.id, castId))
+        .limit(1);
+
+      if (!existingCast) {
+        return res.status(404).send("Cast not found");
+      }
+
+      // Check if user is the creator or associated with the creator channel
+      const isCreator = existingCast.creatorId && await db
+        .select()
+        .from(creators)
+        .where(
+          and(
+            eq(creators.id, existingCast.creatorId),
+            eq(creators.userId, req.user.id)
+          )
+        )
+        .limit(1);
+
+      // Check if user is the original uploader
+      const isOwner = existingCast.userId === req.user.id;
+
+      // User must either be the creator or the original uploader
+      if (!isCreator && !isOwner) {
+        return res.status(403).send("You don't have permission to edit this cast");
+      }
+
+      console.log('Received update request for cast ID:', castId);
+      console.log('Request body:', req.body);
+      
+      // Create the update data explicitly
+      const updateData = {
+        ...req.body,
+        categoryId: req.body.categoryId
+          ? parseInt(req.body.categoryId)
+          : null,
+        thumbnailUrl: req.body.thumbnailUrl
+      };
+      
+      console.log('Update data being applied:', updateData);
+
+      const [updatedCast] = await db
+        .update(casts)
+        .set(updateData)
+        .where(eq(casts.id, castId))
+        .returning();
+
+      console.log('Updated cast result:', updatedCast);
+      
+      res.json(updatedCast);
+    } catch (error) {
+      console.error("Error updating cast:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
+
   app.post("/api/casts", async (req, res) => {
     if (!req.user) {
       return res.status(401).send("Unauthorized");
