@@ -3325,6 +3325,33 @@ export function registerRoutes(app: Express): void {
     }
   });
 
+  // Get a single cast by ID
+  app.get("/api/casts/:id", async (req, res) => {
+    try {
+      const castId = parseInt(req.params.id);
+      if (isNaN(castId)) {
+        return res.status(400).json({ error: "Invalid cast ID" });
+      }
+
+      const cast = await db.query.casts.findFirst({
+        where: eq(casts.id, castId),
+        with: {
+          creator: true,
+          category: true,
+        },
+      });
+
+      if (!cast) {
+        return res.status(404).json({ error: "Cast not found" });
+      }
+
+      res.json(cast);
+    } catch (error) {
+      console.error("Error fetching cast:", error);
+      res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
   // Add the delete endpoint
   app.delete("/api/admin/casts/:id", checkPermission("feature", "manage-casts"), async (req, res) => {
     const castId = parseInt(req.params.id);
