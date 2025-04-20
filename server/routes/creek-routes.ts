@@ -431,7 +431,8 @@ router.get('/api/creeks/trending', async (req, res) => {
       .orderBy(desc(creeks.views))
       .limit(10);
 
-    // Format response
+    // Format response without attempting to refresh creek metadata
+    // which was causing the NaN issue
     const formattedCreeks = trendingCreeks.map(row => ({
       ...row.creek,
       county: row.county

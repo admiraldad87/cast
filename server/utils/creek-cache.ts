@@ -25,8 +25,10 @@ async function safeSetCache(key: string, value: any, ttl?: number) {
   try {
     const valueStr = JSON.stringify(value);
     if (ttl) {
-      // Using the format that works with both Redis and our MemoryCache implementation
-      await redis.set(key, valueStr, 'EX', ttl);
+      // Using the correct Redis syntax for setting expiry
+      await redis.set(key, valueStr, { 
+        EX: ttl 
+      });
     } else {
       await redis.set(key, valueStr);
     }
@@ -237,6 +239,12 @@ export async function refreshAllCreekCaches(options = { minimal: false }) {
  * This function will also refresh the creek metadata from USGS when accessed
  */
 export async function getCachedCreekDetails(creekId: number, options: CacheOptions = {}) {
+  // Validate creekId before proceeding
+  if (isNaN(creekId) || creekId <= 0) {
+    console.error(`Invalid creek ID: ${creekId}`);
+    throw new Error(`Invalid creek ID: ${creekId}`);
+  }
+  
   // Always refresh data, completely bypassing cache
   console.log(`Fetching fresh data for creek ${creekId}, completely bypassing cache`);
   
