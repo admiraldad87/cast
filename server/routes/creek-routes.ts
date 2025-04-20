@@ -403,14 +403,29 @@ router.post('/api/creek-favorites/toggle', checkPermission('manage-creek-favorit
   }
 });
 
-// Get trending creeks
+// Get trending creeks - completely rewritten to avoid any NaN errors
 router.get('/api/creeks/trending', async (req, res) => {
   try {
-    console.log("Fetching trending creeks directly from database");
+    console.log("DEBUG: Handling /api/creeks/trending request...");
     
-    // Get creeks with most views directly from database without refreshing metadata
-    // This bypasses the problematic getCachedCreekDetails that was causing NaN errors
-    const trendingCreekResults = await db
+    try {
+      // Try a simple database query first to test database connection
+      const testQuery = await db.select().from(creeks).limit(1);
+      console.log("DEBUG: Database connection test successful");
+    } catch (dbError) {
+      console.error("DEBUG: Database connection test failed:", dbError);
+      return res.status(500).json({ 
+        error: 'Database connection error',
+        message: 'Could not connect to the database. Please try again later.',
+        details: process.env.NODE_ENV === 'development' ? dbError.message : undefined
+      });
+    }
+    
+    // Minimal query to reduce potential issues
+    console.log("DEBUG: Executing trending creeks query...");
+    
+    // Use a simpler query at first to avoid join issues
+    const simpleTrendingCreeks = await db
       .select({
         id: creeks.id,
         name: creeks.name,
@@ -420,19 +435,48 @@ router.get('/api/creeks/trending', async (req, res) => {
         baselineDepth: creeks.baselineDepth,
         baselineFlow: creeks.baselineFlow,
         metadata: creeks.metadata,
-        countyId: creeks.countyId,
-        countyName: counties.countyName,
-        stateName: counties.stateName,
+        countyId: creeks.countyId
       })
       .from(creeks)
-      .leftJoin(counties, eq(creeks.countyId, counties.id))
       .where(eq(creeks.active, true))
-      .orderBy(sql`${creeks.lastUpdated} DESC`)
+      .orderBy(desc(creeks.lastUpdated))
       .limit(10);
-
-    // Format the response with proper county information
-    const formattedCreeks = trendingCreekResults.map(creek => {
-      // Format the creek with county information
+      
+    console.log(`DEBUG: Found ${simpleTrendingCreeks.length} trending creeks in base query`);
+    
+    // Now get county information separately
+    const countyIds = simpleTrendingCreeks
+      .map(creek => creek.countyId)
+      .filter(id => id !== null && id !== undefined);
+      
+    console.log(`DEBUG: Found ${countyIds.length} unique county IDs to look up`);
+    
+    // Get counties for all the creeks in a single query
+    const countyMap = {};
+    if (countyIds.length > 0) {
+      const countyData = await db
+        .select()
+        .from(counties)
+        .where(inArray(counties.id, countyIds));
+        
+      console.log(`DEBUG: Retrieved ${countyData.length} counties from database`);
+      
+      // Create a lookup map for counties
+      countyData.forEach(county => {
+        countyMap[county.id] = county;
+      });
+    }
+    
+    // Format the results with safe values
+    const formattedResults = simpleTrendingCreeks.map(creek => {
+      const county = creek.countyId && countyMap[creek.countyId] 
+        ? {
+            id: countyMap[creek.countyId].id,
+            countyName: countyMap[creek.countyId].countyName,
+            stateName: countyMap[creek.countyId].stateName
+          }
+        : null;
+        
       return {
         id: creek.id,
         name: creek.name,
@@ -441,19 +485,31 @@ router.get('/api/creeks/trending', async (req, res) => {
         lastUpdated: creek.lastUpdated,
         baselineDepth: creek.baselineDepth,
         baselineFlow: creek.baselineFlow,
-        metadata: creek.metadata,
-        county: creek.countyId ? {
-          id: creek.countyId,
-          countyName: creek.countyName,
-          stateName: creek.stateName
-        } : null
+        metadata: creek.metadata || {},
+        // Add these explicitly to match frontend expectations
+        currentDepth: null,  
+        currentFlow: null,
+        county
       };
     });
 
-    res.json(formattedCreeks);
+    console.log(`DEBUG: Successfully formatted ${formattedResults.length} trending creeks`);
+    console.log("DEBUG: First creek sample:", 
+      formattedResults.length > 0 ? 
+      JSON.stringify({
+        id: formattedResults[0].id,
+        name: formattedResults[0].name,
+        county: formattedResults[0].county
+      }) : "No creeks found");
+    
+    return res.json(formattedResults);
   } catch (error) {
-    console.error('Error fetching trending creeks:', error);
-    res.status(500).json({ error: 'Failed to fetch trending creeks' });
+    console.error('DEBUG: Fatal error in trending creeks endpoint:', error);
+    return res.status(500).json({ 
+      error: 'Failed to fetch creek details',
+      message: 'An unexpected error occurred while fetching trending creek data.',
+      details: process.env.NODE_ENV === 'development' ? error.message : undefined
+    });
   }
 });
 

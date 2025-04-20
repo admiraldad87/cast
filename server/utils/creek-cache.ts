@@ -25,10 +25,8 @@ async function safeSetCache(key: string, value: any, ttl?: number) {
   try {
     const valueStr = JSON.stringify(value);
     if (ttl) {
-      // Using the correct Redis syntax for setting expiry
-      await redis.set(key, valueStr, { 
-        EX: ttl 
-      });
+      // Direct Redis command with expiration in seconds
+      await redis.set(key, valueStr, 'EX', ttl);
     } else {
       await redis.set(key, valueStr);
     }
