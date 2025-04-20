@@ -69,6 +69,49 @@ import { statistics } from "@db/schema";
 import { startOfDay, subDays } from "date-fns";
 import { format } from "date-fns";
 
+function extractVideoId(url: string): { platform: string, id: string } | null {
+  try {
+    if (!url) return null;
+
+    const cleanUrl = url.trim();
+    if (!cleanUrl) return null;
+
+    const urlObj = new URL(cleanUrl);
+
+    // YouTube
+    if (urlObj.hostname.includes('youtube.com') || urlObj.hostname.includes('youtu.be')) {
+      // Handle YouTube shorts
+      if (urlObj.hostname.includes('youtube.com') && urlObj.pathname.includes('/shorts/')) {
+        const shortsId = urlObj.pathname.split('/shorts/')[1]?.split('?')[0];
+        return shortsId ? { platform: 'youtube', id: shortsId } : null;
+      } 
+      // Handle regular YouTube
+      else if (urlObj.hostname.includes('youtube.com')) {
+        const id = urlObj.searchParams.get('v');
+        return id ? { platform: 'youtube', id } : null;
+      } 
+      // Handle youtu.be short links
+      else {
+        const id = urlObj.pathname.slice(1);
+        return id ? { platform: 'youtube', id } : null;
+      }
+    }
+
+    // TikTok
+    if (urlObj.hostname.includes('tiktok.com')) {
+      const matches = cleanUrl.match(/video\/(\d+)/);
+      if (matches && matches[1]) {
+        return { platform: 'tiktok', id: matches[1] };
+      }
+    }
+
+    return null;
+  } catch (e) {
+    console.error('URL parsing error:', e);
+    return null;
+  }
+}
+
 // Add type for req.user
 declare global {
   namespace Express {
