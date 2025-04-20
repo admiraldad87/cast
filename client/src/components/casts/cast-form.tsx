@@ -214,6 +214,59 @@ export default function CastForm() {
         data.thumbnailUrl = url;
       }
 
+      try {
+        const response = await createCast({
+          ...data,
+          tags,
+          secondaryUrl
+        });
+
+        toast({
+          title: 'Success! 🎣',
+          description: 'Your cast has been shared with the community.',
+        });
+        form.reset();
+        setTags([]);
+        setThumbnailPreview('');
+        setThumbnailFile(null);
+        setVideoMetadata(null);
+        setSecondaryUrl('');
+      } catch (error: any) {
+        if (error.response?.status === 409) {
+          const data = await error.response.json();
+          if (data.suggestEdit && data.existingCastId) {
+            setExistingCastId(data.existingCastId);
+            handleExistingCast(data.existingCastId);
+          } else {
+            toast({
+              title: 'Error',
+              description: data.error || 'Failed to share cast',
+              variant: 'destructive',
+            });
+          }
+        } else {
+          throw error;
+        }
+      }
+
+      // If we have a file, we need to upload it first
+      if (thumbnailFile) {
+        const formData = new FormData();
+        formData.append('thumbnail', thumbnailFile);
+
+        const uploadResponse = await fetch('/api/upload-thumbnail', {
+          method: 'POST',
+          body: formData,
+        });
+
+        if (!uploadResponse.ok) {
+          throw new Error('Failed to upload thumbnail');
+        }
+
+        const { url } = await uploadResponse.json();
+        data.thumbnailUrl = url;
+      }
+
       // *** Add uniqueness check here before creating the cast ***
       // Check for existing cast with the same video ID or title
 

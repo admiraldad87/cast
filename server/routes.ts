@@ -973,6 +973,51 @@ export function registerRoutes(app: Express): void {
     }
 
     try {
+      // Extract video platform and ID from URL
+      const videoInfo = extractVideoId(req.body.url);
+      if (!videoInfo) {
+        return res.status(400).json({ error: "Invalid video URL format" });
+      }
+
+      // Check for duplicate video ID
+      const [existingCastByVideoId] = await db
+        .select()
+        .from(casts)
+        .where(sql`LOWER(url) LIKE ${`%${videoInfo.id}%`}`)
+        .limit(1);
+
+      if (existingCastByVideoId) {
+        // If same creator, suggest editing
+        if (existingCastByVideoId.creatorId === parseInt(req.body.creatorId)) {
+          return res.status(409).json({ 
+            error: "This video has already been shared",
+            existingCastId: existingCastByVideoId.id,
+            suggestEdit: true
+          });
+        }
+        return res.status(400).json({ error: "This video has already been shared by another creator" });
+      }
+
+      // Check for duplicate title by same creator
+      const [existingCastByTitle] = await db
+        .select()
+        .from(casts)
+        .where(
+          and(
+            eq(casts.creatorId, parseInt(req.body.creatorId)),
+            sql`LOWER(title) = LOWER(${req.body.title})`
+          )
+        )
+        .limit(1);
+
+      if (existingCastByTitle) {
+        return res.status(409).json({
+          error: "You already have a cast with this title",
+          existingCastId: existingCastByTitle.id,
+          suggestEdit: true
+        });
+      }
+
       // Check feature permission
       const [permission] = await db
         .select()
