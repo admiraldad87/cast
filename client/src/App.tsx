@@ -31,6 +31,7 @@ import AdminFeaturedCastsPage from "@/pages/admin/featured-casts"; // Added impo
 import SiteNotificationsAdmin from "@/pages/admin/site-notifications"; // Added import for site notifications admin
 import CreekDetailsPage from "@/pages/creek-details"; // Added import for creek details page
 import { getCreekIdFromSlug } from "@/utils/url-helpers"; // Import the helper function for creek slugs
+import EditCast from "@/pages/edit-cast"; //Import the EditCast component
 
 function LayoutWrapper({
   component: Component,
@@ -359,6 +360,10 @@ function Router() {
         <Route
           path="/add-cast"
           component={() => <PublicRoute component={AddCast} />}
+        />
+        <Route
+          path="/edit-cast/:id"
+          component={() => <PublicRoute component={EditCast} />}
         />
         <Route
           path="/creeks"
