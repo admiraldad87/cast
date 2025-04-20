@@ -76,7 +76,7 @@ router.get('/by-route', async (req, res) => {
 
     // Get tutorial IDs for the matched tutorials
     const tutorialIds = matchingTutorials.map(t => Number(t.id));
-    
+
     // Check user progress for these tutorials
     const { rows: userProgress } = await db.execute(`
       SELECT * FROM "user_tutorial_progress"
@@ -902,6 +902,7 @@ router.post('/:tutorialId/steps', async (req, res) => {
 
     const validatedData = stepSchema.parse(req.body);
 
+    //
     // Check if tutorial exists
     const { rows: existingRows } = await db.execute(`
       SELECT * FROM "tutorials" WHERE "id" = ${tutorialId}
