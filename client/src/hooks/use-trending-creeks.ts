@@ -4,7 +4,7 @@ import { api } from '@/lib/api';
 
 export function useTrendingCreeks() {
   return useQuery({
-    queryKey: ['/creeks/trending'],
+    queryKey: ['/api/creeks/trending'],
     queryFn: () => api.get('/creeks/trending'),
     refetchInterval: 300000, // Refetch every 5 minutes
   });
