@@ -1,19 +1,33 @@
-import { useState, useCallback } from 'react';
-import { useForm } from 'react-hook-form';
-import { Button } from '@/components/ui/button';
-import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useCasts } from '@/hooks/use-casts';
-import { useToast } from '@/hooks/use-toast';
-import { useQuery } from '@tanstack/react-query';
-import { X, Loader2, Youtube, Video, Upload, Link } from 'lucide-react';
-import { SiTiktok } from 'react-icons/si';
-import type { Cast, Category } from '@db/schema';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Card } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useState, useCallback } from "react";
+import { useForm } from "react-hook-form";
+import { Button } from "@/components/ui/button";
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { useCasts } from "@/hooks/use-casts";
+import { useToast } from "@/hooks/use-toast";
+import { useQuery } from "@tanstack/react-query";
+import { X, Loader2, Youtube, Video, Upload, Link } from "lucide-react";
+import { SiTiktok } from "react-icons/si";
+import type { Cast, Category } from "@db/schema";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Card } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Command,
   CommandEmpty,
@@ -29,8 +43,7 @@ import {
 import { Check, ChevronsUpDown } from "lucide-react";
 import { useUser } from "@/hooks/use-user";
 import { cn } from "@/lib/utils";
-import { useLocation } from 'wouter';
-
+import { useLocation } from "wouter";
 
 interface VideoMetadata {
   title: string;
@@ -48,7 +61,8 @@ export default function CastForm() {
   const handleExistingCast = (castId: number) => {
     toast({
       title: "Cast Already Exists",
-      description: "Would you like to edit the existing cast to add the alternate platform link?",
+      description:
+        "Would you like to edit the existing cast to add the alternate platform link?",
       action: (
         <Button onClick={() => setLocation(`/admin/casts?edit=${castId}`)}>
           Edit Existing Cast
@@ -61,117 +75,128 @@ export default function CastForm() {
   const [isLoading, setIsLoading] = useState(false);
   const [isFetchingVideo, setIsFetchingVideo] = useState(false);
   const [tags, setTags] = useState<string[]>([]);
-  const [thumbnailPreview, setThumbnailPreview] = useState<string>('');
+  const [thumbnailPreview, setThumbnailPreview] = useState<string>("");
   const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
-  const [videoMetadata, setVideoMetadata] = useState<VideoMetadata | null>(null);
-  const [videoType, setVideoType] = useState<'youtube' | 'tiktok' | null>(null);
+  const [videoMetadata, setVideoMetadata] = useState<VideoMetadata | null>(
+    null,
+  );
+  const [videoType, setVideoType] = useState<"youtube" | "tiktok" | null>(null);
 
   const { user } = useUser();
   const { data: creators } = useQuery<any[]>({
     queryKey: ["/api/creators"],
-    enabled: !!user?.isAdmin
+    enabled: !!user?.isAdmin,
   });
 
   const { data: categories } = useQuery<Category[]>({
-    queryKey: ['/api/categories'],
+    queryKey: ["/api/categories"],
   });
 
   const form = useForm<Partial<Cast>>({
     defaultValues: {
-      title: '',
-      url: '',
-      description: '',
+      title: "",
+      url: "",
+      description: "",
       categoryId: undefined,
       tags: [],
-      thumbnailUrl: '',
+      thumbnailUrl: "",
       creatorId: undefined,
     },
   });
 
   const handleTagInput = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter' && e.currentTarget.value) {
+    if (e.key === "Enter" && e.currentTarget.value) {
       e.preventDefault();
       const newTag = e.currentTarget.value.trim().toLowerCase();
       if (newTag && !tags.includes(newTag) && tags.length < 5) {
         setTags([...tags, newTag]);
-        e.currentTarget.value = '';
+        e.currentTarget.value = "";
       }
     }
   };
 
   const removeTag = (tagToRemove: string) => {
-    setTags(tags.filter(tag => tag !== tagToRemove));
+    setTags(tags.filter((tag) => tag !== tagToRemove));
   };
 
   const extractVideoId = (url: string) => {
-    const youtubeRegex = /(?:youtube\.com\/(?:shorts\/|[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/;
+    const youtubeRegex =
+      /(?:youtube\.com\/(?:shorts\/|[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/;
     const tiktokRegex = /(?:tiktok\.com\/@[\w.-]+\/video\/)(\d+)/;
 
     const youtubeMatch = url.match(youtubeRegex);
     if (youtubeMatch) {
-      setVideoType('youtube');
-      return { platform: 'youtube', id: youtubeMatch[1] };
+      setVideoType("youtube");
+      return { platform: "youtube", id: youtubeMatch[1] };
     }
 
     const tiktokMatch = url.match(tiktokRegex);
     if (tiktokMatch) {
-      setVideoType('tiktok');
-      return { platform: 'tiktok', id: tiktokMatch[1] };
+      setVideoType("tiktok");
+      return { platform: "tiktok", id: tiktokMatch[1] };
     }
 
     setVideoType(null);
     return null;
   };
 
-  const handleVideoUrlChange = useCallback(async (url: string) => {
-    const videoInfo = extractVideoId(url);
-    if (!videoInfo) return;
+  const handleVideoUrlChange = useCallback(
+    async (url: string) => {
+      const videoInfo = extractVideoId(url);
+      if (!videoInfo) return;
 
-    setIsFetchingVideo(true);
-    try {
-      const response = await fetch(`/api/video-metadata?platform=${videoInfo.platform}&id=${videoInfo.id}`);
-      if (!response.ok) throw new Error('Failed to fetch video details');
+      setIsFetchingVideo(true);
+      try {
+        const response = await fetch(
+          `/api/video-metadata?platform=${videoInfo.platform}&id=${videoInfo.id}`,
+        );
+        if (!response.ok) throw new Error("Failed to fetch video details");
 
-      const metadata: VideoMetadata = await response.json();
-      setVideoMetadata(metadata);
+        const metadata: VideoMetadata = await response.json();
+        setVideoMetadata(metadata);
 
-      // Auto-fill form fields
-      form.setValue('title', metadata.title);
-      form.setValue('description', metadata.description);
-      form.setValue('thumbnailUrl', metadata.thumbnailUrl);
-      setThumbnailPreview(metadata.thumbnailUrl);
+        // Auto-fill form fields
+        form.setValue("title", metadata.title);
+        form.setValue("description", metadata.description);
+        form.setValue("thumbnailUrl", metadata.thumbnailUrl);
+        setThumbnailPreview(metadata.thumbnailUrl);
 
-      toast({
-        title: 'Video details fetched! 🎥',
-        description: 'Title and description have been automatically filled.',
-      });
-    } catch (error) {
-      toast({
-        title: 'Error',
-        description: 'Could not fetch video details. Please fill in manually.',
-        variant: 'destructive',
-      });
-    } finally {
-      setIsFetchingVideo(false);
-    }
-  }, [form, toast]);
+        toast({
+          title: "Video details fetched! 🎥",
+          description: "Title and description have been automatically filled.",
+        });
+      } catch (error) {
+        toast({
+          title: "Error",
+          description:
+            "Could not fetch video details. Please fill in manually.",
+          variant: "destructive",
+        });
+      } finally {
+        setIsFetchingVideo(false);
+      }
+    },
+    [form, toast],
+  );
 
   const handleThumbnailChange = (url: string) => {
     setThumbnailPreview(url);
-    form.setValue('thumbnailUrl', url);
+    form.setValue("thumbnailUrl", url);
     setThumbnailFile(null);
   };
 
-  const handleThumbnailUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleThumbnailUpload = (
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) => {
     const file = event.target.files?.[0];
     if (!file) return;
 
     // Check file type
-    if (!file.type.startsWith('image/')) {
+    if (!file.type.startsWith("image/")) {
       toast({
-        title: 'Invalid file type',
-        description: 'Please upload an image file',
-        variant: 'destructive',
+        title: "Invalid file type",
+        description: "Please upload an image file",
+        variant: "destructive",
       });
       return;
     }
@@ -179,9 +204,9 @@ export default function CastForm() {
     // Check file size (5MB limit)
     if (file.size > 5 * 1024 * 1024) {
       toast({
-        title: 'File too large',
-        description: 'Please upload an image smaller than 5MB',
-        variant: 'destructive',
+        title: "File too large",
+        description: "Please upload an image smaller than 5MB",
+        variant: "destructive",
       });
       return;
     }
@@ -189,7 +214,7 @@ export default function CastForm() {
     setThumbnailFile(file);
     const previewUrl = URL.createObjectURL(file);
     setThumbnailPreview(previewUrl);
-    form.setValue('thumbnailUrl', ''); // Clear URL when file is uploaded
+    form.setValue("thumbnailUrl", ""); // Clear URL when file is uploaded
   };
 
   async function onSubmit(data: Partial<Cast>) {
@@ -200,61 +225,59 @@ export default function CastForm() {
       // If we have a file, we need to upload it first
       if (thumbnailFile) {
         const formData = new FormData();
-        formData.append('thumbnail', thumbnailFile);
+        formData.append("thumbnail", thumbnailFile);
 
-        const uploadResponse = await fetch('/api/upload-thumbnail', {
-          method: 'POST',
+        const uploadResponse = await fetch("/api/upload-thumbnail", {
+          method: "POST",
           body: formData,
         });
 
         if (!uploadResponse.ok) {
-          throw new Error('Failed to upload thumbnail');
+          throw new Error("Failed to upload thumbnail");
         }
 
         const { url } = await uploadResponse.json();
         data.thumbnailUrl = url;
       }
 
-
       try {
         const response = await createCast({
           ...data,
           tags,
-          secondaryUrl
+          secondaryUrl,
         });
 
         toast({
-          title: 'Success! 🎣',
-          description: 'Your cast has been shared with the community.',
+          title: "Success! 🎣",
+          description: "Your cast has been shared with the community.",
         });
         form.reset();
         setTags([]);
-        setThumbnailPreview('');
+        setThumbnailPreview("");
         setThumbnailFile(null);
         setVideoMetadata(null);
-        setSecondaryUrl('');
+        setSecondaryUrl("");
       } catch (error: any) {
-        console.error('Error creating cast:', error);
+        console.error("Error creating cast:", error);
         const response = error.response?.data;
 
         if (response?.existingCastId && response?.suggestEdit) {
           handleExistingCast(response.existingCastId);
         } else {
           toast({
-            title: 'Error',
-            description: response?.error || error.message || 'Could not create cast',
-            variant: 'destructive'
+            title: "Cast already shared",
+            description: "You have already shared this video before.",
+            variant: "destructive",
           });
         }
       } finally {
         setIsSubmitting(false);
       }
-
     } catch (error) {
       toast({
-        title: 'Error',
-        description: 'Failed to share your cast. Please try again.',
-        variant: 'destructive',
+        title: "Error",
+        description: "Failed to share your cast. Please try again.",
+        variant: "destructive",
       });
     } finally {
       setIsLoading(false);
@@ -279,24 +302,35 @@ export default function CastForm() {
                         role="combobox"
                         className={cn(
                           "w-full justify-between",
-                          !field.value && "text-muted-foreground"
+                          !field.value && "text-muted-foreground",
                         )}
                       >
                         {field.value ? (
                           <div className="flex items-center gap-2">
                             <Avatar className="h-8 w-8">
-                              <AvatarImage src={creators?.find(
-                                (creator) => creator.id === parseInt(field.value)
-                              )?.avatarUrl || undefined} />
+                              <AvatarImage
+                                src={
+                                  creators?.find(
+                                    (creator) =>
+                                      creator.id === parseInt(field.value),
+                                  )?.avatarUrl || undefined
+                                }
+                              />
                               <AvatarFallback>
-                                {creators?.find(
-                                  (creator) => creator.id === parseInt(field.value)
-                                )?.creator_channel_name[0]}
+                                {
+                                  creators?.find(
+                                    (creator) =>
+                                      creator.id === parseInt(field.value),
+                                  )?.creator_channel_name[0]
+                                }
                               </AvatarFallback>
                             </Avatar>
-                            {creators?.find(
-                              (creator) => creator.id === parseInt(field.value)
-                            )?.creator_channel_name}
+                            {
+                              creators?.find(
+                                (creator) =>
+                                  creator.id === parseInt(field.value),
+                              )?.creator_channel_name
+                            }
                           </div>
                         ) : (
                           "Select creator..."
@@ -323,12 +357,14 @@ export default function CastForm() {
                                 "mr-2 h-4 w-4",
                                 parseInt(field.value) === creator.id
                                   ? "opacity-100"
-                                  : "opacity-0"
+                                  : "opacity-0",
                               )}
                             />
                             <div className="flex items-center gap-2">
                               <Avatar className="h-8 w-8">
-                                <AvatarImage src={creator.avatarUrl || undefined} />
+                                <AvatarImage
+                                  src={creator.avatarUrl || undefined}
+                                />
                                 <AvatarFallback>
                                   {creator.creator_channel_name[0]}
                                 </AvatarFallback>
@@ -353,9 +389,9 @@ export default function CastForm() {
             <FormItem>
               <FormLabel>Title</FormLabel>
               <FormControl>
-                <Input 
-                  placeholder="Give your cast a catchy title..." 
-                  {...field} 
+                <Input
+                  placeholder="Give your cast a catchy title..."
+                  {...field}
                   className="text-lg"
                 />
               </FormControl>
@@ -375,8 +411,8 @@ export default function CastForm() {
               <FormLabel>Video URL</FormLabel>
               <FormControl>
                 <div className="relative">
-                  <Input 
-                    placeholder="Paste your YouTube or TikTok URL..." 
+                  <Input
+                    placeholder="Paste your YouTube or TikTok URL..."
                     {...field}
                     onChange={(e) => {
                       field.onChange(e);
@@ -388,9 +424,9 @@ export default function CastForm() {
                     {isFetchingVideo ? (
                       <Loader2 className="h-5 w-5 animate-spin" />
                     ) : field.value ? (
-                      videoType === 'youtube' ? (
+                      videoType === "youtube" ? (
                         <Youtube className="h-5 w-5" />
-                      ) : videoType === 'tiktok' ? (
+                      ) : videoType === "tiktok" ? (
                         <SiTiktok className="h-5 w-5" />
                       ) : (
                         <Video className="h-5 w-5" />
@@ -400,7 +436,8 @@ export default function CastForm() {
                 </div>
               </FormControl>
               <FormDescription>
-                Paste a YouTube or TikTok URL to automatically fill in the details
+                Paste a YouTube or TikTok URL to automatically fill in the
+                details
               </FormDescription>
               <FormMessage />
             </FormItem>
@@ -411,9 +448,9 @@ export default function CastForm() {
           <Card className="p-4 bg-muted/50">
             <div className="flex gap-4">
               <div className="relative w-40 h-24 rounded-md overflow-hidden">
-                <img 
-                  src={videoMetadata.thumbnailUrl} 
-                  alt="Video thumbnail" 
+                <img
+                  src={videoMetadata.thumbnailUrl}
+                  alt="Video thumbnail"
                   className="object-cover w-full h-full"
                 />
               </div>
@@ -435,13 +472,15 @@ export default function CastForm() {
             <FormItem>
               <FormLabel>Secondary Video URL (Optional)</FormLabel>
               <FormControl>
-                <Input placeholder="Paste secondary YouTube or TikTok URL..." {...field} />
+                <Input
+                  placeholder="Paste secondary YouTube or TikTok URL..."
+                  {...field}
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
           )}
         />
-
 
         <FormField
           control={form.control}
@@ -455,17 +494,20 @@ export default function CastForm() {
                     <Link className="h-4 w-4" />
                     URL
                   </TabsTrigger>
-                  <TabsTrigger value="upload" className="flex items-center gap-2">
+                  <TabsTrigger
+                    value="upload"
+                    className="flex items-center gap-2"
+                  >
                     <Upload className="h-4 w-4" />
                     Upload
                   </TabsTrigger>
                 </TabsList>
                 <TabsContent value="url">
                   <FormControl>
-                    <Input 
-                      placeholder="Paste an image URL..." 
+                    <Input
+                      placeholder="Paste an image URL..."
                       onChange={(e) => handleThumbnailChange(e.target.value)}
-                      value={field.value || ''}
+                      value={field.value || ""}
                       disabled={!!thumbnailFile}
                     />
                   </FormControl>
@@ -484,18 +526,18 @@ export default function CastForm() {
               {thumbnailPreview && (
                 <div className="relative w-full max-w-sm">
                   <div className="relative aspect-video rounded-md overflow-hidden border border-border">
-                    <img 
-                      src={thumbnailPreview} 
-                      alt="Cover preview" 
+                    <img
+                      src={thumbnailPreview}
+                      alt="Cover preview"
                       className="object-cover w-full h-full"
-                      onError={() => setThumbnailPreview('')}
+                      onError={() => setThumbnailPreview("")}
                     />
                     <button
                       type="button"
                       onClick={() => {
-                        setThumbnailPreview('');
+                        setThumbnailPreview("");
                         setThumbnailFile(null);
-                        field.onChange('');
+                        field.onChange("");
                       }}
                       className="absolute top-2 right-2 p-1 bg-background/80 rounded-full hover:bg-background"
                     >
@@ -505,7 +547,8 @@ export default function CastForm() {
                 </div>
               )}
               <FormDescription>
-                Add a cover photo for your cast - either paste a URL or upload an image
+                Add a cover photo for your cast - either paste a URL or upload
+                an image
               </FormDescription>
               <FormMessage />
             </FormItem>
@@ -518,35 +561,54 @@ export default function CastForm() {
           render={({ field }) => (
             <FormItem>
               <FormLabel>Category</FormLabel>
-              <Select onValueChange={field.onChange} defaultValue={field.value?.toString()}>
+              <Select
+                onValueChange={field.onChange}
+                defaultValue={field.value?.toString()}
+              >
                 <FormControl>
                   <SelectTrigger>
                     <SelectValue placeholder="Select fishing category">
-                      {field.value && categories?.find(c => c.id.toString() === field.value) && (
-                        <div className="flex items-center gap-2">
-                          <Avatar className="h-6 w-6">
-                            <AvatarImage 
-                              src={categories.find(c => c.id.toString() === field.value)?.imageUrl} 
-                              alt="Category icon" 
-                            />
-                            <AvatarFallback>🎣</AvatarFallback>
-                          </Avatar>
-                          <span>{categories.find(c => c.id.toString() === field.value)?.name}</span>
-                        </div>
-                      )}
+                      {field.value &&
+                        categories?.find(
+                          (c) => c.id.toString() === field.value,
+                        ) && (
+                          <div className="flex items-center gap-2">
+                            <Avatar className="h-6 w-6">
+                              <AvatarImage
+                                src={
+                                  categories.find(
+                                    (c) => c.id.toString() === field.value,
+                                  )?.imageUrl
+                                }
+                                alt="Category icon"
+                              />
+                              <AvatarFallback>🎣</AvatarFallback>
+                            </Avatar>
+                            <span>
+                              {
+                                categories.find(
+                                  (c) => c.id.toString() === field.value,
+                                )?.name
+                              }
+                            </span>
+                          </div>
+                        )}
                     </SelectValue>
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
                   {categories?.map((category) => (
-                    <SelectItem 
-                      key={category.id} 
+                    <SelectItem
+                      key={category.id}
                       value={category.id.toString()}
                       className="cursor-pointer"
                     >
                       <div className="flex items-center gap-2">
                         <Avatar className="h-8 w-8">
-                          <AvatarImage src={category.imageUrl} alt={category.name} />
+                          <AvatarImage
+                            src={category.imageUrl}
+                            alt={category.name}
+                          />
                           <AvatarFallback>🎣</AvatarFallback>
                         </Avatar>
                         <div className="flex flex-col">
@@ -608,8 +670,8 @@ export default function CastForm() {
             <FormItem>
               <FormLabel>Description</FormLabel>
               <FormControl>
-                <Textarea 
-                  placeholder="Describe your fishing experience, techniques used, location details..." 
+                <Textarea
+                  placeholder="Describe your fishing experience, techniques used, location details..."
                   className="min-h-[120px]"
                   {...field}
                 />
@@ -622,8 +684,8 @@ export default function CastForm() {
           )}
         />
 
-        <Button 
-          type="submit" 
+        <Button
+          type="submit"
           disabled={isLoading || isSubmitting} // Disable button during submission
           className="w-full"
         >
@@ -633,7 +695,7 @@ export default function CastForm() {
               Sharing your cast...
             </>
           ) : (
-            'Share Cast'
+            "Share Cast"
           )}
         </Button>
       </form>
