@@ -29,7 +29,7 @@ import {
 import { Check, ChevronsUpDown } from "lucide-react";
 import { useUser } from "@/hooks/use-user";
 import { cn } from "@/lib/utils";
-import { useNavigate } from 'react-router-dom';
+import { useLocation } from 'wouter';
 
 
 interface VideoMetadata {
@@ -43,14 +43,14 @@ export default function CastForm() {
   const [secondaryUrl, setSecondaryUrl] = useState("");
   const [existingCastId, setExistingCastId] = useState<number | null>(null);
   const { toast } = useToast();
-  const navigate = useNavigate();
+  const [, setLocation] = useLocation();
 
   const handleExistingCast = (castId: number) => {
     toast({
       title: "Cast Already Exists",
       description: "Would you like to edit the existing cast to add the alternate platform link?",
       action: (
-        <Button onClick={() => navigate(`/admin/casts?edit=${castId}`)}>
+        <Button onClick={() => setLocation(`/admin/casts?edit=${castId}`)}>
           Edit Existing Cast
         </Button>
       ),
