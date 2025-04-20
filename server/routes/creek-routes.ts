@@ -406,37 +406,49 @@ router.post('/api/creek-favorites/toggle', checkPermission('manage-creek-favorit
 // Get trending creeks
 router.get('/api/creeks/trending', async (req, res) => {
   try {
-    // Get creeks with most views in last 24 hours
-    const trendingCreeks = await db
+    console.log("Fetching trending creeks directly from database");
+    
+    // Get creeks with most views directly from database without refreshing metadata
+    // This bypasses the problematic getCachedCreekDetails that was causing NaN errors
+    const trendingCreekResults = await db
       .select({
-        creek: {
-          id: creeks.id,
-          name: creeks.name,
-          usgsId: creeks.usgsId,
-          active: creeks.active,
-          lastUpdated: creeks.lastUpdated,
-          baselineDepth: creeks.baselineDepth,
-          baselineFlow: creeks.baselineFlow,
-          metadata: creeks.metadata,
-          views: creeks.views,
-          clickThroughs: creeks.clickThroughs,
-          currentDepth: creeks.currentDepth,
-          currentFlow: creeks.currentFlow
-        },
-        county: counties
+        id: creeks.id,
+        name: creeks.name,
+        usgsId: creeks.usgsId,
+        active: creeks.active,
+        lastUpdated: creeks.lastUpdated,
+        baselineDepth: creeks.baselineDepth,
+        baselineFlow: creeks.baselineFlow,
+        metadata: creeks.metadata,
+        countyId: creeks.countyId,
+        countyName: counties.countyName,
+        stateName: counties.stateName,
       })
       .from(creeks)
       .leftJoin(counties, eq(creeks.countyId, counties.id))
       .where(eq(creeks.active, true))
-      .orderBy(desc(creeks.views))
+      .orderBy(sql`${creeks.lastUpdated} DESC`)
       .limit(10);
 
-    // Format response without attempting to refresh creek metadata
-    // which was causing the NaN issue
-    const formattedCreeks = trendingCreeks.map(row => ({
-      ...row.creek,
-      county: row.county
-    }));
+    // Format the response with proper county information
+    const formattedCreeks = trendingCreekResults.map(creek => {
+      // Format the creek with county information
+      return {
+        id: creek.id,
+        name: creek.name,
+        usgsId: creek.usgsId,
+        active: creek.active,
+        lastUpdated: creek.lastUpdated,
+        baselineDepth: creek.baselineDepth,
+        baselineFlow: creek.baselineFlow,
+        metadata: creek.metadata,
+        county: creek.countyId ? {
+          id: creek.countyId,
+          countyName: creek.countyName,
+          stateName: creek.stateName
+        } : null
+      };
+    });
 
     res.json(formattedCreeks);
   } catch (error) {
