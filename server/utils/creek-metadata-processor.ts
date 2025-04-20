@@ -46,6 +46,7 @@ interface CacheItem {
 }
 
 const HOUR_IN_MS = 3600000; // 1 hour in milliseconds
+const CACHE_TTL = HOUR_IN_MS; // Cache TTL set to 1 hour
 const metadataCache = new Map<string, CacheItem>();
 
 /**
