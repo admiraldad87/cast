@@ -1017,20 +1017,76 @@ export function registerRoutes(app: Express): void {
     }
 
     try {
-      const cast = await db.query.casts.findFirst({
-        where: eq(casts.id, castId),
-        with: {
-          creator: true,
-          category: true,
-          owner: true
-        }
-      });
-
-      if (!cast) {
+      // First, check if the cast exists without trying to load relations
+      // This helps identify if the cast exists at all without relation issues
+      const castExists = await db.select({ id: casts.id })
+        .from(casts)
+        .where(eq(casts.id, castId))
+        .limit(1);
+      
+      if (castExists.length === 0) {
         return res.status(404).json({ error: "Cast not found" });
       }
+      
+      // Now fetch the cast with relations, handling possible null relations
+      const cast = await db.select()
+        .from(casts)
+        .where(eq(casts.id, castId))
+        .limit(1);
+      
+      // Separately load relations to avoid errors with missing relationships
+      let creator = null;
+      let category = null;
+      let owner = null;
+      
+      // Get the basic cast details first
+      const castData = cast[0];
+      
+      // Load creator if creatorId exists
+      if (castData.creatorId) {
+        const creatorResult = await db.select()
+          .from(creators)
+          .where(eq(creators.id, castData.creatorId))
+          .limit(1);
+        
+        if (creatorResult.length > 0) {
+          creator = creatorResult[0];
+        }
+      }
+      
+      // Load category if categoryId exists
+      if (castData.categoryId) {
+        const categoryResult = await db.select()
+          .from(categories)
+          .where(eq(categories.id, castData.categoryId))
+          .limit(1);
+        
+        if (categoryResult.length > 0) {
+          category = categoryResult[0];
+        }
+      }
+      
+      // Load owner/user if userId exists
+      if (castData.userId) {
+        const ownerResult = await db.select()
+          .from(users)
+          .where(eq(users.id, castData.userId))
+          .limit(1);
+        
+        if (ownerResult.length > 0) {
+          owner = ownerResult[0];
+        }
+      }
+      
+      // Combine all the data
+      const fullCast = {
+        ...castData,
+        creator,
+        category,
+        owner
+      };
 
-      res.json(cast);
+      res.json(fullCast);
     } catch (error) {
       console.error("Error fetching cast:", error);
       res.status(500).json({ error: "Failed to fetch cast" });
@@ -3325,32 +3381,7 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-  // Get a single cast by ID
-  app.get("/api/casts/:id", async (req, res) => {
-    try {
-      const castId = parseInt(req.params.id);
-      if (isNaN(castId)) {
-        return res.status(400).json({ error: "Invalid cast ID" });
-      }
-
-      const cast = await db.query.casts.findFirst({
-        where: eq(casts.id, castId),
-        with: {
-          creator: true,
-          category: true,
-        },
-      });
-
-      if (!cast) {
-        return res.status(404).json({ error: "Cast not found" });
-      }
-
-      res.json(cast);
-    } catch (error) {
-      console.error("Error fetching cast:", error);
-      res.status(500).json({ error: "Internal server error" });
-    }
-  });
+  // Get a single cast by ID - Implementation moved to consolidated endpoint above
 
   // Add the delete endpoint
   app.delete("/api/admin/casts/:id", checkPermission("feature", "manage-casts"), async (req, res) => {
