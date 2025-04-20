@@ -286,32 +286,55 @@ export default function CastForm({ isEditing = false, initialData = null }: Cast
       }
 
       try {
-        const response = await createCast({
+        // Prepare the cast data with tags and secondaryUrl
+        const castData = {
           ...data,
           tags,
           secondaryUrl,
-        });
+        };
 
-        toast({
-          title: "Success! 🎣",
-          description: "Your cast has been shared with the community.",
-        });
-        form.reset();
-        setTags([]);
-        setThumbnailPreview("");
-        setThumbnailFile(null);
-        setVideoMetadata(null);
-        setSecondaryUrl("");
+        // Handle editing vs creating new cast
+        if (isEditing && initialData) {
+          // Update existing cast
+          await updateCast({ id: initialData.id, cast: castData });
+          
+          toast({
+            title: "Success! 🎣",
+            description: "Your cast has been updated successfully.",
+          });
+          
+          // Navigate back to the cast details page or stay on edit page
+          // depending on your application flow
+          // setLocation(`/casts/${initialData.id}`);
+        } else {
+          // Create new cast
+          await createCast(castData);
+          
+          toast({
+            title: "Success! 🎣",
+            description: "Your cast has been shared with the community.",
+          });
+          
+          // Reset form for new cast creation
+          form.reset();
+          setTags([]);
+          setThumbnailPreview("");
+          setThumbnailFile(null);
+          setVideoMetadata(null);
+          setSecondaryUrl("");
+        }
       } catch (error: any) {
-        console.error("Error creating cast:", error);
+        console.error(isEditing ? "Error updating cast:" : "Error creating cast:", error);
         const response = error.response?.data;
 
-        if (response?.existingCastId && response?.suggestEdit) {
+        if (!isEditing && response?.existingCastId && response?.suggestEdit) {
           handleExistingCast(response.existingCastId);
         } else {
           toast({
-            title: "Cast already shared",
-            description: "You have already shared this video before.",
+            title: isEditing ? "Update failed" : "Cast already shared",
+            description: isEditing 
+              ? "Failed to update your cast. Please try again." 
+              : "You have already shared this video before.",
             variant: "destructive",
           });
         }
@@ -321,7 +344,9 @@ export default function CastForm({ isEditing = false, initialData = null }: Cast
     } catch (error) {
       toast({
         title: "Error",
-        description: "Failed to share your cast. Please try again.",
+        description: isEditing 
+          ? "Failed to update your cast. Please try again."
+          : "Failed to share your cast. Please try again.",
         variant: "destructive",
       });
     } finally {

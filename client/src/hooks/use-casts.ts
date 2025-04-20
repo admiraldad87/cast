@@ -48,10 +48,32 @@ export function useCasts({ sort = 'latest' }: { sort?: 'latest' | 'random' } = {
     },
   });
 
+  const updateCast = useMutation({
+    mutationFn: async ({ id, cast }: { id: number; cast: Partial<Cast> }) => {
+      const res = await fetch(`/api/admin/casts/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(cast),
+        credentials: 'include',
+      });
+
+      if (!res.ok) {
+        const error = await res.text();
+        throw new Error(error || 'Failed to update cast');
+      }
+
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/casts'] });
+    },
+  });
+
   return {
     casts,
     isLoading,
     createCast: createCast.mutateAsync,
     likeCast: likeCast.mutateAsync,
+    updateCast: updateCast.mutateAsync,
   };
 }
