@@ -1,10 +1,11 @@
+
 import axios from 'axios';
 
 /**
  * Custom axios instance configured specifically for API calls
  * This helps bypass the Vite middleware intercepting our API requests
  */
-const api = axios.create({
+export const api = axios.create({
   baseURL: '/api',  // Use relative path since we're on the same domain
   headers: {
     'Content-Type': 'application/json',
@@ -44,5 +45,3 @@ api.interceptors.response.use(
     return Promise.reject(error);
   }
 );
-
-export default api;
