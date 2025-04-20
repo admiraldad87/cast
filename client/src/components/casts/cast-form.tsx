@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import {
@@ -51,7 +51,12 @@ interface VideoMetadata {
   thumbnailUrl: string;
 }
 
-export default function CastForm() {
+interface CastFormProps {
+  isEditing?: boolean;
+  initialData?: any;
+}
+
+export default function CastForm({ isEditing = false, initialData = null }: CastFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [secondaryUrl, setSecondaryUrl] = useState("");
   const [existingCastId, setExistingCastId] = useState<number | null>(null);
@@ -71,7 +76,7 @@ export default function CastForm() {
     });
   };
 
-  const { createCast } = useCasts();
+  const { createCast, updateCast } = useCasts();
   const [isLoading, setIsLoading] = useState(false);
   const [isFetchingVideo, setIsFetchingVideo] = useState(false);
   const [tags, setTags] = useState<string[]>([]);
@@ -92,17 +97,57 @@ export default function CastForm() {
     queryKey: ["/api/categories"],
   });
 
+  // Initialize form based on whether we're editing or creating a new cast
   const form = useForm<Partial<Cast>>({
-    defaultValues: {
-      title: "",
-      url: "",
-      description: "",
-      categoryId: undefined,
-      tags: [],
-      thumbnailUrl: "",
-      creatorId: undefined,
-    },
+    defaultValues: isEditing && initialData
+      ? {
+          title: initialData.title || "",
+          url: initialData.url || "",
+          description: initialData.description || "",
+          categoryId: initialData.categoryId ? String(initialData.categoryId) : undefined,
+          thumbnailUrl: initialData.thumbnailUrl || "",
+          creatorId: initialData.creatorId ? String(initialData.creatorId) : undefined,
+          // Tags is handled separately by useState
+        }
+      : {
+          title: "",
+          url: "",
+          description: "",
+          categoryId: undefined,
+          tags: [],
+          thumbnailUrl: "",
+          creatorId: undefined,
+        },
   });
+  
+  // Initialize other state variables when in edit mode
+  useEffect(() => {
+    if (isEditing && initialData) {
+      // Set the tags array
+      setTags(initialData.tags || []);
+      
+      // Set thumbnail preview if it exists
+      if (initialData.thumbnailUrl) {
+        setThumbnailPreview(initialData.thumbnailUrl);
+      }
+      
+      // Set secondary URL if it exists
+      if (initialData.secondaryUrl) {
+        setSecondaryUrl(initialData.secondaryUrl);
+      }
+      
+      // Set existing cast ID
+      setExistingCastId(initialData.id);
+      
+      // Determine video type from URL
+      if (initialData.url) {
+        const videoInfo = extractVideoId(initialData.url);
+        if (videoInfo) {
+          setVideoType(videoInfo.platform as "youtube" | "tiktok");
+        }
+      }
+    }
+  }, [isEditing, initialData]);
 
   const handleTagInput = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter" && e.currentTarget.value) {
