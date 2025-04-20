@@ -19,19 +19,21 @@ import { useUser } from "@/hooks/use-user";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect } from 'react';
-import CreatorDetailPage from "@/pages/creator-detail"; // Added import
-import CollectionDetailPage from "@/pages/collection-detail"; // Added import for collections
-import CreatorDashboard from "@/pages/creator-dashboard"; // Added import for creator dashboard
-import NotificationsPage from "@/pages/notifications"; // Added import for notifications page
-import AdminRoadmap from "@/pages/admin/roadmap"; // Added import for admin roadmap
-import RoadmapPage from "@/pages/roadmap"; // Added import for public roadmap
-import PopularCreeksPage from "@/pages/popular-creeks"; // Added import for popular creeks page
-import FeaturedCastsPage from "@/pages/featured-casts"; // Added import for featured casts page
-import AdminFeaturedCastsPage from "@/pages/admin/featured-casts"; // Added import for admin featured casts page
-import SiteNotificationsAdmin from "@/pages/admin/site-notifications"; // Added import for site notifications admin
-import CreekDetailsPage from "@/pages/creek-details"; // Added import for creek details page
-import { getCreekIdFromSlug } from "@/utils/url-helpers"; // Import the helper function for creek slugs
-import EditCast from "@/pages/edit-cast"; //Import the EditCast component
+import CreatorDetailPage from "@/pages/creator-detail";
+import CollectionDetailPage from "@/pages/collection-detail";
+import CreatorDashboard from "@/pages/creator-dashboard";
+import NotificationsPage from "@/pages/notifications";
+import AdminRoadmap from "@/pages/admin/roadmap";
+import RoadmapPage from "@/pages/roadmap";
+import PopularCreeksPage from "@/pages/popular-creeks";
+import FeaturedCastsPage from "@/pages/featured-casts";
+import AdminFeaturedCastsPage from "@/pages/admin/featured-casts";
+import SiteNotificationsAdmin from "@/pages/admin/site-notifications";
+import CreekDetailsPage from "@/pages/creek-details";
+import { getCreekIdFromSlug } from "@/utils/url-helpers";
+import EditCast from "@/pages/edit-cast";
+import TrendingLocationsPage from "@/pages/trending-locations"; // Added import for trending locations page
+
 
 function LayoutWrapper({
   component: Component,
@@ -93,10 +95,8 @@ function MaintenanceCheck({ children }: { children: React.ReactNode }) {
   const { toast } = useToast();
   const [location] = useLocation();
 
-  // List of paths that should be accessible during maintenance
   const publicPaths = ['/login', '/maintenance'];
 
-  // Site settings query
   const { data: settings, isLoading } = useQuery({
     queryKey: ["/api/admin/site-settings"],
     queryFn: async () => {
@@ -125,7 +125,6 @@ function MaintenanceCheck({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // Check if current path should be accessible during maintenance
   const isPublicPath = publicPaths.some(path => location.startsWith(path));
 
   if (settings?.maintenanceMode && !(user as any)?.isAdmin && !isPublicPath) {
@@ -139,11 +138,9 @@ function Router() {
   return (
     <MaintenanceCheck>
       <Switch>
-        {/* Auth page - no layout */}
         <Route path="/login" component={AuthPage} />
         <Route path="/maintenance" component={MaintenancePage} />
 
-        {/* Admin routes - AdminLayout */}
         <Route
           path="/admin"
           component={() => (
@@ -214,7 +211,6 @@ function Router() {
             />
           )}
         />
-        {/* New Blog Management Routes */}
         <Route
           path="/admin/blog-categories"
           component={() => (
@@ -348,7 +344,6 @@ function Router() {
           )}
         />
 
-        {/* Protected routes - MainLayout */}
         <Route
           path="/collections"
           component={() => <ProtectedRoute component={Collections} />}
@@ -369,7 +364,6 @@ function Router() {
           path="/creeks"
           component={() => <PublicRoute component={CreeksPage} />}
         />
-        {/* Support both numeric IDs and slug-based URLs */}
         <Route
           path="/creek/:slug"
           component={() => <PublicRoute component={CreekDetailsPage} />}
@@ -445,7 +439,6 @@ function Router() {
           )}
         />
 
-        {/* Public routes - MainLayout */}
         <Route path="/" component={() => <PublicRoute component={Home} />} />
         <Route
           path="/creators"
@@ -457,12 +450,13 @@ function Router() {
         />
         <Route
           path="/creator/:id"
-          component={() => <PublicRoute component={CreatorDetailPage} />} /> {/* Legacy numeric ID route */}
+          component={() => <PublicRoute component={CreatorDetailPage} />}
+        />
         <Route
           path="/creator/@:username"
-          component={() => <PublicRoute component={CreatorDetailPage} />} /> {/* New @username format */}
-
-        {/* Fallback - MainLayout */}
+          component={() => <PublicRoute component={CreatorDetailPage} />}
+        />
+        <Route path="/trending-locations" component={() => <PublicRoute component={TrendingLocationsPage} />} /> {/* Added trending locations route */}
         <Route component={() => <PublicRoute component={NotFound} />} />
       </Switch>
     </MaintenanceCheck>
@@ -478,7 +472,6 @@ function App() {
     <ThemeProvider>
       <QueryClientProvider client={queryClient}>
         <Router />
-        {/* Route-based tutorial trigger system */}
         <RouteTutorialHandler />
         <Toaster />
       </QueryClientProvider>

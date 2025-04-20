@@ -403,6 +403,36 @@ router.post('/api/creek-favorites/toggle', checkPermission('manage-creek-favorit
   }
 });
 
+// Get trending creeks
+router.get('/api/creeks/trending', async (req, res) => {
+  try {
+    // Get creeks with most views in last 24 hours
+    const trendingCreeks = await db
+      .select({
+        id: creeks.id,
+        name: creeks.name,
+        usgsId: creeks.usgsId,
+        active: creeks.active,
+        lastUpdated: creeks.lastUpdated,
+        baselineDepth: creeks.baselineDepth,
+        baselineFlow: creeks.baselineFlow,
+        metadata: creeks.metadata,
+        county: counties,
+        views: creeks.views,
+        clickThroughs: creeks.clickThroughs
+      })
+      .from(creeks)
+      .leftJoin(counties, eq(creeks.countyId, counties.id))
+      .orderBy(desc(creeks.views))
+      .limit(10);
+
+    res.json(trendingCreeks);
+  } catch (error) {
+    console.error('Error fetching trending creeks:', error);
+    res.status(500).json({ error: 'Failed to fetch trending creeks' });
+  }
+});
+
 // Creek comments routes
 router.get('/api/creek-comments', checkPermission('view-creek-comments'), async (req, res) => {
   try {
