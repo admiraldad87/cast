@@ -1010,6 +1010,33 @@ export function registerRoutes(app: Express): void {
     res.json(allCasts);
   });
 
+  app.get("/api/casts/:id", async (req, res) => {
+    const castId = parseInt(req.params.id);
+    if (isNaN(castId)) {
+      return res.status(400).json({ error: "Invalid cast ID" });
+    }
+
+    try {
+      const cast = await db.query.casts.findFirst({
+        where: eq(casts.id, castId),
+        with: {
+          creator: true,
+          category: true,
+          owner: true
+        }
+      });
+
+      if (!cast) {
+        return res.status(404).json({ error: "Cast not found" });
+      }
+
+      res.json(cast);
+    } catch (error) {
+      console.error("Error fetching cast:", error);
+      res.status(500).json({ error: "Failed to fetch cast" });
+    }
+  });
+
   app.post("/api/casts", async (req, res) => {
     if (!req.user) {
       return res.status(401).send("Unauthorized");
