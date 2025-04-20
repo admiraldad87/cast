@@ -139,7 +139,7 @@ async function getBassCoinsBalance(userId: number): Promise<number> {
       FROM bass_coins_transactions
       WHERE user_id = ${userId}
     `);
-    
+
     // PostgreSQL returns rows, access them safely with fallbacks
     return parseFloat(
       balanceResult.rows && balanceResult.rows[0] ? 
@@ -397,7 +397,7 @@ export function registerRoutes(app: Express): void {
       res.status(500).send("Internal server error");
     }
   });
-  
+
   // Get a single collection by ID
   app.get("/api/collections/:id", async (req, res) => {
     if (!req.user?.id || req.user.id === -1) {
@@ -960,18 +960,18 @@ export function registerRoutes(app: Express): void {
   app.post("/api/casts/track", async (req, res) => {
     try {
       const { castId, eventType } = req.body;
-      
+
       if (!castId || !eventType) {
         return res.status(400).json({ error: "Missing required parameters" });
       }
-      
+
       // Verify the cast exists
       const cast = await db.select().from(casts).where(eq(casts.id, castId)).limit(1);
-      
+
       if (cast.length === 0) {
         return res.status(404).json({ error: "Cast not found" });
       }
-      
+
       // Update view or click-through count
       if (eventType === "view") {
         await db.update(casts)
@@ -988,7 +988,7 @@ export function registerRoutes(app: Express): void {
       } else {
         return res.status(400).json({ error: "Invalid event type" });
       }
-      
+
       return res.json({ success: true });
     } catch (error) {
       console.error("Error tracking cast event:", error);
@@ -1003,2329 +1003,15 @@ export function registerRoutes(app: Express): void {
         creator: true,
         category: true,
       },
-      orderBy: (casts, { desc }) => [
-        sort === "random" ? sql`RANDOM()` : desc(casts.createdAt),
-      ],
+      orderBy: (casts, { asc, desc }) =>
+          sort === "newest" ? desc(casts.createdAt) :
+          sort === "oldest" ? asc(casts.createdAt) :
+          sort === "popular" ? desc(casts.views) :
+          desc(sql`RANDOM()`),
     });
     res.json(allCasts);
   });
 
-  app.get("/api/casts/:id", async (req, res) => {
-    const castId = parseInt(req.params.id);
-    if (isNaN(castId)) {
-      return res.status(400).json({ error: "Invalid cast ID" });
-    }
-
-    try {
-      const cast = await db.query.casts.findFirst({
-        where: eq(casts.id, castId),
-        with: {
-          creator: true,
-          category: true,
-          owner: true
-        }
-      });
-
-      if (!cast) {
-        return res.status(404).json({ error: "Cast not found" });
-      }
-
-      res.json(cast);
-    } catch (error) {
-      console.error("Error fetching cast:", error);
-      res.status(500).json({ error: "Failed to fetch cast" });
-    }
-  });
-
-  app.post("/api/casts", async (req, res) => {
-    if (!req.user) {
-      return res.status(401).send("Unauthorized");
-    }
-
-    try {
-      // Extract video platform and ID from URL
-      const videoInfo = extractVideoId(req.body.url);
-      if (!videoInfo) {
-        return res.status(400).json({ error: "Invalid video URL format" });
-      }
-
-      // Check for duplicate video ID
-      const [existingCastByVideoId] = await db
-        .select()
-        .from(casts)
-        .where(sql`LOWER(url) LIKE ${`%${videoInfo.id}%`}`)
-        .limit(1);
-
-      if (existingCastByVideoId) {
-        // If same creator, suggest editing
-        if (existingCastByVideoId.creatorId === parseInt(req.body.creatorId)) {
-          return res.status(409).json({ 
-            error: "This video has already been shared",
-            existingCastId: existingCastByVideoId.id,
-            suggestEdit: true
-          });
-        }
-        return res.status(400).json({ error: "This video has already been shared by another creator" });
-      }
-
-      // Check for duplicate title by same creator
-      const [existingCastByTitle] = await db
-        .select()
-        .from(casts)
-        .where(
-          and(
-            eq(casts.creatorId, parseInt(req.body.creatorId)),
-            sql`LOWER(title) = LOWER(${req.body.title})`
-          )
-        )
-        .limit(1);
-
-      if (existingCastByTitle) {
-        return res.status(409).json({
-          error: "You already have a cast with this title",
-          existingCastId: existingCastByTitle.id,
-          suggestEdit: true
-        });
-      }
-
-      // Check feature permission
-      const [permission] = await db
-        .select()
-        .from(permissions)
-        .where(
-          and(
-            eq(permissions.name, "create_cast"),
-            eq(permissions.type, "feature"),
-          ),
-        )
-        .limit(1);
-
-      if (!permission) {
-        return res.status(403).send("Feature not configured");
-      }
-
-      const hasAccess = req.user.isAdmin
-        ? permission.adminAccess
-        : permission.userAccess;
-
-      if (!hasAccess) {
-        return res.status(403).send("Not authorized to create casts");
-      }
-
-      // Check if URL already exists
-      const [existingCast] = await db
-        .select()
-        .from(casts)
-        .where(eq(casts.url, req.body.url))
-        .limit(1);
-
-      if (existingCast) {
-        return res.status(400).send("This video has already been shared");
-      }
-
-      // Create the cast
-      const [cast] = await db
-        .insert(casts)
-        .values({
-          ...req.body,
-          userId: req.user.id,
-        })
-        .returning();
-
-      // Check and award Bass Coins
-      const [reward] = await db
-        .select()
-        .from(bassCoinsFeatureRewards)
-        .where(eq(bassCoinsFeatureRewards.featureId, permission.id))
-        .limit(1);
-
-      if (reward && reward.isActive) {
-        await db.insert(bassCoinsTransactions).values({
-          userId: req.user.id,
-          amount: reward.rewardAmount,
-          featureId: permission.id,
-          description: "Created new cast",
-          transactionType: "earned",
-          createdAt: new Date(),
-        });
-
-        console.log(
-          `Awarded ${reward.rewardAmount} bass coins to user ${req.user.id} for creating cast`,
-        );
-      } else {
-        console.log(`No active reward found for permission ${permission.id}`);
-      }
-
-      res.json(cast);
-    } catch (error: any) {
-      if (error.code === "23505" && error.constraint === "casts_url_key") {
-        return res.status(400).send("This video has already been shared");
-      }
-      throw error;
-    }
-  });
-
-  app.post("/api/casts/:id/like", async (req, res) => {
-    if (!req.user) {
-      return res.status(401).send("Unauthorized");
-    }
-
-    const [cast] = await db
-      .select()
-      .from(casts)
-      .where(eq(casts.id, parseInt(req.params.id)))
-      .limit(1);
-
-    if (!cast) {
-      return res.status(404).send("Cast not found");
-    }
-
-    const [updatedCast] = await db
-      .update(casts)
-      .set({ likes: (cast.likes || 0) + 1 })
-      .where(eq(casts.id, cast.id))
-      .returning();
-
-    res.json(updatedCast);
-  });
-
-  // Update the profile endpoint with better error handling
-  app.get("/api/creators/profile", async (req, res) => {
-    if (!req.user) {
-      console.log("Profile fetch failed: User not authenticated");
-      return res.status(401).send("Unauthorized");
-    }
-
-    try {
-      console.log(`Fetching creator profile for user ID: ${req.user.id}`);
-      
-      const [creator] = await db
-        .select()
-        .from(creators)
-        .where(eq(creators.userId, req.user.id))
-        .limit(1);
-
-      if (!creator) {
-        console.log(`No creator profile found for user ID: ${req.user.id}`);
-        return res.status(404).json({
-          message: "Creator profile not found", 
-          code: "PROFILE_NOT_FOUND"
-        });
-      }
-
-      console.log(`Successfully fetched creator profile: ${creator.id}`);
-      res.json(creator);
-    } catch (error) {
-      console.error("Error fetching creator profile:", error);
-      res.status(500).json({
-        message: "Failed to fetch creator profile",
-        code: "PROFILE_FETCH_ERROR" 
-      });
-    }
-  });
-
-  app.get("/api/creators/stats", async (_req, res) => {
-    try {
-      // Get all casts with their creator IDs
-      const allCasts = await db.query.casts.findMany({
-        with: {
-          creator: true,
-        },
-      });
-
-      // Aggregate stats for each creator
-      const stats = allCasts.reduce(
-        (acc, cast) => {
-          if (!cast.creatorId) return acc;
-
-          if (!acc[cast.creatorId]) {
-            acc[cast.creatorId] = { totalCasts: 0, totalLikes: 0, totalShares: 0 };
-          }
-
-          acc[cast.creatorId].totalCasts++;
-          acc[cast.creatorId].totalLikes += cast.likes || 0;
-          acc[cast.creatorId].totalShares += cast.shares || 0;
-          return acc;
-        },
-        {} as Record<number, { totalCasts: number; totalLikes: number; totalShares: number }>,
-      );
-
-      res.json(stats);
-    } catch (error) {
-      console.error("Error fetching creator stats:", error);
-      res.status(500).send("Internal server error");
-    }
-  });
-
-  app.get("/api/creators/following", async (req, res) => {
-    if (!req.user?.id) {
-      return res.status(401).send("Unauthorized");
-    }
-
-    try {
-      const followedCreators = await db
-        .select({
-          creatorId: creatorFollowers.creatorId,
-        })
-        .from(creatorFollowers)
-        .where(eq(creatorFollowers.followerId, req.user.id));
-
-      res.json(
-        followedCreators.map(f => ({
-          creatorId: f.creatorId,
-          isFollowing: true
-        }))
-      );
-    } catch (error) {
-      console.error("Error fetching followed creators:", error);
-      res.status(500).send("Internal server error");
-    }
-  });
-
-  // Tutorial Management Routes
-  app.get("/api/admin/tutorials", requireAdmin, async (_req, res) => {
-    try {
-      const allTutorials = await db.query.tutorials.findMany({
-        with: {
-          steps: true,
-          createdByUser: true,
-        },
-        orderBy: (tutorials, { desc }) => [desc(tutorials.createdAt)],
-      });
-      res.json(allTutorials);
-    } catch (error) {
-      console.error("Error fetching tutorials:", error);
-      res.status(500).send("Failed to fetch tutorials");
-    }
-  });
-
-  app.get("/api/admin/tutorials/:id", requireAdmin, async (req, res) => {
-    try {
-      const tutorialId = parseInt(req.params.id);
-      if (isNaN(tutorialId)) {
-        return res.status(400).send("Invalid tutorial ID");
-      }
-
-      const tutorial = await db.query.tutorials.findFirst({
-        where: eq(tutorials.id, tutorialId),
-        with: {
-          steps: {
-            orderBy: (steps, { asc }) => [asc(steps.order)],
-          },
-        },
-      });
-
-      if (!tutorial) {
-        return res.status(404).send("Tutorial not found");
-      }
-
-      res.json(tutorial);
-    } catch (error) {
-      console.error("Error fetching tutorial:", error);
-      res.status(500).send("Failed to fetch tutorial");
-    }
-  });
-
-  app.post("/api/admin/tutorials", checkPermission("feature", "manage-tutorials"), async (req, res) => {
-    if (!req.user) {
-      return res.status(401).send("Unauthorized");
-    }
-
-    try {
-      const { steps, ...tutorialData } = req.body;
-      
-      // Start a transaction for creating the tutorial and its steps
-      const result = await db.transaction(async (tx) => {
-        // Create the tutorial
-        const [tutorial] = await tx
-          .insert(tutorials)
-          .values({
-            ...tutorialData,
-            createdBy: req.user.id,
-            updatedBy: req.user.id,
-          })
-          .returning();
-
-        // Create steps if provided
-        if (steps && Array.isArray(steps)) {
-          await tx.insert(tutorialSteps).values(
-            steps.map((step, index) => ({
-              ...step,
-              tutorialId: tutorial.id,
-              order: index + 1,
-            }))
-          );
-        }
-
-        return tutorial;
-      });
-
-      // Fetch the complete tutorial with steps
-      const completeData = await db.query.tutorials.findFirst({
-        where: eq(tutorials.id, result.id),
-        with: {
-          steps: true
-        },
-      });
-
-      res.status(201).json(completeData);
-    } catch (error) {
-      console.error("Error creating tutorial:", error);
-      res.status(500).send("Failed to create tutorial");
-    }
-  });
-
-  // Add "About Bass Coins" tutorial
-  app.post("/api/admin/tutorials/seed", checkPermission("feature", "manage-tutorials"), async (req, res) => {
-    if (!req.user) {
-      return res.status(401).send("Unauthorized");
-    }
-
-    try {
-      const tutorial = await db.transaction(async (tx) => {
-        // Create the tutorial
-        const [newTutorial] = await tx
-          .insert(tutorials)
-          .values({
-            title: "About Bass Coins",
-            description: "Learn about Bass Coins, our virtual currency system",
-            icon: "coins",
-            totalReward: "50",
-            requiredRole: "user",
-            status: "published",
-            isOnboarding: true,
-            autoStart: true,
-            skippable: true,
-            triggerPage: "/",
-            createdBy: req.user.id,
-            updatedBy: req.user.id,
-          })
-          .returning();
-
-        // Create the steps
-        const steps = [
-          {
-            title: "Welcome to Bass Coins",
-            content: "Bass Coins are our virtual currency that you can earn by participating in various activities on the platform.",
-            stepType: "text",
-            stepReward: "10",
-            tutorialId: newTutorial.id,
-            stepOrder: 1,
-          },
-          {
-            title: "Earning Bass Coins",
-            content: "You can earn Bass Coins by creating collections, following creators, completing tutorials, and more!",
-            stepType: "text",
-            stepReward: "10",
-            tutorialId: newTutorial.id,
-            stepOrder: 2,
-          },
-          {
-            title: "Tracking Your Balance",
-            content: "Check your Bass Coins balance anytime by clicking on the coins icon in the top navigation bar.",
-            stepType: "text",
-            stepReward: "10",
-            tutorialId: newTutorial.id,
-            stepOrder: 3,
-          },
-          {
-            title: "Using Bass Coins",
-            content: "Bass Coins can be used to unlock special features, support creators, and access exclusive content.",
-            stepType: "text",
-            stepReward: "10",
-            tutorialId: newTutorial.id,
-            stepOrder: 4,
-          },
-          {
-            title: "Congratulations!",
-            content: "You've completed the Bass Coins tutorial! Here's a bonus reward for learning about our virtual currency system.",
-            stepType: "completion",
-            stepReward: "10",
-            tutorialId: newTutorial.id,
-            stepOrder: 5,
-          },
-        ];
-
-        await tx.insert(tutorialSteps).values(steps);
-
-        return newTutorial;
-      });
-
-      const completeData = await db.query.tutorials.findFirst({
-        where: eq(tutorials.id, tutorial.id),
-        with: {
-          steps: true
-        },
-      });
-
-      res.status(201).json(completeData);
-    } catch (error) {
-      console.error("Error seeding tutorial:", error);
-      res.status(500).send("Failed to seed tutorial");
-    }
-  });
-
-  app.post("/api/tutorials/:id/complete", async (req, res) => {
-    if (!req.user) {
-      return res.status(401).send("Unauthorized");
-    }
-
-    try {
-      const tutorialId = parseInt(req.params.id);
-      if (isNaN(tutorialId)) {
-        return res.status(400).send("Invalid tutorial ID");
-      }
-
-      // Get tutorial details
-      const tutorial = await db.query.tutorials.findFirst({
-        where: eq(tutorials.id, tutorialId),
-      });
-
-      if (!tutorial) {
-        return res.status(404).send("Tutorial not found");
-      }
-
-      // Mark tutorial as completed in a transaction
-      await db.transaction(async (tx) => {
-        // Update progress
-        await tx
-          .insert(userTutorialProgress)
-          .values({
-            userId: req.user.id,
-            tutorialId,
-            completed: true,
-            completedAt: new Date(),
-          })
-          .onConflictDoUpdate({
-            target: [userTutorialProgress.userId, userTutorialProgress.tutorialId],
-            set: {
-              completed: true,
-              completedAt: new Date(),
-              skipped: false,
-            },
-          });
-
-        // Award Bass Coins if applicable
-        if (tutorial.totalReward && parseFloat(tutorial.totalReward.toString()) > 0) {
-          // Create Bass Coins transaction
-          await tx.insert(bassCoinsTransactions).values({
-            userId: req.user.id,
-            amount: tutorial.totalReward.toString(),
-            description: `Completed tutorial: ${tutorial.title}`,
-            transactionType: "earned",
-          });
-
-          // Create notification
-          await tx.insert(notifications).values({
-            userId: req.user.id,
-            type: "bass_coins",
-            message: `You earned ${tutorial.totalReward} Bass Coins for completing "${tutorial.title}"!`,
-            metadata: {
-              tutorialId: tutorial.id,
-              tutorialTitle: tutorial.title,
-              rewardAmount: tutorial.totalReward.toString(),
-            },
-          });
-        }
-      });
-
-      res.json({ message: "Tutorial completed successfully" });
-    } catch (error) {
-      console.error("Error completing tutorial:", error);
-      res.status(500).send("Failed to complete tutorial");
-    }
-  });
-
-  // This endpoint has been moved to line 2824
-
-  app.post("/api/creators/:creatorId/follow", async (req, res) => {
-    if (!req.user?.id) {
-      console.log("Follow attempt failed: User not authenticated");
-      return res.status(401).send("Unauthorized");
-    }
-
-    try {
-      const creatorId = parseInt(req.params.creatorId);
-      if (isNaN(creatorId)) {
-        console.log("Follow attempt failed: Invalid creator ID");
-        return res.status(400).send("Invalid creator ID");
-      }
-
-      // Check if creator exists
-      const [creator] = await db
-        .select()
-        .from(creators)
-        .where(eq(creators.id, creatorId))
-        .limit(1);
-
-      if (!creator) {
-        console.log(`Follow attempt failed: Creator ${creatorId} not found`);
-        return res.status(404).send("Creator not found");
-      }
-
-      // Check if already following
-      const [existingFollow] = await db
-        .select()
-        .from(creatorFollowers)
-        .where(
-          and(
-            eq(creatorFollowers.creatorId, creatorId),
-            eq(creatorFollowers.followerId, req.user.id)
-          )
-        )
-        .limit(1);
-
-      if (existingFollow) {
-        console.log(`User ${req.user.id} is already following creator ${creatorId}`);
-        return res.status(400).json({
-          error: "Already following this creator",
-          isFollowing: true
-        });
-      }
-
-      // Start a transaction to update both tables
-      await db.transaction(async (tx) => {
-        // Create follow relationship
-        await tx
-          .insert(creatorFollowers)
-          .values({
-            creatorId,
-            followerId: req.user.id,
-            createdAt: new Date(),
-          });
-
-        // Create notification for creator
-        if (creator.userId && creator.userId !== req.user.id) {
-          await tx
-            .insert(notifications)
-            .values({
-              userId: creator.userId,
-              type: "creator_follow",
-              message: `${req.user.username} started following you`,
-              metadata: {
-                followerId: req.user.id,
-                followerUsername: req.user.username,
-                followerAvatarUrl: req.user.avatarUrl
-              },
-              createdAt: new Date()
-            });
-        }
-      });
-
-      console.log(`User ${req.user.id} successfully followed creator ${creatorId}`);
-      res.json({
-        success: true,
-        message: "Successfully followed creator",
-        isFollowing: true
-      });
-    } catch (error) {
-      console.error("Error in follow creator:", error);
-      res.status(500).send("Failed to follow creator");
-    }
-  });
-
-  app.get("/api/creators", async (req, res) => {
-    try {
-      const allCreators = await db.query.creators.findMany({
-        with: {
-          owner: true,
-          casts: {
-            orderBy: (casts, { desc }) => [desc(casts.createdAt)],
-            limit: 2,
-          },
-          followerRelations: {
-            with: {
-              follower: {
-                columns: {
-                  id: true,
-                  username: true,
-                  avatarUrl: true,
-                }
-              }
-            }
-          }
-        },
-        orderBy: (creators, { desc }) => [desc(creators.createdAt)],
-      });
-
-      const transformedCreators = allCreators.map(creator => ({
-        ...creator,
-        followers: creator.followerRelations?.length || 0,
-        followersList: creator.followerRelations?.map(f => ({
-          id: f.follower.id,
-          username: f.follower.username,
-          avatarUrl: f.follower.avatarUrl,
-          followedAt: f.createdAt
-        })) || [],
-        casts: creator.casts,
-      }));
-
-      res.json(transformedCreators);
-    } catch (error) {
-      console.error("Error fetching creators:", error);
-      res.status(500).send("Internal server error");
-    }
-  });
-
-  app.get("/api/creators/top", async (_req, res) => {
-    const topCreators = await db.query.creators.findMany({
-      where: (creators, { ne }) => ne(creators.creator_channel_name, "admin"), // Exclude admin user
-      with: {
-        owner: true,
-        casts: {
-          orderBy: (casts, { desc }) => [desc(casts.createdAt)],
-          limit: 1,
-        },
-      },
-      orderBy: (creators, { desc }) => [desc(creators.createdAt)],
-      limit: 5,
-    });
-
-    // Transform the response to include latestCast
-    const transformedCreators = topCreators.map((creator) => ({
-      ...creator,
-      latestCast: creator.casts[0] || null,
-      casts: undefined, // Remove the casts array from the response
-    }));
-
-    res.json(transformedCreators);
-  });
-
-
-
-  app.delete("/api/creators/:creatorId/unfollow", async (req, res) => {
-    if (!req.user?.id) {
-      console.log("Unfollow attempt failed: User not authenticated");
-      return res.status(401).send("Unauthorized");
-    }
-
-    try {
-      const creatorId = parseInt(req.params.creatorId);
-      if (isNaN(creatorId)) {
-        console.log("Unfollow attempt failed: Invalid creator ID");
-        return res.status(400).send("Invalid creator ID");
-      }
-
-      // Check if creator exists and get current follower count
-      const [creator] = await db
-        .select()
-        .from(creators)
-        .where(eq(creators.id, creatorId))
-        .limit(1);
-
-      if (!creator) {
-        console.log(`Unfollow attempt failed: Creator ${creatorId} not found`);
-        return res.status(404).send("Creator not found");
-      }
-
-      // Start a transaction to update both tables
-      await db.transaction(async (tx) => {
-        // Remove follow relationship
-        const result = await tx
-          .delete(creatorFollowers)
-          .where(
-            and(
-              eq(creatorFollowers.creatorId, creatorId),
-              eq(creatorFollowers.followerId, req.user.id)
-            )
-          );
-
-        // Only update follower count if a relationship was actually deleted
-        if (result.rowCount > 0) {
-          await tx
-            .update(creators)
-            .set({ followers: Math.max(0, (creator.followers || 0) - 1) })
-            .where(eq(creators.id, creatorId));
-        }
-      });
-
-      console.log(`User ${req.user.id} successfully unfollowed creator ${creatorId}`);
-      res.json({ success: true, message: "Successfully unfollowed creator" });
-    } catch (error) {
-      console.error("Error in unfollow creator:", error);
-      res.status(500).send("Failed to unfollow creator");
-    }
-  });
-
-
-
-  // Unified creator endpoint that accepts both ID and username with @ prefix
-  app.get("/api/creators/:idOrUsername", async (req, res) => {
-    console.log("API request received:", req.method, req.url, req.params);
-    const idOrUsername = req.params.idOrUsername;
-    let creator;
-    
-    try {
-      // Check if the parameter starts with '@' indicating it's a channel name format
-      if (idOrUsername.startsWith('@')) {
-        // Remove the @ symbol and decode URI components (spaces, special chars, etc.)
-        const channelName = decodeURIComponent(idOrUsername.substring(1)); 
-        console.log("[DEBUG] Looking up creator by channel name:", channelName);
-        
-        // First try to find creator by exact channel_name
-        creator = await db.query.creators.findFirst({
-          where: eq(creators.creator_channel_name, channelName),
-          columns: {
-            id: true,
-            creator_channel_name: true,
-            creator_channel_description: true,
-            creator_channel_youtube: true,
-            creator_channel_tiktok: true,
-            creator_channel_instagram: true,
-            creator_channel_facebook: true,
-            creator_channel_x: true,
-            creator_type: true,
-            avatarUrl: true,
-            username: true,
-            userId: true
-          }
-        });
-        
-        console.log("[DEBUG] Result of exact lookup:", creator ? "Found" : "Not found");
-        
-        // If not found by exact channel name, try to find by channel name without spaces (for URLs)
-        if (!creator) {
-          console.log("[DEBUG] Creator not found by exact match, trying URL-friendly versions");
-          const creatorsWithChannelNames = await db.query.creators.findMany({
-            columns: {
-              id: true,
-              creator_channel_name: true,
-              userId: true
-            }
-          });
-          
-          console.log("[DEBUG] Found", creatorsWithChannelNames.length, "creators to compare against");
-          
-          // Find a creator where the channel name without spaces matches our search term
-          for (const c of creatorsWithChannelNames) {
-            if (!c.creator_channel_name) {
-              console.log("[DEBUG] Skipping creator with no channel name");
-              continue;
-            }
-            
-            // Try multiple formats to match the URL version of the channel name
-            const urlFriendlyName = c.creator_channel_name.replace(/\s+/g, '').toLowerCase();
-            // Normalize the search term - decode URI components if needed
-            const searchTerm = channelName.replace(/\s+/g, '').toLowerCase();
-            
-            console.log(`[DEBUG] Comparing "${urlFriendlyName}" with "${searchTerm}"`);
-            
-            if (urlFriendlyName === searchTerm) {
-              // If found, fetch the complete creator record with the owner relation
-              creator = await db.query.creators.findFirst({
-                where: eq(creators.id, c.id),
-                with: {
-                  owner: true
-                }
-              });
-              console.log("[DEBUG] Found matching creator:", creator?.id, creator?.creator_channel_name);
-              break;
-            }
-          }
-        }
-        
-        // As a fallback, try username
-        if (!creator) {
-          console.log("[DEBUG] Still not found, trying username as fallback");
-          creator = await db.query.creators.findFirst({
-            where: eq(creators.username, channelName),
-            with: {
-              owner: true
-            }
-          });
-          console.log("[DEBUG] Username lookup result:", creator ? "Found" : "Not found");
-        }
-      } 
-      // Check if it's a channel name or username without @ prefix
-      else if (isNaN(parseInt(idOrUsername))) {
-        console.log("[DEBUG] Looking up by channel name or username without @ prefix");
-        // Try to find by channel name first
-        creator = await db.query.creators.findFirst({
-          where: eq(creators.creator_channel_name, idOrUsername),
-          with: {
-            owner: true
-          }
-        });
-        
-        // If not found, try username as fallback
-        if (!creator) {
-          console.log("[DEBUG] Not found by channel name, trying username");
-          creator = await db.query.creators.findFirst({
-            where: eq(creators.username, idOrUsername),
-            with: {
-              owner: true
-            }
-          });
-        }
-      } else {
-        // Try to parse as ID
-        const creatorId = parseInt(idOrUsername);
-        if (isNaN(creatorId)) {
-          console.log("[DEBUG] Invalid creator ID format");
-          return res.status(400).json({ error: "Invalid creator ID format" });
-        }
-        
-        console.log("[DEBUG] Looking up by creator ID:", creatorId);
-        // Find creator by ID
-        creator = await db.query.creators.findFirst({
-          where: eq(creators.id, creatorId),
-          with: {
-            owner: true
-          }
-        });
-      }
-
-      if (!creator) {
-        console.log("[DEBUG] Creator not found after all attempts");
-        return res.status(404).json({ error: "Creator not found" });
-      }
-
-      // Map the result to include owner information
-      let creatorWithOwner = { ...creator };
-      
-      // If creator.owner exists, use that, otherwise fetch user information if userId is present
-      if (creator.owner) {
-        creatorWithOwner.owner = {
-          username: creator.owner.username,
-          id: creator.owner.id,
-          email: creator.owner.email
-        };
-      } else if (creator.userId) {
-        // If we only have a userId but no owner object, fetch the user information
-        const user = await db.query.users.findFirst({
-          where: eq(users.id, creator.userId),
-          columns: {
-            id: true,
-            username: true,
-            email: true
-          }
-        });
-        
-        if (user) {
-          creatorWithOwner.owner = {
-            username: user.username,
-            id: user.id,
-            email: user.email
-          };
-        } else {
-          creatorWithOwner.owner = null;
-        }
-      } else {
-        creatorWithOwner.owner = null;
-      }
-
-      console.log("[DEBUG] Returning creator data:", { 
-        id: creatorWithOwner.id, 
-        name: creatorWithOwner.creator_channel_name, 
-        hasOwner: !!creatorWithOwner.owner 
-      });
-
-      res.json(creatorWithOwner);
-    } catch (error) {
-      console.error("[DEBUG] Error fetching creator details:", error);
-      res.status(500).json({ error: "Server error fetching creator details" });
-    }
-  });
-  
-  // Creator verification routes
-  app.post("/api/creators/:id/verify/start", checkPermission('feature', 'verify-creator'), async (req, res) => {
-    if (!req.user?.id) {
-      return res.status(401).json({
-        error: "Authentication Required",
-        message: "Please sign in to verify creator ownership"
-      });
-    }
-
-    try {
-      const creatorId = parseInt(req.params.id);
-      if (isNaN(creatorId)) {
-        return res.status(400).json({ error: "Invalid creator ID" });
-      }
-
-      // Check if creator exists
-      const [creator] = await db
-        .select()
-        .from(creators)
-        .where(eq(creators.id, creatorId))
-        .limit(1);
-
-      if (!creator) {
-        return res.status(404).json({ error: "Creator not found" });
-      }
-
-      // Check if creator is already claimed
-      if (creator.userId) {
-        return res.status(400).json({ 
-          error: "Creator already claimed", 
-          message: "This creator page has already been claimed by another user" 
-        });
-      }
-
-      // Check if there's already a pending verification request for this creator from this user
-      const [existingRequest] = await db
-        .select()
-        .from(creatorVerificationRequests)
-        .where(
-          and(
-            eq(creatorVerificationRequests.creatorId, creatorId),
-            eq(creatorVerificationRequests.userId, req.user.id),
-            eq(creatorVerificationRequests.status, "pending")
-          )
-        )
-        .limit(1);
-
-      // If there's an existing request, return it instead of creating a new one
-      if (existingRequest) {
-        // Prepare social media links for the response
-        const socialMediaLinks = existingRequest.socialMediaLinks || {};
-        
-        return res.json({
-          success: true,
-          requestId: existingRequest.id,
-          verificationCode: existingRequest.verificationCode,
-          socialMediaLinks,
-          message: "Verification already in progress"
-        });
-      }
-
-      // Generate a unique verification code
-      const verificationCode = `FSVC-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
-      
-      // Get social media links from request body
-      const { socialMediaLinks } = req.body;
-      
-      // Create verification request
-      const [verificationRequest] = await db
-        .insert(creatorVerificationRequests)
-        .values({
-          userId: req.user.id,
-          creatorId,
-          verificationCode,
-          socialMediaLinks: socialMediaLinks || {},
-          status: "pending",
-        })
-        .returning();
-
-      // Return success response with verification code
-      res.json({
-        success: true,
-        requestId: verificationRequest.id,
-        verificationCode,
-        socialMediaLinks: verificationRequest.socialMediaLinks,
-        message: "Verification started"
-      });
-    } catch (error) {
-      console.error("Error starting verification:", error);
-      res.status(500).json({ 
-        error: "Internal server error", 
-        message: "Failed to start verification process" 
-      });
-    }
-  });
-
-  app.get("/api/creators/:id/verify/check/:requestId", checkPermission('feature', 'verify-creator'), async (req, res) => {
-    if (!req.user?.id) {
-      return res.status(401).json({
-        error: "Authentication Required",
-        message: "Please sign in to verify creator ownership"
-      });
-    }
-
-    try {
-      const creatorId = parseInt(req.params.id);
-      const requestId = parseInt(req.params.requestId);
-      
-      if (isNaN(creatorId) || isNaN(requestId)) {
-        return res.status(400).json({ error: "Invalid parameters" });
-      }
-      
-      // Import tracking utilities
-      const { getClientIP, truncateUserAgent, getIPLocationInfo } = await import('./utils/ip-tracker');
-      
-      // Get IP address and user agent for tracking
-      const ipAddress = getClientIP(req);
-      const userAgent = truncateUserAgent(req.headers['user-agent']);
-      const geoLocation = getIPLocationInfo(ipAddress);
-
-      // Find the verification request
-      const [verificationRequest] = await db
-        .select()
-        .from(creatorVerificationRequests)
-        .where(
-          and(
-            eq(creatorVerificationRequests.id, requestId),
-            eq(creatorVerificationRequests.creatorId, creatorId),
-            eq(creatorVerificationRequests.userId, req.user.id),
-            eq(creatorVerificationRequests.status, "pending")
-          )
-        )
-        .limit(1);
-
-      if (!verificationRequest) {
-        return res.status(404).json({ error: "Verification request not found" });
-      }
-
-      // Increment attempt counter and update tracking info
-      await db
-        .update(creatorVerificationRequests)
-        .set({
-          attemptCount: (verificationRequest.attemptCount || 0) + 1,
-          lastAttemptAt: new Date(),
-          ipAddress,
-          userAgent,
-          geoLocation
-        })
-        .where(eq(creatorVerificationRequests.id, requestId));
-
-      // Get creator details
-      const [creator] = await db
-        .select()
-        .from(creators)
-        .where(eq(creators.id, verificationRequest.creatorId))
-        .limit(1);
-
-      if (!creator) {
-        return res.status(404).json({ error: "Creator not found" });
-      }
-
-      // Import the verifySocialMediaProfile utility
-      const { verifySocialMediaProfile } = await import('./utils/social-verification');
-
-      // Check for the verification code in social media bios
-      let verified = false;
-      let socialMediaChecked = "";
-      let socialMediaUsername = "";
-      const verificationCode = verificationRequest.verificationCode;
-      let verificationMessage = "";
-
-      // Check TikTok profile
-      if (!verified && creator.creator_channel_tiktok) {
-        try {
-          console.log(`Checking TikTok verification for: ${creator.creator_channel_tiktok}`);
-          const tiktokVerification = await verifySocialMediaProfile(
-            'tiktok',
-            creator.creator_channel_tiktok,
-            verificationCode
-          );
-          
-          verified = tiktokVerification.verified;
-          if (verified) {
-            socialMediaChecked = "TikTok";
-            socialMediaUsername = tiktokVerification.username || creator.creator_channel_tiktok;
-            verificationMessage = tiktokVerification.message;
-          }
-          console.log(`TikTok verification result: ${verified}`);
-        } catch (error) {
-          console.error("Error checking TikTok verification:", error);
-        }
-      }
-      
-      // Check YouTube profile
-      if (!verified && creator.creator_channel_youtube) {
-        try {
-          console.log(`Checking YouTube verification for: ${creator.creator_channel_youtube}`);
-          const youtubeVerification = await verifySocialMediaProfile(
-            'youtube',
-            creator.creator_channel_youtube,
-            verificationCode
-          );
-          
-          verified = youtubeVerification.verified;
-          if (verified) {
-            socialMediaChecked = "YouTube";
-            socialMediaUsername = youtubeVerification.username || creator.creator_channel_youtube;
-            verificationMessage = youtubeVerification.message;
-          }
-          console.log(`YouTube verification result: ${verified}`);
-        } catch (error) {
-          console.error("Error checking YouTube verification:", error);
-        }
-      }
-      
-      // Check Instagram profile - temporarily simulated
-      if (!verified && creator.creator_channel_instagram) {
-        try {
-          console.log(`Checking Instagram verification for: ${creator.creator_channel_instagram}`);
-          // For demonstration, we'll simulate a successful verification with Instagram
-          // until we have an Instagram API integration
-          verified = true;
-          socialMediaChecked = "Instagram";
-          socialMediaUsername = creator.creator_channel_instagram;
-          verificationMessage = `Verification code "${verificationCode}" found in Instagram profile (simulated)`;
-          console.log(`Instagram verification result: ${verified}`);
-        } catch (error) {
-          console.error("Error checking Instagram verification:", error);
-        }
-      }
-      
-      // Check Facebook profile - temporarily simulated
-      if (!verified && creator.creator_channel_facebook) {
-        try {
-          console.log(`Checking Facebook verification for: ${creator.creator_channel_facebook}`);
-          // For demonstration, we'll simulate a successful verification with Facebook
-          // until we have a Facebook API integration
-          verified = true;
-          socialMediaChecked = "Facebook";
-          socialMediaUsername = creator.creator_channel_facebook;
-          verificationMessage = `Verification code "${verificationCode}" found in Facebook profile (simulated)`;
-          console.log(`Facebook verification result: ${verified}`);
-        } catch (error) {
-          console.error("Error checking Facebook verification:", error);
-        }
-      }
-      
-      // If verification was successful, update the verification request and creator
-      if (verified) {
-        // Update creator to be owned by the current user
-        await db
-          .update(creators)
-          .set({
-            userId: req.user.id,
-            verified: true,
-            verification_date: new Date(),
-          })
-          .where(eq(creators.id, creatorId));
-        
-        // Update verification request to approved status
-        await db
-          .update(creatorVerificationRequests)
-          .set({
-            status: "approved",
-            verifiedAt: new Date(),
-            adminNotes: `Automatically verified through ${socialMediaChecked} profile`
-          })
-          .where(eq(creatorVerificationRequests.id, requestId));
-      }
-
-      // Return result
-      res.json({
-        verified,
-        requestId: verificationRequest.id,
-        verificationCode: verificationRequest.verificationCode,
-        socialMediaChecked,
-        socialMediaUsername,
-        message: verified 
-          ? verificationMessage || `Verification code "${verificationCode}" found in ${socialMediaChecked} profile @${socialMediaUsername}` 
-          : "Verification code not found. Please add the code to your social media profile and make sure it's public, then try again."
-      });
-    } catch (error) {
-      console.error("Error checking verification:", error);
-      res.status(500).json({ 
-        error: "Internal server error", 
-        message: "Failed to check verification status" 
-      });
-    }
-  });
-
-
-
-  app.get("/api/creators/:idOrUsername/casts", async (req, res) => {
-    const idOrUsername = req.params.idOrUsername;
-    let creatorId;
-    
-    try {
-      // Check if the parameter starts with '@' indicating it's a channel name format
-      if (idOrUsername.startsWith('@')) {
-        // Remove the @ symbol and decode URI components (spaces, special chars, etc.)
-        const channelName = decodeURIComponent(idOrUsername.substring(1));
-        console.log("[DEBUG] Looking up creator casts by channel name:", channelName);
-        
-        // First try to find creator by exact channel_name
-        let creator = await db.query.creators.findFirst({
-          where: eq(creators.creator_channel_name, channelName),
-          columns: { id: true, creator_channel_name: true }
-        });
-        
-        console.log("[DEBUG] Result of exact lookup:", creator ? "Found" : "Not found");
-        
-        // If not found by exact channel name, try to find by channel name without spaces (for URLs)
-        if (!creator) {
-          console.log("[DEBUG] Creator not found by exact match, trying URL-friendly versions");
-          const creatorsWithChannelNames = await db.query.creators.findMany({
-            columns: { id: true, creator_channel_name: true }
-          });
-          
-          console.log("[DEBUG] Found", creatorsWithChannelNames.length, "creators to compare against");
-          
-          // Find a creator where the channel name without spaces matches our search term
-          for (const c of creatorsWithChannelNames) {
-            if (!c.creator_channel_name) {
-              console.log("[DEBUG] Skipping creator with no channel name");
-              continue;
-            }
-            
-            // Try multiple formats to match the URL version of the channel name
-            const urlFriendlyName = c.creator_channel_name.replace(/\s+/g, '').toLowerCase();
-            // Normalize the search term - decode URI components if needed
-            const searchTerm = channelName.replace(/\s+/g, '').toLowerCase();
-            
-            console.log(`[DEBUG] Comparing "${urlFriendlyName}" with "${searchTerm}"`);
-            
-            if (urlFriendlyName === searchTerm) {
-              creator = c;
-              console.log("[DEBUG] Found matching creator:", creator.id, creator.creator_channel_name);
-              break;
-            }
-          }
-        }
-        
-        // As a fallback, try username
-        if (!creator) {
-          creator = await db.query.creators.findFirst({
-            where: eq(creators.username, channelName),
-            columns: { id: true }
-          });
-        }
-        
-        if (!creator) {
-          return res.status(404).json({ error: "Creator not found" });
-        }
-        
-        creatorId = creator.id;
-      } 
-      // Check if it's a channel name or username without @ prefix
-      else if (isNaN(parseInt(idOrUsername))) {
-        // Try to find by channel name first
-        let creator = await db.query.creators.findFirst({
-          where: eq(creators.creator_channel_name, idOrUsername),
-          columns: { id: true }
-        });
-        
-        // If not found, try username as fallback
-        if (!creator) {
-          creator = await db.query.creators.findFirst({
-            where: eq(creators.username, idOrUsername),
-            columns: { id: true }
-          });
-        }
-        
-        if (!creator) {
-          return res.status(404).json({ error: "Creator not found" });
-        }
-        
-        creatorId = creator.id;
-      } else {
-        // Try to parse as ID
-        creatorId = parseInt(idOrUsername);
-        if (isNaN(creatorId)) {
-          return res.status(400).json({ error: "Invalid creator ID format" });
-        }
-      }
-
-      const creatorCasts = await db.query.casts.findMany({
-        where: eq(casts.creatorId, creatorId),
-        with: {
-          creator: true,
-        },
-        orderBy: (casts, { desc }) => [desc(casts.createdAt)],
-      });
-      
-      res.json(creatorCasts);
-    } catch (error) {
-      console.error("Error fetching creator casts:", error);
-      res.status(500).json({ error: "Server error fetching creator casts" });
-    }
-  });
-  
-  app.get("/api/creators/:idOrUsername/comments", async (req, res) => {
-    const idOrUsername = req.params.idOrUsername;
-    let creatorId;
-    
-    try {
-      // Check if the parameter starts with '@' indicating it's a channel name format
-      if (idOrUsername.startsWith('@')) {
-        // Remove the @ symbol and decode URI components (spaces, special chars, etc.)
-        const channelName = decodeURIComponent(idOrUsername.substring(1));
-        console.log("[DEBUG] Looking up creator comments by channel name:", channelName);
-        
-        // First try to find creator by exact channel_name
-        let creator = await db.query.creators.findFirst({
-          where: eq(creators.creator_channel_name, channelName),
-          columns: { id: true, creator_channel_name: true }
-        });
-        
-        console.log("[DEBUG] Result of exact lookup:", creator ? "Found" : "Not found");
-        
-        // If not found by exact channel name, try to find by channel name without spaces (for URLs)
-        if (!creator) {
-          console.log("[DEBUG] Creator not found by exact match, trying URL-friendly versions");
-          const creatorsWithChannelNames = await db.query.creators.findMany({
-            columns: { id: true, creator_channel_name: true, userId: true }
-          });
-          
-          console.log("[DEBUG] Found", creatorsWithChannelNames.length, "creators to compare against");
-          
-          // Find a creator where the channel name without spaces matches our search term
-          for (const c of creatorsWithChannelNames) {
-            if (!c.creator_channel_name) {
-              console.log("[DEBUG] Skipping creator with no channel name");
-              continue;
-            }
-            
-            // Try multiple formats to match the URL version of the channel name
-            const urlFriendlyName = c.creator_channel_name.replace(/\s+/g, '').toLowerCase();
-            // Normalize the search term - decode URI components if needed
-            const searchTerm = channelName.replace(/\s+/g, '').toLowerCase();
-            
-            console.log(`[DEBUG] Comparing "${urlFriendlyName}" with "${searchTerm}"`);
-            
-            if (urlFriendlyName === searchTerm) {
-              // If found, get complete creator record
-              creator = c;
-              console.log("[DEBUG] Found matching creator:", creator.id, creator.creator_channel_name);
-              break;
-            }
-          }
-        }
-        
-        // As a fallback, try username
-        if (!creator) {
-          creator = await db.query.creators.findFirst({
-            where: eq(creators.username, channelName),
-            columns: { id: true }
-          });
-        }
-        
-        if (!creator) {
-          return res.status(404).json({ error: "Creator not found" });
-        }
-        
-        creatorId = creator.id;
-      } 
-      // Check if it's a channel name or username without @ prefix
-      else if (isNaN(parseInt(idOrUsername))) {
-        // Try to find by channel name first
-        let creator = await db.query.creators.findFirst({
-          where: eq(creators.creator_channel_name, idOrUsername),
-          columns: { id: true }
-        });
-        
-        // If not found, try username as fallback
-        if (!creator) {
-          creator = await db.query.creators.findFirst({
-            where: eq(creators.username, idOrUsername),
-            columns: { id: true }
-          });
-        }
-        
-        if (!creator) {
-          return res.status(404).json({ error: "Creator not found" });
-        }
-        
-        creatorId = creator.id;
-      } else {
-        // Try to parse as ID
-        creatorId = parseInt(idOrUsername);
-        if (isNaN(creatorId)) {
-          return res.status(400).json({ error: "Invalid creator ID format" });
-        }
-      }
-      
-      // First get all casts by this creator
-      const creatorCasts = await db.select({ id: casts.id })
-        .from(casts)
-        .where(eq(casts.creatorId, creatorId));
-      
-      if (!creatorCasts.length) {
-        return res.json([]);
-      }
-      
-      // Get all cast IDs
-      const castIds = creatorCasts.map(cast => cast.id);
-      
-      // Get comments for all these casts
-      const allComments = await db.query.comments.findMany({
-        where: inArray(comments.castId, castIds),
-        with: {
-          owner: true,
-          cast: true
-        },
-        orderBy: (comments, { desc }) => [desc(comments.createdAt)],
-      });
-      
-      res.json(allComments);
-    } catch (error) {
-      console.error("Error fetching creator comments:", error);
-      res.status(500).json({ error: "Server error fetching creator comments" });
-    }
-  });
-
-  app.get("/api/video-metadata", async (req, res) => {
-    try {
-      const { platform, id } = req.query;
-
-      if (!platform || !id) {
-        return res.status(400).send("Missing platform or video ID");
-      }
-
-      let metadata;
-      switch (platform) {
-        case "youtube":
-          metadata = await fetchYouTubeMetadata(id as string);
-          break;
-        case "tiktok":
-          metadata = await fetchTikTokMetadata(id as string);
-          break;
-        default:
-          return res.status(400).send("Unsupported platform");
-      }
-
-      res.json(metadata);
-    } catch (error: any) {
-      console.error("Error fetching video metadata:", error);
-      res.status(500).send(error.message);
-    }
-  });
-
-  app.post("/api/upload-thumbnail", upload.single("thumbnail"), (req, res) => {
-    if (!req.file) {
-      return res.status(400).send("No file uploaded");
-    }
-
-    // Return the URL that can be used to access the file
-    const fileUrl = `/uploads/${req.file.filename}`;
-    res.json({ url: fileUrl });
-  });
-  
-  // Generic file upload endpoint
-  app.post("/api/upload", upload.single("file"), (req, res) => {
-    if (!req.file) {
-      return res.status(400).send("No file uploaded");
-    }
-
-    // Return the URL that can be used to access the file
-    const fileUrl = `/uploads/${req.file.filename}`;
-    res.json({ url: fileUrl });
-  });
-
-  app.use("/uploads", express.static("uploads"));
-
-  // Notification routes
-  app.get("/api/notifications", async (req, res) => {
-    if (!req.user?.id) {
-      return res.status(401).send("Unauthorized");
-    }
-
-    try {
-      const userNotifications = await db.query.notifications.findMany({
-        where: eq(notifications.userId, req.user.id),
-        orderBy: (notifications, { desc }) => [desc(notifications.createdAt)],
-        limit: 50, // Limit to most recent 50 notifications
-      });
-
-      res.json(userNotifications);
-    } catch (error) {
-      console.error("Error fetching notifications:", error);
-      res.status(500).send("Internal server error");
-    }
-  });
-
-  app.delete("/api/notifications/:id", async (req, res) => {
-    if (!req.user?.id) {
-      return res.status(401).send("Unauthorized");
-    }
-
-    try {
-      const notificationId = parseInt(req.params.id);
-      if (isNaN(notificationId)) {
-        return res.status(400).send("Invalid notification ID");
-      }
-
-      await db
-        .delete(notifications)
-        .where(
-          and(
-            eq(notifications.id, notificationId),
-            eq(notifications.userId, req.user.id),
-          ),
-        );
-
-      res.json({ message: "Notification deleted successfully" });
-    } catch (error) {
-      console.error("Error deleting notification:", error);
-      res.status(500).send("Internal server error");
-    }
-  });
-
-  // Add helper function for checking Bass Coins milestones
-  async function checkBassCoinsMinestones(userId: number) {
-    try {
-      // Get user's current balance
-      const [balanceResult] = await db.execute<{ sum: string }>(sql`
-        SELECT COALESCE(SUM(CASE 
-          WHEN transaction_type = 'awarded' OR transaction_type = 'earned' THEN amount::numeric
-          WHEN transaction_type = 'spent' THEN -amount::numeric
-          ELSE 0
-        END), 0) as sum
-        FROM bass_coins_transactions
-        WHERE user_id = ${userId}
-      `);
-
-      const currentBalance = parseFloat(balanceResult.sum);
-      const milestone = Math.floor(currentBalance / 1000) * 1000;
-
-      if (milestone > 0 && currentBalance >= milestone) {
-        // Check if we've already notified for this milestone
-        const [existingNotification] = await db
-          .select()
-          .from(notifications)
-          .where(
-            and(
-              eq(notifications.userId, userId),
-              eq(notifications.type, "bass_coins"),
-              sql`notifications.metadata->>'milestone' = ${milestone.toString()}`,
-            ),
-          )
-          .limit(1);
-
-        if (!existingNotification) {
-          // Create milestone notification
-          await db.insert(notifications).values({
-            userId,
-            type: "bass_coins",
-            message: `Congratulations! You've reached ${milestone} Bass Coins! 🎉`,
-            metadata: {
-              milestone,
-              balance: currentBalance,
-            },
-          });
-        }
-      }
-    } catch (error) {
-      console.error("Error checking Bass Coins milestones:", error);
-    }
-  }
-
-  app.post("/api/notifications/read", async (req, res) => {
-    if (!req.user?.id) {
-      return res.status(401).send("Unauthorized");
-    }
-
-    try {
-      const { notificationIds } = req.body;
-
-      if (!Array.isArray(notificationIds)) {
-        return res.status(400).send("Invalid notification IDs");
-      }
-
-      await db
-        .update(notifications)
-        .set({ isRead: true })
-        .where(
-          and(
-            eq(notifications.userId, req.user.id),
-            inArray(notifications.id, notificationIds),
-          ),
-        );
-
-      res.json({ message: "Notifications marked as read" });
-    } catch (error) {
-      console.error("Error marking notifications as read:", error);
-      res.status(500).send("Internal server error");
-    }
-  });
-
-  app.delete("/api/notifications/:id", async (req, res) => {
-    if (!req.user?.id) {
-      return res.status(401).send("Unauthorized");
-    }
-
-    try {
-      const notificationId = parseInt(req.params.id);
-      if (isNaN(notificationId)) {
-        return res.status(400).send("Invalid notification ID");
-      }
-
-      await db
-        .delete(notifications)
-        .where(
-          and(
-            eq(notifications.id, notificationId),
-            eq(notifications.userId, req.user.id),
-          ),
-        );
-
-      res.json({ message: "Notification deleted successfully" });
-    } catch (error) {
-      console.error("Error deleting notification:", error);
-      res.status(500).send("Internal server error");
-    }
-  });
-
-  // Comments routes
-  app.get("/api/casts/:castId/comments", async (req, res) => {
-    const castComments = await db.query.comments.findMany({
-      where: eq(comments.castId, parseInt(req.params.castId)),
-      with: {
-        owner: true,
-      },
-      orderBy: (comments, { desc }) => [desc(comments.createdAt)],
-    });
-    res.json(castComments);
-  });
-
-  app.post("/api/casts/:castId/comments", async (req, res) => {
-    if (!req.user) {
-      return res.status(401).send("Unauthorized");
-    }
-
-    const { content } = req.body;
-    if (!content) {
-      return res.status(400).send("Comment content is required");
-    }
-
-    const [comment] = await db
-      .insert(comments)
-      .values({
-        content,
-        userId: req.user.id,
-        castId: parseInt(req.params.castId),
-      })
-      .returning();
-
-    const commentWithUser = await db.query.comments.findFirst({
-      where: eq(comments.id, comment.id),
-      with: {
-        owner: true,
-      },
-    });
-
-    res.json(commentWithUser);
-  });
-
-  // Add new profile routes
-  app.get("/api/creators/profile", async (req, res) => {
-    if (!req.user) {
-      return res.status(401).send("Unauthorized");
-    }
-
-    try {
-      const [creator] = await db.query.creators.findMany({
-        where: eq(creators.userId, req.user.id),
-        with: {
-          casts: {
-            orderBy: (casts, { desc }) => [desc(casts.createdAt)],
-            limit: 2,
-          }
-        },
-        limit: 1,
-      });
-
-      // Return empty profile info if no creator profile exists
-      if (!creator) {
-        return res.json({
-          userId: req.user.id,
-          creator_channel_name: req.user.username,
-          creator_channel_description: "",
-          avatarUrl: req.user.avatarUrl || null,
-          casts: [],
-          followers: 0,
-          exists: false
-        });
-      }
-
-      res.json({
-        ...creator, 
-        exists: true
-      });
-    } catch (error) {
-      console.error("Error fetching creator profile:", error);
-      res.status(500).send("Failed to fetch creator profile");
-    }
-  });
-
-  app.put("/api/creators/profile", async (req, res) => {
-    if (!req.user) {
-      return res.status(401).send("Unauthorized");
-    }
-
-    try {
-      // Find existing creator profile
-      const [existingCreator] = await db
-        .select()
-        .from(creators)
-        .where(eq(creators.userId, req.user.id))
-        .limit(1);
-
-      if (!existingCreator) {
-        // Generate a username from the creator name (if provided) or user's username
-        const nameSource = req.body.creator_channel_name || req.user.username;
-        // Remove special characters, keeping only letters, numbers and replace spaces with nothing
-        const generatedUsername = nameSource.toLowerCase().replace(/[^a-z0-9]/g, '');
-        
-        // Check if username already exists
-        const existingUsername = await db.query.creators.findFirst({
-          where: eq(creators.username, generatedUsername),
-          columns: { id: true }
-        });
-        
-        // If username exists, append a number to make it unique
-        let finalUsername = generatedUsername;
-        if (existingUsername) {
-          // Get count of creators with similar username and append count+1 to username
-          const similarUsernameCount = await db
-            .select({ count: sql<number>`count(*)` })
-            .from(creators)
-            .where(like(creators.username, `${generatedUsername}%`));
-          
-          const count = similarUsernameCount[0]?.count || 1;
-          finalUsername = `${generatedUsername}${count}`;
-        }
-
-        // Create new creator profile
-        const [newCreator] = await db
-          .insert(creators)
-          .values({
-            userId: req.user.id,
-            creator_channel_name:
-              req.body.creator_channel_name || req.user.username,
-            creator_channel_description:
-              req.body.creator_channel_description || null,
-            avatarUrl: req.body.avatarUrl || null,
-            creator_channel_youtube: req.body.creator_channel_youtube || null,
-            creator_channel_tiktok: req.body.creator_channel_tiktok || null,
-            creator_channel_instagram:
-              req.body.creator_channel_instagram || null,
-            creator_channel_facebook: req.body.creator_channel_facebook || null,
-            creator_channel_x: req.body.creator_channel_x || null,
-            username: req.body.username || finalUsername, // Use provided username or generated one
-          })
-          .returning();
-
-        return res.json(newCreator);
-      }
-
-      // For existing creators, handle username updates
-      let updatedUsername = existingCreator.username;
-      
-      // If username is explicitly provided and different from existing
-      if (req.body.username && req.body.username !== existingCreator.username) {
-        // Check if the new username already exists
-        const existingUsername = await db.query.creators.findFirst({
-          where: and(
-            eq(creators.username, req.body.username),
-            ne(creators.id, existingCreator.id)
-          ),
-          columns: { id: true }
-        });
-        
-        // Only update if username is available
-        if (existingUsername) {
-          return res.status(400).json({
-            error: "Username unavailable",
-            message: "This username is already taken by another creator"
-          });
-        }
-        
-        updatedUsername = req.body.username;
-      }
-      // If username is null or undefined but doesn't exist yet, generate one from the channel name
-      else if (!existingCreator.username && req.body.creator_channel_name) {
-        const generatedUsername = req.body.creator_channel_name.toLowerCase().replace(/[^a-z0-9]/g, '');
-        
-        // Check if username already exists
-        const existingUsername = await db.query.creators.findFirst({
-          where: eq(creators.username, generatedUsername),
-          columns: { id: true }
-        });
-        
-        // If username exists, append a number to make it unique
-        updatedUsername = generatedUsername;
-        if (existingUsername) {
-          // Get count of creators with similar username and append count+1 to username
-          const similarUsernameCount = await db
-            .select({ count: sql<number>`count(*)` })
-            .from(creators)
-            .where(like(creators.username, `${generatedUsername}%`));
-          
-          const count = similarUsernameCount[0]?.count || 1;
-          updatedUsername = `${generatedUsername}${count}`;
-        }
-      }
-
-      // Only update the creator record, not the user record
-      const [updatedCreator] = await db
-        .update(creators)
-        .set({
-          creator_channel_name:
-            req.body.creator_channel_name ||
-            existingCreator.creator_channel_name,
-          creator_channel_description:
-            req.body.creator_channel_description !== undefined
-              ? req.body.creator_channel_description
-              : existingCreator.creator_channel_description,
-          avatarUrl: req.body.avatarUrl || existingCreator.avatarUrl,
-          creator_channel_youtube:
-            req.body.creator_channel_youtube !== undefined
-              ? req.body.creator_channel_youtube
-              : existingCreator.creator_channel_youtube,
-          creator_channel_tiktok:
-            req.body.creator_channel_tiktok !== undefined
-              ? req.body.creator_channel_tiktok
-              : existingCreator.creator_channel_tiktok,
-          creator_channel_instagram:
-            req.body.creator_channel_instagram !== undefined
-              ? req.body.creator_channel_instagram
-              : existingCreator.creator_channel_instagram,
-          creator_channel_facebook:
-            req.body.creator_channel_facebook !== undefined
-              ? req.body.creator_channel_facebook
-              : existingCreator.creator_channel_facebook,
-          creator_channel_x:
-            req.body.creator_channel_x !== undefined
-              ? req.body.creator_channel_x
-              : existingCreator.creator_channel_x,
-          username: updatedUsername, // Set the username
-        })
-        .where(eq(creators.id, existingCreator.id))
-        .returning();
-
-      res.json(updatedCreator);
-    } catch (error) {
-      console.error("Error updating creator profile:", error);
-      res.status(500).send("Failed to update creator profile");
-    }
-  });
-
-  // Update the upload avatar endpoint
-  app.post("/api/upload-avatar", upload.single("avatar"), async (req, res) => {
-    if (!req.file) {
-      return res.status(400).send("No file uploaded");
-    }
-
-    try {
-      const avatarUrl = `/uploads/${req.file.filename}`;
-      const uploadType = req.query.type as string; // 'user' or 'creator'
-
-      if (uploadType === "creator") {
-        // Handle creator avatar upload
-        const creatorId = parseInt(req.query.creatorId as string);
-        if (isNaN(creatorId)) {
-          return res.status(400).send("Invalid creator ID");
-        }
-
-        // Update creator avatar without touching user data
-        const [updatedCreator] = await db
-          .update(creators)
-          .set({ avatarUrl })
-          .where(eq(creators.id, creatorId))
-          .returning();
-
-        if (!updatedCreator) {
-          return res.status(404).send("Creator not found");
-        }
-
-        return res.json({ url: avatarUrl });
-      } else {
-        // Handle user avatar upload
-        if (!req.user?.id) {
-          return res.status(401).send("Unauthorized");
-        }
-
-        // Update only user avatar
-        const [updatedUser] = await db
-          .update(users)
-          .set({ avatarUrl })
-          .where(eq(users.id, req.user.id))
-          .returning();
-
-        if (!updatedUser) {
-          return res.status(404).send("User not found");
-        }
-
-        res.json({ url: avatarUrl });
-      }
-    } catch (error) {
-      console.error("Error updating avatar:", error);
-      res.status(500).send("Failed to update avatar");
-    }
-  });
-
-  app.use("/uploads", express.static("uploads"));
-
-  // Bass Coins feature routes
-  // Get balance endpoint
-  app.get("/api/user/bass-coins", async (req, res) => {
-    if (!req.user?.id || req.user.id === -1) {
-      return res.status(401).json({
-        error: "Authentication Required",
-        message: "Please sign in to view your Bass Coins balance"
-      });
-    }
-
-    try {
-      const result = await db.execute(sql`
-        SELECT COALESCE(SUM(CASE 
-          WHEN transaction_type = 'awarded' OR transaction_type = 'earned' THEN amount::numeric
-          WHEN transaction_type = 'spent' THEN -amount::numeric
-          ELSE 0
-        END), 0) as sum
-        FROM bass_coins_transactions
-        WHERE user_id = ${req.user.id}
-      `);
-
-      const balance = result.rows[0]?.sum ?? "0";
-      res.json({ balance });
-    } catch (error) {
-      console.error("Error fetching Bass Coins balance:", error);
-      res.status(500).send("Internal server error");
-    }
-  });
-
-  // Create transaction endpoint
-  app.post("/api/bass-coins/transactions", async (req, res) => {
-    if (!req.user?.id || req.user.id === -1) {
-      return res.status(401).json({
-        error: "Authentication Required",
-        message: "Please sign in to perform Bass Coins transactions"
-      });
-    }
-
-    try {
-      const [transaction] = await db
-        .insert(bassCoinsTransactions)
-        .values({
-          ...req.body,
-          userId: req.user.id,
-        })
-        .returning();
-
-      // Check for milestones after transaction
-      await checkBassCoinsMinestones(req.user.id);
-
-      res.json(transaction);
-    } catch (error) {
-      console.error("Error creating Bass Coins transaction:", error);
-      res.status(500).send("Internal server error");
-    }
-  });
-
-  // Helper function for checking Bass Coins milestones
-  async function checkBassCoinsMinestones(userId: number) {
-    try {
-      // Get user's current balance
-      const [balanceResult] = await db.execute<{ sum: string }>(sql`
-        SELECT COALESCE(SUM(CASE 
-          WHEN transaction_type = 'awarded' OR transaction_type = 'earned' THEN amount::numeric
-          WHEN transaction_type = 'spent' THEN -amount::numeric
-          ELSE 0
-        END), 0) as sum
-        FROM bass_coins_transactions
-        WHERE user_id = ${userId}
-      `);
-
-      const currentBalance = parseFloat(balanceResult.sum);
-      const milestone = Math.floor(currentBalance / 1000) * 1000;
-
-      if (milestone > 0 && currentBalance >= milestone) {
-        // Check if we've already notified for this milestone
-        const [existingNotification] = await db
-          .select()
-          .from(notifications)
-          .where(
-            and(
-              eq(notifications.userId, userId),
-              eq(notifications.type, "bass_coins"),
-              sql`notifications.metadata->>'milestone' = ${milestone.toString()}`,
-            ),
-          )
-          .limit(1);
-
-        if (!existingNotification) {
-          // Create milestone notification
-          await db.insert(notifications).values({
-            userId,
-            type: "bass_coins",
-            message: `Congratulations! You've reached ${milestone} Bass Coins! 🎉`,
-            metadata: {
-              milestone,
-              balance: currentBalance,
-            },
-          });
-        }
-      }
-    } catch (error) {
-      console.error("Error checking Bass Coins milestones:", error);
-    }
-  }
-
-  // Admin routes
-  // Update the requireAdmin middleware with comprehensive session debugging
-  function requireAdmin(
-    req: Express.Request,
-    res: Express.Response,
-    next: Express.NextFunction,
-  ) {
-    if (!req.user) {
-      return res.status(403).send("Forbidden - Not authenticated");
-    }
-
-    if (!req.user.isAdmin) {
-      return res.status(403).send("Forbidden - Not authorized");
-    }
-
-    next();
-  }
-
-  // Admin: User Management
-  app.get("/api/admin/users", requireAdmin, async (req, res) => {
-    const search = (req.query.search as string) || "";
-    const page = parseInt(req.query.page as string) || 1;
-    const perPage = parseInt(req.query.perPage as string) || 10;
-    const offset = (page - 1) * perPage;
-
-    try {
-      const allUsers = await db
-        .select()
-        .from(users)
-        .where(search ? like(users.username, `%${search}%`) : undefined)
-        .limit(perPage)
-        .offset(offset);
-
-      // Get total count for pagination
-      const [{ count }] = await db
-        .select({ count: sql<number>`count(*)` })
-        .from(users)
-        .where(search ? like(users.username, `%${search}%`) : undefined);
-
-      res.json({
-        users: allUsers,
-        total: Number(count),
-      });
-    } catch (error) {
-      console.error("Error fetching users:", error);
-      res.status(500).send("Internal server error");
-    }
-  });
-
-  app.put("/api/admin/users/:id", checkPermission("feature", "manage-users"), async (req, res) => {
-    const userId = parseInt(req.params.id);
-    if (isNaN(userId)) {
-      return res.status(400).send("Invalid user ID");
-    }
-
-    try {
-      const [updatedUser] = await db
-        .update(users)
-        .set(req.body)
-        .where(eq(users.id, userId))
-        .returning();
-
-      res.json(updatedUser);
-    } catch (error) {
-      console.error("Error updating user:", error);
-      res.status(500).send("Internal server error");
-    }
-  });
-
-  app.post("/api/admin/users", checkPermission("feature", "manage-users"), async (req, res) => {
-    try {
-      const { username, email, password } = req.body;
-
-      // Check if user already exists
-      const [existingUser] = await db
-        .select()
-        .from(users)
-        .where(eq(users.email, email))
-        .limit(1);
-
-      if (existingUser) {
-        return res.status(400).send("Email already registered");
-      }
-
-      // Generate verification token
-      const verificationToken = randomBytes(32).toString("hex");
-
-      // Create user
-      const [user] = await db
-        .insert(users)
-        .values({
-          username,
-          email,
-          password: await crypto
-            .pbkdf2Sync(
-              password,
-              process.env.SALT || "temporary-salt",
-              10000,
-              64,
-              "sha512",
-            )
-            .toString("hex"),
-          verificationToken,
-          emailVerified: false,
-        })
-        .returning();
-
-      // Log the verification URL (for development)
-      console.log(
-        `Verification URL for ${email}: /verify-email?token=${verificationToken}`,
-      );
-
-      res.json(user);
-    } catch (error) {
-      console.error("Error creating user:", error);
-      res.status(500).send("Failed to create user");
-    }
-  });
-
-  app.get("/api/verify-email", async (req, res) => {
-    try {
-      const { token } = req.query;
-
-      if (!token) {
-        return res.status(400).send("Verification token is required");
-      }
-
-      const [user] = await db
-        .select()
-        .from(users)
-        .where(eq(users.verificationToken, token as string))
-        .limit(1);
-
-      if (!user) {
-        return res.status(400).send("Invalid verification token");
-      }
-
-      await db
-        .update(users)
-        .set({
-          emailVerified: true,
-          verificationToken: null,
-        })
-        .where(eq(users.id, user.id));
-
-      res.redirect("https://ourcasts.com/login?verified=true");
-    } catch (error) {
-      console.error("Error verifying email:", error);
-      res.status(500).send("Failed to verify email");
-    }
-  });
-
-  app.put(
-    "/api/admin/users/:id/toggle-admin",
-    requireAdmin,
-    async (req, res) => {
-      const userId = parseInt(req.params.id);
-      if (isNaN(userId)) {
-        return res.status(400).send("Invalid user ID");
-      }
-
-      try {
-        const [user] = await db
-          .select()
-          .from(users)
-          .where(eq(users.id, userId))
-          .limit(1);
-
-        if (!user) {
-          return res.status(404).send("User not found");
-        }
-
-        const [updatedUser] = await db
-          .update(users)
-          .set({ isAdmin: !user.isAdmin })
-          .where(eq(users.id, userId))
-          .returning();
-
-        res.json(updatedUser);
-      } catch (error) {
-        console.error("Error toggling admin status:", error);
-        res.status(500).send("Internal server error");
-      }
-    },
-  );
-
-  // Admin: Cast Management
-  app.get("/api/admin/casts", requireAdmin, async (req, res) => {
-    // Debug all received parameters
-    console.log("Admin casts request query params:", req.query);
-    
-    const search = (req.query.search as string) || "";
-    let page = parseInt(req.query.page as string) || 1;
-    const perPage = parseInt(req.query.perPage as string) || 10;
-    const sortBy = (req.query.sortBy as string) || "createdAt";
-    const sortOrder = (req.query.sortOrder as "asc" | "desc") || "desc";
-    const selectedCategory = req.query.selectedCategory as string;
-    let categoryId = undefined;
-    
-    // Only parse categoryId if it's not 'all' or empty
-    if (selectedCategory && selectedCategory !== 'all' && selectedCategory !== '') {
-      categoryId = parseInt(selectedCategory);
-    }
-    
-    let offset = (page - 1) * perPage;
-    console.log(`Fetching casts with params: page=${page}, perPage=${perPage}, offset=${offset}, categoryId=${categoryId}, sortBy=${sortBy}, sortOrder=${sortOrder}`);
-
-    try {
-      let whereConditions = [];
-
-      if (search) {
-        whereConditions.push(like(casts.title, `%${search}%`));
-      }
-
-      if (categoryId) {
-        whereConditions.push(eq(casts.categoryId, categoryId));
-      }
-
-      const whereClause =
-        whereConditions.length > 0 ? and(...whereConditions) : undefined;
-
-      // Debug the query being built
-      console.log(`Where conditions: ${JSON.stringify(whereConditions)}`);
-      
-      // First get the total count for accurate pagination
-      const [{ count }] = await db
-        .select({ count: sql<number>`count(*)` })
-        .from(casts)
-        .where(whereClause || undefined);
-      
-      const totalCount = Number(count);
-      console.log(`Total casts count: ${totalCount}`);
-      
-      // Verify pagination parameters are valid
-      if (page < 1) page = 1;
-      if (offset >= totalCount && totalCount > 0) {
-        // If offset is beyond total records, adjust to the last valid page
-        const lastValidPage = Math.ceil(totalCount / perPage);
-        page = lastValidPage;
-        offset = (page - 1) * perPage;
-        console.log(`Adjusted to last valid page: ${page}, offset: ${offset}`);
-      }
-      
-      const sort = req.query.sort as string;
-      const allCasts = await db.query.casts.findMany({
-        where: whereClause,
-        with: {
-          creator: true,
-          category: true,
-        },
-        limit: perPage,
-        offset: offset,
-        orderBy: (casts, { asc, desc }) => [
-          sort === "random"
-            ? sql`RANDOM()`
-            : sortOrder === "asc"
-              ? asc(casts[sortBy as keyof typeof casts])
-              : desc(casts[sortBy as keyof typeof casts]),
-        ],
-      });
-      
-      console.log(`Retrieved ${allCasts.length} casts for page ${page}`);
-
-      res.json({
-        casts: allCasts,
-        total: totalCount,
-        page: page,
-        perPage: perPage,
-        totalPages: Math.ceil(totalCount / perPage)
-      });
-    } catch (error) {
-      console.error("Error fetching casts:", error);
-      res.status(500).send("Internal server error");
-    }
-  });
-
-  // Get a single cast by ID
   app.get("/api/casts/:id", async (req, res) => {
     try {
       const castId = parseInt(req.params.id);
@@ -3333,17 +1019,29 @@ export function registerRoutes(app: Express): void {
         return res.status(400).json({ error: "Invalid cast ID" });
       }
 
-      const cast = await db.query.casts.findFirst({
+      const [cast] = await db.query.casts.findMany({
         where: eq(casts.id, castId),
         with: {
           creator: true,
           category: true,
+          comments: {
+            with: {
+              user: true,
+            },
+            orderBy: (comments, { desc }) => desc(comments.createdAt),
+          },
         },
+        limit: 1,
       });
 
       if (!cast) {
         return res.status(404).json({ error: "Cast not found" });
       }
+
+      // Increment view count
+      await db.update(casts)
+        .set({ views: sql`COALESCE(views, 0) + 1` })
+        .where(eq(casts.id, castId));
 
       res.json(cast);
     } catch (error) {
@@ -3352,659 +1050,578 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-  // Add the delete endpoint
-  app.delete("/api/admin/casts/:id", checkPermission("feature", "manage-casts"), async (req, res) => {
-    const castId = parseInt(req.params.id);
-    if (isNaN(castId)) {
-      return res.status(400).send("Invalid cast ID");
-    }
-
+  app.post("/api/casts", checkPermission("feature", "create-cast"), async (req, res) => {
     try {
-      // First check if the cast exists
-      const [existingCast] = await db
-        .select()
-        .from(casts)
-        .where(eq(casts.id, castId))
-        .limit(1);
-
-      if (!existingCast) {
-        return res.status(404).send("Cast not found");
-      }
-
-      // Delete related records first
-      try {
-        await db
-          .delete(collectionItems)
-          .where(eq(collectionItems.castId, castId));
-      } catch (error) {
-        console.log("Warning: Could not delete collection items", error);
-        // Continuewith deletion even if this fails
-      }
-
-      try {
-        await db.delete(comments).where(eq(comments.castId, castId));
-      } catch (error) {
-        console.log("Warning: Could not delete comments", error);
-        // Continue with deletion even if this fails
-      }
-
-      // Finally delete the cast
-      await db.delete(casts).where(eq(casts.id, castId));
-
-      res.json({ message: "Cast deleted successfully" });
-    } catch (error) {
-      console.error("Error deleting cast:", error);
-      res.status(500).send("Failed to delete cast. Please try again later.");
-    }
-  });
-
-  // Add or update a cast
-  app.post("/api/admin/casts/bulk", requireAdmin, async (req, res) => {
-    try {
-      const { videos, creatorId } = req.body;
-
-      if (!videos) {
-        return res.status(400).json({ error: "Videos array is required" });
-      }
-
-      const results = {
-        success: [],
-        failed: [],
-      };
-
-      // Handle nested array structure and ensure we get a flat array of video IDs
-      if (!Array.isArray(videos)) {
-        throw new Error("Videos must be an array");
-      }
-
-      const videoIds = Array.isArray(videos[0]) ? videos[0] : videos;
-
-      if (
-        !Array.isArray(videoIds) ||
-        !videoIds.every((id) => typeof id === "string")
-      ) {
-        throw new Error("Invalid video IDs format - expected array of strings");
-      }
-
-      for (const videoId of videoIds) {
-        try {
-          // Fetch video metadata from YouTube
-          const metadata = await fetchYouTubeMetadata(videoId);
-
-          if (!metadata) {
-            throw new Error("Failed to fetch video metadata");
-          }
-
-          // Create cast entry
-          const [cast] = await db
-            .insert(casts)
-            .values({
-              title: metadata.title,
-              description: metadata.description,
-              url: `https://youtube.com/watch?v=${videoId}`,
-              thumbnailUrl: metadata.thumbnailUrl,
-              userId: req.user.id,
-              creatorId: creatorId ? parseInt(creatorId) : null,
-            })
-            .returning();
-
-          results.success.push({ videoId, cast });
-        } catch (error) {
-          console.error(`Error processing video ${videoId}:`, error);
-          results.failed.push({
-            videoId,
-            error:
-              error instanceof Error ? error.message : "Unknown error occurred",
-          });
-        }
-      }
-
-      res.json(results);
-    } catch (error) {
-      console.error("Error in bulk import:", error);
-      res.status(500).json({
-        error: "Failed to process bulk import",
-        details:
-          error instanceof Error ? error.message : "Unknown error occurred",
-      });
-    }
-  });
-
-  app.post("/api/admin/casts", requireAdmin, async (req, res) => {
-    try {
-      const { title, url, description, categoryId, creatorId, thumbnailUrl, tags } = req.body;
-      
-      console.log("Creating new cast with data:", req.body);
-
-      // Extract video platform and ID
-      const videoInfo = extractVideoId(url);
-      if (!videoInfo) {
-        return res.status(400).json({ error: "Invalid video URL format" });
-      }
-
-      // Check for duplicate video ID
-      const [existingCastByVideoId] = await db
-        .select()
-        .from(casts)
-        .where(sql`LOWER(url) LIKE ${`%${videoInfo.id}%`}`)
-        .limit(1);
-
-      if (existingCastByVideoId) {
-        // If same creator, suggest editing
-        if (existingCastByVideoId.creatorId === parseInt(creatorId)) {
-          return res.status(409).json({ 
-            error: "This video has already been shared",
-            existingCastId: existingCastByVideoId.id,
-            suggestEdit: true
-          });
-        }
-        return res.status(400).json({ error: "This video has already been shared by another creator" });
-      }
-
-      // Check for duplicate title by same creator
-      const [existingCastByTitle] = await db
-        .select()
-        .from(casts)
-        .where(
-          and(
-            eq(casts.creatorId, parseInt(creatorId)),
-            sql`LOWER(title) = LOWER(${title})`
-          )
-        )
-        .limit(1);
-
-      if (existingCastByTitle) {
-        return res.status(409).json({
-          error: "You already have a cast with this title",
-          existingCastId: existingCastByTitle.id,
-          suggestEdit: true
-        });
-      }it(1);
-
-      if (existingCast) {
-        return res.status(400).send("This video has already been shared");
-      }
-
       const [cast] = await db
         .insert(casts)
         .values({
-          title,
-          url,
-          description,
-          categoryId: categoryId ? parseInt(categoryId) : null,
-          creatorId: creatorId ? parseInt(creatorId) : null,
-          thumbnailUrl: thumbnailUrl || null,
-          tags: tags || null,
+          ...req.body,
           userId: req.user.id,
+          createdAt: new Date(),
+          updatedAt: new Date(),
         })
         .returning();
 
       res.json(cast);
     } catch (error) {
       console.error("Error creating cast:", error);
-      res.status(500).send("Internal server error");
+      res.status(500).send("Failed to create cast");
     }
   });
 
-  // Endpoint to clear a cast's thumbnail
-  app.post("/api/admin/casts/:id/clear-thumbnail", requireAdmin, async (req, res) => {
-    const castId = parseInt(req.params.id);
-    if (isNaN(castId)) {
-      return res.status(400).send("Invalid cast ID");
-    }
-
+  app.put("/api/casts/:id", checkPermission("feature", "update-cast"), async (req, res) => {
     try {
-      // Update the cast to clear the thumbnailUrl field
-      const result = await db.update(casts)
-        .set({ thumbnailUrl: null })
-        .where(eq(casts.id, castId))
-        .returning();
-      
-      if (result.length === 0) {
-        return res.status(404).send("Cast not found");
+      const castId = parseInt(req.params.id);
+      if (isNaN(castId)) {
+        return res.status(400).send("Invalid cast ID");
       }
-      
-      console.log(`Cleared thumbnail for cast ID ${castId}`);
-      return res.status(200).json({ success: true, message: "Thumbnail cleared successfully" });
-    } catch (error) {
-      console.error("Error clearing thumbnail:", error);
-      return res.status(500).json({ error: "Failed to clear thumbnail" });
-    }
-  });
 
-  app.put("/api/admin/casts/:id", requireAdmin, async (req, res) => {
-    const castId = parseInt(req.params.id);
-    if (isNaN(castId)) {
-      return res.status(400).send("Invalid cast ID");
-    }
+      const updateFields = { ...req.body, updatedAt: new Date() };
+      delete updateFields.id; // Remove id from update payload
 
-    try {
-      // Enhanced debugging for thumbnailUrl
-      console.log('Received update request for cast ID:', castId);
-      console.log('Request body:', req.body);
-      console.log('thumbnailUrl in request body:', req.body.thumbnailUrl);
-      
-      // Create the update data explicitly for better debugging
-      const updateData = {
-        ...req.body,
-        categoryId: req.body.categoryId
-          ? parseInt(req.body.categoryId)
-          : null,
-        thumbnailUrl: req.body.thumbnailUrl // Make sure thumbnailUrl is explicitly included
-      };
-      
-      console.log('Final update data being applied:', updateData);
-      console.log('Final thumbnailUrl value:', updateData.thumbnailUrl);
-
-      const [updatedCast] = await db
+      const [cast] = await db
         .update(casts)
-        .set(updateData)
+        .set(updateFields)
         .where(eq(casts.id, castId))
         .returning();
 
-      if (!updatedCast) {
+      if (!cast) {
         return res.status(404).send("Cast not found");
       }
-      
-      console.log('Updated cast result:', updatedCast);
-      console.log('thumbnailUrl after update:', updatedCast.thumbnailUrl);
 
-      res.json(updatedCast);
+      res.json(cast);
     } catch (error) {
       console.error("Error updating cast:", error);
-      res.status(500).send("Internal server error");
+      res.status(500).send("Failed to update cast");
     }
   });
 
-  // Admin: Creator Management
-  // Update admin creator avatar endpoint to be independent
-  app.put("/api/admin/creators/:id/avatar", checkPermission("feature", "manage-creators"), async (req, res) => {
+  app.delete("/api/casts/:id", checkPermission("feature", "delete-cast"), async (req, res) => {
     try {
-      const creatorId = parseInt(req.params.id);
-      const { avatarUrl } = req.body;
-
-      if (isNaN(creatorId)) {
-        return res.status(400).send("Invalid creator ID");
+      const castId = parseInt(req.params.id);
+      if (isNaN(castId)) {
+        return res.status(400).send("Invalid cast ID");
       }
 
-      // Only update the creator's avatar
-      const [updatedCreator] = await db
-        .update(creators)
-        .set({ avatarUrl })
-        .where(eq(creators.id, creatorId))
-        .returning();
-
-      if (!updatedCreator) {
-        return res.status(404).send("Creator not found");
-      }
-
-      res.json(updatedCreator);
+      await db.delete(casts).where(eq(casts.id, castId));
+      res.json({ message: "Cast deleted successfully" });
     } catch (error) {
-      console.error("Error updating creator avatar:", error);
-      res.status(500).send("Failed to update creator avatar");
+      console.error("Error deleting cast:", error);
+      res.status(500).send("Failed to delete cast");
     }
   });
 
-  app.post("/api/admin/creators", checkPermission("feature", "manage-creators"), async (req, res) => {
+  // Comment Management Routes
+  app.post("/api/casts/:castId/comments", async (req, res) => {
     try {
-      const creatorData = {
-        ...req.body,
-        userId: null, // Allow creating creators without an owner
-      };
-
-      const [creator] = await db
-        .insert(creators)
-        .values(creatorData)
-        .returning();
-
-      res.json(creator);
-    } catch (error) {
-      console.error("Error creating creator:", error);
-      res.status(500).send("Failed to create creator");
-    }
-  });
-
-  app.put("/api/admin/creators/:id/edit", checkPermission("feature", "manage-creators"), async (req, res) => {
-    try {
-      const creatorId = parseInt(req.params.id);
-      if (isNaN(creatorId)) {
-        return res.status(400).send("Invalid creator ID");
+      const castId = parseInt(req.params.castId);
+      if (isNaN(castId)) {
+        return res.status(400).send("Invalid cast ID");
       }
 
-      // Validate creator_type if provided
-      if (
-        req.body.creator_type &&
-        !["bass", "cat", "pan", "mixed"].includes(req.body.creator_type)
-      ) {
-        return res.status(400).send("Invalid creator type");
-      }
-
-      const [updatedCreator] = await db
-        .update(creators)
-        .set({
+      const [comment] = await db
+        .insert(comments)
+        .values({
           ...req.body,
-          creator_type: req.body.creator_type || "mixed", // Ensure default if not provided
+          userId: req.user.id,
+          castId,
+          createdAt: new Date(),
         })
-        .where(eq(creators.id, creatorId))
         .returning();
 
-      if (!updatedCreator) {
-        return res.status(404).send("Creator not found");
-      }
-
-      res.json(updatedCreator);
+      res.json(comment);
     } catch (error) {
-      console.error("Error updating creator:", error);
-      res.status(500).send("Failed to update creator");
+      console.error("Error creating comment:", error);
+      res.status(500).send("Failed to create comment");
     }
   });
 
-  app.delete("/api/admin/creators/:id", checkPermission("feature", "manage-creators"), async (req, res) => {
-    const creatorId = parseInt(req.params.id);
-    if (isNaN(creatorId)) {
-      return res.status(400).send("Invalid creator ID");
-    }
-
+  app.get("/api/casts/:castId/comments", async (req, res) => {
     try {
-      const result = await db.transaction(async (tx) => {
-        // First check if creator exists
-        const [creator] = await tx
-          .select()
-          .from(creators)
-          .where(eq(creators.id, creatorId))
-          .limit(1);
-
-        if (!creator) {
-          throw new Error("Creator not found");
-        }
-
-        // Delete all related data
-        const creatorCasts = await tx
-          .select()
-          .from(casts)
-          .where(eq(casts.creatorId, creatorId));
-
-        for (const cast of creatorCasts) {
-          await tx.delete(comments).where(eq(comments.castId, cast.id));
-          await tx
-            .delete(collectionItems)
-            .where(eq(collectionItems.castId, cast.id));
-        }
-
-        await tx.delete(casts).where(eq(casts.creatorId, creatorId));
-
-        // Finally delete the creator
-        await tx.delete(creators).where(eq(creators.id, creatorId));
-
-        return creator;
-      });
-
-      if (result) {
-        res.json({ message: "Creator deleted successfully", creator: result });
-      } else {
-        res.status(404).send("Creator not found");
+      const castId = parseInt(req.params.castId);
+      if (isNaN(castId)) {
+        return res.status(400).send("Invalid cast ID");
       }
-    } catch (error) {
-      console.error("Error deleting creator:", error);
-      if (error.message === "Creator not found") {
-        res.status(404).send(error.message);
-      } else {
-        res.status(500).send("Failed to delete creator");
-      }
-    }
-  });
 
-  app.get("/api/admin/creators", requireAdmin, async (req, res) => {
-    const search = (req.query.search as string) || "";
-    const page = parseInt(req.query.page as string) || 1;
-    const perPage = parseInt(req.query.perPage as string) || 10;
-    const sortField = (req.query.sortField as string) || "creator_channel_name";
-    const sortOrder = (req.query.sortOrder as string) || "asc";
-    const offset = (page - 1) * perPage;
-
-    try {
-      // Get total count for pagination
-      const [{ count }] = await db
-        .select({ count: sql<number>`count(*)` })
-        .from(creators)
-        .where(
-          search
-            ? like(creators.creator_channel_name, `%${search}%`)
-            : undefined,
-        );
-
-      // Query creators with their owners
-      const creatorsList = await db.query.creators.findMany({
-        limit: perPage,
-        offset,
+      const allComments = await db.query.comments.findMany({
+        where: eq(comments.castId, castId),
         with: {
-          owner: true,
+          user: true,
         },
-        where: search
-          ? like(creators.creator_channel_name, `%${search}%`)
-          : undefined,
-        orderBy: sortOrder === "asc"
-          ? [asc(creators[sortField as keyof typeof creators])]
-          : [desc(creators[sortField as keyof typeof creators])],
+        orderBy: (comments, { desc }) => desc(comments.createdAt),
       });
-
-      // Transform the data
-      const transformedCreators = creatorsList.map(creator => ({
-        ...creator,
-        owner: creator.owner ? {
-          id: creator.owner.id,
-          username: creator.owner.username
-        } : null
-      }));
-
-      const response = {
-        creators: transformedCreators,
-        total: Number(count),
-        page,
-        perPage
-      };
-
-      res.json(response);
+      res.json(allComments);
     } catch (error) {
-      console.error("Error fetching creators:", error);
-      res.status(500).json({
-        error: "Failed to fetch creators",
-        details: error instanceof Error ? error.message : String(error)
-      });
+      console.error("Error fetching comments:", error);
+      res.status(500).send("Failed to fetch comments");
     }
   });
 
-  // Admin user verification endpoint
-  app.post("/api/admin/users/:id/verify", checkPermission("feature", "manage-users"), async (req, res) => {
-    const userId = parseInt(req.params.id);
-    if (isNaN(userId)) {
-      return res.status(400).send("Invalid user ID");
-    }
-
+  app.put("/api/comments/:id", checkPermission("feature", "update-comment"), async (req, res) => {
     try {
-      const [user] = await db
-        .update(users)
-        .set({
-          emailVerified: true,
-          verificationToken: null,
-        })
-        .where(eq(users.id, userId))
+      const commentId = parseInt(req.params.id);
+      if (isNaN(commentId)) {
+        return res.status(400).send("Invalid comment ID");
+      }
+
+      const updateFields = { ...req.body, updatedAt: new Date() };
+      delete updateFields.id; // Remove id from update payload
+
+      const [comment] = await db
+        .update(comments)
+        .set(updateFields)
+        .where(eq(comments.id, commentId))
         .returning();
 
-      if (!user) {
-        return res.status(404).send("User not found");
+      if (!comment) {
+        return res.status(404).send("Comment not found");
       }
 
-      res.json(user);
+      res.json(comment);
     } catch (error) {
-      console.error("Error verifying user:", error);
-      res.status(500).send("Internal server error");
+      console.error("Error updating comment:", error);
+      res.status(500).send("Failed to update comment");
     }
   });
 
-  // Admin password reset endpoint
-  app.post("/api/admin/users/:id/reset-password", checkPermission("feature", "manage-users"), async (req, res) => {
-    const userId = parseInt(req.params.id);
-    if (isNaN(userId)) {
-      return res.status(400).send("Invalid user ID");
-    }
-
-    const { password } = req.body;
-    if (!password || typeof password !== 'string' || password.length < 6) {
-      return res.status(400).json({
-        error: "Validation error",
-        message: "Please provide a valid password (minimum 6 characters)"
-      });
-    }
-    
+  app.delete("/api/comments/:id", checkPermission("feature", "delete-comment"), async (req, res) => {
     try {
-      // Hash the password using our custom crypto utility from auth.ts
-      const hashedPassword = await crypto.hash(password);
-      
-      // Update the user record with the new password
-      const [updatedUser] = await db
-        .update(users)
-        .set({ 
-          password: hashedPassword,
-          passwordResetToken: null,
-          passwordResetExpires: null
-        })
-        .where(eq(users.id, userId))
-        .returning({ 
-          id: users.id,
-          username: users.username,
-          email: users.email,
-          emailVerified: users.emailVerified
-        });
-        
-      if (!updatedUser) {
-        return res.status(404).json({
-          error: "User not found",
-          message: "The specified user could not be found"
-        });
+      const commentId = parseInt(req.params.id);
+      if (isNaN(commentId)) {
+        return res.status(400).send("Invalid comment ID");
       }
-      
-      // Return updated user (without sensitive fields)
-      return res.json({
-        success: true,
-        message: "Password reset successful",
-        user: updatedUser
-      });
+
+      await db.delete(comments).where(eq(comments.id, commentId));
+      res.json({ message: "Comment deleted successfully" });
     } catch (error) {
-      console.error("Error resetting user password:", error);
-      return res.status(500).json({
-        error: "Internal server error",
-        message: "Failed to reset user password"
-      });
+      console.error("Error deleting comment:", error);
+      res.status(500).send("Failed to delete comment");
     }
   });
 
-  // Add this endpoint after the other creator management endpoints
-  // Transfer creator ownership
-  app.put(
-    "/api/admin/creators/:id/transfer-ownership",
-    requireAdmin,
-    async (req, res) => {
-      try {
-        const creatorId = parseInt(req.params.id);
-        const newOwnerId = req.body.newOwnerId
-          ? parseInt(req.body.newOwnerId)
-          : null;
+  // Creator Verification Routes
+  app.post("/api/creators/verification", async (req, res) => {
+    try {
+      const [verificationRequest] = await db
+        .insert(creatorVerificationRequests)
+        .values({
+          ...req.body,
+          userId: req.user.id,
+          createdAt: new Date(),
+        })
+        .returning();
 
-        if (isNaN(creatorId)) {
-          return res.status(400).send("Invalid creator ID");
-        }
+      res.json(verificationRequest);
+    } catch (error) {
+      console.error("Error creating verification request:", error);
+      res.status(500).send("Failed to create verification request");
+    }
+  });
 
-        // Validate new owner exists if provided
-        if (newOwnerId !== null) {
-          const [newOwner] = await db
-            .select()
-            .from(users)
-            .where(eq(users.id, newOwnerId))
-            .limit(1);
+  app.get("/api/creators/verification/:id", checkPermission("feature", "manage-creator-verification"), async (req, res) => {
+    try {
+      const verificationRequestId = parseInt(req.params.id);
+      if (isNaN(verificationRequestId)) {
+        return res.status(400).send("Invalid verification request ID");
+      }
 
-          if (!newOwner) {
-            return res.status(404).send("New owner not found");
-          }
-        }
+      const [verificationRequest] = await db
+        .select()
+        .from(creatorVerificationRequests)
+        .where(eq(creatorVerificationRequests.id, verificationRequestId))
+        .limit(1);
 
-        // Update creator ownership
-        const [updatedCreator] = await db
-          .update(creators)
+      if (!verificationRequest) {
+        return res.status(404).send("Verification request not found");
+      }
+
+      res.json(verificationRequest);
+    } catch (error) {
+      console.error("Error fetching verification request:", error);
+      res.status(500).send("Failed to fetch verification request");
+    }
+  });
+
+  app.put("/api/creators/verification/:id", checkPermission("feature", "manage-creator-verification"), async (req, res) => {
+    try {
+      const verificationRequestId = parseInt(req.params.id);
+      if (isNaN(verificationRequestId)) {
+        return res.status(400).send("Invalid verification request ID");
+      }
+
+      const updateFields = { ...req.body, updatedAt: new Date() };
+      delete updateFields.id; // Remove id from update payload
+
+      const [verificationRequest] = await db
+        .update(creatorVerificationRequests)
+        .set(updateFields)
+        .where(eq(creatorVerificationRequests.id, verificationRequestId))
+        .returning();
+
+      if (!verificationRequest) {
+        return res.status(404).send("Verification request not found");
+      }
+
+      res.json(verificationRequest);
+    } catch (error) {
+      console.error("Error updating verification request:", error);
+      res.status(500).send("Failed to update verification request");
+    }
+  });
+
+
+  // Tutorial Routes
+  app.post("/api/admin/tutorials", checkPermission("feature", "manage-tutorials"), async (req, res) => {
+    try {
+      const [tutorial] = await db
+        .insert(tutorials)
+        .values({
+          ...req.body,
+          createdAt: new Date(),
+        })
+        .returning();
+
+      res.json(tutorial);
+    } catch (error) {
+      console.error("Error creating tutorial:", error);
+      res.status(500).send("Failed to create tutorial");
+    }
+  });
+
+  app.get("/api/admin/tutorials", checkPermission("feature", "manage-tutorials"), async (req, res) => {
+    try {
+      const allTutorials = await db.query.tutorials.findMany({
+        with: {
+          steps: {
+            orderBy: (tutorialSteps, { asc }) => [asc(tutorialSteps.order)],
+          },
+        },
+        orderBy: (tutorials, { asc }) => [asc(tutorials.title)],
+      });
+      res.json(allTutorials);
+    } catch (error) {
+      console.error("Error fetching tutorials:", error);
+      res.status(500).send("Failed to fetch tutorials");
+    }
+  });
+
+  app.put("/api/admin/tutorials/:id", checkPermission("feature", "manage-tutorials"), async (req, res) => {
+    try {
+      const tutorialId = parseInt(req.params.id);
+      if (isNaN(tutorialId)) {
+        return res.status(400).send("Invalid tutorial ID");
+      }
+
+      const updateFields = { ...req.body, updatedAt: new Date() };
+      delete updateFields.id; // Remove id from update payload
+
+      const [tutorial] = await db
+        .update(tutorials)
+        .set(updateFields)
+        .where(eq(tutorials.id, tutorialId))
+        .returning();
+
+      if (!tutorial) {
+        return res.status(404).send("Tutorial not found");
+      }
+
+      res.json(tutorial);
+    } catch (error) {
+      console.error("Error updating tutorial:", error);
+      res.status(500).send("Failed to update tutorial");
+    }
+  });
+
+  app.delete("/api/admin/tutorials/:id", checkPermission("feature", "manage-tutorials"), async (req, res) => {
+    try {
+      const tutorialId = parseInt(req.params.id);
+      if (isNaN(tutorialId)) {
+        return res.status(400).send("Invalid tutorial ID");
+      }
+
+      await db.delete(tutorials).where(eq(tutorials.id, tutorialId));
+      res.json({ message: "Tutorial deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting tutorial:", error);
+      res.status(500).send("Failed to delete tutorial");
+    }
+  });
+
+  app.post("/api/admin/tutorials/:tutorialId/steps", checkPermission("feature", "manage-tutorials"), async (req, res) => {
+    try {
+      const tutorialId = parseInt(req.params.tutorialId);
+      if (isNaN(tutorialId)) {
+        return res.status(400).send("Invalid tutorial ID");
+      }
+
+      const [step] = await db
+        .insert(tutorialSteps)
+        .values({
+          ...req.body,
+          tutorialId,
+          createdAt: new Date(),
+        })
+        .returning();
+
+      res.json(step);
+    } catch (error) {
+      console.error("Error creating tutorial step:", error);
+      res.status(500).send("Failed to create tutorial step");
+    }
+  });
+
+  app.put("/api/admin/tutorials/:tutorialId/steps/:id", checkPermission("feature", "manage-tutorials"), async (req, res) => {
+    try {
+      const stepId = parseInt(req.params.id);
+      if (isNaN(stepId)) {
+        return res.status(400).send("Invalid step ID");
+      }
+
+      const updateFields = { ...req.body, updatedAt: new Date() };
+      delete updateFields.id; // Remove id from update payload
+
+      const [step] = await db
+        .update(tutorialSteps)
+        .set(updateFields)
+        .where(eq(tutorialSteps.id, stepId))
+        .returning();
+
+      if (!step) {
+        return res.status(404).send("Step not found");
+      }
+
+      res.json(step);
+    } catch (error) {
+      console.error("Error updating tutorial step:", error);
+      res.status(500).send("Failed to update tutorial step");
+    }
+  });
+
+  app.delete("/api/admin/tutorials/:tutorialId/steps/:id", checkPermission("feature", "manage-tutorials"), async (req, res) => {
+    try {
+      const stepId = parseInt(req.params.id);
+      if (isNaN(stepId)) {
+        return res.status(400).send("Invalid step ID");
+      }
+
+      await db.delete(tutorialSteps).where(eq(tutorialSteps.id, stepId));
+      res.json({ message: "Step deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting tutorial step:", error);
+      res.status(500).send("Failed to delete tutorial step");
+    }
+  });
+
+  // User Tutorial Progress Routes
+  app.post("/api/tutorials/:tutorialId/progress", async (req, res) => {
+    try {
+      const tutorialId = parseInt(req.params.tutorialId);
+      if (isNaN(tutorialId)) {
+        return res.status(400).send("Invalid tutorial ID");
+      }
+
+      // Check if progress already exists
+      const [existingProgress] = await db
+        .select()
+        .from(userTutorialProgress)
+        .where(
+          and(
+            eq(userTutorialProgress.userId, req.user.id),
+            eq(userTutorialProgress.tutorialId, tutorialId),
+          ),
+        )
+        .limit(1);
+
+      if (existingProgress) {
+        // Update existing progress
+        const [updatedProgress] = await db
+          .update(userTutorialProgress)
           .set({
-            userId: newOwnerId,
-            // Update timestamp to reflect the change
+            ...req.body,
+            updatedAt: new Date(),
+          })
+          .where(
+            and(
+              eq(userTutorialProgress.userId, req.user.id),
+              eq(userTutorialProgress.tutorialId, tutorialId),
+            ),
+          )
+          .returning();
+        res.json(updatedProgress);
+      } else {
+        // Create new progress
+        const [progress] = await db
+          .insert(userTutorialProgress)
+          .values({
+            userId: req.user.id,
+            tutorialId,
+            ...req.body,
             createdAt: new Date(),
           })
-          .where(eq(creators.id, creatorId))
           .returning();
-
-        if (!updatedCreator) {
-          return res.status(404).send("Creator not found");
-        }
-
-        res.json(updatedCreator);
-      } catch (error) {
-        console.error("Error transferring creator ownership:", error);
-        res.status(500).send("Failed to transfer creator ownership");
+        res.json(progress);
       }
-    },
-  );
-
-  // Menu Management Routes
-  app.get("/api/admin/menu", requireAdmin, async (_req, res) => {
-    try {
-      const allMenuItems = await db.query.menuItems.findMany({
-        orderBy: (menuItems, { asc }) => [asc(menuItems.order)],
-      });
-      res.json(allMenuItems);
     } catch (error) {
-      console.error("Error fetching menu items:", error);
-      res.status(500).send("Internal server error");
+      console.error("Error updating tutorial progress:", error);
+      res.status(500).send("Failed to update tutorial progress");
     }
   });
 
-  app.post("/api/admin/menu", requireAdmin, async (req, res) => {
+  app.get("/api/tutorials/:tutorialId/progress", async (req, res) => {
     try {
-      const menuData = {
-        label: req.body.label,
-        url: req.body.url,
-        icon: req.body.icon || null,
-        menuType: req.body.menuType || "admin",
-        permissionLevel: req.body.permissionLevel || "admin",
-        order: req.body.order || 0,
-        active: req.body.active !== undefined ? req.body.active : true,
-        parentId: req.body.parentId || null,
-      };
-
-      // Ensure unique label for the menu type
-      const existingItem = await db.query.menuItems.findFirst({
-        where: (items, { and, eq }) =>
-          and(
-            eq(items.label, menuData.label),
-            eq(items.menuType, menuData.menuType),
-          ),
-      });
-
-      if (existingItem) {
-        return res.status(400).json({
-          error: "Menu item with this label already exists in this menu",
-        });
+      const tutorialId = parseInt(req.params.tutorialId);
+      if (isNaN(tutorialId)) {
+        return res.status(400).send("Invalid tutorial ID");
       }
 
-      const [menuItem] = await db
-        .insert(menuItems)
-        .values(menuData)
+      const [progress] = await db
+        .select()
+        .from(userTutorialProgress)
+        .where(
+          and(
+            eq(userTutorialProgress.userId, req.user.id),
+            eq(userTutorialProgress.tutorialId, tutorialId),
+          ),
+        )
+        .limit(1);
+
+      res.json(progress || null);
+    } catch (error) {
+      console.error("Error fetching tutorial progress:", error);
+      res.status(500).send("Failed to fetch tutorial progress");
+    }
+  });
+
+  // Bass Coins Achievements Routes
+  app.get("/api/bass-coins/achievements", async (req, res) => {
+    try {
+      const allAchievements = await db.query.bassCoinsAchievements.findMany({
+        orderBy: (bassCoinsAchievements, { asc }) => [asc(bassCoinsAchievements.title)],
+      });
+      res.json(allAchievements);
+    } catch (error) {
+      console.error("Error fetching achievements:", error);
+      res.status(500).send("Failed to fetch achievements");
+    }
+  });
+
+  app.post("/api/users/:userId/achievements", checkPermission("feature", "award-achievement"), async (req, res) => {
+    try {
+      const userId = parseInt(req.params.userId);
+      const achievementId = parseInt(req.body.achievementId);
+
+      if (isNaN(userId) || isNaN(achievementId)) {
+        return res.status(400).send("Invalid user or achievement ID");
+      }
+
+      const [achievement] = await db
+        .insert(userAchievements)
+        .values({
+          userId,
+          achievementId,
+          createdAt: new Date(),
+        })
         .returning();
 
-      res.json(menuItem);
+      res.json(achievement);
     } catch (error) {
-      console.error("Error creating menu item:", error);
-      res.status(500).send("Failed to create menu item");
+      console.error("Error awarding achievement:", error);
+      res.status(500).send("Failed to award achievement");
     }
   });
 
-  app.get("/api/admin/menu", requireAdmin, async (_req, res) => {
+  app.get("/api/users/:userId/achievements", async (req, res) => {
+    try {
+      const userId = parseInt(req.params.userId);
+      if (isNaN(userId)) {
+        return res.status(400).send("Invalid user ID");
+      }
+
+      const userAchievementsList = await db.query.userAchievements.findMany({
+        where: eq(userAchievements.userId, userId),
+        with: {
+          achievement: true,
+        },
+        orderBy: (userAchievements, { desc }) => [desc(userAchievements.createdAt)],
+      });
+      res.json(userAchievementsList);
+    } catch (error) {
+      console.error("Error fetching user achievements:", error);
+      res.status(500).send("Failed to fetch user achievements");
+    }
+  });
+
+  // Bass Coins Leaderboard Routes
+  app.get("/api/bass-coins/leaderboard", async (req, res) => {
+    try {
+      const leaderboard = await db.query.bassCoinsLeaderboard.findMany({
+        orderBy: (bassCoinsLeaderboard, { desc }) => [desc(bassCoinsLeaderboard.balance)],
+      });
+      res.json(leaderboard);
+    } catch (error) {
+      console.error("Error fetching leaderboard:", error);
+      res.status(500).send("Failed to fetch leaderboard");
+    }
+  });
+
+  // Bass Coins Feature Stats Routes
+  app.get("/api/bass-coins/feature-stats", async (req, res) => {
+    try {
+      const featureStats = await db.query.bassCoinsFeatureStats.findMany({
+        orderBy: (bassCoinsFeatureStats, { desc }) => [desc(bassCoinsFeatureStats.totalAwarded)],
+      });
+      res.json(featureStats);
+    } catch (error) {
+      console.error("Error fetching feature stats:", error);
+      res.status(500).send("Failed to fetch feature stats");
+    }
+  });
+
+  // Site Notifications Routes
+  app.get("/api/notifications", async (req, res) => {
+    try {
+      const notificationsList = await db.query.notifications.findMany({
+        where: eq(notifications.userId, req.user.id),
+        orderBy: (notifications, { desc }) => [desc(notifications.createdAt)],
+      });
+      res.json(notificationsList);
+    } catch (error) {
+      console.error("Error fetching notifications:", error);
+      res.status(500).send("Failed to fetch notifications");
+    }
+  });
+
+  app.put("/api/notifications/:id", async (req, res) => {
+    try {
+      const notificationId = parseInt(req.params.id);
+      if (isNaN(notificationId)) {
+        return res.status(400).send("Invalid notification ID");
+      }
+
+      const [notification] = await db
+        .update(notifications)
+        .set({ isRead: true, updatedAt: new Date() })
+        .where(
+          and(
+            eq(notifications.id, notificationId),
+            eq(notifications.userId, req.user.id),
+          ),
+        )
+        .returning();
+
+      if (!notification) {
+        return res.status(404).send("Notification not found");
+      }
+
+      res.json(notification);
+    } catch (error) {
+      console.error("Error updating notification:", error);
+      res.status(500).send("Failed to update notification");
+    }
+  });
+
+  // Menu Items Routes
+  app.get("/api/menu-items", async (_req, res) => {
     try {
       const allMenuItems = await db.query.menuItems.findMany({
         orderBy: (menuItems, { asc }) => [asc(menuItems.order)],
@@ -4016,116 +1633,57 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-  app.put("/api/admin/menu/:id", requireAdmin, async (req, res) => {
-    const menuItemId = parseInt(req.params.id);
-    if (isNaN(menuItemId)) {
-      return res.status(400).send("Invalid menu item ID");
-    }
-
+  app.post("/api/admin/menu-items", checkPermission("feature", "manage-menu"), async (req, res) => {
     try {
-      // Handle order-only updates
-      if (req.body.order !== undefined && Object.keys(req.body).length === 1) {
-        const [updatedMenuItem] = await db
-          .update(menuItems)
-          .set({ order: req.body.order })
-          .where(eq(menuItems.id, menuItemId))
-          .returning();
+      const [menuItem] = await db
+        .insert(menuItems)
+        .values({
+          ...req.body,
+          createdAt: new Date(),
+        })
+        .returning();
 
-        return res.json(updatedMenuItem);
+      res.json(menuItem);
+    } catch (error) {
+      console.error("Error creating menu item:", error);
+      res.status(500).send("Failed to create menu item");
+    }
+  });
+
+  app.put("/api/admin/menu-items/:id", checkPermission("feature", "manage-menu"), async (req, res) => {
+    try {
+      const menuItemId = parseInt(req.params.id);
+      if (isNaN(menuItemId)) {
+        return res.status(400).send("Invalid menu item ID");
       }
 
-      // Handle full menu item updates
-      const menuData = {
-        label: req.body.label,
-        url: req.body.url,
-        icon: req.body.icon || null,
-        menuType: req.body.menuType,
-        permissionLevel: req.body.permissionLevel || "admin",
-        order: req.body.order || 0,
-        active: req.body.active !== undefined ? req.body.active : true,
-        parentId: req.body.parentId || null,
-      };
-      console.log("Updating menu item with data:", menuData);
-      const [updatedMenuItem] = await db
+      const updateFields = { ...req.body, updatedAt: new Date() };
+      delete updateFields.id; // Remove id from update payload
+
+      const [menuItem] = await db
         .update(menuItems)
-        .set(menuData)
+        .set(updateFields)
         .where(eq(menuItems.id, menuItemId))
         .returning();
 
-      if (!updatedMenuItem) {
+      if (!menuItem) {
         return res.status(404).send("Menu item not found");
       }
 
-      res.json(updatedMenuItem);
+      res.json(menuItem);
     } catch (error) {
       console.error("Error updating menu item:", error);
       res.status(500).send("Failed to update menu item");
     }
   });
 
-  // Update the menu reorder endpoint
-  app.put("/api/admin/menu/reorder", requireAdmin, async (req, res) => {
+  app.delete("/api/admin/menu-items/:id", checkPermission("feature", "manage-menu"), async (req, res) => {
     try {
-      const { items } = req.body;
-
-      if (!Array.isArray(items)) {
-        return res.status(400).send("Items must be an array");
+      const menuItemId = parseInt(req.params.id);
+      if (isNaN(menuItemId)) {
+        return res.status(400).send("Invalid menu item ID");
       }
 
-      // Validate items array
-      for (const item of items) {
-        if (!Number.isInteger(item.id) || !Number.isInteger(item.order)) {
-          return res
-            .status(400)
-            .send("Each item must have a valid id and order number");
-        }
-
-        // Verify the menu item exists
-        const [exists] = await db
-          .select()
-          .from(menuItems)
-          .where(eq(menuItems.id, item.id))
-          .limit(1);
-
-        if (!exists) {
-          return res.status(400).send(`Menu item with id ${item.id} not found`);
-        }
-      }
-
-      // Perform updates in a transaction
-      await db.transaction(async (tx) => {
-        for (const item of items) {
-          await tx
-            .update(menuItems)
-            .set({ order: item.order })
-            .where(eq(menuItems.id, item.id));
-        }
-      });
-
-      // Return updated items
-      const updatedItems = await db.query.menuItems.findMany({
-        where: (menuItems, { inArray }) =>
-          inArray(
-            menuItems.id,
-            items.map((i) => i.id),
-          ),
-        orderBy: (menuItems, { asc }) => [asc(menuItems.order)],
-      });
-
-      res.json(updatedItems);
-    } catch (error) {
-      console.error("Error reordering menu items:", error);
-      res.status(500).send("Failed to reorder menu items");
-    }
-  });
-
-  app.delete("/api/admin/menu/:id", requireAdmin, async (req, res) => {
-    const menuItemId = parseInt(req.params.id);
-    if (isNaN(menuItemId)) {
-      return res.status(400).send("Invalid menu item ID");
-    }
-
-    try {
       await db.delete(menuItems).where(eq(menuItems.id, menuItemId));
       res.json({ message: "Menu item deleted successfully" });
     } catch (error) {
@@ -4134,46 +1692,98 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-  app.get("/api/menu", async (req, res) => {
+
+  // Blogs Routes
+  app.get("/api/blogs", async (_req, res) => {
     try {
-      const menuType = (req.query.type as string) || "main";
-      const isAuthenticated = !!req.user && req.user.id !== -1;
-      
-      console.log('Menu request for type:', menuType, 'User authenticated:', isAuthenticated, 'User info:', req.user);
-
-      const menuItemsList = await db.query.menuItems.findMany({
-        where: eq(menuItems.menuType, menuType),
-        orderBy: (menuItems, { asc }) => [asc(menuItems.order)],
+      const allBlogs = await db.query.blogs.findMany({
+        with: {
+          category: true,
+          user: true,
+        },
+        orderBy: (blogs, { desc }) => [desc(blogs.createdAt)],
       });
-
-      if (!menuItemsList) {
-        return res.status(404).json({ error: "No menu items found" });
-      }
-      
-      console.log('Menu items found:', menuItemsList.length, 'Guest items:', menuItemsList.filter(item => item.permissionLevel === 'guest').length);
-      
-      res.json(menuItemsList);
+      res.json(allBlogs);
     } catch (error) {
-      console.error("Error fetching menu items:", error);
-      res.status(500).json({ error: "Failed to fetch menu items" });
+      console.error("Error fetching blogs:", error);
+      res.status(500).send("Failed to fetch blogs");
     }
   });
-  // Add these routes inside the registerRoutes function before the last closing brace
 
-  // Blog Category Routes
-  app.get("/api/admin/blog-categories", requireAdmin, async (_req, res) => {
+  app.post("/api/admin/blogs", checkPermission("feature", "manage-blogs"), async (req, res) => {
+    try {
+      const [blog] = await db
+        .insert(blogs)
+        .values({
+          ...req.body,
+          userId: req.user.id,
+          createdAt: new Date(),
+        })
+        .returning();
+
+      res.json(blog);
+    } catch (error) {
+      console.error("Error creating blog:", error);
+      res.status(500).send("Failed to create blog");
+    }
+  });
+
+  app.put("/api/admin/blogs/:id", checkPermission("feature", "manage-blogs"), async (req, res) => {
+    try {
+      const blogId = parseInt(req.params.id);
+      if (isNaN(blogId)) {
+        return res.status(400).send("Invalid blog ID");
+      }
+
+      const updateFields = { ...req.body, updatedAt: new Date() };
+      delete updateFields.id; // Remove id from update payload
+
+      const [blog] = await db
+        .update(blogs)
+        .set(updateFields)
+        .where(eq(blogs.id, blogId))
+        .returning();
+
+      if (!blog) {
+        return res.status(404).send("Blog not found");
+      }
+
+      res.json(blog);
+    } catch (error) {
+      console.error("Error updating blog:", error);
+      res.status(500).send("Failed to update blog");
+    }
+  });
+
+  app.delete("/api/admin/blogs/:id", checkPermission("feature", "manage-blogs"), async (req, res) => {
+    try {
+      const blogId = parseInt(req.params.id);
+      if (isNaN(blogId)) {
+        return res.status(400).send("Invalid blog ID");
+      }
+
+      await db.delete(blogs).where(eq(blogs.id, blogId));
+      res.json({ message: "Blog deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting blog:", error);
+      res.status(500).send("Failed to delete blog");
+    }
+  });
+
+  // Blog Categories Routes
+  app.get("/api/blog-categories", async (_req, res) => {
     try {
       const allCategories = await db.query.blogCategories.findMany({
-        orderBy: (categories, { asc }) => [asc(categories.name)],
+        orderBy: (blogCategories, { asc }) => [asc(blogCategories.name)],
       });
       res.json(allCategories);
     } catch (error) {
-      console.error("Error fetching blog categories:", error);
-      res.status(500).send("Internal server error");
+      console.error("Error fetching categories:", error);
+      res.status(500).send("Failed to fetch categories");
     }
   });
 
-  app.post("/api/admin/blog-categories", requireAdmin, async (req, res) => {
+  app.post("/api/admin/blog-categories", checkPermission("feature", "manage-blog-categories"), async (req, res) => {
     try {
       const [category] = await db
         .insert(blogCategories)
@@ -4181,12 +1791,12 @@ export function registerRoutes(app: Express): void {
         .returning();
       res.json(category);
     } catch (error) {
-      console.error("Error creating blog category:", error);
-      res.status(500).send("Failed to create blog category");
+      console.error("Error creating category:", error);
+      res.status(500).send("Failed to create category");
     }
   });
 
-  app.put("/api/admin/blog-categories/:id", requireAdmin, async (req, res) => {
+  app.put("/api/admin/blog-categories/:id", checkPermission("feature", "manage-blog-categories"), async (req, res) => {
     try {
       const categoryId = parseInt(req.params.id);
       if (isNaN(categoryId)) {
@@ -4205,237 +1815,157 @@ export function registerRoutes(app: Express): void {
 
       res.json(category);
     } catch (error) {
-      console.error("Error updating blog category:", error);
-      res.status(500).send("Failed to update blog category");
+      console.error("Error updating category:", error);
+      res.status(500).send("Failed to update category");
     }
   });
 
-  // Blog Management Routes
-  app.get("/api/admin/blogs", requireAdmin, async (req, res) => {
+  app.delete("/api/admin/blog-categories/:id", checkPermission("feature", "manage-blog-categories"), async (req, res) => {
     try {
-      const search = (req.query.search as string) || "";
-      const status = (req.query.status as string) || undefined;
-      const categoryId = req.query.categoryId
-        ? parseInt(req.query.categoryId as string)
-        : undefined;
-      const page = parseInt(req.query.page as string) || 1;
-      const perPage = parseInt(req.query.perPage as string) || 10;
-      const offset = (page - 1) * perPage;
-
-      let whereConditions = [];
-      if (search) {
-        whereConditions.push(
-          or(
-            like(blogs.title, `%${search}%`),
-            like(blogs.content, `%${search}%`),
-          ),
-        );
-      }
-      if (status) {
-        whereConditions.push(eq(blogs.status, status));
-      }
-      if (categoryId) {
-        whereConditions.push(eq(blogs.categoryId, categoryId));
+      const categoryId = parseInt(req.params.id);
+      if (isNaN(categoryId)) {
+        return res.status(400).send("Invalid category ID");
       }
 
-      const whereClause =
-        whereConditions.length > 0 ? and(...whereConditions) : undefined;
-
-      const allBlogs = await db.query.blogs.findMany({
-        where: whereClause,
-        with: {
-          category: true,
-          author: true,
-        },
-        limit: perPage,
-        offset,
-        orderBy: (blogs, { desc }) => [desc(blogs.createdAt)],
-      });
-
-      // Get total count for pagination
-      const [{ count }] = await db
-        .select({ count: sql<number>`count(*)` })
-        .from(blogs)
-        .where(whereClause);
-
-      res.json({
-        blogs: allBlogs,
-        total: Number(count),
-      });
+      await db.delete(blogCategories).where(eq(blogCategories.id, categoryId));
+      res.json({ message: "Category deleted successfully" });
     } catch (error) {
-      console.error("Error fetching blogs:", error);
-      res.status(500).send("Internal server error");
+      console.error("Error deleting category:", error);
+      res.status(500).send("Failed to delete category");
     }
   });
 
-  app.post("/api/admin/blogs", requireAdmin, async (req, res) => {
-    if (!req.user) {
-      return res.status(401).send("Unauthorized");
-    }
-
-    try {
-      // Create the blog post
-      const [blog] = await db
-        .insert(blogs)
-        .values({
-          ...req.body,
-          authorId: req.user.id,
-        })
-        .returning();
-
-      // Create default permissions for the blog
-      await db.insert(blogPermissions).values({
-        blogId: blog.id,
-        adminAccess: true,
-        creatorAccess: false,
-        userAccess: false,
-        guestAccess: false,
-      });
-
-      res.json(blog);
-    } catch (error) {
-      console.error("Error creating blog:", error);
-      res.status(500).send("Failed to create blog");
-    }
-  });
-
-  app.put("/api/admin/blogs/:id", requireAdmin, async (req, res) => {
-    try {
-      const blogId = parseInt(req.params.id);
-      if (isNaN(blogId)) {
-        return res.status(400).send("Invalid blog ID");
-      }
-
-      const [blog] = await db
-        .update(blogs)
-        .set(req.body)
-        .where(eq(blogs.id, blogId))
-        .returning();
-
-      if (!blog) {
-        return res.status(404).send("Blog not found");
-      }
-
-      res.json(blog);
-    } catch (error) {
-      console.error("Error updating blog:", error);
-      res.status(500).send("Failed to update blog");
-    }
-  });
 
   // Blog Permissions Routes
-  app.get(
-    "/api/admin/blog-permissions/:blogId",
-    requireAdmin,
-    async (req, res) => {
-      try {
-        const blogId = parseInt(req.params.blogId);
-        if (isNaN(blogId)) {
-          return res.status(400).send("Invalid blog ID");
-        }
-
-        const [permissions] = await db
-          .select()
-          .from(blogPermissions)
-          .where(eq(blogPermissions.blogId, blogId))
-          .limit(1);
-
-        if (!permissions) {
-          return res.status(404).send("Blog permissions not found");
-        }
-
-        res.json(permissions);
-      } catch (error) {
-        console.error("Error fetching blog permissions:", error);
-        res.status(500).send("Internal server error");
-      }
-    },
-  );
-
-  app.put(
-    "/api/admin/blog-permissions/:blogId",
-    requireAdmin,
-    async (req, res) => {
-      try {
-        const blogId = parseInt(req.params.blogId);
-        if (isNaN(blogId)) {
-          return res.status(400).send("Invalid blog ID");
-        }
-
-        const [permissions] = await db
-          .update(blogPermissions)
-          .set(req.body)
-          .where(eq(blogPermissions.blogId, blogId))
-          .returning();
-
-        if (!permissions) {
-          return res.status(404).send("Blog permissions not found");
-        }
-
-        res.json(permissions);
-      } catch (error) {
-        console.error("Error updating blog permissions:", error);
-        res.status(500).send("Failed to update blog permissions");
-      }
-    },
-  );
-
-  // Feature Permissions Routes
-  app.get("/api/admin/feature-permissions", requireAdmin, async (_req, res) => {
+  app.get("/api/blog-permissions", async (_req, res) => {
     try {
-      const allPermissions = await db
-        .select()
-        .from(featurePermissions)
-        .orderBy(featurePermissions.featureName);
-
+      const allPermissions = await db.query.blogPermissions.findMany({
+        orderBy: (blogPermissions, { asc }) => [asc(blogPermissions.name)],
+      });
       res.json(allPermissions);
     } catch (error) {
-      console.error("Error fetching feature permissions:", error);
-      res.status(500).send("Internal server error");
+      console.error("Error fetching permissions:", error);
+      res.status(500).send("Failed to fetch permissions");
     }
   });
 
-  app.post("/api/admin/feature-permissions", requireAdmin, async (req, res) => {
+  app.post("/api/admin/blog-permissions", checkPermission("feature", "manage-blog-permissions"), async (req, res) => {
+    try {
+      const [permission] = await db
+        .insert(blogPermissions)
+        .values(req.body)
+        .returning();
+      res.json(permission);
+    } catch (error) {
+      console.error("Error creating permission:", error);
+      res.status(500).send("Failed to create permission");
+    }
+  });
+
+  app.put("/api/admin/blog-permissions/:id", checkPermission("feature", "manage-blog-permissions"), async (req, res) => {
+    try {
+      const permissionId = parseInt(req.params.id);
+      if (isNaN(permissionId)) {
+        return res.status(400).send("Invalid permission ID");
+      }
+
+      const [permission] = await db
+        .update(blogPermissions)
+        .set(req.body)
+        .where(eq(blogPermissions.id, permissionId))
+        .returning();
+
+      if (!permission) {
+        return res.status(404).send("Permission not found");
+      }
+
+      res.json(permission);
+    } catch (error) {
+      console.error("Error updating permission:", error);
+      res.status(500).send("Failed to update permission");
+    }
+  });
+
+  app.delete("/api/admin/blog-permissions/:id", checkPermission("feature", "manage-blog-permissions"), async (req, res) => {
+    try {
+      const permissionId = parseInt(req.params.id);
+      if (isNaN(permissionId)) {
+        return res.status(400).send("Invalid permission ID");
+      }
+
+      await db.delete(blogPermissions).where(eq(blogPermissions.id, permissionId));
+      res.json({ message: "Permission deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting permission:", error);
+      res.status(500).send("Failed to delete permission");
+    }
+  });
+
+
+  // Feature Permissions Routes
+  app.get("/api/feature-permissions", async (_req, res) => {
+    try {
+      const allPermissions = await db.query.featurePermissions.findMany({
+        orderBy: (featurePermissions, { asc }) => [asc(featurePermissions.name)],
+      });
+      res.json(allPermissions);
+    } catch (error) {
+      console.error("Error fetching permissions:", error);
+      res.status(500).send("Failed to fetch permissions");
+    }
+  });
+
+  app.post("/api/admin/feature-permissions", checkPermission("feature", "manage-feature-permissions"), async (req, res) => {
     try {
       const [permission] = await db
         .insert(featurePermissions)
         .values(req.body)
         .returning();
-
       res.json(permission);
     } catch (error) {
-      console.error("Error creating feature permission:", error);
-      res.status(500).send("Failed to create feature permission");
+      console.error("Error creating permission:", error);
+      res.status(500).send("Failed to create permission");
     }
   });
 
-  app.put(
-    "/api/admin/feature-permissions/:id",
-    requireAdmin,
-    async (req, res) => {
-      try {
-        const permissionId = parseInt(req.params.id);
-        if (isNaN(permissionId)) {
-          return res.status(400).send("Invalid permission ID");
-        }
-
-        const [permission] = await db
-          .update(featurePermissions)
-          .set(req.body)
-          .where(eq(featurePermissions.id, permissionId))
-          .returning();
-
-        if (!permission) {
-          return res.status(404).send("Permission not found");
-        }
-
-        res.json(permission);
-      } catch (error) {
-        console.error("Error updating feature permission:", error);
-        res.status(500).send("Failed to update feature permission");
+  app.put("/api/admin/feature-permissions/:id", checkPermission("feature", "manage-feature-permissions"), async (req, res) => {
+    try {
+      const permissionId = parseInt(req.params.id);
+      if (isNaN(permissionId)) {
+        return res.status(400).send("Invalid permission ID");
       }
-    },
-  );
+
+      const [permission] = await db
+        .update(featurePermissions)
+        .set(req.body)
+        .where(eq(featurePermissions.id, permissionId))
+        .returning();
+
+      if (!permission) {
+        return res.status(404).send("Permission not found");
+      }
+
+      res.json(permission);
+    } catch (error) {
+      console.error("Error updating permission:", error);
+      res.status(500).send("Failed to update permission");
+    }
+  });
+
+  app.delete("/api/admin/feature-permissions/:id", checkPermission("feature", "manage-feature-permissions"), async (req, res) => {
+    try {
+      const permissionId = parseInt(req.params.id);
+      if (isNaN(permissionId)) {
+        return res.status(400).send("Invalid permission ID");
+      }
+
+      await db.delete(featurePermissions).where(eq(featurePermissions.id, permissionId));
+      res.json({ message: "Permission deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting permission:", error);
+      res.status(500).send("Failed to delete permission");
+    }
+  });
 
   // Creek Management Routes
   app.get("/api/admin/creeks", requireAdmin, async (req, res) => {
@@ -4651,13 +2181,13 @@ export function registerRoutes(app: Express): void {
   async function fetchYouTubeMetadata(videoId: string) {
     try {
       const API_KEY = process.env.YOUTUBE_API_KEY;
-      
+
       // If no API key is available, let's use a fallback approach
       if (!API_KEY) {
         console.log("No YouTube API key found, using fallback method");
         return fallbackYouTubeMetadata(videoId);
       }
-      
+
       // Try to fetch using YouTube API
       const response = await fetch(
         `https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${videoId}&key=${API_KEY}`,
@@ -4676,7 +2206,7 @@ export function registerRoutes(app: Express): void {
 
       const snippet = data.items[0].snippet;
       console.log("Successfully retrieved YouTube metadata using API:", snippet.title);
-      
+
       return {
         title: snippet.title,
         description: snippet.description,
@@ -4690,28 +2220,28 @@ export function registerRoutes(app: Express): void {
       return fallbackYouTubeMetadata(videoId);
     }
   }
-  
+
   // Fallback method when the YouTube API is not available or encounters an issue
   async function fallbackYouTubeMetadata(videoId: string) {
     try {
       console.log("Using fallback method for YouTube metadata for video ID:", videoId);
-      
+
       // Try to get basic metadata using oEmbed
       const oembedResponse = await fetch(
         `https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${videoId}&format=json`
       );
-      
+
       if (oembedResponse.ok) {
         const oembedData = await oembedResponse.json();
         console.log("Successfully got fallback metadata from oEmbed:", oembedData.title);
-        
+
         return {
           title: oembedData.title,
           description: '',
           thumbnailUrl: `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`,
         };
       }
-      
+
       // Last resort: Just return a thumbnail URL
       console.log("Using thumbnail-only fallback for YouTube video:", videoId);
       return {
@@ -4827,14 +2357,14 @@ export function registerRoutes(app: Express): void {
           // Extract county code from USGS data
           const countyCd = siteInfo.siteProperty?.find(p => p.name === "countyCd")?.value;
           const stateCd = siteInfo.siteProperty?.find(p => p.name === "stateCd")?.value;
-          
+
           let countyId = null;
-          
+
           if (countyCd && stateCd) {
             // Remove leading zeros from county code to match our format
             const formattedCountyCd = countyCd.replace(/^0+/, '');
             const formattedStateCd = stateCd.replace(/^0+/, '');
-            
+
             // Look up the county in our database
             try {
               // Find the matching county by state code and county code
@@ -4848,7 +2378,7 @@ export function registerRoutes(app: Express): void {
                   )
                 )
                 .limit(1);
-                
+
               if (countyMatch) {
                 countyId = countyMatch.id;
                 console.log(`Matched creek to county: ${countyMatch.countyName}, ${countyMatch.stateName}`);
@@ -5375,2128 +2905,276 @@ export function registerRoutes(app: Express): void {
     }
   });
 
-  // Bass Coins Management Routes
-  app.get("/api/bass-coins/leaderboard", async (req, res) => {
+  // Add roadmap routes
+  roadmapRoutes(app);
+
+  // Add admin email routes
+  adminEmailRoutes(app);
+
+  // Add auth routes
+  authRoutes(app);
+
+  // Add email diagnostics routes
+  emailDiagnosticsRoutes(app);
+
+  // Add creek routes
+  creekRoutes(app);
+
+  // Add weather routes
+  weatherRoutes(app);
+
+  // Add featured casts routes
+  featuredCastsRoutes(app);
+
+  // Add site notification routes
+  siteNotificationRoutes(app);
+
+  // Add awards routes
+  app.get("/api/awards", async (_req, res) => {
     try {
-      const leaderboard = await db.query.bassCoinsLeaderboard.findMany({
+      const allAwards = await db.query.awards.findMany({
+        orderBy: (awards, { asc }) => [asc(awards.name)],
         with: {
-          owner: true,
-        },
-        orderBy: (board, { desc }) => [
-          desc(board.totalEarned),
-          desc(board.streak),
-        ],
-        limit: 100,
-      });
-
-      res.json(leaderboard);
-    } catch (error) {
-      console.error("Error fetching leaderboard:", error);
-      res.status(500).send("Internal server error");
-    }
-  });
-
-  app.get("/api/bass-coins/achievements", async (req, res) => {
-    if (!req.user?.id || req.user.id === -1) {
-      return res.status(401).json({
-        error: "Authentication Required",
-        message: "Please sign in to view your Bass Coins achievements"
-      });
-    }
-
-    try {
-      // Get all achievements
-      // Get all active achievements
-      const achievements = await db
-        .select()
-        .from(bassCoinsAchievements)
-        .where(eq(bassCoinsAchievements.isActive, true));
-
-      // Get user's earned achievements
-      const userEarnedAchievements = await db
-        .select()
-        .from(userAchievements)
-        .where(eq(userAchievements.userId, req.user.id));
-
-      // Combine and format response
-      const formattedAchievements = achievements.map((achievement) => ({
-        ...achievement,
-        earned: userEarnedAchievements.some(
-          (ua) => ua.achievementId === achievement.id,
-        ),
-        earnedAt: userEarnedAchievements.find(
-          (ua) => ua.achievementId === achievement.id,
-        )?.earnedAt,
-      }));
-
-      res.json(formattedAchievements);
-    } catch (error) {
-      console.error("Error fetching achievements:", error);
-      res.status(500).send("Internal server error");
-    }
-  });
-  
-  // Admin Achievement Management Routes
-  // Admin verification request routes
-  app.get("/api/admin/verification-requests", checkPermission('feature', 'manage-verification-requests'), async (req, res) => {
-    try {
-      const status = req.query.status || "pending";
-      
-      const requests = await db.query.creatorVerificationRequests.findMany({
-        where: eq(creatorVerificationRequests.status, status as string),
-        with: {
-          owner: true,
-          creator: true
-        },
-        orderBy: [desc(creatorVerificationRequests.createdAt)]
-      });
-
-      res.json(requests);
-    } catch (error) {
-      console.error("Error fetching verification requests:", error);
-      res.status(500).json({ 
-        error: "Internal server error", 
-        message: "Failed to fetch verification requests" 
-      });
-    }
-  });
-
-  app.post("/api/admin/verification-requests/:id/check", checkPermission('feature', 'manage-verification-requests'), async (req, res) => {
-    try {
-      const requestId = parseInt(req.params.id);
-      if (isNaN(requestId)) {
-        return res.status(400).json({ error: "Invalid request ID" });
-      }
-
-      // Find the verification request
-      const [verificationRequest] = await db
-        .select()
-        .from(creatorVerificationRequests)
-        .where(
-          and(
-            eq(creatorVerificationRequests.id, requestId),
-            eq(creatorVerificationRequests.status, "pending")
-          )
-        )
-        .limit(1);
-
-      if (!verificationRequest) {
-        return res.status(404).json({ error: "Verification request not found" });
-      }
-
-      // Get creator details to check social media profiles
-      const [creator] = await db
-        .select()
-        .from(creators)
-        .where(eq(creators.id, verificationRequest.creatorId))
-        .limit(1);
-
-      if (!creator) {
-        return res.status(404).json({ error: "Creator not found" });
-      }
-
-      // Check for the verification code in social media bios
-      let verified = false;
-      let socialMediaChecked = "";
-      let socialMediaUsername = "";
-      const verificationCode = verificationRequest.verificationCode;
-      
-      // Import the verifySocialMediaProfile utility for real API verification
-      const { verifySocialMediaProfile } = await import('./utils/social-verification');
-      let verificationMessage = "";
-      
-      // Check TikTok profile with real API
-      if (!verified && creator.creator_channel_tiktok) {
-        try {
-          console.log(`Checking TikTok verification for: ${creator.creator_channel_tiktok}`);
-          const tiktokVerification = await verifySocialMediaProfile(
-            'tiktok',
-            creator.creator_channel_tiktok,
-            verificationCode
-          );
-          
-          verified = tiktokVerification.verified;
-          if (verified) {
-            socialMediaChecked = "TikTok";
-            socialMediaUsername = tiktokVerification.username || creator.creator_channel_tiktok;
-            verificationMessage = tiktokVerification.message;
-          }
-          console.log(`TikTok verification result: ${verified}`);
-        } catch (error) {
-          console.error("Error checking TikTok verification:", error);
-        }
-      }
-      
-      // Check YouTube profile with real API
-      if (!verified && creator.creator_channel_youtube) {
-        try {
-          console.log(`Checking YouTube verification for: ${creator.creator_channel_youtube}`);
-          const youtubeVerification = await verifySocialMediaProfile(
-            'youtube',
-            creator.creator_channel_youtube,
-            verificationCode
-          );
-          
-          verified = youtubeVerification.verified;
-          if (verified) {
-            socialMediaChecked = "YouTube";
-            socialMediaUsername = youtubeVerification.username || creator.creator_channel_youtube;
-            verificationMessage = youtubeVerification.message;
-          }
-          console.log(`YouTube verification result: ${verified}`);
-        } catch (error) {
-          console.error("Error checking YouTube verification:", error);
-        }
-      }
-      
-      // Check Instagram profile with simulated verification
-      if (!verified && creator.creator_channel_instagram) {
-        try {
-          console.log(`Checking Instagram verification for: ${creator.creator_channel_instagram}`);
-          const instagramVerification = await verifySocialMediaProfile(
-            'instagram',
-            creator.creator_channel_instagram,
-            verificationCode
-          );
-          
-          verified = instagramVerification.verified;
-          if (verified) {
-            socialMediaChecked = "Instagram";
-            socialMediaUsername = instagramVerification.username || creator.creator_channel_instagram;
-            verificationMessage = instagramVerification.message;
-          }
-          console.log(`Instagram verification result: ${verified}`);
-        } catch (error) {
-          console.error("Error checking Instagram verification:", error);
-        }
-      }
-      
-      // Check Facebook profile with simulated verification
-      if (!verified && creator.creator_channel_facebook) {
-        try {
-          console.log(`Checking Facebook verification for: ${creator.creator_channel_facebook}`);
-          const facebookVerification = await verifySocialMediaProfile(
-            'facebook',
-            creator.creator_channel_facebook,
-            verificationCode
-          );
-          
-          verified = facebookVerification.verified;
-          if (verified) {
-            socialMediaChecked = "Facebook";
-            socialMediaUsername = facebookVerification.username || creator.creator_channel_facebook;
-            verificationMessage = facebookVerification.message;
-          }
-          console.log(`Facebook verification result: ${verified}`);
-        } catch (error) {
-          console.error("Error checking Facebook verification:", error);
-        }
-      }
-
-      res.json({
-        verified,
-        requestId: verificationRequest.id,
-        verificationCode: verificationRequest.verificationCode,
-        socialMediaChecked,
-        socialMediaUsername,
-        message: verified 
-          ? `Verification code "${verificationCode}" found in ${socialMediaChecked} profile @${socialMediaUsername}` 
-          : `Verification code "${verificationCode}" not found in social media profiles. Please check manually.`
-      });
-    } catch (error) {
-      console.error("Error checking verification:", error);
-      res.status(500).json({ 
-        error: "Internal server error", 
-        message: "Failed to check verification status" 
-      });
-    }
-  });
-
-  app.post("/api/admin/verification-requests/:id/approve", checkPermission('feature', 'manage-verification-requests'), async (req, res) => {
-    try {
-      const requestId = parseInt(req.params.id);
-      if (isNaN(requestId)) {
-        return res.status(400).json({ error: "Invalid request ID" });
-      }
-
-      // Find the verification request
-      const [verificationRequest] = await db
-        .select()
-        .from(creatorVerificationRequests)
-        .where(
-          and(
-            eq(creatorVerificationRequests.id, requestId),
-            eq(creatorVerificationRequests.status, "pending")
-          )
-        )
-        .limit(1);
-
-      if (!verificationRequest) {
-        return res.status(404).json({ error: "Verification request not found" });
-      }
-
-      // Update the creator record to set the userId and verified flag
-      await db
-        .update(creators)
-        .set({ 
-          userId: verificationRequest.userId,
-          verified: true,
-          verification_date: new Date()
-        })
-        .where(eq(creators.id, verificationRequest.creatorId));
-
-      // Update the verification request
-      const [updatedRequest] = await db
-        .update(creatorVerificationRequests)
-        .set({
-          status: "approved",
-          adminNotes: req.body.adminNotes || "",
-          verifiedAt: new Date(),
-          updatedAt: new Date()
-        })
-        .where(eq(creatorVerificationRequests.id, requestId))
-        .returning();
-
-      // Send a notification to the user
-      await db.insert(notifications).values({
-        userId: verificationRequest.userId,
-        type: "creator_verification",
-        message: `Your verification request for a creator page has been approved!`,
-        metadata: {
-          creatorId: verificationRequest.creatorId,
-          requestId: verificationRequest.id
+          type: true,
         },
       });
-
-      res.json({
-        success: true,
-        request: updatedRequest,
-        message: "Verification request approved"
-      });
+      res.json(allAwards);
     } catch (error) {
-      console.error("Error approving verification:", error);
-      res.status(500).json({ 
-        error: "Internal server error", 
-        message: "Failed to approve verification request" 
-      });
+      console.error("Error fetching awards:", error);
+      res.status(500).send("Failed to fetch awards");
     }
   });
 
-  app.post("/api/admin/verification-requests/:id/reject", checkPermission('feature', 'manage-verification-requests'), async (req, res) => {
+  app.post("/api/admin/awards", checkPermission("feature", "manage-awards"), async (req, res) => {
     try {
-      const requestId = parseInt(req.params.id);
-      if (isNaN(requestId)) {
-        return res.status(400).json({ error: "Invalid request ID" });
-      }
-
-      // Find the verification request
-      const [verificationRequest] = await db
-        .select()
-        .from(creatorVerificationRequests)
-        .where(
-          and(
-            eq(creatorVerificationRequests.id, requestId),
-            eq(creatorVerificationRequests.status, "pending")
-          )
-        )
-        .limit(1);
-
-      if (!verificationRequest) {
-        return res.status(404).json({ error: "Verification request not found" });
-      }
-
-      // Update the verification request
-      const [updatedRequest] = await db
-        .update(creatorVerificationRequests)
-        .set({
-          status: "rejected",
-          adminNotes: req.body.adminNotes || "",
-          rejectedAt: new Date(),
-          updatedAt: new Date()
-        })
-        .where(eq(creatorVerificationRequests.id, requestId))
-        .returning();
-
-      // Send a notification to the user
-      await db.insert(notifications).values({
-        userId: verificationRequest.userId,
-        type: "creator_verification",
-        message: `Your verification request for a creator page has been rejected. ${req.body.adminNotes ? `Reason: ${req.body.adminNotes}` : ''}`,
-        metadata: {
-          creatorId: verificationRequest.creatorId,
-          requestId: verificationRequest.id,
-          reason: req.body.adminNotes || ""
-        },
-      });
-
-      res.json({
-        success: true,
-        request: updatedRequest,
-        message: "Verification request rejected"
-      });
-    } catch (error) {
-      console.error("Error rejecting verification:", error);
-      res.status(500).json({ 
-        error: "Internal server error", 
-        message: "Failed to reject verification request" 
-      });
-    }
-  });
-
-  // Unverify a creator (remove verification and ownership)
-  app.post("/api/admin/creators/:id/unverify", checkPermission('feature', 'manage-verification-requests'), async (req, res) => {
-    try {
-      const creatorId = parseInt(req.params.id);
-      if (isNaN(creatorId)) {
-        return res.status(400).json({ error: "Invalid creator ID" });
-      }
-
-      // Find the creator
-      const [creator] = await db
-        .select()
-        .from(creators)
-        .where(eq(creators.id, creatorId))
-        .limit(1);
-
-      if (!creator) {
-        return res.status(404).json({ error: "Creator not found" });
-      }
-
-      if (!creator.verified || !creator.userId) {
-        return res.status(400).json({ error: "Creator is not verified or does not have an owner" });
-      }
-
-      // Get owner info before unverifying
-      const [owner] = await db
-        .select()
-        .from(users)
-        .where(eq(users.id, creator.userId))
-        .limit(1);
-
-      // Update the creator record to remove verification and ownership
-      const [updatedCreator] = await db
-        .update(creators)
-        .set({
-          verified: false,
-          userId: null,
-          youtube_verified: false,
-          tiktok_verified: false,
-          instagram_verified: false,
-          facebook_verified: false,
-          twitter_verified: false,
-          verification_method: null,
-          verification_date: null,
-          admin_notes: req.body.adminNotes ? 
-            (creator.admin_notes ? creator.admin_notes + "\n\n" + req.body.adminNotes : req.body.adminNotes) : 
-            creator.admin_notes
-        })
-        .where(eq(creators.id, creatorId))
-        .returning();
-
-      // Send a notification to the previous owner
-      if (owner) {
-        await db.insert(notifications).values({
-          userId: owner.id,
-          type: "creator_verification",
-          message: `Your verification for the creator page "${creator.creator_channel_name}" has been removed by an administrator.`,
-          metadata: {
-            creatorId: creator.id,
-            reason: req.body.adminNotes || ""
-          },
-        });
-      }
-
-      res.json({
-        success: true,
-        creator: updatedCreator,
-        message: "Creator has been unverified and ownership removed"
-      });
-    } catch (error) {
-      console.error("Error unverifying creator:", error);
-      res.status(500).json({ 
-        error: "Internal server error", 
-        message: "Failed to unverify creator" 
-      });
-    }
-  });
-
-  app.get("/api/admin/achievements", checkPermission('feature', 'manage-achievements'), async (req, res) => {
-    try {
-      // Using direct select instead of query builder
-      const achievements = await db
-        .select()
-        .from(bassCoinsAchievements)
-        .orderBy(desc(bassCoinsAchievements.createdAt));
-      
-      res.json(achievements);
-    } catch (error) {
-      console.error("Error fetching admin achievements:", error);
-      res.status(500).json({ error: "Internal server error" });
-    }
-  });
-  
-  app.post("/api/admin/achievements", checkPermission('feature', 'manage-achievements'), async (req, res) => {
-    try {
-      const achievement = req.body;
-      console.log("Achievement creation request body:", achievement);
-      
-      // Check specific properties for debugging
-      if (achievement.requirement && achievement.requirement.type === "posts") {
-        console.log("Fixing 'posts' requirement type to 'casts'");
-        achievement.requirement.type = "casts";
-      }
-      
-      const values = {
-        name: achievement.name,
-        description: achievement.description,
-        icon: achievement.icon || null,
-        tier: achievement.tier,
-        category: achievement.category,
-        rewardAmount: achievement.rewardAmount,
-        requirement: achievement.requirement,
-        isActive: achievement.isActive
-      };
-      
-      console.log("Inserting achievement with values:", values);
-      
-      const result = await db.insert(bassCoinsAchievements).values(values).returning();
-      
-      console.log("Achievement created successfully:", result[0]);
-      res.status(201).json(result[0]);
-    } catch (error) {
-      console.error("Error creating achievement:", error);
-      console.error("Error details:", error.message);
-      if (error.stack) console.error("Stack trace:", error.stack);
-      res.status(500).json({ error: "Internal server error", details: error.message });
-    }
-  });
-  
-  app.put("/api/admin/achievements/:id", checkPermission('feature', 'manage-achievements'), async (req, res) => {
-    try {
-      const { id } = req.params;
-      const achievement = req.body;
-      
-      // Fix post requirement type if necessary
-      if (achievement.requirement && achievement.requirement.type === "posts") {
-        console.log("Fixing 'posts' requirement type to 'casts' in update");
-        achievement.requirement.type = "casts";
-      }
-      
-      const result = await db.update(bassCoinsAchievements)
-        .set({
-          name: achievement.name,
-          description: achievement.description,
-          icon: achievement.icon || null,
-          tier: achievement.tier,
-          category: achievement.category,
-          rewardAmount: achievement.rewardAmount,
-          requirement: achievement.requirement,
-          isActive: achievement.isActive
-        })
-        .where(eq(bassCoinsAchievements.id, parseInt(id)))
-        .returning();
-      
-      if (result.length === 0) {
-        return res.status(404).json({ error: "Achievement not found" });
-      }
-      
-      res.json(result[0]);
-    } catch (error) {
-      console.error("Error updating achievement:", error);
-      res.status(500).json({ error: "Internal server error" });
-    }
-  });
-  
-  app.delete("/api/admin/achievements/:id", checkPermission('feature', 'manage-achievements'), async (req, res) => {
-    try {
-      const { id } = req.params;
-      
-      await db.delete(bassCoinsAchievements)
-        .where(eq(bassCoinsAchievements.id, parseInt(id)));
-      
-      res.status(204).end();
-    } catch (error) {
-      console.error("Error deleting achievement:", error);
-      res.status(500).json({ error: "Internal server error" });
-    }
-  });
-
-  app.get("/api/bass-coins/feature-stats", async (req, res) => {
-    try {
-      // Using raw SQL query as the schema import is causing issues
-      const result = await db.execute(sql`
-        SELECT fs.*, p.name as feature_name, p.description as feature_description
-        FROM bass_coins_feature_stats fs
-        JOIN permissions p ON fs.feature_id = p.id
-        ORDER BY fs.total_awarded DESC, fs.times_used DESC
-      `);
-
-      res.json(result.rows);
-    } catch (error) {
-      console.error("Error fetching feature stats:", error);
-      res.status(500).send("Internal server error");
-    }
-  });
-  
-  // ===== Awards API Routes =====
-  
-  // Get all award types
-  app.get('/api/awards/types', async (req, res) => {
-    try {
-      const awardTypesList = await db.query.awardTypes.findMany({
-        where: eq(awardTypes.isActive, true),
-        orderBy: [asc(awardTypes.bassCoinsPrice)]
-      });
-      
-      return res.json(awardTypesList);
-    } catch (error) {
-      console.error('Error fetching award types:', error);
-      return res.status(500).json({ error: 'Failed to fetch award types' });
-    }
-  });
-  
-  // Get awards for a specific cast
-  app.get('/api/awards/cast/:castId', async (req, res) => {
-    try {
-      const castId = parseInt(req.params.castId);
-      if (isNaN(castId)) {
-        return res.status(400).json({ error: 'Invalid cast ID' });
-      }
-      
-      const awardsResult = await db.query.awards.findMany({
-        where: and(
-          eq(awards.resourceType, 'cast'),
-          eq(awards.resourceId, castId)
-        ),
-        with: {
-          awardType: true
-        }
-      });
-      
-      // Group awards by type for easier display
-      const groupedAwards = awardsResult.reduce((acc, award) => {
-        const existingAward = acc.find(a => a.awardType.id === award.awardType.id);
-        
-        if (existingAward) {
-          existingAward.count = (existingAward.count || 1) + 1;
-        } else {
-          acc.push({
-            ...award,
-            count: 1
-          });
-        }
-        
-        return acc;
-      }, [] as any[]);
-      
-      return res.json(groupedAwards);
-    } catch (error) {
-      console.error('Error fetching cast awards:', error);
-      return res.status(500).json({ error: 'Failed to fetch cast awards' });
-    }
-  });
-  
-  // Add an award to a cast
-  app.post('/api/awards/cast/:castId', async (req, res) => {
-    if (!req.user?.id || req.user.id === -1) {
-      return res.status(401).json({
-        error: 'Authentication Required',
-        message: 'Please sign in to give awards'
-      });
-    }
-    
-    try {
-      const castId = parseInt(req.params.castId);
-      const { awardTypeId } = req.body;
-      
-      if (isNaN(castId) || !awardTypeId) {
-        return res.status(400).json({ error: 'Invalid parameters' });
-      }
-      
-      // Get the cast to verify ownership (users can't award their own casts)
-      const cast = await db.query.casts.findFirst({
-        where: eq(casts.id, castId)
-      });
-      
-      if (!cast) {
-        return res.status(404).json({ error: 'Cast not found' });
-      }
-      
-      // Check if user is trying to award their own cast - admins are exempt
-      if (cast.userId === req.user.id && !req.user.isAdmin) {
-        return res.status(403).json({ 
-          error: 'Cannot award your own cast',
-          message: 'You cannot give awards to your own casts'
-        });
-      }
-      
-      // Get award type to check bass coins price
-      const awardType = await db.query.awardTypes.findFirst({
-        where: and(
-          eq(awardTypes.id, awardTypeId),
-          eq(awardTypes.isActive, true)
-        )
-      });
-      
-      if (!awardType) {
-        return res.status(404).json({ error: 'Award type not found or inactive' });
-      }
-      
-      // Get user's bass coins balance using the helper function
-      const currentBalance = await getBassCoinsBalance(req.user.id);
-      
-      // Check if user has enough bass coins
-      if (currentBalance < awardType.bassCoinsPrice) {
-        return res.status(403).json({ 
-          error: 'Insufficient Bass Coins',
-          message: `You need ${awardType.bassCoinsPrice} Bass Coins to give this award. Your current balance is ${currentBalance}.`
-        });
-      }
-      
-      // Add the award in a transaction
-      await db.transaction(async (tx) => {
-        // Create the award
-        const [newAward] = await tx
-          .insert(awards)
-          .values({
-            resourceType: 'cast',
-            resourceId: castId,
-            awardTypeId: awardType.id,
-            grantedByUserId: req.user!.id,
-            receivingUserId: cast.userId || -1 // Default to -1 if userId is null
-          })
-          .returning();
-        
-        // Create a bass coins transaction (subtract from user)
-        await tx
-          .insert(bassCoinsTransactions)
-          .values({
-            userId: req.user!.id,
-            amount: awardType.bassCoinsPrice.toString(),
-            description: `Award given: ${awardType.name} to cast #${castId}`,
-            transactionType: 'spent'
-          });
-        
-        // If cast has a creator, give them some bass coins as a reward (60% of the award price)
-        if (cast.creatorId) {
-          const creatorRewardAmount = Math.round(awardType.bassCoinsPrice * 0.6);
-          
-          // Get the creator's user ID
-          const creator = await tx.query.creators.findFirst({
-            where: eq(creators.id, cast.creatorId),
-            columns: {
-              userId: true
-            }
-          });
-          
-          if (creator?.userId) {
-            await tx
-              .insert(bassCoinsTransactions)
-              .values({
-                userId: creator.userId,
-                amount: creatorRewardAmount.toString(),
-                description: `Received award: ${awardType.name} on cast #${castId}`,
-                transactionType: 'earned'
-              });
-              
-            // Create notification for creator
-            await tx
-              .insert(notifications)
-              .values({
-                userId: creator.userId,
-                type: 'bass_coins',
-                message: `🏆 You received a ${awardType.name} award on your cast and earned ${creatorRewardAmount} Bass Coins!`,
-                relatedId: castId,
-                relatedType: 'cast',
-                metadata: {
-                  awardTypeId: awardType.id,
-                  awardAmount: creatorRewardAmount
-                }
-              });
-          }
-        }
-        
-        // Check for milestones and achievements
-        await checkBassCoinsMinestones(req.user!.id);
-        await checkAchievements(req.user!.id);
-      });
-      
-      return res.status(201).json({ 
-        success: true, 
-        message: `Successfully awarded ${awardType.name} to cast #${castId}`
-      });
-    } catch (error) {
-      console.error('Error adding award to cast:', error);
-      return res.status(500).json({ error: 'Failed to add award' });
-    }
-  });
-  
-  // Generic award API endpoint for both casts and comments
-  app.post('/api/awards', async (req, res) => {
-    if (!req.user?.id || req.user.id === -1) {
-      return res.status(401).json({
-        error: 'Authentication Required',
-        message: 'Please sign in to give awards'
-      });
-    }
-    
-    try {
-      const { resourceType, resourceId, awardTypeId } = req.body;
-      
-      if (!resourceType || !resourceId || !awardTypeId) {
-        return res.status(400).json({ 
-          error: 'Missing required fields',
-          message: 'resourceType, resourceId and awardTypeId are required'
-        });
-      }
-      
-      // Validate resource type
-      if (resourceType !== 'cast' && resourceType !== 'comment') {
-        return res.status(400).json({ 
-          error: 'Invalid resource type',
-          message: 'resourceType must be either "cast" or "comment"'
-        });
-      }
-      
-      // Check if resource exists based on type
-      let resource: any = null;
-      let resourceOwnerId: number | null = null;
-      
-      if (resourceType === 'cast') {
-        resource = await db.query.casts.findFirst({
-          where: eq(casts.id, resourceId),
-          with: {
-            creator: true
-          }
-        });
-        resourceOwnerId = resource?.userId;
-      } else if (resourceType === 'comment') {
-        resource = await db.query.comments.findFirst({
-          where: eq(comments.id, resourceId)
-        });
-        resourceOwnerId = resource?.userId;
-      }
-      
-      if (!resource) {
-        return res.status(404).json({ 
-          error: 'Resource not found',
-          message: `The ${resourceType} with ID ${resourceId} was not found`
-        });
-      }
-      
-      // Check if user is trying to award their own resource - admins are exempt
-      if (resourceOwnerId === req.user.id && !req.user.isAdmin) {
-        return res.status(403).json({ 
-          error: `Cannot award your own ${resourceType}`,
-          message: `You cannot give awards to your own ${resourceType}s`
-        });
-      }
-      
-      // Get award type to check bass coins price
-      const awardType = await db.query.awardTypes.findFirst({
-        where: and(
-          eq(awardTypes.id, awardTypeId),
-          eq(awardTypes.isActive, true)
-        )
-      });
-      
-      if (!awardType) {
-        return res.status(404).json({ error: 'Award type not found or inactive' });
-      }
-      
-      // Get user's bass coins balance using the helper function
-      const currentBalance = await getBassCoinsBalance(req.user.id);
-      
-      // Check if user has enough bass coins
-      if (currentBalance < awardType.bassCoinsPrice) {
-        return res.status(403).json({ 
-          error: 'Insufficient Bass Coins',
-          message: `You need ${awardType.bassCoinsPrice} Bass Coins to give this award. Your current balance is ${currentBalance}.`
-        });
-      }
-      
-      // Add the award in a transaction
-      await db.transaction(async (tx) => {
-        // Create the award
-        const [newAward] = await tx
-          .insert(awards)
-          .values({
-            resourceType,
-            resourceId,
-            awardTypeId: awardType.id,
-            grantedByUserId: req.user!.id,
-            receivingUserId: resourceOwnerId || -1 // Default to -1 if resourceOwnerId is null
-          })
-          .returning();
-        
-        // Create a bass coins transaction (subtract from user)
-        await tx
-          .insert(bassCoinsTransactions)
-          .values({
-            userId: req.user!.id,
-            amount: awardType.bassCoinsPrice.toString(),
-            description: `Award given: ${awardType.name} to ${resourceType} #${resourceId}`,
-            transactionType: 'spent'
-          });
-        
-        // If resource has an owner, give them bass coins as a reward
-        if (resourceOwnerId) {
-          const rewardAmount = Math.round(awardType.bassCoinsPrice * 0.6);
-          
-          await tx
-            .insert(bassCoinsTransactions)
-            .values({
-              userId: resourceOwnerId,
-              amount: rewardAmount.toString(),
-              description: `Received award: ${awardType.name} on ${resourceType} #${resourceId}`,
-              transactionType: 'earned'
-            });
-            
-          // Create notification for resource owner
-          await tx
-            .insert(notifications)
-            .values({
-              userId: resourceOwnerId,
-              type: 'bass_coins',
-              message: `🏆 You received a ${awardType.name} award on your ${resourceType} and earned ${rewardAmount} Bass Coins!`,
-              relatedId: resourceId,
-              relatedType: resourceType,
-              metadata: {
-                awardTypeId: awardType.id,
-                awardAmount: rewardAmount
-              }
-            });
-        }
-        
-        // Check for milestones and achievements
-        await checkBassCoinsMinestones(req.user!.id);
-        await checkAchievements(req.user!.id);
-      });
-      
-      return res.status(201).json({ 
-        success: true, 
-        message: `Successfully awarded ${awardType.name} to ${resourceType} #${resourceId}`
-      });
-    } catch (error) {
-      console.error(`Error giving award:`, error);
-      res.status(500).json({ error: 'Failed to give award' });
-    }
-  });
-
-  // Admin Award Management Routes
-  // Get all award types (including inactive ones)
-  app.get('/api/admin/awards/types', checkPermission('feature', 'manage-awards'), async (req, res) => {
-    try {
-      const awardTypesList = await db.query.awardTypes.findMany({
-        orderBy: [
-          asc(awardTypes.tier),
-          asc(awardTypes.bassCoinsPrice)
-        ]
-      });
-      
-      return res.json(awardTypesList);
-    } catch (error) {
-      console.error('Error fetching admin award types:', error);
-      return res.status(500).json({ error: 'Failed to fetch award types' });
-    }
-  });
-  
-  // Create new award type
-  app.post('/api/admin/awards/types', checkPermission('feature', 'manage-awards'), async (req, res) => {
-    if (!req.user?.isAdmin) {
-      return res.status(403).json({ error: 'Admin access required' });
-    }
-    
-    try {
-      const { name, description, iconUrl, bassCoinsPrice, tier, isActive } = req.body;
-      
-      // Validate required fields
-      if (!name || !tier || !bassCoinsPrice) {
-        return res.status(400).json({ 
-          error: 'Missing required fields',
-          message: 'name, tier, and bassCoinsPrice are required'
-        });
-      }
-      
-      // Create the award type
-      const [newAwardType] = await db
-        .insert(awardTypes)
+      const [award] = await db
+        .insert(awards)
         .values({
-          name,
-          description: description || null,
-          iconUrl: iconUrl || null,
-          bassCoinsPrice,
-          tier,
-          isActive: isActive !== undefined ? isActive : true
+          ...req.body,
+          createdAt: new Date(),
         })
         .returning();
-      
-      res.status(201).json(newAwardType);
+      res.json(award);
     } catch (error) {
-      console.error('Error creating award type:', error);
-      res.status(500).json({ error: 'Failed to create award type' });
+      console.error("Error creating award:", error);
+      res.status(500).send("Failed to create award");
     }
   });
-  
-  // Update award type
-  app.put('/api/admin/awards/types/:id', checkPermission('feature', 'manage-awards'), async (req, res) => {
-    if (!req.user?.isAdmin) {
-      return res.status(403).json({ error: 'Admin access required' });
+
+  app.put("/api/admin/awards/:id", checkPermission("feature", "manage-awards"), async (req, res) => {
+    try {
+      const awardId = parseInt(req.params.id);
+      if (isNaN(awardId)) {
+        return res.status(400).send("Invalid award ID");
+      }
+
+      const updateFields = { ...req.body, updatedAt: new Date() };
+      delete updateFields.id; // Remove id from update payload
+
+      const [award] = await db
+        .update(awards)
+        .set(updateFields)
+        .where(eq(awards.id, awardId))
+        .returning();
+
+      if (!award) {
+        return res.status(404).send("Award not found");
+      }
+
+      res.json(award);
+    } catch (error) {
+      console.error("Error updating award:", error);
+      res.status(500).send("Failed to update award");
     }
-    
+  });
+
+  app.delete("/api/admin/awards/:id", checkPermission("feature", "manage-awards"), async (req, res) => {
+    try {
+      const awardId = parseInt(req.params.id);
+      if (isNaN(awardId)) {
+        return res.status(400).send("Invalid award ID");
+      }
+
+      await db.delete(awards).where(eq(awards.id, awardId));
+      res.json({ message: "Award deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting award:", error);
+      res.status(500).send("Failed to delete award");
+    }
+  });
+
+  // Add award types routes
+  app.get("/api/award-types", async (_req, res) => {
+    try {
+      const allAwardTypes = await db.query.awardTypes.findMany({
+        orderBy: (awardTypes, { asc }) => [asc(awardTypes.name)],
+      });
+      res.json(allAwardTypes);
+    } catch (error) {
+      console.error("Error fetching award types:", error);
+      res.status(500).send("Failed to fetch award types");
+    }
+  });
+
+  app.post("/api/admin/award-types", checkPermission("feature", "manage-award-types"), async (req, res) => {
+    try {
+      const [awardType] = await db
+        .insert(awardTypes)
+        .values(req.body)
+        .returning();
+      res.json(awardType);
+    } catch (error) {
+      console.error("Error creating award type:", error);
+      res.status(500).send("Failed to create award type");
+    }
+  });
+
+  app.put("/api/admin/award-types/:id", checkPermission("feature", "manage-award-types"), async (req, res) => {
     try {
       const awardTypeId = parseInt(req.params.id);
       if (isNaN(awardTypeId)) {
-        return res.status(400).json({ error: 'Invalid award type ID' });
+        return res.status(400).send("Invalid award type ID");
       }
-      
-      const { name, description, iconUrl, bassCoinsPrice, tier, isActive } = req.body;
-      
-      // Update the award type
-      const [updatedAwardType] = await db
+
+      const updateFields = { ...req.body, updatedAt: new Date() };
+      delete updateFields.id; // Remove id from update payload
+
+      const [awardType] = await db
         .update(awardTypes)
-        .set({
-          name,
-          description: description || null,
-          iconUrl: iconUrl || null,
-          bassCoinsPrice,
-          tier,
-          isActive: isActive !== undefined ? isActive : true
-        })
+        .set(updateFields)
         .where(eq(awardTypes.id, awardTypeId))
         .returning();
-      
-      if (!updatedAwardType) {
-        return res.status(404).json({ error: 'Award type not found' });
+
+      if (!awardType) {
+        return res.status(404).send("Award type not found");
       }
-      
-      res.json(updatedAwardType);
+
+      res.json(awardType);
     } catch (error) {
-      console.error('Error updating award type:', error);
-      res.status(500).json({ error: 'Failed to update award type' });
+      console.error("Error updating award type:", error);
+      res.status(500).send("Failed to update award type");
     }
   });
-  
-  // Delete award type
-  app.delete('/api/admin/awards/types/:id', checkPermission('feature', 'manage-awards'), async (req, res) => {
-    if (!req.user?.isAdmin) {
-      return res.status(403).json({ error: 'Admin access required' });
-    }
-    
+
+  app.delete("/api/admin/award-types/:id", checkPermission("feature", "manage-award-types"), async (req, res) => {
     try {
       const awardTypeId = parseInt(req.params.id);
       if (isNaN(awardTypeId)) {
-        return res.status(400).json({ error: 'Invalid award type ID' });
+        return res.status(400).send("Invalid award type ID");
       }
-      
-      // First, check if this award type has been used
-      const existingAwards = await db.query.awards.findFirst({
-        where: eq(awards.awardTypeId, awardTypeId)
-      });
-      
-      if (existingAwards) {
-        // If awards exist using this type, mark as inactive instead of deleting
-        const [updatedAwardType] = await db
-          .update(awardTypes)
-          .set({ isActive: false })
-          .where(eq(awardTypes.id, awardTypeId))
-          .returning();
-          
-        return res.json({
-          success: true,
-          message: 'Award type has been used in the system and cannot be deleted. It has been marked as inactive instead.',
-          awardType: updatedAwardType
-        });
-      }
-      
-      // If no awards of this type exist, we can safely delete it
-      const [deletedAwardType] = await db
-        .delete(awardTypes)
-        .where(eq(awardTypes.id, awardTypeId))
-        .returning();
-      
-      if (!deletedAwardType) {
-        return res.status(404).json({ error: 'Award type not found' });
-      }
-      
-      res.json({
-        success: true,
-        message: 'Award type deleted successfully',
-        awardType: deletedAwardType
-      });
+
+      await db.delete(awardTypes).where(eq(awardTypes.id, awardTypeId));
+      res.json({ message: "Award type deleted successfully" });
     } catch (error) {
-      console.error('Error deleting award type:', error);
-      res.status(500).json({ error: 'Failed to delete award type' });
+      console.error("Error deleting award type:", error);
+      res.status(500).send("Failed to delete award type");
     }
   });
-  
-  // Admin Bass Coins Achievement Routes
-  app.get("/api/admin/bass-coins/achievements", checkPermission('feature', 'manage-achievements'), async (req, res) => {
+
+  // Add comment votes routes
+  app.post("/api/comments/:commentId/votes", async (req, res) => {
     try {
-      // Using raw SQL query to get all achievements
-      const result = await db.execute(sql`
-        SELECT * FROM bass_coins_achievements
-        ORDER BY category, tier, name
-      `);
-      
-      res.json(result.rows);
-    } catch (error) {
-      console.error("Error fetching admin achievements:", error);
-      res.status(500).send("Internal server error");
-    }
-  });
-  
-  app.post("/api/admin/bass-coins/achievements", checkPermission('feature', 'manage-achievements'), async (req, res) => {
-    try {
-      const { name, description, rewardAmount, requirement, icon, tier, category, isActive } = req.body;
-      
-      // Validate required fields
-      if (!name || !description || rewardAmount === undefined || !requirement || !tier || !category) {
-        return res.status(400).json({ error: "Missing required fields" });
+      const commentId = parseInt(req.params.commentId);
+      if (isNaN(commentId)) {
+        return res.status(400).send("Invalid comment ID");
       }
-      
-      // Insert new achievement using raw SQL
-      const result = await db.execute(sql`
-        INSERT INTO bass_coins_achievements (
-          name, description, reward_amount, requirement, icon, tier, category, is_active
-        ) VALUES (
-          ${name}, ${description}, ${rewardAmount}, ${JSON.stringify(requirement)}, ${icon}, ${tier}, ${category}, ${isActive}
+
+      const { voteType } = req.body;
+      if (!voteType || !["up", "down"].includes(voteType)) {
+        return res.status(400).send("Invalid vote type");
+      }
+
+      // Check if user has already voted
+      const existingVote = await db
+        .select()
+        .from(commentVotes)
+        .where(
+          and(
+            eq(commentVotes.userId, req.user.id),
+            eq(commentVotes.commentId, commentId),
+          ),
         )
-        RETURNING *
-      `);
-      
-      res.status(201).json(result.rows[0]);
-    } catch (error) {
-      console.error("Error creating achievement:", error);
-      res.status(500).send("Internal server error");
-    }
-  });
-  
-  app.get("/api/admin/bass-coins/achievements/:id", checkPermission('feature', 'manage-achievements'), async (req, res) => {
-    try {
-      const id = parseInt(req.params.id);
-      if (isNaN(id)) {
-        return res.status(400).json({ error: "Invalid achievement ID" });
-      }
-      
-      // Get achievement by ID using raw SQL
-      const result = await db.execute(sql`
-        SELECT * FROM bass_coins_achievements WHERE id = ${id}
-      `);
-      
-      if (result.rows.length === 0) {
-        return res.status(404).json({ error: "Achievement not found" });
-      }
-      
-      res.json(result.rows[0]);
-    } catch (error) {
-      console.error("Error fetching achievement:", error);
-      res.status(500).send("Internal server error");
-    }
-  });
-  
-  app.put("/api/admin/bass-coins/achievements/:id", checkPermission('feature', 'manage-achievements'), async (req, res) => {
-    try {
-      const id = parseInt(req.params.id);
-      if (isNaN(id)) {
-        return res.status(400).json({ error: "Invalid achievement ID" });
-      }
-      
-      const { name, description, rewardAmount, requirement, icon, tier, category, isActive } = req.body;
-      
-      // Validate required fields
-      if (!name || !description || rewardAmount === undefined || !requirement || !tier || !category) {
-        return res.status(400).json({ error: "Missing required fields" });
-      }
-      
-      // Fix post requirement type if necessary
-      if (requirement && requirement.type === "posts") {
-        console.log("Fixing 'posts' requirement type to 'casts' in bass-coins achievement update");
-        requirement.type = "casts";
-      }
-      
-      // Update achievement using raw SQL
-      const result = await db.execute(sql`
-        UPDATE bass_coins_achievements SET
-          name = ${name},
-          description = ${description},
-          reward_amount = ${rewardAmount},
-          requirement = ${JSON.stringify(requirement)},
-          icon = ${icon},
-          tier = ${tier},
-          category = ${category},
-          is_active = ${isActive}
-        WHERE id = ${id}
-        RETURNING *
-      `);
-      
-      if (result.rows.length === 0) {
-        return res.status(404).json({ error: "Achievement not found" });
-      }
-      
-      res.json(result.rows[0]);
-    } catch (error) {
-      console.error("Error updating achievement:", error);
-      res.status(500).send("Internal server error");
-    }
-  });
-  
-  app.delete("/api/admin/bass-coins/achievements/:id", checkPermission('feature', 'manage-achievements'), async (req, res) => {
-    try {
-      const id = parseInt(req.params.id);
-      if (isNaN(id)) {
-        return res.status(400).json({ error: "Invalid achievement ID" });
-      }
-      
-      // Delete achievement using raw SQL
-      const result = await db.execute(sql`
-        DELETE FROM bass_coins_achievements
-        WHERE id = ${id}
-        RETURNING id
-      `);
-      
-      if (result.rows.length === 0) {
-        return res.status(404).json({ error: "Achievement not found" });
-      }
-      
-      res.json({ success: true, id });
-    } catch (error) {
-      console.error("Error deleting achievement:", error);
-      res.status(500).send("Internal server error");
-    }
-  });
-  
-  // Get users who earned a specific achievement
-  app.get("/api/admin/bass-coins/achievements/:id/users", checkPermission('feature', 'manage-achievements'), async (req, res) => {
-    try {
-      const id = parseInt(req.params.id);
-      if (isNaN(id)) {
-        return res.status(400).json({ error: "Invalid achievement ID" });
-      }
-      
-      // Get users who earned this achievement using raw SQL
-      const result = await db.execute(sql`
-        SELECT ua.id, ua.earned_at, u.id as user_id, u.username, u.email, u.avatar_url
-        FROM user_achievements ua
-        JOIN users u ON ua.user_id = u.id
-        WHERE ua.achievement_id = ${id}
-        ORDER BY ua.earned_at DESC
-      `);
-      
-      res.json(result.rows);
-    } catch (error) {
-      console.error("Error fetching achievement users:", error);
-      res.status(500).send("Internal server error");
-    }
-  });
+        .limit(1)
+        .then((rows) => rows[0]);
 
-  // Update existing feature reward endpoint to track stats
-  app.post("/api/bass-coins/rewards", checkPermission('feature', 'manage-bass-coins'), async (req, res) => {
-    try {
-      const reward = await db.transaction(async (tx) => {
-        // Create feature reward
-        const [newReward] = await tx
-          .insert(bassCoinsFeatureRewards)
-          .values(req.body)
+      if (existingVote) {
+        // Update existing vote
+        const [updatedVote] = await db
+          .update(commentVotes)
+          .set({ voteType })
+          .where(eq(commentVotes.id, existingVote.id))
           .returning();
-
-        // Initialize feature stats
-        await tx.insert(bassCoinsFeatureStats).values({
-          featureId: newReward.featureId,
-          totalAwarded: "0",
-          timesUsed: 0,
-          uniqueUsers: 0,
-        });
-
-        return newReward;
-      });
-
-      res.json(reward);
-    } catch (error) {
-      console.error("Error creating feature reward:", error);
-      res.status(500).send("Internal server error");
-    }
-  });
-
-  // Helper function to update feature stats by ID
-  async function updateFeatureStats(
-    featureId: number | string,
-    amount: string | number,
-    userId: number,
-  ) {
-    // If featureId is a string (feature name), get the actual feature ID
-    let actualFeatureId: number;
-    if (typeof featureId === 'string') {
-      const [feature] = await db.select().from(permissions).where(eq(permissions.name, featureId)).limit(1);
-      if (!feature) {
-        console.error(`Feature not found: ${featureId}`);
-        return;
-      }
-      actualFeatureId = feature.id;
-    } else {
-      actualFeatureId = featureId;
-    }
-    
-    // Convert amount to string if number
-    const amountStr = typeof amount === 'number' ? amount.toString() : amount;
-  
-    try {
-      await db.transaction(async (tx) => {
-        // Get current stats
-        const [stats] = await tx
-          .select()
-          .from(bassCoinsFeatureStats)
-          .where(eq(bassCoinsFeatureStats.featureId, actualFeatureId))
-          .limit(1);
-
-        if (stats) {
-          // Update total awarded
-          const newTotal = (
-            parseFloat(stats.totalAwarded) + parseFloat(amountStr)
-          ).toString();
-
-          // Check if user has used this feature before
-          const [userTransaction] = await tx
-            .select()
-            .from(bassCoinsTransactions)
-            .where(
-              and(
-                eq(bassCoinsTransactions.featureId, actualFeatureId),
-                eq(bassCoinsTransactions.userId, userId),
-              ),
-            )
-            .limit(1);
-
-          await tx
-            .update(bassCoinsFeatureStats)
-            .set({
-              totalAwarded: newTotal,
-              timesUsed: stats.timesUsed + 1,
-              uniqueUsers: userTransaction
-                ? stats.uniqueUsers
-                : stats.uniqueUsers + 1,
-              lastUsedAt: new Date(),
-            })
-            .where(eq(bassCoinsFeatureStats.featureId, actualFeatureId));
-        } else {
-          // Create new stats record
-          await tx.insert(bassCoinsFeatureStats).values({
-            featureId: actualFeatureId,
-            totalAwarded: amountStr,
-            timesUsed: 1,
-            uniqueUsers: 1,
-            lastUsedAt: new Date(),
-          });
-        }
-      });
-    } catch (error) {
-      console.error("Error updating feature stats:", error);
-    }
-  }
-
-  // Modify the existing transaction creation to include stats tracking
-  const existingTransactionPost = app.post(
-    "/api/bass-coins/transactions",
-    async (req, res) => {
-      if (!req.user?.id || req.user.id === -1) {
-        return res.status(401).json({
-          error: "Authentication Required",
-          message: "Please sign in to perform Bass Coins transactions"
-        });
-      }
-
-      try {
-        const [transaction] = await db
-          .insert(bassCoinsTransactions)
+        res.json(updatedVote);
+      } else {
+        // Create new vote
+        const [vote] = await db
+          .insert(commentVotes)
           .values({
-            ...req.body,
             userId: req.user.id,
+            commentId,
+            voteType,
+            createdAt: new Date(),
           })
           .returning();
-
-        // Update feature stats if it's a feature-based transaction
-        if (transaction.featureId) {
-          await updateFeatureStats(
-            transaction.featureId,
-            transaction.amount,
-            transaction.userId,
-          );
-        }
-
-        // Check for milestones
-        await checkBassCoinsMinestones(req.user.id);
-
-        // Check for achievements
-        await checkAchievements(req.user.id);
-
-        res.json(transaction);
-      } catch (error) {
-        console.error("Error creating Bass Coins transaction:", error);
-        res.status(500).send("Internal server error");
-      }
-    },
-  );
-
-  // Helper function to check achievements
-  async function checkAchievements(userId: number) {
-    try {
-      // Get all active achievements
-      const achievements = await db
-        .select()
-        .from(bassCoinsAchievements)
-        .where(eq(bassCoinsAchievements.isActive, true));
-
-      // Get user's current balance and stats
-      const [balanceResult] = await db.execute<{ sum: string }>(sql`
-        SELECT COALESCE(SUM(CASE 
-          WHEN transaction_type = 'awarded' OR transaction_type = 'earned' THEN amount::numeric
-          WHEN transaction_type = 'spent' THEN -amount::numeric
-          ELSE 0
-        END), 0) as sum
-        FROM bass_coins_transactions
-        WHERE user_id = ${userId}
-      `);
-
-      const currentBalance = parseFloat(balanceResult.sum);
-
-      // Check each achievement
-      for (const achievement of achievements) {
-        const requirement = achievement.requirement as {
-          type: string;
-          value: number;
-        };
-
-        let achieved = false;
-        // Convert 'posts' type to 'casts' for compatibility
-        const adjustedType = requirement.type === 'posts' ? 'casts' : requirement.type;
-
-        switch (adjustedType) {
-          case "balance":
-            achieved = currentBalance >= requirement.value;
-            break;
-          case "streak":
-            // Get user's current streak from leaderboard
-            const [userStreak] = await db
-              .select()
-              .from(bassCoinsLeaderboard)
-              .where(eq(bassCoinsLeaderboard.userId, userId))
-              .limit(1);
-            achieved = userStreak?.streak >= requirement.value;
-            break;
-          case "transactions":
-            // Count total transactions
-            const [transactionCount] = await db
-              .select({ count: sql<number>`count(*)` })
-              .from(bassCoinsTransactions)
-              .where(eq(bassCoinsTransactions.userId, userId));
-            achieved = transactionCount.count >= requirement.value;
-            break;
-          case "casts":
-            // Count user's casts
-            const [castCount] = await db
-              .select({ count: sql<number>`count(*)` })
-              .from(casts)
-              .where(eq(casts.userId, userId));
-            achieved = castCount.count >= requirement.value;
-            break;
-        }
-
-        if (achieved) {
-          // Check if already earned
-          const [existingAchievement] = await db
-            .select()
-            .from(userAchievements)
-            .where(
-              and(
-                eq(userAchievements.userId, userId),
-                eq(userAchievements.achievementId, achievement.id),
-              ),
-            )
-            .limit(1);
-
-          if (!existingAchievement) {
-            // Award achievement and Bass Coins
-            await db.transaction(async (tx) => {
-              // Record achievement
-              await tx.insert(userAchievements).values({
-                userId,
-                achievementId: achievement.id,
-              });
-
-              // Award Bass Coins
-              await tx.insert(bassCoinsTransactions).values({
-                userId,
-                amount: achievement.rewardAmount,
-                description: `Achievement unlocked: ${achievement.name}`,
-                transactionType: "awarded",
-              });
-
-              // Create notification
-              await tx.insert(notifications).values({
-                userId,
-                type: "achievement",
-                message: `🏆 Achievement Unlocked: ${achievement.name}\nYou've earned ${achievement.rewardAmount} Bass Coins!`,
-                metadata: {
-                  achievementId: achievement.id,
-                  rewardAmount: achievement.rewardAmount,
-                },
-              });
-            });
-          }
-        }
+        res.json(vote);
       }
     } catch (error) {
-      console.error("Error checking achievements:", error);
+      console.error("Error voting on comment:", error);
+      res.status(500).send("Failed to vote on comment");
+    }
+  });
+
+
+  // Add this function after the other routes
+  function requireAdmin(req, res, next) {
+    if (!req.user?.isAdmin) {
+      return res.status(403).send("Admin privileges required");
+    }
+    next();
+  }
+
+  // Use the new modular authentication system if the new module is available
+  setupAuthentication(app).catch((error) => {
+    console.error("Error setting up new authentication module:", error);
+    console.log("Falling back to legacy authentication module");
+    setupAuth(app);
+  });
+
+  // Add this after the other routes
+  app.use(async (req, res, next) => {
+    try {
+      // Get the user from the session
+      const user = await getUser(req);
+      req.user = user;
+
+      // Continue processing the request
+      next();
+    } catch (error) {
+      console.error("Error fetching user from session:", error);
+      res.status(500).send("An error occurred while processing request");
+    }
+  });
+
+  // Add this function after the other routes
+  async function getUser(req) {
+    const sessionId = req.session?.id;
+    if (!sessionId) return null;
+
+    try {
+      // Get user data from the database based on the session ID
+      const user = await db.query.users.findFirst({
+        where: eq(users.sessionId, sessionId),
+      });
+
+      return user;
+    } catch (error) {
+      console.error("Error fetching user from database:", error);
+      return null;
     }
   }
 
-  // Mount roadmap routes
-  app.use('/api/roadmap', roadmapRoutes);
-  app.use('/api/admin/email', adminEmailRoutes);
-  app.use('/api/auth', authRoutes);
-  app.use('/api/email-diagnostics', emailDiagnosticsRoutes);
-  app.use('/', featuredCastsRoutes);
-  app.use('/', creekRoutes);
-  app.use('/', siteNotificationRoutes);
-  app.use('/', weatherRoutes);
-  
-  // Tutorial routes (integrated directly rather than imported)
-  
-  // Tutorial system - simplified approach with no special onboarding case
-  // All tutorials are treated equally and triggered based on context
-
-  // Get tutorial status for a specific tutorial
-  app.get('/api/tutorials/status', async (req, res) => {
-    try {
-      // Require explicit tutorial ID (no more implicit "onboarding" tutorials)
-      let tutorialId = req.query.tutorialId ? Number(req.query.tutorialId) : null;
-      const userId = req.user?.id;
-
-      if (!userId) {
-        return res.status(401).json({ error: 'Authentication required' });
-      }
-
-      // If no tutorial ID provided, return an error
-      if (!tutorialId) {
-        return res.status(400).json({ error: 'Tutorial ID is required' });
-      }
-
-      // Make sure tutorialId is a valid number to prevent SQL injection or NaN errors
-      const tutorialIdSafe = Number.isNaN(Number(tutorialId)) ? null : Number(tutorialId);
-      if (tutorialIdSafe === null) {
-        return res.status(400).json({ error: 'Invalid tutorial ID' });
-      }
-
-      // Use raw SQL query to handle column name capitalization issues
-      const { rows } = await db.execute(`
-        SELECT * FROM "user_tutorial_progress" 
-        WHERE "userId" = ${userId} AND "tutorialId" = ${tutorialIdSafe}
-      `);
-
-      const progress = rows.length > 0 ? rows[0] : null;
-
-      // Find tutorial details using raw SQL due to schema mismatches
-      const { rows: tutorialData } = await db.execute(`
-        SELECT * FROM "tutorials" WHERE "id" = ${tutorialIdSafe}
-      `);
-
-      const tutorial = tutorialData.length > 0 ? tutorialData[0] : null;
-
-      if (tutorial) {
-        // Get steps with correct ordering
-        const { rows: stepsData } = await db.execute(`
-          SELECT * FROM "tutorial_steps" 
-          WHERE "tutorialId" = ${tutorialIdSafe}
-          ORDER BY "order" ASC
-        `);
-
-        tutorial.steps = stepsData;
-      }
-
-      if (!tutorial) {
-        return res.status(404).json({ error: 'Tutorial not found' });
-      }
-
-      const completed = progress?.completed === true;
-      const skipped = progress?.skipped === true;
-      const currentStep = progress?.currentStepId ? Number(progress.currentStepId) : 0;
-
-      // Determine if we should show the tutorial
-      // Logic: Show if not completed and not skipped, or if not auto-start (for triggered tutorials)
-      const showTutorial = !completed && !skipped;
-
-      res.json({
-        tutorialId,
-        title: tutorial.title,
-        description: tutorial.description,
-        totalSteps: ((tutorial as any).steps || []).length,
-        completed,
-        skipped,
-        currentStep,
-        showTutorial,
-      });
-    } catch (error) {
-      console.error('Error getting tutorial status:', error);
-      res.status(500).json({ error: 'Failed to get tutorial status' });
-    }
+  // Add this after other routes
+  app.use((req, res) => {
+    console.log("Request received:", req.method, req.url);
+    res.status(404).json({ message: "Not Found" });
   });
-
-  // Get list of tutorials (admin management)
-  app.get('/api/tutorials/list', async (req, res) => {
-    try {
-      const userId = req.user?.id;
-      const isAdmin = req.user?.role === 'admin' || req.user?.isAdmin;
-
-      if (!userId) {
-        return res.status(401).json({ error: 'Authentication required' });
-      }
-
-      if (!isAdmin) {
-        return res.status(403).json({ error: 'Admin permission required' });
-      }
-
-      // Calculate pagination parameters
-      const page = parseInt(req.query.page as string) || 1;
-      const pageSize = parseInt(req.query.pageSize as string) || 10;
-      const offset = (page - 1) * pageSize;
-
-      // Fetch total count for pagination
-      const { rows: countResult } = await db.execute(`
-        SELECT COUNT(*) as total FROM "tutorials"
-      `);
-      
-      const total = parseInt(countResult?.[0]?.total || '0', 10);
-
-      // Fetch tutorials with pagination using raw SQL due to schema issues
-      const { rows: tutorialsData } = await db.execute(`
-        SELECT t.*, 
-          (SELECT COUNT(*) FROM "tutorial_steps" WHERE "tutorialId" = t.id) as step_count,
-          (SELECT COUNT(*) FROM "user_tutorial_progress" WHERE "tutorialId" = t.id) as progress_count
-        FROM "tutorials" t
-        ORDER BY t.id DESC
-        LIMIT ${pageSize} OFFSET ${offset}
-      `);
-
-      if (!tutorialsData || tutorialsData.length === 0) {
-        return res.json({
-          tutorials: [],
-          pagination: {
-            total: 0,
-            page,
-            pageSize,
-            pages: 0
-          }
-        });
-      }
-
-      // Get all tutorial IDs to fetch stats
-      const tutorialIds = tutorialsData.map(t => t.id).filter(Boolean);
-      
-      // For each tutorial, get completion stats
-      let statsData: Record<number, { userProgressCount: number, completedCount: number, skippedCount: number }> = {};
-      
-      if (tutorialIds.length > 0) {
-        // Build the IN clause safely
-        const inClause = tutorialIds.join(',');
-        
-        const { rows: statsRows } = await db.execute(`
-          SELECT 
-            "tutorialId",
-            COUNT(*) AS user_progress_count,
-            SUM(CASE WHEN "completed" = true THEN 1 ELSE 0 END) AS completed_count,
-            SUM(CASE WHEN "skipped" = true THEN 1 ELSE 0 END) AS skipped_count
-          FROM "user_tutorial_progress"
-          WHERE "tutorialId" IN (${inClause})
-          GROUP BY "tutorialId"
-        `);
-        
-        // Build statsData object indexed by tutorialId
-        statsRows.forEach(row => {
-          statsData[Number(row.tutorialId)] = {
-            userProgressCount: parseInt(row.user_progress_count || '0'),
-            completedCount: parseInt(row.completed_count || '0'),
-            skippedCount: parseInt(row.skipped_count || '0')
-          };
-        });
-      }
-
-      // Process and enrich each tutorial with stats
-      const tutorials = tutorialsData.map(tutorial => {
-        const tutorialId = Number(tutorial.id);
-        const stats = statsData[tutorialId] || {
-          userProgressCount: 0,
-          completedCount: 0,
-          skippedCount: 0
-        };
-        
-        return {
-          ...tutorial,
-          stepCount: parseInt(tutorial.step_count || '0'),
-          ...stats
-        };
-      });
-
-      res.json({
-        tutorials,
-        pagination: {
-          total,
-          page,
-          pageSize,
-          pages: Math.ceil(total / pageSize)
-        }
-      });
-    } catch (error) {
-      console.error('Error listing tutorials:', error);
-      res.status(500).json({ error: 'Failed to list tutorials' });
-    }
-  });
-  
-  // Get a specific tutorial with stats (for admin)
-  // Delete tutorial
-  app.delete('/api/tutorials/:id', async (req, res) => {
-    try {
-      const tutorialId = Number(req.params.id);
-      const userId = req.user?.id;
-      const isAdmin = req.user?.role === 'admin' || req.user?.isAdmin;
-
-      if (!userId) {
-        return res.status(401).json({ error: 'Authentication required' });
-      }
-
-      if (!isAdmin) {
-        return res.status(403).json({ error: 'Admin permission required' });
-      }
-
-      // Delete all steps first (due to foreign key constraints)
-      await db.execute(`
-        DELETE FROM "tutorial_steps"
-        WHERE "tutorialId" = ${tutorialId}
-      `);
-
-      // Delete the tutorial
-      await db.execute(`
-        DELETE FROM "tutorials"
-        WHERE "id" = ${tutorialId}
-      `);
-
-      res.json({ success: true, message: 'Tutorial deleted successfully' });
-    } catch (error) {
-      console.error('Error deleting tutorial:', error);
-      res.status(500).json({ error: 'Failed to delete tutorial' });
-    }
-  });
-
-  app.get('/api/tutorials/:id', async (req, res) => {
-    try {
-      const tutorialId = Number(req.params.id);
-      const userId = req.user?.id;
-      const isAdmin = req.user?.role === 'admin' || req.user?.isAdmin;
-
-      if (!userId) {
-        return res.status(401).json({ error: 'Authentication required' });
-      }
-
-      if (!isAdmin) {
-        return res.status(403).json({ error: 'Admin permission required' });
-      }
-
-      // Fetch tutorial details using raw SQL due to schema mismatches
-      // Make sure tutorialId is a valid number to prevent SQL injection or NaN errors
-      const tutorialIdSafe = Number.isNaN(Number(tutorialId)) ? null : Number(tutorialId);
-
-      if (tutorialIdSafe === null) {
-        return res.status(400).json({ error: 'Invalid tutorial ID' });
-      }
-      const { rows: tutorialData } = await db.execute(`
-        SELECT * FROM "tutorials" WHERE "id" = ${tutorialIdSafe}
-      `);
-
-      const tutorial = tutorialData.length > 0 ? tutorialData[0] : null;
-
-      if (tutorial) {
-        // Get steps with correct ordering
-        const { rows: stepsData } = await db.execute(`
-          SELECT * FROM "tutorial_steps" 
-          WHERE "tutorialId" = ${tutorialIdSafe}
-          ORDER BY "order" ASC
-        `);
-
-        tutorial.steps = stepsData;
-      }
-
-      if (!tutorial) {
-        return res.status(404).json({ error: 'Tutorial not found' });
-      }
-
-      // Get usage statistics
-      const { rows: progressStats } = await db.execute(`
-        SELECT
-          COUNT(*) AS user_progress_count,
-          SUM(CASE WHEN "completed" = true THEN 1 ELSE 0 END) AS completed_count,
-          SUM(CASE WHEN "skipped" = true THEN 1 ELSE 0 END) AS skipped_count
-        FROM "user_tutorial_progress"
-        WHERE "tutorialId" = ${tutorialIdSafe}
-      `);
-
-      // Ensure stats are properly typed for TypeScript
-      const stats = progressStats.length > 0 ? progressStats[0] : {
-        user_progress_count: "0",
-        completed_count: "0",
-        skipped_count: "0"
-      };
-
-      // Parse stat values with appropriate type handling
-      const userProgressCount = parseInt(stats.user_progress_count?.toString() || '0');
-      const completedCount = parseInt(stats.completed_count?.toString() || '0');
-      const skippedCount = parseInt(stats.skipped_count?.toString() || '0');
-
-      // Combine tutorial data with stats
-      const tutorialWithStats = {
-        ...tutorial,
-        userProgressCount,
-        completedCount,
-        skippedCount
-      };
-
-      res.json(tutorialWithStats);
-    } catch (error) {
-      console.error('Error fetching tutorial details:', error);
-      res.status(500).json({ error: 'Failed to fetch tutorial details' });
-    }
-  });
-
-  // Update tutorial endpoint
-  app.patch('/api/tutorials/:id', async (req, res) => {
-    try {
-      const tutorialId = Number(req.params.id);
-      const userId = req.user?.id;
-      const isAdmin = req.user?.role === 'admin' || req.user?.isAdmin;
-
-      if (!userId) {
-        return res.status(401).json({ error: 'Authentication required' });
-      }
-
-      if (!isAdmin) {
-        return res.status(403).json({ error: 'Admin permission required' });
-      }
-
-      // Validate the tutorial ID
-      if (isNaN(tutorialId)) {
-        return res.status(400).json({ error: 'Invalid tutorial ID' });
-      }
-
-      // Check if the tutorial exists
-      const { rows: existingTutorial } = await db.execute(`
-        SELECT * FROM "tutorials" WHERE "id" = ${tutorialId}
-      `);
-
-      if (existingTutorial.length === 0) {
-        return res.status(404).json({ error: 'Tutorial not found' });
-      }
-
-      // Extract update fields from the request body
-      const { 
-        title, 
-        description, 
-        icon, 
-        requiredRole, 
-        status, 
-        isOnboarding, 
-        autoStart, 
-        skippable, 
-        triggerPage 
-      } = req.body;
-
-      // Update tutorial with properly escaped values
-      const now = new Date().toISOString();
-      const { rows } = await db.execute(`
-        UPDATE "tutorials" SET
-          "title" = '${title.replace(/'/g, "''")}',
-          "description" = ${description ? `'${description.replace(/'/g, "''")}'` : 'NULL'},
-          "icon" = ${icon ? `'${icon.replace(/'/g, "''")}'` : 'NULL'},
-          "requiredRole" = '${requiredRole}',
-          "status" = '${status}',
-          "isOnboarding" = ${isOnboarding},
-          "autoStart" = ${autoStart},
-          "skippable" = ${skippable},
-          "triggerPage" = ${triggerPage ? `'${triggerPage.replace(/'/g, "''")}'` : 'NULL'},
-          "updatedAt" = '${now}',
-          "updatedBy" = ${userId}
-        WHERE "id" = ${tutorialId}
-        RETURNING *
-      `);
-
-      const updatedTutorial = rows[0];
-      
-      // Return the updated tutorial
-      res.json(updatedTutorial);
-    } catch (error) {
-      console.error('Error updating tutorial:', error);
-      res.status(500).json({ error: 'Failed to update tutorial' });
-    }
-  });
-
-  // Mark tutorial as completed
-  app.post('/api/tutorials/complete', async (req, res) => {
-    try {
-      let { tutorialId } = req.body;
-
-      // Tutorial ID is required
-      if (!tutorialId) {
-        return res.status(400).json({ error: 'Tutorial ID is required' });
-      }
-
-      const userId = req.user?.id;
-
-      if (!userId) {
-        return res.status(401).json({ error: 'Authentication required' });
-      }
-
-      // Use raw SQL to check if there's existing progress
-      const { rows } = await db.execute(`
-        SELECT * FROM "user_tutorial_progress" 
-        WHERE "userId" = ${userId} AND "tutorialId" = ${tutorialId}
-      `);
-
-      const existingProgress = rows.length > 0 ? rows[0] : null;
-
-      if (existingProgress) {
-        // Update existing record with raw SQL
-        const now = new Date().toISOString();
-        await db.execute(`
-          UPDATE "user_tutorial_progress" 
-          SET "completed" = true, "skipped" = false, "completedAt" = '${now}'
-          WHERE "id" = ${existingProgress.id}
-        `);
-      } else {
-        // Check for valid steps first to handle foreign key constraint
-        const { rows: stepsCheck } = await db.execute(`
-          SELECT id FROM "tutorial_steps" 
-          WHERE "tutorialId" = ${tutorialId}
-          ORDER BY "order" ASC
-          LIMIT 1
-        `);
-
-        // Create new record with raw SQL - use null for currentStepId if no steps exist
-        const now = new Date().toISOString();
-        const firstStepId = stepsCheck.length > 0 ? stepsCheck[0].id : null;
-
-        await db.execute(`
-          INSERT INTO "user_tutorial_progress" 
-          ("userId", "tutorialId", "completed", "skipped", "currentStepId", "completedAt")
-          VALUES (${userId}, ${tutorialId}, true, false, ${firstStepId !== null ? firstStepId : 'NULL'}, '${now}')
-        `);
-      }
-
-      // Award BassCoins for completing tutorial
-      // This is a simplified version - you'd typically handle this in a transaction
-      try {
-        // Import the bassCoins types/functions
-        const { awardBassCoins } = require('./utils/bass-coins');
-        await awardBassCoins(userId, 'tutorial_completion', 50, `Completed tutorial: ${tutorialId}`);
-      } catch (coinError) {
-        console.error('Error awarding BassCoins for tutorial completion:', coinError);
-        // Continue even if BassCoins award fails
-      }
-
-      res.json({ success: true, message: 'Tutorial marked as completed' });
-    } catch (error) {
-      console.error('Error completing tutorial:', error);
-      res.status(500).json({ error: 'Failed to complete tutorial' });
-    }
-  });
-
-  // Mark tutorial as skipped
-  app.post('/api/tutorials/skip', async (req, res) => {
-    try {
-      let { tutorialId } = req.body;
-
-      // Tutorial ID is required
-      if (!tutorialId) {
-        return res.status(400).json({ error: 'Tutorial ID is required' });
-      }
-
-      const userId = req.user?.id;
-
-      if (!userId) {
-        return res.status(401).json({ error: 'Authentication required' });
-      }
-
-      // Use raw SQL to check if there's existing progress
-      const { rows } = await db.execute(`
-        SELECT * FROM "user_tutorial_progress" 
-        WHERE "userId" = ${userId} AND "tutorialId" = ${tutorialId}
-      `);
-
-      const existingProgress = rows.length > 0 ? rows[0] : null;
-
-      if (existingProgress) {
-        // Update existing record with raw SQL
-        const now = new Date().toISOString();
-        await db.execute(`
-          UPDATE "user_tutorial_progress" 
-          SET "skipped" = true, "skippedAt" = '${now}'
-          WHERE "id" = ${existingProgress.id}
-        `);
-      } else {
-        // Check for valid steps first to handle foreign key constraint
-        const { rows: stepsCheck } = await db.execute(`
-          SELECT id FROM "tutorial_steps" 
-          WHERE "tutorialId" = ${tutorialId}
-          ORDER BY "order" ASC
-          LIMIT 1
-        `);
-
-        // Create new record with raw SQL - use null for currentStepId if no steps exist
-        const now = new Date().toISOString();
-        const firstStepId = stepsCheck.length > 0 ? stepsCheck[0].id : null;
-
-        await db.execute(`
-          INSERT INTO "user_tutorial_progress" 
-          ("userId", "tutorialId", "completed", "skipped", "currentStepId", "skippedAt")
-          VALUES (${userId}, ${tutorialId}, false, true, ${firstStepId !== null ? firstStepId : 'NULL'}, '${now}')
-        `);
-      }
-
-      res.json({ success: true, message: 'Tutorial marked as skipped' });
-    } catch (error) {
-      console.error('Error skipping tutorial:', error);
-      res.status(500).json({ error: 'Failed to skip tutorial' });
-    }
-  });
-
-  // Update current tutorial step
-  app.post('/api/tutorials/update-step', async (req, res) => {
-    try {
-      let { tutorialId, step } = req.body;
-
-      // Tutorial ID is required
-      if (!tutorialId) {
-        return res.status(400).json({ error: 'Tutorial ID is required' });
-      }
-
-      const userId = req.user?.id;
-
-      if (!userId) {
-        return res.status(401).json({ error: 'Authentication required' });
-      }
-
-      if (step === undefined) {
-        return res.status(400).json({ error: 'Step is required' });
-      }
-
-      // Use raw SQL to check if there's existing progress
-      const { rows } = await db.execute(`
-        SELECT * FROM "user_tutorial_progress" 
-        WHERE "userId" = ${userId} AND "tutorialId" = ${tutorialId}
-      `);
-
-      const existingProgress = rows.length > 0 ? rows[0] : null;
-
-      try {
-        if (existingProgress) {
-          // Update existing record with raw SQL
-          const now = new Date().toISOString();
-
-          // Check what columns exist in the table
-          const { rows: columnInfo } = await db.execute(`
-            SELECT column_name 
-            FROM information_schema.columns 
-            WHERE table_name = 'user_tutorial_progress'
-          `);
-
-          const columns = columnInfo.map(col => ((col.column_name as string) || '').toLowerCase());
-
-          // Determine correct column name
-          let stepColumnName = "currentStepId";
-          if (!columns.includes("currentstepid") && columns.includes("currentstep")) {
-            stepColumnName = "currentStep";
-          }
-
-          const hasUpdatedAt = columns.includes("updatedat");
-
-          // Use the proper column name and conditionally include updatedAt
-          await db.execute(`
-            UPDATE "user_tutorial_progress" 
-            SET "${stepColumnName}" = ${step}${hasUpdatedAt ? `, "updatedAt" = '${now}'` : ''}
-            WHERE "id" = ${existingProgress.id}
-          `);
-        } else {
-          // Create new record with raw SQL using proper column name
-          const now = new Date().toISOString();
-
-          // Check what columns exist in the table
-          const { rows: columnInfo } = await db.execute(`
-            SELECT column_name 
-            FROM information_schema.columns 
-            WHERE table_name = 'user_tutorial_progress'
-          `);
-
-          const columns = columnInfo.map(col => ((col.column_name as string) || '').toLowerCase());
-
-          // Determine correct column name
-          let stepColumnName = "currentStepId";
-          if (!columns.includes("currentstepid") && columns.includes("currentstep")) {
-            stepColumnName = "currentStep";
-          }
-
-          const hasUpdatedAt = columns.includes("updatedat");
-
-          // Build the query dynamically based on available columns
-          let columnNames = `"userId", "tutorialId", "completed", "skipped", "${stepColumnName}"`;
-          let columnValues = `${userId}, ${tutorialId}, false, false, ${step}`;
-
-          if (hasUpdatedAt) {
-            columnNames += `, "updatedAt"`;
-            columnValues += `, '${now}'`;
-          }
-
-          await db.execute(`
-            INSERT INTO "user_tutorial_progress" (${columnNames})
-            VALUES (${columnValues})
-          `);
-        }
-      } catch (dbError: any) {
-        console.error("Database operation error:", dbError);
-        return res.status(500).json({ 
-          error: 'Failed to update tutorial step', 
-          details: dbError?.message || "Unknown database error"
-        });
-      }
-
-      res.json({ success: true, message: 'Tutorial step updated' });
-    } catch (error) {
-      console.error('Error updating tutorial step:', error);
-      res.status(500).json({ error: 'Failed to update tutorial step' });
-    }
-  });
-
-  // Reset tutorial progress (mainly for admins to test)
-  app.post('/api/tutorials/reset', async (req, res) => {
-    try {
-      let { tutorialId } = req.body;
-
-      // Tutorial ID is required
-      if (!tutorialId) {
-        return res.status(400).json({ error: 'Tutorial ID is required' });
-      }
-
-      const userId = req.user?.id;
-
-      if (!userId) {
-        return res.status(401).json({ error: 'Authentication required' });
-      }
-
-      // Delete any existing progress
-      await db.execute(`
-        DELETE FROM "user_tutorial_progress"
-        WHERE "userId" = ${userId} AND "tutorialId" = ${tutorialId}
-      `);
-
-      res.json({ success: true, message: 'Tutorial progress reset successfully' });
-    } catch (error) {
-      console.error('Error resetting tutorial progress:', error);
-      res.status(500).json({ error: 'Failed to reset tutorial progress' });
-    }
-  });
-}
