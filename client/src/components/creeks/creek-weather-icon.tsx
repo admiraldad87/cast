@@ -175,7 +175,7 @@ const CreekWeatherIcon: React.FC<CreekWeatherIconProps> = ({
                   {icon}
                 </div>
               </TooltipTrigger>
-              <TooltipContent side="right" className="max-w-xs">
+              <TooltipContent side="left" className="max-w-xs">
                 {tooltipContent}
               </TooltipContent>
             </Tooltip>
