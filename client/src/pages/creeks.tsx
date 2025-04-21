@@ -204,55 +204,71 @@ export default function CreeksPage() {
       </div>
 
       {/* Search and filter section */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 border-t pt-8">
-        <div className="md:col-span-2">
-          <Input
-            placeholder="Search creeks by name or ID..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full"
-          />
+      <div className="border-t pt-8 space-y-6">
+        {/* State filter buttons */}
+        <div>
+          <h3 className="text-lg font-medium mb-3">Select State</h3>
+          <div className="flex flex-wrap gap-2">
+            <Button 
+              variant={!selectedState ? "default" : "outline"}
+              size="sm"
+              onClick={() => {
+                setSelectedState(undefined);
+                setSelectedCounty(undefined);
+              }}
+            >
+              All States
+            </Button>
+            {stateOptions.map((state: any) => (
+              <Button
+                key={state.code}
+                variant={selectedState === state.code ? "default" : "outline"}
+                size="sm"
+                onClick={() => {
+                  setSelectedState(state.code);
+                  setSelectedCounty(undefined);
+                }}
+              >
+                {state.name}
+              </Button>
+            ))}
+          </div>
         </div>
-        <div className="space-y-2">
-          {/* State Selector */}
-          <Select
-            value={selectedState || 'all'}
-            onValueChange={(value) => {
-              setSelectedState(value !== 'all' ? value : undefined);
-              setSelectedCounty(undefined); // Reset county when state changes
-            }}
-          >
-            <SelectTrigger>
-              <SelectValue placeholder="Select State" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All States</SelectItem>
-              {stateOptions.map((state: any) => (
-                <SelectItem key={state.code} value={state.code}>
-                  {state.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          
-          {/* County Selector */}
-          <Select
-            value={selectedCounty?.toString() || 'all'}
-            onValueChange={(value) => setSelectedCounty(value !== 'all' ? parseInt(value) : undefined)}
-            disabled={!selectedState} // Disable until state is selected
-          >
-            <SelectTrigger>
-              <SelectValue placeholder={selectedState ? "Select County" : "Select State First"} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Counties</SelectItem>
-              {counties?.map((county: any) => (
-                <SelectItem key={county.id} value={county.id.toString()}>
-                  {county.countyName}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+        
+        {/* Search and county filter */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="md:col-span-2">
+            {selectedState && (
+              <div className="space-y-3">
+                <h3 className="text-lg font-medium">Select County</h3>
+                <Select
+                  value={selectedCounty?.toString() || 'all'}
+                  onValueChange={(value) => setSelectedCounty(value !== 'all' ? parseInt(value) : undefined)}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="All Counties" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Counties</SelectItem>
+                    {counties?.map((county: any) => (
+                      <SelectItem key={county.id} value={county.id.toString()}>
+                        {county.countyName}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+          </div>
+          <div>
+            <h3 className="text-lg font-medium mb-3">Search</h3>
+            <Input
+              placeholder="Search creeks by name or ID..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full"
+            />
+          </div>
         </div>
       </div>
 
