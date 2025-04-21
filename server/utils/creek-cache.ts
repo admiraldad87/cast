@@ -1,5 +1,5 @@
 import redis from './redis-client';
-import { and, desc, eq, or, sql } from 'drizzle-orm';
+import { and, desc, eq, or, sql, inArray } from 'drizzle-orm';
 import { db } from '@db';
 import { counties, creeks } from '@db/schema';
 
@@ -80,11 +80,12 @@ async function safeDeleteCache(keys: string[]): Promise<number> {
  */
 export async function getCachedCreekSearch(params: {
   query?: string;
+  stateCode?: string;
   countyId?: number;
   page: number;
   limit: number;
 }, options: CacheOptions = {}) {
-  const { query, countyId, page, limit } = params;
+  const { query, stateCode, countyId, page, limit } = params;
   
   // Always fetch fresh data for creek searches, bypassing cache entirely
   console.log(`Fetching fresh creek search results, cache completely bypassed`);
@@ -105,6 +106,14 @@ export async function getCachedCreekSearch(params: {
     );
   }
   
+  // Add state filter if provided
+  if (stateCode) {
+    // Join to counties table to filter by state code
+    conditions.push(
+      sql`${counties.stateCode} = ${stateCode.toUpperCase()}`
+    );
+  }
+  
   // Add county filter if provided
   if (countyId) {
     conditions.push(eq(creeks.countyId, countyId));
@@ -117,6 +126,7 @@ export async function getCachedCreekSearch(params: {
   const countResult = await db
     .select({ count: sql`count(${creeks.id})` })
     .from(creeks)
+    .leftJoin(counties, eq(creeks.countyId, counties.id))
     .where(whereCondition || undefined);
   
   const count = Number(countResult[0]?.count || 0);
@@ -151,15 +161,25 @@ export async function getCachedCreekSearch(params: {
 
 /**
  * Get cached list of all counties or fetch from DB if not cached
+ * Optionally filter by state code(s)
  */
-export async function getCachedCounties(options: CacheOptions = {}) {
+export async function getCachedCounties(options: CacheOptions = {}, states?: string[]) {
   // Always fetch fresh data, completely bypassing cache
   console.log('Fetching fresh data for counties, completely bypassing cache');
   
-  // Always fetch directly from database
+  // Define allowed states - only OH, IN, KY, TN, PA
+  const allowedStates = ['OH', 'IN', 'KY', 'TN', 'PA'];
+  
+  // If states are provided, filter by them, otherwise use allowed states
+  const filterStates = states ? 
+    states.filter(state => allowedStates.includes(state)) : 
+    allowedStates;
+  
+  // Always fetch directly from database with state filtering
   const allCounties = await db
     .select()
     .from(counties)
+    .where(inArray(counties.stateCode, filterStates))
     .orderBy(counties.stateName, counties.countyName);
   
   // Don't cache the results anymore

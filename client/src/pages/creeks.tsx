@@ -5,7 +5,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Pagination } from '@/components/ui/pagination';
+import { SimplePagination } from '@/components/ui/pagination';
 import { HeartIcon, ChevronRightIcon, ExternalLinkIcon } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useCreeks, useRefreshCreekData } from '@/hooks/use-creeks';
@@ -37,6 +37,7 @@ export default function CreeksPage() {
   // Search states
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
+  const [selectedState, setSelectedState] = useState<string | undefined>(undefined);
   const [selectedCounty, setSelectedCounty] = useState<number | undefined>(undefined);
   const [currentPage, setCurrentPage] = useState(1);
   const limit = 10;
@@ -56,9 +57,13 @@ export default function CreeksPage() {
   const userId = 4; // This should come from your auth context
   
   // Data fetching
-  const { data: counties } = useCounties();
+  const { data: countiesData } = useCounties(selectedState);
+  const counties = countiesData?.counties || [];
+  const stateOptions = countiesData?.states || [];
+  
   const { data: searchResults, isLoading: searchLoading } = useCreekSearch({
     query: debouncedSearchQuery,
+    stateCode: selectedState,
     countyId: selectedCounty,
     page: currentPage,
     limit
@@ -208,19 +213,42 @@ export default function CreeksPage() {
             className="w-full"
           />
         </div>
-        <div>
+        <div className="space-y-2">
+          {/* State Selector */}
+          <Select
+            value={selectedState || 'all'}
+            onValueChange={(value) => {
+              setSelectedState(value !== 'all' ? value : undefined);
+              setSelectedCounty(undefined); // Reset county when state changes
+            }}
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="Select State" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All States</SelectItem>
+              {stateOptions.map((state: any) => (
+                <SelectItem key={state.code} value={state.code}>
+                  {state.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          
+          {/* County Selector */}
           <Select
             value={selectedCounty?.toString() || 'all'}
             onValueChange={(value) => setSelectedCounty(value !== 'all' ? parseInt(value) : undefined)}
+            disabled={!selectedState} // Disable until state is selected
           >
             <SelectTrigger>
-              <SelectValue placeholder="Filter by county" />
+              <SelectValue placeholder={selectedState ? "Select County" : "Select State First"} />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Counties</SelectItem>
               {counties?.map((county: any) => (
                 <SelectItem key={county.id} value={county.id.toString()}>
-                  {county.countyName}, {county.stateName}
+                  {county.countyName}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -246,7 +274,7 @@ export default function CreeksPage() {
       {/* Pagination controls */}
       {searchResults && totalPages > 1 && (
         <div className="flex justify-center mt-6">
-          <Pagination
+          <SimplePagination
             currentPage={currentPage}
             totalPages={totalPages}
             onPageChange={handlePageChange}

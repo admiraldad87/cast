@@ -145,5 +145,6 @@ export {
   PaginationLink,
   PaginationNext,
   PaginationPrevious,
+  SimplePagination,
   SimplePagination as FeaturedCastsPagination
 };

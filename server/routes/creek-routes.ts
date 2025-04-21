@@ -24,16 +24,36 @@ router.get('/api/creeks', async (req, res) => {
   }
 });
 
-// Get all counties
+// Get all counties with optional state filtering
 router.get('/api/counties', async (req, res) => {
   try {
     // Use the caching layer to get counties list
     const { getCachedCounties } = await import('../utils/creek-cache');
     
-    // Get cached counties (or fresh if not cached)
-    const allCounties = await getCachedCounties();
+    // Check if state filter is provided
+    const stateFilter = req.query.state ? 
+      Array.isArray(req.query.state) ? 
+        req.query.state.map(s => String(s).toUpperCase()) : 
+        [String(req.query.state).toUpperCase()] : 
+      undefined;
     
-    res.json(allCounties);
+    // Get cached counties (or fresh if not cached) with optional state filter
+    const allCounties = await getCachedCounties({}, stateFilter);
+    
+    // Prepare state options (limited to the 5 required states)
+    const stateOptions = [
+      { code: 'OH', name: 'Ohio' },
+      { code: 'IN', name: 'Indiana' },
+      { code: 'KY', name: 'Kentucky' },
+      { code: 'TN', name: 'Tennessee' },
+      { code: 'PA', name: 'Pennsylvania' }
+    ];
+    
+    // Return both counties and state options
+    res.json({
+      counties: allCounties,
+      states: stateOptions
+    });
   } catch (error) {
     console.error('Error fetching counties:', error);
     res.status(500).json({ error: 'Failed to fetch counties' });
@@ -46,9 +66,10 @@ router.get('/api/creeks/search', async (req, res) => {
     const page = parseInt(req.query.page as string) || 1;
     const limit = parseInt(req.query.limit as string) || 10;
     const query = req.query.query as string;
+    const stateCode = req.query.stateCode as string;
     const countyId = parseInt(req.query.countyId as string) || undefined;
     
-    console.log(`Searching for creeks with query: "${query}", countyId: ${countyId || 'any'}`);
+    console.log(`Searching for creeks with query: "${query}", stateCode: ${stateCode || 'any'}, countyId: ${countyId || 'any'}`);
     
     // Use the caching layer to get the creek search results
     const { getCachedCreekSearch } = await import('../utils/creek-cache');
@@ -56,6 +77,7 @@ router.get('/api/creeks/search', async (req, res) => {
     // Request cached results (or fresh if not in cache)
     const results = await getCachedCreekSearch({
       query,
+      stateCode,
       countyId,
       page,
       limit
