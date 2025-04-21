@@ -113,7 +113,6 @@ export default function CreekCard({ creek, measurements, favoriteId, className =
             {displayMeasurements.flow ? `${displayMeasurements.flow} cfs` : 'N/A'}
           </span>
         </div>
-        )}
       </div>
 
       {/* Favorite Avatars Display */}
