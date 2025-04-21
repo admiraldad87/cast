@@ -11,7 +11,7 @@ import weatherRoutes from "./routes/weather-routes";
 import featuredCastsRoutes from "./routes/featured-casts";
 import siteNotificationRoutes from "./routes/site-notifications";
 import tournamentRoutes from "./routes/tournament-routes";
-import lureRoutes from "./routes/lure-routes";
+import lureRoutes from "./routes/lure-routes.js";
 // Tutorial routes are now directly integrated in this file
 import {
   casts,

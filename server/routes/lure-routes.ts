@@ -125,11 +125,77 @@ router.get('/:slug', async (req, res) => {
     if (!lure) {
       return res.status(404).json({ error: 'Lure not found' });
     }
-
-    // Rest of the existing code...
+    
+    // Get the category
+    let categoryName = null;
+    if (lure.categoryId) {
+      const [category] = await db.select().from(lureCategories)
+        .where(eq(lureCategories.id, lure.categoryId));
+      categoryName = category?.name;
+    }
+    
+    // Get the brand
+    let brandName = null;
+    if (lure.brandId) {
+      const [brand] = await db.select().from(lureBrands)
+        .where(eq(lureBrands.id, lure.brandId));
+      brandName = brand?.name;
+    }
+    
+    // Get lure images
+    const images = await db.select().from(lureImages)
+      .where(eq(lureImages.lureId, lure.id))
+      .orderBy(desc(lureImages.isPrimary), asc(lureImages.order));
+    
+    // Find primary image
+    const primaryImage = images.find(img => img.isPrimary);
+    const featuredImage = primaryImage ? 
+      primaryImage.imageUrl : 
+      (images.length > 0 ? images[0].imageUrl : null);
+    
+    // Get average rating and review count
+    const [reviewStats] = await db
+      .select({
+        reviewCount: count(),
+        averageRating: sql`AVG(${lureReviews.rating})`,
+      })
+      .from(lureReviews)
+      .where(eq(lureReviews.lureId, lure.id));
+    
+    // Get favorite count
+    const [favoriteStats] = await db
+      .select({
+        favoriteCount: count(),
+      })
+      .from(lureFavorites)
+      .where(eq(lureFavorites.lureId, lure.id));
+    
+    // Update view count
+    await db.update(lures)
+      .set({ viewCount: (lure.viewCount || 0) + 1 })
+      .where(eq(lures.id, lure.id));
+    
+    // Combine all details
+    const lureDetails = {
+      ...lure,
+      categoryName,
+      brandName,
+      featuredImage,
+      images: images.map(img => img.imageUrl),
+      reviewCount: reviewStats?.reviewCount || 0,
+      averageRating: reviewStats?.averageRating || 0,
+      favoriteCount: favoriteStats?.favoriteCount || 0,
+    };
+    
+    res.status(200).json(lureDetails);
+  } catch (error) {
+    console.error('Error fetching lure details:', error);
+    res.status(500).json({ error: 'Failed to fetch lure details' });
+  }
+});
 
 // Legacy ID-based route
-router.get('/:id', async (req, res) => {
+router.get('/by-id/:id', async (req, res) => {
   try {
     const lureId = parseInt(req.params.id);
 
@@ -353,7 +419,7 @@ router.get('/user/favorites', isAuthenticated, async (req, res) => {
     let images = [];
     if (lureIds.length > 0) {
       images = await db.select().from(lureImages)
-        .where(in_(lureImages.lureId, lureIds));
+        .where(inArray(lureImages.lureId, lureIds));
     }
 
     // Combine details
@@ -385,14 +451,6 @@ router.get('/user/favorites', isAuthenticated, async (req, res) => {
 });
 
 // The following routes require admin access
-
-// Helper function to create slug
-function createSlug(text: string) {
-  return text
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/(^-|-$)/g, '');
-}
 
 // Create a new lure
 router.post('/', isAdmin, async (req, res) => {
