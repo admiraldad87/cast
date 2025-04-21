@@ -157,7 +157,7 @@ const CreekWeatherIcon: React.FC<CreekWeatherIconProps> = ({
               <Button variant="ghost" className="p-0 h-auto hover:bg-transparent relative">
                 <div className="relative inline-flex items-center">
                   {icon}
-                  <span className="absolute -top-3 -right-4 text-muted-foreground opacity-60 animate-pulse">
+                  <span className="absolute -top-[15px] -right-6 text-muted-foreground opacity-60 animate-pulse px-2">
                     👆
                   </span>
                 </div>
