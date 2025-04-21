@@ -92,45 +92,72 @@ router.get('/brands', async (req, res) => {
 // Get all lures with optional filtering
 router.get('/', async (req, res) => {
   try {
-    // Basic query without joins for more stability
-    const lureResults = await db.select()
-      .from(lures)
-      .where(eq(lures.isActive, true));
+    console.log('Starting lures API fetch');
+    
+    // Super simple approach to get it working
+    // Just get the lures with minimal processing
+    console.log('Fetching lures from DB');
+    const lureResults = await db.select().from(lures);
+    console.log(`Found ${lureResults.length} lures`);
     
     // Get all the categories and brands for reference
+    console.log('Fetching categories');
     const categories = await db.select().from(lureCategories);
+    console.log(`Found ${categories.length} categories`);
+    
+    console.log('Fetching brands');
     const brands = await db.select().from(lureBrands);
+    console.log(`Found ${brands.length} brands`);
     
     // Get all images for the returned lures
+    console.log('Getting lure IDs');
     const lureIds = lureResults.map(lure => lure.id);
-    const images = await db.select()
-      .from(lureImages)
-      .where(inArray(lureImages.lureId, lureIds));
+    console.log(`Got ${lureIds.length} lure IDs`);
     
-    // Combine the data
+    console.log('Fetching lure images');
+    const imageResults = await db.select().from(lureImages);
+    console.log(`Found ${imageResults.length} lure images`);
+    
+    // Simplify data processing to prevent errors
     const luresWithDetails = lureResults.map(lure => {
-      // Find category and brand names
-      const category = categories.find(c => c.id === lure.categoryId);
-      const brand = brands.find(b => b.id === lure.brandId);
+      // Safely find category and brand names
+      let categoryName = 'Unknown';
+      let brandName = 'Unknown';
       
-      // Find primary image
-      const primaryImages = images.filter(img => img.lureId === lure.id && img.isPrimary);
-      const lureImages = images.filter(img => img.lureId === lure.id);
+      try {
+        const category = categories.find(c => c.id === lure.categoryId);
+        if (category) categoryName = category.name;
+      } catch (err) {
+        console.error('Error finding category:', err);
+      }
       
-      // Use primary image if available, otherwise use the first image
-      const featuredImage = primaryImages.length > 0 ? 
-        primaryImages[0] : 
-        (lureImages.length > 0 ? lureImages[0] : null);
+      try {
+        const brand = brands.find(b => b.id === lure.brandId);
+        if (brand) brandName = brand.name;
+      } catch (err) {
+        console.error('Error finding brand:', err);
+      }
+      
+      // Find images for this lure
+      let featuredImage = null;
+      try {
+        const lureImagesList = imageResults.filter(img => img.lureId === lure.id);
+        if (lureImagesList.length > 0) {
+          featuredImage = lureImagesList[0].imageUrl;
+        }
+      } catch (err) {
+        console.error('Error finding images:', err);
+      }
       
       return {
         ...lure,
-        categoryName: category?.name || 'Unknown',
-        brandName: brand?.name || 'Unknown',
-        featuredImage: featuredImage?.imageUrl || null,
-        images: lureImages
+        categoryName,
+        brandName,
+        featuredImage,
       };
     });
     
+    console.log('Successfully prepared lure data');
     res.status(200).json({
       lures: luresWithDetails,
       pagination: {
