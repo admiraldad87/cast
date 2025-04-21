@@ -14,7 +14,7 @@ import { isAuthenticated, isAdmin } from '../middleware/auth';
 const router = express.Router();
 
 // Get all lures (public)
-router.get('/lures', async (req, res) => {
+router.get('/', async (req, res) => {
   try {
     console.log('Starting lures API fetch');
     
@@ -75,7 +75,7 @@ router.get('/lures', async (req, res) => {
 });
 
 // Get lure categories (public)
-router.get('/lures/categories', async (req, res) => {
+router.get('/categories', async (req, res) => {
   try {
     const categories = await db.select().from(lureCategories)
       .where(eq(lureCategories.isActive, true))
@@ -89,7 +89,7 @@ router.get('/lures/categories', async (req, res) => {
 });
 
 // Get lure brands (public)
-router.get('/lures/brands', async (req, res) => {
+router.get('/brands', async (req, res) => {
   try {
     const brands = await db.select().from(lureBrands)
       .where(eq(lureBrands.isActive, true))
@@ -103,7 +103,7 @@ router.get('/lures/brands', async (req, res) => {
 });
 
 // Get single lure details (public)
-router.get('/lures/:id', async (req, res) => {
+router.get('/:id', async (req, res) => {
   try {
     const lureId = parseInt(req.params.id);
     
@@ -183,7 +183,7 @@ router.get('/lures/:id', async (req, res) => {
 });
 
 // Get related lures (same category)
-router.get('/lures/related/:id', async (req, res) => {
+router.get('/related/:id', async (req, res) => {
   try {
     const lureId = parseInt(req.params.id);
     
@@ -242,7 +242,7 @@ router.get('/lures/related/:id', async (req, res) => {
 // The following routes require authentication
 
 // Add lure to favorites
-router.post('/lures/:id/favorite', isAuthenticated, async (req, res) => {
+router.post('/:id/favorite', isAuthenticated, async (req, res) => {
   try {
     const lureId = parseInt(req.params.id);
     const userId = req.user!.id;
@@ -272,7 +272,7 @@ router.post('/lures/:id/favorite', isAuthenticated, async (req, res) => {
 });
 
 // Remove lure from favorites
-router.delete('/lures/:id/favorite', isAuthenticated, async (req, res) => {
+router.delete('/:id/favorite', isAuthenticated, async (req, res) => {
   try {
     const lureId = parseInt(req.params.id);
     const userId = req.user!.id;
@@ -292,7 +292,7 @@ router.delete('/lures/:id/favorite', isAuthenticated, async (req, res) => {
 });
 
 // Get user's favorite lures
-router.get('/lures/user/favorites', isAuthenticated, async (req, res) => {
+router.get('/user/favorites', isAuthenticated, async (req, res) => {
   try {
     const userId = req.user!.id;
     
