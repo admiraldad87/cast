@@ -216,7 +216,7 @@ router.get('/related/:id', async (req, res) => {
     let images = [];
     if (lureIds.length > 0) {
       images = await db.select().from(lureImages)
-        .where(in_(lureImages.lureId, lureIds))
+        .where(inArray(lureImages.lureId, lureIds))
         .orderBy(desc(lureImages.isPrimary));
     }
     
@@ -315,7 +315,7 @@ router.get('/user/favorites', isAuthenticated, async (req, res) => {
     }
     
     const favoriteLures = await db.select().from(lures)
-      .where(in_(lures.id, lureIds));
+      .where(inArray(lures.id, lureIds));
     
     // Get categories
     const categoryIds = favoriteLures
@@ -324,7 +324,7 @@ router.get('/user/favorites', isAuthenticated, async (req, res) => {
     
     const categories = categoryIds.length > 0 
       ? await db.select().from(lureCategories)
-          .where(in_(lureCategories.id, categoryIds))
+          .where(inArray(lureCategories.id, categoryIds))
       : [];
     
     // Get images
