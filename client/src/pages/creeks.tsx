@@ -58,8 +58,16 @@ export default function CreeksPage() {
   
   // Data fetching
   const { data: countiesData } = useCounties(selectedState);
+  console.log('Counties data:', countiesData);
   const counties = countiesData?.counties || [];
-  const stateOptions = countiesData?.states || [];
+  // Hardcode state options to ensure they're available
+  const stateOptions = [
+    { code: 'OH', name: 'Ohio' },
+    { code: 'IN', name: 'Indiana' },
+    { code: 'KY', name: 'Kentucky' },
+    { code: 'TN', name: 'Tennessee' },
+    { code: 'PA', name: 'Pennsylvania' }
+  ];
   
   const { data: searchResults, isLoading: searchLoading } = useCreekSearch({
     query: debouncedSearchQuery,
