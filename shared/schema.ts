@@ -705,6 +705,7 @@ export const lureCategories = pgTable("lure_categories", {
 export const lures = pgTable("lures", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
+  slug: text("slug").notNull().unique(),
   description: text("description").notNull(),
   categoryId: integer("category_id").references(() => lureCategories.id),
   brandId: integer("brand_id").references(() => lureBrands.id),

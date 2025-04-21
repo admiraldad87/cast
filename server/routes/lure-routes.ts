@@ -106,18 +106,21 @@ router.get('/brands', async (req, res) => {
   }
 });
 
-// Get single lure details by brand/name (public)
-router.get('/:brand/:name', async (req, res) => {
+// Helper function to create slug
+const createSlug = (text: string) => {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '');
+};
+
+// Get single lure details by slug (public)
+router.get('/:slug', async (req, res) => {
   try {
-    const { brand, name } = req.params;
-    const decodedName = decodeURIComponent(name);
+    const { slug } = req.params;
     
-    // Get the lure by brand and name
-    const [lure] = await db.select().from(lures)
-      .where(and(
-        eq(lures.brandId, (await db.select().from(lureBrands).where(eq(lureBrands.name, brand)))[0]?.id),
-        eq(lures.name, decodedName)
-      ));
+    // Get the lure by slug
+    const [lure] = await db.select().from(lures).where(eq(lures.slug, slug));
       
     if (!lure) {
       return res.status(404).json({ error: 'Lure not found' });
