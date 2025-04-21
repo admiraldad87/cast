@@ -19,6 +19,7 @@ export type CreekCardProps = {
     baselineDepth?: number | null;
     baselineFlow?: number | null;
     metadata: any;
+    favoriteCount?: number;
     county?: {
       id: number;
       countyName: string;
@@ -99,9 +100,12 @@ export default function CreekCard({ creek, measurements, favoriteId, className =
         />
       </div>
 
-      <div className="flex flex-col gap-1 mt-2"> {/* Changed to flex-col for vertical alignment */}
+      <div className="flex flex-col gap-1 mt-2">
+        <div className="text-xs text-muted-foreground mb-1">
+          {creek.favoriteCount === 1 ? '1 angler' : `${creek.favoriteCount || 0} anglers`} favorited this creek
+        </div>
         {displayMeasurements.depth !== null && (
-          <div className="flex items-center space-x-1"> {/* Added flex and spacing */}
+          <div className="flex items-center space-x-1">
             <span className="text-xs font-medium">Depth:</span>
             <span className="text-xs">
               {displayMeasurements.depth ? `${displayMeasurements.depth} ft` : 'N/A'}
