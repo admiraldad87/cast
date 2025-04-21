@@ -8,7 +8,7 @@ import {
   lureReviews,
   lureFavorites
 } from '@shared/schema';
-import { eq, desc, and, count, sql, asc, like, ilike } from 'drizzle-orm';
+import { eq, desc, and, count, sql, asc, like, ilike, in_ } from 'drizzle-orm';
 import { isAuthenticated, isAdmin } from '../middleware/auth';
 
 const router = express.Router();
