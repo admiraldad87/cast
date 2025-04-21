@@ -50,7 +50,7 @@ export default function LuresPage() {
   const [priceRange, setPriceRange] = useState<[number, number]>([0, 200]);
   const [sortBy, setSortBy] = useState('popular');
   const [showFilters, setShowFilters] = useState(false);
-  
+
   // Fetch lures data
   const { data: lures, isLoading } = useQuery({
     queryKey: ['/api/lures'],
@@ -58,12 +58,12 @@ export default function LuresPage() {
       console.log('Lures page data:', JSON.stringify(data, null, 2));
     }
   });
-  
+
   // Fetch categories for filter
   const { data: categories } = useQuery({
     queryKey: ['/api/lure-categories'],
   });
-  
+
   // Filter and sort the lures
   const filteredLures = lures?.lures
     ? lures.lures.filter((lure: any) => {
@@ -72,21 +72,22 @@ export default function LuresPage() {
           ? lure.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
             (lure.description && lure.description.toLowerCase().includes(searchQuery.toLowerCase()))
           : true;
-        
+
         // Category filter
         const matchesCategory = categoryFilter 
           ? lure.categoryId === parseInt(categoryFilter) 
           : true;
-        
+
         // Price filter
-        const matchesPrice = lure.price 
-          ? lure.price >= priceRange[0] && lure.price <= priceRange[1]
+        const lurePrice = lure.price ? parseFloat(lure.price) : null;
+        const matchesPrice = lurePrice 
+          ? lurePrice >= priceRange[0] && lurePrice <= priceRange[1]
           : true;
-          
+
         return matchesSearch && matchesCategory && matchesPrice;
       })
     : [];
-  
+
   // Sort the filtered lures
   const sortedLures = [...filteredLures].sort((a: any, b: any) => {
     switch (sortBy) {
@@ -105,7 +106,7 @@ export default function LuresPage() {
         return (b.viewCount || 0) - (a.viewCount || 0);
     }
   });
-  
+
   // Reset filters
   const resetFilters = () => {
     setSearchQuery('');
@@ -120,7 +121,7 @@ export default function LuresPage() {
         <title>Fishing Lure Catalog</title>
         <meta name="description" content="Browse our collection of fishing lures" />
       </Helmet>
-      
+
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
         <div>
           <h1 className="text-3xl font-bold">Fishing Lure Catalog</h1>
@@ -128,7 +129,7 @@ export default function LuresPage() {
             Find the perfect lure for your next fishing adventure
           </p>
         </div>
-        
+
         <div className="flex gap-2">
           {/* Sort dropdown */}
           <DropdownMenu>
@@ -150,7 +151,7 @@ export default function LuresPage() {
               </DropdownMenuRadioGroup>
             </DropdownMenuContent>
           </DropdownMenu>
-          
+
           {/* Filter sidebar trigger (for mobile) */}
           <Sheet>
             <SheetTrigger asChild>
@@ -166,7 +167,7 @@ export default function LuresPage() {
                   Apply filters to find the perfect lure
                 </SheetDescription>
               </SheetHeader>
-              
+
               <div className="mt-6 space-y-6">
                 {/* Categories */}
                 <div>
@@ -195,7 +196,7 @@ export default function LuresPage() {
                     )}
                   </div>
                 </div>
-                
+
                 {/* Price Range */}
                 <div>
                   <h3 className="font-medium mb-3">Price Range</h3>
@@ -213,9 +214,9 @@ export default function LuresPage() {
                     </div>
                   </div>
                 </div>
-                
+
                 <Separator />
-                
+
                 {/* Action buttons */}
                 <div className="flex justify-between pt-4">
                   <Button variant="outline" onClick={resetFilters}>
@@ -230,7 +231,7 @@ export default function LuresPage() {
           </Sheet>
         </div>
       </div>
-      
+
       {/* Search and filter bar */}
       <div className="flex flex-col sm:flex-row gap-4 mb-8">
         {/* Search input */}
@@ -253,7 +254,7 @@ export default function LuresPage() {
             </Button>
           )}
         </div>
-        
+
         {/* Desktop filters */}
         <div className="hidden sm:flex items-center gap-4">
           <Button
@@ -270,7 +271,7 @@ export default function LuresPage() {
               <ChevronDown className="h-3 w-3 ml-1" />
             )}
           </Button>
-          
+
           {categoryFilter && (
             <Badge
               variant="outline"
@@ -287,7 +288,7 @@ export default function LuresPage() {
               </Button>
             </Badge>
           )}
-          
+
           {(priceRange[0] > 0 || priceRange[1] < 200) && (
             <Badge variant="outline" className="flex items-center gap-1">
               ${priceRange[0]} - ${priceRange[1]}
@@ -301,7 +302,7 @@ export default function LuresPage() {
               </Button>
             </Badge>
           )}
-          
+
           {(searchQuery || categoryFilter || priceRange[0] > 0 || priceRange[1] < 200) && (
             <Button
               variant="ghost"
@@ -314,7 +315,7 @@ export default function LuresPage() {
           )}
         </div>
       </div>
-      
+
       {/* Advanced desktop filter panel */}
       {showFilters && (
         <div className="hidden sm:block bg-muted/30 rounded-lg p-6 mb-8 border">
@@ -336,7 +337,7 @@ export default function LuresPage() {
                 </SelectContent>
               </Select>
             </div>
-            
+
             {/* Price Range */}
             <div>
               <h3 className="font-medium mb-3">Price Range</h3>
@@ -354,7 +355,7 @@ export default function LuresPage() {
                 </div>
               </div>
             </div>
-            
+
             {/* Sort By */}
             <div>
               <h3 className="font-medium mb-3">Sort Results</h3>
@@ -375,7 +376,7 @@ export default function LuresPage() {
           </div>
         </div>
       )}
-      
+
       {/* Results count */}
       <div className="flex justify-between items-center mb-6">
         <p className="text-muted-foreground">
@@ -383,7 +384,7 @@ export default function LuresPage() {
           {searchQuery && <span> for "{searchQuery}"</span>}
         </p>
       </div>
-      
+
       {/* Loading state */}
       {isLoading && (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
@@ -402,7 +403,7 @@ export default function LuresPage() {
           ))}
         </div>
       )}
-      
+
       {/* Lures grid */}
       {!isLoading && (
         <>
@@ -430,38 +431,38 @@ export default function LuresPage() {
                         <div className="text-muted-foreground text-sm">No image</div>
                       )}
                     </div>
-                    
+
                     <CardContent className="p-4">
                       <h3 className="font-semibold text-lg truncate">{lure.name}</h3>
-                      
+
                       {lure.categoryName && (
                         <Badge variant="outline" className="mb-2">
                           {lure.categoryName}
                         </Badge>
                       )}
-                      
+
                       <div className="flex items-center gap-1 mb-2">
                         <StarRating rating={lure.averageRating || 0} />
                         <span className="text-xs text-muted-foreground">
                           ({lure.reviewCount || 0})
                         </span>
                       </div>
-                      
+
                       {lure.description && (
                         <p className="text-sm text-muted-foreground mb-3 line-clamp-2">
                           {lure.description}
                         </p>
                       )}
-                      
+
                       <div className="flex items-center justify-between">
                         {lure.manufacturer && (
                           <p className="text-xs text-muted-foreground truncate">
                             {lure.manufacturer}
                           </p>
                         )}
-                        
+
                         {lure.price && (
-                          <p className="font-semibold">${lure.price.toFixed(2)}</p>
+                          <p className="font-semibold">${parseFloat(lure.price).toFixed(2)}</p>
                         )}
                       </div>
                     </CardContent>
