@@ -101,9 +101,6 @@ export default function CreekCard({ creek, measurements, favoriteId, className =
       </div>
 
       <div className="flex flex-col gap-1 mt-2">
-        <div className="text-xs text-muted-foreground mb-1">
-          {creek.favoriteCount === 1 ? '1 angler' : `${creek.favoriteCount || 0} anglers`} favorited this creek
-        </div>
         {displayMeasurements.depth !== null && (
           <div className="flex items-center space-x-1">
             <span className="text-xs font-medium">Depth:</span>
