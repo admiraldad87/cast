@@ -62,8 +62,8 @@ export default function PopularCreeks() {
             {popularCreeks.map((item) => {
               const creek = item.creek;
               const measurements = {
-                depth: creek.currentDepth?.toString() || null,
-                flow: creek.currentFlow?.toString() || null,
+                depth: creek.currentDepth !== null ? creek.currentDepth?.toString() : null,
+                flow: creek.currentFlow !== null ? creek.currentFlow?.toString() : null,
                 time: creek.lastUpdated || null
               };
 
