@@ -17,27 +17,27 @@ const router = express.Router();
 router.get('/', async (req, res) => {
   try {
     console.log('Starting lures API fetch');
-    
+
     // Get all lures from DB
     console.log('Fetching lures from DB');
     const allLures = await db.select().from(lures);
     console.log(`Found ${allLures.length} lures`);
-    
+
     // Get all categories
     console.log('Fetching categories');
     const categories = await db.select().from(lureCategories);
     console.log(`Found ${categories.length} categories`);
-    
+
     // Get all brands
     console.log('Fetching brands');
     const brands = await db.select().from(lureBrands);
     console.log(`Found ${brands.length} brands`);
-    
+
     // Get lure IDs for querying related data
     console.log('Getting lure IDs');
     const lureIds = allLures.map(lure => lure.id);
     console.log(`Got ${lureIds.length} lure IDs`);
-    
+
     // Get images for all lures
     console.log('Fetching lure images');
     let images = [];
@@ -47,19 +47,19 @@ router.get('/', async (req, res) => {
       );
     }
     console.log(`Found ${images.length} lure images`);
-    
+
     // Map lures to include category, brand, and images
     const luresWithDetails = allLures.map(lure => {
       const category = categories.find(cat => cat.id === lure.categoryId);
       const brand = brands.find(brand => brand.id === lure.brandId);
       const lureImageList = images.filter(img => img.lureId === lure.id);
-      
+
       // Find primary image first
       const primaryImage = lureImageList.find(img => img.isPrimary);
       const featuredImage = primaryImage ? 
         primaryImage.imageUrl : 
         (lureImageList.length > 0 ? lureImageList[0].imageUrl : null);
-      
+
       return {
         ...lure,
         categoryName: category ? category.name : null,
@@ -68,7 +68,7 @@ router.get('/', async (req, res) => {
         images: lureImageList.map(img => img.imageUrl),
       };
     });
-    
+
     console.log('Successfully prepared lure data');
     console.log('Lures JSON:', JSON.stringify({ lures: luresWithDetails }, null, 2));
     res.status(200).json({ lures: luresWithDetails });
@@ -84,7 +84,7 @@ router.get('/categories', async (req, res) => {
     const categories = await db.select().from(lureCategories)
       .where(eq(lureCategories.isActive, true))
       .orderBy(asc(lureCategories.order));
-    
+
     res.status(200).json(categories);
   } catch (error) {
     console.error('Error fetching lure categories:', error);
@@ -98,7 +98,7 @@ router.get('/brands', async (req, res) => {
     const brands = await db.select().from(lureBrands)
       .where(eq(lureBrands.isActive, true))
       .orderBy(asc(lureBrands.order));
-    
+
     res.status(200).json(brands);
   } catch (error) {
     console.error('Error fetching lure brands:', error);
@@ -118,10 +118,10 @@ const createSlug = (text: string) => {
 router.get('/:slug', async (req, res) => {
   try {
     const { slug } = req.params;
-    
+
     // Get the lure by slug
     const [lure] = await db.select().from(lures).where(eq(lures.slug, slug));
-      
+
     if (!lure) {
       return res.status(404).json({ error: 'Lure not found' });
     }
@@ -132,14 +132,14 @@ router.get('/:slug', async (req, res) => {
 router.get('/:id', async (req, res) => {
   try {
     const lureId = parseInt(req.params.id);
-    
+
     // Get the lure
     const [lure] = await db.select().from(lures).where(eq(lures.id, lureId));
-    
+
     if (!lure) {
       return res.status(404).json({ error: 'Lure not found' });
     }
-    
+
     // Get the category
     let categoryName = null;
     if (lure.categoryId) {
@@ -147,7 +147,7 @@ router.get('/:id', async (req, res) => {
         .where(eq(lureCategories.id, lure.categoryId));
       categoryName = category?.name;
     }
-    
+
     // Get the brand
     let brandName = null;
     if (lure.brandId) {
@@ -155,18 +155,18 @@ router.get('/:id', async (req, res) => {
         .where(eq(lureBrands.id, lure.brandId));
       brandName = brand?.name;
     }
-    
+
     // Get lure images
     const images = await db.select().from(lureImages)
       .where(eq(lureImages.lureId, lureId))
       .orderBy(desc(lureImages.isPrimary), asc(lureImages.order));
-    
+
     // Find primary image
     const primaryImage = images.find(img => img.isPrimary);
     const featuredImage = primaryImage ? 
       primaryImage.imageUrl : 
       (images.length > 0 ? images[0].imageUrl : null);
-    
+
     // Get average rating and review count
     const [reviewStats] = await db
       .select({
@@ -175,7 +175,7 @@ router.get('/:id', async (req, res) => {
       })
       .from(lureReviews)
       .where(eq(lureReviews.lureId, lureId));
-    
+
     // Get favorite count
     const [favoriteStats] = await db
       .select({
@@ -183,12 +183,12 @@ router.get('/:id', async (req, res) => {
       })
       .from(lureFavorites)
       .where(eq(lureFavorites.lureId, lureId));
-    
+
     // Update view count
     await db.update(lures)
       .set({ viewCount: (lure.viewCount || 0) + 1 })
       .where(eq(lures.id, lureId));
-    
+
     // Combine all details
     const lureDetails = {
       ...lure,
@@ -200,7 +200,7 @@ router.get('/:id', async (req, res) => {
       averageRating: reviewStats?.averageRating || 0,
       favoriteCount: favoriteStats?.favoriteCount || 0,
     };
-    
+
     res.status(200).json(lureDetails);
   } catch (error) {
     console.error('Error fetching lure details:', error);
@@ -212,19 +212,19 @@ router.get('/:id', async (req, res) => {
 router.get('/related/:id', async (req, res) => {
   try {
     const lureId = parseInt(req.params.id);
-    
+
     // Get the current lure to find its category
     const [currentLure] = await db.select().from(lures).where(eq(lures.id, lureId));
-    
+
     if (!currentLure) {
       return res.status(404).json({ error: 'Lure not found' });
     }
-    
+
     // If no category, return empty array
     if (!currentLure.categoryId) {
       return res.status(200).json([]);
     }
-    
+
     // Get related lures (same category, exclude current)
     const relatedLures = await db.select().from(lures)
       .where(and(
@@ -232,7 +232,7 @@ router.get('/related/:id', async (req, res) => {
         sql`${lures.id} != ${lureId}`
       ))
       .limit(4);
-    
+
     // For each related lure, get the primary image
     const lureIds = relatedLures.map(lure => lure.id);
     let images = [];
@@ -241,11 +241,11 @@ router.get('/related/:id', async (req, res) => {
         .where(inArray(lureImages.lureId, lureIds))
         .orderBy(desc(lureImages.isPrimary));
     }
-    
+
     // Get category info
     const [category] = await db.select().from(lureCategories)
       .where(eq(lureCategories.id, currentLure.categoryId));
-    
+
     // Combine details for all related lures
     const relatedWithDetails = relatedLures.map(lure => {
       const lureImages = images.filter(img => img.lureId === lure.id);
@@ -253,14 +253,14 @@ router.get('/related/:id', async (req, res) => {
       const featuredImage = primaryImage ? 
         primaryImage.imageUrl : 
         (lureImages.length > 0 ? lureImages[0].imageUrl : null);
-      
+
       return {
         ...lure,
         categoryName: category?.name || null,
         featuredImage,
       };
     });
-    
+
     res.status(200).json(relatedWithDetails);
   } catch (error) {
     console.error('Error fetching related lures:', error);
@@ -275,24 +275,24 @@ router.post('/:id/favorite', isAuthenticated, async (req, res) => {
   try {
     const lureId = parseInt(req.params.id);
     const userId = req.user!.id;
-    
+
     // Check if already favorited
     const [existing] = await db.select().from(lureFavorites)
       .where(and(
         eq(lureFavorites.lureId, lureId),
         eq(lureFavorites.userId, userId)
       ));
-    
+
     if (existing) {
       return res.status(400).json({ error: 'Lure already in favorites' });
     }
-    
+
     // Add to favorites
     await db.insert(lureFavorites).values({
       lureId,
       userId,
     });
-    
+
     res.status(200).json({ success: true, message: 'Added to favorites' });
   } catch (error) {
     console.error('Error adding lure to favorites:', error);
@@ -305,14 +305,14 @@ router.delete('/:id/favorite', isAuthenticated, async (req, res) => {
   try {
     const lureId = parseInt(req.params.id);
     const userId = req.user!.id;
-    
+
     // Delete from favorites
     await db.delete(lureFavorites)
       .where(and(
         eq(lureFavorites.lureId, lureId),
         eq(lureFavorites.userId, userId)
       ));
-    
+
     res.status(200).json({ success: true, message: 'Removed from favorites' });
   } catch (error) {
     console.error('Error removing lure from favorites:', error);
@@ -324,50 +324,50 @@ router.delete('/:id/favorite', isAuthenticated, async (req, res) => {
 router.get('/user/favorites', isAuthenticated, async (req, res) => {
   try {
     const userId = req.user!.id;
-    
+
     // Get user's favorites
     const favorites = await db.select().from(lureFavorites)
       .where(eq(lureFavorites.userId, userId));
-    
+
     // Get lure details for favorites
     const lureIds = favorites.map(fav => fav.lureId);
-    
+
     if (lureIds.length === 0) {
       return res.status(200).json([]);
     }
-    
+
     const favoriteLures = await db.select().from(lures)
       .where(inArray(lures.id, lureIds));
-    
+
     // Get categories
     const categoryIds = favoriteLures
       .map(lure => lure.categoryId)
       .filter(id => id !== null) as number[];
-    
+
     const categories = categoryIds.length > 0 
       ? await db.select().from(lureCategories)
           .where(inArray(lureCategories.id, categoryIds))
       : [];
-    
+
     // Get images
     let images = [];
     if (lureIds.length > 0) {
       images = await db.select().from(lureImages)
         .where(in_(lureImages.lureId, lureIds));
     }
-    
+
     // Combine details
     const luresWithDetails = favoriteLures.map(lure => {
       const category = lure.categoryId 
         ? categories.find(cat => cat.id === lure.categoryId) 
         : null;
-      
+
       const lureImageList = images.filter(img => img.lureId === lure.id);
       const primaryImage = lureImageList.find(img => img.isPrimary);
       const featuredImage = primaryImage ? 
         primaryImage.imageUrl : 
         (lureImageList.length > 0 ? lureImageList[0].imageUrl : null);
-      
+
       return {
         ...lure,
         categoryName: category ? category.name : null,
@@ -376,7 +376,7 @@ router.get('/user/favorites', isAuthenticated, async (req, res) => {
         favoriteDate: favorites.find(fav => fav.lureId === lure.id)?.createdAt,
       };
     });
-    
+
     res.status(200).json(luresWithDetails);
   } catch (error) {
     console.error('Error fetching favorite lures:', error);
@@ -413,15 +413,15 @@ router.post('/', isAdmin, async (req, res) => {
       articleUrl,
       featured,
     } = req.body;
-    
+
     // Validate required fields
     if (!name || !description) {
       return res.status(400).json({ error: 'Name and description are required' });
     }
-    
+
     // Generate slug
     const slug = createSlug(name);
-    
+
     // Insert new lure
     const [newLure] = await db.insert(lures).values({
       name,
@@ -443,7 +443,7 @@ router.post('/', isAdmin, async (req, res) => {
       updatedAt: new Date(),
       createdBy: req.user!.id,
     }).returning();
-    
+
     res.status(201).json(newLure);
   } catch (error) {
     console.error('Error creating lure:', error);
@@ -471,12 +471,12 @@ router.put('/:id', isAdmin, async (req, res) => {
       articleUrl,
       featured,
     } = req.body;
-    
+
     // Validate required fields
     if (!name || !description) {
       return res.status(400).json({ error: 'Name and description are required' });
     }
-    
+
     // Update lure
     const [updatedLure] = await db.update(lures)
       .set({
@@ -499,11 +499,11 @@ router.put('/:id', isAdmin, async (req, res) => {
       })
       .where(eq(lures.id, lureId))
       .returning();
-    
+
     if (!updatedLure) {
       return res.status(404).json({ error: 'Lure not found' });
     }
-    
+
     res.status(200).json(updatedLure);
   } catch (error) {
     console.error('Error updating lure:', error);
@@ -515,10 +515,10 @@ router.put('/:id', isAdmin, async (req, res) => {
 router.delete('/:id', isAdmin, async (req, res) => {
   try {
     const lureId = parseInt(req.params.id);
-    
+
     // Delete lure
     await db.delete(lures).where(eq(lures.id, lureId));
-    
+
     res.status(200).json({ success: true, message: 'Lure deleted successfully' });
   } catch (error) {
     console.error('Error deleting lure:', error);
@@ -531,25 +531,25 @@ router.post('/:id/images', isAdmin, async (req, res) => {
   try {
     const lureId = parseInt(req.params.id);
     const { imageUrl, isPrimary, title, description } = req.body;
-    
+
     if (!imageUrl) {
       return res.status(400).json({ error: 'Image URL is required' });
     }
-    
+
     // If setting as primary, update all other images
     if (isPrimary) {
       await db.update(lureImages)
         .set({ isPrimary: false })
         .where(eq(lureImages.lureId, lureId));
     }
-    
+
     // Get current max order
     const [maxOrder] = await db.select({
       maxOrder: sql`MAX(${lureImages.order})`
     }).from(lureImages).where(eq(lureImages.lureId, lureId));
-    
+
     const nextOrder = maxOrder ? (maxOrder.maxOrder || 0) + 1 : 0;
-    
+
     // Insert new image
     const [newImage] = await db.insert(lureImages).values({
       lureId,
@@ -561,7 +561,7 @@ router.post('/:id/images', isAdmin, async (req, res) => {
       uploadedBy: req.user!.id,
       createdAt: new Date(),
     }).returning();
-    
+
     res.status(201).json(newImage);
   } catch (error) {
     console.error('Error adding lure image:', error);
@@ -573,15 +573,31 @@ router.post('/:id/images', isAdmin, async (req, res) => {
 router.delete('/images/:imageId', isAdmin, async (req, res) => {
   try {
     const imageId = parseInt(req.params.imageId);
-    
+
     // Delete image
     await db.delete(lureImages).where(eq(lureImages.id, imageId));
-    
+
     res.status(200).json({ success: true, message: 'Image deleted successfully' });
   } catch (error) {
     console.error('Error deleting lure image:', error);
     res.status(500).json({ error: 'Failed to delete lure image' });
   }
 });
+
+const lureBrandsRelations = relations(lureBrands, ({ many, one }) => ({
+  lures: many(lures),
+  createdByUser: one(users, {
+    fields: [lureBrands.createdBy],
+    references: [users.id],
+  }),
+}));
+
+const lureCategoriesRelations = relations(lureCategories, ({ many, one }) => ({
+  lures: many(lures),
+  createdByUser: one(users, {
+    fields: [lureCategories.createdBy],
+    references: [users.id],
+  }),
+}));
 
 export default router;
