@@ -8,7 +8,7 @@ import {
   lureReviews,
   lureFavorites
 } from '@shared/schema';
-import { eq, desc, and, count, sql, asc, like, ilike, in_ } from 'drizzle-orm';
+import { eq, desc, and, count, sql, asc, like, ilike, inArray } from 'drizzle-orm';
 import { isAuthenticated, isAdmin } from '../middleware/auth';
 
 const router = express.Router();
@@ -43,7 +43,7 @@ router.get('/', async (req, res) => {
     let images = [];
     if (lureIds.length > 0) {
       images = await db.select().from(lureImages).where(
-        in_(lureImages.lureId, lureIds)
+        inArray(lureImages.lureId, lureIds)
       );
     }
     console.log(`Found ${images.length} lure images`);
