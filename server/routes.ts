@@ -6970,6 +6970,9 @@ export function registerRoutes(app: Express): void {
   // Tournament management system (admin only)
   app.use('/api/tournaments', tournamentRoutes);
   
+  // Lure catalog system
+  app.use('/api/lures', lureRoutes);
+  
   // Tutorial routes (integrated directly rather than imported)
   
   // Tutorial system - simplified approach with no special onboarding case

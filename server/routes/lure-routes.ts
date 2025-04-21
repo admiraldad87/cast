@@ -1,21 +1,16 @@
 import express from 'express';
 import { db } from '../db';
-import { verifyJwt } from '../jwt-auth';
-import { checkPermission } from '../routes';
+import { verifyToken, requireAuth } from '../jwt-auth';
+import { checkPermission } from '../middleware/check-permission';
 import { 
   lures, 
   lureCategories, 
-  lureBrands, 
-  lureImages, 
   lureReviews, 
-  lureTips, 
-  lureCatchReports, 
-  userFavoriteLures,
+  lureFavorites,
   insertLureSchema,
   insertLureCategorySchema,
-  insertLureBrandSchema,
-  insertLureImageSchema,
-  insertLureReviewSchema 
+  insertLureReviewSchema,
+  insertLureFavoriteSchema
 } from '@shared/schema';
 import { desc, eq, and, like, or, isNull, inArray } from 'drizzle-orm';
 import multer from 'multer';
@@ -330,7 +325,7 @@ router.get('/:id', async (req, res) => {
 });
 
 // Add a new lure (admin only)
-router.post('/', verifyJwt, async (req, res) => {
+router.post('/', requireAuth, async (req, res) => {
   if (!await checkPermission(req, res, 'manage-lures')) {
     return res.status(403).json({ error: 'Permission denied' });
   }
@@ -356,7 +351,7 @@ router.post('/', verifyJwt, async (req, res) => {
 });
 
 // Update a lure (admin only)
-router.put('/:id', verifyJwt, async (req, res) => {
+router.put('/:id', requireAuth, async (req, res) => {
   if (!await checkPermission(req, res, 'manage-lures')) {
     return res.status(403).json({ error: 'Permission denied' });
   }
@@ -385,7 +380,7 @@ router.put('/:id', verifyJwt, async (req, res) => {
 });
 
 // Delete a lure (admin only)
-router.delete('/:id', verifyJwt, async (req, res) => {
+router.delete('/:id', requireAuth, async (req, res) => {
   if (!await checkPermission(req, res, 'manage-lures')) {
     return res.status(403).json({ error: 'Permission denied' });
   }
@@ -411,7 +406,7 @@ router.delete('/:id', verifyJwt, async (req, res) => {
 });
 
 // Upload lure images
-router.post('/:id/images', verifyJwt, upload.array('images', 5), async (req, res) => {
+router.post('/:id/images', requireAuth, upload.array('images', 5), async (req, res) => {
   if (!await checkPermission(req, res, 'manage-lures')) {
     return res.status(403).json({ error: 'Permission denied' });
   }
@@ -492,7 +487,7 @@ router.post('/:id/images', verifyJwt, upload.array('images', 5), async (req, res
 });
 
 // Add a review for a lure
-router.post('/:id/reviews', verifyJwt, async (req, res) => {
+router.post('/:id/reviews', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
     const userId = req.user?.id;
@@ -547,7 +542,7 @@ router.post('/:id/reviews', verifyJwt, async (req, res) => {
 });
 
 // Add a tip for a lure
-router.post('/:id/tips', verifyJwt, async (req, res) => {
+router.post('/:id/tips', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
     const userId = req.user?.id;
@@ -586,7 +581,7 @@ router.post('/:id/tips', verifyJwt, async (req, res) => {
 });
 
 // Toggle favorite status for a lure
-router.post('/:id/favorite', verifyJwt, async (req, res) => {
+router.post('/:id/favorite', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
     const userId = req.user?.id;
@@ -629,7 +624,7 @@ router.post('/:id/favorite', verifyJwt, async (req, res) => {
 });
 
 // Get user's favorite lures
-router.get('/user/favorites', verifyJwt, async (req, res) => {
+router.get('/user/favorites', requireAuth, async (req, res) => {
   try {
     const userId = req.user?.id;
     
@@ -697,7 +692,7 @@ router.get('/user/favorites', verifyJwt, async (req, res) => {
 });
 
 // Approve a review (admin only)
-router.post('/reviews/:reviewId/approve', verifyJwt, async (req, res) => {
+router.post('/reviews/:reviewId/approve', requireAuth, async (req, res) => {
   if (!await checkPermission(req, res, 'manage-lures')) {
     return res.status(403).json({ error: 'Permission denied' });
   }
@@ -733,7 +728,7 @@ router.post('/reviews/:reviewId/approve', verifyJwt, async (req, res) => {
 });
 
 // Approve a tip (admin only)
-router.post('/tips/:tipId/approve', verifyJwt, async (req, res) => {
+router.post('/tips/:tipId/approve', requireAuth, async (req, res) => {
   if (!await checkPermission(req, res, 'manage-lures')) {
     return res.status(403).json({ error: 'Permission denied' });
   }
