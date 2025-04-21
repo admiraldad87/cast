@@ -40,9 +40,12 @@ router.get('/', async (req, res) => {
     
     // Get images for all lures
     console.log('Fetching lure images');
-    const images = await db.select().from(lureImages).where(
-      sql`${lureImages.lureId} IN (${lureIds.join(',')})`
-    );
+    let images = [];
+    if (lureIds.length > 0) {
+      images = await db.select().from(lureImages).where(
+        in_(lureImages.lureId, lureIds)
+      );
+    }
     console.log(`Found ${images.length} lure images`);
     
     // Map lures to include category, brand, and images
@@ -209,9 +212,12 @@ router.get('/related/:id', async (req, res) => {
     
     // For each related lure, get the primary image
     const lureIds = relatedLures.map(lure => lure.id);
-    const images = await db.select().from(lureImages)
-      .where(sql`${lureImages.lureId} IN (${lureIds.join(',')})`)
-      .orderBy(desc(lureImages.isPrimary));
+    let images = [];
+    if (lureIds.length > 0) {
+      images = await db.select().from(lureImages)
+        .where(in_(lureImages.lureId, lureIds))
+        .orderBy(desc(lureImages.isPrimary));
+    }
     
     // Get category info
     const [category] = await db.select().from(lureCategories)
@@ -308,7 +314,7 @@ router.get('/user/favorites', isAuthenticated, async (req, res) => {
     }
     
     const favoriteLures = await db.select().from(lures)
-      .where(sql`${lures.id} IN (${lureIds.join(',')})`);
+      .where(in_(lures.id, lureIds));
     
     // Get categories
     const categoryIds = favoriteLures
@@ -317,12 +323,15 @@ router.get('/user/favorites', isAuthenticated, async (req, res) => {
     
     const categories = categoryIds.length > 0 
       ? await db.select().from(lureCategories)
-          .where(sql`${lureCategories.id} IN (${categoryIds.join(',')})`)
+          .where(in_(lureCategories.id, categoryIds))
       : [];
     
     // Get images
-    const images = await db.select().from(lureImages)
-      .where(sql`${lureImages.lureId} IN (${lureIds.join(',')})`);
+    let images = [];
+    if (lureIds.length > 0) {
+      images = await db.select().from(lureImages)
+        .where(in_(lureImages.lureId, lureIds));
+    }
     
     // Combine details
     const luresWithDetails = favoriteLures.map(lure => {
@@ -355,7 +364,7 @@ router.get('/user/favorites', isAuthenticated, async (req, res) => {
 // The following routes require admin access
 
 // Create a new lure
-router.post('/lures', isAdmin, async (req, res) => {
+router.post('/', isAdmin, async (req, res) => {
   try {
     const { 
       name, 
@@ -408,7 +417,7 @@ router.post('/lures', isAdmin, async (req, res) => {
 });
 
 // Update a lure
-router.put('/lures/:id', isAdmin, async (req, res) => {
+router.put('/:id', isAdmin, async (req, res) => {
   try {
     const lureId = parseInt(req.params.id);
     const { 
@@ -468,7 +477,7 @@ router.put('/lures/:id', isAdmin, async (req, res) => {
 });
 
 // Delete a lure
-router.delete('/lures/:id', isAdmin, async (req, res) => {
+router.delete('/:id', isAdmin, async (req, res) => {
   try {
     const lureId = parseInt(req.params.id);
     
@@ -483,7 +492,7 @@ router.delete('/lures/:id', isAdmin, async (req, res) => {
 });
 
 // Add an image to a lure
-router.post('/lures/:id/images', isAdmin, async (req, res) => {
+router.post('/:id/images', isAdmin, async (req, res) => {
   try {
     const lureId = parseInt(req.params.id);
     const { imageUrl, isPrimary, title, description } = req.body;
@@ -526,7 +535,7 @@ router.post('/lures/:id/images', isAdmin, async (req, res) => {
 });
 
 // Delete a lure image
-router.delete('/lures/images/:imageId', isAdmin, async (req, res) => {
+router.delete('/images/:imageId', isAdmin, async (req, res) => {
   try {
     const imageId = parseInt(req.params.imageId);
     
