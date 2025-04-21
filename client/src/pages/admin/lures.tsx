@@ -1,0 +1,170 @@
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Helmet } from 'react-helmet';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { DataTable } from '@/components/ui/data-table';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Badge } from '@/components/ui/badge';
+import { StarRating } from '@/components/ui/star-rating';
+import { useToast } from '@/hooks/use-toast';
+import { queryClient } from '@/lib/query-client';
+import { AdminLayout } from '@/components/admin/layout';
+
+export function AdminLuresPage() {
+  const { toast } = useToast();
+  const [search, setSearch] = useState('');
+  
+  // Fetch all lures for admin
+  const { data: lures, isLoading } = useQuery({
+    queryKey: ['/api/lures/admin'],
+  });
+
+  const filteredLures = lures?.filter((lure: any) => 
+    lure.name.toLowerCase().includes(search.toLowerCase()) ||
+    lure.description.toLowerCase().includes(search.toLowerCase())
+  ) || [];
+
+  const handleDeleteLure = async (id: number) => {
+    if (!confirm('Are you sure you want to delete this lure?')) {
+      return;
+    }
+
+    try {
+      const response = await fetch(`/api/lures/${id}`, {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('token')}`
+        }
+      });
+
+      if (response.ok) {
+        queryClient.invalidateQueries({ queryKey: ['/api/lures/admin'] });
+        toast({
+          title: 'Lure Deleted',
+          description: 'The lure has been successfully deleted.',
+        });
+      } else {
+        toast({
+          title: 'Error',
+          description: 'Failed to delete the lure.',
+          variant: 'destructive',
+        });
+      }
+    } catch (error) {
+      toast({
+        title: 'Error',
+        description: 'An error occurred while deleting the lure.',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  const columns = [
+    {
+      accessorKey: 'id',
+      header: 'ID',
+      cell: ({ row }: any) => <span>{row.original.id}</span>,
+    },
+    {
+      accessorKey: 'name',
+      header: 'Name',
+      cell: ({ row }: any) => (
+        <div>
+          <div className="font-medium">{row.original.name}</div>
+          <div className="text-sm text-muted-foreground">
+            {row.original.categoryName || 'Uncategorized'}
+          </div>
+        </div>
+      ),
+    },
+    {
+      accessorKey: 'rating',
+      header: 'Rating',
+      cell: ({ row }: any) => (
+        <div className="flex items-center gap-2">
+          <StarRating rating={row.original.averageRating || 0} />
+          <span className="text-sm text-muted-foreground">
+            ({row.original.reviewCount || 0})
+          </span>
+        </div>
+      ),
+    },
+    {
+      accessorKey: 'views',
+      header: 'Views',
+      cell: ({ row }: any) => (
+        <span>{row.original.viewCount || 0}</span>
+      ),
+    },
+    {
+      accessorKey: 'status',
+      header: 'Status',
+      cell: ({ row }: any) => (
+        <Badge variant={row.original.isActive ? 'default' : 'outline'}>
+          {row.original.isActive ? 'Active' : 'Inactive'}
+        </Badge>
+      ),
+    },
+    {
+      accessorKey: 'actions',
+      header: 'Actions',
+      cell: ({ row }: any) => (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" className="h-8 w-8 p-0">
+              <span className="sr-only">Open menu</span>
+              <span className="text-lg">⋮</span>
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuLabel>Actions</DropdownMenuLabel>
+            <DropdownMenuItem onClick={() => window.location.href = `/admin/lures/edit/${row.original.id}`}>
+              Edit
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => window.location.href = `/lures/${row.original.id}`}>
+              View
+            </DropdownMenuItem>
+            <DropdownMenuItem className="text-red-600" onClick={() => handleDeleteLure(row.original.id)}>
+              Delete
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ),
+    },
+  ];
+
+  return (
+    <AdminLayout>
+      <div className="space-y-6">
+        <Helmet>
+          <title>Manage Lures - Admin Dashboard</title>
+        </Helmet>
+        
+        <div className="flex flex-col md:flex-row justify-between items-center gap-4">
+          <h1 className="text-2xl font-bold">Manage Lures</h1>
+          <div className="flex gap-2 w-full md:w-auto">
+            <Input
+              placeholder="Search lures..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="max-w-sm"
+            />
+            <Button onClick={() => window.location.href = '/admin/lures/new'}>
+              Add New Lure
+            </Button>
+          </div>
+        </div>
+        
+        <DataTable 
+          columns={columns} 
+          data={filteredLures}
+          isLoading={isLoading}
+          noResultsMessage="No lures found"
+        />
+      </div>
+    </AdminLayout>
+  );
+}
+
+export default AdminLuresPage;
