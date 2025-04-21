@@ -10,7 +10,8 @@ import {
   ShieldAlert,
   Sun,
   Moon,
-  Bell
+  Bell,
+  Fish
 } from "lucide-react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import MobileMenu from "./mobile-menu";
@@ -132,6 +133,14 @@ export default function MainHeader() {
             <Button variant="ghost" className="gap-2">
               <LucideIcons.Video className="h-4 w-4" />
               Latest Casts
+            </Button>
+          </Link>
+          
+          {/* Lure Catalog - visible to everyone */}
+          <Link href="/lures">
+            <Button variant="ghost" className="gap-2">
+              <LucideIcons.Fish className="h-4 w-4" />
+              Lure Catalog
             </Button>
           </Link>
           

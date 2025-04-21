@@ -1,202 +1,473 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Helmet } from 'react-helmet';
+import { Link } from 'wouter';
+import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { StarRating } from '@/components/ui/star-rating';
+import { Badge } from '@/components/ui/badge';
 import { 
+  Search, 
+  Filter, 
+  X, 
+  ChevronDown, 
+  ChevronUp,
+  SlidersHorizontal 
+} from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+  SheetClose,
+} from '@/components/ui/sheet';
+import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
-  SelectValue 
+  SelectValue,
 } from '@/components/ui/select';
-import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
-import { StarRating } from '@/components/ui/star-rating';
-import { Link } from 'wouter';
-import { FiSearch, FiSliders } from 'react-icons/fi';
+import { Slider } from '@/components/ui/slider';
+import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
 
 export default function LuresPage() {
-  const [isFilterOpen, setIsFilterOpen] = useState(false);
-  const [search, setSearch] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState('');
+  // State for filtering and sorting
+  const [searchQuery, setSearchQuery] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
+  const [priceRange, setPriceRange] = useState<[number, number]>([0, 200]);
+  const [sortBy, setSortBy] = useState('popular');
+  const [showFilters, setShowFilters] = useState(false);
   
-  // Fetch lures
-  const { data, isLoading } = useQuery({
-    queryKey: [`/api/lures`],
+  // Fetch lures data
+  const { data: lures, isLoading } = useQuery({
+    queryKey: ['/api/lures'],
   });
-
+  
   // Fetch categories for filter
   const { data: categories } = useQuery({
-    queryKey: [`/api/lures/categories`],
+    queryKey: ['/api/lure-categories'],
   });
   
-  // Filter lures based on search and category
-  const filteredLures = data?.lures?.filter((lure: any) => {
-    const searchMatch = search === '' || 
-      lure.name.toLowerCase().includes(search.toLowerCase()) || 
-      lure.description?.toLowerCase().includes(search.toLowerCase()) ||
-      lure.manufacturer?.toLowerCase().includes(search.toLowerCase());
-      
-    const categoryMatch = categoryFilter === '' || 
-      lure.categoryId?.toString() === categoryFilter;
-      
-    return searchMatch && categoryMatch;
+  // Filter and sort the lures
+  const filteredLures = lures?.lures
+    ? lures.lures.filter((lure: any) => {
+        // Search filter
+        const matchesSearch = searchQuery
+          ? lure.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            (lure.description && lure.description.toLowerCase().includes(searchQuery.toLowerCase()))
+          : true;
+        
+        // Category filter
+        const matchesCategory = categoryFilter 
+          ? lure.categoryId === parseInt(categoryFilter) 
+          : true;
+        
+        // Price filter
+        const matchesPrice = lure.price 
+          ? lure.price >= priceRange[0] && lure.price <= priceRange[1]
+          : true;
+          
+        return matchesSearch && matchesCategory && matchesPrice;
+      })
+    : [];
+  
+  // Sort the filtered lures
+  const sortedLures = [...filteredLures].sort((a: any, b: any) => {
+    switch (sortBy) {
+      case 'price-asc':
+        return (a.price || 0) - (b.price || 0);
+      case 'price-desc':
+        return (b.price || 0) - (a.price || 0);
+      case 'rating':
+        return (b.averageRating || 0) - (a.averageRating || 0);
+      case 'newest':
+        return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
+      case 'alphabetical':
+        return a.name.localeCompare(b.name);
+      case 'popular':
+      default:
+        return (b.viewCount || 0) - (a.viewCount || 0);
+    }
   });
+  
+  // Reset filters
+  const resetFilters = () => {
+    setSearchQuery('');
+    setCategoryFilter(null);
+    setPriceRange([0, 200]);
+    setSortBy('popular');
+  };
 
   return (
     <div className="container mx-auto py-8 px-4">
       <Helmet>
-        <title>Lure Catalog - Find the Perfect Fishing Lures</title>
+        <title>Fishing Lure Catalog</title>
+        <meta name="description" content="Browse our collection of fishing lures" />
       </Helmet>
       
-      <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between mb-8">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
         <div>
           <h1 className="text-3xl font-bold">Fishing Lure Catalog</h1>
-          <p className="text-muted-foreground mt-2">
-            Browse our collection of fishing lures to find the perfect match for your next fishing trip
+          <p className="text-muted-foreground mt-1">
+            Find the perfect lure for your next fishing adventure
           </p>
         </div>
         
-        <Button 
-          variant="outline"
-          size="sm"
-          className="w-full md:w-auto"
-          onClick={() => setIsFilterOpen(!isFilterOpen)}
-        >
-          <FiSliders className="h-4 w-4 mr-2" />
-          Filter Options
-        </Button>
-      </div>
-      
-      <div className={`mb-6 grid gap-4 ${isFilterOpen ? 'block' : 'hidden'}`}>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="relative">
-            <Input
-              placeholder="Search lures..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pr-10"
-            />
-            <FiSearch className="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground" />
-          </div>
+        <div className="flex gap-2">
+          {/* Sort dropdown */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" className="flex items-center gap-2">
+                <SlidersHorizontal className="h-4 w-4" />
+                Sort
+                <ChevronDown className="h-4 w-4 ml-1" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-48">
+              <DropdownMenuRadioGroup value={sortBy} onValueChange={setSortBy}>
+                <DropdownMenuRadioItem value="popular">Most Popular</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="rating">Highest Rated</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="price-asc">Price: Low to High</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="price-desc">Price: High to Low</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="newest">Newest First</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="alphabetical">Alphabetical</DropdownMenuRadioItem>
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
           
-          <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-            <SelectTrigger>
-              <SelectValue placeholder="All Categories" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="">All Categories</SelectItem>
-              {categories?.map((category: any) => (
-                <SelectItem key={category.id} value={category.id.toString()}>
-                  {category.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          
-          <Button 
-            variant="secondary"
-            onClick={() => {
-              setSearch('');
-              setCategoryFilter('');
-            }}
-          >
-            Reset Filters
-          </Button>
+          {/* Filter sidebar trigger (for mobile) */}
+          <Sheet>
+            <SheetTrigger asChild>
+              <Button variant="outline" className="sm:hidden">
+                <Filter className="h-4 w-4 mr-2" />
+                Filters
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="right" className="w-full sm:max-w-md">
+              <SheetHeader>
+                <SheetTitle>Filter Lures</SheetTitle>
+                <SheetDescription>
+                  Apply filters to find the perfect lure
+                </SheetDescription>
+              </SheetHeader>
+              
+              <div className="mt-6 space-y-6">
+                {/* Categories */}
+                <div>
+                  <h3 className="font-medium mb-3">Lure Categories</h3>
+                  <div className="space-y-2">
+                    {categories ? (
+                      categories.map((category: any) => (
+                        <div key={category.id} className="flex items-center space-x-2">
+                          <Checkbox 
+                            id={`cat-${category.id}`} 
+                            checked={categoryFilter === category.id.toString()}
+                            onCheckedChange={(checked) => 
+                              setCategoryFilter(checked ? category.id.toString() : null)
+                            }
+                          />
+                          <label 
+                            htmlFor={`cat-${category.id}`}
+                            className="text-sm cursor-pointer"
+                          >
+                            {category.name}
+                          </label>
+                        </div>
+                      ))
+                    ) : (
+                      <p className="text-muted-foreground text-sm">Loading categories...</p>
+                    )}
+                  </div>
+                </div>
+                
+                {/* Price Range */}
+                <div>
+                  <h3 className="font-medium mb-3">Price Range</h3>
+                  <div className="space-y-3">
+                    <Slider
+                      value={priceRange}
+                      min={0}
+                      max={200}
+                      step={5}
+                      onValueChange={(value) => setPriceRange(value as [number, number])}
+                    />
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm">${priceRange[0]}</span>
+                      <span className="text-sm">${priceRange[1]}</span>
+                    </div>
+                  </div>
+                </div>
+                
+                <Separator />
+                
+                {/* Action buttons */}
+                <div className="flex justify-between pt-4">
+                  <Button variant="outline" onClick={resetFilters}>
+                    Reset All
+                  </Button>
+                  <SheetClose asChild>
+                    <Button>Apply Filters</Button>
+                  </SheetClose>
+                </div>
+              </div>
+            </SheetContent>
+          </Sheet>
         </div>
       </div>
-
-      {isLoading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+      
+      {/* Search and filter bar */}
+      <div className="flex flex-col sm:flex-row gap-4 mb-8">
+        {/* Search input */}
+        <div className="relative flex-grow">
+          <Input
+            placeholder="Search for lures..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-10"
+          />
+          <Search className="h-4 w-4 absolute left-3 top-3 text-muted-foreground" />
+          {searchQuery && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="absolute right-1 top-1 h-8 w-8"
+              onClick={() => setSearchQuery('')}
+            >
+              <X className="h-4 w-4" />
+            </Button>
+          )}
+        </div>
+        
+        {/* Desktop filters */}
+        <div className="hidden sm:flex items-center gap-4">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="flex items-center gap-1"
+            onClick={() => setShowFilters(!showFilters)}
+          >
+            <Filter className="h-4 w-4" />
+            Filters
+            {showFilters ? (
+              <ChevronUp className="h-3 w-3 ml-1" />
+            ) : (
+              <ChevronDown className="h-3 w-3 ml-1" />
+            )}
+          </Button>
+          
+          {categoryFilter && (
+            <Badge
+              variant="outline"
+              className="flex items-center gap-1"
+            >
+              {categories?.find((c: any) => c.id.toString() === categoryFilter)?.name}
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-4 w-4 p-0 ml-1"
+                onClick={() => setCategoryFilter(null)}
+              >
+                <X className="h-3 w-3" />
+              </Button>
+            </Badge>
+          )}
+          
+          {(priceRange[0] > 0 || priceRange[1] < 200) && (
+            <Badge variant="outline" className="flex items-center gap-1">
+              ${priceRange[0]} - ${priceRange[1]}
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-4 w-4 p-0 ml-1"
+                onClick={() => setPriceRange([0, 200])}
+              >
+                <X className="h-3 w-3" />
+              </Button>
+            </Badge>
+          )}
+          
+          {(searchQuery || categoryFilter || priceRange[0] > 0 || priceRange[1] < 200) && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-muted-foreground"
+              onClick={resetFilters}
+            >
+              Clear all
+            </Button>
+          )}
+        </div>
+      </div>
+      
+      {/* Advanced desktop filter panel */}
+      {showFilters && (
+        <div className="hidden sm:block bg-muted/30 rounded-lg p-6 mb-8 border">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {/* Categories */}
+            <div>
+              <h3 className="font-medium mb-3">Lure Categories</h3>
+              <Select value={categoryFilter || ''} onValueChange={(value) => setCategoryFilter(value || null)}>
+                <SelectTrigger>
+                  <SelectValue placeholder="All Categories" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="">All Categories</SelectItem>
+                  {categories?.map((category: any) => (
+                    <SelectItem key={category.id} value={category.id.toString()}>
+                      {category.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            
+            {/* Price Range */}
+            <div>
+              <h3 className="font-medium mb-3">Price Range</h3>
+              <div className="space-y-3 px-2">
+                <Slider
+                  value={priceRange}
+                  min={0}
+                  max={200}
+                  step={5}
+                  onValueChange={(value) => setPriceRange(value as [number, number])}
+                />
+                <div className="flex items-center justify-between">
+                  <span className="text-sm">${priceRange[0]}</span>
+                  <span className="text-sm">${priceRange[1]}</span>
+                </div>
+              </div>
+            </div>
+            
+            {/* Sort By */}
+            <div>
+              <h3 className="font-medium mb-3">Sort Results</h3>
+              <Select value={sortBy} onValueChange={(value) => setSortBy(value)}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Sort by" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="popular">Most Popular</SelectItem>
+                  <SelectItem value="rating">Highest Rated</SelectItem>
+                  <SelectItem value="price-asc">Price: Low to High</SelectItem>
+                  <SelectItem value="price-desc">Price: High to Low</SelectItem>
+                  <SelectItem value="newest">Newest First</SelectItem>
+                  <SelectItem value="alphabetical">Alphabetical</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </div>
+      )}
+      
+      {/* Results count */}
+      <div className="flex justify-between items-center mb-6">
+        <p className="text-muted-foreground">
+          {sortedLures.length} {sortedLures.length === 1 ? 'result' : 'results'}
+          {searchQuery && <span> for "{searchQuery}"</span>}
+        </p>
+      </div>
+      
+      {/* Loading state */}
+      {isLoading && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+          {[...Array(8)].map((_, i) => (
             <Card key={i} className="overflow-hidden">
               <div className="aspect-square bg-muted animate-pulse" />
               <CardContent className="p-4">
-                <div className="h-6 bg-muted animate-pulse rounded mb-2" />
-                <div className="h-4 bg-muted animate-pulse rounded w-3/4 mb-4" />
-                <div className="h-5 bg-muted animate-pulse rounded w-1/3" />
+                <div className="h-4 bg-muted animate-pulse rounded w-3/4 mb-2"></div>
+                <div className="h-4 bg-muted animate-pulse rounded w-1/2 mb-4"></div>
+                <div className="flex justify-between items-center">
+                  <div className="h-4 bg-muted animate-pulse rounded w-1/4"></div>
+                  <div className="h-4 bg-muted animate-pulse rounded w-1/4"></div>
+                </div>
               </CardContent>
             </Card>
           ))}
         </div>
-      ) : filteredLures?.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {filteredLures.map((lure: any) => (
-            <Link href={`/lures/${lure.id}`} key={lure.id}>
-              <Card className="overflow-hidden cursor-pointer hover:shadow-md transition-shadow">
-                <div className="aspect-square bg-muted flex items-center justify-center relative">
-                  {lure.featuredImage ? (
-                    <img
-                      src={lure.featuredImage}
-                      alt={lure.name}
-                      className="object-contain w-full h-full p-4"
-                    />
-                  ) : (
-                    <div className="text-muted-foreground text-sm">No image available</div>
-                  )}
-                  
-                  {lure.featured && (
-                    <Badge variant="secondary" className="absolute top-2 right-2">
-                      Featured
-                    </Badge>
-                  )}
-                </div>
-                
-                <CardContent className="p-4">
-                  <h3 className="font-semibold text-lg truncate mb-1">{lure.name}</h3>
-                  <p className="text-muted-foreground text-sm mb-2 truncate">
-                    {lure.manufacturer || lure.brandName || 'Unknown manufacturer'}
-                  </p>
-                  
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center">
-                      <StarRating rating={lure.averageRating || 0} />
-                      <span className="text-xs text-muted-foreground ml-1">
-                        ({lure.reviewCount || 0})
-                      </span>
-                    </div>
-                    
-                    {lure.price && (
-                      <span className="font-semibold">${lure.price.toFixed(2)}</span>
-                    )}
-                  </div>
-                  
-                  {lure.categoryName && (
-                    <Badge variant="outline" className="mt-2">
-                      {lure.categoryName}
-                    </Badge>
-                  )}
-                </CardContent>
-              </Card>
-            </Link>
-          ))}
-        </div>
-      ) : (
-        <div className="text-center py-16">
-          <h3 className="text-lg font-medium mb-2">No lures found</h3>
-          <p className="text-muted-foreground mb-4">
-            Try adjusting your search criteria or browse all lures
-          </p>
-          <Button 
-            variant="outline"
-            onClick={() => {
-              setSearch('');
-              setCategoryFilter('');
-            }}
-          >
-            Show All Lures
-          </Button>
-        </div>
       )}
       
-      {data?.pagination && data?.lures?.length > 0 && (
-        <div className="mt-8 flex items-center justify-between">
-          <div className="text-sm text-muted-foreground">
-            Showing {filteredLures?.length} of {data.pagination.totalItems} lures
-          </div>
-        </div>
+      {/* Lures grid */}
+      {!isLoading && (
+        <>
+          {sortedLures.length === 0 ? (
+            <div className="text-center py-12">
+              <h2 className="text-2xl font-bold mb-2">No lures found</h2>
+              <p className="text-muted-foreground mb-6">
+                Try adjusting your filters or search terms
+              </p>
+              <Button onClick={resetFilters}>Clear Filters</Button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+              {sortedLures.map((lure: any) => (
+                <Link href={`/lures/${lure.id}`} key={lure.id}>
+                  <Card className="overflow-hidden cursor-pointer hover:shadow-md transition-shadow h-full">
+                    <div className="aspect-square bg-muted flex items-center justify-center p-4">
+                      {lure.featuredImage ? (
+                        <img
+                          src={lure.featuredImage}
+                          alt={lure.name}
+                          className="object-contain max-h-full max-w-full"
+                        />
+                      ) : (
+                        <div className="text-muted-foreground text-sm">No image</div>
+                      )}
+                    </div>
+                    
+                    <CardContent className="p-4">
+                      <h3 className="font-semibold text-lg truncate">{lure.name}</h3>
+                      
+                      {lure.categoryName && (
+                        <Badge variant="outline" className="mb-2">
+                          {lure.categoryName}
+                        </Badge>
+                      )}
+                      
+                      <div className="flex items-center gap-1 mb-2">
+                        <StarRating rating={lure.averageRating || 0} />
+                        <span className="text-xs text-muted-foreground">
+                          ({lure.reviewCount || 0})
+                        </span>
+                      </div>
+                      
+                      {lure.description && (
+                        <p className="text-sm text-muted-foreground mb-3 line-clamp-2">
+                          {lure.description}
+                        </p>
+                      )}
+                      
+                      <div className="flex items-center justify-between">
+                        {lure.manufacturer && (
+                          <p className="text-xs text-muted-foreground truncate">
+                            {lure.manufacturer}
+                          </p>
+                        )}
+                        
+                        {lure.price && (
+                          <p className="font-semibold">${lure.price.toFixed(2)}</p>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                </Link>
+              ))}
+            </div>
+          )}
+        </>
       )}
     </div>
   );

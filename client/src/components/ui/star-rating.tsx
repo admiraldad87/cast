@@ -1,5 +1,5 @@
-import React from 'react';
-import { FiStar } from 'react-icons/fi';
+import { FC } from 'react';
+import { Star } from 'lucide-react';
 
 interface StarRatingProps {
   rating: number;
@@ -9,50 +9,42 @@ interface StarRatingProps {
   className?: string;
 }
 
-export function StarRating({
+export const StarRating: FC<StarRatingProps> = ({
   rating,
   max = 5,
   size = 16,
-  color = 'gold',
-  className = ''
-}: StarRatingProps) {
-  // Ensure rating is between 0 and max
-  const normalizedRating = Math.min(Math.max(0, rating), max);
-  
-  // Create an array of max length
-  const stars = Array.from({ length: max }, (_, index) => {
-    const filled = index + 1 <= normalizedRating;
-    const half = !filled && index + 0.5 <= normalizedRating;
-    
-    return (
-      <div key={index} className="relative">
-        {/* Empty star background */}
-        <FiStar 
-          size={size} 
-          className="text-muted-foreground"
-          style={{ fill: 'none', stroke: 'currentColor' }}
-        />
-        
-        {/* Filled or half-filled star */}
-        {(filled || half) && (
-          <div 
-            className="absolute top-0 left-0 overflow-hidden"
-            style={{ width: filled ? '100%' : '50%' }}
-          >
-            <FiStar 
-              size={size} 
-              className="text-primary"
-              style={{ fill: color, stroke: 'currentColor' }}
-            />
-          </div>
-        )}
-      </div>
-    );
-  });
+  color = 'text-yellow-400',
+  className = '',
+}) => {
+  // Round rating to nearest half
+  const roundedRating = Math.round(rating * 2) / 2;
   
   return (
     <div className={`flex items-center ${className}`}>
-      {stars}
+      {[...Array(max)].map((_, i) => {
+        const starValue = i + 1;
+        const fillPercentage = Math.min(100, Math.max(0, (roundedRating - i) * 100));
+        
+        return (
+          <div key={i} className="relative">
+            <Star
+              size={size}
+              className="text-gray-300"
+              strokeWidth={1.5}
+            />
+            <div
+              className="absolute top-0 left-0 overflow-hidden"
+              style={{ width: `${fillPercentage}%` }}
+            >
+              <Star
+                size={size}
+                className={color}
+                strokeWidth={1.5}
+              />
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
-}
+};
