@@ -676,6 +676,20 @@ export const insertAwardSchema = createInsertSchema(awards);
 export const selectAwardSchema = createSelectSchema(awards);
 
 // Lure database tables
+// Lure Brand Table
+export const lureBrands = pgTable("lure_brands", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description"),
+  website: text("website"),
+  logoUrl: text("logo_url"),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+  createdBy: integer("created_by").references(() => users.id),
+  order: integer("order").default(0),
+});
+
 export const lureCategories = pgTable("lure_categories", {
   id: serial("id").primaryKey(),
   name: text("name").notNull().unique(),
@@ -730,6 +744,41 @@ export const lureReviews = pgTable("lure_reviews", {
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
+
+export const lureImages = pgTable("lure_images", {
+  id: serial("id").primaryKey(),
+  lureId: integer("lure_id").references(() => lures.id, { onDelete: "cascade" }).notNull(),
+  imageUrl: text("image_url").notNull(),
+  isPrimary: boolean("is_primary").default(false),
+  order: integer("order").default(0),
+  title: text("title"),
+  description: text("description"),
+  uploadedBy: integer("uploaded_by").references(() => users.id),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const lureTips = pgTable("lure_tips", {
+  id: serial("id").primaryKey(),
+  lureId: integer("lure_id").references(() => lures.id, { onDelete: "cascade" }).notNull(),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  tip: text("tip").notNull(),
+  isApproved: boolean("is_approved").default(false),
+  approvedBy: integer("approved_by").references(() => users.id),
+  approvedAt: timestamp("approved_at"),
+  upvotes: integer("upvotes").default(0),
+  reportCount: integer("report_count").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const userFavoriteLures = pgTable("user_favorite_lures", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  lureId: integer("lure_id").references(() => lures.id).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (t) => ({
+  unq: unique().on(t.userId, t.lureId),
+}));
 
 export const lureFavorites = pgTable("lure_favorites", {
   id: serial("id").primaryKey(),
