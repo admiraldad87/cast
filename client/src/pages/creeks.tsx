@@ -59,8 +59,10 @@ export default function CreeksPage() {
   // Data fetching
   const { data: countiesData } = useCounties(selectedState);
   console.log('Counties data:', countiesData);
+  console.log('Selected state:', selectedState);
   const counties = countiesData?.counties || [];
-  // Hardcode state options to ensure they're available
+  
+  // Always use these hardcoded state options
   const stateOptions = [
     { code: 'OH', name: 'Ohio' },
     { code: 'IN', name: 'Indiana' },
