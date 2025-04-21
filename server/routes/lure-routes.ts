@@ -13,6 +13,14 @@ import { isAuthenticated, isAdmin } from '../middleware/auth';
 
 const router = express.Router();
 
+// Helper function to create slug
+const createSlug = (text: string) => {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '');
+};
+
 // Get all lures (public)
 router.get('/', async (req, res) => {
   try {
@@ -105,14 +113,6 @@ router.get('/brands', async (req, res) => {
     res.status(500).json({ error: 'Failed to fetch lure brands' });
   }
 });
-
-// Helper function to create slug
-const createSlug = (text: string) => {
-  return text
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/(^-|-$)/g, '');
-};
 
 // Get single lure details by slug (public)
 router.get('/:slug', async (req, res) => {
@@ -386,31 +386,33 @@ router.delete('/:id/favorite', isAuthenticated, async (req, res) => {
   }
 });
 
-// Get user's favorite lures
-router.get('/user/favorites', isAuthenticated, async (req, res) => {
+// Get current user's favorite lures
+router.get('/favorites/user', isAuthenticated, async (req, res) => {
   try {
     const userId = req.user!.id;
 
-    // Get user's favorites
+    // Get favorites for the current user
     const favorites = await db.select().from(lureFavorites)
-      .where(eq(lureFavorites.userId, userId));
+      .where(eq(lureFavorites.userId, userId))
+      .orderBy(desc(lureFavorites.createdAt));
 
-    // Get lure details for favorites
+    // Get lure IDs from favorites
     const lureIds = favorites.map(fav => fav.lureId);
 
-    if (lureIds.length === 0) {
-      return res.status(200).json([]);
+    // Get the lures
+    let favoriteLures = [];
+    if (lureIds.length > 0) {
+      favoriteLures = await db.select().from(lures)
+        .where(inArray(lures.id, lureIds));
     }
 
-    const favoriteLures = await db.select().from(lures)
-      .where(inArray(lures.id, lureIds));
-
-    // Get categories
+    // Get category IDs
     const categoryIds = favoriteLures
       .map(lure => lure.categoryId)
-      .filter(id => id !== null) as number[];
+      .filter(Boolean) as number[];
 
-    const categories = categoryIds.length > 0 
+    // Get categories
+    const categories = categoryIds.length > 0
       ? await db.select().from(lureCategories)
           .where(inArray(lureCategories.id, categoryIds))
       : [];
@@ -634,7 +636,7 @@ router.delete('/images/:imageId', isAdmin, async (req, res) => {
 
     // Delete image
     await db.delete(lureImages).where(eq(lureImages.id, imageId));
-
+    
     res.status(200).json({ success: true, message: 'Image deleted successfully' });
   } catch (error) {
     console.error('Error deleting lure image:', error);
@@ -642,4 +644,5 @@ router.delete('/images/:imageId', isAdmin, async (req, res) => {
   }
 });
 
+// Export router
 export default router;
