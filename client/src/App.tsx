@@ -33,6 +33,10 @@ import CreekDetailsPage from "@/pages/creek-details";
 import { getCreekIdFromSlug } from "@/utils/url-helpers";
 import EditCast from "@/pages/edit-cast";
 import TournamentsPage from "@/pages/admin/tournaments";
+import LuresPage from "@/pages/lures";
+import LureDetailsPage from "@/pages/lure-details";
+import AdminLuresPage from "@/pages/admin/lures";
+import LureFormPage from "@/pages/admin/lure-form";
 // Removed TrendingLocationsPage import
 
 
@@ -402,6 +406,14 @@ function Router() {
           component={() => <PublicRoute component={FeaturedCastsPage} />}
         />
         <Route
+          path="/lures"
+          component={() => <PublicRoute component={LuresPage} />}
+        />
+        <Route
+          path="/lures/:id"
+          component={() => <PublicRoute component={LureDetailsPage} />}
+        />
+        <Route
           path="/admin/featured-casts"
           component={() => (
             <ProtectedRoute
@@ -426,6 +438,36 @@ function Router() {
           component={() => (
             <ProtectedRoute
               component={TournamentsPage}
+              requireAdmin
+              layout={AdminLayout}
+            />
+          )}
+        />
+        <Route
+          path="/admin/lures"
+          component={() => (
+            <ProtectedRoute
+              component={AdminLuresPage}
+              requireAdmin
+              layout={AdminLayout}
+            />
+          )}
+        />
+        <Route
+          path="/admin/lures/new"
+          component={() => (
+            <ProtectedRoute
+              component={LureFormPage}
+              requireAdmin
+              layout={AdminLayout}
+            />
+          )}
+        />
+        <Route
+          path="/admin/lures/edit/:id"
+          component={() => (
+            <ProtectedRoute
+              component={LureFormPage}
               requireAdmin
               layout={AdminLayout}
             />

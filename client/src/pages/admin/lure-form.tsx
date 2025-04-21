@@ -22,7 +22,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { AdminLayout } from '@/components/admin/layout';
+import AdminLayout from '@/components/admin/layout';
 
 // Lure form schema with validation
 const lureSchema = z.object({

@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { StarRating } from '@/components/ui/star-rating';
 import { useToast } from '@/hooks/use-toast';
 import { queryClient } from '@/lib/query-client';
-import { AdminLayout } from '@/components/admin/layout';
+import AdminLayout from '@/components/admin/layout';
 
 export function AdminLuresPage() {
   const { toast } = useToast();
