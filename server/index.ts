@@ -175,8 +175,13 @@ if (isProduction) {
   // Set proper MIME types
   express.static.mime.define({
     'application/javascript': ['js', 'mjs', 'jsx', 'ts', 'tsx'],
-    'text/javascript': ['js', 'mjs', 'jsx', 'ts', 'tsx']
+    'text/javascript': ['js', 'mjs', 'jsx', 'ts', 'tsx'],
+    'image/svg+xml': ['svg']
   });
+  
+  // Serve static files from public directory
+  app.use('/public', express.static('public'));
+  
 
   // Add logging middleware
   app.use((req, res, next) => {
