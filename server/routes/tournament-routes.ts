@@ -1,10 +1,8 @@
 import { Router } from 'express';
 import { db } from '../db';
-import { tournaments, tournamentParticipants, tournamentCatches, tournamentLeaderboard, tournamentAnnouncements, tournamentRules, tournamentPrizes } from '@shared/schema';
+import { tournaments, tournamentParticipants, tournamentCatches, tournamentLeaderboard, tournamentAnnouncements, tournamentRules, tournamentPrizes, creeks } from '@shared/schema';
 import { eq, desc, and, sql, gte, lte } from 'drizzle-orm';
 import { z } from 'zod';
-import { authenticateJWT } from '../jwt-auth';
-import { checkPermission } from '../middleware/permissions';
 
 const router = Router();
 
@@ -23,7 +21,6 @@ const validateAdminOnly = async (req, res, next) => {
 };
 
 // Apply admin access validation to all tournament routes
-router.use(authenticateJWT);
 router.use(validateAdminOnly);
 
 // Get all tournaments (admin only)

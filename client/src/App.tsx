@@ -32,6 +32,7 @@ import SiteNotificationsAdmin from "@/pages/admin/site-notifications";
 import CreekDetailsPage from "@/pages/creek-details";
 import { getCreekIdFromSlug } from "@/utils/url-helpers";
 import EditCast from "@/pages/edit-cast";
+import TournamentsPage from "@/pages/admin/tournaments";
 // Removed TrendingLocationsPage import
 
 
@@ -415,6 +416,16 @@ function Router() {
           component={() => (
             <ProtectedRoute
               component={SiteNotificationsAdmin}
+              requireAdmin
+              layout={AdminLayout}
+            />
+          )}
+        />
+        <Route
+          path="/admin/tournaments"
+          component={() => (
+            <ProtectedRoute
+              component={TournamentsPage}
               requireAdmin
               layout={AdminLayout}
             />

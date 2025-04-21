@@ -10,6 +10,7 @@ import creekRoutes from "./routes/creek-routes";
 import weatherRoutes from "./routes/weather-routes";
 import featuredCastsRoutes from "./routes/featured-casts";
 import siteNotificationRoutes from "./routes/site-notifications";
+import tournamentRoutes from "./routes/tournament-routes";
 // Tutorial routes are now directly integrated in this file
 import {
   casts,
@@ -6964,6 +6965,9 @@ export function registerRoutes(app: Express): void {
   app.use('/', creekRoutes);
   app.use('/', siteNotificationRoutes);
   app.use('/', weatherRoutes);
+  
+  // Tournament management system (admin only)
+  app.use('/api/tournaments', tournamentRoutes);
   
   // Tutorial routes (integrated directly rather than imported)
   
