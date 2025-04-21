@@ -1,0 +1,79 @@
+<svg width="200" height="120" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="headGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color: #333333; stop-opacity: 1" />
+      <stop offset="100%" style="stop-color: #111111; stop-opacity: 1" />
+    </linearGradient>
+    <linearGradient id="skirtGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color: #3f51b5; stop-opacity: 1" />
+      <stop offset="100%" style="stop-color: #1a237e; stop-opacity: 1" />
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="3" />
+      <feOffset dx="2" dy="4" result="offsetblur" />
+      <feComponentTransfer>
+        <feFuncA type="linear" slope="0.3" />
+      </feComponentTransfer>
+      <feMerge>
+        <feMergeNode />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+  
+  <!-- Jig Head -->
+  <path d="M 90,40 L 100,30 L 110,40 Z" fill="url(#headGradient)" stroke="#000" stroke-width="1" filter="url(#shadow)" />
+  
+  <!-- Weed Guard -->
+  <path d="M 95,30 C 95,10 105,10 105,30" fill="none" stroke="#999" stroke-width="1" stroke-dasharray="2,1" />
+  
+  <!-- Hook -->
+  <path d="M 100,40 C 100,60 120,80 115,90 C 110,95 105,90 110,85" fill="none" stroke="#cc0000" stroke-width="2" />
+  
+  <!-- Line Tie -->
+  <circle cx="100" cy="25" r="2" fill="#ccc" stroke="#333" stroke-width="0.5" />
+  <path d="M 100,25 L 100,30" stroke="#333" stroke-width="1" />
+  
+  <!-- Skirt Strands -->
+  <g opacity="0.8">
+    <path d="M 90,40 Q 70,60 60,90" stroke="url(#skirtGradient)" stroke-width="2" />
+    <path d="M 92,40 Q 75,65 65,90" stroke="url(#skirtGradient)" stroke-width="2" />
+    <path d="M 94,40 Q 80,65 75,90" stroke="url(#skirtGradient)" stroke-width="2" />
+    <path d="M 96,40 Q 85,70 83,95" stroke="url(#skirtGradient)" stroke-width="2" />
+    <path d="M 98,40 Q 90,70 93,95" stroke="url(#skirtGradient)" stroke-width="2" />
+    <path d="M 100,40 Q 100,70 100,95" stroke="url(#skirtGradient)" stroke-width="2" />
+    <path d="M 102,40 Q 110,70 107,95" stroke="url(#skirtGradient)" stroke-width="2" />
+    <path d="M 104,40 Q 115,70 117,95" stroke="url(#skirtGradient)" stroke-width="2" />
+    <path d="M 106,40 Q 120,65 125,90" stroke="url(#skirtGradient)" stroke-width="2" />
+    <path d="M 108,40 Q 125,65 135,90" stroke="url(#skirtGradient)" stroke-width="2" />
+    <path d="M 110,40 Q 130,60 140,90" stroke="url(#skirtGradient)" stroke-width="2" />
+  </g>
+  
+  <!-- Glitter in Skirt -->
+  <g fill="#ffcc00" opacity="0.9">
+    <circle cx="85" cy="60" r="0.8" />
+    <circle cx="90" cy="65" r="0.8" />
+    <circle cx="95" cy="62" r="0.8" />
+    <circle cx="100" cy="68" r="0.8" />
+    <circle cx="105" cy="62" r="0.8" />
+    <circle cx="110" cy="65" r="0.8" />
+    <circle cx="115" cy="60" r="0.8" />
+    <circle cx="80" cy="70" r="0.8" />
+    <circle cx="90" cy="75" r="0.8" />
+    <circle cx="100" cy="78" r="0.8" />
+    <circle cx="110" cy="75" r="0.8" />
+    <circle cx="120" cy="70" r="0.8" />
+    <circle cx="75" cy="80" r="0.8" />
+    <circle cx="85" cy="85" r="0.8" />
+    <circle cx="95" cy="88" r="0.8" />
+    <circle cx="105" cy="88" r="0.8" />
+    <circle cx="115" cy="85" r="0.8" />
+    <circle cx="125" cy="80" r="0.8" />
+  </g>
+  
+  <!-- Skirt Collar -->
+  <ellipse cx="100" cy="40" rx="10" ry="3" fill="#dddddd" stroke="#999" stroke-width="0.5" />
+  
+  <!-- Weed Guard Tie -->
+  <path d="M 98,34 L 102,34" stroke="#fff" stroke-width="1" />
+</svg>

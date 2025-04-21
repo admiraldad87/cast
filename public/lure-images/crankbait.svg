@@ -1,0 +1,56 @@
+<svg width="200" height="100" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bodyGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color: #4a86e8; stop-opacity: 1" />
+      <stop offset="100%" style="stop-color: #0b5394; stop-opacity: 1" />
+    </linearGradient>
+    <radialGradient id="eyeGradient" cx="50%" cy="50%" r="50%" fx="30%" fy="30%">
+      <stop offset="0%" style="stop-color: white; stop-opacity: 1" />
+      <stop offset="20%" style="stop-color: white; stop-opacity: 1" />
+      <stop offset="100%" style="stop-color: black; stop-opacity: 1" />
+    </radialGradient>
+  </defs>
+  
+  <!-- Diving bill -->
+  <path d="M 20,50 L 40,40 L 40,60 Z" fill="#c0c0c0" stroke="#333" stroke-width="1" />
+  
+  <!-- Main body -->
+  <ellipse cx="90" cy="50" rx="50" ry="30" fill="url(#bodyGradient)" stroke="#333" stroke-width="1" />
+  
+  <!-- Tail -->
+  <path d="M 140,50 L 180,30 L 180,70 Z" fill="url(#bodyGradient)" stroke="#333" stroke-width="1" />
+  
+  <!-- Eye -->
+  <circle cx="60" cy="45" r="5" fill="url(#eyeGradient)" stroke="#333" stroke-width="1" />
+  
+  <!-- Gill plate -->
+  <path d="M 65,35 C 70,40 70,60 65,65" fill="none" stroke="#333" stroke-width="1" />
+  
+  <!-- Hook -->
+  <path d="M 90,65 C 90,75 100,80 110,75 C 115,73 115,80 110,85" fill="none" stroke="#cc0000" stroke-width="2" />
+  
+  <!-- Scale pattern -->
+  <g stroke="#ffffff" stroke-width="0.5" fill="none" opacity="0.3">
+    <path d="M 70,35 C 75,33 80,33 85,35" />
+    <path d="M 70,40 C 75,38 80,38 85,40" />
+    <path d="M 70,45 C 75,43 80,43 85,45" />
+    <path d="M 70,50 C 75,48 80,48 85,50" />
+    <path d="M 70,55 C 75,53 80,53 85,55" />
+    <path d="M 70,60 C 75,58 80,58 85,60" />
+    <path d="M 85,35 C 90,33 95,33 100,35" />
+    <path d="M 85,40 C 90,38 95,38 100,40" />
+    <path d="M 85,45 C 90,43 95,43 100,45" />
+    <path d="M 85,50 C 90,48 95,48 100,50" />
+    <path d="M 85,55 C 90,53 95,53 100,55" />
+    <path d="M 85,60 C 90,58 95,58 100,60" />
+    <path d="M 100,35 C 105,33 110,33 115,35" />
+    <path d="M 100,40 C 105,38 110,38 115,40" />
+    <path d="M 100,45 C 105,43 110,43 115,45" />
+    <path d="M 100,50 C 105,48 110,48 115,50" />
+    <path d="M 100,55 C 105,53 110,53 115,55" />
+    <path d="M 100,60 C 105,58 110,58 115,60" />
+  </g>
+  
+  <!-- Stripe -->
+  <path d="M 60,65 L 130,40" stroke="#ffcc00" stroke-width="3" stroke-opacity="0.7" />
+</svg>
