@@ -1,0 +1,748 @@
+import { Router } from 'express';
+import { db } from '../db';
+import { tournaments, tournamentParticipants, tournamentCatches, tournamentLeaderboard, tournamentAnnouncements, tournamentRules, tournamentPrizes } from '@shared/schema';
+import { eq, desc, and, sql, gte, lte } from 'drizzle-orm';
+import { z } from 'zod';
+import { authenticateJWT } from '../jwt-auth';
+import { checkPermission } from '../middleware/permissions';
+
+const router = Router();
+
+// Validate user is admin
+const validateAdminOnly = async (req, res, next) => {
+  try {
+    // Check if the user is authenticated and is an admin
+    if (!req.user || !req.user.isAdmin) {
+      return res.status(403).json({ error: 'Forbidden: Admin access required' });
+    }
+    next();
+  } catch (error) {
+    console.error('Error validating admin access:', error);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+// Apply admin access validation to all tournament routes
+router.use(authenticateJWT);
+router.use(validateAdminOnly);
+
+// Get all tournaments (admin only)
+router.get('/', async (req, res) => {
+  try {
+    const allTournaments = await db.select()
+      .from(tournaments)
+      .orderBy(desc(tournaments.createdAt));
+    
+    res.json(allTournaments);
+  } catch (error) {
+    console.error('Error fetching tournaments:', error);
+    res.status(500).json({ error: 'Failed to fetch tournaments' });
+  }
+});
+
+// Get a single tournament by ID
+router.get('/:id', async (req, res) => {
+  try {
+    const tournamentId = parseInt(req.params.id);
+    
+    if (isNaN(tournamentId)) {
+      return res.status(400).json({ error: 'Invalid tournament ID' });
+    }
+    
+    const [tournament] = await db.select()
+      .from(tournaments)
+      .where(eq(tournaments.id, tournamentId));
+    
+    if (!tournament) {
+      return res.status(404).json({ error: 'Tournament not found' });
+    }
+    
+    res.json(tournament);
+  } catch (error) {
+    console.error('Error fetching tournament:', error);
+    res.status(500).json({ error: 'Failed to fetch tournament' });
+  }
+});
+
+// Create a new tournament
+router.post('/', async (req, res) => {
+  try {
+    const tournamentSchema = z.object({
+      name: z.string().min(1, 'Tournament name is required'),
+      description: z.string().optional(),
+      startDate: z.string().transform(s => new Date(s)),
+      endDate: z.string().transform(s => new Date(s)),
+      registrationStartDate: z.string().transform(s => new Date(s)),
+      registrationEndDate: z.string().transform(s => new Date(s)),
+      location: z.string().optional(),
+      maxParticipants: z.number().int().positive().optional(),
+      entryFee: z.number().nonnegative().optional(),
+      prizePool: z.number().nonnegative().optional(),
+      rules: z.string().optional(),
+      status: z.enum(['draft', 'open', 'in-progress', 'completed', 'cancelled']).default('draft'),
+      creekId: z.number().int().positive().optional(),
+      isPrivate: z.boolean().default(false),
+      tournamentType: z.enum(['standard', 'team', 'special']).default('standard'),
+      logoUrl: z.string().optional(),
+      bannerUrl: z.string().optional(),
+      isAdminOnly: z.boolean().default(true),
+    });
+
+    const validatedData = tournamentSchema.parse(req.body);
+    
+    // Add the current user as the creator
+    const [newTournament] = await db.insert(tournaments)
+      .values({
+        ...validatedData,
+        createdBy: req.user.id,
+        createdAt: new Date(),
+        updatedAt: new Date()
+      })
+      .returning();
+    
+    res.status(201).json(newTournament);
+  } catch (error) {
+    console.error('Error creating tournament:', error);
+    if (error.name === 'ZodError') {
+      return res.status(400).json({ error: 'Validation error', details: error.errors });
+    }
+    res.status(500).json({ error: 'Failed to create tournament' });
+  }
+});
+
+// Update a tournament
+router.put('/:id', async (req, res) => {
+  try {
+    const tournamentId = parseInt(req.params.id);
+    
+    if (isNaN(tournamentId)) {
+      return res.status(400).json({ error: 'Invalid tournament ID' });
+    }
+    
+    const tournamentSchema = z.object({
+      name: z.string().min(1, 'Tournament name is required').optional(),
+      description: z.string().optional(),
+      startDate: z.string().transform(s => new Date(s)).optional(),
+      endDate: z.string().transform(s => new Date(s)).optional(),
+      registrationStartDate: z.string().transform(s => new Date(s)).optional(),
+      registrationEndDate: z.string().transform(s => new Date(s)).optional(),
+      location: z.string().optional(),
+      maxParticipants: z.number().int().positive().optional(),
+      entryFee: z.number().nonnegative().optional(),
+      prizePool: z.number().nonnegative().optional(),
+      rules: z.string().optional(),
+      status: z.enum(['draft', 'open', 'in-progress', 'completed', 'cancelled']).optional(),
+      creekId: z.number().int().positive().optional(),
+      isPrivate: z.boolean().optional(),
+      tournamentType: z.enum(['standard', 'team', 'special']).optional(),
+      logoUrl: z.string().optional(),
+      bannerUrl: z.string().optional(),
+      isAdminOnly: z.boolean().optional(),
+    });
+
+    const validatedData = tournamentSchema.parse(req.body);
+    
+    const [existingTournament] = await db.select()
+      .from(tournaments)
+      .where(eq(tournaments.id, tournamentId));
+    
+    if (!existingTournament) {
+      return res.status(404).json({ error: 'Tournament not found' });
+    }
+    
+    const [updatedTournament] = await db.update(tournaments)
+      .set({
+        ...validatedData,
+        updatedAt: new Date()
+      })
+      .where(eq(tournaments.id, tournamentId))
+      .returning();
+    
+    res.json(updatedTournament);
+  } catch (error) {
+    console.error('Error updating tournament:', error);
+    if (error.name === 'ZodError') {
+      return res.status(400).json({ error: 'Validation error', details: error.errors });
+    }
+    res.status(500).json({ error: 'Failed to update tournament' });
+  }
+});
+
+// Delete a tournament
+router.delete('/:id', async (req, res) => {
+  try {
+    const tournamentId = parseInt(req.params.id);
+    
+    if (isNaN(tournamentId)) {
+      return res.status(400).json({ error: 'Invalid tournament ID' });
+    }
+    
+    const [existingTournament] = await db.select()
+      .from(tournaments)
+      .where(eq(tournaments.id, tournamentId));
+    
+    if (!existingTournament) {
+      return res.status(404).json({ error: 'Tournament not found' });
+    }
+    
+    await db.delete(tournaments)
+      .where(eq(tournaments.id, tournamentId));
+    
+    res.json({ message: 'Tournament deleted successfully' });
+  } catch (error) {
+    console.error('Error deleting tournament:', error);
+    res.status(500).json({ error: 'Failed to delete tournament' });
+  }
+});
+
+// Get tournament participants
+router.get('/:id/participants', async (req, res) => {
+  try {
+    const tournamentId = parseInt(req.params.id);
+    
+    if (isNaN(tournamentId)) {
+      return res.status(400).json({ error: 'Invalid tournament ID' });
+    }
+    
+    const participants = await db.select()
+      .from(tournamentParticipants)
+      .where(eq(tournamentParticipants.tournamentId, tournamentId));
+    
+    res.json(participants);
+  } catch (error) {
+    console.error('Error fetching tournament participants:', error);
+    res.status(500).json({ error: 'Failed to fetch tournament participants' });
+  }
+});
+
+// Add a participant to a tournament
+router.post('/:id/participants', async (req, res) => {
+  try {
+    const tournamentId = parseInt(req.params.id);
+    
+    if (isNaN(tournamentId)) {
+      return res.status(400).json({ error: 'Invalid tournament ID' });
+    }
+    
+    const participantSchema = z.object({
+      userId: z.number().int().positive(),
+      status: z.enum(['registered', 'checked-in', 'disqualified', 'withdrawn']).default('registered'),
+      paymentStatus: z.enum(['pending', 'completed', 'refunded']).default('pending'),
+      boatNumber: z.number().int().positive().optional(),
+      teamName: z.string().optional(),
+      notes: z.string().optional()
+    });
+
+    const validatedData = participantSchema.parse(req.body);
+    
+    // Check if tournament exists
+    const [tournament] = await db.select()
+      .from(tournaments)
+      .where(eq(tournaments.id, tournamentId));
+    
+    if (!tournament) {
+      return res.status(404).json({ error: 'Tournament not found' });
+    }
+    
+    // Check if user is already registered for this tournament
+    const [existingParticipant] = await db.select()
+      .from(tournamentParticipants)
+      .where(
+        and(
+          eq(tournamentParticipants.tournamentId, tournamentId),
+          eq(tournamentParticipants.userId, validatedData.userId)
+        )
+      );
+    
+    if (existingParticipant) {
+      return res.status(400).json({ error: 'User is already registered for this tournament' });
+    }
+    
+    const [newParticipant] = await db.insert(tournamentParticipants)
+      .values({
+        ...validatedData,
+        tournamentId,
+        registrationDate: new Date()
+      })
+      .returning();
+    
+    res.status(201).json(newParticipant);
+  } catch (error) {
+    console.error('Error adding participant:', error);
+    if (error.name === 'ZodError') {
+      return res.status(400).json({ error: 'Validation error', details: error.errors });
+    }
+    res.status(500).json({ error: 'Failed to add participant' });
+  }
+});
+
+// Submit a catch for a tournament
+router.post('/:tournamentId/catches', async (req, res) => {
+  try {
+    const tournamentId = parseInt(req.params.tournamentId);
+    
+    if (isNaN(tournamentId)) {
+      return res.status(400).json({ error: 'Invalid tournament ID' });
+    }
+    
+    const catchSchema = z.object({
+      participantId: z.number().int().positive(),
+      length: z.number().positive(),
+      weight: z.number().positive().optional(),
+      species: z.string().min(1),
+      photoUrl: z.string().min(1),
+      location: z.string().optional(),
+      notes: z.string().optional()
+    });
+
+    const validatedData = catchSchema.parse(req.body);
+    
+    // Check if tournament exists
+    const [tournament] = await db.select()
+      .from(tournaments)
+      .where(eq(tournaments.id, tournamentId));
+    
+    if (!tournament) {
+      return res.status(404).json({ error: 'Tournament not found' });
+    }
+    
+    // Check if participant exists
+    const [participant] = await db.select()
+      .from(tournamentParticipants)
+      .where(
+        and(
+          eq(tournamentParticipants.id, validatedData.participantId),
+          eq(tournamentParticipants.tournamentId, tournamentId)
+        )
+      );
+    
+    if (!participant) {
+      return res.status(404).json({ error: 'Participant not found in this tournament' });
+    }
+    
+    const [newCatch] = await db.insert(tournamentCatches)
+      .values({
+        ...validatedData,
+        tournamentId,
+        submissionTime: new Date(),
+        approvalStatus: 'pending'
+      })
+      .returning();
+    
+    res.status(201).json(newCatch);
+  } catch (error) {
+    console.error('Error submitting catch:', error);
+    if (error.name === 'ZodError') {
+      return res.status(400).json({ error: 'Validation error', details: error.errors });
+    }
+    res.status(500).json({ error: 'Failed to submit catch' });
+  }
+});
+
+// Get all catches for a tournament
+router.get('/:tournamentId/catches', async (req, res) => {
+  try {
+    const tournamentId = parseInt(req.params.tournamentId);
+    
+    if (isNaN(tournamentId)) {
+      return res.status(400).json({ error: 'Invalid tournament ID' });
+    }
+    
+    const catches = await db.select()
+      .from(tournamentCatches)
+      .where(eq(tournamentCatches.tournamentId, tournamentId))
+      .orderBy(desc(tournamentCatches.submissionTime));
+    
+    res.json(catches);
+  } catch (error) {
+    console.error('Error fetching tournament catches:', error);
+    res.status(500).json({ error: 'Failed to fetch tournament catches' });
+  }
+});
+
+// Approve/Reject a catch
+router.patch('/:tournamentId/catches/:catchId/review', async (req, res) => {
+  try {
+    const tournamentId = parseInt(req.params.tournamentId);
+    const catchId = parseInt(req.params.catchId);
+    
+    if (isNaN(tournamentId) || isNaN(catchId)) {
+      return res.status(400).json({ error: 'Invalid ID' });
+    }
+    
+    const reviewSchema = z.object({
+      approvalStatus: z.enum(['approved', 'rejected']),
+      notes: z.string().optional()
+    });
+
+    const validatedData = reviewSchema.parse(req.body);
+    
+    // Check if catch exists
+    const [existingCatch] = await db.select()
+      .from(tournamentCatches)
+      .where(
+        and(
+          eq(tournamentCatches.id, catchId),
+          eq(tournamentCatches.tournamentId, tournamentId)
+        )
+      );
+    
+    if (!existingCatch) {
+      return res.status(404).json({ error: 'Catch not found' });
+    }
+    
+    const [updatedCatch] = await db.update(tournamentCatches)
+      .set({
+        approvalStatus: validatedData.approvalStatus,
+        approvedBy: req.user.id,
+        approvedAt: new Date(),
+        notes: validatedData.notes || existingCatch.notes
+      })
+      .where(eq(tournamentCatches.id, catchId))
+      .returning();
+    
+    // If catch is approved, update leaderboard
+    if (validatedData.approvalStatus === 'approved') {
+      await updateTournamentLeaderboard(tournamentId, existingCatch.participantId);
+    }
+    
+    res.json(updatedCatch);
+  } catch (error) {
+    console.error('Error reviewing catch:', error);
+    if (error.name === 'ZodError') {
+      return res.status(400).json({ error: 'Validation error', details: error.errors });
+    }
+    res.status(500).json({ error: 'Failed to review catch' });
+  }
+});
+
+// Helper function to update tournament leaderboard
+async function updateTournamentLeaderboard(tournamentId: number, participantId: number) {
+  try {
+    // Get all approved catches for the participant
+    const approvedCatches = await db.select()
+      .from(tournamentCatches)
+      .where(
+        and(
+          eq(tournamentCatches.tournamentId, tournamentId),
+          eq(tournamentCatches.participantId, participantId),
+          eq(tournamentCatches.approvalStatus, 'approved')
+        )
+      );
+    
+    // Calculate totals
+    const totalCatches = approvedCatches.length;
+    const totalWeight = approvedCatches.reduce((sum, c) => sum + (c.weight || 0), 0);
+    const largestCatch = approvedCatches.reduce((max, c) => Math.max(max, c.length || 0), 0);
+    
+    // Check if entry already exists
+    const [existingEntry] = await db.select()
+      .from(tournamentLeaderboard)
+      .where(
+        and(
+          eq(tournamentLeaderboard.tournamentId, tournamentId),
+          eq(tournamentLeaderboard.participantId, participantId)
+        )
+      );
+    
+    if (existingEntry) {
+      // Update existing entry
+      await db.update(tournamentLeaderboard)
+        .set({
+          totalCatches,
+          totalWeight,
+          largestCatch,
+          lastUpdated: new Date()
+        })
+        .where(eq(tournamentLeaderboard.id, existingEntry.id));
+    } else {
+      // Create new entry
+      await db.insert(tournamentLeaderboard)
+        .values({
+          tournamentId,
+          participantId,
+          totalCatches,
+          totalWeight,
+          largestCatch,
+          lastUpdated: new Date()
+        });
+    }
+    
+    // Update rankings
+    await updateTournamentRankings(tournamentId);
+  } catch (error) {
+    console.error('Error updating leaderboard:', error);
+    throw error;
+  }
+}
+
+// Helper function to update tournament rankings
+async function updateTournamentRankings(tournamentId: number) {
+  try {
+    // Get all leaderboard entries for the tournament
+    const leaderboardEntries = await db.select()
+      .from(tournamentLeaderboard)
+      .where(eq(tournamentLeaderboard.tournamentId, tournamentId))
+      .orderBy(desc(tournamentLeaderboard.totalWeight));
+    
+    // Update ranks
+    for (let i = 0; i < leaderboardEntries.length; i++) {
+      await db.update(tournamentLeaderboard)
+        .set({ rank: i + 1 })
+        .where(eq(tournamentLeaderboard.id, leaderboardEntries[i].id));
+    }
+  } catch (error) {
+    console.error('Error updating rankings:', error);
+    throw error;
+  }
+}
+
+// Get tournament leaderboard
+router.get('/:tournamentId/leaderboard', async (req, res) => {
+  try {
+    const tournamentId = parseInt(req.params.tournamentId);
+    
+    if (isNaN(tournamentId)) {
+      return res.status(400).json({ error: 'Invalid tournament ID' });
+    }
+    
+    const leaderboard = await db.select()
+      .from(tournamentLeaderboard)
+      .where(eq(tournamentLeaderboard.tournamentId, tournamentId))
+      .orderBy(tournamentLeaderboard.rank);
+    
+    res.json(leaderboard);
+  } catch (error) {
+    console.error('Error fetching tournament leaderboard:', error);
+    res.status(500).json({ error: 'Failed to fetch tournament leaderboard' });
+  }
+});
+
+// Add an announcement to a tournament
+router.post('/:tournamentId/announcements', async (req, res) => {
+  try {
+    const tournamentId = parseInt(req.params.tournamentId);
+    
+    if (isNaN(tournamentId)) {
+      return res.status(400).json({ error: 'Invalid tournament ID' });
+    }
+    
+    const announcementSchema = z.object({
+      title: z.string().min(1),
+      content: z.string().min(1),
+      isPinned: z.boolean().default(false),
+      isEmergency: z.boolean().default(false)
+    });
+
+    const validatedData = announcementSchema.parse(req.body);
+    
+    // Check if tournament exists
+    const [tournament] = await db.select()
+      .from(tournaments)
+      .where(eq(tournaments.id, tournamentId));
+    
+    if (!tournament) {
+      return res.status(404).json({ error: 'Tournament not found' });
+    }
+    
+    const [newAnnouncement] = await db.insert(tournamentAnnouncements)
+      .values({
+        ...validatedData,
+        tournamentId,
+        createdBy: req.user.id,
+        createdAt: new Date()
+      })
+      .returning();
+    
+    res.status(201).json(newAnnouncement);
+  } catch (error) {
+    console.error('Error creating announcement:', error);
+    if (error.name === 'ZodError') {
+      return res.status(400).json({ error: 'Validation error', details: error.errors });
+    }
+    res.status(500).json({ error: 'Failed to create announcement' });
+  }
+});
+
+// Get tournament announcements
+router.get('/:tournamentId/announcements', async (req, res) => {
+  try {
+    const tournamentId = parseInt(req.params.tournamentId);
+    
+    if (isNaN(tournamentId)) {
+      return res.status(400).json({ error: 'Invalid tournament ID' });
+    }
+    
+    const announcements = await db.select()
+      .from(tournamentAnnouncements)
+      .where(eq(tournamentAnnouncements.tournamentId, tournamentId))
+      .orderBy(desc(tournamentAnnouncements.createdAt));
+    
+    res.json(announcements);
+  } catch (error) {
+    console.error('Error fetching tournament announcements:', error);
+    res.status(500).json({ error: 'Failed to fetch tournament announcements' });
+  }
+});
+
+// Add a rule to a tournament
+router.post('/:tournamentId/rules', async (req, res) => {
+  try {
+    const tournamentId = parseInt(req.params.tournamentId);
+    
+    if (isNaN(tournamentId)) {
+      return res.status(400).json({ error: 'Invalid tournament ID' });
+    }
+    
+    const ruleSchema = z.object({
+      ruleNumber: z.number().int().positive(),
+      ruleText: z.string().min(1),
+      category: z.enum(['general', 'scoring', 'equipment', 'safety']).default('general')
+    });
+
+    const validatedData = ruleSchema.parse(req.body);
+    
+    // Check if tournament exists
+    const [tournament] = await db.select()
+      .from(tournaments)
+      .where(eq(tournaments.id, tournamentId));
+    
+    if (!tournament) {
+      return res.status(404).json({ error: 'Tournament not found' });
+    }
+    
+    // Check if rule number already exists
+    const [existingRule] = await db.select()
+      .from(tournamentRules)
+      .where(
+        and(
+          eq(tournamentRules.tournamentId, tournamentId),
+          eq(tournamentRules.ruleNumber, validatedData.ruleNumber)
+        )
+      );
+    
+    if (existingRule) {
+      return res.status(400).json({ error: 'Rule number already exists' });
+    }
+    
+    const [newRule] = await db.insert(tournamentRules)
+      .values({
+        ...validatedData,
+        tournamentId,
+        createdAt: new Date(),
+        updatedAt: new Date()
+      })
+      .returning();
+    
+    res.status(201).json(newRule);
+  } catch (error) {
+    console.error('Error creating rule:', error);
+    if (error.name === 'ZodError') {
+      return res.status(400).json({ error: 'Validation error', details: error.errors });
+    }
+    res.status(500).json({ error: 'Failed to create rule' });
+  }
+});
+
+// Get tournament rules
+router.get('/:tournamentId/rules', async (req, res) => {
+  try {
+    const tournamentId = parseInt(req.params.tournamentId);
+    
+    if (isNaN(tournamentId)) {
+      return res.status(400).json({ error: 'Invalid tournament ID' });
+    }
+    
+    const rules = await db.select()
+      .from(tournamentRules)
+      .where(eq(tournamentRules.tournamentId, tournamentId))
+      .orderBy(tournamentRules.ruleNumber);
+    
+    res.json(rules);
+  } catch (error) {
+    console.error('Error fetching tournament rules:', error);
+    res.status(500).json({ error: 'Failed to fetch tournament rules' });
+  }
+});
+
+// Add a prize to a tournament
+router.post('/:tournamentId/prizes', async (req, res) => {
+  try {
+    const tournamentId = parseInt(req.params.tournamentId);
+    
+    if (isNaN(tournamentId)) {
+      return res.status(400).json({ error: 'Invalid tournament ID' });
+    }
+    
+    const prizeSchema = z.object({
+      rank: z.number().int().positive(),
+      prizeDescription: z.string().min(1),
+      cashValue: z.number().nonnegative().optional(),
+      sponsorId: z.number().int().positive().optional(),
+      prizeType: z.enum(['cash', 'product', 'trophy', 'other']).default('cash')
+    });
+
+    const validatedData = prizeSchema.parse(req.body);
+    
+    // Check if tournament exists
+    const [tournament] = await db.select()
+      .from(tournaments)
+      .where(eq(tournaments.id, tournamentId));
+    
+    if (!tournament) {
+      return res.status(404).json({ error: 'Tournament not found' });
+    }
+    
+    // Check if rank already exists
+    const [existingPrize] = await db.select()
+      .from(tournamentPrizes)
+      .where(
+        and(
+          eq(tournamentPrizes.tournamentId, tournamentId),
+          eq(tournamentPrizes.rank, validatedData.rank)
+        )
+      );
+    
+    if (existingPrize) {
+      return res.status(400).json({ error: 'Prize for this rank already exists' });
+    }
+    
+    const [newPrize] = await db.insert(tournamentPrizes)
+      .values({
+        ...validatedData,
+        tournamentId
+      })
+      .returning();
+    
+    res.status(201).json(newPrize);
+  } catch (error) {
+    console.error('Error creating prize:', error);
+    if (error.name === 'ZodError') {
+      return res.status(400).json({ error: 'Validation error', details: error.errors });
+    }
+    res.status(500).json({ error: 'Failed to create prize' });
+  }
+});
+
+// Get tournament prizes
+router.get('/:tournamentId/prizes', async (req, res) => {
+  try {
+    const tournamentId = parseInt(req.params.tournamentId);
+    
+    if (isNaN(tournamentId)) {
+      return res.status(400).json({ error: 'Invalid tournament ID' });
+    }
+    
+    const prizes = await db.select()
+      .from(tournamentPrizes)
+      .where(eq(tournamentPrizes.tournamentId, tournamentId))
+      .orderBy(tournamentPrizes.rank);
+    
+    res.json(prizes);
+  } catch (error) {
+    console.error('Error fetching tournament prizes:', error);
+    res.status(500).json({ error: 'Failed to fetch tournament prizes' });
+  }
+});
+
+export default router;

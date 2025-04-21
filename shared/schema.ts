@@ -452,6 +452,220 @@ export type CommentVote = typeof commentVotes.$inferSelect;
 export type AwardType = typeof awardTypes.$inferSelect;
 export type Award = typeof awards.$inferSelect;
 
+// TourneyX Tournament Management System - Admin Only
+// Tournament tables
+export const tournaments = pgTable("tournaments", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description"),
+  startDate: timestamp("start_date").notNull(),
+  endDate: timestamp("end_date").notNull(),
+  registrationStartDate: timestamp("registration_start_date").notNull(),
+  registrationEndDate: timestamp("registration_end_date").notNull(),
+  location: text("location"),
+  maxParticipants: integer("max_participants").default(100),
+  entryFee: decimal("entry_fee", { precision: 10, scale: 2 }).default("0"),
+  prizePool: decimal("prize_pool", { precision: 10, scale: 2 }).default("0"),
+  rules: text("rules"),
+  status: text("status").default("draft").notNull(), // draft, open, in-progress, completed, cancelled
+  creekId: integer("creek_id").references(() => creeks.id),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+  createdBy: integer("created_by").notNull().references(() => users.id),
+  isPrivate: boolean("is_private").default(false),
+  tournamentType: text("tournament_type").default("standard").notNull(), // standard, team, special
+  logoUrl: text("logo_url"),
+  bannerUrl: text("banner_url"),
+  isAdminOnly: boolean("is_admin_only").default(true).notNull(), // Set to true by default for admin-only access
+});
+
+// Tournament Participants
+export const tournamentParticipants = pgTable("tournament_participants", {
+  id: serial("id").primaryKey(),
+  tournamentId: integer("tournament_id").notNull().references(() => tournaments.id, { onDelete: "cascade" }),
+  userId: integer("user_id").notNull().references(() => users.id),
+  registrationDate: timestamp("registration_date").defaultNow(),
+  status: text("status").default("registered").notNull(), // registered, checked-in, disqualified, withdrawn
+  paymentStatus: text("payment_status").default("pending").notNull(), // pending, completed, refunded
+  boatNumber: integer("boat_number"),
+  teamName: text("team_name"),
+  notes: text("notes"),
+  checkedInAt: timestamp("checked_in_at"),
+});
+
+// Tournament Catches/Submissions
+export const tournamentCatches = pgTable("tournament_catches", {
+  id: serial("id").primaryKey(),
+  tournamentId: integer("tournament_id").notNull().references(() => tournaments.id, { onDelete: "cascade" }),
+  participantId: integer("participant_id").notNull().references(() => tournamentParticipants.id, { onDelete: "cascade" }),
+  length: decimal("length", { precision: 5, scale: 2 }).notNull(),
+  weight: decimal("weight", { precision: 5, scale: 2 }),
+  species: text("species").notNull(),
+  photoUrl: text("photo_url").notNull(),
+  submissionTime: timestamp("submission_time").defaultNow(),
+  approvalStatus: text("approval_status").default("pending").notNull(), // pending, approved, rejected
+  approvedBy: integer("approved_by").references(() => users.id),
+  approvedAt: timestamp("approved_at"),
+  notes: text("notes"),
+  location: text("location"),
+  metadata: json("metadata").default({}),
+});
+
+// Tournament Leaderboard
+export const tournamentLeaderboard = pgTable("tournament_leaderboard", {
+  id: serial("id").primaryKey(),
+  tournamentId: integer("tournament_id").notNull().references(() => tournaments.id, { onDelete: "cascade" }),
+  participantId: integer("participant_id").notNull().references(() => tournamentParticipants.id, { onDelete: "cascade" }),
+  totalCatches: integer("total_catches").default(0),
+  totalWeight: decimal("total_weight", { precision: 10, scale: 2 }).default("0"),
+  largestCatch: decimal("largest_catch", { precision: 5, scale: 2 }).default("0"),
+  rank: integer("rank"),
+  lastUpdated: timestamp("last_updated").defaultNow(),
+});
+
+// Tournament Updates/Announcements
+export const tournamentAnnouncements = pgTable("tournament_announcements", {
+  id: serial("id").primaryKey(),
+  tournamentId: integer("tournament_id").notNull().references(() => tournaments.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  content: text("content").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  createdBy: integer("created_by").notNull().references(() => users.id),
+  isPinned: boolean("is_pinned").default(false),
+  isEmergency: boolean("is_emergency").default(false),
+});
+
+// Tournament Rules
+export const tournamentRules = pgTable("tournament_rules", {
+  id: serial("id").primaryKey(),
+  tournamentId: integer("tournament_id").notNull().references(() => tournaments.id, { onDelete: "cascade" }),
+  ruleNumber: integer("rule_number").notNull(),
+  ruleText: text("rule_text").notNull(),
+  category: text("category").default("general"), // general, scoring, equipment, safety
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Tournament Prizes
+export const tournamentPrizes = pgTable("tournament_prizes", {
+  id: serial("id").primaryKey(),
+  tournamentId: integer("tournament_id").notNull().references(() => tournaments.id, { onDelete: "cascade" }),
+  rank: integer("rank").notNull(),
+  prizeDescription: text("prize_description").notNull(),
+  cashValue: decimal("cash_value", { precision: 10, scale: 2 }),
+  sponsorId: integer("sponsor_id"),
+  prizeType: text("prize_type").default("cash"), // cash, product, trophy, other
+});
+
+// Define relationships
+export const tournamentsRelations = relations(tournaments, ({ many, one }) => ({
+  participants: many(tournamentParticipants),
+  catches: many(tournamentCatches),
+  leaderboard: many(tournamentLeaderboard),
+  announcements: many(tournamentAnnouncements),
+  rules: many(tournamentRules),
+  prizes: many(tournamentPrizes),
+  creek: one(creeks, {
+    fields: [tournaments.creekId],
+    references: [creeks.id],
+  }),
+  creator: one(users, {
+    fields: [tournaments.createdBy],
+    references: [users.id],
+  }),
+}));
+
+export const tournamentParticipantsRelations = relations(tournamentParticipants, ({ one, many }) => ({
+  tournament: one(tournaments, {
+    fields: [tournamentParticipants.tournamentId],
+    references: [tournaments.id],
+  }),
+  user: one(users, {
+    fields: [tournamentParticipants.userId],
+    references: [users.id],
+  }),
+  catches: many(tournamentCatches),
+  leaderboardEntry: many(tournamentLeaderboard),
+}));
+
+export const tournamentCatchesRelations = relations(tournamentCatches, ({ one }) => ({
+  tournament: one(tournaments, {
+    fields: [tournamentCatches.tournamentId],
+    references: [tournaments.id],
+  }),
+  participant: one(tournamentParticipants, {
+    fields: [tournamentCatches.participantId],
+    references: [tournamentParticipants.id],
+  }),
+  approver: one(users, {
+    fields: [tournamentCatches.approvedBy],
+    references: [users.id],
+  }),
+}));
+
+export const tournamentLeaderboardRelations = relations(tournamentLeaderboard, ({ one }) => ({
+  tournament: one(tournaments, {
+    fields: [tournamentLeaderboard.tournamentId],
+    references: [tournaments.id],
+  }),
+  participant: one(tournamentParticipants, {
+    fields: [tournamentLeaderboard.participantId],
+    references: [tournamentParticipants.id],
+  }),
+}));
+
+export const tournamentAnnouncementsRelations = relations(tournamentAnnouncements, ({ one }) => ({
+  tournament: one(tournaments, {
+    fields: [tournamentAnnouncements.tournamentId],
+    references: [tournaments.id],
+  }),
+  creator: one(users, {
+    fields: [tournamentAnnouncements.createdBy],
+    references: [users.id],
+  }),
+}));
+
+export const tournamentRulesRelations = relations(tournamentRules, ({ one }) => ({
+  tournament: one(tournaments, {
+    fields: [tournamentRules.tournamentId],
+    references: [tournaments.id],
+  }),
+}));
+
+export const tournamentPrizesRelations = relations(tournamentPrizes, ({ one }) => ({
+  tournament: one(tournaments, {
+    fields: [tournamentPrizes.tournamentId],
+    references: [tournaments.id],
+  }),
+}));
+
+// Export type definitions
+export type Tournament = typeof tournaments.$inferSelect;
+export type TournamentParticipant = typeof tournamentParticipants.$inferSelect;
+export type TournamentCatch = typeof tournamentCatches.$inferSelect;
+export type TournamentLeaderboard = typeof tournamentLeaderboard.$inferSelect;
+export type TournamentAnnouncement = typeof tournamentAnnouncements.$inferSelect;
+export type TournamentRule = typeof tournamentRules.$inferSelect;
+export type TournamentPrize = typeof tournamentPrizes.$inferSelect;
+
+// Export insert schemas
+export const insertTournamentSchema = createInsertSchema(tournaments);
+export const insertTournamentParticipantSchema = createInsertSchema(tournamentParticipants);
+export const insertTournamentCatchSchema = createInsertSchema(tournamentCatches);
+export const insertTournamentLeaderboardSchema = createInsertSchema(tournamentLeaderboard);
+export const insertTournamentAnnouncementSchema = createInsertSchema(tournamentAnnouncements);
+export const insertTournamentRuleSchema = createInsertSchema(tournamentRules);
+export const insertTournamentPrizeSchema = createInsertSchema(tournamentPrizes);
+
+// Export insert types
+export type InsertTournament = z.infer<typeof insertTournamentSchema>;
+export type InsertTournamentParticipant = z.infer<typeof insertTournamentParticipantSchema>;
+export type InsertTournamentCatch = z.infer<typeof insertTournamentCatchSchema>;
+export type InsertTournamentLeaderboard = z.infer<typeof insertTournamentLeaderboardSchema>;
+export type InsertTournamentAnnouncement = z.infer<typeof insertTournamentAnnouncementSchema>;
+export type InsertTournamentRule = z.infer<typeof insertTournamentRuleSchema>;
+export type InsertTournamentPrize = z.infer<typeof insertTournamentPrizeSchema>;
+
 export const insertCommentSchema = createInsertSchema(comments);
 export const selectCommentSchema = createSelectSchema(comments);
 export const insertCommentVoteSchema = createInsertSchema(commentVotes);
