@@ -584,20 +584,4 @@ router.delete('/images/:imageId', isAdmin, async (req, res) => {
   }
 });
 
-const lureBrandsRelations = relations(lureBrands, ({ many, one }) => ({
-  lures: many(lures),
-  createdByUser: one(users, {
-    fields: [lureBrands.createdBy],
-    references: [users.id],
-  }),
-}));
-
-const lureCategoriesRelations = relations(lureCategories, ({ many, one }) => ({
-  lures: many(lures),
-  createdByUser: one(users, {
-    fields: [lureCategories.createdBy],
-    references: [users.id],
-  }),
-}));
-
 export default router;
