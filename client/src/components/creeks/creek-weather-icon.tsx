@@ -154,8 +154,11 @@ const CreekWeatherIcon: React.FC<CreekWeatherIconProps> = ({
         {isMobile ? (
           <Popover>
             <PopoverTrigger asChild>
-              <Button variant="ghost" className="p-0 h-auto hover:bg-transparent">
+              <Button variant="ghost" className="p-0 h-auto hover:bg-transparent relative group">
                 {icon}
+                <span className="absolute -right-3 -top-2 text-muted-foreground opacity-70 group-hover:opacity-100 transition-opacity">
+                  👆
+                </span>
               </Button>
             </PopoverTrigger>
             <PopoverContent className="w-64">
