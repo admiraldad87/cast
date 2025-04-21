@@ -696,6 +696,7 @@ export const lureCategories = pgTable("lure_categories", {
   description: text("description"),
   icon: text("icon"),
   order: integer("order").default(0),
+  isActive: boolean("is_active").default(true),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
   createdBy: integer("created_by").references(() => users.id),

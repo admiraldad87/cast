@@ -12,7 +12,7 @@ import { Badge } from '@/components/ui/badge';
 
 export function LuresPage() {
   const [search, setSearch] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('all');
 
   // Fetch all lures and categories
   const { data: lures, isLoading: isLoadingLures } = useQuery({ 
@@ -28,7 +28,7 @@ export function LuresPage() {
     const matchesSearch = lure.name.toLowerCase().includes(search.toLowerCase()) || 
                          (lure.description || '').toLowerCase().includes(search.toLowerCase());
     
-    const matchesCategory = !categoryFilter || lure.categoryId === parseInt(categoryFilter);
+    const matchesCategory = !categoryFilter || categoryFilter === "all" || lure.categoryId === parseInt(categoryFilter);
     
     return matchesSearch && matchesCategory;
   }) || [];
@@ -60,7 +60,7 @@ export function LuresPage() {
               <SelectValue placeholder="All Categories" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="">All Categories</SelectItem>
+              <SelectItem value="all">All Categories</SelectItem>
               {categories?.map((category: any) => (
                 <SelectItem key={category.id} value={category.id.toString()}>
                   {category.name}
@@ -105,7 +105,7 @@ export function LuresPage() {
               className="mt-4"
               onClick={() => {
                 setSearch('');
-                setCategoryFilter('');
+                setCategoryFilter('all');
               }}
             >
               Clear Filters
