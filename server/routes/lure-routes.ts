@@ -106,7 +106,26 @@ router.get('/brands', async (req, res) => {
   }
 });
 
-// Get single lure details (public)
+// Get single lure details by brand/name (public)
+router.get('/:brand/:name', async (req, res) => {
+  try {
+    const { brand, name } = req.params;
+    const decodedName = decodeURIComponent(name);
+    
+    // Get the lure by brand and name
+    const [lure] = await db.select().from(lures)
+      .where(and(
+        eq(lures.brandId, (await db.select().from(lureBrands).where(eq(lureBrands.name, brand)))[0]?.id),
+        eq(lures.name, decodedName)
+      ));
+      
+    if (!lure) {
+      return res.status(404).json({ error: 'Lure not found' });
+    }
+
+    // Rest of the existing code...
+
+// Legacy ID-based route
 router.get('/:id', async (req, res) => {
   try {
     const lureId = parseInt(req.params.id);

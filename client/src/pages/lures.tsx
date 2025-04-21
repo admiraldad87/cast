@@ -418,7 +418,7 @@ export default function LuresPage() {
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
               {sortedLures.map((lure: any) => (
-                <Link href={`/lures/${lure.id}`} key={lure.id}>
+                <Link href={`/lures/${lure.brandName}/${encodeURIComponent(lure.name)}`} key={lure.id}>
                   <Card className="overflow-hidden cursor-pointer hover:shadow-md transition-shadow h-full">
                     <div className="aspect-square bg-muted flex items-center justify-center p-4">
                       {lure.featuredImage ? (

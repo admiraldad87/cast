@@ -174,7 +174,7 @@ export default function LureDetailsPage() {
                 {/* Price */}
                 {lure.price && (
                   <div className="mb-6">
-                    <span className="text-2xl font-bold">${lure.price.toFixed(2)}</span>
+                    <span className="text-2xl font-bold">${Number(lure.price).toFixed(2)}</span>
                   </div>
                 )}
                 
