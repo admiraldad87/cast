@@ -1,5 +1,7 @@
 import React from 'react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Button } from "@/components/ui/button";
 import { 
   getCreekWaterCondition, 
   getWaterLevelTrend,
@@ -9,6 +11,8 @@ import {
   WaterCondition, 
   TrendDirection 
 } from '@/utils/creek-weather';
+import { cn } from "@/lib/utils";
+import { useMediaQuery } from "@/hooks/use-media-query";
 
 interface CreekWeatherIconProps {
   metadata: any;
@@ -29,10 +33,12 @@ const CreekWeatherIcon: React.FC<CreekWeatherIconProps> = ({
   showTrend = true,
   showLabel = false
 }) => {
+  const isMobile = useMediaQuery("(max-width: 768px)");
+
   // Extract flow and depth values for detailed descriptions
   let flowValue: number | null = null;
   let depthValue: number | null = null;
-  
+
   if (metadata?.value?.timeSeries) {
     for (const series of metadata.value.timeSeries) {
       if (series.name.includes(':00060:')) {
@@ -53,11 +59,11 @@ const CreekWeatherIcon: React.FC<CreekWeatherIconProps> = ({
   // Get the water condition and trend based on creek data
   const condition = getCreekWaterCondition(metadata, { baselineDepth, baselineFlow });
   const trend = getWaterLevelTrend(metadata);
-  
+
   // Get the appropriate icons
   const WaterIcon = getWaterConditionIcon(condition);
   const TrendIcon = showTrend ? getTrendDirectionIcon(trend) : null;
-  
+
   // Get description for tooltip
   const description = getWaterConditionDescription(
     condition, 
@@ -68,7 +74,7 @@ const CreekWeatherIcon: React.FC<CreekWeatherIconProps> = ({
     baselineDepth,
     metadata // Pass the full metadata to get unit information
   );
-  
+
   // Color based on condition - using more appropriate water-related colors
   const getColor = (condition: WaterCondition) => {
     switch (condition) {
@@ -88,7 +94,7 @@ const CreekWeatherIcon: React.FC<CreekWeatherIconProps> = ({
         return 'text-gray-400';
     }
   };
-  
+
   // Color for trend direction
   const getTrendColor = (trend: TrendDirection) => {
     switch (trend) {
@@ -102,17 +108,17 @@ const CreekWeatherIcon: React.FC<CreekWeatherIconProps> = ({
         return 'text-gray-400';
     }
   };
-  
+
   const colorClass = getColor(condition);
   const trendColorClass = getTrendColor(trend);
-  
+
   if (condition === 'unknown') {
     return null;
   }
-  
+
   // Apply special animation for dangerous conditions to draw attention
   const animationClass = condition === 'dangerous' ? 'animate-pulse' : '';
-  
+
   // Create the main icon, optional trend icon, and optional label
   const icon = (
     <div className="flex items-center">
@@ -132,27 +138,48 @@ const CreekWeatherIcon: React.FC<CreekWeatherIconProps> = ({
       )}
     </div>
   );
-  
+
+  const tooltipContent = (
+    <div>
+      <p className="font-medium capitalize">
+        {condition} {trend !== 'unknown' ? `(${trend})` : ''}
+      </p>
+      <p className="text-xs">{description}</p>
+    </div>
+  );
+
   if (showTooltip) {
     return (
-      <TooltipProvider>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <div className="cursor-help">
-              {icon}
-            </div>
-          </TooltipTrigger>
-          <TooltipContent side="right" className="max-w-xs">
-            <p className="font-medium capitalize">
-              {condition} {trend !== 'unknown' ? `(${trend})` : ''}
-            </p>
-            <p className="text-xs">{description}</p>
-          </TooltipContent>
-        </Tooltip>
-      </TooltipProvider>
+      <>
+        {isMobile ? (
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="ghost" className="p-0 h-auto hover:bg-transparent">
+                {icon}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-64">
+              {tooltipContent}
+            </PopoverContent>
+          </Popover>
+        ) : (
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div className="cursor-help">
+                  {icon}
+                </div>
+              </TooltipTrigger>
+              <TooltipContent side="right" className="max-w-xs">
+                {tooltipContent}
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        )}
+      </>
     );
   }
-  
+
   return icon;
 };
 
