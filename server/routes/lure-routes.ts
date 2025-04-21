@@ -65,7 +65,6 @@ router.get('/categories', async (req, res) => {
   try {
     const categories = await db.select()
       .from(lureCategories)
-      .where(eq(lureCategories.isActive, true))
       .orderBy(lureCategories.order);
     
     res.status(200).json(categories);
