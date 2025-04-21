@@ -99,20 +99,23 @@ export default function CreekCard({ creek, measurements, favoriteId, className =
         />
       </div>
 
-      <div className="grid grid-cols-2 gap-2 mt-2">
-        <div className="flex items-center space-x-1">
-          <span className="text-xs font-medium">Depth:</span>
-          <span className="text-xs">
-            {displayMeasurements.depth ? `${displayMeasurements.depth} ft` : 'N/A'}
-          </span>
-        </div>
-
-        <div className="flex items-center space-x-1">
-          <span className="text-xs font-medium">Flow:</span>
-          <span className="text-xs">
-            {displayMeasurements.flow ? `${displayMeasurements.flow} cfs` : 'N/A'}
-          </span>
-        </div>
+      <div className="flex flex-col gap-1 mt-2"> {/* Changed to flex-col for vertical alignment */}
+        {displayMeasurements.depth !== null && (
+          <div className="flex items-center space-x-1"> {/* Added flex and spacing */}
+            <span className="text-xs font-medium">Depth:</span>
+            <span className="text-xs">
+              {displayMeasurements.depth ? `${displayMeasurements.depth} ft` : 'N/A'}
+            </span>
+          </div>
+        )}
+        {displayMeasurements.flow !== null && (
+          <div className="flex items-center space-x-1"> {/* Added flex and spacing */}
+            <span className="text-xs font-medium">Flow:</span>
+            <span className="text-xs">
+              {displayMeasurements.flow ? `${displayMeasurements.flow} cfs` : 'N/A'}
+            </span>
+          </div>
+        )}
       </div>
 
       {/* Favorite Avatars Display */}
@@ -129,8 +132,8 @@ export default function CreekCard({ creek, measurements, favoriteId, className =
 
         <div className="flex">
           <Link href={createCreekUrl(creek)}>
-            <Button variant="ghost" size="sm" className="h-6 px-2 text-xs flex items-center">
-              <ArrowRight className="h-3 w-3 mr-1" />
+            <Button variant="default" size="sm" className="h-6 px-2 text-xs flex items-center gap-1"> {/* Added styling for button */}
+              <ArrowRight className="h-3 w-3" /> {/* Reduced arrow size */}
               Details
             </Button>
           </Link>

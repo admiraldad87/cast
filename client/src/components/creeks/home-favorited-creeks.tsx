@@ -181,7 +181,7 @@ export default function HomeFavoritedCreeks({ userId }: { userId: number | null 
         {topFavorites.length > 1 && (
           <>
             <Button 
-              className="absolute left-0 top-1/2 -translate-y-1/2 z-10 h-9 w-9 rounded-full p-0 bg-background/90 shadow-md border hover:bg-background hover:border-primary"
+              className="absolute left-0 top-1/2 -translate-y-1/2 z-10 h-7 w-7 rounded-full p-0 bg-background/90 shadow-md border hover:bg-background hover:border-primary"
               onClick={scrollLeft}
               variant="ghost"
             >
@@ -189,7 +189,7 @@ export default function HomeFavoritedCreeks({ userId }: { userId: number | null 
             </Button>
             
             <Button 
-              className="absolute right-0 top-1/2 -translate-y-1/2 z-10 h-9 w-9 rounded-full p-0 bg-background/90 shadow-md border hover:bg-background hover:border-primary"
+              className="absolute right-0 top-1/2 -translate-y-1/2 z-10 h-7 w-7 rounded-full p-0 bg-background/90 shadow-md border hover:bg-background hover:border-primary"
               onClick={scrollRight}
               variant="ghost"
             >
