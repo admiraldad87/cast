@@ -386,6 +386,14 @@ router.get('/user/favorites', isAuthenticated, async (req, res) => {
 
 // The following routes require admin access
 
+// Helper function to create slug
+function createSlug(text: string) {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '');
+}
+
 // Create a new lure
 router.post('/', isAdmin, async (req, res) => {
   try {
@@ -411,9 +419,13 @@ router.post('/', isAdmin, async (req, res) => {
       return res.status(400).json({ error: 'Name and description are required' });
     }
     
+    // Generate slug
+    const slug = createSlug(name);
+    
     // Insert new lure
     const [newLure] = await db.insert(lures).values({
       name,
+      slug,
       description,
       categoryId: categoryId || null,
       brandId: brandId || null,
