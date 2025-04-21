@@ -156,7 +156,7 @@ const CreekWeatherIcon: React.FC<CreekWeatherIconProps> = ({
             <PopoverTrigger asChild>
               <Button variant="ghost" className="p-0 h-auto hover:bg-transparent relative group">
                 {icon}
-                <span className="absolute -right-4 -top-3 text-muted-foreground opacity-70 group-hover:opacity-100 transition-opacity px-2 py-1">
+                <span className="absolute -right-6 -top-3 text-muted-foreground opacity-70 group-hover:opacity-100 transition-opacity px-2 py-1">
                   👆
                 </span>
               </Button>
