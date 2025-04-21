@@ -103,16 +103,16 @@ export default function CreekCard({ creek, measurements, favoriteId, className =
       <div className="flex flex-col gap-1 mt-2">
         {displayMeasurements.depth !== null && (
           <div className="flex items-center space-x-1">
-            <span className="text-xs font-medium">Depth:</span>
-            <span className="text-xs">
+            <span className="text-sm font-medium">Depth:</span>
+            <span className="text-lg font-semibold ml-1">
               {displayMeasurements.depth ? `${displayMeasurements.depth} ft` : 'N/A'}
             </span>
           </div>
         )}
         {displayMeasurements.flow !== null && (
-          <div className="flex items-center space-x-1"> {/* Added flex and spacing */}
-            <span className="text-xs font-medium">Flow:</span>
-            <span className="text-xs">
+          <div className="flex items-center space-x-1">
+            <span className="text-sm font-medium">Flow:</span>
+            <span className="text-lg font-semibold ml-1">
               {displayMeasurements.flow ? `${displayMeasurements.flow} cfs` : 'N/A'}
             </span>
           </div>
