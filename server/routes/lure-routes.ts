@@ -5,11 +5,19 @@ import { checkPermission } from '../middleware/check-permission';
 import { 
   lures, 
   lureCategories, 
+  lureBrands,
   lureReviews, 
+  lureImages,
+  lureTips,
+  userFavoriteLures,
   lureFavorites,
   insertLureSchema,
   insertLureCategorySchema,
+  insertLureBrandSchema,
   insertLureReviewSchema,
+  insertLureImageSchema,
+  insertLureTipSchema,
+  insertUserFavoriteLureSchema,
   insertLureFavoriteSchema
 } from '@shared/schema';
 import { desc, eq, and, like, or, isNull, inArray } from 'drizzle-orm';

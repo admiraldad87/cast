@@ -706,19 +706,28 @@ export const lures = pgTable("lures", {
   name: text("name").notNull(),
   description: text("description").notNull(),
   categoryId: integer("category_id").references(() => lureCategories.id),
+  brandId: integer("brand_id").references(() => lureBrands.id),
   manufacturer: text("manufacturer"),
   imageUrl: text("image_url"),
   additionalImages: text("additional_images").array(),
   price: numeric("price", { precision: 10, scale: 2 }),
   size: text("size"),
   weight: text("weight"),
+  length: text("length"),
   color: text("color"),
+  colorDescription: text("color_description"),
+  pattern: text("pattern"),
   hookSize: text("hook_size"),
   material: text("material"),
+  buyUrl: text("buy_url"),
+  articleUrl: text("article_url"),
   availabilityStatus: text("availability_status").default("available"),
   featured: boolean("featured").default(false),
+  isActive: boolean("is_active").default(true),
+  featuredImageId: integer("featured_image_id"),
   averageRating: numeric("average_rating", { precision: 3, scale: 2 }),
-  totalReviews: integer("total_reviews").default(0),
+  reviewCount: integer("review_count").default(0),
+  viewCount: integer("view_count").default(0),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
   createdBy: integer("created_by").references(() => users.id),
@@ -790,6 +799,14 @@ export const lureFavorites = pgTable("lure_favorites", {
 }));
 
 // Relationships
+export const lureBrandsRelations = relations(lureBrands, ({ many, one }) => ({
+  lures: many(lures),
+  createdByUser: one(users, {
+    fields: [lureBrands.createdBy],
+    references: [users.id],
+  }),
+}));
+
 export const lureCategoriesRelations = relations(lureCategories, ({ many, one }) => ({
   lures: many(lures),
   createdByUser: one(users, {
@@ -803,8 +820,14 @@ export const luresRelations = relations(lures, ({ many, one }) => ({
     fields: [lures.categoryId],
     references: [lureCategories.id],
   }),
+  brand: one(lureBrands, {
+    fields: [lures.brandId],
+    references: [lureBrands.id],
+  }),
   reviews: many(lureReviews),
   favorites: many(lureFavorites),
+  images: many(lureImages),
+  tips: many(lureTips),
   createdByUser: one(users, {
     fields: [lures.createdBy],
     references: [users.id],
@@ -841,22 +864,71 @@ export const lureFavoritesRelations = relations(lureFavorites, ({ one }) => ({
   }),
 }));
 
+export const lureImagesRelations = relations(lureImages, ({ one }) => ({
+  lure: one(lures, {
+    fields: [lureImages.lureId],
+    references: [lures.id],
+  }),
+  uploadedByUser: one(users, {
+    fields: [lureImages.uploadedBy],
+    references: [users.id],
+  }),
+}));
+
+export const lureTipsRelations = relations(lureTips, ({ one }) => ({
+  lure: one(lures, {
+    fields: [lureTips.lureId],
+    references: [lures.id],
+  }),
+  user: one(users, {
+    fields: [lureTips.userId],
+    references: [users.id],
+  }),
+  approvedByUser: one(users, {
+    fields: [lureTips.approvedBy],
+    references: [users.id],
+  }),
+}));
+
+export const userFavoriteLuresRelations = relations(userFavoriteLures, ({ one }) => ({
+  lure: one(lures, {
+    fields: [userFavoriteLures.lureId],
+    references: [lures.id],
+  }),
+  user: one(users, {
+    fields: [userFavoriteLures.userId],
+    references: [users.id],
+  }),
+}));
+
 // Types for lure database tables
+export type LureBrand = typeof lureBrands.$inferSelect;
 export type LureCategory = typeof lureCategories.$inferSelect;
 export type Lure = typeof lures.$inferSelect;
 export type LureReview = typeof lureReviews.$inferSelect;
+export type LureImage = typeof lureImages.$inferSelect;
+export type LureTip = typeof lureTips.$inferSelect;
+export type UserFavoriteLure = typeof userFavoriteLures.$inferSelect;
 export type LureFavorite = typeof lureFavorites.$inferSelect;
 
 // Insert schemas for lure database tables
+export const insertLureBrandSchema = createInsertSchema(lureBrands);
 export const insertLureCategorySchema = createInsertSchema(lureCategories);
 export const insertLureSchema = createInsertSchema(lures);
 export const insertLureReviewSchema = createInsertSchema(lureReviews);
+export const insertLureImageSchema = createInsertSchema(lureImages);
+export const insertLureTipSchema = createInsertSchema(lureTips);
+export const insertUserFavoriteLureSchema = createInsertSchema(userFavoriteLures);
 export const insertLureFavoriteSchema = createInsertSchema(lureFavorites);
 
 // Insert types for lure database tables
+export type InsertLureBrand = z.infer<typeof insertLureBrandSchema>;
 export type InsertLureCategory = z.infer<typeof insertLureCategorySchema>;
 export type InsertLure = z.infer<typeof insertLureSchema>;
 export type InsertLureReview = z.infer<typeof insertLureReviewSchema>;
+export type InsertLureImage = z.infer<typeof insertLureImageSchema>;
+export type InsertLureTip = z.infer<typeof insertLureTipSchema>;
+export type InsertUserFavoriteLure = z.infer<typeof insertUserFavoriteLureSchema>;
 export type InsertLureFavorite = z.infer<typeof insertLureFavoriteSchema>;
 
 export const insertUserSchema = createInsertSchema(users);
