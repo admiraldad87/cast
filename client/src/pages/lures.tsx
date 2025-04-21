@@ -54,6 +54,9 @@ export default function LuresPage() {
   // Fetch lures data
   const { data: lures, isLoading } = useQuery({
     queryKey: ['/api/lures'],
+    onSuccess: (data) => {
+      console.log('Lures page data:', JSON.stringify(data, null, 2));
+    }
   });
   
   // Fetch categories for filter

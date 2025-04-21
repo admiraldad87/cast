@@ -70,6 +70,7 @@ router.get('/', async (req, res) => {
     });
     
     console.log('Successfully prepared lure data');
+    console.log('Lures JSON:', JSON.stringify({ lures: luresWithDetails }, null, 2));
     res.status(200).json({ lures: luresWithDetails });
   } catch (error) {
     console.error('Error fetching lures:', error);
