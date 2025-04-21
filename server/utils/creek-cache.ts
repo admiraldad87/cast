@@ -162,6 +162,7 @@ export async function getCachedCreekSearch(params: {
 /**
  * Get cached list of all counties or fetch from DB if not cached
  * Optionally filter by state code(s)
+ * Only returns counties that have creeks associated with them
  */
 export async function getCachedCounties(options: CacheOptions = {}, states?: string[]) {
   // Always fetch fresh data, completely bypassing cache
@@ -177,15 +178,27 @@ export async function getCachedCounties(options: CacheOptions = {}, states?: str
   
   console.log(`Filtering counties by states: ${filterStates.join(', ')}`);
   
-  // Always fetch directly from database with state filtering
-  const allCounties = await db
-    .select()
+  // Fetch counties that have creeks associated with them
+  // Join with creeks table to only return counties that have creeks
+  const countiesWithCreeks = await db
+    .select({
+      id: counties.id,
+      stateCode: counties.stateCode,
+      stateName: counties.stateName,
+      countyCode: counties.countyCode,
+      countyName: counties.countyName,
+      creekCount: sql`count(${creeks.id})`
+    })
     .from(counties)
+    .innerJoin(creeks, eq(counties.id, creeks.countyId))
     .where(inArray(counties.stateCode, filterStates))
+    .groupBy(counties.id)
     .orderBy(counties.stateName, counties.countyName);
   
+  console.log(`Found ${countiesWithCreeks.length} counties with creeks for states: ${filterStates.join(', ')}`);
+  
   // Don't cache the results anymore
-  return allCounties;
+  return countiesWithCreeks;
 }
 
 /**
