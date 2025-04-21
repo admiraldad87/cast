@@ -167,13 +167,15 @@ export async function getCachedCounties(options: CacheOptions = {}, states?: str
   // Always fetch fresh data, completely bypassing cache
   console.log('Fetching fresh data for counties, completely bypassing cache');
   
-  // Define allowed states - only OH, IN, KY, TN, PA
+  // Define allowed states - only OH, IN, KY, TN, PA 
   const allowedStates = ['OH', 'IN', 'KY', 'TN', 'PA'];
   
   // If states are provided, filter by them, otherwise use allowed states
   const filterStates = states ? 
     states.filter(state => allowedStates.includes(state)) : 
     allowedStates;
+  
+  console.log(`Filtering counties by states: ${filterStates.join(', ')}`);
   
   // Always fetch directly from database with state filtering
   const allCounties = await db

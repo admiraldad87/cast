@@ -38,5 +38,6 @@ export function useCounties(selectedState?: string) {
       if (!response.ok) throw new Error('Failed to fetch counties');
       return response.json();
     },
+    staleTime: 5 * 60 * 1000, // 5 minutes cache
   });
 }
