@@ -97,10 +97,6 @@ export default function CreekCard({ creek, measurements, favoriteId, className =
           baselineFlow={creek.baselineFlow ? parseFloat(creek.baselineFlow.toString()) : null}
           showLabel={true}
         />
-
-        <Badge variant={creek.active ? "default" : "secondary"}>
-          {creek.active ? "Active" : "Inactive"}
-        </Badge>
       </div>
 
       <div className="grid grid-cols-2 gap-2 mt-2">
