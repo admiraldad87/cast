@@ -92,115 +92,52 @@ router.get('/brands', async (req, res) => {
 // Get all lures with optional filtering
 router.get('/', async (req, res) => {
   try {
-    const { 
-      categoryId, 
-      brandId, 
-      search,
-      featured,
-      page = 1, 
-      limit = 20 
-    } = req.query;
-    
-    const offset = (Number(page) - 1) * Number(limit);
-    
-    let query = db.select({
-      id: lures.id,
-      name: lures.name,
-      description: lures.description,
-      categoryId: lures.categoryId,
-      brandId: lures.brandId,
-      price: lures.price,
-      size: lures.size,
-      weight: lures.weight,
-      colorDescription: lures.colorDescription,
-      pattern: lures.pattern,
-      material: lures.material,
-      featuredImageId: lures.featuredImageId,
-      averageRating: lures.averageRating,
-      reviewCount: lures.reviewCount,
-      viewCount: lures.viewCount,
-      categoryName: lureCategories.name,
-      brandName: lureBrands.name
-    })
-    .from(lures)
-    .leftJoin(lureCategories, eq(lures.categoryId, lureCategories.id))
-    .leftJoin(lureBrands, eq(lures.brandId, lureBrands.id))
-    .where(eq(lures.isActive, true));
-    
-    // Apply filters if provided
-    if (categoryId) {
-      query = query.where(eq(lures.categoryId, Number(categoryId)));
-    }
-    
-    if (brandId) {
-      query = query.where(eq(lures.brandId, Number(brandId)));
-    }
-    
-    if (search) {
-      const searchTerm = `%${search}%`;
-      query = query.where(
-        or(
-          like(lures.name, searchTerm),
-          like(lures.description, searchTerm)
-        )
-      );
-    }
-    
-    if (featured === 'true') {
-      query = query.where(eq(lures.featured, true));
-    }
-    
-    // Get total count for pagination
-    const totalCountResult = await db.select({ count: db.fn.count() })
+    // Basic query without joins for more stability
+    const lureResults = await db.select()
       .from(lures)
       .where(eq(lures.isActive, true));
-      
-    const totalCount = Number(totalCountResult[0].count);
     
-    // Execute the main query with pagination
-    query = query.limit(Number(limit)).offset(offset);
-    query = query.orderBy(desc(lures.createdAt));
+    // Get all the categories and brands for reference
+    const categories = await db.select().from(lureCategories);
+    const brands = await db.select().from(lureBrands);
     
-    const lureResults = await query;
-    
-    // Get featured images for lures
+    // Get all images for the returned lures
     const lureIds = lureResults.map(lure => lure.id);
-    
     const images = await db.select()
       .from(lureImages)
-      .where(
-        or(
-          inArray(lureImages.id, lureResults.filter(l => l.featuredImageId).map(l => l.featuredImageId)),
-          and(
-            inArray(lureImages.lureId, lureIds),
-            eq(lureImages.isPrimary, true)
-          )
-        )
-      );
+      .where(inArray(lureImages.lureId, lureIds));
     
-    // Combine lures with their featured images
-    const luresWithImages = lureResults.map(lure => {
-      let featuredImage = null;
+    // Combine the data
+    const luresWithDetails = lureResults.map(lure => {
+      // Find category and brand names
+      const category = categories.find(c => c.id === lure.categoryId);
+      const brand = brands.find(b => b.id === lure.brandId);
       
-      if (lure.featuredImageId) {
-        featuredImage = images.find(img => img.id === lure.featuredImageId);
-      } else {
-        featuredImage = images.find(img => img.lureId === lure.id && img.isPrimary);
-      }
+      // Find primary image
+      const primaryImages = images.filter(img => img.lureId === lure.id && img.isPrimary);
+      const lureImages = images.filter(img => img.lureId === lure.id);
+      
+      // Use primary image if available, otherwise use the first image
+      const featuredImage = primaryImages.length > 0 ? 
+        primaryImages[0] : 
+        (lureImages.length > 0 ? lureImages[0] : null);
       
       return {
         ...lure,
-        featuredImage: featuredImage ? featuredImage.imageUrl : null
+        categoryName: category?.name || 'Unknown',
+        brandName: brand?.name || 'Unknown',
+        featuredImage: featuredImage?.imageUrl || null,
+        images: lureImages
       };
     });
     
     res.status(200).json({
-      lures: luresWithImages,
+      lures: luresWithDetails,
       pagination: {
-        totalItems: totalCount,
-        totalPages: Math.ceil(totalCount / Number(limit)),
-        currentPage: Number(page),
-        itemsPerPage: Number(limit)
+        totalItems: luresWithDetails.length,
+        totalPages: 1,
+        currentPage: 1,
+        itemsPerPage: luresWithDetails.length
       }
     });
   } catch (error) {

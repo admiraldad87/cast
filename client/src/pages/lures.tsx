@@ -9,29 +9,34 @@ import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import { StarRating } from '@/components/ui/star-rating';
 import { Badge } from '@/components/ui/badge';
+import { Link } from 'wouter';
 
 export function LuresPage() {
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
 
   // Fetch all lures and categories
-  const { data: lures, isLoading: isLoadingLures } = useQuery({ 
+  const { data, isLoading: isLoadingLures } = useQuery({ 
     queryKey: ['/api/lures'] 
   });
   
-  const { data: categories } = useQuery({ 
+  const lures = data?.lures || [];
+  
+  const { data: categoriesData } = useQuery({ 
     queryKey: ['/api/lures/categories'] 
   });
+  
+  const categories = categoriesData || [];
 
   // Filter lures based on search and category
-  const filteredLures = lures?.filter((lure: any) => {
+  const filteredLures = lures.filter((lure: any) => {
     const matchesSearch = lure.name.toLowerCase().includes(search.toLowerCase()) || 
                          (lure.description || '').toLowerCase().includes(search.toLowerCase());
     
     const matchesCategory = !categoryFilter || categoryFilter === "all" || lure.categoryId === parseInt(categoryFilter);
     
     return matchesSearch && matchesCategory;
-  }) || [];
+  });
 
   return (
     <div className="container mx-auto py-8 px-4">
@@ -61,7 +66,7 @@ export function LuresPage() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Categories</SelectItem>
-              {categories?.map((category: any) => (
+              {categories.map((category: any) => (
                 <SelectItem key={category.id} value={category.id.toString()}>
                   {category.name}
                 </SelectItem>
@@ -117,9 +122,9 @@ export function LuresPage() {
           {filteredLures.map((lure: any) => (
             <Card key={lure.id} className="overflow-hidden flex flex-col h-full">
               <div className="aspect-square relative bg-muted">
-                {lure.images && lure.images.length > 0 ? (
+                {lure.featuredImage ? (
                   <img 
-                    src={lure.images[0].imageUrl} 
+                    src={lure.featuredImage} 
                     alt={lure.name}
                     className="object-cover w-full h-full"
                   />
@@ -170,12 +175,11 @@ export function LuresPage() {
                 ) : (
                   <div className="text-muted-foreground text-sm">Price not available</div>
                 )}
-                <Button 
-                  onClick={() => window.location.href = `/lures/${lure.id}`}
-                  size="sm"
-                >
-                  View Details
-                </Button>
+                <Link href={`/lures/${lure.id}`}>
+                  <Button size="sm">
+                    View Details
+                  </Button>
+                </Link>
               </CardFooter>
             </Card>
           ))}
