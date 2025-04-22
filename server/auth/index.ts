@@ -12,15 +12,15 @@ import { setupTikTokAuth } from './tiktok-conditional';
 export async function setupAuthentication(app: express.Express) {
   // Initialize passport
   app.use(passport.initialize());
-  
+
   // Setup TikTok authentication (only if configuration is available)
   const tiktokConfigured = await setupTikTokAuth(app);
-  
+
   // Setup TikTok auth routes
   if (tiktokConfigured) {
     // TikTok login route
     app.get('/api/auth/tiktok', passport.authenticate('tiktok'));
-    
+
     // TikTok callback route
     app.get('/api/auth/tiktok/callback', 
       passport.authenticate('tiktok', { 
@@ -30,9 +30,9 @@ export async function setupAuthentication(app: express.Express) {
       (req: express.Request, res: express.Response) => {
         // Handle successful authentication
         const user = req.user;
-        
+
         // Create session or token here
-        
+
         // Redirect to app
         res.redirect('/');
       }
@@ -45,7 +45,7 @@ export async function setupAuthentication(app: express.Express) {
         message: 'Please configure TIKTOK_CLIENT_ID, TIKTOK_CLIENT_SECRET, and TIKTOK_CALLBACK_URL environment variables'
       });
     });
-    
+
     app.get('/api/auth/tiktok/callback', (req: express.Request, res: express.Response) => {
       res.status(503).json({
         error: 'TikTok authentication is not configured',
@@ -53,7 +53,7 @@ export async function setupAuthentication(app: express.Express) {
       });
     });
   }
-  
+
   // Authentication status endpoint
   app.get('/api/auth/status', (req: express.Request, res: express.Response) => {
     res.json({
@@ -67,7 +67,7 @@ export async function setupAuthentication(app: express.Express) {
       version: '1.0.0'
     });
   });
-  
+
   return {
     tiktokConfigured
   };

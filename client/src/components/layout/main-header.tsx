@@ -35,11 +35,11 @@ export default function MainHeader() {
   const { data: headerMenuItems } = useMenu("header");
   const { theme, setTheme } = useTheme();
   const isMobile = useIsMobile();
-  
+
   // State for scroll handling
   const [prevScrollPos, setPrevScrollPos] = useState(0);
   const [visible, setVisible] = useState(true);
-  
+
   // Toggle between light and dark themes
   const toggleTheme = () => {
     setTheme(theme === 'light' ? 'dark' : 'light');
@@ -52,24 +52,24 @@ export default function MainHeader() {
       console.error("Logout failed:", error);
     }
   };
-  
+
   // Handle scroll event for header visibility on mobile
   useEffect(() => {
     if (!isMobile) {
       setVisible(true);
       return;
     }
-    
+
     const handleScroll = () => {
       const currentScrollPos = window.scrollY;
-      
+
       // Make the header visible when scrolling up or at the top
       const isVisible = prevScrollPos > currentScrollPos || currentScrollPos < 10;
-      
+
       setPrevScrollPos(currentScrollPos);
       setVisible(isVisible);
     };
-    
+
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
   }, [prevScrollPos, isMobile]);
@@ -103,7 +103,7 @@ export default function MainHeader() {
           >
             <img
               src="/assets/current-casts-logo.jpg"
-              alt="Current Casts Logo"
+              alt="OurCasts.com Logo"
               className="h-12 w-12 sm:h-14 sm:w-14 object-contain"
               loading="eager"
             />
@@ -119,7 +119,7 @@ export default function MainHeader() {
               Home
             </Button>
           </Link>
-          
+
           {/* Explore Creeks - visible to everyone */}
           <Link href="/creeks">
             <Button variant="ghost" className="gap-2">
@@ -127,7 +127,7 @@ export default function MainHeader() {
               Explore Creeks
             </Button>
           </Link>
-          
+
           {/* Latest Casts - visible to everyone */}
           <Link href="/casts">
             <Button variant="ghost" className="gap-2">
@@ -135,7 +135,7 @@ export default function MainHeader() {
               Latest Casts
             </Button>
           </Link>
-          
+
           {/* Lure Catalog - visible to everyone */}
           <Link href="/lures">
             <Button variant="ghost" className="gap-2">
@@ -143,14 +143,14 @@ export default function MainHeader() {
               Lure Catalog
             </Button>
           </Link>
-          
+
           {/* Notifications - only visible to logged-in users */}
           {isLoggedIn && (
             <div className="relative">
               <NotificationsDropdown />
             </div>
           )}
-          
+
           {/* Search Bar (collapsed into icon on smaller screens) */}
           <div className="hidden sm:flex items-center relative">
             <Button variant="ghost" className="h-9 w-9 p-0" size="icon">

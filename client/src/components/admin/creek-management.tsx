@@ -105,7 +105,7 @@ function useDebounce(value: string, delay: number) {
 }
 
 
-export default function CreekManagement() {
+export default function CreekWatch() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [isOpen, setIsOpen] = useState(false);
@@ -356,7 +356,7 @@ export default function CreekManagement() {
   return (
     <div>
       <div className="flex justify-between items-center mb-6">
-        <h2 className="text-2xl font-bold">Creek Management</h2>
+        <h2 className="text-2xl font-bold">Creek Watch</h2>
         <div className="flex gap-2">
           <div className="relative">
             <input
@@ -378,13 +378,13 @@ export default function CreekManagement() {
               {isImporting ? "Importing..." : "Import Creeks"}
             </label>
           </div>
-          
+
           <Button 
             onClick={() => {
               if (window.confirm("This will attempt to update all creeks without county information. Continue?")) {
                 setIsUpdatingCounties(true);
                 setCountyUpdateResults(null);
-                
+
                 // Call the API endpoint to update counties
                 fetch('/api/admin/creeks/update-counties', {
                   method: 'POST',
@@ -402,12 +402,12 @@ export default function CreekManagement() {
                     totalProcessed: data.totalProcessed || data.updatedCount + data.failedCount,
                     results: data.results || { updated: [], failed: [] }
                   });
-                  
+
                   toast({ 
                     title: "County Update Complete", 
                     description: `Updated ${data.updatedCount} creeks. Failed: ${data.failedCount}.` 
                   });
-                  
+
                   // Refresh the creek list
                   queryClient.invalidateQueries({ queryKey: ["/api/admin/creeks"] });
                 })
@@ -663,7 +663,7 @@ export default function CreekManagement() {
               <p className="text-2xl font-bold">{countyUpdateResults.totalProcessed || 0}</p>
             </div>
           </div>
-          
+
           {countyUpdateResults.results && (
             <div className="grid grid-cols-2 gap-4">
               <div>
@@ -700,7 +700,7 @@ export default function CreekManagement() {
               </div>
             </div>
           )}
-          
+
           <div className="mt-4 flex justify-end">
             <Button variant="outline" onClick={() => setCountyUpdateResults(null)}>
               Close Results
