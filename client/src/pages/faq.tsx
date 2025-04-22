@@ -1,5 +1,5 @@
-
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { 
   Accordion, 
   AccordionContent, 
@@ -9,7 +9,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { OnboardingTutorial } from "@/components/tutorial/onboarding-tutorial";
-import { Share2, DownloadCloud, Heart, Fish, HelpCircle, Droplets, MapPin, BarChart2, Search, ThumbsUp, ThumbsDown, Mail } from 'lucide-react';
+import { Search, ThumbsUp, ThumbsDown, Mail, HelpCircle } from 'lucide-react';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
@@ -20,6 +20,18 @@ const FAQPage: React.FC = () => {
   const [showTutorial, setShowTutorial] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [helpfulFeedback, setHelpfulFeedback] = useState<Record<string, boolean>>({});
+
+  // Fetch FAQs from the API
+  const { data: faqs } = useQuery({
+    queryKey: ['faqs'],
+    queryFn: async () => {
+      const response = await fetch('/api/faqs');
+      if (!response.ok) {
+        throw new Error('Failed to fetch FAQs');
+      }
+      return response.json();
+    }
+  });
 
   const handleSearch = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     setSearchQuery(e.target.value.toLowerCase());
@@ -33,127 +45,32 @@ const FAQPage: React.FC = () => {
     });
   }, [toast]);
 
-  const faqCategories = [
-    {
-      id: "getting-started",
-      title: "Getting Started",
-      icon: <HelpCircle className="h-5 w-5 text-primary mr-2" />,
-      questions: [
-        {
-          question: "What is Creek Monitor?",
-          answer: "Creek Monitor is a platform that provides real-time information about creek conditions for fishing and outdoor enthusiasts. It pulls data directly from USGS monitoring stations and displays water levels, flow rates, and other critical information in an easy-to-understand format."
-        },
-        {
-          question: "How do I create an account?",
-          answer: "Click on the 'Sign Up' button in the top right corner of the homepage. You'll need to provide an email address and create a password. Once registered, you can customize your profile, save favorite creeks, and participate in the community."
-        },
-        {
-          question: "Is there a mobile app available?",
-          answer: "Currently, Creek Monitor is a web application optimized for both desktop and mobile browsers. You can add it to your home screen on mobile devices for quick access."
-        },
-        {
-          question: "How do I navigate the site?",
-          answer: "The main navigation menu provides access to all key sections: Home, Explore Creeks, Latest Casts (community posts), and your personal sections when logged in. The sidebar contains additional categories like Discovery, Personal, Community, and Resources."
-        }
-      ]
-    },
-    {
-      id: "creek-data",
-      title: "Creek Data & Monitoring",
-      icon: <Droplets className="h-5 w-5 text-primary mr-2" />,
-      questions: [
-        {
-          question: "How often is creek data updated?",
-          answer: "Creek data is updated in real-time from USGS monitoring stations. Most stations update their readings every 15-30 minutes."
-        },
-        {
-          question: "What do the depth and flow measurements mean?",
-          answer: "Depth (measured in feet) indicates water level, while flow (measured in cubic feet per second or cfs) shows how fast water is moving. These measurements help determine fishing conditions."
-        },
-        {
-          question: "How do I interpret creek conditions?",
-          answer: "Generally, moderate flow rates and stable water levels are ideal for fishing. Extremely high flows might indicate dangerous conditions, while very low flows could mean difficult fishing conditions."
-        },
-        {
-          question: "Can I get alerts for specific creeks?",
-          answer: "Yes, by favoriting a creek and enabling notifications, you'll receive updates about significant changes in water conditions."
-        }
-      ]
-    },
-    {
-      id: "account-features",
-      title: "Account & Features",
-      icon: <Fish className="h-5 w-5 text-primary mr-2" />,
-      questions: [
-        {
-          question: "What are Bass Coins?",
-          answer: "Bass Coins are our virtual currency that you can earn by participating in the community. Use them to unlock special features and support content creators."
-        },
-        {
-          question: "How do I favorite a creek?",
-          answer: "Click the heart icon on any creek card or creek detail page to add it to your favorites. Access your favorite creeks anytime from your profile."
-        },
-        {
-          question: "What are Casts?",
-          answer: "Casts are user-generated posts about fishing experiences, tips, or creek conditions. Share your own experiences or learn from others in the community."
-        },
-        {
-          question: "How do Collections work?",
-          answer: "Collections let you organize creeks, casts, and other content into themed groups. Create collections for your favorite fishing spots or specific types of fishing."
-        }
-      ]
-    },
-    {
-      id: "fishing-conditions",
-      title: "Understanding Fishing Conditions",
-      icon: <BarChart2 className="h-5 w-5 text-primary mr-2" />,
-      questions: [
-        {
-          question: "What's the best time to fish?",
-          answer: "The best fishing times vary by season and species. Generally, early morning and evening hours are productive. Check creek conditions and weather forecasts for optimal timing."
-        },
-        {
-          question: "How do weather conditions affect fishing?",
-          answer: "Weather impacts water temperature, clarity, and fish behavior. Our platform shows current conditions and forecasts to help you plan your fishing trips."
-        },
-        {
-          question: "What do the different creek ratings mean?",
-          answer: "Creek ratings consider factors like water level, flow rate, and historical data to indicate fishing conditions from poor to excellent."
-        }
-      ]
-    },
-    {
-      id: "technical-help",
-      title: "Technical Help",
-      icon: <HelpCircle className="h-5 w-5 text-primary mr-2" />,
-      questions: [
-        {
-          question: "How do I reset my password?",
-          answer: "Click 'Forgot Password' on the login page and follow the instructions sent to your email address."
-        },
-        {
-          question: "Why isn't data showing for a specific creek?",
-          answer: "This might occur if the USGS station is temporarily offline or undergoing maintenance. Try refreshing the page or check back later."
-        },
-        {
-          question: "How do I report a problem?",
-          answer: "Use the 'Contact Support' button at the bottom of this page or email our support team directly."
-        },
-        {
-          question: "Can I use Creek Monitor offline?",
-          answer: "While some basic features work offline, real-time creek data requires an internet connection."
-        }
-      ]
-    }
-  ];
+  // Group FAQs by category
+  const faqCategories = useMemo(() => {
+    if (!faqs) return [];
 
-  const filteredCategories = faqCategories.map(category => ({
-    ...category,
-    questions: category.questions.filter(q => 
-      q.question.toLowerCase().includes(searchQuery) || 
-      q.answer.toLowerCase().includes(searchQuery)
-    )
-  })).filter(category => category.questions.length > 0);
+    const groupedFaqs = faqs.reduce((acc, faq) => {
+      if (!acc[faq.category]) {
+        acc[faq.category] = [];
+      }
+      acc[faq.category].push(faq);
+      return acc;
+    }, {} as Record<string, typeof faqs>);
+
+    return Object.entries(groupedFaqs)
+      .map(([category, items]) => ({
+        id: category.toLowerCase().replace(/\s+/g, '-'),
+        title: category,
+        icon: <HelpCircle className="h-5 w-5 text-primary mr-2" />,
+        questions: items
+          .filter(faq => 
+            faq.question.toLowerCase().includes(searchQuery) || 
+            faq.answer.toLowerCase().includes(searchQuery)
+          )
+          .sort((a, b) => a.order - b.order)
+      }))
+      .filter(category => category.questions.length > 0);
+  }, [faqs, searchQuery]);
 
   return (
     <div className="w-full max-w-5xl mx-auto py-10 px-4 sm:px-6">
@@ -163,7 +80,7 @@ const FAQPage: React.FC = () => {
         <p className="text-muted-foreground mt-2 mb-4">
           Find answers to common questions about using Creek Monitor
         </p>
-        
+
         {isLoggedIn && (
           <Button 
             onClick={() => setShowTutorial(true)}
@@ -173,7 +90,6 @@ const FAQPage: React.FC = () => {
           </Button>
         )}
 
-        {/* Search Input */}
         <div className="w-full max-w-md mt-6">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -188,7 +104,6 @@ const FAQPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Categories grid for larger screens */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
         {faqCategories.map((category) => (
           <a 
@@ -202,14 +117,13 @@ const FAQPage: React.FC = () => {
         ))}
       </div>
 
-      {/* FAQ Accordion sections */}
-      {filteredCategories.map((category) => (
+      {faqCategories.map((category) => (
         <div key={category.id} id={category.id} className="mb-10">
           <div className="flex items-center gap-2 mb-4">
             {category.icon}
             <h2 className="text-2xl font-semibold">{category.title}</h2>
           </div>
-          
+
           <Accordion type="single" collapsible className="w-full">
             {category.questions.map((faq, index) => (
               <AccordionItem key={index} value={`${category.id}-item-${index}`}>
@@ -223,7 +137,6 @@ const FAQPage: React.FC = () => {
             ))}
           </Accordion>
 
-          {/* Feedback section */}
           <div className="flex items-center justify-center gap-4 mt-4 pt-4 border-t">
             <span className="text-sm text-muted-foreground">Was this section helpful?</span>
             <Button
@@ -248,7 +161,6 @@ const FAQPage: React.FC = () => {
         </div>
       ))}
 
-      {/* Contact Support Section */}
       <div className="mt-10 p-6 border rounded-lg bg-muted/20">
         <h3 className="text-xl font-semibold mb-4 flex items-center gap-2">
           <Mail className="h-5 w-5" />
@@ -262,7 +174,6 @@ const FAQPage: React.FC = () => {
         </Button>
       </div>
 
-      {/* Back to top */}
       <div className="flex justify-center mt-10">
         <a href="#top" className="flex items-center gap-2 text-primary hover:underline">
           <Button variant="outline" size="sm">
@@ -271,7 +182,6 @@ const FAQPage: React.FC = () => {
         </a>
       </div>
 
-      {/* Onboarding Tutorial */}
       <OnboardingTutorial 
         open={showTutorial} 
         onOpenChange={setShowTutorial} 
