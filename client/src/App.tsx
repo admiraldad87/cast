@@ -502,6 +502,10 @@ function Router() {
           component={() => <PublicRoute component={FAQPage} />}
         />
         <Route
+          path="/admin/faq-management"
+          component={() => <ProtectedRoute component={FAQManagement} requireAdmin />}
+        />
+        <Route
           path="/creator/:id"
           component={() => <PublicRoute component={CreatorDetailPage} />}
         />
@@ -548,6 +552,7 @@ import AchievementsAdmin from "@/pages/admin/achievements";
 import VerificationRequestsPage from "@/pages/admin/verification-requests";
 import VerifyCreatorPage from "@/pages/verify-creator";
 import FAQPage from "@/pages/faq";
+import FAQManagement from "@/pages/admin/faq-management"; //Import the new component
 
 
 export default App;
