@@ -185,6 +185,15 @@ async function getBassCoinsBalance(userId: number): Promise<number> {
     }
   });
 
+  app.get('/api/admin/faqs', checkPermission('manage_faqs'), async (req, res) => {
+    try {
+      const result = await db.query('SELECT * FROM faqs ORDER BY "order", id');
+      res.json(result);
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to fetch FAQs' });
+    }
+  });
+
   app.delete('/api/admin/faqs/:id', checkPermission('manage_faqs'), async (req, res) => {
     try {
       const { id } = req.params;

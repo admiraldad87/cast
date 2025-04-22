@@ -29,11 +29,15 @@ export default function FAQManagement() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<FAQItem | null>(null);
 
-  const { data: faqs } = useQuery({
+  const { data: faqs = [] } = useQuery({
     queryKey: ['faqs'],
     queryFn: async () => {
       const response = await fetch('/api/admin/faqs');
-      return response.json();
+      if (!response.ok) {
+        throw new Error('Failed to fetch FAQs');
+      }
+      const data = await response.json();
+      return Array.isArray(data) ? data : [];
     }
   });
 
