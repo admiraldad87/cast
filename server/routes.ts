@@ -12,6 +12,8 @@ import featuredCastsRoutes from "./routes/featured-casts";
 import siteNotificationRoutes from "./routes/site-notifications";
 import tournamentRoutes from "./routes/tournament-routes";
 import lureRoutes from "./routes/lure-routes";
+import { faqs, insertFaqSchema } from '@shared/schema';
+import { eq } from 'drizzle-orm';
 // Tutorial routes are now directly integrated in this file
 import {
   casts,
@@ -148,25 +150,27 @@ async function getBassCoinsBalance(userId: number): Promise<number> {
       balanceResult.rows[0].sum || '0' : '0'
     );
 
-  // FAQ Management Routes
-  app.get('/api/admin/faqs', checkPermission('manage_faqs'), async (req, res) => {
-    try {
-      const faqs = await db.query('SELECT * FROM faqs ORDER BY category, "order"');
-      res.json(faqs);
-    } catch (error) {
-      res.status(500).json({ error: 'Failed to fetch FAQs' });
-    }
-  });
-
+  // FAQ API endpoints
   app.post('/api/admin/faqs', checkPermission('manage_faqs'), async (req, res) => {
     try {
-      const { category, question, answer, order } = req.body;
-      const result = await db.query(
-        'INSERT INTO faqs (category, question, answer, "order") VALUES ($1, $2, $3, $4) RETURNING *',
-        [category, question, answer, order]
-      );
+      // Validate input with Zod schema
+      const validatedData = insertFaqSchema.parse(req.body);
+      
+      // Insert new FAQ and return the result
+      const result = await db.insert(faqs).values({
+        category: validatedData.category,
+        question: validatedData.question,
+        answer: validatedData.answer,
+        order: validatedData.order || 0,
+        icon: validatedData.icon,
+        isPublished: validatedData.isPublished ?? true,
+        createdAt: new Date(),
+        updatedAt: new Date()
+      }).returning();
+      
       res.json(result[0]);
     } catch (error) {
+      console.error('Failed to create FAQ:', error);
       res.status(500).json({ error: 'Failed to create FAQ' });
     }
   });
@@ -174,22 +178,55 @@ async function getBassCoinsBalance(userId: number): Promise<number> {
   app.put('/api/admin/faqs/:id', checkPermission('manage_faqs'), async (req, res) => {
     try {
       const { id } = req.params;
-      const { category, question, answer, order } = req.body;
-      const result = await db.query(
-        'UPDATE faqs SET category = $1, question = $2, answer = $3, "order" = $4 WHERE id = $5 RETURNING *',
-        [category, question, answer, order, id]
-      );
+      // Validate input with Zod schema
+      const validatedData = insertFaqSchema.parse(req.body);
+      
+      // Update FAQ and return the result
+      const result = await db.update(faqs)
+        .set({
+          category: validatedData.category,
+          question: validatedData.question,
+          answer: validatedData.answer,
+          order: validatedData.order,
+          icon: validatedData.icon,
+          isPublished: validatedData.isPublished,
+          updatedAt: new Date()
+        })
+        .where(eq(faqs.id, parseInt(id)))
+        .returning();
+      
+      if (result.length === 0) {
+        return res.status(404).json({ error: 'FAQ not found' });
+      }
+      
       res.json(result[0]);
     } catch (error) {
+      console.error('Failed to update FAQ:', error);
       res.status(500).json({ error: 'Failed to update FAQ' });
     }
   });
 
   app.get('/api/admin/faqs', checkPermission('manage_faqs'), async (req, res) => {
     try {
-      const result = await db.query('SELECT * FROM faqs ORDER BY "order", id');
+      // Get all FAQs, ordered by order field and then by id
+      const result = await db.select().from(faqs).orderBy(faqs.order, faqs.id);
       res.json(result);
     } catch (error) {
+      console.error('Failed to fetch FAQs:', error);
+      res.status(500).json({ error: 'Failed to fetch FAQs' });
+    }
+  });
+  
+  // Public endpoint to fetch published FAQs
+  app.get('/api/faqs', async (req, res) => {
+    try {
+      // Get all published FAQs, ordered by order field and then by id
+      const result = await db.select().from(faqs)
+        .where(eq(faqs.isPublished, true))
+        .orderBy(faqs.order, faqs.id);
+      res.json(result);
+    } catch (error) {
+      console.error('Failed to fetch FAQs:', error);
       res.status(500).json({ error: 'Failed to fetch FAQs' });
     }
   });
@@ -197,9 +234,19 @@ async function getBassCoinsBalance(userId: number): Promise<number> {
   app.delete('/api/admin/faqs/:id', checkPermission('manage_faqs'), async (req, res) => {
     try {
       const { id } = req.params;
-      await db.query('DELETE FROM faqs WHERE id = $1', [id]);
+      
+      // Delete FAQ and return success
+      const result = await db.delete(faqs)
+        .where(eq(faqs.id, parseInt(id)))
+        .returning();
+      
+      if (result.length === 0) {
+        return res.status(404).json({ error: 'FAQ not found' });
+      }
+      
       res.json({ success: true });
     } catch (error) {
+      console.error('Failed to delete FAQ:', error);
       res.status(500).json({ error: 'Failed to delete FAQ' });
     }
   });

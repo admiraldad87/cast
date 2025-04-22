@@ -340,6 +340,24 @@ export type CreatorScoringHistory = InferModel<typeof creatorScoringHistory>;
 export const insertCreatorScoringHistorySchema = createInsertSchema(creatorScoringHistory);
 export const selectCreatorScoringHistorySchema = createSelectSchema(creatorScoringHistory);
 
+// FAQs table definition
+export const faqs = pgTable("faqs", {
+  id: serial("id").primaryKey(),
+  category: text("category").notNull(),
+  question: text("question").notNull(),
+  answer: text("answer").notNull(),
+  order: integer("order").default(0),
+  icon: text("icon"),
+  isPublished: boolean("is_published").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export type FAQ = typeof faqs.$inferSelect;
+export type InsertFAQ = typeof faqs.$inferInsert;
+export const insertFaqSchema = createInsertSchema(faqs);
+export const selectFaqSchema = createSelectSchema(faqs);
+
 // Comments table for cast discussions
 export const comments = pgTable("comments", {
   id: serial("id").primaryKey(),
