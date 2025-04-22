@@ -62,10 +62,36 @@ export default function PopularCreeks() {
             {popularCreeks.map((item) => {
               const creek = item.creek;
               const measurements = {
-                depth: creek.currentDepth !== null ? creek.currentDepth?.toString() : null,
-                flow: creek.currentFlow !== null ? creek.currentFlow?.toString() : null,
-                time: creek.lastUpdated || null
+                depth: null,
+                flow: null,
+                time: null
               };
+              
+              if (creek.metadata?.value?.timeSeries) {
+                const gageHeightSeries = creek.metadata.value.timeSeries.find((series: any) => {
+                  if (series.variable?.variableCode?.[0]?.value === '00065') return true;
+                  return series.variable?.variableName?.toLowerCase().includes('gage height') || 
+                         series.variable?.variableDescription?.toLowerCase().includes('gage height');
+                });
+
+                const flowSeries = creek.metadata.value.timeSeries.find((series: any) => {
+                  if (series.variable?.variableCode?.[0]?.value === '00060') return true;
+                  return series.variable?.variableName?.toLowerCase().includes('discharge') || 
+                         series.variable?.variableName?.toLowerCase().includes('flow');
+                });
+
+                if (gageHeightSeries?.values?.[0]?.value?.[0]) {
+                  measurements.depth = gageHeightSeries.values[0].value[0].value;
+                  measurements.time = gageHeightSeries.values[0].value[0].dateTime;
+                }
+
+                if (flowSeries?.values?.[0]?.value?.[0]) {
+                  measurements.flow = flowSeries.values[0].value[0].value;
+                  if (!measurements.time) {
+                    measurements.time = flowSeries.values[0].value[0].dateTime;
+                  }
+                }
+              }
 
               return (
                 <CreekCard 
