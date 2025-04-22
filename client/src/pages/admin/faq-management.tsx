@@ -4,9 +4,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
 import { Pencil, Plus, Trash2, MoveVertical } from 'lucide-react';
+import AdminLayout from '@/components/admin/layout';
 
 interface FAQItem {
   id: number;
@@ -16,20 +17,13 @@ interface FAQItem {
   order: number;
 }
 
-interface CategoryGroup {
-  id: number;
-  title: string;
-  icon: string;
-  order: number;
-}
-
-export default function FAQManagement() {
+function FAQManagementContent() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<FAQItem | null>(null);
 
-  const { data: faqs = [] } = useQuery({
+  const { data: faqs } = useQuery({
     queryKey: ['faqs'],
     queryFn: async () => {
       const response = await fetch('/api/admin/faqs');
@@ -87,7 +81,7 @@ export default function FAQManagement() {
   });
 
   return (
-    <div className="p-6">
+    <div className="space-y-6">
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-2xl font-bold">FAQ Management</h2>
         <Button onClick={() => {
@@ -196,5 +190,13 @@ export default function FAQManagement() {
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+export default function FAQManagement() {
+  return (
+    <AdminLayout title="FAQ Management" description="Manage frequently asked questions">
+      <FAQManagementContent />
+    </AdminLayout>
   );
 }
