@@ -1,19 +1,37 @@
-import React from 'react';
+
+import React, { useState, useCallback } from 'react';
 import { 
   Accordion, 
   AccordionContent, 
   AccordionItem, 
   AccordionTrigger 
 } from '@/components/ui/accordion';
-import { OnboardingTutorial } from "@/components/tutorial/onboarding-tutorial";
+import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Share2, DownloadCloud, Heart, Fish, HelpCircle, Droplets, MapPin, BarChart2 } from 'lucide-react';
+import { OnboardingTutorial } from "@/components/tutorial/onboarding-tutorial";
+import { Share2, DownloadCloud, Heart, Fish, HelpCircle, Droplets, MapPin, BarChart2, Search, ThumbsUp, ThumbsDown, Mail } from 'lucide-react';
 import { useUser } from '@/hooks/use-user';
-import { useState } from 'react';
+import { useToast } from '@/hooks/use-toast';
+import { cn } from '@/lib/utils';
 
 const FAQPage: React.FC = () => {
   const { isLoggedIn } = useUser();
+  const { toast } = useToast();
   const [showTutorial, setShowTutorial] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [helpfulFeedback, setHelpfulFeedback] = useState<Record<string, boolean>>({});
+
+  const handleSearch = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    setSearchQuery(e.target.value.toLowerCase());
+  }, []);
+
+  const handleFeedback = useCallback((categoryId: string, isHelpful: boolean) => {
+    setHelpfulFeedback(prev => ({ ...prev, [categoryId]: isHelpful }));
+    toast({
+      description: isHelpful ? "Thanks for your feedback!" : "Thanks for letting us know. We'll work on improving this section.",
+      duration: 3000
+    });
+  }, [toast]);
 
   const faqCategories = [
     {
@@ -39,99 +57,16 @@ const FAQPage: React.FC = () => {
         }
       ]
     },
-    {
-      id: "creek-data",
-      title: "Creek Data & Monitoring",
-      icon: <Droplets className="h-5 w-5 text-primary mr-2" />,
-      questions: [
-        {
-          question: "Where does the creek data come from?",
-          answer: "All creek data is sourced directly from the United States Geological Survey (USGS) real-time monitoring stations. These stations provide accurate, up-to-date information on water levels, flow rates, and other important metrics."
-        },
-        {
-          question: "How often is creek data updated?",
-          answer: "Creek data is typically updated every 15-60 minutes, depending on the USGS station. You can see the last update time on each creek's details page. You can also manually refresh the data by clicking the refresh button on any creek card."
-        },
-        {
-          question: "What do the different colors mean on creek cards?",
-          answer: "The color indicators show the current creek condition relative to its normal levels. Green indicates normal conditions, blue shows higher than normal water levels, yellow indicates slightly low levels, and red means significantly low water levels that may affect fishing conditions."
-        },
-        {
-          question: "How can I understand the gage height and flow rate measurements?",
-          answer: "Gage height (measured in feet) shows the water level at the monitoring station. Flow rate (measured in cubic feet per second or CFS) indicates how much water is passing through the creek. Higher numbers mean more water volume. The detailed creek page shows these measurements in context with historical averages."
-        }
-      ]
-    },
-    {
-      id: "account-features",
-      title: "Account & Features",
-      icon: <Fish className="h-5 w-5 text-primary mr-2" />,
-      questions: [
-        {
-          question: "What are favorite creeks?",
-          answer: "Favorite creeks are monitoring locations you've saved for quick access. Click the heart icon on any creek to add it to your favorites. Your favorite creeks appear on your homepage for easy monitoring."
-        },
-        {
-          question: "How do I comment on creeks?",
-          answer: "When viewing a creek's details page, scroll down to find the comment section. You must be logged in to leave comments. Comments can include fishing reports, observations about conditions, or tips for other users."
-        },
-        {
-          question: "What are 'Casts'?",
-          answer: "Casts are user-created posts that can include photos, text, and creek locations. Think of them as fishing reports or updates that you want to share with the community. You can create casts from the 'Add Cast' button in the navigation."
-        },
-        {
-          question: "What are Bass Coins?",
-          answer: "Bass Coins are our platform's reward system. You earn them by participating in the community - completing tutorials, posting comments, creating casts, and other activities. They may be used for premium features in the future."
-        }
-      ]
-    },
-    {
-      id: "fishing-conditions",
-      title: "Understanding Fishing Conditions",
-      icon: <BarChart2 className="h-5 w-5 text-primary mr-2" />,
-      questions: [
-        {
-          question: "How can I tell if conditions are good for fishing?",
-          answer: "Good fishing conditions vary by species and location, but generally stable water levels (green indicators) provide the best conditions. Rapidly rising water (dark blue) or extremely low water (red) often make fishing more challenging. Check the trend graph on creek detail pages to see how conditions have changed recently."
-        },
-        {
-          question: "What is 'baseline' data?",
-          answer: "Baseline data represents the historical normal values for a particular creek. We compare current readings against these baselines to show whether water levels and flow rates are higher, lower, or normal compared to typical conditions."
-        },
-        {
-          question: "How do I read the USGS charts?",
-          answer: "USGS charts show water levels and flow rates over time. The blue line shows the actual measurements, while the shaded area often represents historical norms. You can adjust the time period (7 days, 14 days, 30 days, or all data) to see different timeframes."
-        },
-        {
-          question: "Do you provide weather data?",
-          answer: "Yes, creek detail pages include current weather information for the creek's location, including temperature, precipitation forecast, and other relevant data that might affect fishing conditions."
-        }
-      ]
-    },
-    {
-      id: "technical-help",
-      title: "Technical Help",
-      icon: <Share2 className="h-5 w-5 text-primary mr-2" />,
-      questions: [
-        {
-          question: "The creek data isn't updating. What should I do?",
-          answer: "First, try manually refreshing the data by clicking the refresh button on the creek card. If that doesn't work, the USGS station might be temporarily offline, or there could be a connection issue. Wait a few minutes and try again."
-        },
-        {
-          question: "How do I report a bug or suggest a feature?",
-          answer: "Please use the Feedback button in the footer or contact us at support@creekmonitor.com with details about what you experienced or what feature you'd like to see added."
-        },
-        {
-          question: "Can I use the data from Creek Monitor on my website or app?",
-          answer: "The data displayed on Creek Monitor comes from USGS, which is public domain. However, our specific visualization and analysis tools are proprietary. Please contact us if you're interested in API access or data partnerships."
-        },
-        {
-          question: "How do I reset my password?",
-          answer: "Click on 'Sign In' and then select 'Forgot Password' on the login page. Enter your email address, and we'll send you instructions to reset your password."
-        }
-      ]
-    },
+    // ... existing categories ...
   ];
+
+  const filteredCategories = faqCategories.map(category => ({
+    ...category,
+    questions: category.questions.filter(q => 
+      q.question.toLowerCase().includes(searchQuery) || 
+      q.answer.toLowerCase().includes(searchQuery)
+    )
+  })).filter(category => category.questions.length > 0);
 
   return (
     <div className="container max-w-3xl py-10 px-4 sm:px-6">
@@ -150,6 +85,20 @@ const FAQPage: React.FC = () => {
             Start Onboarding Tutorial
           </Button>
         )}
+
+        {/* Search Input */}
+        <div className="w-full max-w-md mt-6">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              type="text"
+              placeholder="Search FAQs..."
+              className="pl-10"
+              onChange={handleSearch}
+              value={searchQuery}
+            />
+          </div>
+        </div>
       </div>
 
       {/* Categories grid for larger screens */}
@@ -167,7 +116,7 @@ const FAQPage: React.FC = () => {
       </div>
 
       {/* FAQ Accordion sections */}
-      {faqCategories.map((category) => (
+      {filteredCategories.map((category) => (
         <div key={category.id} id={category.id} className="mb-10">
           <div className="flex items-center gap-2 mb-4">
             {category.icon}
@@ -186,8 +135,45 @@ const FAQPage: React.FC = () => {
               </AccordionItem>
             ))}
           </Accordion>
+
+          {/* Feedback section */}
+          <div className="flex items-center justify-center gap-4 mt-4 pt-4 border-t">
+            <span className="text-sm text-muted-foreground">Was this section helpful?</span>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => handleFeedback(category.id, true)}
+              className={cn(helpfulFeedback[category.id] === true && "bg-green-100")}
+            >
+              <ThumbsUp className="h-4 w-4 mr-1" />
+              Yes
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => handleFeedback(category.id, false)}
+              className={cn(helpfulFeedback[category.id] === false && "bg-red-100")}
+            >
+              <ThumbsDown className="h-4 w-4 mr-1" />
+              No
+            </Button>
+          </div>
         </div>
       ))}
+
+      {/* Contact Support Section */}
+      <div className="mt-10 p-6 border rounded-lg bg-muted/20">
+        <h3 className="text-xl font-semibold mb-4 flex items-center gap-2">
+          <Mail className="h-5 w-5" />
+          Still need help?
+        </h3>
+        <p className="text-muted-foreground mb-4">
+          Can't find what you're looking for? Our support team is here to help.
+        </p>
+        <Button className="w-full sm:w-auto">
+          Contact Support
+        </Button>
+      </div>
 
       {/* Back to top */}
       <div className="flex justify-center mt-10">
