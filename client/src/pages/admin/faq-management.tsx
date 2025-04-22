@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useMemo } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
@@ -93,7 +92,7 @@ interface FAQFormData {
   category: string;
   question: string;
   answer: string;
-  order: number;
+  order: string | number; // Changed to string | number
   icon?: string;
   isPublished: boolean;
 }
@@ -153,7 +152,7 @@ export default function FAQManagement() {
     category: CATEGORIES[0],
     question: '',
     answer: '',
-    order: 0,
+    order: '0', // Changed to string
     icon: '',
     isPublished: true
   };
@@ -167,7 +166,7 @@ export default function FAQManagement() {
         category: editingItem.category,
         question: editingItem.question,
         answer: editingItem.answer,
-        order: editingItem.order,
+        order: editingItem.order, //Keep as number for editing
         icon: editingItem.icon,
         isPublished: editingItem.isPublished
       });
@@ -194,14 +193,18 @@ export default function FAQManagement() {
 
   // Add FAQ mutation
   const addFAQ = useMutation({
-    mutationFn: async (data: FAQFormData) => {
+    mutationFn: async (newFAQ: FAQFormData) => {
+      const faqData = {
+        ...newFAQ,
+        order: Number(newFAQ.order) || 0
+      };
       const response = await fetch('/api/admin/faqs', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
+        body: JSON.stringify(faqData),
       });
       if (!response.ok) {
-        throw new Error('Failed to add FAQ');
+        throw new Error('Failed to create FAQ');
       }
       return response.json();
     },
@@ -210,9 +213,9 @@ export default function FAQManagement() {
       toast({ description: 'FAQ added successfully' });
       setIsDialogOpen(false);
     },
-    onError: () => {
+    onError: (error: any) => {
       toast({ 
-        description: 'Failed to add FAQ', 
+        description: `Failed to add FAQ: ${error.message}`, 
         variant: 'destructive' 
       });
     }
@@ -236,9 +239,9 @@ export default function FAQManagement() {
       toast({ description: 'FAQ updated successfully' });
       setIsDialogOpen(false);
     },
-    onError: () => {
+    onError: (error: any) => {
       toast({ 
-        description: 'Failed to update FAQ', 
+        description: `Failed to update FAQ: ${error.message}`, 
         variant: 'destructive' 
       });
     }
@@ -261,9 +264,9 @@ export default function FAQManagement() {
       setDeleteAlertOpen(false);
       setItemToDelete(null);
     },
-    onError: () => {
+    onError: (error: any) => {
       toast({ 
-        description: 'Failed to delete FAQ', 
+        description: `Failed to delete FAQ: ${error.message}`, 
         variant: 'destructive' 
       });
       setDeleteAlertOpen(false);
@@ -273,7 +276,7 @@ export default function FAQManagement() {
   // Handle form submission
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (editingItem) {
       updateFAQ.mutate({ ...formValues, id: editingItem.id });
     } else {
@@ -298,14 +301,14 @@ export default function FAQManagement() {
         faq.question.toLowerCase().includes(searchQuery.toLowerCase()) ||
         faq.answer.toLowerCase().includes(searchQuery.toLowerCase()) ||
         faq.category.toLowerCase().includes(searchQuery.toLowerCase());
-      
+
       // Filter by selected tab
       const matchesTab = 
         selectedTab === 'all' || 
         (selectedTab === 'published' && faq.isPublished) ||
         (selectedTab === 'draft' && !faq.isPublished) ||
         selectedTab === faq.category;
-      
+
       return matchesSearch && matchesTab;
     });
   }, [faqs, searchQuery, selectedTab]);
@@ -331,7 +334,7 @@ export default function FAQManagement() {
   // Stats for the dashboard
   const stats = useMemo(() => {
     if (!faqs) return { total: 0, published: 0, draft: 0, categories: 0 };
-    
+
     return {
       total: faqs.length,
       published: faqs.filter(faq => faq.isPublished).length,
@@ -616,7 +619,7 @@ export default function FAQManagement() {
                     />
                   </div>
                 </div>
-                
+
                 <div className="space-y-2">
                   <Label htmlFor="question">Question</Label>
                   <Input
@@ -628,7 +631,7 @@ export default function FAQManagement() {
                     placeholder="What should users ask?"
                   />
                 </div>
-                
+
                 <div className="space-y-2">
                   <Label htmlFor="answer">Answer</Label>
                   <Textarea
@@ -641,7 +644,7 @@ export default function FAQManagement() {
                     rows={6}
                   />
                 </div>
-                
+
                 <div className="flex items-center space-x-2">
                   <Switch
                     id="isPublished"
@@ -658,7 +661,7 @@ export default function FAQManagement() {
                   )}
                 </div>
               </div>
-              
+
               <div className="flex justify-end gap-2 pt-4">
                 <Button 
                   type="button" 
