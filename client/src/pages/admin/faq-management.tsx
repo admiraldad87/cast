@@ -194,9 +194,5 @@ function FAQManagementContent() {
 }
 
 export default function FAQManagement() {
-  return (
-    <AdminLayout title="FAQ Management" description="Manage frequently asked questions">
-      <FAQManagementContent />
-    </AdminLayout>
-  );
+  return <FAQManagementContent />;
 }
