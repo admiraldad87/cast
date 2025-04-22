@@ -536,6 +536,34 @@ export function registerRoutes(app: Express): void {
     }
   });
 
+  app.post('/api/admin/faqs/batch', checkPermission('manage_faqs'), async (req, res) => {
+    try {
+      const { faqs: faqsToCreate } = req.body;
+      
+      if (!Array.isArray(faqsToCreate)) {
+        return res.status(400).json({ error: 'Expected array of FAQs' });
+      }
+
+      const result = await db.insert(faqs).values(
+        faqsToCreate.map(faq => ({
+          category: faq.category,
+          question: faq.question,
+          answer: faq.answer,
+          order: faq.order || 0,
+          icon: faq.icon,
+          isPublished: faq.isPublished ?? true,
+          createdAt: new Date(),
+          updatedAt: new Date()
+        }))
+      ).returning();
+      
+      res.json(result);
+    } catch (error) {
+      console.error('Failed to create FAQs:', error);
+      res.status(500).json({ error: 'Failed to create FAQs' });
+    }
+  });
+
   app.post('/api/admin/faqs', checkPermission('manage_faqs'), async (req, res) => {
     try {
       // Validate input with Zod schema
