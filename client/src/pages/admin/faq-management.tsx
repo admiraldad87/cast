@@ -290,6 +290,22 @@ export default function FAQManagement() {
     setDeleteAlertOpen(true);
   };
 
+  // Placeholder for importing initial FAQs -  REPLACE WITH ACTUAL IMPLEMENTATION
+  const addInitialFAQs = async () => {
+    try {
+      const response = await fetch('/api/admin/faqs/import', { method: 'POST' }); //replace with your endpoint
+      if (!response.ok) {
+        throw new Error('Failed to import FAQs');
+      }
+      const data = await response.json();
+      toast({ description: `Imported ${data.count} FAQs`});
+      queryClient.invalidateQueries({ queryKey: ['faqs'] });
+    } catch (error: any) {
+      toast({ description: `Failed to import FAQs: ${error.message}`, variant: 'destructive' });
+    }
+  };
+
+
   // Filter and group FAQs
   const filteredFAQs = useMemo(() => {
     if (!faqs) return [];
@@ -354,17 +370,22 @@ export default function FAQManagement() {
             </h1>
             <p className="text-muted-foreground">Manage frequently asked questions and their categories</p>
           </div>
-          <Button 
-            onClick={() => {
-              setEditingItem(null);
-              setIsDialogOpen(true);
-            }}
-            size="lg"
-            className="shrink-0"
-          >
-            <Plus className="w-5 h-5 mr-2" />
-            Add New FAQ
-          </Button>
+          <div className="flex gap-2">
+            <Button 
+              onClick={() => {
+                setEditingItem(null);
+                setIsDialogOpen(true);
+              }}
+              size="lg"
+              className="shrink-0"
+            >
+              <Plus className="w-5 h-5 mr-2" />
+              Add New FAQ
+            </Button>
+            <Button variant="outline" onClick={addInitialFAQs}>
+              Import Initial FAQs
+            </Button>
+          </div>
         </div>
 
         {/* Stats Dashboard */}
@@ -445,13 +466,18 @@ export default function FAQManagement() {
                   ? `No results match "${searchQuery}".` 
                   : "There are no FAQs in this category."}
               </p>
-              <Button onClick={() => {
-                setEditingItem(null);
-                setIsDialogOpen(true);
-              }}>
-                <Plus className="w-4 h-4 mr-2" />
-                Add New FAQ
-              </Button>
+              <div className="flex gap-2">
+                <Button onClick={() => {
+                  setEditingItem(null);
+                  setIsDialogOpen(true);
+                }}>
+                  <Plus className="w-4 h-4 mr-2" />
+                  Add New FAQ
+                </Button>
+                <Button variant="outline" onClick={addInitialFAQs}>
+                  Import Initial FAQs
+                </Button>
+              </div>
             </div>
           </div>
         ) : selectedTab === 'categories' ? (
