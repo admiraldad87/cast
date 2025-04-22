@@ -9,7 +9,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Pencil, Plus, Trash2, MoveVertical } from 'lucide-react';
 import AdminLayout from '@/components/admin/layout';
 
-interface FAQItem {
+interface FAQ {
   id: number;
   category: string;
   question: string;
@@ -21,27 +21,31 @@ export default function FAQManagement() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [editingItem, setEditingItem] = useState<FAQItem | null>(null);
+  const [editingItem, setEditingItem] = useState<FAQ | null>(null);
 
-  const { data: faqs } = useQuery({
+  // Fetch FAQs
+  const { data: faqs, isLoading } = useQuery<FAQ[]>({
     queryKey: ['faqs'],
     queryFn: async () => {
       const response = await fetch('/api/admin/faqs');
       if (!response.ok) {
         throw new Error('Failed to fetch FAQs');
       }
-      const data = await response.json();
-      return Array.isArray(data) ? data : [];
+      return response.json();
     }
   });
 
-  const addFAQMutation = useMutation({
-    mutationFn: async (newFAQ: Omit<FAQItem, 'id'>) => {
+  // Add FAQ mutation
+  const addFAQ = useMutation({
+    mutationFn: async (data: Omit<FAQ, 'id'>) => {
       const response = await fetch('/api/admin/faqs', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(newFAQ),
+        body: JSON.stringify(data),
       });
+      if (!response.ok) {
+        throw new Error('Failed to add FAQ');
+      }
       return response.json();
     },
     onSuccess: () => {
@@ -49,15 +53,25 @@ export default function FAQManagement() {
       toast({ description: 'FAQ added successfully' });
       setIsDialogOpen(false);
     },
+    onError: () => {
+      toast({ 
+        description: 'Failed to add FAQ', 
+        variant: 'destructive' 
+      });
+    }
   });
 
-  const updateFAQMutation = useMutation({
-    mutationFn: async (faq: FAQItem) => {
-      const response = await fetch(`/api/admin/faqs/${faq.id}`, {
+  // Update FAQ mutation
+  const updateFAQ = useMutation({
+    mutationFn: async (data: FAQ) => {
+      const response = await fetch(`/api/admin/faqs/${data.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(faq),
+        body: JSON.stringify(data),
       });
+      if (!response.ok) {
+        throw new Error('Failed to update FAQ');
+      }
       return response.json();
     },
     onSuccess: () => {
@@ -65,26 +79,68 @@ export default function FAQManagement() {
       toast({ description: 'FAQ updated successfully' });
       setIsDialogOpen(false);
     },
+    onError: () => {
+      toast({ 
+        description: 'Failed to update FAQ', 
+        variant: 'destructive' 
+      });
+    }
   });
 
-  const deleteFAQMutation = useMutation({
+  // Delete FAQ mutation
+  const deleteFAQ = useMutation({
     mutationFn: async (id: number) => {
       const response = await fetch(`/api/admin/faqs/${id}`, {
         method: 'DELETE',
       });
+      if (!response.ok) {
+        throw new Error('Failed to delete FAQ');
+      }
       return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['faqs'] });
       toast({ description: 'FAQ deleted successfully' });
     },
+    onError: () => {
+      toast({ 
+        description: 'Failed to delete FAQ', 
+        variant: 'destructive' 
+      });
+    }
   });
+
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
+    const data = {
+      category: formData.get('category') as string,
+      question: formData.get('question') as string,
+      answer: formData.get('answer') as string,
+      order: editingItem?.order || 0,
+    };
+
+    if (editingItem) {
+      updateFAQ.mutate({ ...data, id: editingItem.id });
+    } else {
+      addFAQ.mutate(data);
+    }
+  };
+
+  // Group FAQs by category
+  const groupedFAQs = faqs?.reduce((acc, faq) => {
+    if (!acc[faq.category]) {
+      acc[faq.category] = [];
+    }
+    acc[faq.category].push(faq);
+    return acc;
+  }, {} as Record<string, FAQ[]>) || {};
 
   return (
     <AdminLayout>
-      <div className="container">
+      <div className="container mx-auto p-6">
         <div className="flex justify-between items-center mb-6">
-          <h2 className="text-2xl font-bold">FAQ Management</h2>
+          <h1 className="text-2xl font-bold">FAQ Management</h1>
           <Button onClick={() => {
             setEditingItem(null);
             setIsDialogOpen(true);
@@ -94,66 +150,58 @@ export default function FAQManagement() {
           </Button>
         </div>
 
-        <div className="space-y-6">
-          {faqs?.map((faq: FAQItem) => (
-            <div key={faq.id} className="border p-4 rounded-lg">
-              <div className="flex justify-between items-start">
-                <div>
-                  <h3 className="font-semibold">{faq.question}</h3>
-                  <p className="text-muted-foreground mt-1">{faq.answer}</p>
-                  <p className="text-sm text-muted-foreground mt-2">Category: {faq.category}</p>
-                </div>
-                <div className="flex gap-2">
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    onClick={() => {
-                      setEditingItem(faq);
-                      setIsDialogOpen(true);
-                    }}
-                  >
-                    <Pencil className="w-4 h-4" />
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    onClick={() => deleteFAQMutation.mutate(faq.id)}
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </Button>
-                  <Button variant="outline" size="icon">
-                    <MoveVertical className="w-4 h-4" />
-                  </Button>
+        {isLoading ? (
+          <div>Loading FAQs...</div>
+        ) : (
+          <div className="space-y-8">
+            {Object.entries(groupedFAQs).map(([category, items]) => (
+              <div key={category} className="border rounded-lg p-4">
+                <h2 className="text-xl font-semibold mb-4">{category}</h2>
+                <div className="space-y-4">
+                  {items.map((faq) => (
+                    <div key={faq.id} className="border rounded p-4 bg-card">
+                      <div className="flex justify-between items-start">
+                        <div className="flex-1">
+                          <h3 className="font-semibold">{faq.question}</h3>
+                          <p className="text-muted-foreground mt-1">{faq.answer}</p>
+                        </div>
+                        <div className="flex gap-2 ml-4">
+                          <Button
+                            variant="outline"
+                            size="icon"
+                            onClick={() => {
+                              setEditingItem(faq);
+                              setIsDialogOpen(true);
+                            }}
+                          >
+                            <Pencil className="w-4 h-4" />
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="icon"
+                            onClick={() => deleteFAQ.mutate(faq.id)}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                          <Button variant="outline" size="icon">
+                            <MoveVertical className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
 
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogContent>
             <DialogHeader>
               <DialogTitle>{editingItem ? 'Edit FAQ' : 'Add New FAQ'}</DialogTitle>
             </DialogHeader>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                const formData = new FormData(e.currentTarget);
-                const data = {
-                  category: formData.get('category') as string,
-                  question: formData.get('question') as string,
-                  answer: formData.get('answer') as string,
-                  order: editingItem?.order || 0,
-                };
-
-                if (editingItem) {
-                  updateFAQMutation.mutate({ ...data, id: editingItem.id });
-                } else {
-                  addFAQMutation.mutate(data);
-                }
-              }}
-              className="space-y-4"
-            >
+            <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label className="text-sm font-medium">Category</label>
                 <Input
