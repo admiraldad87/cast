@@ -147,6 +147,54 @@ async function getBassCoinsBalance(userId: number): Promise<number> {
       balanceResult.rows && balanceResult.rows[0] ? 
       balanceResult.rows[0].sum || '0' : '0'
     );
+
+  // FAQ Management Routes
+  app.get('/api/admin/faqs', checkPermission('manage_faqs'), async (req, res) => {
+    try {
+      const faqs = await db.query('SELECT * FROM faqs ORDER BY category, "order"');
+      res.json(faqs);
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to fetch FAQs' });
+    }
+  });
+
+  app.post('/api/admin/faqs', checkPermission('manage_faqs'), async (req, res) => {
+    try {
+      const { category, question, answer, order } = req.body;
+      const result = await db.query(
+        'INSERT INTO faqs (category, question, answer, "order") VALUES ($1, $2, $3, $4) RETURNING *',
+        [category, question, answer, order]
+      );
+      res.json(result[0]);
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to create FAQ' });
+    }
+  });
+
+  app.put('/api/admin/faqs/:id', checkPermission('manage_faqs'), async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { category, question, answer, order } = req.body;
+      const result = await db.query(
+        'UPDATE faqs SET category = $1, question = $2, answer = $3, "order" = $4 WHERE id = $5 RETURNING *',
+        [category, question, answer, order, id]
+      );
+      res.json(result[0]);
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to update FAQ' });
+    }
+  });
+
+  app.delete('/api/admin/faqs/:id', checkPermission('manage_faqs'), async (req, res) => {
+    try {
+      const { id } = req.params;
+      await db.query('DELETE FROM faqs WHERE id = $1', [id]);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to delete FAQ' });
+    }
+  });
+
   } catch (error) {
     console.error("Error getting bass coins balance:", error);
     return 0; // Default to 0 in case of error

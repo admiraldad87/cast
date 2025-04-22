@@ -156,7 +156,7 @@ const FAQPage: React.FC = () => {
   })).filter(category => category.questions.length > 0);
 
   return (
-    <div className="container max-w-3xl py-10 px-4 sm:px-6">
+    <div className="w-full max-w-5xl mx-auto py-10 px-4 sm:px-6">
       <div className="flex flex-col gap-2 items-center text-center mb-8">
         <HelpCircle className="h-12 w-12 text-primary" />
         <h1 className="text-3xl font-bold tracking-tight">Frequently Asked Questions</h1>
