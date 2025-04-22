@@ -503,7 +503,13 @@ function Router() {
         />
         <Route
           path="/admin/faq-management"
-          component={() => <ProtectedRoute component={FAQManagement} requireAdmin />}
+          component={() => (
+            <ProtectedRoute
+              component={FAQManagement}
+              requireAdmin
+              layout={AdminLayout}
+            />
+          )}
         />
         <Route
           path="/creator/:id"

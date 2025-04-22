@@ -17,7 +17,7 @@ interface FAQItem {
   order: number;
 }
 
-function FAQManagementContent() {
+export default function FAQManagement() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -80,7 +80,7 @@ function FAQManagementContent() {
     },
   });
 
-  return (
+  const content = (
     <div className="space-y-6">
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-2xl font-bold">FAQ Management</h2>
@@ -191,8 +191,10 @@ function FAQManagementContent() {
       </Dialog>
     </div>
   );
-}
 
-export default function FAQManagement() {
-  return <FAQManagementContent />;
+  return (
+    <AdminLayout>
+      {content}
+    </AdminLayout>
+  );
 }
