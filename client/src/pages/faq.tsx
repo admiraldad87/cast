@@ -57,7 +57,94 @@ const FAQPage: React.FC = () => {
         }
       ]
     },
-    // ... existing categories ...
+    {
+      id: "creek-data",
+      title: "Creek Data & Monitoring",
+      icon: <Droplets className="h-5 w-5 text-primary mr-2" />,
+      questions: [
+        {
+          question: "How often is creek data updated?",
+          answer: "Creek data is updated in real-time from USGS monitoring stations. Most stations update their readings every 15-30 minutes."
+        },
+        {
+          question: "What do the depth and flow measurements mean?",
+          answer: "Depth (measured in feet) indicates water level, while flow (measured in cubic feet per second or cfs) shows how fast water is moving. These measurements help determine fishing conditions."
+        },
+        {
+          question: "How do I interpret creek conditions?",
+          answer: "Generally, moderate flow rates and stable water levels are ideal for fishing. Extremely high flows might indicate dangerous conditions, while very low flows could mean difficult fishing conditions."
+        },
+        {
+          question: "Can I get alerts for specific creeks?",
+          answer: "Yes, by favoriting a creek and enabling notifications, you'll receive updates about significant changes in water conditions."
+        }
+      ]
+    },
+    {
+      id: "account-features",
+      title: "Account & Features",
+      icon: <Fish className="h-5 w-5 text-primary mr-2" />,
+      questions: [
+        {
+          question: "What are Bass Coins?",
+          answer: "Bass Coins are our virtual currency that you can earn by participating in the community. Use them to unlock special features and support content creators."
+        },
+        {
+          question: "How do I favorite a creek?",
+          answer: "Click the heart icon on any creek card or creek detail page to add it to your favorites. Access your favorite creeks anytime from your profile."
+        },
+        {
+          question: "What are Casts?",
+          answer: "Casts are user-generated posts about fishing experiences, tips, or creek conditions. Share your own experiences or learn from others in the community."
+        },
+        {
+          question: "How do Collections work?",
+          answer: "Collections let you organize creeks, casts, and other content into themed groups. Create collections for your favorite fishing spots or specific types of fishing."
+        }
+      ]
+    },
+    {
+      id: "fishing-conditions",
+      title: "Understanding Fishing Conditions",
+      icon: <BarChart2 className="h-5 w-5 text-primary mr-2" />,
+      questions: [
+        {
+          question: "What's the best time to fish?",
+          answer: "The best fishing times vary by season and species. Generally, early morning and evening hours are productive. Check creek conditions and weather forecasts for optimal timing."
+        },
+        {
+          question: "How do weather conditions affect fishing?",
+          answer: "Weather impacts water temperature, clarity, and fish behavior. Our platform shows current conditions and forecasts to help you plan your fishing trips."
+        },
+        {
+          question: "What do the different creek ratings mean?",
+          answer: "Creek ratings consider factors like water level, flow rate, and historical data to indicate fishing conditions from poor to excellent."
+        }
+      ]
+    },
+    {
+      id: "technical-help",
+      title: "Technical Help",
+      icon: <HelpCircle className="h-5 w-5 text-primary mr-2" />,
+      questions: [
+        {
+          question: "How do I reset my password?",
+          answer: "Click 'Forgot Password' on the login page and follow the instructions sent to your email address."
+        },
+        {
+          question: "Why isn't data showing for a specific creek?",
+          answer: "This might occur if the USGS station is temporarily offline or undergoing maintenance. Try refreshing the page or check back later."
+        },
+        {
+          question: "How do I report a problem?",
+          answer: "Use the 'Contact Support' button at the bottom of this page or email our support team directly."
+        },
+        {
+          question: "Can I use Creek Monitor offline?",
+          answer: "While some basic features work offline, real-time creek data requires an internet connection."
+        }
+      ]
+    }
   ];
 
   const filteredCategories = faqCategories.map(category => ({
