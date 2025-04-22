@@ -91,7 +91,7 @@ export default function CreekCard({ creek, measurements, favoriteId, className =
         </div>
       </div>
 
-      <div className="flex items-center justify-end gap-3 -mt-5 mb-1 pr-4">
+      <div className="flex items-center justify-end gap-3 -mt-2 mb-1 pr-4">
         <CreekWeatherIcon 
           metadata={creek.metadata} 
           baselineDepth={creek.baselineDepth ? parseFloat(creek.baselineDepth.toString()) : null}
