@@ -18,22 +18,26 @@ const themes: { value: ThemeType; label: string; icon: React.ComponentType }[] =
 
 export function ThemeSelector() {
   const { theme, setTheme } = useTheme();
-  const [savedTheme, setSavedTheme] = useState(theme);
 
-  const handleThemeChange = (value: ThemeType) => {
-    setTheme(value);
-    setSavedTheme(value);
-    
-    // Save theme preference to backend
-    fetch('/api/users/preferences', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        theme: value
-      })
-    }).catch(console.error);
+  const handleThemeChange = async (value: ThemeType) => {
+    try {
+      // Update theme immediately
+      setTheme(value);
+      
+      // Save theme preference to backend
+      await fetch('/api/users/preferences', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
+        body: JSON.stringify({
+          theme: value
+        })
+      });
+    } catch (error) {
+      console.error('Failed to save theme preference:', error);
+    }
   };
 
   return (

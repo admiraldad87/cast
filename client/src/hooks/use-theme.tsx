@@ -33,7 +33,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const root = document.documentElement;
     const themes: ThemeType[] = ['light', 'dark', 'ocean', 'forest', 'sunset', 'midnight', 'purple', 'mint', 'coffee', 'coral'];
+    
+    // Remove all theme classes
     root.classList.remove(...themes);
+    // Add new theme class
     root.classList.add(theme);
     
     // Persist theme in localStorage
@@ -41,9 +44,17 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     
     // Apply theme colors
     const colors = themeColors[theme];
-    root.style.setProperty('--background', colors.background);
-    root.style.setProperty('--foreground', colors.foreground);
-    root.style.setProperty('--primary', colors.primary);
+    if (colors) {
+      Object.entries(colors).forEach(([property, value]) => {
+        root.style.setProperty(`--${property}`, value);
+      });
+    }
+
+    // Force a re-render of themed components
+    document.body.style.backgroundColor = '';
+    setTimeout(() => {
+      document.body.style.backgroundColor = colors.background;
+    }, 0);
   }, [theme]);
 
   return (
