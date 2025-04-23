@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useTheme, ThemeType, themeColors } from "@/hooks/use-theme";
 import { Sun, Moon, Droplet, Trees as TreeIcon, Sunset, Star, Flower2, Leaf, Coffee, Shell } from "lucide-react";
