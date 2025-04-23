@@ -15,9 +15,6 @@ const themes: { value: ThemeType; label: string; icon: React.ComponentType }[] =
   { value: "coffee", label: "Coffee", icon: Coffee },
   { value: "coral", label: "Coral", icon: Shell },
 ];
-
-const themes: { value: ThemeType; label: string; icon: React.ComponentType }[] = [
-  { value: "light", label: "Light", icon: Sun },
   { value: "dark", label: "Dark", icon: Moon },
   { value: "ocean", label: "Ocean", icon: Droplet },
   { value: "forest", label: "Forest", icon: Tree },
