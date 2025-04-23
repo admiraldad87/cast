@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { useTheme, ThemeType, themeColors } from "@/hooks/use-theme";
-import { Sun, Moon, Droplet, Tree as TreeIcon, Sunset, Star, Flower2, Leaf, Coffee, Shell } from "lucide-react";
+import { Sun, Moon, Droplet, Trees as TreeIcon, Sunset, Star, Flower2, Leaf, Coffee, Shell } from "lucide-react";
 
 const themes: { value: ThemeType; label: string; icon: React.ComponentType }[] = [
   { value: "light", label: "Light", icon: Sun },

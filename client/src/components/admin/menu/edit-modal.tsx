@@ -47,7 +47,7 @@ const ICON_CATEGORIES = {
     "Shell",
   ],
   "Nature & Outdoors": [
-    "Tree",
+    "Trees",
     "Mountain",
     "Tent",
     "Leaf",
@@ -60,7 +60,6 @@ const ICON_CATEGORIES = {
     "Sunset",
     "Wind",
     "Waves",
-    "Trees",
     "Mountain2",
     "CloudRain",
     "CloudSun",
