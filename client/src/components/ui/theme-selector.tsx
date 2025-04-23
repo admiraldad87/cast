@@ -17,6 +17,23 @@ const themes: { value: ThemeType; label: string; icon: React.ComponentType }[] =
 
 export function ThemeSelector() {
   const { theme, setTheme } = useTheme();
+  const [savedTheme, setSavedTheme] = useState(theme);
+
+  const handleThemeChange = (value: ThemeType) => {
+    setTheme(value);
+    setSavedTheme(value);
+    
+    // Save theme preference to backend
+    fetch('/api/users/preferences', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        theme: value
+      })
+    }).catch(console.error);
+  };
 
   return (
     <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
@@ -25,7 +42,7 @@ export function ThemeSelector() {
           key={value}
           variant={theme === value ? "default" : "outline"}
           size="sm"
-          onClick={() => setTheme(value)}
+          onClick={() => handleThemeChange(value)}
           className="gap-2 w-full"
         >
           <Icon className="h-4 w-4" />
