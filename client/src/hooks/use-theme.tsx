@@ -361,13 +361,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       document.head.appendChild(styleElement);
     }
 
-    // Apply background color immediately without initial transition
-    document.body.style.transition = 'none';
-    document.body.style.backgroundColor = colors?.background || '';
-    // Re-enable transitions after initial load
-    setTimeout(() => {
-      document.body.style.transition = 'background-color 0.3s ease';
-    }, 100);
+    // Apply theme without transitions
+    const root = document.documentElement;
+    root.style.setProperty('--background', extractHSL(colors?.background || ''));
   }, [theme, dbThemes, isLoading]);
 
   return (
