@@ -1,4 +1,3 @@
-
 import React, { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -213,7 +212,7 @@ export default function EditModal({
   menuType,
 }: EditModalProps) {
   const [availableParents, setAvailableParents] = useState<Array<{id: number, label: string}>>([]);
-  
+
   // Fetch available parents for this menu type
   useEffect(() => {
     if (isOpen && menuType) {
@@ -231,7 +230,7 @@ export default function EditModal({
         });
     }
   }, [isOpen, menuType, menuItem]);
-  
+
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
     defaultValues: menuItem || {
@@ -243,7 +242,7 @@ export default function EditModal({
       parentId: null,
     },
   });
-  
+
   // Reset form with new values when menuItem changes
   useEffect(() => {
     if (menuItem) {
@@ -257,7 +256,7 @@ export default function EditModal({
       const extendedData = menuItem && 'id' in menuItem ? 
         { ...data, id: menuItem.id, menuType } : 
         { ...data, menuType };
-        
+
       // If we're editing an existing item
       if (menuItem && 'id' in menuItem) {
         const response = await fetch(`/api/admin/menu/${menuItem.id}`, {
@@ -285,12 +284,12 @@ export default function EditModal({
           throw new Error('Failed to create menu item');
         }
       }
-      
+
       // Refresh page to see updated menu items
       setTimeout(() => {
         window.location.reload();
       }, 500);
-      
+
       onClose();
     } catch (error) {
       console.error('Error saving menu item:', error);
@@ -370,7 +369,7 @@ export default function EditModal({
                                   const previewIconName = icons[0];
                                   const PreviewIcon = previewIconName ? 
                                     (LucideIcons as any)[previewIconName] : null;
-                                    
+
                                   return (
                                     <div
                                       key={category}
@@ -408,7 +407,7 @@ export default function EditModal({
                               </button>
                               <div className="text-sm font-medium">{form.watch("iconCategory")}</div>
                             </div>
-                            
+
                             <div className="p-3 border-b">
                               <Input 
                                 placeholder="Search icons..." 
@@ -421,7 +420,7 @@ export default function EditModal({
                                 }}
                               />
                             </div>
-                            
+
                             <div className="border-b">
                               <Tabs defaultValue="Lucide" className="w-full">
                                 <TabsList className="w-full flex overflow-x-auto">
@@ -435,7 +434,7 @@ export default function EditModal({
                                     </TabsTrigger>
                                   ))}
                                 </TabsList>
-                                
+
                                 {Object.entries(ICON_LIBRARIES).map(([library, icons]) => (
                                   <TabsContent key={library} value={library} className="mt-0">
                                     <ScrollArea className="h-[400px]">
@@ -449,18 +448,18 @@ export default function EditModal({
                                               ICON_CATEGORIES[
                                                 category as keyof typeof ICON_CATEGORIES
                                               ].some((icon) => name.includes(icon));
-                                            
+
                                             // Filter by search term if exists
                                             const searchTerm = form.watch("iconSearch")?.toLowerCase();
                                             const matchesSearch = !searchTerm || name.toLowerCase().includes(searchTerm);
-                                            
+
                                             return matchesCategory && matchesSearch;
                                           })
                                           .slice(0, form.watch("iconSlice") || 50)
                                           .map(([iconName, Icon]) => (
                                             <SelectItem
                                               key={`${library}-${iconName}`}
-                                              value={library === "Lucide" ? iconName : `${library}-${iconName}`}
+                                              value={iconName}
                                               className="flex flex-col items-center justify-center p-3 hover:bg-accent hover:scale-105 transition-all duration-200 rounded-lg cursor-pointer border border-gray-100 shadow-sm"
                                             >
                                               <div className="bg-primary/10 p-3 rounded-full mb-1">
@@ -482,11 +481,11 @@ export default function EditModal({
                                           ICON_CATEGORIES[
                                             category as keyof typeof ICON_CATEGORIES
                                           ].some((icon) => name.includes(icon));
-                                        
+
                                         // Filter by search term if exists
                                         const searchTerm = form.watch("iconSearch")?.toLowerCase();
                                         const matchesSearch = !searchTerm || name.toLowerCase().includes(searchTerm);
-                                        
+
                                         return matchesCategory && matchesSearch;
                                       }).length > (form.watch("iconSlice") || 50) && (
                                         <div className="flex justify-center p-2 border-t">
@@ -547,7 +546,7 @@ export default function EditModal({
                 </FormItem>
               )}
             />
-            
+
             <FormField
               control={form.control}
               name="order"
@@ -567,7 +566,7 @@ export default function EditModal({
                 </FormItem>
               )}
             />
-            
+
             <FormField
               control={form.control}
               name="permissionLevel"
@@ -597,7 +596,7 @@ export default function EditModal({
                 </FormItem>
               )}
             />
-            
+
             <div className="flex justify-end gap-4">
               <Button variant="outline" type="button" onClick={onClose}>
                 Cancel
