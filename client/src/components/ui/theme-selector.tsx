@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { useTheme, ThemeType, themeColors } from "@/hooks/use-theme";
+import { useTheme, ThemeType, themeColors, ThemeData } from "@/hooks/use-theme";
+import { useQuery } from "@tanstack/react-query";
 import { 
   Sun, 
   Moon, 
@@ -11,12 +12,13 @@ import {
   Leaf, 
   Coffee, 
   Shell,
-  Check
+  Check,
+  Palette
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-// Define the theme options with proper typing
-const themes = [
+// Define the built-in theme options with proper typing
+const builtInThemes = [
   { 
     value: "original" as ThemeType, 
     label: "Original", 
@@ -78,6 +80,16 @@ export function ThemeSelector() {
   const { theme, setTheme } = useTheme();
   const [hoveredTheme, setHoveredTheme] = useState<ThemeType | null>(null);
 
+  // Fetch themes from the database
+  const { data: dbThemes, isLoading } = useQuery({
+    queryKey: ['/api/themes'],
+    queryFn: async () => {
+      const response = await fetch('/api/themes');
+      if (!response.ok) throw new Error('Failed to fetch themes');
+      return response.json();
+    }
+  });
+
   const handleThemeChange = async (value: ThemeType) => {
     try {
       // Update theme immediately
@@ -100,13 +112,34 @@ export function ThemeSelector() {
   };
 
   // Get the primary color for a theme to use as the preview color
-  const getThemePreviewColors = (themeValue: ThemeType) => {
+  const getThemePreviewColors = (themeValue: ThemeType, themeData?: ThemeData) => {
+    // First check if we have database theme data
+    if (themeData) {
+      return {
+        primary: themeData.colors.primary,
+        secondary: themeData.colors.secondary,
+        background: themeData.colors.background,
+        foreground: themeData.colors.foreground
+      };
+    }
+
+    // Fall back to built-in themes
     const colors = themeColors[themeValue];
+    if (colors) {
+      return {
+        primary: colors.primary,
+        secondary: colors.secondary,
+        background: colors.background,
+        foreground: colors.foreground
+      };
+    }
+
+    // Default fallback if nothing else is found
     return {
-      primary: colors.primary,
-      secondary: colors.secondary,
-      background: colors.background,
-      foreground: colors.foreground
+      primary: themeColors.original.primary,
+      secondary: themeColors.original.secondary,
+      background: themeColors.original.background,
+      foreground: themeColors.original.foreground
     };
   };
 
@@ -124,16 +157,63 @@ export function ThemeSelector() {
       case 'mint': return <Leaf className="h-6 w-6" />;
       case 'coffee': return <Coffee className="h-6 w-6" />;
       case 'coral': return <Shell className="h-6 w-6" />;
-      default: return <Sun className="h-6 w-6" />;
+      default: return <Palette className="h-6 w-6" />; // Default for custom themes
     }
   };
+
+  // Combine built-in themes with database themes
+  const getAllThemes = () => {
+    // Convert built-in themes to required format
+    const builtInThemeOptions = builtInThemes.map(theme => ({
+      ...theme,
+      isDbTheme: false,
+      themeData: null
+    }));
+
+    // Convert db themes to required format if they exist 
+    const dbThemeOptions = dbThemes ? dbThemes
+      .filter((themeData: ThemeData) => themeData.isActive) // Only show active themes
+      .map((themeData: ThemeData) => ({
+        value: themeData.name as ThemeType,
+        label: themeData.displayName,
+        description: `${themeData.colorScheme} theme`,
+        isDbTheme: true,
+        themeData: themeData
+      })) : [];
+
+    // Combine both lists, but remove any built-in themes that are also in DB
+    // (DB versions should take precedence)
+    const combinedThemes = [...builtInThemeOptions];
+    
+    dbThemeOptions.forEach(dbTheme => {
+      // Find if this DB theme has a built-in version with the same name
+      const existingIndex = combinedThemes.findIndex(t => t.value === dbTheme.value);
+      
+      if (existingIndex >= 0) {
+        // Replace the built-in version with the DB version
+        combinedThemes[existingIndex] = dbTheme;
+      } else {
+        // Add as a new theme
+        combinedThemes.push(dbTheme);
+      }
+    });
+
+    return combinedThemes;
+  };
+
+  if (isLoading) {
+    return <div className="text-center py-4">Loading themes...</div>;
+  }
+
+  // Get all combined themes
+  const allThemeOptions = getAllThemes();
 
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
-        {themes.map((themeOption) => {
-          const { value, label, description } = themeOption;
-          const colors = getThemePreviewColors(value);
+        {allThemeOptions.map((themeOption) => {
+          const { value, label, description, themeData } = themeOption;
+          const colors = getThemePreviewColors(value, themeData);
           const isSelected = theme === value;
           const isHovered = hoveredTheme === value;
           
