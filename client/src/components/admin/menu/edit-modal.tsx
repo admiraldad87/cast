@@ -28,7 +28,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import * as LucideIcons from "lucide-react";
-import { renderIcon } from "@/utils/admin/iconUtils";
+import { renderIcon, ICON_LIBRARIES } from "@/utils/admin/iconUtils";
 import { useState } from "react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
@@ -190,6 +190,7 @@ const formSchema = z.object({
   icon: z.string().optional(),
   iconCategory: z.string().optional(),
   iconSlice: z.number().optional(),
+  iconSearch: z.string().optional(),
   order: z.number().optional(),
   permissionLevel: z.enum(["guest", "user", "creator", "admin"]).default("admin"),
 });
@@ -391,55 +392,91 @@ export default function EditModal({
                               />
                             </div>
                             
-                            <ScrollArea className="h-[400px]">
-                              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 p-2">
-                                {Object.entries(LucideIcons)
-                                  .filter(([name]) => {
-                                    const category = form.watch("iconCategory");
-                                    if (!category) return true;
-                                    return ICON_CATEGORIES[
-                                      category as keyof typeof ICON_CATEGORIES
-                                    ].some((icon) => name.includes(icon));
-                                  })
-                                  .slice(0, form.watch("iconSlice") || 50)
-                                  .map(([iconName, Icon]) => (
-                                    <SelectItem
-                                      key={iconName}
-                                      value={iconName}
-                                      className="flex flex-col items-center justify-center p-3 hover:bg-accent hover:scale-105 transition-all duration-200 rounded-lg cursor-pointer border border-gray-100 shadow-sm"
+                            <div className="border-b">
+                              <Tabs defaultValue="Lucide" className="w-full">
+                                <TabsList className="w-full flex overflow-x-auto">
+                                  {Object.keys(ICON_LIBRARIES).map(library => (
+                                    <TabsTrigger 
+                                      key={library} 
+                                      value={library}
+                                      className="flex-1"
                                     >
-                                      <div className="bg-primary/10 p-3 rounded-full mb-1">
-                                        {React.createElement(Icon as any, { 
-                                          className: "h-6 w-6 text-primary" 
-                                        })}
-                                      </div>
-                                      <span className="text-xs font-medium mt-1 truncate w-full text-center">
-                                        {iconName}
-                                      </span>
-                                    </SelectItem>
+                                      {library}
+                                    </TabsTrigger>
                                   ))}
-                              </div>
-                              {Object.entries(LucideIcons).filter(([name]) => {
-                                const category = form.watch("iconCategory");
-                                if (!category) return true;
-                                return ICON_CATEGORIES[
-                                  category as keyof typeof ICON_CATEGORIES
-                                ].some((icon) => name.includes(icon));
-                              }).length > 50 && (
-                                <div className="flex justify-center p-2 border-t">
-                                  <Button
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() => {
-                                      const currentSlice = form.watch("iconSlice") || 50;
-                                      form.setValue("iconSlice", currentSlice + 50);
-                                    }}
-                                  >
-                                    Load More Icons
-                                  </Button>
-                                </div>
-                              )}
-                            </ScrollArea>
+                                </TabsList>
+                                
+                                {Object.entries(ICON_LIBRARIES).map(([library, icons]) => (
+                                  <TabsContent key={library} value={library} className="mt-0">
+                                    <ScrollArea className="h-[400px]">
+                                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 p-2">
+                                        {Object.entries(icons as any)
+                                          .filter(([name]) => {
+                                            // Filter by category (only for Lucide Icons)
+                                            const category = form.watch("iconCategory");
+                                            const matchesCategory = !category || 
+                                              library !== "Lucide" || 
+                                              ICON_CATEGORIES[
+                                                category as keyof typeof ICON_CATEGORIES
+                                              ].some((icon) => name.includes(icon));
+                                            
+                                            // Filter by search term if exists
+                                            const searchTerm = form.watch("iconSearch")?.toLowerCase();
+                                            const matchesSearch = !searchTerm || name.toLowerCase().includes(searchTerm);
+                                            
+                                            return matchesCategory && matchesSearch;
+                                          })
+                                          .slice(0, form.watch("iconSlice") || 50)
+                                          .map(([iconName, Icon]) => (
+                                            <SelectItem
+                                              key={`${library}-${iconName}`}
+                                              value={library === "Lucide" ? iconName : `${library}-${iconName}`}
+                                              className="flex flex-col items-center justify-center p-3 hover:bg-accent hover:scale-105 transition-all duration-200 rounded-lg cursor-pointer border border-gray-100 shadow-sm"
+                                            >
+                                              <div className="bg-primary/10 p-3 rounded-full mb-1">
+                                                {React.createElement(Icon as any, { 
+                                                  className: "h-6 w-6 text-primary" 
+                                                })}
+                                              </div>
+                                              <span className="text-xs font-medium mt-1 truncate w-full text-center">
+                                                {iconName.length > 20 ? iconName.substring(0, 18) + "..." : iconName}
+                                              </span>
+                                            </SelectItem>
+                                          ))}
+                                      </div>
+                                      {Object.entries(icons as any).filter(([name]) => {
+                                        // Filter by category (only for Lucide Icons)
+                                        const category = form.watch("iconCategory");
+                                        const matchesCategory = !category || 
+                                          library !== "Lucide" || 
+                                          ICON_CATEGORIES[
+                                            category as keyof typeof ICON_CATEGORIES
+                                          ].some((icon) => name.includes(icon));
+                                        
+                                        // Filter by search term if exists
+                                        const searchTerm = form.watch("iconSearch")?.toLowerCase();
+                                        const matchesSearch = !searchTerm || name.toLowerCase().includes(searchTerm);
+                                        
+                                        return matchesCategory && matchesSearch;
+                                      }).length > (form.watch("iconSlice") || 50) && (
+                                        <div className="flex justify-center p-2 border-t">
+                                          <Button
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={() => {
+                                              const currentSlice = form.watch("iconSlice") || 50;
+                                              form.setValue("iconSlice", currentSlice + 50);
+                                            }}
+                                          >
+                                            Load More Icons
+                                          </Button>
+                                        </div>
+                                      )}
+                                    </ScrollArea>
+                                  </TabsContent>
+                                ))}
+                              </Tabs>
+                            </div>
                           </div>
                         )}
                       </SelectContent>
