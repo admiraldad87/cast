@@ -68,7 +68,8 @@
   }
 
   body {
-    @apply font-sans antialiased bg-background text-foreground overflow-x-hidden;
+    @apply font-sans antialiased text-foreground overflow-x-hidden;
+    background-color: hsl(var(--background));
     transition: background-color 0.5s ease, color 0.5s ease;
   }
 
