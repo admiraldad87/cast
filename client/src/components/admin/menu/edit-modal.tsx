@@ -220,6 +220,13 @@ export default function EditModal({
       permissionLevel: "admin",
     },
   });
+  
+  // Reset form with new values when menuItem changes
+  useEffect(() => {
+    if (menuItem) {
+      form.reset(menuItem);
+    }
+  }, [menuItem, form]);
 
   const handleSubmit = async (data: FormData) => {
     try {
