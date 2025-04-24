@@ -523,14 +523,14 @@ export default function EditModal({
                   <FormLabel>Parent Menu Item (Optional)</FormLabel>
                   <FormControl>
                     <Select
-                      onValueChange={(value) => field.onChange(value ? parseInt(value) : null)}
-                      value={field.value?.toString() || ""}
+                      onValueChange={(value) => field.onChange(value === "none" ? null : parseInt(value))}
+                      value={field.value?.toString() || "none"}
                     >
                       <SelectTrigger>
                         <SelectValue placeholder="No parent (top-level item)" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="">No parent (top-level item)</SelectItem>
+                        <SelectItem value="none">No parent (top-level item)</SelectItem>
                         {availableParents.map((parent) => (
                           <SelectItem key={parent.id} value={parent.id.toString()}>
                             {parent.label}
