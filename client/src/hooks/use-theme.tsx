@@ -361,12 +361,13 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       document.head.appendChild(styleElement);
     }
 
-    // Force a re-render of themed components
-    document.body.style.backgroundColor = '';
-    document.body.style.transition = 'background-color 0.3s ease';
+    // Apply background color immediately without initial transition
+    document.body.style.transition = 'none';
+    document.body.style.backgroundColor = colors?.background || '';
+    // Re-enable transitions after initial load
     setTimeout(() => {
-      document.body.style.backgroundColor = colors?.background || '';
-    }, 0);
+      document.body.style.transition = 'background-color 0.3s ease';
+    }, 100);
   }, [theme, dbThemes, isLoading]);
 
   return (
