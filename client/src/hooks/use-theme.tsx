@@ -1,4 +1,3 @@
-
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import axios from 'axios';
@@ -20,7 +19,7 @@ export const themeColors: ThemeColorMap = {
     card: 'hsl(0 0% 100%)',
     muted: 'hsl(210 14% 97%)'
   },
-  
+
   // Light theme with a clean, modern feel
   light: { 
     background: 'hsl(0 0% 100%)', 
@@ -31,7 +30,7 @@ export const themeColors: ThemeColorMap = {
     card: 'hsl(0 0% 100%)',
     muted: 'hsl(220 14% 96%)'
   },
-  
+
   // Dark theme with deep blues
   dark: { 
     background: 'hsl(224 71% 4%)', 
@@ -42,7 +41,7 @@ export const themeColors: ThemeColorMap = {
     card: 'hsl(224 71% 6%)',
     muted: 'hsl(223 47% 11%)'
   },
-  
+
   // Ocean theme with vibrant blues and teals
   ocean: { 
     background: 'hsl(200 65% 97%)', 
@@ -53,7 +52,7 @@ export const themeColors: ThemeColorMap = {
     card: 'hsl(200 70% 99%)',
     muted: 'hsl(200 60% 93%)'
   },
-  
+
   // Forest theme with rich greens
   forest: { 
     background: 'hsl(120 25% 97%)', 
@@ -64,7 +63,7 @@ export const themeColors: ThemeColorMap = {
     card: 'hsl(120 30% 99%)',
     muted: 'hsl(120 20% 93%)'
   },
-  
+
   // Sunset theme with warm oranges and reds
   sunset: { 
     background: 'hsl(30 50% 97%)', 
@@ -75,7 +74,7 @@ export const themeColors: ThemeColorMap = {
     card: 'hsl(30 40% 99%)',
     muted: 'hsl(30 30% 93%)'
   },
-  
+
   // Midnight theme with deep purples and blues
   midnight: { 
     background: 'hsl(250 30% 8%)', 
@@ -86,7 +85,7 @@ export const themeColors: ThemeColorMap = {
     card: 'hsl(250 30% 12%)',
     muted: 'hsl(250 20% 16%)'
   },
-  
+
   // Purple theme with vibrant purples and lavenders
   purple: { 
     background: 'hsl(280 30% 97%)', 
@@ -97,7 +96,7 @@ export const themeColors: ThemeColorMap = {
     card: 'hsl(280 20% 99%)',
     muted: 'hsl(280 20% 93%)'
   },
-  
+
   // Mint theme with fresh greens and teals
   mint: { 
     background: 'hsl(160 30% 97%)', 
@@ -108,7 +107,7 @@ export const themeColors: ThemeColorMap = {
     card: 'hsl(160 30% 99%)',
     muted: 'hsl(160 20% 93%)'
   },
-  
+
   // Coffee theme with warm browns
   coffee: { 
     background: 'hsl(30 20% 97%)', 
@@ -119,7 +118,7 @@ export const themeColors: ThemeColorMap = {
     card: 'hsl(30 15% 99%)',
     muted: 'hsl(30 10% 93%)'
   },
-  
+
   // Coral theme with vibrant pinks and oranges
   coral: { 
     background: 'hsl(10 30% 97%)', 
@@ -205,7 +204,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   // Combined themes from built-in and database
   const getAllThemeNames = (): ThemeType[] => {
     const builtInThemes: ThemeType[] = ['light', 'dark', 'ocean', 'forest', 'sunset', 'midnight', 'purple', 'mint', 'coffee', 'coral', 'original'];
-    
+
     if (dbThemes && dbThemes.length > 0) {
       const dbThemeNames = dbThemes.map((t: ThemeData) => t.name as ThemeType);
       // Return unique theme names (no duplicates)
@@ -217,7 +216,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       });
       return allThemes;
     }
-    
+
     return builtInThemes;
   };
 
@@ -227,13 +226,13 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     if (themeColors[themeName]) {
       return themeColors[themeName];
     }
-    
+
     // Then check database themes
     if (dbThemes && dbThemes.length > 0) {
       const dbTheme = dbThemes.find((t: ThemeData) => t.name === themeName);
       if (dbTheme) return dbTheme.colors;
     }
-    
+
     // Fallback to original theme if not found
     return themeColors.original;
   };
@@ -261,18 +260,18 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   // Apply theme whenever it changes
   useEffect(() => {
     if (isLoading) return;
-    
+
     const root = document.documentElement;
     const themes = getAllThemeNames();
-    
+
     // Remove all theme classes
     root.classList.remove(...themes);
     // Add new theme class
     root.classList.add(theme);
-    
+
     // Persist theme in localStorage
     localStorage.setItem('theme', theme);
-    
+
     // Apply theme colors
     const colors = getThemeColors(theme);
     if (colors) {
@@ -281,7 +280,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         const match = hslStr.match(/hsl\((\d+(?:\.\d+)?) (\d+(?:\.\d+)?)% (\d+(?:\.\d+)?)%\)/);
         return match ? `${match[1]} ${match[2]}% ${match[3]}%` : hslStr;
       };
-      
+
       // Set CSS variables for Tailwind
       root.style.setProperty('--background', extractHSL(colors.background));
       root.style.setProperty('--foreground', extractHSL(colors.foreground));
@@ -290,40 +289,40 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       root.style.setProperty('--accent', extractHSL(colors.accent));
       root.style.setProperty('--card', extractHSL(colors.card));
       root.style.setProperty('--muted', extractHSL(colors.muted));
-      
+
       // Set component-specific variables
       root.style.setProperty('--card-foreground', extractHSL(colors.foreground));
       root.style.setProperty('--popover', extractHSL(colors.card));
       root.style.setProperty('--popover-foreground', extractHSL(colors.foreground));
       root.style.setProperty('--primary-foreground', 'white');
       root.style.setProperty('--secondary-foreground', extractHSL(colors.foreground));
-      
+
       // Theme-specific foreground muted color
       const isDarkTheme = theme === 'dark' || theme === 'midnight' || 
         (dbThemes && dbThemes.find((t: ThemeData) => t.name === theme)?.colorScheme === 'dark');
-      
+
       root.style.setProperty('--muted-foreground', extractHSL(isDarkTheme 
         ? 'hsl(240 5% 64.9%)'
         : 'hsl(240 3.8% 46.1%)'));
-        
+
       root.style.setProperty('--accent-foreground', extractHSL(colors.foreground));
       root.style.setProperty('--destructive', 'hsl(0 84.2% 60.2%)');
       root.style.setProperty('--destructive-foreground', 'hsl(0 0% 98%)');
-      
+
       // Set border and input colors
       root.style.setProperty('--border', extractHSL(isDarkTheme
         ? 'hsl(240 3.7% 15.9%)' 
         : 'hsl(240 5.9% 90%)'));
-        
+
       root.style.setProperty('--input', extractHSL(isDarkTheme
         ? 'hsl(240 3.7% 15.9%)'
         : 'hsl(240 5.9% 90%)'));
-        
+
       root.style.setProperty('--ring', extractHSL(colors.primary));
-      
+
       // Force border radius to be consistent
       root.style.setProperty('--radius', '0.5rem');
-      
+
       // Add chart colors
       root.style.setProperty('--chart-1', extractHSL(colors.primary));
       root.style.setProperty('--chart-2', extractHSL(colors.secondary));
@@ -334,30 +333,30 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
     // Apply custom CSS
     const customCSS = getCustomCSS(theme);
-    
+
     // Remove any previous custom style elements
     const existingStyleElements = document.querySelectorAll('style[data-theme-custom]');
     existingStyleElements.forEach(el => el.remove());
-    
+
     // Add device-specific custom CSS
     if (customCSS.desktop || customCSS.tablet || customCSS.mobile) {
       const styleElement = document.createElement('style');
       styleElement.setAttribute('data-theme-custom', theme);
-      
+
       let cssContent = '';
-      
+
       if (customCSS.desktop) {
         cssContent += `/* Desktop styles */\n${customCSS.desktop}\n\n`;
       }
-      
+
       if (customCSS.tablet) {
         cssContent += `/* Tablet styles */\n@media (max-width: 1024px) {\n${customCSS.tablet}\n}\n\n`;
       }
-      
+
       if (customCSS.mobile) {
         cssContent += `/* Mobile styles */\n@media (max-width: 640px) {\n${customCSS.mobile}\n}\n`;
       }
-      
+
       styleElement.textContent = cssContent;
       document.head.appendChild(styleElement);
     }
