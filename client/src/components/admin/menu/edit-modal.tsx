@@ -14,6 +14,7 @@ import {
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -192,6 +193,7 @@ const formSchema = z.object({
   iconSlice: z.number().optional(),
   iconSearch: z.string().optional(),
   order: z.number().optional(),
+  parentId: z.number().optional().nullable(),
   permissionLevel: z.enum(["guest", "user", "creator", "admin"]).default("admin"),
 });
 
@@ -210,6 +212,26 @@ export default function EditModal({
   menuItem,
   menuType,
 }: EditModalProps) {
+  const [availableParents, setAvailableParents] = useState<Array<{id: number, label: string}>>([]);
+  
+  // Fetch available parents for this menu type
+  useEffect(() => {
+    if (isOpen && menuType) {
+      fetch(`/api/admin/menu?type=${menuType}`)
+        .then(res => res.json())
+        .then(data => {
+          // Filter out the current item to prevent self-reference
+          const filtered = menuItem && 'id' in menuItem 
+            ? data.filter((item: any) => item.id !== menuItem.id)
+            : data;
+          setAvailableParents(filtered);
+        })
+        .catch(err => {
+          console.error("Error fetching available parents:", err);
+        });
+    }
+  }, [isOpen, menuType, menuItem]);
+  
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
     defaultValues: menuItem || {
@@ -218,6 +240,7 @@ export default function EditModal({
       icon: "",
       order: undefined,
       permissionLevel: "admin",
+      parentId: null,
     },
   });
   
@@ -493,6 +516,38 @@ export default function EditModal({
                 </FormItem>
               )}
             />
+            <FormField
+              control={form.control}
+              name="parentId"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Parent Menu Item (Optional)</FormLabel>
+                  <FormControl>
+                    <Select
+                      onValueChange={(value) => field.onChange(value ? parseInt(value) : null)}
+                      value={field.value?.toString() || ""}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="No parent (top-level item)" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="">No parent (top-level item)</SelectItem>
+                        {availableParents.map((parent) => (
+                          <SelectItem key={parent.id} value={parent.id.toString()}>
+                            {parent.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </FormControl>
+                  <FormDescription>
+                    Select a parent item to create a hierarchical menu structure
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            
             <FormField
               control={form.control}
               name="order"
