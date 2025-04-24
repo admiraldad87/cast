@@ -34,6 +34,60 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 
 // Icon categories for organization
 const ICON_CATEGORIES = {
+  "Communication & Messaging": [
+    "MessageCircle",
+    "MessageSquare",
+    "MessagesSquare",
+    "Speech",
+    "SpeechIcon",
+    "MessageCircleQuestion",
+    "MessageCircleMore",
+    "MessagesSquare",
+    "MessageSquarePlus",
+    "MessagesSquare",
+    "MessageSquareText",
+    "MessageSquareWarning",
+    "MessageSquareDot",
+    "Quote",
+    "BellRing",
+    "Mail",
+    "MailOpen",
+    "MailQuestion",
+    "MailWarning",
+    "Send",
+    "Phone",
+    "PhoneCall",
+    "PhoneIncoming",
+    "PhoneOutgoing",
+    "Share",
+    "Forward",
+    "Reply",
+  ],
+  "Social & Emojis": [
+    "SmilePlus",
+    "Smile",
+    "Laugh",
+    "Heart",
+    "ThumbsUp",
+    "ThumbsDown",
+    "Sticker",
+    "Party",
+    "UserPlus",
+    "Users",
+    "UserCircle",
+    "CircleUser",
+    "UserCheck",
+    "UserCog",
+    "Angry",
+    "PartyPopper",
+    "Gift",
+    "Trophy",
+    "Medal",
+    "Award",
+    "Star",
+    "BadgeCheck",
+    "Badge",
+  ],
   "Water & Fishing": [
     "Fish",
     "Waves",
@@ -278,34 +332,67 @@ export default function EditModal({
                       <SelectContent className="h-[500px] max-w-[90vw] sm:w-[500px]">
                         {!form.watch("iconCategory") ? (
                           <ScrollArea className="h-[400px]">
-                            {Object.entries(ICON_CATEGORIES).map(
-                              ([category]) => (
-                                <div
-                                  key={category}
-                                  className="flex items-center p-2 hover:bg-accent rounded-md cursor-pointer"
-                                  onClick={() =>
-                                    form.setValue("iconCategory", category)
-                                  }
-                                >
-                                  {category}
-                                </div>
-                              ),
-                            )}
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3">
+                              {Object.entries(ICON_CATEGORIES).map(
+                                ([category, icons]) => {
+                                  // Get the first icon from the category to use as a preview
+                                  const previewIconName = icons[0];
+                                  const PreviewIcon = previewIconName ? 
+                                    (LucideIcons as any)[previewIconName] : null;
+                                    
+                                  return (
+                                    <div
+                                      key={category}
+                                      className="flex flex-col items-center p-4 hover:bg-accent hover:scale-105 transition-all duration-200 rounded-lg cursor-pointer border border-gray-100 shadow-sm"
+                                      onClick={() => form.setValue("iconCategory", category)}
+                                    >
+                                      {PreviewIcon && (
+                                        <div className="bg-primary/10 p-4 rounded-full mb-2">
+                                          <PreviewIcon className="h-7 w-7 text-primary" />
+                                        </div>
+                                      )}
+                                      <span className="font-medium text-center">{category}</span>
+                                      <span className="text-xs text-muted-foreground mt-1 text-center">
+                                        {icons.length} icons
+                                      </span>
+                                    </div>
+                                  );
+                                }
+                              )}
+                            </div>
                           </ScrollArea>
                         ) : (
                           <div>
-                            <div className="flex items-center border-b p-2">
+                            <div className="flex items-center justify-between border-b p-3">
                               <button
                                 onClick={() =>
                                   form.setValue("iconCategory", "")
                                 }
-                                className="text-sm text-muted-foreground hover:text-primary"
+                                className="text-sm text-muted-foreground hover:text-primary flex items-center gap-1"
                               >
-                                ← Back to Categories
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                  <path d="m15 18-6-6 6-6"/>
+                                </svg>
+                                Back to Categories
                               </button>
+                              <div className="text-sm font-medium">{form.watch("iconCategory")}</div>
                             </div>
+                            
+                            <div className="p-3 border-b">
+                              <Input 
+                                placeholder="Search icons..." 
+                                className="w-full"
+                                onChange={(e) => {
+                                  // When user types in search, store the search term
+                                  form.setValue("iconSearch", e.target.value);
+                                  // Reset icon slice to show first batch of results
+                                  form.setValue("iconSlice", 50);
+                                }}
+                              />
+                            </div>
+                            
                             <ScrollArea className="h-[400px]">
-                              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 p-2">
+                              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 p-2">
                                 {Object.entries(LucideIcons)
                                   .filter(([name]) => {
                                     const category = form.watch("iconCategory");
@@ -314,15 +401,19 @@ export default function EditModal({
                                       category as keyof typeof ICON_CATEGORIES
                                     ].some((icon) => name.includes(icon));
                                   })
-                                  .slice(0, 50)
+                                  .slice(0, form.watch("iconSlice") || 50)
                                   .map(([iconName, Icon]) => (
                                     <SelectItem
                                       key={iconName}
                                       value={iconName}
-                                      className="flex flex-col items-center justify-center p-2 hover:bg-accent rounded-md cursor-pointer"
+                                      className="flex flex-col items-center justify-center p-3 hover:bg-accent hover:scale-105 transition-all duration-200 rounded-lg cursor-pointer border border-gray-100 shadow-sm"
                                     >
-                                      {React.createElement(Icon as any, { className: "h-5 w-5" })}
-                                      <span className="text-xs mt-1 truncate w-full text-center">
+                                      <div className="bg-primary/10 p-3 rounded-full mb-1">
+                                        {React.createElement(Icon as any, { 
+                                          className: "h-6 w-6 text-primary" 
+                                        })}
+                                      </div>
+                                      <span className="text-xs font-medium mt-1 truncate w-full text-center">
                                         {iconName}
                                       </span>
                                     </SelectItem>
