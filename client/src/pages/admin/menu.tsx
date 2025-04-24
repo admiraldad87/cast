@@ -183,11 +183,11 @@ export default function AdminMenu() {
       });
     } catch (error) {
       console.error('Error updating permissions:', error);
-      
+
       // Revert the local state change if the API call fails
       setSelectedItem((prev) => {
         if (!prev) return null;
-        
+
         // Handle reverting based on data type
         if (typeof value === 'boolean') {
           return {
@@ -202,7 +202,7 @@ export default function AdminMenu() {
           };
         }
       });
-      
+
       toast({
         description: "Failed to update permissions",
         variant: "destructive"
@@ -418,7 +418,7 @@ export default function AdminMenu() {
           </TableBody>
         </Table>
       </div>
-      
+
       {/* Mobile Card View - Only visible on small screens */}
       <div className="space-y-4 md:hidden">
         {filteredMenuItems.map((item) => {
@@ -437,7 +437,7 @@ export default function AdminMenu() {
                     ) : null}
                     <span className="font-medium">{item.label}</span>
                   </div>
-                  
+
                   <div className="flex gap-1">
                     <Button
                       variant="ghost"
@@ -469,7 +469,7 @@ export default function AdminMenu() {
                     </Button>
                   </div>
                 </div>
-                
+
                 <div className="space-y-2 text-sm text-muted-foreground mb-4">
                   <div><span className="font-medium text-foreground">URL:</span> {item.url}</div>
                   <div className="flex items-center gap-2">
@@ -483,7 +483,7 @@ export default function AdminMenu() {
                     />
                   </div>
                 </div>
-                
+
                 {childItems.length > 0 && (
                   <div>
                     <Button
@@ -504,7 +504,7 @@ export default function AdminMenu() {
                         </>
                       )}
                     </Button>
-                    
+
                     {openMenus[item.id] && (
                       <div className="pl-4 border-l-2 space-y-4 mt-4">
                         {childItems.map(child => (
@@ -590,7 +590,7 @@ export default function AdminMenu() {
               Set who can see the menu item "{selectedItem?.label}"
             </DialogDescription>
           </DialogHeader>
-          
+
           {selectedItem && (
             <div className="space-y-6 py-4">
               <div className="space-y-2">
@@ -599,7 +599,7 @@ export default function AdminMenu() {
                   Select a permission level from the matrix below. This controls who can see this menu item.
                 </p>
               </div>
-              
+
               <div className="space-y-4 border rounded-lg p-4 bg-muted/30">
                 <div className="grid grid-cols-2 gap-4">
                   <div 
@@ -620,7 +620,7 @@ export default function AdminMenu() {
                       All users (including guests) can view this menu item
                     </p>
                   </div>
-                  
+
                   <div 
                     className={`border rounded-lg p-4 cursor-pointer transition-all ${
                       selectedItem.permissionLevel === 'user' 
@@ -639,7 +639,7 @@ export default function AdminMenu() {
                       Only users who are logged in can view this menu item
                     </p>
                   </div>
-                  
+
                   <div 
                     className={`border rounded-lg p-4 cursor-pointer transition-all ${
                       selectedItem.permissionLevel === 'creator' 
@@ -658,7 +658,7 @@ export default function AdminMenu() {
                       Only creators and admins can view this menu item
                     </p>
                   </div>
-                  
+
                   <div 
                     className={`border rounded-lg p-4 cursor-pointer transition-all ${
                       selectedItem.permissionLevel === 'admin' 
