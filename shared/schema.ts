@@ -340,6 +340,42 @@ export type CreatorScoringHistory = InferModel<typeof creatorScoringHistory>;
 export const insertCreatorScoringHistorySchema = createInsertSchema(creatorScoringHistory);
 export const selectCreatorScoringHistorySchema = createSelectSchema(creatorScoringHistory);
 
+// Theme management
+export type ThemeType = 'light' | 'dark' | 'ocean' | 'forest' | 'sunset' | 'midnight' | 'purple' | 'mint' | 'coffee' | 'coral' | 'original' | string;
+
+export const themes = pgTable("themes", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull().unique(),
+  displayName: text("display_name").notNull(),
+  isDefault: boolean("is_default").default(false),
+  isActive: boolean("is_active").default(true),
+  colorScheme: text("color_scheme").default("light"), // light or dark
+  colors: json("colors").notNull(), // JSON object with color values
+  cssDesktop: text("css_desktop"), // Desktop-specific CSS
+  cssTablet: text("css_tablet"),   // Tablet-specific CSS
+  cssMobile: text("css_mobile"),   // Mobile-specific CSS
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+  createdBy: integer("created_by").references(() => users.id),
+  updatedBy: integer("updated_by").references(() => users.id),
+});
+
+export const themeRelations = relations(themes, ({ one }) => ({
+  createdByUser: one(users, {
+    fields: [themes.createdBy],
+    references: [users.id],
+  }),
+  updatedByUser: one(users, {
+    fields: [themes.updatedBy],
+    references: [users.id],
+  }),
+}));
+
+export type Theme = typeof themes.$inferSelect;
+export type InsertTheme = typeof themes.$inferInsert;
+export const insertThemeSchema = createInsertSchema(themes);
+export const selectThemeSchema = createSelectSchema(themes);
+
 // FAQs table definition
 export const faqs = pgTable("faqs", {
   id: serial("id").primaryKey(),

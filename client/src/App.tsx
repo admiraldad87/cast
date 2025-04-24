@@ -37,6 +37,7 @@ import LuresPage from "@/pages/lures";
 import LureDetailsPage from "@/pages/lure-details";
 import AdminLuresPage from "@/pages/admin/lures";
 import LureFormPage from "@/pages/admin/lure-form";
+import ThemeManager from "@/pages/admin/theme-manager";
 // Removed TrendingLocationsPage import
 
 
@@ -474,6 +475,16 @@ function Router() {
           )}
         />
         <Route
+          path="/admin/themes"
+          component={() => (
+            <ProtectedRoute
+              component={ThemeManager}
+              requireAdmin
+              layout={AdminLayout}
+            />
+          )}
+        />
+        <Route
           path="/admin/tutorial-management"
           component={() => (
             <Suspense
@@ -532,13 +543,13 @@ import { RouteTutorialHandler } from "@/components/tutorial/route-tutorial-handl
 
 function App() {
   return (
-    <ThemeProvider>
-      <QueryClientProvider client={queryClient}>
+    <QueryClientProvider client={queryClient}>
+      <ThemeProvider>
         <Router />
         <RouteTutorialHandler />
         <Toaster />
-      </QueryClientProvider>
-    </ThemeProvider>
+      </ThemeProvider>
+    </QueryClientProvider>
   );
 }
 

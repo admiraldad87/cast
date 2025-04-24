@@ -12,6 +12,7 @@ import featuredCastsRoutes from "./routes/featured-casts";
 import siteNotificationRoutes from "./routes/site-notifications";
 import tournamentRoutes from "./routes/tournament-routes";
 import lureRoutes from "./routes/lure-routes";
+import themesRoutes from "./routes/themes";
 import { faqs, insertFaqSchema } from '@shared/schema';
 import { eq } from 'drizzle-orm';
 // Tutorial routes are now directly integrated in this file
@@ -7128,6 +7129,7 @@ export function registerRoutes(app: Express): void {
   
   // Lure catalog system
   app.use('/api/lures', lureRoutes);
+  app.use('/api/themes', themesRoutes);
   
   // Tutorial routes (integrated directly rather than imported)
   

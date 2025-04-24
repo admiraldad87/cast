@@ -69,10 +69,35 @@
 
   body {
     @apply font-sans antialiased bg-background text-foreground overflow-x-hidden;
+    transition: background-color 0.5s ease, color 0.5s ease;
   }
 
   html {
     @apply overflow-x-hidden;
+  }
+  
+  /* Theme transition effects */
+  button, 
+  a, 
+  input, 
+  select, 
+  textarea,
+  .card,
+  .theme-transition {
+    transition: 
+      background-color 0.3s ease, 
+      border-color 0.3s ease, 
+      color 0.3s ease, 
+      box-shadow 0.3s ease;
+  }
+  
+  /* Add theme-specific styling */
+  .dark, .midnight {
+    color-scheme: dark;
+  }
+  
+  .light, .ocean, .forest, .sunset, .purple, .mint, .coffee, .coral, .original {
+    color-scheme: light;
   }
 }
 
