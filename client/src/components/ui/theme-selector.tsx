@@ -114,12 +114,12 @@ export function ThemeSelector() {
   // Get the primary color for a theme to use as the preview color
   const getThemePreviewColors = (themeValue: ThemeType, themeData?: ThemeData) => {
     // First check if we have database theme data
-    if (themeData) {
+    if (themeData && themeData.colors) {
       return {
-        primary: themeData.colors.primary,
-        secondary: themeData.colors.secondary,
-        background: themeData.colors.background,
-        foreground: themeData.colors.foreground
+        primary: themeData.colors.primary || '#00a0a0',
+        secondary: themeData.colors.secondary || '#008080',
+        background: themeData.colors.background || '#ffffff',
+        foreground: themeData.colors.foreground || '#000000'
       };
     }
 
@@ -127,19 +127,19 @@ export function ThemeSelector() {
     const colors = themeColors[themeValue];
     if (colors) {
       return {
-        primary: colors.primary,
-        secondary: colors.secondary,
-        background: colors.background,
-        foreground: colors.foreground
+        primary: colors.primary || '#00a0a0',
+        secondary: colors.secondary || '#008080',
+        background: colors.background || '#ffffff',
+        foreground: colors.foreground || '#000000'
       };
     }
 
     // Default fallback if nothing else is found
     return {
-      primary: themeColors.original.primary,
-      secondary: themeColors.original.secondary,
-      background: themeColors.original.background,
-      foreground: themeColors.original.foreground
+      primary: '#00a0a0',  // Default teal
+      secondary: '#008080',
+      background: '#ffffff',
+      foreground: '#000000'
     };
   };
 
@@ -167,7 +167,7 @@ export function ThemeSelector() {
     const builtInThemeOptions = builtInThemes.map(theme => ({
       ...theme,
       isDbTheme: false,
-      themeData: null
+      themeData: undefined
     }));
 
     // Convert db themes to required format if they exist 
