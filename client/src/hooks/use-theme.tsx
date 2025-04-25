@@ -9,125 +9,125 @@ export type ThemeColorMap = {
 };
 
 export const themeColors: ThemeColorMap = {
-  // Original theme - using #4B9395 as primary color
+  // Original teal theme
   original: {
-    background: '#FFFFFF',
-    foreground: '#0A0D14',
-    primary: '#4B9395',
-    secondary: '#E3EEEF',
-    accent: '#F1F7F7',
+    background: '#F5FCFD',
+    foreground: '#0A3436',
+    primary: '#63D0D4',
+    secondary: '#D6FEFF',
+    accent: '#E8F9FA',
     card: '#FFFFFF',
-    muted: '#F5F7F9'
+    muted: '#F0F8F9'
   },
 
-  // Light theme with a clean, modern feel
+  // Light teal theme - white background with teal accents
   light: { 
     background: '#FFFFFF', 
-    foreground: '#0A0D14', 
-    primary: '#101828',
-    secondary: '#F1F5F9',
-    accent: '#E6EEF5',
+    foreground: '#0A3436', 
+    primary: '#63D0D4',
+    secondary: '#D6FEFF',
+    accent: '#E8F9FA',
     card: '#FFFFFF',
-    muted: '#F7F8FA'
+    muted: '#F5FBFC'
   },
 
-  // Dark theme with deep blues
+  // Dark teal theme - black background with teal elements
   dark: { 
-    background: '#030711', 
-    foreground: '#E1E6EF', 
-    primary: '#F8FAFC',
-    secondary: '#101828',
-    accent: '#1E293B',
-    card: '#070D1A',
-    muted: '#131D31'
+    background: '#0A1718', 
+    foreground: '#E6F5F5', 
+    primary: '#63D0D4',
+    secondary: '#144548',
+    accent: '#1A3536',
+    card: '#0F2223',
+    muted: '#152A2B'
   },
 
-  // Ocean theme with vibrant blues and teals
+  // Ocean Blue theme
   ocean: { 
-    background: '#F5FAFD', 
-    foreground: '#102A3C', 
-    primary: '#0083C5',
-    secondary: '#07ADD8',
-    accent: '#E1F5FA',
-    card: '#F9FDFF',
-    muted: '#EAF5FB'
+    background: '#F5F9FC', 
+    foreground: '#0A1727', 
+    primary: '#003E78',
+    secondary: '#0AA3CF',
+    accent: '#E3EEF7',
+    card: '#FFFFFF',
+    muted: '#EDF3F8'
   },
 
-  // Forest theme with rich greens
+  // Forest Green theme
   forest: { 
-    background: '#F5FBF5', 
-    foreground: '#0D2912', 
-    primary: '#1A8039',
-    secondary: '#4CAA32',
-    accent: '#E3F7E6',
-    card: '#F9FDF9',
-    muted: '#EEF6EE'
+    background: '#F5FAF7', 
+    foreground: '#0A2716', 
+    primary: '#003B1B',
+    secondary: '#288654',
+    accent: '#E3F1E8',
+    card: '#FFFFFF',
+    muted: '#EDF6F1'
   },
 
-  // Sunset theme with warm oranges and reds
+  // Sunset theme with warm oranges
   sunset: { 
-    background: '#FBF7F5', 
-    foreground: '#2A1304', 
-    primary: '#C73B1E',
-    secondary: '#F1A00A',
-    accent: '#FDEEE3',
-    card: '#FDFAF9',
-    muted: '#F6EFE9'
+    background: '#FDF8F5', 
+    foreground: '#271309', 
+    primary: '#DE9C10',
+    secondary: '#EC7E39',
+    accent: '#FAF0E3',
+    card: '#FFFFFF',
+    muted: '#F8F2EC'
   },
 
-  // Midnight theme with deep purples and blues
+  // Midnight Purple theme
   midnight: { 
     background: '#13101B', 
     foreground: '#E6DFF0', 
-    primary: '#9E7DE1',
-    secondary: '#BF40BF',
-    accent: '#2E1F47',
+    primary: '#541B54',
+    secondary: '#9E40BF',
+    accent: '#1D1428',
     card: '#1D172B',
     muted: '#28213A'
   },
 
-  // Purple theme with vibrant purples and lavenders
+  // Rich Purple theme
   purple: { 
     background: '#F9F5FB', 
     foreground: '#2A1138', 
-    primary: '#B21CAD',
-    secondary: '#D458CC',
+    primary: '#6B4AD4',
+    secondary: '#A366E8',
     accent: '#F3E5F9',
-    card: '#FCF9FD',
+    card: '#FFFFFF',
     muted: '#F4EDF6'
   },
 
-  // Mint theme with fresh greens and teals
+  // Mint theme with fresh greens
   mint: { 
-    background: '#F5FBF9', 
-    foreground: '#0F2A23', 
+    background: '#F5FCF8', 
+    foreground: '#0A271A', 
     primary: '#17AD74',
-    secondary: '#25BAB9',
-    accent: '#E3F7F1',
-    card: '#F9FDFC',
-    muted: '#EEF6F3'
+    secondary: '#8FC9A3',
+    accent: '#E3F7EE',
+    card: '#FFFFFF',
+    muted: '#EEFAF3'
   },
 
-  // Coffee theme with warm browns
+  // Coffee Brown theme
   coffee: { 
-    background: '#F9F7F5', 
-    foreground: '#241A11', 
-    primary: '#8D4925',
-    secondary: '#B37B3F',
-    accent: '#F5EFE7',
-    card: '#FCFBF9',
-    muted: '#F5F3F0'
+    background: '#FAF7F5', 
+    foreground: '#271A0E', 
+    primary: '#66402B',
+    secondary: '#A16D4E',
+    accent: '#F5EDE7',
+    card: '#FFFFFF',
+    muted: '#F5F0EB'
   },
 
-  // Coral theme with vibrant pinks and oranges
+  // Vibrant Coral theme
   coral: { 
-    background: '#F9F5F5', 
-    foreground: '#2A1311', 
-    primary: '#E6404F',
-    secondary: '#F47B37',
-    accent: '#FBEDE9',
-    card: '#FCF9F8',
-    muted: '#F5EFEE'
+    background: '#FDF7F7', 
+    foreground: '#270F0E', 
+    primary: '#F26A66',
+    secondary: '#FB9062',
+    accent: '#FDEDEC',
+    card: '#FFFFFF',
+    muted: '#FAF1F0'
   }
 };
 
