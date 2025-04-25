@@ -351,6 +351,8 @@ export const themes = pgTable("themes", {
   isActive: boolean("is_active").default(true),
   colorScheme: text("color_scheme").default("light"), // light or dark
   colors: json("colors").notNull(), // JSON object with color values
+  headerColors: json("header_colors"), // JSON object with header-specific colors
+  sidebarColors: json("sidebar_colors"), // JSON object with sidebar-specific colors
   cssDesktop: text("css_desktop"), // Desktop-specific CSS
   cssTablet: text("css_tablet"),   // Tablet-specific CSS
   cssMobile: text("css_mobile"),   // Mobile-specific CSS

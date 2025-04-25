@@ -167,6 +167,8 @@ export type ThemeData = {
   isActive: boolean;
   colorScheme: 'light' | 'dark';
   colors: ThemeColors;
+  headerColors?: ThemeColors;
+  sidebarColors?: ThemeColors;
   cssDesktop?: string;
   cssTablet?: string;
   cssMobile?: string;
