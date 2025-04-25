@@ -696,10 +696,14 @@ const ThemeManager = () => {
                         <div className="flex space-x-2">
                           <div 
                             className="w-6 h-6 rounded-full border border-muted-foreground mt-2" 
-                            style={{ backgroundColor: field.value }}
+                            style={{ backgroundColor: field.value || 'transparent' }}
                           />
                           <FormControl>
-                            <Input placeholder="Inherit from main colors" {...field} />
+                            <Input 
+                              placeholder="Inherit from main colors" 
+                              value={field.value || ''} 
+                              onChange={(e) => field.onChange(e.target.value)}
+                            />
                           </FormControl>
                         </div>
                       </FormItem>
@@ -716,10 +720,14 @@ const ThemeManager = () => {
                         <div className="flex space-x-2">
                           <div 
                             className="w-6 h-6 rounded-full border border-muted-foreground mt-2" 
-                            style={{ backgroundColor: field.value }}
+                            style={{ backgroundColor: field.value || 'transparent' }}
                           />
                           <FormControl>
-                            <Input placeholder="Inherit from main colors" {...field} />
+                            <Input 
+                              placeholder="Inherit from main colors" 
+                              value={field.value || ''} 
+                              onChange={(e) => field.onChange(e.target.value)}
+                            />
                           </FormControl>
                         </div>
                       </FormItem>
@@ -736,10 +744,14 @@ const ThemeManager = () => {
                         <div className="flex space-x-2">
                           <div 
                             className="w-6 h-6 rounded-full border border-muted-foreground mt-2" 
-                            style={{ backgroundColor: field.value }}
+                            style={{ backgroundColor: field.value || 'transparent' }}
                           />
                           <FormControl>
-                            <Input placeholder="Inherit from main colors" {...field} />
+                            <Input 
+                              placeholder="Inherit from main colors" 
+                              value={field.value || ''} 
+                              onChange={(e) => field.onChange(e.target.value)}
+                            />
                           </FormControl>
                         </div>
                       </FormItem>
@@ -765,10 +777,14 @@ const ThemeManager = () => {
                         <div className="flex space-x-2">
                           <div 
                             className="w-6 h-6 rounded-full border border-muted-foreground mt-2" 
-                            style={{ backgroundColor: field.value }}
+                            style={{ backgroundColor: field.value || 'transparent' }}
                           />
                           <FormControl>
-                            <Input placeholder="Inherit from main colors" {...field} />
+                            <Input 
+                              placeholder="Inherit from main colors" 
+                              value={field.value || ''} 
+                              onChange={(e) => field.onChange(e.target.value)}
+                            />
                           </FormControl>
                         </div>
                       </FormItem>
@@ -785,10 +801,14 @@ const ThemeManager = () => {
                         <div className="flex space-x-2">
                           <div 
                             className="w-6 h-6 rounded-full border border-muted-foreground mt-2" 
-                            style={{ backgroundColor: field.value }}
+                            style={{ backgroundColor: field.value || 'transparent' }}
                           />
                           <FormControl>
-                            <Input placeholder="Inherit from main colors" {...field} />
+                            <Input 
+                              placeholder="Inherit from main colors" 
+                              value={field.value || ''} 
+                              onChange={(e) => field.onChange(e.target.value)}
+                            />
                           </FormControl>
                         </div>
                       </FormItem>
@@ -805,10 +825,14 @@ const ThemeManager = () => {
                         <div className="flex space-x-2">
                           <div 
                             className="w-6 h-6 rounded-full border border-muted-foreground mt-2" 
-                            style={{ backgroundColor: field.value }}
+                            style={{ backgroundColor: field.value || 'transparent' }}
                           />
                           <FormControl>
-                            <Input placeholder="Inherit from main colors" {...field} />
+                            <Input 
+                              placeholder="Inherit from main colors" 
+                              value={field.value || ''} 
+                              onChange={(e) => field.onChange(e.target.value)}
+                            />
                           </FormControl>
                         </div>
                       </FormItem>
