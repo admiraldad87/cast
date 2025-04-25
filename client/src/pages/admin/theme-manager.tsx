@@ -59,6 +59,16 @@ const colorSchema = z.object({
   muted: z.string()
 });
 
+const optionalColorSchema = z.object({
+  background: z.string().optional(),
+  foreground: z.string().optional(),
+  primary: z.string().optional(),
+  secondary: z.string().optional(),
+  accent: z.string().optional(),
+  card: z.string().optional(),
+  muted: z.string().optional()
+});
+
 const themeFormSchema = z.object({
   id: z.number().optional(),
   name: z.string().min(2, 'Theme name must be at least 2 characters'),
@@ -67,8 +77,8 @@ const themeFormSchema = z.object({
   isDefault: z.boolean().default(false),
   isActive: z.boolean().default(true),
   colors: colorSchema,
-  headerColors: colorSchema.optional(),
-  sidebarColors: colorSchema.optional(),
+  headerColors: optionalColorSchema.optional(),
+  sidebarColors: optionalColorSchema.optional(),
   cssDesktop: z.string().optional(),
   cssTablet: z.string().optional(),
   cssMobile: z.string().optional()
