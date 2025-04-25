@@ -19,10 +19,12 @@ import { useUser } from "@/hooks/use-user";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect } from 'react';
+import { WebSocketProvider } from "./contexts/websocket-context";
 import CreatorDetailPage from "@/pages/creator-detail";
 import CollectionDetailPage from "@/pages/collection-detail";
 import CreatorDashboard from "@/pages/creator-dashboard";
 import NotificationsPage from "@/pages/notifications";
+import NotificationsTestPage from "@/pages/notifications-test";
 import AdminRoadmap from "@/pages/admin/roadmap";
 import RoadmapPage from "@/pages/roadmap";
 import PopularCreeksPage from "@/pages/popular-creeks";
@@ -395,6 +397,10 @@ function Router() {
           component={() => <ProtectedRoute component={NotificationsPage} />}
         />
         <Route
+          path="/notifications-test"
+          component={() => <ProtectedRoute component={NotificationsTestPage} />}
+        />
+        <Route
           path="/roadmap"
           component={() => <PublicRoute component={RoadmapPage} />}
         />
@@ -545,9 +551,11 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
-        <Router />
-        <RouteTutorialHandler />
-        <Toaster />
+        <WebSocketProvider>
+          <Router />
+          <RouteTutorialHandler />
+          <Toaster />
+        </WebSocketProvider>
       </ThemeProvider>
     </QueryClientProvider>
   );

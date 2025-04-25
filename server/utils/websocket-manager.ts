@@ -1,261 +1,175 @@
-import { WebSocketServer, WebSocket } from 'ws';
 import { Server } from 'http';
-import { log } from '../vite';
+import { WebSocketServer, WebSocket } from 'ws';
+import { notifications } from '../../db/schema';
+import { db } from '../../db';
 
-// Define types for our WebSocket connections
-type UserConnection = {
-  userId: number;
+// Type for client connection information
+interface ClientConnection {
   socket: WebSocket;
-  connectionId: string;
+  userId: number;
   deviceToken?: string;
-};
+  deviceType?: 'ios' | 'android' | 'web';
+  lastActivity: Date;
+}
 
-/**
- * WebSocketManager handles all real-time communication between the server and clients
- * It maintains a mapping of user IDs to active WebSocket connections
- * This allows us to send notifications to specific users or broadcast to all users
- */
-class WebSocketManager {
-  private wss: WebSocketServer | null = null;
-  private connections: Map<number, UserConnection[]> = new Map();
-  private connectionIds: Map<string, UserConnection> = new Map();
+// Map to store active client connections
+const clients: Map<WebSocket, ClientConnection> = new Map();
 
-  /**
-   * Initialize the WebSocket server
-   * @param server HTTP server instance to attach WebSocket server to
-   */
-  initialize(server: Server): void {
-    // Create WebSocket server on a specific path to avoid conflicts with Vite HMR
-    this.wss = new WebSocketServer({ 
-      server, 
-      path: '/ws' 
-    });
-
-    this.wss.on('connection', (socket: WebSocket, request) => {
-      const connectionId = this.generateConnectionId();
-      
-      log(`New WebSocket connection established: ${connectionId}`, 'websocket');
-      
-      // Wait for the client to authenticate with their user ID
-      socket.on('message', (message: string) => {
-        try {
-          const data = JSON.parse(message.toString());
-          
-          // Handle authentication message
-          if (data.type === 'auth') {
-            const userId = parseInt(data.userId);
-            const deviceToken = data.deviceToken; // Optional device token for mobile push notifications
-            
-            if (isNaN(userId) || userId <= 0) {
-              this.sendError(socket, 'Invalid user ID');
-              return;
-            }
-            
-            // Register this connection for the user
-            this.registerConnection(userId, socket, connectionId, deviceToken);
-            
-            // Acknowledge successful connection
-            this.sendToSocket(socket, {
-              type: 'auth_success',
-              message: 'Authentication successful'
-            });
-            
-            log(`User ${userId} authenticated on WebSocket ${connectionId}`, 'websocket');
-          }
-        } catch (error) {
-          log(`Error handling WebSocket message: ${error}`, 'websocket');
-          this.sendError(socket, 'Invalid message format');
-        }
-      });
-      
-      // Handle disconnection
-      socket.on('close', () => {
-        this.removeConnection(connectionId);
-        log(`WebSocket connection closed: ${connectionId}`, 'websocket');
-      });
-      
-      // Handle connection errors
-      socket.on('error', (error) => {
-        log(`WebSocket error on ${connectionId}: ${error}`, 'websocket');
-        this.removeConnection(connectionId);
-      });
-    });
-    
-    log('WebSocket server initialized', 'websocket');
-  }
+// Function to initialize the WebSocket server
+export function initializeWebSocketServer(server: Server) {
+  // Create WebSocket server with specific path to avoid conflict with Vite's WebSocket
+  const wss = new WebSocketServer({ server, path: '/ws' });
   
-  /**
-   * Register a new connection for a user
-   */
-  private registerConnection(
-    userId: number, 
-    socket: WebSocket, 
-    connectionId: string,
-    deviceToken?: string
-  ): void {
-    const userConnection: UserConnection = {
-      userId,
+  console.log('WebSocket server created on path: /ws');
+
+  // Connection event handler
+  wss.on('connection', (socket: WebSocket) => {
+    console.log('New WebSocket connection established');
+    
+    // Add client to our map with temporary information
+    clients.set(socket, {
       socket,
-      connectionId,
-      deviceToken
-    };
-    
-    // Add to connections map (grouped by user ID)
-    if (!this.connections.has(userId)) {
-      this.connections.set(userId, []);
-    }
-    this.connections.get(userId)?.push(userConnection);
-    
-    // Add to connectionIds map for quick lookup
-    this.connectionIds.set(connectionId, userConnection);
-  }
-  
-  /**
-   * Remove a connection when it's closed
-   */
-  private removeConnection(connectionId: string): void {
-    const connection = this.connectionIds.get(connectionId);
-    if (connection) {
-      const { userId } = connection;
-      
-      // Remove from user's connections list
-      const userConnections = this.connections.get(userId);
-      if (userConnections) {
-        const index = userConnections.findIndex(conn => conn.connectionId === connectionId);
-        if (index !== -1) {
-          userConnections.splice(index, 1);
-        }
+      userId: -1,  // Unauthenticated initially
+      lastActivity: new Date()
+    });
+
+    // Message event handler
+    socket.on('message', (message: string) => {
+      try {
+        const data = JSON.parse(message.toString());
+        console.log('Received message:', data);
         
-        // If no more connections for this user, remove the user entry
-        if (userConnections.length === 0) {
-          this.connections.delete(userId);
+        // Handle authentication message
+        if (data.type === 'auth') {
+          if (data.userId) {
+            const clientInfo = clients.get(socket);
+            if (clientInfo) {
+              // Update client information with the authenticated user ID
+              clientInfo.userId = data.userId;
+              clientInfo.deviceToken = data.deviceToken;
+              clientInfo.deviceType = data.deviceType;
+              clientInfo.lastActivity = new Date();
+              
+              console.log(`Client authenticated: User ID ${data.userId}, Device: ${data.deviceType || 'web'}`);
+              
+              // Send confirmation back to the client
+              socket.send(JSON.stringify({
+                type: 'auth_success',
+                message: 'Authentication successful',
+                userId: data.userId
+              }));
+            }
+          }
         }
+        // Handle ping message to keep connection alive
+        else if (data.type === 'ping') {
+          const clientInfo = clients.get(socket);
+          if (clientInfo) {
+            clientInfo.lastActivity = new Date();
+            socket.send(JSON.stringify({
+              type: 'pong',
+              timestamp: new Date().toISOString()
+            }));
+          }
+        }
+        // Handle device registration
+        else if (data.type === 'register_device') {
+          const clientInfo = clients.get(socket);
+          if (clientInfo && data.deviceToken) {
+            clientInfo.deviceToken = data.deviceToken;
+            clientInfo.deviceType = data.deviceType;
+            console.log(`Device registered: ${data.deviceType}, token: ${data.deviceToken.substring(0, 10)}...`);
+            
+            socket.send(JSON.stringify({
+              type: 'device_registered',
+              message: 'Device registration successful'
+            }));
+          }
+        }
+      } catch (error) {
+        console.error('Error processing WebSocket message:', error);
       }
+    });
+
+    // Close event handler
+    socket.on('close', () => {
+      console.log('WebSocket connection closed');
+      // Remove client from our map
+      clients.delete(socket);
+    });
+
+    // Error event handler
+    socket.on('error', (error) => {
+      console.error('WebSocket error:', error);
+      // Remove client from our map
+      clients.delete(socket);
+    });
+  });
+
+  // Set up periodic cleanup of inactive connections
+  setInterval(() => {
+    const now = new Date();
+    const maxInactivityMinutes = 30; // 30 minutes
+
+    clients.forEach((clientInfo, socket) => {
+      const inactivityTime = (now.getTime() - clientInfo.lastActivity.getTime()) / (1000 * 60);
+      if (inactivityTime > maxInactivityMinutes) {
+        console.log(`Closing inactive connection for user ${clientInfo.userId}`);
+        socket.terminate();
+        clients.delete(socket);
+      }
+    });
+  }, 5 * 60 * 1000); // Check every 5 minutes
+}
+
+// Function to send a notification to a specific user
+export function sendPushNotification(userId: number, notification: any): boolean {
+  let notificationSent = false;
+  let mobileTokenFound = false;
+
+  // Find all active connections for this user
+  clients.forEach((clientInfo) => {
+    if (clientInfo.userId === userId && clientInfo.socket.readyState === WebSocket.OPEN) {
+      // Send notification through WebSocket
+      clientInfo.socket.send(JSON.stringify({
+        type: 'notification',
+        notification
+      }));
       
-      // Remove from connectionIds map
-      this.connectionIds.delete(connectionId);
+      notificationSent = true;
+      
+      // If this is a mobile device connection with a token, flag it
+      if (clientInfo.deviceToken && ['ios', 'android'].includes(clientInfo.deviceType || '')) {
+        mobileTokenFound = true;
+      }
     }
+  });
+
+  // Log notification status
+  if (notificationSent) {
+    console.log(`Notification sent to user ${userId}${mobileTokenFound ? ' (includes mobile device)' : ''}`);
+  } else {
+    console.log(`No active connections found for user ${userId}`);
   }
-  
-  /**
-   * Send a notification to a specific user
-   * @param userId The user ID to send the notification to
-   * @param data The notification data to send
-   */
-  sendToUser(userId: number, data: any): void {
-    const userConnections = this.connections.get(userId);
-    if (!userConnections || userConnections.length === 0) {
-      log(`No active connections for user ${userId}`, 'websocket');
-      return;
-    }
-    
-    log(`Sending notification to user ${userId} (${userConnections.length} connections)`, 'websocket');
-    
-    // Send to all active connections for this user
-    for (const connection of userConnections) {
-      this.sendToSocket(connection.socket, data);
-    }
-  }
-  
-  /**
-   * Send a notification to all connected users
-   * @param data The notification data to send
-   */
-  broadcast(data: any): void {
-    const totalConnections = Array.from(this.connections.values())
-      .reduce((count, conns) => count + conns.length, 0);
-    
-    log(`Broadcasting notification to all users (${totalConnections} connections)`, 'websocket');
-    
-    // Iterate through all connections using forEach
-    this.connections.forEach(userConnections => {
-      userConnections.forEach(connection => {
-        this.sendToSocket(connection.socket, data);
-      });
-    });
-  }
-  
-  /**
-   * Send a message to a specific WebSocket connection
-   */
-  private sendToSocket(socket: WebSocket, data: any): void {
-    if (socket.readyState === WebSocket.OPEN) {
-      socket.send(JSON.stringify(data));
-    }
-  }
-  
-  /**
-   * Send an error message to a socket
-   */
-  private sendError(socket: WebSocket, message: string): void {
-    this.sendToSocket(socket, {
-      type: 'error',
-      message
-    });
-  }
-  
-  /**
-   * Generate a unique connection ID
-   */
-  private generateConnectionId(): string {
-    return Math.random().toString(36).substring(2, 15);
-  }
-  
-  /**
-   * Get device tokens for a specific user (for mobile push notifications)
-   */
-  getDeviceTokens(userId: number): string[] {
-    const userConnections = this.connections.get(userId);
-    if (!userConnections) return [];
-    
-    return userConnections
-      .filter(conn => conn.deviceToken)
-      .map(conn => conn.deviceToken as string);
-  }
-  
-  /**
-   * Get the total number of active connections
-   */
-  getConnectionsCount(): number {
-    return this.connectionIds.size;
-  }
-  
-  /**
-   * Get the number of unique users connected
-   */
-  getUsersCount(): number {
-    return this.connections.size;
-  }
+
+  // Return whether we successfully sent any notifications
+  return notificationSent;
 }
 
-/**
- * Helper function to send a notification via WebSocket
- * @param userId The user ID to send the notification to
- * @param notification The notification object from the database
- */
-export async function sendPushNotification(userId: number, notification: any): Promise<void> {
-  if (!userId) return;
-
-  try {
-    // Send via WebSocket if the user is connected
-    websocketManager.sendToUser(userId, {
-      type: 'notification',
-      notification
-    });
-
-    // In a real implementation, you would also send to external push notification services
-    // like Firebase Cloud Messaging (FCM) or Apple Push Notification Service (APNS)
-    // This would require storing device tokens in your database
-    
-    const deviceTokens = websocketManager.getDeviceTokens(userId);
-    if (deviceTokens.length > 0) {
-      console.log(`Would send push notification to ${deviceTokens.length} devices for user ${userId}`);
-      // Here you would implement the call to FCM or APNS
+// Function to broadcast a notification to all connected clients
+export function broadcastNotification(notification: any): number {
+  let count = 0;
+  
+  clients.forEach((clientInfo) => {
+    // Only send to authenticated users
+    if (clientInfo.userId !== -1 && clientInfo.socket.readyState === WebSocket.OPEN) {
+      clientInfo.socket.send(JSON.stringify({
+        type: 'notification',
+        notification
+      }));
+      count++;
     }
-  } catch (error) {
-    console.error(`Error sending push notification to user ${userId}:`, error);
-  }
+  });
+  
+  return count;
 }
-
-// Export a singleton instance
-export const websocketManager = new WebSocketManager();

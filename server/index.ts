@@ -220,7 +220,7 @@ if (isProduction) {
     
     // Register API routes FIRST - this is critical
     // This must happen before any Vite setup
-    registerRoutes(app, server); // Pass the server instance to routes
+    await registerRoutes(app, server); // Pass the server instance to routes
 
     // Initialize creek cache and start the background job
     try {

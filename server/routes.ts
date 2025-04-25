@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { type Server } from "http";
 import { createServer, type Server as HTTPServer } from "http";
 import { db } from "@db";
-import { websocketManager, sendPushNotification } from "./utils/websocket-manager";
+import { sendPushNotification } from "./utils/websocket-manager";
 import roadmapRoutes from "./routes/roadmap";
 import adminEmailRoutes from "./routes/admin-email";
 import authRoutes from "./routes/auth";
@@ -191,7 +191,7 @@ fs.mkdir("uploads", { recursive: true }).catch((err) => {
   }
 });
 
-export function registerRoutes(app: Express, server?: Server): void {
+export async function registerRoutes(app: Express, server?: Server): Promise<void> {
   // Use the new modular authentication system if the new module is available
   setupAuthentication(app).catch(error => {
     console.error('Error setting up new authentication module:', error);
@@ -201,9 +201,59 @@ export function registerRoutes(app: Express, server?: Server): void {
   
   // Initialize the WebSocket server if server instance is provided
   if (server) {
-    websocketManager.initialize(server);
+    // Initialize WebSocket server
+    const websocket = await import('./utils/websocket-manager');
+    websocket.initializeWebSocketServer(server);
     console.log('WebSocket server initialized for real-time notifications');
   }
+  
+  // API endpoint for testing push notifications
+  app.post('/api/push-notification/test', async (req, res) => {
+    try {
+      if (!req.user?.id) {
+        return res.status(401).json({ 
+          error: 'Unauthorized',
+          message: 'You must be logged in to send test notifications' 
+        });
+      }
+      
+      const { message = 'Test notification' } = req.body;
+      
+      // Send a test notification to the user
+      const result = await sendPushNotification(req.user.id, {
+        type: 'test',
+        message,
+        timestamp: new Date().toISOString()
+      });
+      
+      // Log the notification in the notifications table
+      await db.insert(notifications).values({
+        userId: req.user.id,
+        type: 'system',
+        message: `Test: ${message}`,
+        createdAt: new Date(),
+        isRead: false
+      });
+      
+      if (result) {
+        res.json({ 
+          success: true, 
+          message: 'Test notification sent successfully' 
+        });
+      } else {
+        res.json({ 
+          success: false, 
+          message: 'No active connections found for this user' 
+        });
+      }
+    } catch (error) {
+      console.error('Error sending test notification:', error);
+      res.status(500).json({ 
+        error: 'Internal Server Error',
+        message: 'Failed to send test notification' 
+      });
+    }
+  });
   
   // Removed trending creeks endpoint as requested
 
