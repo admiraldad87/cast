@@ -2,6 +2,7 @@ import React, { ReactNode, useState } from 'react';
 import { Link, useLocation } from 'wouter';
 import { Button } from '@/components/ui/button';
 import * as LucideIcons from 'lucide-react';
+import Logo from '@/components/logo';
 import * as Fa from 'react-icons/fa';
 import * as Bi from 'react-icons/bi';
 import * as Md from 'react-icons/md';
@@ -155,7 +156,10 @@ export default function AdminLayout({ children, title, description }: AdminLayou
           "fixed left-0 w-64 bg-white border-r h-screen p-4 overflow-y-auto z-40 transition-transform duration-200 ease-in-out lg:translate-x-0",
           mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
         )}>
-          <div className="mb-4">
+          <div className="mb-6 flex flex-col gap-4">
+            <div className="flex justify-center py-2">
+              <Logo size="medium" />
+            </div>
             <Link href="/">
               <Button variant="outline" className="w-full bg-[#D6814C]/20 hover:bg-[#D6814C]/30 border-[#D6814C]/30">
                 <LucideIcons.ArrowLeft className="mr-2 h-4 w-4" />
