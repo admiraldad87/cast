@@ -661,6 +661,144 @@ const ThemeManager = () => {
                 </div>
               </div>
 
+              {/* Header Colors Section */}
+              <div className="space-y-4 mt-8">
+                <div className="flex items-center space-x-2">
+                  <h3 className="text-lg font-medium">Header Colors</h3>
+                  <span className="text-xs text-muted-foreground">(Optional - Inherits from main colors if empty)</span>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {/* Header Background */}
+                  <FormField
+                    control={form.control}
+                    name="headerColors.background"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Background</FormLabel>
+                        <div className="flex space-x-2">
+                          <div 
+                            className="w-6 h-6 rounded-full border border-muted-foreground mt-2" 
+                            style={{ backgroundColor: field.value }}
+                          />
+                          <FormControl>
+                            <Input placeholder="Inherit from main colors" {...field} />
+                          </FormControl>
+                        </div>
+                      </FormItem>
+                    )}
+                  />
+
+                  {/* Header Foreground */}
+                  <FormField
+                    control={form.control}
+                    name="headerColors.foreground"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Foreground</FormLabel>
+                        <div className="flex space-x-2">
+                          <div 
+                            className="w-6 h-6 rounded-full border border-muted-foreground mt-2" 
+                            style={{ backgroundColor: field.value }}
+                          />
+                          <FormControl>
+                            <Input placeholder="Inherit from main colors" {...field} />
+                          </FormControl>
+                        </div>
+                      </FormItem>
+                    )}
+                  />
+
+                  {/* Header Primary */}
+                  <FormField
+                    control={form.control}
+                    name="headerColors.primary"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Primary</FormLabel>
+                        <div className="flex space-x-2">
+                          <div 
+                            className="w-6 h-6 rounded-full border border-muted-foreground mt-2" 
+                            style={{ backgroundColor: field.value }}
+                          />
+                          <FormControl>
+                            <Input placeholder="Inherit from main colors" {...field} />
+                          </FormControl>
+                        </div>
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              </div>
+
+              {/* Sidebar Colors Section */}
+              <div className="space-y-4 mt-8">
+                <div className="flex items-center space-x-2">
+                  <h3 className="text-lg font-medium">Sidebar Colors</h3>
+                  <span className="text-xs text-muted-foreground">(Optional - Inherits from main colors if empty)</span>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {/* Sidebar Background */}
+                  <FormField
+                    control={form.control}
+                    name="sidebarColors.background"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Background</FormLabel>
+                        <div className="flex space-x-2">
+                          <div 
+                            className="w-6 h-6 rounded-full border border-muted-foreground mt-2" 
+                            style={{ backgroundColor: field.value }}
+                          />
+                          <FormControl>
+                            <Input placeholder="Inherit from main colors" {...field} />
+                          </FormControl>
+                        </div>
+                      </FormItem>
+                    )}
+                  />
+
+                  {/* Sidebar Foreground */}
+                  <FormField
+                    control={form.control}
+                    name="sidebarColors.foreground"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Foreground</FormLabel>
+                        <div className="flex space-x-2">
+                          <div 
+                            className="w-6 h-6 rounded-full border border-muted-foreground mt-2" 
+                            style={{ backgroundColor: field.value }}
+                          />
+                          <FormControl>
+                            <Input placeholder="Inherit from main colors" {...field} />
+                          </FormControl>
+                        </div>
+                      </FormItem>
+                    )}
+                  />
+
+                  {/* Sidebar Primary */}
+                  <FormField
+                    control={form.control}
+                    name="sidebarColors.primary"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Primary</FormLabel>
+                        <div className="flex space-x-2">
+                          <div 
+                            className="w-6 h-6 rounded-full border border-muted-foreground mt-2" 
+                            style={{ backgroundColor: field.value }}
+                          />
+                          <FormControl>
+                            <Input placeholder="Inherit from main colors" {...field} />
+                          </FormControl>
+                        </div>
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              </div>
+
               {/* Custom CSS tabs */}
               <div className="space-y-4">
                 <h3 className="text-lg font-medium">Custom CSS</h3>
