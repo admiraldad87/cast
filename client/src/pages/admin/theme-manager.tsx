@@ -104,13 +104,31 @@ const ThemeManager = () => {
       isDefault: false,
       isActive: true,
       colors: {
-        background: 'hsl(0 0% 100%)',
-        foreground: 'hsl(222.2 84% 4.9%)',
-        primary: 'hsl(182 33% 44%)',
-        secondary: 'hsl(185 33% 90%)',
-        accent: 'hsl(182 40% 96%)',
-        card: 'hsl(0 0% 100%)',
-        muted: 'hsl(210 14% 97%)'
+        background: '#ffffff',
+        foreground: '#0c0d14',
+        primary: '#3ea99f',
+        secondary: '#d4ecee',
+        accent: '#eaf5f6',
+        card: '#ffffff',
+        muted: '#f8f9fc'
+      },
+      headerColors: {
+        background: '',
+        foreground: '',
+        primary: '',
+        secondary: '',
+        accent: '',
+        card: '',
+        muted: ''
+      },
+      sidebarColors: {
+        background: '',
+        foreground: '',
+        primary: '',
+        secondary: '',
+        accent: '',
+        card: '',
+        muted: ''
       },
       cssDesktop: '',
       cssTablet: '',

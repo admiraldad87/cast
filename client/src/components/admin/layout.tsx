@@ -153,14 +153,9 @@ export default function AdminLayout({ children, title, description }: AdminLayou
       </div>
       <div className="flex">
         <aside className={cn(
-          "fixed left-0 w-64 border-r h-screen p-4 overflow-y-auto z-40 transition-transform duration-200 ease-in-out lg:translate-x-0",
+          "fixed left-0 w-64 border-r border-sidebar-border h-screen p-4 overflow-y-auto z-40 transition-transform duration-200 ease-in-out lg:translate-x-0 bg-sidebar text-sidebar-foreground",
           mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
-        )}
-        style={{ 
-          backgroundColor: 'rgb(var(--sidebar-background))',
-          color: 'rgb(var(--sidebar-foreground))',
-          borderColor: 'rgb(var(--sidebar-border))'
-        }}>
+        )}>
           <div className="mb-6 flex flex-col gap-4">
             <div className="flex justify-center py-2">
               <Logo size="medium" asLink={false} />

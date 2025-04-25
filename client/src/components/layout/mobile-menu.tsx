@@ -67,13 +67,8 @@ export default function MobileMenu() {
   }
 
   return (
-    <div className="flex flex-col h-full" 
-      style={{ 
-        backgroundColor: 'rgb(var(--sidebar-background))',
-        color: 'rgb(var(--sidebar-foreground))'
-      }}
-    >
-      <div className="p-4 border-b flex items-center" style={{ borderColor: 'rgb(var(--sidebar-border))' }}>
+    <div className="flex flex-col h-full bg-sidebar text-sidebar-foreground">
+      <div className="p-4 border-b border-sidebar-border flex items-center">
         <Logo size="medium" asLink={false} />
       </div>
 

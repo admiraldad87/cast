@@ -77,13 +77,9 @@ export default function MainHeader() {
 
   return (
     <header 
-      className={`sticky transition-transform duration-300 top-0 h-14 z-50 w-full bg-header border-header-border items-center ${
+      className={`sticky transition-transform duration-300 top-0 h-14 z-50 w-full bg-header border-header-border text-header-foreground items-center ${
         isMobile && !visible ? '-translate-y-full' : 'translate-y-0'
       }`}
-      style={{
-        backgroundColor: 'rgb(var(--header-background))',
-        color: 'rgb(var(--header-foreground))'
-      }}
     >
       <div className="w-full flex px-4 items-center">
         {/* Mobile menu button - only show for authenticated users */}
