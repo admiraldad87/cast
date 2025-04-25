@@ -9,11 +9,11 @@ export type ThemeColorMap = {
 };
 
 export const themeColors: ThemeColorMap = {
-  // Original theme - based on the #4D9395 primary color in theme.json
+  // Original theme - using #4B9395 as primary color
   original: {
-    background: 'hsl(0 0% 100%)',
+    background: '#4B9395',
     foreground: 'hsl(222.2 84% 4.9%)',
-    primary: 'hsl(182 33% 44%)', // #4D9395
+    primary: '#4B9395',
     secondary: 'hsl(185 33% 90%)',
     accent: 'hsl(182 40% 96%)',
     card: 'hsl(0 0% 100%)',
@@ -220,17 +220,17 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     return builtInThemes;
   };
 
-  // Function to get theme colors (either from built-in or database)
+  // Function to get theme colors (prioritizing database values over hardcoded)
   const getThemeColors = (themeName: ThemeType): ThemeColors | undefined => {
-    // First check built-in themes
-    if (themeColors[themeName]) {
-      return themeColors[themeName];
-    }
-
-    // Then check database themes
+    // First check database themes - database has priority
     if (dbThemes && dbThemes.length > 0) {
       const dbTheme = dbThemes.find((t: ThemeData) => t.name === themeName);
       if (dbTheme) return dbTheme.colors;
+    }
+
+    // Then check built-in themes as fallback
+    if (themeColors[themeName]) {
+      return themeColors[themeName];
     }
 
     // Fallback to original theme if not found
