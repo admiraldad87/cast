@@ -8,6 +8,28 @@ interface MobileSettings {
   isWebView: boolean;
 }
 
+// Simple hook that just returns whether the user is on a mobile device
+export function useIsMobile() {
+  const [isMobile, setIsMobile] = useState(false);
+  
+  useEffect(() => {
+    const checkMobile = () => {
+      const userAgent = navigator.userAgent.toLowerCase();
+      const isMobileDevice = /android|webos|iphone|ipad|ipod|blackberry|iemobile|opera mini/.test(userAgent);
+      setIsMobile(isMobileDevice);
+    };
+    
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    
+    return () => {
+      window.removeEventListener('resize', checkMobile);
+    };
+  }, []);
+  
+  return isMobile;
+}
+
 // This hook helps with mobile integration, 
 // providing methods to interact with a WebView container app
 export function useMobile() {
@@ -29,7 +51,7 @@ export function useMobile() {
     const isWebView = 
       userAgent.indexOf('ourcasts-app') > -1 || 
       // More specific WebView detection can be added here
-      window.navigator.standalone === true;
+      (window as any).navigator.standalone === true;
       
     const isMobileApp = (isAndroid || isIOS) && isWebView;
     

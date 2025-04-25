@@ -15,11 +15,26 @@ interface ClientConnection {
 // Map to store active client connections
 const clients: Map<WebSocket, ClientConnection> = new Map();
 
+// Track whether we've already initialized the WebSocket server
+let isInitialized = false;
+
 // Function to initialize the WebSocket server
 export function initializeWebSocketServer(server: Server) {
-  // Create WebSocket server with specific path to avoid conflict with Vite's WebSocket
-  const wss = new WebSocketServer({ server, path: '/ws' });
+  // Prevent multiple initializations with the same server
+  if (isInitialized) {
+    console.log('WebSocket server already initialized, skipping');
+    return;
+  }
   
+  // Create WebSocket server with specific path to avoid conflict with Vite's WebSocket
+  const wss = new WebSocketServer({ 
+    server, 
+    path: '/ws',
+    // Explicitly set noServer to false to ensure we handle the upgrade ourselves
+    noServer: false 
+  });
+  
+  isInitialized = true;
   console.log('WebSocket server created on path: /ws');
 
   // Connection event handler

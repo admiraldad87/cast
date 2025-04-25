@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { type Server } from "http";
 import { createServer, type Server as HTTPServer } from "http";
 import { db } from "@db";
-import { sendPushNotification } from "./utils/websocket-manager";
+import { sendPushNotification, broadcastNotification } from "./utils/websocket-manager";
 import roadmapRoutes from "./routes/roadmap";
 import adminEmailRoutes from "./routes/admin-email";
 import authRoutes from "./routes/auth";
@@ -191,6 +191,91 @@ fs.mkdir("uploads", { recursive: true }).catch((err) => {
   }
 });
 
+// Test routes for push notifications
+function registerPushNotificationRoutes(app: Express) {
+  // Test endpoint to send a notification to a specific user
+  app.post('/api/notifications/test/send', (req, res) => {
+    const { userId, message, type } = req.body;
+    
+    if (!userId || !message) {
+      return res.status(400).json({ 
+        error: 'Missing required fields',
+        message: 'userId and message are required' 
+      });
+    }
+    
+    // Convert userId to number if it's a string
+    const userIdNum = typeof userId === 'string' ? parseInt(userId, 10) : userId;
+    
+    // Create notification object
+    const notification = {
+      message,
+      type: type || 'test',
+      timestamp: new Date().toISOString(),
+      data: {
+        test: true,
+        source: 'notification-test-api'
+      }
+    };
+    
+    // Send the notification
+    const result = sendPushNotification(userIdNum, notification);
+    
+    if (result) {
+      return res.json({ 
+        success: true, 
+        message: `Notification sent to user ${userIdNum}` 
+      });
+    } else {
+      return res.json({ 
+        success: false, 
+        message: `No active connections found for user ${userIdNum}` 
+      });
+    }
+  });
+  
+  // Test endpoint to broadcast a notification to all users
+  app.post('/api/notifications/test/broadcast', (req, res) => {
+    const { message, type } = req.body;
+    
+    if (!message) {
+      return res.status(400).json({ 
+        error: 'Missing required field',
+        message: 'message is required' 
+      });
+    }
+    
+    // Create notification object
+    const notification = {
+      message,
+      type: type || 'broadcast',
+      timestamp: new Date().toISOString(),
+      data: {
+        test: true,
+        source: 'notification-broadcast-api'
+      }
+    };
+    
+    // Broadcast the notification
+    const count = broadcastNotification(notification);
+    
+    return res.json({ 
+      success: true, 
+      message: `Notification broadcast to ${count} clients` 
+    });
+  });
+  
+  // Get active connection count (useful for testing)
+  app.get('/api/notifications/connections', (req, res) => {
+    // This is a simplified endpoint that doesn't actually count connections
+    // In a real implementation, you would access the clients map from websocket-manager
+    res.json({ 
+      connections: 'WebSocket connection information is not available via this API',
+      message: 'Use the WebSocket connection status in the UI for testing'
+    });
+  });
+}
+
 export async function registerRoutes(app: Express, server?: Server): Promise<void> {
   // Use the new modular authentication system if the new module is available
   setupAuthentication(app).catch(error => {
@@ -199,15 +284,13 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     setupAuth(app);
   });
   
-  // Initialize the WebSocket server if server instance is provided
-  if (server) {
-    // Initialize WebSocket server
-    const websocket = await import('./utils/websocket-manager');
-    websocket.initializeWebSocketServer(server);
-    console.log('WebSocket server initialized for real-time notifications');
-  }
+  // Note: WebSocket server is now initialized in server/index.ts
+  // We don't need to initialize it here to avoid duplicate initialization
   
-  // API endpoint for testing push notifications
+  // Register push notification test routes
+  registerPushNotificationRoutes(app);
+  
+  // API endpoint for testing push notifications to current user
   app.post('/api/push-notification/test', async (req, res) => {
     try {
       if (!req.user?.id) {
@@ -219,7 +302,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
       
       const { message = 'Test notification' } = req.body;
       
-      // Send a test notification to the user
+      // Send a test notification to the current user
       const result = await sendPushNotification(req.user.id, {
         type: 'test',
         message,
@@ -251,6 +334,156 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
       res.status(500).json({ 
         error: 'Internal Server Error',
         message: 'Failed to send test notification' 
+      });
+    }
+  });
+  
+  // API endpoint for sending test notifications to a specific user ID
+  app.post('/api/notifications/test/send', async (req, res) => {
+    try {
+      if (!req.user?.id) {
+        return res.status(401).json({ 
+          error: 'Unauthorized',
+          message: 'You must be logged in to send test notifications' 
+        });
+      }
+      
+      // Check if admin or has permission to send notifications
+      if (!req.user.isAdmin) {
+        return res.status(403).json({ 
+          error: 'Forbidden',
+          message: 'You do not have permission to send notifications to other users' 
+        });
+      }
+      
+      const { userId, message = 'Admin test notification', type = 'system' } = req.body;
+      
+      if (!userId || typeof userId !== 'number') {
+        return res.status(400).json({
+          error: 'Bad Request',
+          message: 'A valid user ID is required'
+        });
+      }
+      
+      // Get user details to verify the user exists
+      const user = await db.query.users.findFirst({
+        where: eq(users.id, userId)
+      });
+      
+      if (!user) {
+        return res.status(404).json({
+          error: 'Not Found',
+          message: `User with ID ${userId} not found`
+        });
+      }
+      
+      // Send a test notification to the specified user
+      const result = await sendPushNotification(userId, {
+        type,
+        message,
+        timestamp: new Date().toISOString(),
+        data: {
+          sentBy: req.user.id,
+          senderName: req.user.username || 'Admin'
+        }
+      });
+      
+      // Log the notification in the notifications table
+      await db.insert(notifications).values({
+        userId: userId,
+        type: type,
+        message: message,
+        createdAt: new Date(),
+        isRead: false,
+        metadata: {
+          sentByAdmin: true,
+          adminId: req.user.id,
+          adminName: req.user.username || 'Admin'
+        }
+      });
+      
+      res.json({ 
+        success: !!result, 
+        message: result 
+          ? `Notification sent to user ${userId}` 
+          : `User ${userId} has no active WebSocket connections` 
+      });
+    } catch (error) {
+      console.error('Error sending test notification to user:', error);
+      res.status(500).json({ 
+        error: 'Internal Server Error',
+        message: 'Failed to send test notification' 
+      });
+    }
+  });
+  
+  // API endpoint for broadcasting test notifications to all connected users
+  app.post('/api/notifications/test/broadcast', async (req, res) => {
+    try {
+      if (!req.user?.id) {
+        return res.status(401).json({ 
+          error: 'Unauthorized',
+          message: 'You must be logged in to send broadcast notifications' 
+        });
+      }
+      
+      // Check if admin or has permission to broadcast
+      if (!req.user.isAdmin) {
+        return res.status(403).json({ 
+          error: 'Forbidden',
+          message: 'You do not have permission to broadcast notifications' 
+        });
+      }
+      
+      const { message = 'System-wide broadcast message', type = 'broadcast' } = req.body;
+      
+      // Import WebSocket manager for broadcast function
+      const websocket = await import('./utils/websocket-manager');
+      
+      // Send broadcast notification to all connected clients
+      const recipientCount = websocket.broadcastNotification({
+        type,
+        message,
+        timestamp: new Date().toISOString(),
+        data: {
+          sentBy: req.user.id,
+          senderName: req.user.username || 'Admin',
+          isBroadcast: true
+        }
+      });
+      
+      // Log a system notification for all users (this would be better with a bulk insert)
+      // In a production system, we might want to limit this to only active users
+      // or handle it with a queue for scalability
+      const allUsers = await db.select({ id: users.id }).from(users).limit(100);
+      
+      const notifications = allUsers.map(user => ({
+        userId: user.id,
+        type: type,
+        message: message,
+        createdAt: new Date(),
+        isRead: false,
+        metadata: {
+          isBroadcast: true,
+          sentByAdmin: true,
+          adminId: req.user.id,
+          adminName: req.user.username || 'Admin'
+        }
+      }));
+      
+      if (notifications.length > 0) {
+        await db.insert(notifications).values(notifications);
+      }
+      
+      res.json({ 
+        success: true, 
+        message: `Broadcast notification sent to ${recipientCount} connected clients` 
+      });
+    } catch (error) {
+      console.error('Error broadcasting notification:', error);
+      res.status(500).json({ 
+        error: 'Internal Server Error',
+        message: 'Failed to broadcast notification' 
       });
     }
   });

@@ -16,6 +16,7 @@ import cookieParser from 'cookie-parser';
 import { initializeCreekCache } from './utils/creek-cache';
 import { startCreekCacheJob } from './cron/creek-cache-job';
 import { initScheduler, stopScheduler } from './utils/scheduler';
+import { initializeWebSocketServer } from './utils/websocket-manager';
 
 // Run scoring every 15 days at midnight
 new CronJob('0 0 */15 * *', calculateCreatorScores, null, true);
@@ -217,6 +218,10 @@ if (isProduction) {
   (async () => {
     // Create a single HTTP server instance
     const server = createServer(app);
+    
+    // Initialize WebSocket server (must happen before registering routes)
+    initializeWebSocketServer(server);
+    console.log('WebSocket server initialized');
     
     // Register API routes FIRST - this is critical
     // This must happen before any Vite setup
