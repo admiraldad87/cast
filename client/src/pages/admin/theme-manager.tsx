@@ -49,6 +49,16 @@ import {
 } from '@/components/ui/select';
 
 // Schema for theme form validation
+const colorSchema = z.object({
+  background: z.string(),
+  foreground: z.string(),
+  primary: z.string(),
+  secondary: z.string(),
+  accent: z.string(),
+  card: z.string(),
+  muted: z.string()
+});
+
 const themeFormSchema = z.object({
   id: z.number().optional(),
   name: z.string().min(2, 'Theme name must be at least 2 characters'),
@@ -56,15 +66,9 @@ const themeFormSchema = z.object({
   colorScheme: z.enum(['light', 'dark']),
   isDefault: z.boolean().default(false),
   isActive: z.boolean().default(true),
-  colors: z.object({
-    background: z.string(),
-    foreground: z.string(),
-    primary: z.string(),
-    secondary: z.string(),
-    accent: z.string(),
-    card: z.string(),
-    muted: z.string()
-  }),
+  colors: colorSchema,
+  headerColors: colorSchema.optional(),
+  sidebarColors: colorSchema.optional(),
   cssDesktop: z.string().optional(),
   cssTablet: z.string().optional(),
   cssMobile: z.string().optional()
@@ -197,6 +201,8 @@ const ThemeManager = () => {
         isDefault: selectedTheme.isDefault,
         isActive: selectedTheme.isActive,
         colors: selectedTheme.colors,
+        headerColors: selectedTheme.headerColors,
+        sidebarColors: selectedTheme.sidebarColors,
         cssDesktop: selectedTheme.cssDesktop || '',
         cssTablet: selectedTheme.cssTablet || '',
         cssMobile: selectedTheme.cssMobile || ''

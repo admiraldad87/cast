@@ -352,6 +352,34 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     // Fallback to original theme if not found
     return themeColors.original;
   };
+  
+  // Function to get header-specific colors for a theme
+  const getHeaderColors = (themeName: ThemeType): ThemeColors | undefined => {
+    // Check database themes first
+    if (dbThemes && dbThemes.length > 0) {
+      const dbTheme = dbThemes.find((t: ThemeData) => t.name === themeName);
+      if (dbTheme && dbTheme.headerColors) {
+        return dbTheme.headerColors;
+      }
+    }
+    
+    // If no header-specific colors, return null
+    return undefined;
+  };
+  
+  // Function to get sidebar-specific colors for a theme
+  const getSidebarColors = (themeName: ThemeType): ThemeColors | undefined => {
+    // Check database themes first
+    if (dbThemes && dbThemes.length > 0) {
+      const dbTheme = dbThemes.find((t: ThemeData) => t.name === themeName);
+      if (dbTheme && dbTheme.sidebarColors) {
+        return dbTheme.sidebarColors;
+      }
+    }
+    
+    // If no sidebar-specific colors, return null
+    return undefined;
+  };
 
   // Get custom CSS for the current theme
   const getCustomCSS = (themeName: ThemeType): CustomCSS => {
@@ -445,15 +473,27 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       root.style.setProperty('--chart-4', '255 59 59'); // Bright red
       root.style.setProperty('--chart-5', '59 130 246'); // Blue
       
-      // Apply default sidebar colors (fallback to main colors)
-      root.style.setProperty('--sidebar-background', hexToRgb(colors.background));
-      root.style.setProperty('--sidebar-foreground', hexToRgb(colors.foreground));
-      root.style.setProperty('--sidebar-primary', hexToRgb(colors.primary));
-      root.style.setProperty('--sidebar-primary-foreground', '255 255 255');
-      root.style.setProperty('--sidebar-accent', hexToRgb(colors.accent));
-      root.style.setProperty('--sidebar-accent-foreground', hexToRgb(colors.foreground));
-      root.style.setProperty('--sidebar-border', hexToRgb(isDarkTheme ? '#2E2E3A' : '#E5E5EA'));
-      root.style.setProperty('--sidebar-ring', hexToRgb(colors.primary));
+      // Apply sidebar colors (custom if available, fallback to main colors)
+      const sidebarColors = getSidebarColors(theme);
+      root.style.setProperty('--sidebar-background', hexToRgb(sidebarColors?.background || colors.background));
+      root.style.setProperty('--sidebar-foreground', hexToRgb(sidebarColors?.foreground || colors.foreground));
+      root.style.setProperty('--sidebar-primary', hexToRgb(sidebarColors?.primary || colors.primary));
+      root.style.setProperty('--sidebar-primary-foreground', sidebarColors?.primaryForeground ? hexToRgb(sidebarColors.primaryForeground) : '255 255 255');
+      root.style.setProperty('--sidebar-accent', hexToRgb(sidebarColors?.accent || colors.accent));
+      root.style.setProperty('--sidebar-accent-foreground', hexToRgb(sidebarColors?.accentForeground || colors.foreground));
+      root.style.setProperty('--sidebar-border', hexToRgb(sidebarColors?.border || (isDarkTheme ? '#2E2E3A' : '#E5E5EA')));
+      root.style.setProperty('--sidebar-ring', hexToRgb(sidebarColors?.ring || colors.primary));
+      
+      // Apply header colors (custom if available, fallback to main colors)
+      const headerColors = getHeaderColors(theme);
+      root.style.setProperty('--header-background', hexToRgb(headerColors?.background || colors.background));
+      root.style.setProperty('--header-foreground', hexToRgb(headerColors?.foreground || colors.foreground));
+      root.style.setProperty('--header-primary', hexToRgb(headerColors?.primary || colors.primary));
+      root.style.setProperty('--header-primary-foreground', headerColors?.primaryForeground ? hexToRgb(headerColors.primaryForeground) : '255 255 255');
+      root.style.setProperty('--header-accent', hexToRgb(headerColors?.accent || colors.accent));
+      root.style.setProperty('--header-accent-foreground', hexToRgb(headerColors?.accentForeground || colors.foreground));
+      root.style.setProperty('--header-border', hexToRgb(headerColors?.border || (isDarkTheme ? '#2E2E3A' : '#E5E5EA')));
+      root.style.setProperty('--header-ring', hexToRgb(headerColors?.ring || colors.primary));
     }
 
     // Apply custom CSS
