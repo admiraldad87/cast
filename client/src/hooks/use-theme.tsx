@@ -196,33 +196,94 @@ const parseHslToHex = (hslStr: string): string => {
   return hslStr; // Return original if not HSL
 };
 
-// Convert color value to hex if it's HSL
+// Convert color value to hex if it's not already in hex format
 const ensureHexColor = (color: string): string => {
+  if (!color) return '#000000'; // Default to black if no color provided
+  
+  // If already in hex format, return as is
+  if (color.startsWith('#')) {
+    return color;
+  }
+  
+  // If it's an HSL color
   if (color.startsWith('hsl(')) {
     return parseHslToHex(color);
   }
-  return color;
+  
+  // If it's an RGB color, convert to hex
+  if (color.startsWith('rgb')) {
+    try {
+      // Extract RGB values using regex
+      const rgbMatch = color.match(/rgb\((\d+),\s*(\d+),\s*(\d+)\)/);
+      if (rgbMatch) {
+        const r = parseInt(rgbMatch[1]);
+        const g = parseInt(rgbMatch[2]);
+        const b = parseInt(rgbMatch[3]);
+        return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`;
+      }
+    } catch (e) {
+      console.error('RGB conversion failed:', e);
+    }
+  }
+  
+  // For other formats or if conversion fails, try using browser
+  try {
+    const tempEl = document.createElement('div');
+    tempEl.style.color = color;
+    document.body.appendChild(tempEl);
+    const computedColor = getComputedStyle(tempEl).color;
+    document.body.removeChild(tempEl);
+    
+    // If computed color is RGB, convert it to hex
+    const rgbMatch = computedColor.match(/rgb\((\d+),\s*(\d+),\s*(\d+)\)/);
+    if (rgbMatch) {
+      const r = parseInt(rgbMatch[1]);
+      const g = parseInt(rgbMatch[2]);
+      const b = parseInt(rgbMatch[3]);
+      return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`;
+    }
+    
+    // If we got here, return computed color as is
+    return computedColor;
+  } catch (e) {
+    console.error('Color conversion failed:', e);
+    return color; // Return original if conversion fails
+  }
 };
 
 // Helper to convert hex colors to RGB format for CSS variables
 const hexToRgb = (hex: string) => {
+  // Handle null or undefined
+  if (!hex) return '0 0 0';
+  
   // First ensure the color is in hex format
   hex = ensureHexColor(hex);
   
-  // Remove # if present
-  hex = hex.replace(/^#/, '');
-  
-  // Convert 3-digit hex to 6-digits
-  if (hex.length === 3) {
-    hex = hex[0] + hex[0] + hex[1] + hex[1] + hex[2] + hex[2];
+  try {
+    // Remove # if present
+    hex = hex.replace(/^#/, '');
+    
+    // Convert 3-digit hex to 6-digits
+    if (hex.length === 3) {
+      hex = hex[0] + hex[0] + hex[1] + hex[1] + hex[2] + hex[2];
+    }
+    
+    // Convert hex to RGB values
+    const r = parseInt(hex.substring(0, 2), 16);
+    const g = parseInt(hex.substring(2, 4), 16);
+    const b = parseInt(hex.substring(4, 6), 16);
+    
+    // Check if we have valid RGB values
+    if (isNaN(r) || isNaN(g) || isNaN(b)) {
+      console.error('Invalid hex color conversion:', hex);
+      return '0 0 0';
+    }
+    
+    return `${r} ${g} ${b}`;
+  } catch (error) {
+    console.error('Error converting hex to RGB:', hex, error);
+    return '0 0 0';
   }
-  
-  // Convert hex to RGB values
-  const r = parseInt(hex.substring(0, 2), 16);
-  const g = parseInt(hex.substring(2, 4), 16);
-  const b = parseInt(hex.substring(4, 6), 16);
-  
-  return `${r} ${g} ${b}`;
 };
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
@@ -328,6 +389,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     // Apply theme colors
     const colors = getThemeColors(theme);
     if (colors) {
+      console.log(`Applying theme: ${theme}`, colors);
 
       // Set CSS variables for Tailwind
       root.style.setProperty('--background', hexToRgb(colors.background));
@@ -380,6 +442,16 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       root.style.setProperty('--chart-3', hexToRgb(colors.accent));
       root.style.setProperty('--chart-4', '255 59 59'); // Bright red
       root.style.setProperty('--chart-5', '59 130 246'); // Blue
+      
+      // Apply default sidebar colors (fallback to main colors)
+      root.style.setProperty('--sidebar-background', hexToRgb(colors.background));
+      root.style.setProperty('--sidebar-foreground', hexToRgb(colors.foreground));
+      root.style.setProperty('--sidebar-primary', hexToRgb(colors.primary));
+      root.style.setProperty('--sidebar-primary-foreground', '255 255 255');
+      root.style.setProperty('--sidebar-accent', hexToRgb(colors.accent));
+      root.style.setProperty('--sidebar-accent-foreground', hexToRgb(colors.foreground));
+      root.style.setProperty('--sidebar-border', hexToRgb(isDarkTheme ? '#2E2E3A' : '#E5E5EA'));
+      root.style.setProperty('--sidebar-ring', hexToRgb(colors.primary));
     }
 
     // Apply custom CSS
