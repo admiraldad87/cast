@@ -29,6 +29,7 @@ const Logo: React.FC<LogoProps> = ({
       viewBox="0 0 200 50" 
       xmlns="http://www.w3.org/2000/svg"
     >
+      {/* The SVG text approach with two parts */}
       <text 
         x="0" 
         y="35" 
@@ -36,8 +37,10 @@ const Logo: React.FC<LogoProps> = ({
         fontSize="30" 
         className="transition-colors"
       >
-        <tspan className="text-primary">Our</tspan>
-        <tspan className="italic font-light">Casts</tspan>
+        {/* "Our" part with primary theme color */}
+        <tspan fill="currentColor" className="text-primary font-bold">Our</tspan>
+        {/* "Casts" part with regular text color */}
+        <tspan fill="currentColor" className="italic font-light">Casts</tspan>
       </text>
     </svg>
   );
