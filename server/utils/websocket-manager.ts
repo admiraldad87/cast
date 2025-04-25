@@ -167,11 +167,12 @@ class WebSocketManager {
     
     log(`Broadcasting notification to all users (${totalConnections} connections)`, 'websocket');
     
-    for (const userConnections of this.connections.values()) {
-      for (const connection of userConnections) {
+    // Iterate through all connections using forEach
+    this.connections.forEach(userConnections => {
+      userConnections.forEach(connection => {
         this.sendToSocket(connection.socket, data);
-      }
-    }
+      });
+    });
   }
   
   /**
@@ -224,6 +225,35 @@ class WebSocketManager {
    */
   getUsersCount(): number {
     return this.connections.size;
+  }
+}
+
+/**
+ * Helper function to send a notification via WebSocket
+ * @param userId The user ID to send the notification to
+ * @param notification The notification object from the database
+ */
+export async function sendPushNotification(userId: number, notification: any): Promise<void> {
+  if (!userId) return;
+
+  try {
+    // Send via WebSocket if the user is connected
+    websocketManager.sendToUser(userId, {
+      type: 'notification',
+      notification
+    });
+
+    // In a real implementation, you would also send to external push notification services
+    // like Firebase Cloud Messaging (FCM) or Apple Push Notification Service (APNS)
+    // This would require storing device tokens in your database
+    
+    const deviceTokens = websocketManager.getDeviceTokens(userId);
+    if (deviceTokens.length > 0) {
+      console.log(`Would send push notification to ${deviceTokens.length} devices for user ${userId}`);
+      // Here you would implement the call to FCM or APNS
+    }
+  } catch (error) {
+    console.error(`Error sending push notification to user ${userId}:`, error);
   }
 }
 

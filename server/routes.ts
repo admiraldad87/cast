@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { type Server } from "http";
 import { createServer, type Server as HTTPServer } from "http";
 import { db } from "@db";
+import { websocketManager, sendPushNotification } from "./utils/websocket-manager";
 import roadmapRoutes from "./routes/roadmap";
 import adminEmailRoutes from "./routes/admin-email";
 import authRoutes from "./routes/auth";
@@ -190,13 +191,19 @@ fs.mkdir("uploads", { recursive: true }).catch((err) => {
   }
 });
 
-export function registerRoutes(app: Express): void {
+export function registerRoutes(app: Express, server?: Server): void {
   // Use the new modular authentication system if the new module is available
   setupAuthentication(app).catch(error => {
     console.error('Error setting up new authentication module:', error);
     console.log('Falling back to legacy authentication module');
     setupAuth(app);
   });
+  
+  // Initialize the WebSocket server if server instance is provided
+  if (server) {
+    websocketManager.initialize(server);
+    console.log('WebSocket server initialized for real-time notifications');
+  }
   
   // Removed trending creeks endpoint as requested
 
