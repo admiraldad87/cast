@@ -69,7 +69,7 @@
 
   body {
     @apply font-sans antialiased text-foreground overflow-x-hidden;
-    background-color: hsl(var(--background)) !important;
+    background-color: rgb(var(--background)) !important;
   }
 
   html {
