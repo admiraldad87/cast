@@ -47,10 +47,8 @@ const Logo: React.FC<LogoProps> = ({
   
   if (asLink) {
     return (
-      <Link href="/">
-        <a className="focus:outline-none focus:ring-2 focus:ring-primary rounded-md inline-block">
-          <LogoSvg />
-        </a>
+      <Link href="/" className="focus:outline-none focus:ring-2 focus:ring-primary rounded-md inline-block">
+        <LogoSvg />
       </Link>
     );
   }

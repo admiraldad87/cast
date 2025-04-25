@@ -53,6 +53,16 @@ export default {
           "4": "rgb(var(--chart-4) / <alpha-value>)",
           "5": "rgb(var(--chart-5) / <alpha-value>)",
         },
+        header: {
+          DEFAULT: "rgb(var(--header-background) / <alpha-value>)",
+          foreground: "rgb(var(--header-foreground) / <alpha-value>)",
+          primary: "rgb(var(--header-primary) / <alpha-value>)",
+          "primary-foreground": "rgb(var(--header-primary-foreground) / <alpha-value>)",
+          accent: "rgb(var(--header-accent) / <alpha-value>)",
+          "accent-foreground": "rgb(var(--header-accent-foreground) / <alpha-value>)",
+          border: "rgb(var(--header-border) / <alpha-value>)",
+          ring: "rgb(var(--header-ring) / <alpha-value>)",
+        },
         sidebar: {
           DEFAULT: "rgb(var(--sidebar-background) / <alpha-value>)",
           foreground: "rgb(var(--sidebar-foreground) / <alpha-value>)",
