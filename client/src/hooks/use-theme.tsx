@@ -361,9 +361,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       document.head.appendChild(styleElement);
     }
 
-    // Apply theme without transitions
-    const root = document.documentElement;
-    root.style.setProperty('--background', extractHSL(colors?.background || ''));
+    // Apply background color directly
+    document.documentElement.style.setProperty('--background', extractHSL(colors?.background || ''));
   }, [theme, dbThemes, isLoading]);
 
   return (
