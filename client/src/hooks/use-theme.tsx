@@ -172,8 +172,43 @@ export type ThemeData = {
   cssMobile?: string;
 };
 
+// Helper to convert HSL color to Hex color
+const hslToHex = (h: number, s: number, l: number): string => {
+  l /= 100;
+  const a = s * Math.min(l, 1 - l) / 100;
+  const f = (n: number) => {
+    const k = (n + h / 30) % 12;
+    const color = l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
+    return Math.round(255 * color).toString(16).padStart(2, '0');
+  };
+  return `#${f(0)}${f(8)}${f(4)}`;
+};
+
+// Parse HSL string and return hex color
+const parseHslToHex = (hslStr: string): string => {
+  const match = hslStr.match(/hsl\((\d+(?:\.\d+)?) (\d+(?:\.\d+)?)% (\d+(?:\.\d+)?)%\)/);
+  if (match) {
+    const h = parseFloat(match[1]);
+    const s = parseFloat(match[2]);
+    const l = parseFloat(match[3]);
+    return hslToHex(h, s, l);
+  }
+  return hslStr; // Return original if not HSL
+};
+
+// Convert color value to hex if it's HSL
+const ensureHexColor = (color: string): string => {
+  if (color.startsWith('hsl(')) {
+    return parseHslToHex(color);
+  }
+  return color;
+};
+
 // Helper to convert hex colors to RGB format for CSS variables
 const hexToRgb = (hex: string) => {
+  // First ensure the color is in hex format
+  hex = ensureHexColor(hex);
+  
   // Remove # if present
   hex = hex.replace(/^#/, '');
   
