@@ -361,6 +361,12 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       document.head.appendChild(styleElement);
     }
 
+    // Extract HSL values from color strings
+    const extractHSL = (hslStr: string) => {
+      const match = hslStr.match(/hsl\((\d+(?:\.\d+)?) (\d+(?:\.\d+)?)% (\d+(?:\.\d+)?)%\)/);
+      return match ? `${match[1]} ${match[2]}% ${match[3]}%` : hslStr;
+    };
+
     // Apply background color directly
     document.documentElement.style.setProperty('--background', extractHSL(colors?.background || ''));
   }, [theme, dbThemes, isLoading]);
