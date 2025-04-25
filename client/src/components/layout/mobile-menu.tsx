@@ -6,6 +6,7 @@ import type { MenuItem } from '@/hooks/use-menu';
 import { useUser } from '@/hooks/use-user';
 import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
+import Logo from '@/components/logo';
 
 export default function MobileMenu() {
   const { data: menuItems, isLoading, error } = useMenu('main');
@@ -57,8 +58,8 @@ export default function MobileMenu() {
 
   return (
     <div className="flex flex-col h-full bg-background">
-      <div className="p-4 border-b">
-        <h1 className="text-2xl font-bold text-primary">Creek & River</h1>
+      <div className="p-4 border-b flex items-center">
+        <Logo size="medium" />
       </div>
 
       <div className="flex-1 p-4">

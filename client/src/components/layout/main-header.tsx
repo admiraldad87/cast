@@ -3,6 +3,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { useUser } from "@/hooks/use-user";
 import { useProfile } from "@/hooks/use-profile";
+import Logo from "@/components/logo";
 import {
   Menu,
   LogOut,
@@ -97,17 +98,7 @@ export default function MainHeader() {
 
         {/* Logo */}
         <div className="flex items-center gap-2 mr-4">
-          <Link
-            href="/"
-            className="flex items-center transition-transform hover:scale-105"
-          >
-            <img
-              src="/assets/current-casts-logo.jpg"
-              alt="OurCasts.com Logo"
-              className="h-12 w-12 sm:h-14 sm:w-14 object-contain"
-              loading="eager"
-            />
-          </Link>
+          <Logo size="large" className="py-2" />
         </div>
 
         {/* Header Menu Items - Static structure based on user requirements */}
