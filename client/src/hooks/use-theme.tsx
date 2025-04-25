@@ -209,7 +209,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       const dbThemeNames = dbThemes.map((t: ThemeData) => t.name as ThemeType);
       // Return unique theme names (no duplicates)
       const allThemes = [...builtInThemes];
-      dbThemeNames.forEach(name => {
+      dbThemeNames.forEach((name: ThemeType) => {
         if (!allThemes.includes(name)) {
           allThemes.push(name);
         }
