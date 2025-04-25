@@ -38,9 +38,14 @@ export default function MobileMenu() {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col h-full bg-background">
-        <div className="p-4 border-b">
-          <h1 className="text-2xl font-bold text-primary">Loading...</h1>
+      <div className="flex flex-col h-full" 
+        style={{ 
+          backgroundColor: 'rgb(var(--sidebar-background))',
+          color: 'rgb(var(--sidebar-foreground))'
+        }}
+      >
+        <div className="p-4 border-b" style={{ borderColor: 'rgb(var(--sidebar-border))' }}>
+          <h1 className="text-2xl font-bold" style={{ color: 'rgb(var(--sidebar-primary))' }}>Loading...</h1>
         </div>
       </div>
     );
@@ -48,17 +53,27 @@ export default function MobileMenu() {
 
   if (error || !menuItems) {
     return (
-      <div className="flex flex-col h-full bg-background">
-        <div className="p-4 border-b">
-          <h1 className="text-2xl font-bold text-primary">Error loading menu</h1>
+      <div className="flex flex-col h-full" 
+        style={{ 
+          backgroundColor: 'rgb(var(--sidebar-background))',
+          color: 'rgb(var(--sidebar-foreground))'
+        }}
+      >
+        <div className="p-4 border-b" style={{ borderColor: 'rgb(var(--sidebar-border))' }}>
+          <h1 className="text-2xl font-bold" style={{ color: 'rgb(var(--sidebar-primary))' }}>Error loading menu</h1>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col h-full bg-background">
-      <div className="p-4 border-b flex items-center">
+    <div className="flex flex-col h-full" 
+      style={{ 
+        backgroundColor: 'rgb(var(--sidebar-background))',
+        color: 'rgb(var(--sidebar-foreground))'
+      }}
+    >
+      <div className="p-4 border-b flex items-center" style={{ borderColor: 'rgb(var(--sidebar-border))' }}>
         <Logo size="medium" />
       </div>
 
