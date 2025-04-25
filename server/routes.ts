@@ -2815,6 +2815,45 @@ export function registerRoutes(app: Express, server?: Server): void {
       res.status(500).send("Internal server error");
     }
   });
+  
+  // Test endpoint for sending a push notification
+  app.post("/api/push-notification/test", async (req, res) => {
+    if (!req.user?.id) {
+      return res.status(401).json({ error: "You must be logged in to test push notifications" });
+    }
+    
+    try {
+      const { message } = req.body;
+      
+      if (!message) {
+        return res.status(400).json({ error: "Message is required" });
+      }
+      
+      // Create a test notification in the database
+      const [notification] = await db.insert(notifications).values({
+        userId: req.user.id,
+        type: "system",
+        message: message || "This is a test push notification",
+        isRead: false,
+        metadata: {
+          test: true,
+          timestamp: new Date().toISOString()
+        }
+      }).returning();
+      
+      // Send push notification via WebSocket
+      await sendPushNotification(req.user.id, notification);
+      
+      return res.status(200).json({ 
+        success: true,
+        message: "Test push notification sent",
+        notification
+      });
+    } catch (error) {
+      console.error("Error sending test push notification:", error);
+      return res.status(500).json({ error: "Failed to send test push notification" });
+    }
+  });
 
   app.delete("/api/notifications/:id", async (req, res) => {
     if (!req.user?.id) {
