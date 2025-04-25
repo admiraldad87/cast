@@ -11,123 +11,123 @@ export type ThemeColorMap = {
 export const themeColors: ThemeColorMap = {
   // Original theme - using #4B9395 as primary color
   original: {
-    background: '#4B9395',
-    foreground: 'hsl(222.2 84% 4.9%)',
+    background: '#FFFFFF',
+    foreground: '#0A0D14',
     primary: '#4B9395',
-    secondary: 'hsl(185 33% 90%)',
-    accent: 'hsl(182 40% 96%)',
-    card: 'hsl(0 0% 100%)',
-    muted: 'hsl(210 14% 97%)'
+    secondary: '#E3EEEF',
+    accent: '#F1F7F7',
+    card: '#FFFFFF',
+    muted: '#F5F7F9'
   },
 
   // Light theme with a clean, modern feel
   light: { 
-    background: 'hsl(0 0% 100%)', 
-    foreground: 'hsl(222.2 84% 4.9%)', 
-    primary: 'hsl(222.2 47.4% 11.2%)',
-    secondary: 'hsl(210 40% 96.1%)',
-    accent: 'hsl(210 40% 90%)',
-    card: 'hsl(0 0% 100%)',
-    muted: 'hsl(220 14% 96%)'
+    background: '#FFFFFF', 
+    foreground: '#0A0D14', 
+    primary: '#101828',
+    secondary: '#F1F5F9',
+    accent: '#E6EEF5',
+    card: '#FFFFFF',
+    muted: '#F7F8FA'
   },
 
   // Dark theme with deep blues
   dark: { 
-    background: 'hsl(224 71% 4%)', 
-    foreground: 'hsl(213 31% 91%)', 
-    primary: 'hsl(210 40% 98%)',
-    secondary: 'hsl(222.2 47.4% 11.2%)',
-    accent: 'hsl(216 34% 17%)',
-    card: 'hsl(224 71% 6%)',
-    muted: 'hsl(223 47% 11%)'
+    background: '#030711', 
+    foreground: '#E1E6EF', 
+    primary: '#F8FAFC',
+    secondary: '#101828',
+    accent: '#1E293B',
+    card: '#070D1A',
+    muted: '#131D31'
   },
 
   // Ocean theme with vibrant blues and teals
   ocean: { 
-    background: 'hsl(200 65% 97%)', 
-    foreground: 'hsl(200 50% 20%)', 
-    primary: 'hsl(200 98% 35%)',
-    secondary: 'hsl(190 90% 40%)',
-    accent: 'hsl(185 70% 90%)',
-    card: 'hsl(200 70% 99%)',
-    muted: 'hsl(200 60% 93%)'
+    background: '#F5FAFD', 
+    foreground: '#102A3C', 
+    primary: '#0083C5',
+    secondary: '#07ADD8',
+    accent: '#E1F5FA',
+    card: '#F9FDFF',
+    muted: '#EAF5FB'
   },
 
   // Forest theme with rich greens
   forest: { 
-    background: 'hsl(120 25% 97%)', 
-    foreground: 'hsl(120 40% 15%)', 
-    primary: 'hsl(140 60% 30%)',
-    secondary: 'hsl(100 40% 45%)', 
-    accent: 'hsl(130 70% 90%)',
-    card: 'hsl(120 30% 99%)',
-    muted: 'hsl(120 20% 93%)'
+    background: '#F5FBF5', 
+    foreground: '#0D2912', 
+    primary: '#1A8039',
+    secondary: '#4CAA32',
+    accent: '#E3F7E6',
+    card: '#F9FDF9',
+    muted: '#EEF6EE'
   },
 
   // Sunset theme with warm oranges and reds
   sunset: { 
-    background: 'hsl(30 50% 97%)', 
-    foreground: 'hsl(30 50% 15%)', 
-    primary: 'hsl(20 80% 45%)',
-    secondary: 'hsl(40 90% 50%)',
-    accent: 'hsl(30 90% 90%)',
-    card: 'hsl(30 40% 99%)',
-    muted: 'hsl(30 30% 93%)'
+    background: '#FBF7F5', 
+    foreground: '#2A1304', 
+    primary: '#C73B1E',
+    secondary: '#F1A00A',
+    accent: '#FDEEE3',
+    card: '#FDFAF9',
+    muted: '#F6EFE9'
   },
 
   // Midnight theme with deep purples and blues
   midnight: { 
-    background: 'hsl(250 30% 8%)', 
-    foreground: 'hsl(250 20% 90%)', 
-    primary: 'hsl(250 60% 60%)',
-    secondary: 'hsl(280 50% 50%)',
-    accent: 'hsl(260 40% 20%)',
-    card: 'hsl(250 30% 12%)',
-    muted: 'hsl(250 20% 16%)'
+    background: '#13101B', 
+    foreground: '#E6DFF0', 
+    primary: '#9E7DE1',
+    secondary: '#BF40BF',
+    accent: '#2E1F47',
+    card: '#1D172B',
+    muted: '#28213A'
   },
 
   // Purple theme with vibrant purples and lavenders
   purple: { 
-    background: 'hsl(280 30% 97%)', 
-    foreground: 'hsl(280 50% 15%)', 
-    primary: 'hsl(280 70% 45%)',
-    secondary: 'hsl(300 60% 55%)',
-    accent: 'hsl(290 70% 90%)',
-    card: 'hsl(280 20% 99%)',
-    muted: 'hsl(280 20% 93%)'
+    background: '#F9F5FB', 
+    foreground: '#2A1138', 
+    primary: '#B21CAD',
+    secondary: '#D458CC',
+    accent: '#F3E5F9',
+    card: '#FCF9FD',
+    muted: '#F4EDF6'
   },
 
   // Mint theme with fresh greens and teals
   mint: { 
-    background: 'hsl(160 30% 97%)', 
-    foreground: 'hsl(160 50% 15%)', 
-    primary: 'hsl(160 70% 35%)',
-    secondary: 'hsl(175 60% 45%)',
-    accent: 'hsl(165 70% 90%)',
-    card: 'hsl(160 30% 99%)',
-    muted: 'hsl(160 20% 93%)'
+    background: '#F5FBF9', 
+    foreground: '#0F2A23', 
+    primary: '#17AD74',
+    secondary: '#25BAB9',
+    accent: '#E3F7F1',
+    card: '#F9FDFC',
+    muted: '#EEF6F3'
   },
 
   // Coffee theme with warm browns
   coffee: { 
-    background: 'hsl(30 20% 97%)', 
-    foreground: 'hsl(30 40% 15%)', 
-    primary: 'hsl(25 60% 35%)',
-    secondary: 'hsl(35 50% 45%)',
-    accent: 'hsl(30 60% 90%)',
-    card: 'hsl(30 15% 99%)',
-    muted: 'hsl(30 10% 93%)'
+    background: '#F9F7F5', 
+    foreground: '#241A11', 
+    primary: '#8D4925',
+    secondary: '#B37B3F',
+    accent: '#F5EFE7',
+    card: '#FCFBF9',
+    muted: '#F5F3F0'
   },
 
   // Coral theme with vibrant pinks and oranges
   coral: { 
-    background: 'hsl(10 30% 97%)', 
-    foreground: 'hsl(10 50% 15%)', 
-    primary: 'hsl(10 70% 50%)',
-    secondary: 'hsl(25 80% 55%)',
-    accent: 'hsl(15 80% 90%)',
-    card: 'hsl(10 20% 99%)',
-    muted: 'hsl(10 15% 93%)'
+    background: '#F9F5F5', 
+    foreground: '#2A1311', 
+    primary: '#E6404F',
+    secondary: '#F47B37',
+    accent: '#FBEDE9',
+    card: '#FCF9F8',
+    muted: '#F5EFEE'
   }
 };
 
@@ -170,6 +170,24 @@ export type ThemeData = {
   cssDesktop?: string;
   cssTablet?: string;
   cssMobile?: string;
+};
+
+// Helper to convert hex colors to RGB format for CSS variables
+const hexToRgb = (hex: string) => {
+  // Remove # if present
+  hex = hex.replace(/^#/, '');
+  
+  // Convert 3-digit hex to 6-digits
+  if (hex.length === 3) {
+    hex = hex[0] + hex[0] + hex[1] + hex[1] + hex[2] + hex[2];
+  }
+  
+  // Convert hex to RGB values
+  const r = parseInt(hex.substring(0, 2), 16);
+  const g = parseInt(hex.substring(2, 4), 16);
+  const b = parseInt(hex.substring(4, 6), 16);
+  
+  return `${r} ${g} ${b}`;
 };
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
@@ -275,60 +293,58 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     // Apply theme colors
     const colors = getThemeColors(theme);
     if (colors) {
-      // Extract HSL values from color strings
-      const extractHSL = (hslStr: string) => {
-        const match = hslStr.match(/hsl\((\d+(?:\.\d+)?) (\d+(?:\.\d+)?)% (\d+(?:\.\d+)?)%\)/);
-        return match ? `${match[1]} ${match[2]}% ${match[3]}%` : hslStr;
-      };
 
       // Set CSS variables for Tailwind
-      root.style.setProperty('--background', extractHSL(colors.background));
-      root.style.setProperty('--foreground', extractHSL(colors.foreground));
-      root.style.setProperty('--primary', extractHSL(colors.primary));
-      root.style.setProperty('--secondary', extractHSL(colors.secondary));
-      root.style.setProperty('--accent', extractHSL(colors.accent));
-      root.style.setProperty('--card', extractHSL(colors.card));
-      root.style.setProperty('--muted', extractHSL(colors.muted));
+      root.style.setProperty('--background', hexToRgb(colors.background));
+      root.style.setProperty('--foreground', hexToRgb(colors.foreground));
+      root.style.setProperty('--primary', hexToRgb(colors.primary));
+      root.style.setProperty('--secondary', hexToRgb(colors.secondary));
+      root.style.setProperty('--accent', hexToRgb(colors.accent));
+      root.style.setProperty('--card', hexToRgb(colors.card));
+      root.style.setProperty('--muted', hexToRgb(colors.muted));
 
       // Set component-specific variables
-      root.style.setProperty('--card-foreground', extractHSL(colors.foreground));
-      root.style.setProperty('--popover', extractHSL(colors.card));
-      root.style.setProperty('--popover-foreground', extractHSL(colors.foreground));
-      root.style.setProperty('--primary-foreground', 'white');
-      root.style.setProperty('--secondary-foreground', extractHSL(colors.foreground));
+      root.style.setProperty('--card-foreground', hexToRgb(colors.foreground));
+      root.style.setProperty('--popover', hexToRgb(colors.card));
+      root.style.setProperty('--popover-foreground', hexToRgb(colors.foreground));
+      root.style.setProperty('--primary-foreground', '255 255 255'); // white
+      root.style.setProperty('--secondary-foreground', hexToRgb(colors.foreground));
 
       // Theme-specific foreground muted color
       const isDarkTheme = theme === 'dark' || theme === 'midnight' || 
         (dbThemes && dbThemes.find((t: ThemeData) => t.name === theme)?.colorScheme === 'dark');
 
-      root.style.setProperty('--muted-foreground', extractHSL(isDarkTheme 
-        ? 'hsl(240 5% 64.9%)'
-        : 'hsl(240 3.8% 46.1%)'));
+      root.style.setProperty('--muted-foreground', hexToRgb(isDarkTheme 
+        ? '#A8A8B0'  // Light gray for dark themes
+        : '#737380'  // Darker gray for light themes
+      ));
 
-      root.style.setProperty('--accent-foreground', extractHSL(colors.foreground));
-      root.style.setProperty('--destructive', 'hsl(0 84.2% 60.2%)');
-      root.style.setProperty('--destructive-foreground', 'hsl(0 0% 98%)');
+      root.style.setProperty('--accent-foreground', hexToRgb(colors.foreground));
+      root.style.setProperty('--destructive', hexToRgb('#EF4444')); // Red
+      root.style.setProperty('--destructive-foreground', hexToRgb('#FAFAFA')); // Almost white
 
       // Set border and input colors
-      root.style.setProperty('--border', extractHSL(isDarkTheme
-        ? 'hsl(240 3.7% 15.9%)' 
-        : 'hsl(240 5.9% 90%)'));
+      root.style.setProperty('--border', hexToRgb(isDarkTheme
+        ? '#2E2E3A'  // Dark borders for dark themes
+        : '#E5E5EA'  // Light borders for light themes
+      ));
 
-      root.style.setProperty('--input', extractHSL(isDarkTheme
-        ? 'hsl(240 3.7% 15.9%)'
-        : 'hsl(240 5.9% 90%)'));
+      root.style.setProperty('--input', hexToRgb(isDarkTheme
+        ? '#2E2E3A'  // Dark input borders for dark themes
+        : '#E5E5EA'  // Light input borders for light themes
+      ));
 
-      root.style.setProperty('--ring', extractHSL(colors.primary));
+      root.style.setProperty('--ring', hexToRgb(colors.primary));
 
       // Force border radius to be consistent
       root.style.setProperty('--radius', '0.5rem');
 
       // Add chart colors
-      root.style.setProperty('--chart-1', extractHSL(colors.primary));
-      root.style.setProperty('--chart-2', extractHSL(colors.secondary));
-      root.style.setProperty('--chart-3', extractHSL(colors.accent));
-      root.style.setProperty('--chart-4', '14 100% 50%');
-      root.style.setProperty('--chart-5', '217 91% 60%');
+      root.style.setProperty('--chart-1', hexToRgb(colors.primary));
+      root.style.setProperty('--chart-2', hexToRgb(colors.secondary));
+      root.style.setProperty('--chart-3', hexToRgb(colors.accent));
+      root.style.setProperty('--chart-4', '255 59 59'); // Bright red
+      root.style.setProperty('--chart-5', '59 130 246'); // Blue
     }
 
     // Apply custom CSS
@@ -361,14 +377,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       document.head.appendChild(styleElement);
     }
 
-    // Extract HSL values from color strings
-    const extractHSL = (hslStr: string) => {
-      const match = hslStr.match(/hsl\((\d+(?:\.\d+)?) (\d+(?:\.\d+)?)% (\d+(?:\.\d+)?)%\)/);
-      return match ? `${match[1]} ${match[2]}% ${match[3]}%` : hslStr;
-    };
-
-    // Apply background color directly
-    document.documentElement.style.setProperty('--background', extractHSL(colors?.background || ''));
+    // Apply background color directly for additional compatibility
+    if (colors?.background) {
+      document.documentElement.style.setProperty('--background', hexToRgb(colors.background));
+    }
   }, [theme, dbThemes, isLoading]);
 
   return (
