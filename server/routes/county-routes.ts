@@ -29,7 +29,7 @@ router.get("/api/counties", async (req, res) => {
     let countiesResult;
     if (statesList.length > 0) {
       countiesResult = await db.query.counties.findMany({
-        where: inArray(counties.state, statesList),
+        where: inArray(counties.stateCode, statesList),
       });
       console.log(`Found ${countiesResult.length} counties for states:`, statesList);
     } else {
@@ -52,7 +52,7 @@ router.get("/api/counties/by-state/:state", async (req, res) => {
     console.log(`Fetching counties for state: ${state}`);
     
     const countiesResult = await db.query.counties.findMany({
-      where: eq(counties.state, state),
+      where: eq(counties.stateCode, state),
     });
     
     console.log(`Found ${countiesResult.length} counties for state: ${state}`);
@@ -94,11 +94,11 @@ router.get("/api/counties/with-creeks", async (req, res) => {
     // Add state filter if provided
     if (statesList.length > 0) {
       const statesPlaceholder = statesList.map((_, i) => `$${i + 1}`).join(', ');
-      query += ` WHERE c.state IN (${statesPlaceholder})`;
+      query += ` WHERE c.state_code IN (${statesPlaceholder})`;
     }
     
     // Execute query
-    const { rows } = await db.execute(query, statesList);
+    const { rows } = await db.execute(query, statesList.length > 0 ? statesList : undefined);
     console.log(`Found ${rows.length} counties with creeks`);
     
     res.json(rows);
