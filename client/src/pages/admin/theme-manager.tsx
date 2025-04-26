@@ -243,40 +243,15 @@ const ThemeManager = () => {
 
   // Submit handler
   const onSubmit = (data: ThemeFormValues) => {
-    // Clean up optional color properties
+    // Prepare formatted data, preserving all values including empty strings
     const formattedData = {
       ...data,
-      // Handle empty header colors - convert empty strings to undefined
-      headerColors: data.headerColors 
-        ? Object.entries(data.headerColors).reduce((acc, [key, value]) => {
-            // Only include non-empty values
-            if (value && value.trim() !== '') {
-              acc[key] = value;
-            }
-            return acc;
-          }, {} as Record<string, string>)
-        : undefined,
+      // Keep all headerColors values, even empty ones
+      headerColors: data.headerColors || {},
       
-      // Handle empty sidebar colors - convert empty strings to undefined
-      sidebarColors: data.sidebarColors
-        ? Object.entries(data.sidebarColors).reduce((acc, [key, value]) => {
-            // Only include non-empty values
-            if (value && value.trim() !== '') {
-              acc[key] = value;
-            }
-            return acc;
-          }, {} as Record<string, string>)
-        : undefined
+      // Keep all sidebarColors values, even empty ones
+      sidebarColors: data.sidebarColors || {}
     };
-    
-    // If all values in headerColors or sidebarColors are empty, send an empty object
-    if (formattedData.headerColors && Object.keys(formattedData.headerColors).length === 0) {
-      formattedData.headerColors = {}; 
-    }
-    
-    if (formattedData.sidebarColors && Object.keys(formattedData.sidebarColors).length === 0) {
-      formattedData.sidebarColors = {};
-    }
     
     if (data.id) {
       // Update existing theme
