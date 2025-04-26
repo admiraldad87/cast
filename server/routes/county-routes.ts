@@ -63,7 +63,7 @@ router.get("/api/counties/by-state/:state", async (req, res) => {
   }
 });
 
-// Get counties with creeks - optimized version without sorting
+// Get counties with creeks - optimized approach without sorting
 router.get("/api/counties/with-creeks", async (req, res) => {
   try {
     console.log("Fetching counties with creeks, params:", req.query);
@@ -83,22 +83,29 @@ router.get("/api/counties/with-creeks", async (req, res) => {
       console.log("Filtering counties with creeks by states:", statesList);
     }
     
-    // Use raw SQL query to efficiently find counties with creeks
-    // This avoids complex ORM operations that might lead to performance issues
-    let query = `
-      SELECT DISTINCT c.* 
-      FROM counties c
-      JOIN creeks cr ON c.id = cr.county_id
-    `;
+    // Simpler approach: Use a simple SQL query with no parameters
+    // This avoids the need for parameterized queries which were causing issues
+    let query;
     
-    // Add state filter if provided
     if (statesList.length > 0) {
-      const statesPlaceholder = statesList.map((_, i) => `$${i + 1}`).join(', ');
-      query += ` WHERE c.state_code IN (${statesPlaceholder})`;
+      // Create a safe, quoted list of states for the IN clause
+      const stateListStr = statesList.map(state => `'${state}'`).join(', ');
+      query = `
+        SELECT DISTINCT c.* 
+        FROM counties c
+        JOIN creeks cr ON c.id = cr.county_id
+        WHERE c.state_code IN (${stateListStr})
+      `;
+    } else {
+      query = `
+        SELECT DISTINCT c.* 
+        FROM counties c
+        JOIN creeks cr ON c.id = cr.county_id
+      `;
     }
     
-    // Execute query
-    const { rows } = await db.execute(query, statesList.length > 0 ? statesList : undefined);
+    // Execute query without parameters
+    const { rows } = await db.execute(query);
     console.log(`Found ${rows.length} counties with creeks`);
     
     res.json(rows);
