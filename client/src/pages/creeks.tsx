@@ -1,4 +1,3 @@
-
 import { useState, useEffect, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Card } from '@/components/ui/card';
@@ -33,7 +32,7 @@ const FavoriteStatusContext = createContext<FavoriteStatusContext>({
 
 export default function CreeksPage() {
   const { toast } = useToast();
-  
+
   // Search states
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
@@ -55,13 +54,13 @@ export default function CreeksPage() {
 
   // User information (would normally come from an auth context)
   const userId = 4; // This should come from your auth context
-  
+
   // Data fetching
   const { data: countiesData } = useCounties(selectedState);
   console.log('Counties data:', countiesData);
   console.log('Selected state:', selectedState);
   const counties = countiesData?.counties || [];
-  
+
   // Always use these hardcoded state options
   const stateOptions = [
     { code: 'OH', name: 'Ohio' },
@@ -70,7 +69,7 @@ export default function CreeksPage() {
     { code: 'TN', name: 'Tennessee' },
     { code: 'PA', name: 'Pennsylvania' }
   ];
-  
+
   const { data: searchResults, isLoading: searchLoading } = useCreekSearch({
     query: debouncedSearchQuery,
     stateCode: selectedState,
@@ -78,32 +77,32 @@ export default function CreeksPage() {
     page: currentPage,
     limit
   });
-  
+
   // For simple list view (keep for compatibility)
   const { data: creeks, isLoading: creeksLoading } = useCreeks();
 
   // Display creek data - computed once per render
   const creeksToDisplay = useMemo(() => searchResults?.creeks || creeks || [], [searchResults, creeks]);
-  
+
   // Extract creek IDs for batch favorite query
   const creekIds = useMemo(() => creeksToDisplay.map((creek: any) => creek.id), [creeksToDisplay]);
-  
+
   // Use batch favorite query instead of individual queries
   const { data: batchFavorites, isLoading: favoritesLoading } = useBatchCreekFavorites(creekIds, userId);
 
   // Loading state
   const isLoading = searchLoading || creeksLoading || favoritesLoading;
-  
+
   // Calculate loading percentage for user feedback
   const [loadingPercentage, setLoadingPercentage] = useState(0);
-  
+
   useEffect(() => {
     let timeoutId: NodeJS.Timeout;
-    
+
     if (isLoading) {
       // Reset the percentage when loading starts
       setLoadingPercentage(0);
-      
+
       // Simulate progress to provide feedback to users
       const simulateProgress = () => {
         setLoadingPercentage(prev => {
@@ -111,16 +110,16 @@ export default function CreeksPage() {
           const newValue = prev + (2 * Math.random());
           return Math.min(newValue, 90);
         });
-        
+
         timeoutId = setTimeout(simulateProgress, 200);
       };
-      
+
       simulateProgress();
     } else {
       // When finished loading, set to 100%
       setLoadingPercentage(100);
     }
-    
+
     return () => {
       clearTimeout(timeoutId);
     };
@@ -149,7 +148,7 @@ export default function CreeksPage() {
             <p className="mt-1">Your favorite creeks are available below for quick access.</p>
           </div>
         </div>
-        
+
         {/* Cached favorited creeks section */}
         <div className="mb-8">
           <h2 className="text-2xl font-semibold mb-4">Your Favorite Creeks</h2>
@@ -244,13 +243,18 @@ export default function CreeksPage() {
             ))}
           </div>
         </div>
-        
+
         {/* Search and county filter */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="md:col-span-2">
             {selectedState && (
               <div className="space-y-3">
-                <h3 className="text-lg font-medium">Select County</h3>
+                <div className="flex justify-between items-center mb-3">
+                  <h3 className="text-lg font-medium">Select County</h3>
+                  <span className="text-sm text-muted-foreground">
+                    Showing {creeksToDisplay.length} of {searchResults?.total || 0} creeks
+                  </span>
+                </div>
                 <Select
                   value={selectedCounty?.toString() || 'all'}
                   onValueChange={(value) => setSelectedCounty(value !== 'all' ? parseInt(value) : undefined)}
@@ -314,28 +318,28 @@ export default function CreeksPage() {
 function CreekCard({ creek, userId }: { creek: any; userId: number }) {
   // Get favorites data from context
   const { favorites, isLoading: favoritesLoading } = useContext(FavoriteStatusContext);
-  
+
   // Get this creek's favorite status from the batch results
   const favoriteStatus = useMemo(() => {
     if (!favorites) return { isFavorite: false };
     return favorites[creek.id] || { isFavorite: false, creekId: creek.id, favoriteId: null };
   }, [favorites, creek.id]);
-  
+
   // Fallback to individual query if needed (useful for other pages)
   const { data: individualFavoriteStatus } = useCreekFavorite(
     creek.id, 
     favorites ? undefined : userId // Only run if no batch data is available
   );
-  
+
   // Use data from batch or individual query
   const finalFavoriteStatus = favorites ? favoriteStatus : individualFavoriteStatus;
-  
+
   // Favorite mechanism
   const { toast } = useToast();
-  
+
   // Mutation for favoriting
   const toggleFavorite = useToggleFavorite();
-  
+
   const handleToggleFavorite = () => {
     toggleFavorite.mutate({ creekId: creek.id, userId });
   };
@@ -357,7 +361,7 @@ function CreekCard({ creek, userId }: { creek: any; userId: number }) {
                 <HeartIcon className={`h-4 w-4 ${finalFavoriteStatus?.isFavorite ? "fill-current" : ""}`} />
               </Button>
             </div>
-            
+
             {/* Desktop header - hidden on mobile */}
             <div className="hidden md:block">
               <h2 className="text-2xl font-semibold">{creek.name}</h2>
@@ -371,7 +375,7 @@ function CreekCard({ creek, userId }: { creek: any; userId: number }) {
               )}
             </div>
           </div>
-          
+
           <div className="flex-shrink-0 flex flex-row md:flex-col items-center gap-2">
             <div className="hidden md:flex justify-end mb-2">
               <Button
@@ -384,7 +388,7 @@ function CreekCard({ creek, userId }: { creek: any; userId: number }) {
                 <HeartIcon className={`h-4 w-4 ${finalFavoriteStatus?.isFavorite ? "fill-current" : ""}`} />
               </Button>
             </div>
-            
+
             <div className="flex flex-col items-center">
               <span className="text-sm text-muted-foreground">Conditions</span>
               <div className="flex items-center justify-center mt-1">
@@ -398,7 +402,7 @@ function CreekCard({ creek, userId }: { creek: any; userId: number }) {
             </div>
           </div>
         </div>
-        
+
         <div className="mt-4 grid grid-cols-2 md:grid-cols-3 gap-4">
           <div>
             <span className="block text-sm text-muted-foreground">Last Updated</span>
@@ -415,14 +419,14 @@ function CreekCard({ creek, userId }: { creek: any; userId: number }) {
             <span className="text-sm">{creek.usgsId}</span>
           </div>
         </div>
-        
+
         {creek.county && (
           <div className="mt-2">
             <span className="block text-sm text-muted-foreground">County</span>
             <span>{creek.county.countyName}, {creek.county.stateName}</span>
           </div>
         )}
-        
+
         <div className="flex justify-between mt-4">
           <Button 
             onClick={() => window.open(`https://waterdata.usgs.gov/monitoring-location/${creek.usgsId}`, '_blank')}
@@ -432,7 +436,7 @@ function CreekCard({ creek, userId }: { creek: any; userId: number }) {
             <ExternalLinkIcon className="h-4 w-4 mr-2" />
             View USGS Data
           </Button>
-          
+
           <Link href={createCreekUrl(creek)} className="inline-block">
             <Button
               variant="ghost"
