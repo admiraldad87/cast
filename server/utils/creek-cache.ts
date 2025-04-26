@@ -178,22 +178,21 @@ export async function getCachedCounties(options: CacheOptions = {}, states?: str
   
   console.log(`Filtering counties by states: ${filterStates.join(', ')}`);
   
-  // Fetch counties that have creeks associated with them
-  // Join with creeks table to only return counties that have creeks
+  // Added debugging for state filter
+  console.log(`State filter: ${JSON.stringify(states)}`);
+  
+  // Temporarily modified to show all counties for the filtered states,
+  // whether they have creeks or not, to help with debugging
   const countiesWithCreeks = await db
     .select({
       id: counties.id,
       stateCode: counties.stateCode,
       stateName: counties.stateName,
       countyCode: counties.countyCode,
-      countyName: counties.countyName,
-      creekCount: sql`count(${creeks.id})`
+      countyName: counties.countyName
     })
     .from(counties)
-    .leftJoin(creeks, eq(counties.id, creeks.countyId))
     .where(inArray(counties.stateCode, filterStates))
-    .groupBy(counties.id)
-    .having(sql`count(${creeks.id}) > 0`)
     .orderBy(counties.stateName, counties.countyName);
   
   console.log(`Found ${countiesWithCreeks.length} counties with creeks for states: ${filterStates.join(', ')}`);
