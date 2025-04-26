@@ -307,11 +307,11 @@ if (isProduction) {
         // Log which port we're using
         console.log(`Attempting to start server on port ${portToUse}`);
         
-        // For workflow compatibility, try to handle port conflicts
-        // We'll just use port 5002 as default and skip the detection
-        if (portToUse === 5000) {
-          console.log('Port 5000 is known to cause conflicts in workflows, using 5002 instead...');
-          return startServer(5002, retries);
+        // For workflow compatibility, we should use port 5000
+        // The workflow is configured to wait for port 5000
+        if (portToUse !== 5000) {
+          console.log('Using port 5000 for workflow compatibility...');
+          return startServer(5000, retries);
         }
 
         server.listen(port, "0.0.0.0")
@@ -339,9 +339,9 @@ if (isProduction) {
     };
 
     try {
-      // Use the port from environment variable or fallback to 5002
-      const envPort = process.env.PORT ? parseInt(process.env.PORT, 10) : 5002;
-      const port = isNaN(envPort) ? 5002 : envPort; // Default to 5002
+      // Use the port from environment variable or fallback to 5000
+      const envPort = process.env.PORT ? parseInt(process.env.PORT, 10) : 5000;
+      const port = isNaN(envPort) ? 5000 : envPort; // Default to 5000
       
       console.log(`Attempting to start server on port ${port}`);
       
@@ -355,7 +355,7 @@ if (isProduction) {
         })
         .once('error', (err: NodeJS.ErrnoException) => {
           if (err.code === 'EADDRINUSE') {
-            const newPort = 5003; // Fallback to 5003 if 5002 is also in use
+            const newPort = 5001; // Fallback to 5001 if 5000 is in use
             console.log(`Port ${port} is in use, trying ${newPort} instead...`);
             server.listen(newPort, "0.0.0.0")
               .once('listening', () => {
