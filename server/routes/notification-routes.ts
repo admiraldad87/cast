@@ -416,4 +416,84 @@ router.post('/test-email', authenticateJWT, async (req, res) => {
   }
 });
 
+// Check SMS service status (admin only)
+router.get('/sms-status', authenticateJWT, async (req, res) => {
+  try {
+    const userId = req.user?.id;
+    const isAdmin = req.user?.isAdmin || false;
+    
+    if (!userId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+    
+    // Check if user is an admin
+    if (!isAdmin) {
+      return res.status(403).json({ error: 'Admin access required' });
+    }
+    
+    const isAvailable = smsService.isAvailable();
+    
+    if (isAvailable) {
+      return res.json({
+        available: true,
+        message: 'SMS service is available',
+        details: 'Twilio service is properly configured'
+      });
+    } else {
+      return res.json({
+        available: false,
+        message: 'SMS service is not available',
+        details: 'Twilio credentials or phone number are missing. Please check your environment variables.'
+      });
+    }
+  } catch (error) {
+    logger.error('Error checking SMS service status:', error);
+    return res.status(500).json({ 
+      available: false,
+      message: 'Error checking SMS service status',
+      details: error instanceof Error ? error.message : 'Unknown error'
+    });
+  }
+});
+
+// Check email service status (admin only)
+router.get('/email-status', authenticateJWT, async (req, res) => {
+  try {
+    const userId = req.user?.id;
+    const isAdmin = req.user?.isAdmin || false;
+    
+    if (!userId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+    
+    // Check if user is an admin
+    if (!isAdmin) {
+      return res.status(403).json({ error: 'Admin access required' });
+    }
+    
+    const isAvailable = emailService.isAvailable();
+    
+    if (isAvailable) {
+      return res.json({
+        available: true,
+        message: 'Email service is available',
+        details: 'SendGrid service is properly configured'
+      });
+    } else {
+      return res.json({
+        available: false,
+        message: 'Email service is not available',
+        details: 'SendGrid API key is missing. Please check your environment variables.'
+      });
+    }
+  } catch (error) {
+    logger.error('Error checking email service status:', error);
+    return res.status(500).json({ 
+      available: false,
+      message: 'Error checking email service status',
+      details: error instanceof Error ? error.message : 'Unknown error'
+    });
+  }
+});
+
 export default router;
