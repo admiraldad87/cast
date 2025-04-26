@@ -27,18 +27,37 @@ router.get('/api/creeks', async (req, res) => {
 // Get all counties with optional state filtering
 router.get('/api/counties', async (req, res) => {
   try {
+    console.log('=== COUNTIES ENDPOINT CALLED ===');
+    console.log(`Raw request query: ${JSON.stringify(req.query)}`);
+    
     // Use the caching layer to get counties list
     const { getCachedCounties } = await import('../utils/creek-cache');
     
-    // Check if state filter is provided
-    const stateFilter = req.query.state ? 
-      Array.isArray(req.query.state) ? 
-        req.query.state.map(s => String(s).toUpperCase()) : 
-        [String(req.query.state).toUpperCase()] : 
-      undefined;
+    // Check if state filter is provided - handle as string or array
+    let stateFilter;
     
-    console.log(`API - Counties endpoint called with state filter: ${JSON.stringify(stateFilter)}`);
-    console.log(`API - Request query: ${JSON.stringify(req.query)}`);
+    if (req.query.state) {
+      console.log(`State filter provided: ${req.query.state}, type: ${typeof req.query.state}`);
+      
+      if (Array.isArray(req.query.state)) {
+        stateFilter = req.query.state.map(s => String(s).toUpperCase());
+      } else {
+        stateFilter = [String(req.query.state).toUpperCase()];
+      }
+      
+      console.log(`Processed state filter: ${JSON.stringify(stateFilter)}`);
+    } else {
+      console.log('No state filter provided');
+    }
+    
+    // Get only counties for the requested state - directly filter here
+    const query = {
+      state: req.query.state ? 
+        Array.isArray(req.query.state) ? req.query.state : String(req.query.state).toUpperCase() : 
+        undefined
+    };
+    
+    console.log(`Final query for getCachedCounties: ${JSON.stringify(query)}`);
     
     // Get cached counties (or fresh if not cached) with optional state filter
     const allCounties = await getCachedCounties({}, stateFilter);

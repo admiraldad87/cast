@@ -171,16 +171,21 @@ export async function getCachedCounties(options: CacheOptions = {}, states?: str
   // Define allowed states - only OH, IN, KY, TN, PA 
   const allowedStates = ['OH', 'IN', 'KY', 'TN', 'PA'];
   
+  // More detailed debugging
+  console.log(`Input states parameter: ${JSON.stringify(states)}`);
+  
   // If states are provided, filter by them, otherwise use allowed states
-  const filterStates = states ? 
-    states.filter(state => allowedStates.includes(state)) : 
-    allowedStates;
+  let filterStates: string[] = allowedStates;
+  if (states && states.length > 0) {
+    // Filter to only include valid states from our allowed list
+    filterStates = states.filter(state => allowedStates.includes(state));
+    console.log(`After filtering to allowed states: ${JSON.stringify(filterStates)}`);
+  }
   
   console.log(`Filtering counties by states: ${filterStates.join(', ')}`);
-  console.log(`State filter parameter: ${JSON.stringify(states)}`);
   
-  // Create the query with state filtering
-  let query = db
+  // Create the base query
+  const baseQuery = db
     .select({
       id: counties.id,
       stateCode: counties.stateCode,
@@ -189,15 +194,12 @@ export async function getCachedCounties(options: CacheOptions = {}, states?: str
       countyName: counties.countyName
     })
     .from(counties);
-    
-  // Apply the state filter only if we have states to filter by
-  if (filterStates.length > 0) {
-    console.log(`Applying state filter for: ${filterStates.join(', ')}`);
-    query = query.where(inArray(counties.stateCode, filterStates));
-  }
   
-  // Execute the query with ordering
-  const countiesWithCreeks = await query.orderBy(counties.stateName, counties.countyName);
+  // Execute filtered query with explict condition
+  console.log(`Final filter states: ${JSON.stringify(filterStates)}`);
+  const countiesWithCreeks = await baseQuery
+    .where(inArray(counties.stateCode, filterStates))
+    .orderBy(counties.stateName, counties.countyName);
   
   console.log(`Found ${countiesWithCreeks.length} counties with creeks for states: ${filterStates.join(', ')}`);
   
