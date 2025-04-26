@@ -1,9 +1,10 @@
 import { Server } from 'http';
 import { WebSocketServer, WebSocket } from 'ws';
-import { notifications, creeks, creekFavorites } from '../../db/schema';
+import { notifications, creeks, creekFavorites, users } from '../../db/schema';
 import { db } from '../../db';
 import { eq, and } from 'drizzle-orm';
 import { logger } from './logger';
+import { sendCreekUpdateSMS, sendSMS } from '../services/sms-service';
 
 // Type for client connection information
 interface ClientConnection {
@@ -269,9 +270,44 @@ export async function sendCreekUpdateNotifications(
         }
       }).returning();
       
-      // Send push notification
+      // Send push notification via WebSocket
       const sent = sendPushNotification(userId, notification);
       if (sent) notificationsSent++;
+      
+      // Check if user has SMS notifications enabled for creek updates
+      try {
+        // Fetch user notification preferences from the database (users_notification_preferences table)
+        const [userPrefs] = await db
+          .select()
+          .from('user_notification_preferences')
+          .where(eq('user_notification_preferences.user_id', userId));
+        
+        // Get user phone number if they have SMS notifications enabled
+        if (userPrefs && userPrefs.sms_notifications_enabled && userPrefs.sms_creek_updates) {
+          const [user] = await db
+            .select({ 
+              phoneNumber: users.phoneNumber, 
+              phoneVerified: users.phoneVerified 
+            })
+            .from(users)
+            .where(eq(users.id, userId));
+          
+          // Only send SMS if the user has a verified phone number
+          if (user && user.phoneNumber && user.phoneVerified) {
+            await sendCreekUpdateSMS(
+              user.phoneNumber,
+              creek.name,
+              updateType,
+              oldValue,
+              newValue
+            );
+            logger.info(`SMS notification sent to user ${userId} for creek update`);
+          }
+        }
+      } catch (smsError) {
+        logger.error(`Error sending SMS notification to user ${userId}:`, smsError);
+        // Continue with other users even if SMS fails for one user
+      }
     }
     
     logger.info(`Sent ${notificationsSent} creek update notifications via WebSocket`);
