@@ -63,11 +63,14 @@ const NotificationTesting = () => {
   // SMS test mutation
   const smsTestMutation = useMutation({
     mutationFn: async (data: { phoneNumber: string; message: string }) => {
-      const response = await apiRequest('/api/notifications/test-sms', {
+      const response = await fetch('/api/notifications/test-sms', {
         method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify(data)
       });
-      return response;
+      return response.json();
     },
     onSuccess: (data) => {
       setSmsTestResult(data);
@@ -102,11 +105,14 @@ const NotificationTesting = () => {
   // Email test mutation
   const emailTestMutation = useMutation({
     mutationFn: async (data: { email: string; subject: string; message: string }) => {
-      const response = await apiRequest('/api/notifications/test-email', {
+      const response = await fetch('/api/notifications/test-email', {
         method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify(data)
       });
-      return response;
+      return response.json();
     },
     onSuccess: (data) => {
       setEmailTestResult(data);
@@ -176,7 +182,7 @@ const NotificationTesting = () => {
   };
   
   // Render service status badge
-  const renderServiceStatus = (status?: ServiceStatus | null, isLoading = false) => {
+  const renderServiceStatus = (status: any, isLoading = false) => {
     if (isLoading) {
       return (
         <Badge variant="outline" className="ml-2">
