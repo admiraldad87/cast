@@ -1,11 +1,19 @@
 import { Server } from 'http';
 import { WebSocketServer, WebSocket } from 'ws';
-import { notifications, creeks, users } from '@db/schema';
-import { creekFavorites } from '@db/schema';
+import { users } from '@shared/schema';
 import { db } from '../db';
 import { eq, and } from 'drizzle-orm';
 import { logger } from './logger';
 import { smsService } from '../services/sms-service';
+
+// Define the client connection type
+interface ClientConnection {
+  socket: WebSocket;
+  userId: number;
+  deviceToken?: string;
+  deviceType?: string;
+  lastActivity: Date;
+}
 
 // Singleton WebSocketManager class
 export class WebSocketManager {
