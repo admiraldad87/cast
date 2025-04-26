@@ -125,6 +125,11 @@ router.put('/:id', requireAdmin, async (req, res) => {
       isActive 
     } = req.body;
     
+    // Log the request body for debugging
+    console.log('Theme update request body:', JSON.stringify(req.body));
+    console.log('headerColors received:', headerColors);
+    console.log('sidebarColors received:', sidebarColors);
+    
     // Basic validation
     if (!name || !displayName || !colors) {
       return res.status(400).json({ error: 'Missing required fields' });
