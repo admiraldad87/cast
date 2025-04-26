@@ -14,6 +14,7 @@ import siteNotificationRoutes from "./routes/site-notifications";
 import tournamentRoutes from "./routes/tournament-routes";
 import lureRoutes from "./routes/lure-routes";
 import themesRoutes from "./routes/themes";
+import adminRoutes from "./routes/admin-routes";
 import { faqs, insertFaqSchema } from '@shared/schema';
 import { eq } from 'drizzle-orm';
 // Tutorial routes are now directly integrated in this file
@@ -7446,6 +7447,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   // Mount roadmap routes
   app.use('/api/roadmap', roadmapRoutes);
   app.use('/api/admin/email', adminEmailRoutes);
+  app.use('/', adminRoutes); // Add the admin routes
   app.use('/api/auth', authRoutes);
   app.use('/api/email-diagnostics', emailDiagnosticsRoutes);
   app.use('/', featuredCastsRoutes);

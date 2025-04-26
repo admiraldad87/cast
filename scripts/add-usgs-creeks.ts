@@ -14,7 +14,7 @@
 import fetch from 'node-fetch';
 import { db } from '../db';
 import { creeks, counties } from '../db/schema';
-import { eq, or, inArray } from 'drizzle-orm';
+import { eq, or, inArray, sql } from 'drizzle-orm';
 import { logger } from '../server/utils/logger';
 
 // Define state codes to fetch
@@ -110,18 +110,19 @@ async function getCountyIdByStateAndName(stateName: string, countyName: string):
     // Some county names from USGS API might have "County" suffix - remove it if present
     const cleanCountyName = countyName.replace(/\s+County$/i, '');
     
-    const [county] = await db
-      .select()
-      .from(counties)
-      .where(
-        or(
-          eq(counties.countyName, cleanCountyName),
-          eq(counties.countyName, `${cleanCountyName} County`)
-        )
-      )
-      .where(eq(counties.stateName, stateName));
+    // Use SQL directly to avoid TypeScript issues with the query builder
+    const { rows } = await db.execute(sql`
+      SELECT id FROM counties 
+      WHERE (county_name = ${cleanCountyName} OR county_name = ${cleanCountyName + ' County'})
+      AND state_name = ${stateName}
+      LIMIT 1
+    `);
     
-    return county?.id || null;
+    if (rows && rows.length > 0) {
+      return Number(rows[0].id);
+    }
+    
+    return null;
   } catch (error) {
     logger.error(`Error finding county ID for ${countyName}, ${stateName}:`, error);
     return null;
@@ -204,14 +205,15 @@ async function processSite(site: SiteData, stateName: string) {
       const countyParts = countyProperty.value.split(':');
       if (countyParts.length === 2) {
         // Look up the county name from our database using the county code
-        const [county] = await db
-          .select()
-          .from(counties)
-          .where(eq(counties.countyCode, countyParts[1]))
-          .where(eq(counties.stateCode, countyParts[0]));
+        const { rows } = await db.execute(sql`
+          SELECT county_name FROM counties
+          WHERE county_code = ${countyParts[1]}
+          AND state_code = ${countyParts[0]}
+          LIMIT 1
+        `);
         
-        if (county) {
-          countyName = county.countyName;
+        if (rows && rows.length > 0 && rows[0].county_name) {
+          countyName = String(rows[0].county_name);
         }
       }
     }
