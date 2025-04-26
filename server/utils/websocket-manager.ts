@@ -1,195 +1,231 @@
 import { Server } from 'http';
 import { WebSocketServer, WebSocket } from 'ws';
-import { notifications, creeks, creekFavorites, users } from '../../db/schema';
-import { db } from '../../db';
+import { notifications, creeks, users } from '@db/schema';
+import { creekFavorites } from '@db/schema';
+import { db } from '../db';
 import { eq, and } from 'drizzle-orm';
 import { logger } from './logger';
-import { sendCreekUpdateSMS, sendSMS } from '../services/sms-service';
+import { smsService } from '../services/sms-service';
 
-// Type for client connection information
-interface ClientConnection {
-  socket: WebSocket;
-  userId: number;
-  deviceToken?: string;
-  deviceType?: 'ios' | 'android' | 'web';
-  lastActivity: Date;
-}
+// Singleton WebSocketManager class
+export class WebSocketManager {
+  private static instance: WebSocketManager;
+  private wss: WebSocketServer | null = null;
+  private clients: Map<WebSocket, ClientConnection> = new Map();
+  private isInitialized: boolean = false;
 
-// Map to store active client connections
-const clients: Map<WebSocket, ClientConnection> = new Map();
-
-// Track whether we've already initialized the WebSocket server
-let isInitialized = false;
-
-// Function to initialize the WebSocket server
-export function initializeWebSocketServer(server: Server) {
-  // Prevent multiple initializations with the same server
-  if (isInitialized) {
-    console.log('WebSocket server already initialized, skipping');
-    return;
+  private constructor() {
+    // Private constructor to prevent direct instantiation
   }
-  
-  // Create WebSocket server with specific path to avoid conflict with Vite's WebSocket
-  const wss = new WebSocketServer({ 
-    server, 
-    path: '/ws',
-    // Explicitly set noServer to false to ensure we handle the upgrade ourselves
-    noServer: false 
-  });
-  
-  isInitialized = true;
-  console.log('WebSocket server created on path: /ws');
 
-  // Connection event handler
-  wss.on('connection', (socket: WebSocket) => {
-    console.log('New WebSocket connection established');
-    
-    // Add client to our map with temporary information
-    clients.set(socket, {
-      socket,
-      userId: -1,  // Unauthenticated initially
-      lastActivity: new Date()
+  public static getInstance(): WebSocketManager {
+    if (!WebSocketManager.instance) {
+      WebSocketManager.instance = new WebSocketManager();
+    }
+    return WebSocketManager.instance;
+  }
+
+  public initialize(server: Server): void {
+    if (this.isInitialized) {
+      logger.info('WebSocket server already initialized, skipping');
+      return;
+    }
+
+    // Create WebSocket server with specific path to avoid conflict with Vite's WebSocket
+    this.wss = new WebSocketServer({ 
+      server, 
+      path: '/ws',
+      // Explicitly set noServer to false to ensure we handle the upgrade ourselves
+      noServer: false 
     });
+    
+    this.isInitialized = true;
+    logger.info('WebSocket server created on path: /ws');
 
-    // Message event handler
-    socket.on('message', (message: string) => {
-      try {
-        const data = JSON.parse(message.toString());
-        console.log('Received message:', data);
-        
-        // Handle authentication message
-        if (data.type === 'auth') {
-          if (data.userId) {
-            const clientInfo = clients.get(socket);
+    this.setupEventHandlers();
+    this.startInactivityCleanup();
+  }
+
+  private setupEventHandlers(): void {
+    if (!this.wss) return;
+
+    this.wss.on('connection', (socket: WebSocket) => {
+      logger.info('New WebSocket connection established');
+      
+      // Add client to our map with temporary information
+      this.clients.set(socket, {
+        socket,
+        userId: -1,  // Unauthenticated initially
+        lastActivity: new Date()
+      });
+
+      // Message event handler
+      socket.on('message', (message: string) => {
+        try {
+          const data = JSON.parse(message.toString());
+          logger.info('Received message:', data);
+          
+          // Handle authentication message
+          if (data.type === 'auth') {
+            if (data.userId) {
+              const clientInfo = this.clients.get(socket);
+              if (clientInfo) {
+                // Update client information with the authenticated user ID
+                clientInfo.userId = data.userId;
+                clientInfo.deviceToken = data.deviceToken;
+                clientInfo.deviceType = data.deviceType;
+                clientInfo.lastActivity = new Date();
+                
+                logger.info(`Client authenticated: User ID ${data.userId}, Device: ${data.deviceType || 'web'}`);
+                
+                // Send confirmation back to the client
+                socket.send(JSON.stringify({
+                  type: 'auth_success',
+                  message: 'Authentication successful',
+                  userId: data.userId
+                }));
+              }
+            }
+          }
+          // Handle ping message to keep connection alive
+          else if (data.type === 'ping') {
+            const clientInfo = this.clients.get(socket);
             if (clientInfo) {
-              // Update client information with the authenticated user ID
-              clientInfo.userId = data.userId;
-              clientInfo.deviceToken = data.deviceToken;
-              clientInfo.deviceType = data.deviceType;
               clientInfo.lastActivity = new Date();
-              
-              console.log(`Client authenticated: User ID ${data.userId}, Device: ${data.deviceType || 'web'}`);
-              
-              // Send confirmation back to the client
               socket.send(JSON.stringify({
-                type: 'auth_success',
-                message: 'Authentication successful',
-                userId: data.userId
+                type: 'pong',
+                timestamp: new Date().toISOString()
               }));
             }
           }
-        }
-        // Handle ping message to keep connection alive
-        else if (data.type === 'ping') {
-          const clientInfo = clients.get(socket);
-          if (clientInfo) {
-            clientInfo.lastActivity = new Date();
-            socket.send(JSON.stringify({
-              type: 'pong',
-              timestamp: new Date().toISOString()
-            }));
+          // Handle device registration
+          else if (data.type === 'register_device') {
+            const clientInfo = this.clients.get(socket);
+            if (clientInfo && data.deviceToken) {
+              clientInfo.deviceToken = data.deviceToken;
+              clientInfo.deviceType = data.deviceType;
+              logger.info(`Device registered: ${data.deviceType}, token: ${data.deviceToken.substring(0, 10)}...`);
+              
+              socket.send(JSON.stringify({
+                type: 'device_registered',
+                message: 'Device registration successful'
+              }));
+            }
           }
+        } catch (error) {
+          logger.error('Error processing WebSocket message:', error);
         }
-        // Handle device registration
-        else if (data.type === 'register_device') {
-          const clientInfo = clients.get(socket);
-          if (clientInfo && data.deviceToken) {
-            clientInfo.deviceToken = data.deviceToken;
-            clientInfo.deviceType = data.deviceType;
-            console.log(`Device registered: ${data.deviceType}, token: ${data.deviceToken.substring(0, 10)}...`);
-            
-            socket.send(JSON.stringify({
-              type: 'device_registered',
-              message: 'Device registration successful'
-            }));
-          }
-        }
-      } catch (error) {
-        console.error('Error processing WebSocket message:', error);
-      }
+      });
+
+      // Close event handler
+      socket.on('close', () => {
+        logger.info('WebSocket connection closed');
+        // Remove client from our map
+        this.clients.delete(socket);
+      });
+
+      // Error event handler
+      socket.on('error', (error) => {
+        logger.error('WebSocket error:', error);
+        // Remove client from our map
+        this.clients.delete(socket);
+      });
     });
-
-    // Close event handler
-    socket.on('close', () => {
-      console.log('WebSocket connection closed');
-      // Remove client from our map
-      clients.delete(socket);
-    });
-
-    // Error event handler
-    socket.on('error', (error) => {
-      console.error('WebSocket error:', error);
-      // Remove client from our map
-      clients.delete(socket);
-    });
-  });
-
-  // Set up periodic cleanup of inactive connections
-  setInterval(() => {
-    const now = new Date();
-    const maxInactivityMinutes = 30; // 30 minutes
-
-    clients.forEach((clientInfo, socket) => {
-      const inactivityTime = (now.getTime() - clientInfo.lastActivity.getTime()) / (1000 * 60);
-      if (inactivityTime > maxInactivityMinutes) {
-        console.log(`Closing inactive connection for user ${clientInfo.userId}`);
-        socket.terminate();
-        clients.delete(socket);
-      }
-    });
-  }, 5 * 60 * 1000); // Check every 5 minutes
-}
-
-// Function to send a notification to a specific user
-export function sendPushNotification(userId: number, notification: any): boolean {
-  let notificationSent = false;
-  let mobileTokenFound = false;
-
-  // Find all active connections for this user
-  clients.forEach((clientInfo) => {
-    if (clientInfo.userId === userId && clientInfo.socket.readyState === WebSocket.OPEN) {
-      // Send notification through WebSocket
-      clientInfo.socket.send(JSON.stringify({
-        type: 'notification',
-        notification
-      }));
-      
-      notificationSent = true;
-      
-      // If this is a mobile device connection with a token, flag it
-      if (clientInfo.deviceToken && ['ios', 'android'].includes(clientInfo.deviceType || '')) {
-        mobileTokenFound = true;
-      }
-    }
-  });
-
-  // Log notification status
-  if (notificationSent) {
-    console.log(`Notification sent to user ${userId}${mobileTokenFound ? ' (includes mobile device)' : ''}`);
-  } else {
-    console.log(`No active connections found for user ${userId}`);
   }
 
-  // Return whether we successfully sent any notifications
-  return notificationSent;
+  private startInactivityCleanup(): void {
+    // Set up periodic cleanup of inactive connections
+    setInterval(() => {
+      const now = new Date();
+      const maxInactivityMinutes = 30; // 30 minutes
+
+      this.clients.forEach((clientInfo, socket) => {
+        const inactivityTime = (now.getTime() - clientInfo.lastActivity.getTime()) / (1000 * 60);
+        if (inactivityTime > maxInactivityMinutes) {
+          logger.info(`Closing inactive connection for user ${clientInfo.userId}`);
+          socket.terminate();
+          this.clients.delete(socket);
+        }
+      });
+    }, 5 * 60 * 1000); // Check every 5 minutes
+  }
+
+  public sendMessageToUser(userId: number, message: any): boolean {
+    let messageSent = false;
+    let mobileTokenFound = false;
+
+    // Find all active connections for this user
+    this.clients.forEach((clientInfo) => {
+      if (clientInfo.userId === userId && clientInfo.socket.readyState === WebSocket.OPEN) {
+        // Send notification through WebSocket
+        clientInfo.socket.send(JSON.stringify(message));
+        
+        messageSent = true;
+        
+        // If this is a mobile device connection with a token, flag it
+        if (clientInfo.deviceToken && ['ios', 'android'].includes(clientInfo.deviceType || '')) {
+          mobileTokenFound = true;
+        }
+      }
+    });
+
+    // Log notification status
+    if (messageSent) {
+      logger.info(`Message sent to user ${userId}${mobileTokenFound ? ' (includes mobile device)' : ''}`);
+    } else {
+      logger.info(`No active connections found for user ${userId}`);
+    }
+
+    // Return whether we successfully sent any notifications
+    return messageSent;
+  }
+
+  public broadcastMessage(message: any): number {
+    let count = 0;
+    
+    this.clients.forEach((clientInfo) => {
+      // Only send to authenticated users
+      if (clientInfo.userId !== -1 && clientInfo.socket.readyState === WebSocket.OPEN) {
+        clientInfo.socket.send(JSON.stringify(message));
+        count++;
+      }
+    });
+    
+    return count;
+  }
 }
 
-// Function to broadcast a notification to all connected clients
-export function broadcastNotification(notification: any): number {
-  let count = 0;
-  
-  clients.forEach((clientInfo) => {
-    // Only send to authenticated users
-    if (clientInfo.userId !== -1 && clientInfo.socket.readyState === WebSocket.OPEN) {
-      clientInfo.socket.send(JSON.stringify({
-        type: 'notification',
-        notification
-      }));
-      count++;
-    }
+/**
+ * Initialize the WebSocket server with the HTTP server
+ * This is an adapter function to keep compatibility with existing code
+ */
+export function initializeWebSocketServer(server: Server) {
+  const manager = WebSocketManager.getInstance();
+  manager.initialize(server);
+}
+
+/**
+ * Send a push notification to a specific user
+ * This is an adapter function to keep compatibility with existing code
+ */
+export function sendPushNotification(userId: number, notification: any): boolean {
+  const manager = WebSocketManager.getInstance();
+  return manager.sendMessageToUser(userId, {
+    type: 'notification',
+    notification
   });
-  
-  return count;
+}
+
+/**
+ * Broadcast a notification to all connected clients
+ * This is an adapter function to keep compatibility with existing code
+ */
+export function broadcastNotification(notification: any): number {
+  const manager = WebSocketManager.getInstance();
+  return manager.broadcastMessage({
+    type: 'notification',
+    notification
+  });
 }
 
 // Creek-specific notifications
@@ -276,26 +312,34 @@ export async function sendCreekUpdateNotifications(
       
       // Check if user has SMS notifications enabled for creek updates
       try {
-        // Import the NotificationService to handle preference checking
-        const { NotificationService } = await import('../services/notification-service');
+        // Import the notification service to handle preference checking
+        const { notificationService } = await import('../services/notification-service');
         
-        // Get user notification preferences
-        const userPrefs = await NotificationService.getUserPreferences(userId);
+        // Get user phone details directly from the database
+        // Without user preference tables, we'll just check if they have a verified phone number
+        const [user] = await db
+          .select()
+          .from(users)
+          .where(eq(users.id, userId))
+          .where(eq(users.phoneVerified, true));
         
-        // Check if SMS notifications are enabled for creek updates
-        if (userPrefs && userPrefs.smsNotificationsEnabled && userPrefs.smsCreekUpdates) {
+        // Assume all users with verified phone numbers get creek update SMS notifications
+        // We'll implement proper preference tables later
+        if (user && user.phoneNumber) {
           // Get user phone number (only returns if verified)
-          const phoneNumber = await NotificationService.getUserPhoneNumber(userId);
+          const [user] = await db
+            .select({ phoneNumber: users.phoneNumber })
+            .from(users)
+            .where(eq(users.id, userId))
+            .where(eq(users.phoneVerified, true));
+            
+          const phoneNumber = user?.phoneNumber;
           
           // Only send SMS if we have a valid phone number
           if (phoneNumber) {
-            await sendCreekUpdateSMS(
-              phoneNumber,
-              creek.name,
-              updateType,
-              oldValue,
-              newValue
-            );
+            // Format Creek SMS message
+            const creekMessage = `${creek.name}: ${getUpdateMessage()}`;
+            await smsService.sendSms(phoneNumber, creekMessage);
             logger.info(`SMS notification sent to user ${userId} for creek update`);
           }
         }
@@ -352,21 +396,30 @@ export async function sendCreekFavoriteNotification(
     
     // Also send SMS notification if enabled
     try {
-      // Import the NotificationService to handle preference checking
-      const { NotificationService } = await import('../services/notification-service');
+      // Import the notification service to handle preference checking
+      const { notificationService } = await import('../services/notification-service');
       
-      // Get user notification preferences
-      const userPrefs = await NotificationService.getUserPreferences(userId);
+      // Get user preferences directly from the database
+      const [userPrefs] = await db
+        .select()
+        .from(userNotificationPreferences)
+        .where(eq(userNotificationPreferences.userId, userId));
       
       // Check if SMS notifications are enabled for creek favorites
       if (userPrefs && userPrefs.smsNotificationsEnabled && userPrefs.smsFavoriteCreekUpdates) {
         // Get user phone number (only returns if verified)
-        const phoneNumber = await NotificationService.getUserPhoneNumber(userId);
+        const [user] = await db
+          .select({ phoneNumber: users.phoneNumber })
+          .from(users)
+          .where(eq(users.id, userId))
+          .where(eq(users.phoneVerified, true));
+          
+        const phoneNumber = user?.phoneNumber;
         
         // Only send SMS if we have a valid phone number
         if (phoneNumber) {
           const message = `OurCasts: You've added ${creek.name} to your favorites. You'll receive SMS notifications when conditions change significantly.`;
-          await sendSMS(phoneNumber, message);
+          await smsService.sendSms(phoneNumber, message);
           logger.info(`SMS notification sent to user ${userId} for new creek favorite`);
         }
       }

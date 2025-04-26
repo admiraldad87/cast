@@ -1,69 +1,52 @@
-/**
- * Notification Service
- * 
- * Handles sending various types of notifications (in-app, email, SMS) based on user preferences
- */
+import { db } from "../db";
+import { userNotificationPreferences, users } from "@shared/schema";
+import { eq } from "drizzle-orm";
+import { logger } from "../utils/logger";
+import { smsService } from "./sms-service";
+import { emailService } from "./email-service";
+import { WebSocketManager } from "../utils/websocket-manager";
 
-import { db } from '../db';
-import { users, userNotificationPreferences } from '@shared/schema';
-import { notifications } from '../../db/schema';
-import { eq, and } from 'drizzle-orm';
-import { logger } from '../utils/logger';
-import { sendSMS, sendCreekUpdateSMS } from './sms-service';
-import { sendEmail, sendCreekUpdateEmail } from './email-service';
-import { sendPushNotification } from '../utils/websocket-manager';
+// Import websocket manager or create it here
+const wsManager = WebSocketManager.getInstance();
 
-// Type definitions
-type NotificationType = 'creek_update' | 'creek_favorite' | 'creek_favorite_added' | 'creek_updated' | 'system';
-
-interface NotificationData {
-  title: string;
-  message: string;
-  type: NotificationType;
-  creekId?: number;
-  creekName?: string;
-  flowRate?: number;
-  oldFlowRate?: number;
-  depth?: number;
-  oldDepth?: number;
-  temperature?: number;
-  oldTemperature?: number;
-  status?: string;
-  oldStatus?: string;
-  iconUrl?: string;
-  url?: string;
-}
-
-export class NotificationService {
-  // Get user notification preferences
-  static async getUserPreferences(userId: number) {
+class NotificationService {
+  /**
+   * Sends notifications through multiple channels based on user preferences
+   * @param userId The user ID to send notifications to
+   * @param type Notification type
+   * @param message Notification message
+   * @param metadata Additional notification metadata
+   */
+  async sendNotification(
+    userId: number,
+    type: string,
+    message: string,
+    metadata: Record<string, any> = {}
+  ): Promise<boolean> {
     try {
-      // Check if preferences exist
-      const [existingPrefs] = await db
+      // Fetch user notification preferences
+      const [preferences] = await db
         .select()
         .from(userNotificationPreferences)
         .where(eq(userNotificationPreferences.userId, userId));
 
-      if (existingPrefs) {
-        return existingPrefs;
+      // Fetch the user's contact information
+      const [user] = await db
+        .select({
+          email: users.email,
+          phoneNumber: users.phoneNumber,
+          phoneVerified: users.phoneVerified
+        })
+        .from(users)
+        .where(eq(users.id, userId));
+
+      if (!user) {
+        logger.warn(`User ${userId} not found when sending notification`);
+        return false;
       }
 
-      // If no preferences exist, create default ones
-      const [prefs] = await db
-        .insert(userNotificationPreferences)
-        .values({
-          userId,
-          emailNotificationsEnabled: true,
-          smsNotificationsEnabled: false,
-          inAppNotificationsEnabled: true,
-        })
-        .returning();
-
-      return prefs;
-    } catch (error) {
-      logger.error('Failed to get user notification preferences:', error);
-      // Return default preferences
-      return {
+      // Default preferences if none exist
+      const userPrefs = preferences || {
         emailNotificationsEnabled: true,
         emailCreekUpdates: true,
         emailFavoriteCreekUpdates: true,
@@ -75,281 +58,329 @@ export class NotificationService {
         inAppNotificationsEnabled: true,
         inAppCreekUpdates: true,
         inAppFavoriteCreekUpdates: true,
-        inAppSystemAnnouncements: true,
+        inAppSystemAnnouncements: true
       };
-    }
-  }
 
-  // Get user phone number
-  static async getUserPhoneNumber(userId: number): Promise<string | null> {
-    try {
-      const [user] = await db
-        .select({ phoneNumber: users.phoneNumber, phoneVerified: users.phoneVerified })
-        .from(users)
-        .where(eq(users.id, userId));
+      // Create notification object
+      const notification = {
+        userId,
+        type,
+        message,
+        createdAt: new Date(),
+        isRead: false,
+        metadata
+      };
 
-      // Return phone number only if it exists and is verified
-      if (user && user.phoneNumber && user.phoneVerified) {
-        return user.phoneNumber;
-      }
-      return null;
-    } catch (error) {
-      logger.error('Failed to get user phone number:', error);
-      return null;
-    }
-  }
+      // Store in database using raw query since the notifications table might not be in the schema
+      await db.execute(`
+        INSERT INTO notifications (user_id, type, message, created_at, is_read, metadata)
+        VALUES (${userId}, '${type}', '${message.replace(/'/g, "'"'"'")}', now(), false, '${JSON.stringify(metadata)}')
+      `);
 
-  // Send notification based on user preferences
-  static async sendNotification(userId: number, notificationData: NotificationData) {
-    try {
-      // Get user preferences
-      const preferences = await this.getUserPreferences(userId);
-      
-      // Store notification in database
-      await this.storeNotification(userId, notificationData);
-      
-      // Send in-app notification
-      if (preferences.inAppNotificationsEnabled) {
-        await this.sendInAppNotification(userId, notificationData);
+      // Send in-app notifications (WebSocket)
+      if (
+        userPrefs.inAppNotificationsEnabled &&
+        this.shouldSendInApp(type, userPrefs)
+      ) {
+        wsManager.sendMessageToUser(userId, {
+          type: "notification",
+          data: notification
+        });
+        logger.info(`WebSocket notification sent to user ${userId}`);
       }
-      
-      // Send email notification if enabled
-      if (preferences.emailNotificationsEnabled) {
-        const shouldSendEmail = this.shouldSendEmailForType(preferences, notificationData.type);
-        if (shouldSendEmail) {
-          await this.sendEmailNotification(userId, notificationData);
-        }
+
+      // Send email notifications
+      if (
+        userPrefs.emailNotificationsEnabled &&
+        this.shouldSendEmail(type, userPrefs) &&
+        user.email
+      ) {
+        const emailSubject = this.getEmailSubject(type);
+        const emailContent = this.buildEmailTemplate(type, message, metadata);
+        await emailService.sendEmail(user.email, emailSubject, emailContent);
+        logger.info(`Email notification sent to ${user.email}`);
       }
-      
-      // Send SMS notification if enabled
-      if (preferences.smsNotificationsEnabled) {
-        const shouldSendSMS = this.shouldSendSMSForType(preferences, notificationData.type);
-        if (shouldSendSMS) {
-          await this.sendSMSNotification(userId, notificationData);
-        }
+
+      // Send SMS notifications
+      if (
+        userPrefs.smsNotificationsEnabled &&
+        this.shouldSendSms(type, userPrefs) &&
+        user.phoneNumber &&
+        user.phoneVerified
+      ) {
+        const smsContent = this.buildSmsContent(type, message, metadata);
+        await smsService.sendSms(user.phoneNumber, smsContent);
+        logger.info(`SMS notification sent to ${user.phoneNumber}`);
       }
-      
+
       return true;
     } catch (error) {
-      logger.error('Failed to send notification:', error);
+      logger.error("Error sending notification:", error);
       return false;
     }
   }
 
-  // Helper methods to check notification preferences
-  private static shouldSendEmailForType(preferences: any, type: NotificationType): boolean {
+  /**
+   * Check if notification should be sent via in-app
+   */
+  private shouldSendInApp(type: string, prefs: any): boolean {
     switch (type) {
-      case 'creek_update':
-      case 'creek_updated':
-        return !!preferences.emailCreekUpdates;
-      case 'creek_favorite':
-      case 'creek_favorite_added':
-        return !!preferences.emailFavoriteCreekUpdates;
-      case 'system':
-        return !!preferences.emailSystemAnnouncements;
+      case "creek_update":
+        return !!prefs.inAppCreekUpdates;
+      case "creek_favorite":
+      case "creek_favorite_added":
+      case "creek_updated":
+        return !!prefs.inAppFavoriteCreekUpdates;
+      case "system_announcement":
+        return !!prefs.inAppSystemAnnouncements;
       default:
-        return false;
+        return true; // Default to sending
     }
   }
 
-  private static shouldSendSMSForType(preferences: any, type: NotificationType): boolean {
+  /**
+   * Check if notification should be sent via email
+   */
+  private shouldSendEmail(type: string, prefs: any): boolean {
     switch (type) {
-      case 'creek_update':
-      case 'creek_updated':
-        return !!preferences.smsCreekUpdates;
-      case 'creek_favorite':
-      case 'creek_favorite_added':
-        return !!preferences.smsFavoriteCreekUpdates;
-      case 'system':
-        return !!preferences.smsSystemAnnouncements;
+      case "creek_update":
+        return !!prefs.emailCreekUpdates;
+      case "creek_favorite":
+      case "creek_favorite_added":
+      case "creek_updated":
+        return !!prefs.emailFavoriteCreekUpdates;
+      case "system_announcement":
+        return !!prefs.emailSystemAnnouncements;
       default:
-        return false;
+        return true; // Default to sending
     }
   }
 
-  // Store notification in database
-  private static async storeNotification(userId: number, data: NotificationData) {
-    try {
-      // Insert using field names that match the schema
-      await db.insert(notifications).values({
-        userId: userId,
-        message: data.message,
-        type: data.type as any, // Type assertion due to string enum mismatch
-        isRead: false,
-        metadata: {
-          title: data.title,
-          creekId: data.creekId,
-          creekName: data.creekName,
-          flowRate: data.flowRate,
-          oldFlowRate: data.oldFlowRate,
-          depth: data.depth,
-          oldDepth: data.oldDepth,
-          temperature: data.temperature,
-          oldTemperature: data.oldTemperature,
-          status: data.status,
-          oldStatus: data.oldStatus,
-          iconUrl: data.iconUrl,
-          url: data.url
-        }
-      });
-    } catch (error) {
-      logger.error('Failed to store notification:', error);
-    }
-  }
-
-  // Send in-app notification via WebSocket
-  private static async sendInAppNotification(userId: number, data: NotificationData) {
-    try {
-      const notification = {
-        type: 'notification',
-        notificationType: data.type,
-        title: data.title,
-        message: data.message,
-        metadata: {
-          creekId: data.creekId,
-          creekName: data.creekName,
-          flowRate: data.flowRate,
-          oldFlowRate: data.oldFlowRate,
-          depth: data.depth,
-          oldDepth: data.oldDepth,
-          temperature: data.temperature,
-          oldTemperature: data.oldTemperature,
-          status: data.status,
-          oldStatus: data.oldStatus,
-          iconUrl: data.iconUrl,
-          url: data.url
-        },
-        timestamp: new Date().toISOString()
-      };
-      
-      const sent = sendPushNotification(userId, notification);
-      if (sent) {
-        logger.info(`In-app notification sent to user ${userId}`);
-      } else {
-        logger.warn(`Failed to send in-app notification to user ${userId} - no active connections`);
-      }
-    } catch (error) {
-      logger.error('Failed to send in-app notification:', error);
-    }
-  }
-
-  // Send email notification
-  private static async sendEmailNotification(userId: number, data: NotificationData) {
-    try {
-      // Get user's email
-      const [user] = await db
-        .select({ email: users.email })
-        .from(users)
-        .where(eq(users.id, userId));
-
-      if (user && user.email) {
-        const subject = this.getEmailSubject(data);
-        const emailContent = this.formatEmailContent(data);
-        
-        // Send email using the email service
-        await sendEmail(user.email, subject, emailContent);
-        logger.info(`Email notification sent to user ${userId} at ${user.email}`);
-      }
-    } catch (error) {
-      logger.error('Failed to send email notification:', error);
-    }
-  }
-
-  // Send SMS notification
-  private static async sendSMSNotification(userId: number, data: NotificationData) {
-    try {
-      // Get user's phone number
-      const phoneNumber = await this.getUserPhoneNumber(userId);
-      
-      if (phoneNumber) {
-        if (data.type === 'creek_update' || data.type === 'creek_updated') {
-          // Send creek update SMS
-          if (data.creekName) {
-            let updateType = 'status';
-            let oldValue = null;
-            let newValue = '';
-
-            if (data.flowRate !== undefined) {
-              updateType = 'flow';
-              oldValue = data.oldFlowRate !== undefined ? String(data.oldFlowRate) : null;
-              newValue = String(data.flowRate);
-            } else if (data.depth !== undefined) {
-              updateType = 'depth';
-              oldValue = data.oldDepth !== undefined ? String(data.oldDepth) : null;
-              newValue = String(data.depth);
-            } else if (data.status) {
-              updateType = 'status';
-              oldValue = data.oldStatus || null;
-              newValue = data.status;
-            }
-
-            await sendCreekUpdateSMS(phoneNumber, data.creekName, updateType, oldValue, newValue);
-          }
-        } else {
-          // Send generic SMS
-          const smsContent = this.formatSMSContent(data);
-          await sendSMS(phoneNumber, smsContent);
-        }
-        
-        logger.info(`SMS notification sent to user ${userId} at ${phoneNumber}`);
-      } else {
-        logger.warn(`Cannot send SMS to user ${userId}: No verified phone number found`);
-      }
-    } catch (error) {
-      logger.error('Failed to send SMS notification:', error);
-    }
-  }
-
-  // Helper methods for formatting content
-  private static getEmailSubject(data: NotificationData): string {
-    switch (data.type) {
-      case 'creek_update':
-      case 'creek_updated':
-        return `OurCasts: ${data.creekName} Update`;
-      case 'creek_favorite':
-      case 'creek_favorite_added':
-        return `OurCasts: Favorite Creek Update - ${data.creekName}`;
-      case 'system':
-        return `OurCasts: ${data.title}`;
+  /**
+   * Check if notification should be sent via SMS
+   */
+  private shouldSendSms(type: string, prefs: any): boolean {
+    switch (type) {
+      case "creek_update":
+        return !!prefs.smsCreekUpdates;
+      case "creek_favorite":
+      case "creek_favorite_added":
+      case "creek_updated":
+        return !!prefs.smsFavoriteCreekUpdates;
+      case "system_announcement":
+        return !!prefs.smsSystemAnnouncements;
       default:
-        return `OurCasts: Notification`;
+        return false; // Default to not sending SMS for unknown types
     }
   }
 
-  private static formatEmailContent(data: NotificationData): string {
-    // Simple HTML email template
+  /**
+   * Get email subject based on notification type
+   */
+  private getEmailSubject(type: string): string {
+    switch (type) {
+      case "creek_update":
+        return "Creek Update Alert";
+      case "creek_favorite":
+      case "creek_favorite_added":
+        return "Favorite Creek Update";
+      case "creek_updated":
+        return "Creek Data Updated";
+      case "system_announcement":
+        return "Important System Announcement";
+      default:
+        return "Notification from Creek Monitoring System";
+    }
+  }
+
+  /**
+   * Build email template based on notification type
+   */
+  private buildEmailTemplate(type: string, message: string, metadata: any): string {
+    // Basic HTML template for emails
     return `
+      <!DOCTYPE html>
       <html>
+        <head>
+          <meta charset="utf-8">
+          <style>
+            body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+            .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+            .header { background-color: #f5f5f5; padding: 15px; border-radius: 5px; }
+            .content { padding: 20px 0; }
+            .footer { font-size: 12px; color: #777; padding-top: 20px; border-top: 1px solid #eee; }
+          </style>
+        </head>
         <body>
-          <h1>${data.title}</h1>
-          <p>${data.message}</p>
-          ${data.creekName ? `<p><strong>Creek:</strong> ${data.creekName}</p>` : ''}
-          ${data.flowRate ? `<p><strong>Flow Rate:</strong> ${data.flowRate} cubic feet per second</p>` : ''}
-          ${data.depth ? `<p><strong>Depth:</strong> ${data.depth} feet</p>` : ''}
-          ${data.status ? `<p><strong>Status:</strong> ${data.status}</p>` : ''}
-          <p>View in OurCasts: <a href="${data.url || 'https://ourcasts.com'}">${data.creekName || 'View Details'}</a></p>
+          <div class="container">
+            <div class="header">
+              <h2>${this.getEmailSubject(type)}</h2>
+            </div>
+            <div class="content">
+              <p>${message}</p>
+              ${this.formatMetadataForEmail(metadata)}
+            </div>
+            <div class="footer">
+              <p>
+                You received this email because you subscribed to notifications from the Creek Monitoring System.
+                <br>
+                To update your notification preferences, please visit your account settings.
+              </p>
+            </div>
+          </div>
         </body>
       </html>
     `;
   }
 
-  private static formatSMSContent(data: NotificationData): string {
-    // Keep SMS content concise
-    let message = `OurCasts: ${data.title}`;
-    
-    if (data.creekName) {
-      message += ` - ${data.creekName}`;
+  /**
+   * Build SMS content based on notification type
+   */
+  private buildSmsContent(type: string, message: string, metadata: any): string {
+    // SMS should be concise
+    let smsContent = message;
+
+    // Add important metadata for creek updates
+    if (type === "creek_update" || type === "creek_updated" && metadata.creekName) {
+      smsContent = `${metadata.creekName}: ${smsContent}`;
     }
-    
-    // Add a brief version of the message
-    const briefMessage = data.message.length > 50 
-      ? data.message.substring(0, 47) + '...' 
-      : data.message;
+
+    // Add timestamp if available
+    if (metadata.timestamp) {
+      const date = new Date(metadata.timestamp).toLocaleString();
+      smsContent += ` (${date})`;
+    }
+
+    // Ensure SMS is not too long
+    if (smsContent.length > 160) {
+      smsContent = smsContent.substring(0, 157) + "...";
+    }
+
+    return smsContent;
+  }
+
+  /**
+   * Format metadata for email display
+   */
+  private formatMetadataForEmail(metadata: any): string {
+    if (!metadata || Object.keys(metadata).length === 0) {
+      return "";
+    }
+
+    // Creek-specific formatting
+    if (metadata.creekName) {
+      let html = '<div style="margin-top: 15px; padding: 10px; background-color: #f9f9f9; border-radius: 5px;">';
+      html += `<h3>Creek Details: ${metadata.creekName}</h3><ul>`;
+
+      if (metadata.flowRate !== undefined) {
+        html += `<li><strong>Flow Rate:</strong> ${metadata.flowRate} ${metadata.flowRateUnit || "cubic feet per second"}</li>`;
+      }
+
+      if (metadata.waterLevel !== undefined) {
+        html += `<li><strong>Water Level:</strong> ${metadata.waterLevel} ${metadata.waterLevelUnit || "feet"}</li>`;
+      }
+
+      if (metadata.county) {
+        html += `<li><strong>County:</strong> ${metadata.county}</li>`;
+      }
+
+      if (metadata.state) {
+        html += `<li><strong>State:</strong> ${metadata.state}</li>`;
+      }
+
+      if (metadata.timestamp) {
+        html += `<li><strong>Last Updated:</strong> ${new Date(metadata.timestamp).toLocaleString()}</li>`;
+      }
+
+      html += "</ul>";
+
+      if (metadata.usgsId) {
+        html += `<p><a href="https://waterdata.usgs.gov/monitoring-location/${metadata.usgsId}/" target="_blank" style="color: #0066cc;">View on USGS Website</a></p>`;
+      }
+
+      html += "</div>";
+      return html;
+    }
+
+    // Generic metadata formatting
+    let html = '<div style="margin-top: 15px;"><h3>Additional Information</h3><ul>';
+    for (const [key, value] of Object.entries(metadata)) {
+      if (key !== "type" && key !== "message" && value !== undefined && value !== null) {
+        html += `<li><strong>${this.formatKey(key)}:</strong> ${value}</li>`;
+      }
+    }
+    html += "</ul></div>";
+    return html;
+  }
+
+  /**
+   * Format metadata keys for display
+   */
+  private formatKey(key: string): string {
+    return key
+      .replace(/([A-Z])/g, " $1")
+      .replace(/_/g, " ")
+      .replace(/^\w/, c => c.toUpperCase());
+  }
+
+  /**
+   * Send a broadcast notification to all users
+   */
+  async broadcastNotification(
+    type: string,
+    message: string,
+    metadata: Record<string, any> = {},
+    adminId?: number
+  ): Promise<boolean> {
+    try {
+      // Get admin name if adminId is provided
+      let adminName = "System";
+      if (adminId) {
+        const [admin] = await db
+          .select({ username: users.username })
+          .from(users)
+          .where(eq(users.id, adminId));
+        
+        if (admin) {
+          adminName = admin.username;
+        }
+      }
       
-    message += `. ${briefMessage}`;
-    
-    return message;
+      // Add broadcast metadata
+      const broadcastMetadata = {
+        ...metadata,
+        isBroadcast: true,
+        sentByAdmin: !!adminId,
+        adminId,
+        adminName
+      };
+      
+      // Store the broadcast notification for all users - using SQL
+      await db.execute(`
+        INSERT INTO notifications (type, message, created_at, is_read, metadata, is_broadcast)
+        VALUES ('${type}', '${message.replace(/'/g, "'"'"'")}', now(), false, '${JSON.stringify(broadcastMetadata)}', true)
+      `);
+      
+      // Send to all connected WebSocket clients
+      wsManager.broadcastMessage({
+        type: "notification",
+        data: {
+          type,
+          message,
+          createdAt: new Date(),
+          isRead: false,
+          metadata: broadcastMetadata
+        }
+      });
+      
+      logger.info(`Broadcast notification sent: ${message}`);
+      return true;
+    } catch (error) {
+      logger.error("Error sending broadcast notification:", error);
+      return false;
+    }
   }
 }
 
-// Remove this placeholder since we're now properly importing from email-service.ts
+// Export singleton instance
+export const notificationService = new NotificationService();
