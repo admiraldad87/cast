@@ -5,12 +5,13 @@
  */
 
 import { db } from '../db';
-import { users, userNotificationPreferences, notifications } from '@shared/schema';
+import { users, userNotificationPreferences } from '@shared/schema';
+import { notifications } from '../../db/schema';
 import { eq, and } from 'drizzle-orm';
 import { logger } from '../utils/logger';
 import { sendSMS, sendCreekUpdateSMS } from './sms-service';
-import { sendEmail } from './email-service'; // Assume this exists or will be created
-import { WebSocketManager } from '../utils/websocket-manager';
+import { sendEmail, sendCreekUpdateEmail } from './email-service';
+import { sendPushNotification } from '../utils/websocket-manager';
 
 // Type definitions
 type NotificationType = 'creek_update' | 'creek_favorite' | 'creek_favorite_added' | 'creek_updated' | 'system';
@@ -169,14 +170,15 @@ export class NotificationService {
   // Store notification in database
   private static async storeNotification(userId: number, data: NotificationData) {
     try {
-      // Adjust this based on your actual notifications table structure
+      // Insert using field names that match the schema
       await db.insert(notifications).values({
-        userId,
-        title: data.title,
+        userId: userId,
         message: data.message,
         type: data.type,
-        creekId: data.creekId,
+        isRead: false,
         metadata: {
+          title: data.title,
+          creekId: data.creekId,
           creekName: data.creekName,
           flowRate: data.flowRate,
           oldFlowRate: data.oldFlowRate,
@@ -188,9 +190,7 @@ export class NotificationService {
           oldStatus: data.oldStatus,
           iconUrl: data.iconUrl,
           url: data.url
-        },
-        read: false,
-        createdAt: new Date()
+        }
       });
     } catch (error) {
       logger.error('Failed to store notification:', error);
@@ -200,7 +200,7 @@ export class NotificationService {
   // Send in-app notification via WebSocket
   private static async sendInAppNotification(userId: number, data: NotificationData) {
     try {
-      const message = {
+      const notification = {
         type: 'notification',
         notificationType: data.type,
         title: data.title,
@@ -222,8 +222,12 @@ export class NotificationService {
         timestamp: new Date().toISOString()
       };
       
-      WebSocketManager.getInstance().sendMessageToUser(userId, message);
-      logger.info(`In-app notification sent to user ${userId}`);
+      const sent = sendPushNotification(userId, notification);
+      if (sent) {
+        logger.info(`In-app notification sent to user ${userId}`);
+      } else {
+        logger.warn(`Failed to send in-app notification to user ${userId} - no active connections`);
+      }
     } catch (error) {
       logger.error('Failed to send in-app notification:', error);
     }
@@ -348,10 +352,4 @@ export class NotificationService {
   }
 }
 
-// Missing functions that would be imported from email-service.ts
-// These are placeholders and would need to be implemented
-export async function sendEmail(to: string, subject: string, htmlContent: string): Promise<boolean> {
-  // This would be implemented in email-service.ts
-  logger.info(`[MOCK] Email sent to ${to} with subject: ${subject}`);
-  return true;
-}
+// Remove this placeholder since we're now properly importing from email-service.ts
