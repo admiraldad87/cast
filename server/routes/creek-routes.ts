@@ -50,29 +50,12 @@ router.get('/api/counties', async (req, res) => {
       console.log('No state filter provided');
     }
     
-    // Get only counties for the requested state - directly filter here
-    const query = {
-      state: req.query.state ? 
-        Array.isArray(req.query.state) ? req.query.state : String(req.query.state).toUpperCase() : 
-        undefined
-    };
-    
-    console.log(`Final query for getCachedCounties: ${JSON.stringify(query)}`);
-    
     // Get cached counties (or fresh if not cached) with optional state filter
     const allCounties = await getCachedCounties({}, stateFilter);
     
-    // Prepare state options (limited to the 5 required states)
-    const stateOptions = [
-      { code: 'OH', name: 'Ohio' },
-      { code: 'IN', name: 'Indiana' },
-      { code: 'KY', name: 'Kentucky' },
-      { code: 'TN', name: 'Tennessee' },
-      { code: 'PA', name: 'Pennsylvania' }
-    ];
-    
     // Return counties filtered by state
     res.json(allCounties);
+  
   } catch (error) {
     console.error('Error fetching counties:', error);
     res.status(500).json({ error: 'Failed to fetch counties' });
