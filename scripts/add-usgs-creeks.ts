@@ -219,9 +219,12 @@ async function processSite(site: SiteData, stateName: string) {
     }
     
     // Get county ID
-    let countyId = null;
+    let countyId: number | null = null;
     if (countyName) {
-      countyId = await getCountyIdByStateAndName(stateName, countyName);
+      const id = await getCountyIdByStateAndName(stateName, countyName);
+      if (id !== null) {
+        countyId = id;
+      }
     }
     
     // Extract latitude and longitude

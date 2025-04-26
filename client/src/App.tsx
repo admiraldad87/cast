@@ -40,6 +40,7 @@ import LureDetailsPage from "@/pages/lure-details";
 import AdminLuresPage from "@/pages/admin/lures";
 import LureFormPage from "@/pages/admin/lure-form";
 import ThemeManager from "@/pages/admin/theme-manager";
+import CreekImport from "@/pages/admin/creek-import";
 // Removed TrendingLocationsPage import
 
 
@@ -485,6 +486,16 @@ function Router() {
           component={() => (
             <ProtectedRoute
               component={ThemeManager}
+              requireAdmin
+              layout={AdminLayout}
+            />
+          )}
+        />
+        <Route
+          path="/admin/creek-import"
+          component={() => (
+            <ProtectedRoute
+              component={CreekImport}
               requireAdmin
               layout={AdminLayout}
             />
