@@ -102,6 +102,7 @@ const ThemeManager = () => {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<string>('desktop');
+  const [activeColorTab, setActiveColorTab] = useState<string>('main');
 
   // Fetch all themes, including inactive ones
   const { data: themes, isLoading } = useQuery({
@@ -377,6 +378,185 @@ const ThemeManager = () => {
     );
   };
 
+  // Render color picker section for each component type
+  const renderColorPicker = (visible: boolean, fieldName: string, title: string) => {
+    if (!visible) return null;
+    
+    return (
+      <div className="space-y-4 mt-6 pt-4 border-t border-muted">
+        <h3 className="text-lg font-medium">{title}</h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {/* Background */}
+          <FormField
+            control={form.control}
+            name={`${fieldName}.background`}
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Background</FormLabel>
+                <div className="flex space-x-2">
+                  <div 
+                    className="w-6 h-6 rounded-full border border-muted-foreground mt-2" 
+                    style={{ backgroundColor: field.value || 'transparent' }}
+                  />
+                  <FormControl>
+                    <Input placeholder="#ffffff" {...field} />
+                  </FormControl>
+                </div>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          {/* Foreground */}
+          <FormField
+            control={form.control}
+            name={`${fieldName}.foreground`}
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Foreground</FormLabel>
+                <div className="flex space-x-2">
+                  <div 
+                    className="w-6 h-6 rounded-full border border-muted-foreground mt-2" 
+                    style={{ backgroundColor: field.value || 'transparent' }}
+                  />
+                  <FormControl>
+                    <Input placeholder="#000000" {...field} />
+                  </FormControl>
+                </div>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          {/* Primary */}
+          <FormField
+            control={form.control}
+            name={`${fieldName}.primary`}
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Primary</FormLabel>
+                <div className="flex space-x-2">
+                  <div 
+                    className="w-6 h-6 rounded-full border border-muted-foreground mt-2" 
+                    style={{ backgroundColor: field.value || 'transparent' }}
+                  />
+                  <FormControl>
+                    <Input placeholder="#3ea99f" {...field} />
+                  </FormControl>
+                </div>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          {/* Secondary */}
+          <FormField
+            control={form.control}
+            name={`${fieldName}.secondary`}
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Secondary</FormLabel>
+                <div className="flex space-x-2">
+                  <div 
+                    className="w-6 h-6 rounded-full border border-muted-foreground mt-2" 
+                    style={{ backgroundColor: field.value || 'transparent' }}
+                  />
+                  <FormControl>
+                    <Input placeholder="#d4ecee" {...field} />
+                  </FormControl>
+                </div>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          {/* Accent */}
+          <FormField
+            control={form.control}
+            name={`${fieldName}.accent`}
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Accent</FormLabel>
+                <div className="flex space-x-2">
+                  <div 
+                    className="w-6 h-6 rounded-full border border-muted-foreground mt-2" 
+                    style={{ backgroundColor: field.value || 'transparent' }}
+                  />
+                  <FormControl>
+                    <Input placeholder="#eaf5f6" {...field} />
+                  </FormControl>
+                </div>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          {/* Card */}
+          <FormField
+            control={form.control}
+            name={`${fieldName}.card`}
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Card</FormLabel>
+                <div className="flex space-x-2">
+                  <div 
+                    className="w-6 h-6 rounded-full border border-muted-foreground mt-2" 
+                    style={{ backgroundColor: field.value || 'transparent' }}
+                  />
+                  <FormControl>
+                    <Input placeholder="#ffffff" {...field} />
+                  </FormControl>
+                </div>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          {/* Muted */}
+          <FormField
+            control={form.control}
+            name={`${fieldName}.muted`}
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Muted</FormLabel>
+                <div className="flex space-x-2">
+                  <div 
+                    className="w-6 h-6 rounded-full border border-muted-foreground mt-2" 
+                    style={{ backgroundColor: field.value || 'transparent' }}
+                  />
+                  <FormControl>
+                    <Input placeholder="#f8f9fc" {...field} />
+                  </FormControl>
+                </div>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
+      </div>
+    );
+  };
+  
+  // Function to get CSS field name based on active tab
+  const getCssFieldName = () => {
+    switch (activeTab) {
+      case 'desktop': return 'cssDesktop';
+      case 'tablet': return 'cssTablet';
+      case 'mobile': return 'cssMobile';
+      default: return 'cssDesktop';
+    }
+  };
+  
+  // Helper to render tab label
+  const renderCssLabel = () => {
+    switch (activeTab) {
+      case 'desktop': return 'Desktop CSS';
+      case 'tablet': return 'Tablet CSS';
+      case 'mobile': return 'Mobile CSS';
+      default: return 'Custom CSS';
+    }
+  };
+  
   // Close dialogs and reset form
   const handleDialogClose = () => {
     setIsDialogOpen(false);
