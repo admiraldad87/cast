@@ -53,7 +53,19 @@ router.get('/:id', async (req, res) => {
 // Create a new theme (admin only)
 router.post('/', requireAdmin, async (req, res) => {
   try {
-    const { name, displayName, colorScheme, colors, cssDesktop, cssTablet, cssMobile, isDefault, isActive } = req.body;
+    const { 
+      name, 
+      displayName, 
+      colorScheme, 
+      colors, 
+      headerColors, 
+      sidebarColors,
+      cssDesktop, 
+      cssTablet, 
+      cssMobile, 
+      isDefault, 
+      isActive 
+    } = req.body;
     
     // Basic validation
     if (!name || !displayName || !colors) {
@@ -74,6 +86,8 @@ router.post('/', requireAdmin, async (req, res) => {
         displayName,
         colorScheme: colorScheme || 'light',
         colors,
+        headerColors, // Include headerColors in the creation
+        sidebarColors, // Include sidebarColors in the creation
         cssDesktop,
         cssTablet,
         cssMobile,
@@ -97,7 +111,19 @@ router.post('/', requireAdmin, async (req, res) => {
 router.put('/:id', requireAdmin, async (req, res) => {
   try {
     const { id } = req.params;
-    const { name, displayName, colorScheme, colors, cssDesktop, cssTablet, cssMobile, isDefault, isActive } = req.body;
+    const { 
+      name, 
+      displayName, 
+      colorScheme, 
+      colors, 
+      headerColors, 
+      sidebarColors,
+      cssDesktop, 
+      cssTablet, 
+      cssMobile, 
+      isDefault, 
+      isActive 
+    } = req.body;
     
     // Basic validation
     if (!name || !displayName || !colors) {
@@ -118,6 +144,8 @@ router.put('/:id', requireAdmin, async (req, res) => {
         displayName,
         colorScheme: colorScheme || 'light',
         colors,
+        headerColors, // Include headerColors in the update
+        sidebarColors, // Include sidebarColors in the update
         cssDesktop,
         cssTablet,
         cssMobile,
