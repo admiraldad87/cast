@@ -4612,54 +4612,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     }
   });
 
-  app.put("/api/admin/menu/:id", requireAdmin, async (req, res) => {
-    const menuItemId = parseInt(req.params.id);
-    if (isNaN(menuItemId)) {
-      return res.status(400).send("Invalid menu item ID");
-    }
-
-    try {
-      // Handle order-only updates
-      if (req.body.order !== undefined && Object.keys(req.body).length === 1) {
-        const [updatedMenuItem] = await db
-          .update(menuItems)
-          .set({ order: req.body.order })
-          .where(eq(menuItems.id, menuItemId))
-          .returning();
-
-        return res.json(updatedMenuItem);
-      }
-
-      // Handle full menu item updates
-      const menuData = {
-        label: req.body.label,
-        url: req.body.url,
-        icon: req.body.icon || null,
-        menuType: req.body.menuType,
-        permissionLevel: req.body.permissionLevel || "admin",
-        order: req.body.order || 0,
-        active: req.body.active !== undefined ? req.body.active : true,
-        parentId: req.body.parentId || null,
-      };
-      console.log("Updating menu item with data:", menuData);
-      const [updatedMenuItem] = await db
-        .update(menuItems)
-        .set(menuData)
-        .where(eq(menuItems.id, menuItemId))
-        .returning();
-
-      if (!updatedMenuItem) {
-        return res.status(404).send("Menu item not found");
-      }
-
-      res.json(updatedMenuItem);
-    } catch (error) {
-      console.error("Error updating menu item:", error);
-      res.status(500).send("Failed to update menu item");
-    }
-  });
-
-  // Update the menu reorder endpoint
+  // Update the menu reorder endpoint - MUST come before the :id route to avoid route conflicts
   app.put("/api/admin/menu/reorder", requireAdmin, async (req, res) => {
     try {
       const { items } = req.body;
