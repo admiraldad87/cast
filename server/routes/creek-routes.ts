@@ -455,19 +455,12 @@ router.post('/api/creek-favorites/toggle', checkPermission('manage-creek-favorit
         .where(eq(creeks.id, creekId));
         
       // Import WebSocket notification utilities
-      const { sendPushNotification } = await import('../utils/websocket-manager');
+      const { sendCreekFavoriteNotification } = await import('../utils/websocket-manager');
       
-      // Send a notification to the user
+      // Send a notification to the user using the dedicated creek favorite notification
       if (creekDetails) {
-        sendPushNotification(userId, {
-          type: 'creek_favorite_added',
-          message: `You've added ${creekDetails.name || 'a creek'} to your favorites`,
-          creekId,
-          creekName: creekDetails.name || 'Unknown creek',
-          county: creekDetails.county || 'Unknown county',
-          state: creekDetails.state || 'Unknown state',
-          timestamp: new Date().toISOString()
-        });
+        // Send the notification through the WebSocket notification system
+        await sendCreekFavoriteNotification(userId, creekId);
       }
       
       return res.json({ 
