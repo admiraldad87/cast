@@ -74,8 +74,8 @@ class NotificationService {
       // Store in database using raw query since the notifications table might not be in the schema
       await db.execute(`
         INSERT INTO notifications (user_id, type, message, created_at, is_read, metadata)
-        VALUES (${userId}, '${type}', '${message.replace(/'/g, "'"'"'")}', now(), false, '${JSON.stringify(metadata)}')
-      `);
+        VALUES ($1, $2, $3, now(), false, $4)
+      `, [userId, type, message, JSON.stringify(metadata)]);
 
       // Send in-app notifications (WebSocket)
       if (

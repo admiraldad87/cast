@@ -102,13 +102,20 @@ export default function NotificationsPage() {
 
   return (
     <div className="container max-w-md mx-auto p-4 pt-20 pb-24">
-      <div className="flex items-center mb-6">
-        <Link href="/">
-          <Button variant="ghost" size="icon" className="mr-2">
-            <ChevronLeft className="h-5 w-5" />
+      <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center">
+          <Link href="/">
+            <Button variant="ghost" size="icon" className="mr-2">
+              <ChevronLeft className="h-5 w-5" />
+            </Button>
+          </Link>
+          <h1 className="text-2xl font-bold">Notifications</h1>
+        </div>
+        <Link href="/notification-preferences">
+          <Button variant="outline" size="sm">
+            Settings
           </Button>
         </Link>
-        <h1 className="text-2xl font-bold">Notifications</h1>
       </div>
       
       {isLoading ? (

@@ -25,6 +25,7 @@ import CollectionDetailPage from "@/pages/collection-detail";
 import CreatorDashboard from "@/pages/creator-dashboard";
 import NotificationsPage from "@/pages/notifications";
 import NotificationsTestPage from "@/pages/notifications-test";
+import NotificationPreferencesPage from "@/pages/notification-preferences";
 import AdminRoadmap from "@/pages/admin/roadmap";
 import RoadmapPage from "@/pages/roadmap";
 import PopularCreeksPage from "@/pages/popular-creeks";
@@ -396,6 +397,10 @@ function Router() {
         <Route
           path="/notifications"
           component={() => <ProtectedRoute component={NotificationsPage} />}
+        />
+        <Route
+          path="/notification-preferences"
+          component={() => <ProtectedRoute component={NotificationPreferencesPage} />}
         />
         <Route
           path="/notifications-test"
