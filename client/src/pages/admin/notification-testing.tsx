@@ -8,7 +8,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { TriangleAlert, CheckCircle, XCircle, RefreshCw, Send, MessageSquare, Mail } from "lucide-react";
-import AdminLayout from "@/components/admin/layout";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { Textarea } from "@/components/ui/textarea";
@@ -219,7 +218,6 @@ const NotificationTesting = () => {
   };
 
   return (
-    <AdminLayout>
       <div className="container py-10 relative">
         <div className="flex flex-col gap-6">
           <div className="flex justify-between items-center">
@@ -440,7 +438,6 @@ const NotificationTesting = () => {
           </Tabs>
         </div>
       </div>
-    </AdminLayout>
   );
 };
 
