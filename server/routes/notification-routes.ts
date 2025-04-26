@@ -185,10 +185,10 @@ router.get('/', authenticateJWT, async (req, res) => {
     // Using direct query instead of db.query builder due to schema compatibility
     const { rows: notificationsData } = await db.execute(`
       SELECT * FROM notifications 
-      WHERE user_id = ${userId}
+      WHERE user_id = $1
       ORDER BY created_at DESC
-      LIMIT ${limit} OFFSET ${offset}
-    `);
+      LIMIT $2 OFFSET $3
+    `, [userId, limit, offset]);
     
     return res.json(notificationsData);
   } catch (error) {
@@ -215,9 +215,9 @@ router.patch('/:id/read', authenticateJWT, async (req, res) => {
     const { rows: [updatedNotification] } = await db.execute(`
       UPDATE notifications
       SET is_read = true
-      WHERE id = ${notificationId} AND user_id = ${userId}
+      WHERE id = $1 AND user_id = $2
       RETURNING *
-    `);
+    `, [notificationId, userId]);
     
     if (!updatedNotification) {
       return res.status(404).json({ error: 'Notification not found' });
@@ -243,8 +243,8 @@ router.post('/mark-all-read', authenticateJWT, async (req, res) => {
     await db.execute(`
       UPDATE notifications
       SET is_read = true
-      WHERE user_id = ${userId}
-    `);
+      WHERE user_id = $1
+    `, [userId]);
     
     return res.json({ success: true, message: 'All notifications marked as read' });
   } catch (error) {

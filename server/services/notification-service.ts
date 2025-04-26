@@ -358,8 +358,8 @@ class NotificationService {
       // Store the broadcast notification for all users - using SQL
       await db.execute(`
         INSERT INTO notifications (type, message, created_at, is_read, metadata, is_broadcast)
-        VALUES ('${type}', '${message.replace(/'/g, "'"'"'")}', now(), false, '${JSON.stringify(broadcastMetadata)}', true)
-      `);
+        VALUES ($1, $2, now(), false, $3, true)
+      `, [type, message, JSON.stringify(broadcastMetadata)]);
       
       // Send to all connected WebSocket clients
       wsManager.broadcastMessage({
