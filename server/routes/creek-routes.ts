@@ -140,10 +140,33 @@ router.post('/api/creeks/:id/refresh', async (req, res) => {
     // Force a cache refresh to ensure we get the latest data
     const creek = await getCachedCreekDetails(creekId, { forceRefresh: true });
     
+    // Import WebSocket notification utilities
+    const { sendPushNotification } = await import('../utils/websocket-manager');
+    
+    // Query who has favorited this creek so we can send them notifications
+    const favoriteUsers = await db
+      .select({ 
+        userId: creekFavorites.userId
+      })
+      .from(creekFavorites)
+      .where(eq(creekFavorites.creekId, creekId));
+    
+    // Send notification to each user who has favorited this creek
+    favoriteUsers.forEach(user => {
+      sendPushNotification(user.userId, {
+        type: 'creek_updated',
+        message: `${creek.name} data has been updated with fresh information`,
+        creekId: creek.id,
+        creekName: creek.name,
+        timestamp: new Date().toISOString()
+      });
+    });
+    
     res.json({ 
       success: true, 
       message: 'Creek metadata refreshed successfully',
-      creek
+      creek,
+      notificationsCount: favoriteUsers.length
     });
   } catch (error) {
     console.error('Error refreshing creek metadata:', error);
@@ -417,7 +440,40 @@ router.post('/api/creek-favorites/toggle', checkPermission('manage-creek-favorit
         })
         .returning();
       
-      return res.json({ added: true, removed: false, favorite: newFavorite });
+      // Get the creek details for the notification
+      const [creekDetails] = await db
+        .select({
+          id: creeks.id,
+          name: creeks.name,
+          county: counties.countyName,
+          state: counties.stateCode
+        })
+        .from(creeks)
+        .leftJoin(counties, eq(creeks.countyId, counties.id))
+        .where(eq(creeks.id, creekId));
+        
+      // Import WebSocket notification utilities
+      const { sendPushNotification } = await import('../utils/websocket-manager');
+      
+      // Send a notification to the user
+      if (creekDetails) {
+        sendPushNotification(userId, {
+          type: 'creek_favorite_added',
+          message: `You've added ${creekDetails.name || 'a creek'} to your favorites`,
+          creekId,
+          creekName: creekDetails.name || 'Unknown creek',
+          county: creekDetails.county || 'Unknown county',
+          state: creekDetails.state || 'Unknown state',
+          timestamp: new Date().toISOString()
+        });
+      }
+      
+      return res.json({ 
+        added: true, 
+        removed: false, 
+        favorite: newFavorite,
+        creek: creekDetails
+      });
     }
   } catch (error) {
     console.error('Error toggling creek favorite:', error);

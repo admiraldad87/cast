@@ -16,7 +16,7 @@ router.post('/api/admin/import-usgs-creeks', checkPermission('admin'), async (re
     logger.info(`Starting USGS creek import process for states: ${states ? states.join(', ') : 'ALL'}`);
     
     // Start the import process in the background
-    exec('npx tsx scripts/import-usgs-creeks.ts', (error, stdout, stderr) => {
+    const importProcess = exec('npx tsx scripts/import-usgs-creeks.ts', (error, stdout, stderr) => {
       if (error) {
         logger.error(`Import process error: ${error.message}`);
         return;
@@ -24,10 +24,18 @@ router.post('/api/admin/import-usgs-creeks', checkPermission('admin'), async (re
       
       if (stderr) {
         logger.error(`Import process stderr: ${stderr}`);
-        return;
       }
       
       logger.info(`Import process completed with output: ${stdout}`);
+    });
+    
+    // Log real-time output from the import process
+    importProcess.stdout?.on('data', (data) => {
+      logger.info(`Import process output: ${data.toString().trim()}`);
+    });
+    
+    importProcess.stderr?.on('data', (data) => {
+      logger.warn(`Import process stderr: ${data.toString().trim()}`);
     });
     
     // Return success immediately, since the process runs in the background

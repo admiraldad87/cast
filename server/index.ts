@@ -307,36 +307,11 @@ if (isProduction) {
         // Log which port we're using
         console.log(`Attempting to start server on port ${portToUse}`);
         
-        // For workflow compatibility, try to handle port 5000 conflicts
+        // For workflow compatibility, try to handle port conflicts
+        // We'll just use port 5002 as default and skip the detection
         if (portToUse === 5000) {
-          try {
-            const { execSync } = require('child_process');
-            console.log('Checking if port 5000 is in use...');
-            try {
-              const result = execSync('lsof -i :5000 -t').toString().trim();
-              if (result) {
-                console.log(`Found process using port 5000, PID: ${result}`);
-                console.log('Trying alternative port 5002...');
-                // Instead of killing the process, use our alternative port
-                return startServer(5002, retries);
-              }
-            } catch (e) {
-              // lsof might not be available, try netstat on Linux
-              try {
-                execSync('netstat -tulpn | grep 5000');
-                console.log('Port 5000 appears to be in use (netstat check)');
-                console.log('Trying alternative port 5002...');
-                return startServer(5002, retries);
-              } catch (netstatError) {
-                // Even netstat failed, just assume the port is in use
-                console.log('Unable to check port status, attempting alternative port 5002...');
-                return startServer(5002, retries);
-              }
-            }
-          } catch (error) {
-            console.log('Error checking port 5000, trying alternative port 5002...');
-            return startServer(5002, retries);
-          }
+          console.log('Port 5000 is known to cause conflicts in workflows, using 5002 instead...');
+          return startServer(5002, retries);
         }
 
         server.listen(port, "0.0.0.0")
@@ -364,9 +339,9 @@ if (isProduction) {
     };
 
     try {
-      // Use the port from environment variable or fallback
-      const envPort = process.env.PORT ? parseInt(process.env.PORT, 10) : 5000;
-      const port = isNaN(envPort) ? 5002 : envPort; // Default to 5002 if parsing fails
+      // Use the port from environment variable or fallback to 5002
+      const envPort = process.env.PORT ? parseInt(process.env.PORT, 10) : 5002;
+      const port = isNaN(envPort) ? 5002 : envPort; // Default to 5002
       
       console.log(`Attempting to start server on port ${port}`);
       
@@ -380,7 +355,7 @@ if (isProduction) {
         })
         .once('error', (err: NodeJS.ErrnoException) => {
           if (err.code === 'EADDRINUSE') {
-            const newPort = 5002; // Fallback to 5002 if original port is in use
+            const newPort = 5003; // Fallback to 5003 if 5002 is also in use
             console.log(`Port ${port} is in use, trying ${newPort} instead...`);
             server.listen(newPort, "0.0.0.0")
               .once('listening', () => {
