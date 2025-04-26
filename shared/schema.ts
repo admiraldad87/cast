@@ -353,6 +353,13 @@ export const themes = pgTable("themes", {
   colors: json("colors").notNull(), // JSON object with color values
   headerColors: json("header_colors"), // JSON object with header-specific colors
   sidebarColors: json("sidebar_colors"), // JSON object with sidebar-specific colors
+  navMenuColors: json("nav_menu_colors"), // Navigation menu colors
+  creekContainerColors: json("creek_container_colors"), // Favorited/popular creeks container
+  iconColors: json("icon_colors"), // Various icon colors (sidebar, navigation, logout)
+  buttonColors: json("button_colors"), // Button styling (signup/login, view cast)
+  cardColors: json("card_colors"), // Card styling and icons
+  avatarColors: json("avatar_colors"), // Default avatar colors
+  backgroundElementColors: json("background_element_colors"), // Floating dynamic background icons
   cssDesktop: text("css_desktop"), // Desktop-specific CSS
   cssTablet: text("css_tablet"),   // Tablet-specific CSS
   cssMobile: text("css_mobile"),   // Mobile-specific CSS

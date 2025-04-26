@@ -60,6 +60,13 @@ router.post('/', requireAdmin, async (req, res) => {
       colors, 
       headerColors, 
       sidebarColors,
+      navMenuColors,
+      creekContainerColors,
+      iconColors,
+      buttonColors,
+      cardColors,
+      avatarColors,
+      backgroundElementColors,
       cssDesktop, 
       cssTablet, 
       cssMobile, 
@@ -86,8 +93,15 @@ router.post('/', requireAdmin, async (req, res) => {
         displayName,
         colorScheme: colorScheme || 'light',
         colors,
-        headerColors, // Include headerColors in the creation
-        sidebarColors, // Include sidebarColors in the creation
+        headerColors,
+        sidebarColors,
+        navMenuColors,
+        creekContainerColors,
+        iconColors,
+        buttonColors,
+        cardColors,
+        avatarColors,
+        backgroundElementColors,
         cssDesktop,
         cssTablet,
         cssMobile,
@@ -118,6 +132,13 @@ router.put('/:id', requireAdmin, async (req, res) => {
       colors, 
       headerColors, 
       sidebarColors,
+      navMenuColors,
+      creekContainerColors,
+      iconColors,
+      buttonColors,
+      cardColors,
+      avatarColors,
+      backgroundElementColors,
       cssDesktop, 
       cssTablet, 
       cssMobile, 
@@ -127,8 +148,6 @@ router.put('/:id', requireAdmin, async (req, res) => {
     
     // Log the request body for debugging
     console.log('Theme update request body:', JSON.stringify(req.body));
-    console.log('headerColors received:', headerColors);
-    console.log('sidebarColors received:', sidebarColors);
     
     // Basic validation
     if (!name || !displayName || !colors) {
@@ -149,8 +168,15 @@ router.put('/:id', requireAdmin, async (req, res) => {
         displayName,
         colorScheme: colorScheme || 'light',
         colors,
-        headerColors, // Include headerColors in the update
-        sidebarColors, // Include sidebarColors in the update
+        headerColors,
+        sidebarColors,
+        navMenuColors,
+        creekContainerColors,
+        iconColors,
+        buttonColors,
+        cardColors,
+        avatarColors,
+        backgroundElementColors,
         cssDesktop,
         cssTablet,
         cssMobile,
