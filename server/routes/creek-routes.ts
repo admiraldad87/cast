@@ -37,6 +37,9 @@ router.get('/api/counties', async (req, res) => {
         [String(req.query.state).toUpperCase()] : 
       undefined;
     
+    console.log(`API - Counties endpoint called with state filter: ${JSON.stringify(stateFilter)}`);
+    console.log(`API - Request query: ${JSON.stringify(req.query)}`);
+    
     // Get cached counties (or fresh if not cached) with optional state filter
     const allCounties = await getCachedCounties({}, stateFilter);
     

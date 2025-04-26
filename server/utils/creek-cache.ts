@@ -177,13 +177,10 @@ export async function getCachedCounties(options: CacheOptions = {}, states?: str
     allowedStates;
   
   console.log(`Filtering counties by states: ${filterStates.join(', ')}`);
+  console.log(`State filter parameter: ${JSON.stringify(states)}`);
   
-  // Added debugging for state filter
-  console.log(`State filter: ${JSON.stringify(states)}`);
-  
-  // Temporarily modified to show all counties for the filtered states,
-  // whether they have creeks or not, to help with debugging
-  const countiesWithCreeks = await db
+  // Create the query with state filtering
+  let query = db
     .select({
       id: counties.id,
       stateCode: counties.stateCode,
@@ -191,9 +188,16 @@ export async function getCachedCounties(options: CacheOptions = {}, states?: str
       countyCode: counties.countyCode,
       countyName: counties.countyName
     })
-    .from(counties)
-    .where(inArray(counties.stateCode, filterStates))
-    .orderBy(counties.stateName, counties.countyName);
+    .from(counties);
+    
+  // Apply the state filter only if we have states to filter by
+  if (filterStates.length > 0) {
+    console.log(`Applying state filter for: ${filterStates.join(', ')}`);
+    query = query.where(inArray(counties.stateCode, filterStates));
+  }
+  
+  // Execute the query with ordering
+  const countiesWithCreeks = await query.orderBy(counties.stateName, counties.countyName);
   
   console.log(`Found ${countiesWithCreeks.length} counties with creeks for states: ${filterStates.join(', ')}`);
   
