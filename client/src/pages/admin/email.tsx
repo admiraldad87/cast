@@ -5,7 +5,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { queryClient } from '@/lib/queryClient';
 
-import AdminLayout from '@/components/admin/layout';
 import { Button } from '@/components/ui/button';
 import {
   Form,
@@ -290,7 +289,6 @@ export default function AdminEmailPage() {
   };
 
   return (
-    <AdminLayout title="Email Management">
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2">
           <Card>
@@ -608,6 +606,5 @@ export default function AdminEmailPage() {
           )}
         </div>
       </div>
-    </AdminLayout>
   );
 }
