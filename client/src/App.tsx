@@ -507,6 +507,16 @@ function Router() {
           )}
         />
         <Route
+          path="/admin/notification-testing"
+          component={() => (
+            <ProtectedRoute
+              component={lazy(() => import("@/pages/admin/notification-testing"))}
+              requireAdmin
+              layout={AdminLayout}
+            />
+          )}
+        />
+        <Route
           path="/admin/tutorial-management"
           component={() => (
             <Suspense
