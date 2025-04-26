@@ -174,7 +174,7 @@ export class NotificationService {
       await db.insert(notifications).values({
         userId: userId,
         message: data.message,
-        type: data.type,
+        type: data.type as any, // Type assertion due to string enum mismatch
         isRead: false,
         metadata: {
           title: data.title,
@@ -271,15 +271,15 @@ export class NotificationService {
 
             if (data.flowRate !== undefined) {
               updateType = 'flow';
-              oldValue = data.oldFlowRate;
-              newValue = data.flowRate;
+              oldValue = data.oldFlowRate !== undefined ? String(data.oldFlowRate) : null;
+              newValue = String(data.flowRate);
             } else if (data.depth !== undefined) {
               updateType = 'depth';
-              oldValue = data.oldDepth;
-              newValue = data.depth;
+              oldValue = data.oldDepth !== undefined ? String(data.oldDepth) : null;
+              newValue = String(data.depth);
             } else if (data.status) {
               updateType = 'status';
-              oldValue = data.oldStatus;
+              oldValue = data.oldStatus || null;
               newValue = data.status;
             }
 
