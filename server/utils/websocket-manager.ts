@@ -276,27 +276,21 @@ export async function sendCreekUpdateNotifications(
       
       // Check if user has SMS notifications enabled for creek updates
       try {
-        // Import userNotificationPreferences from the schema to avoid circular dependencies
-        const { userNotificationPreferences } = await import('../../shared/schema');
+        // Import the NotificationService to handle preference checking
+        const { NotificationService } = await import('../services/notification-service');
         
-        // Fetch user notification preferences from the database
-        const [userPrefs] = await db
-          .select()
-          .from(userNotificationPreferences)
-          .where(eq(userNotificationPreferences.userId, userId));
+        // Get user notification preferences
+        const userPrefs = await NotificationService.getUserPreferences(userId);
         
-        // Get user phone number if they have SMS notifications enabled
+        // Check if SMS notifications are enabled for creek updates
         if (userPrefs && userPrefs.smsNotificationsEnabled && userPrefs.smsCreekUpdates) {
-          // Get user with phone information
-          const [user] = await db
-            .select()
-            .from(users)
-            .where(eq(users.id, userId));
+          // Get user phone number (only returns if verified)
+          const phoneNumber = await NotificationService.getUserPhoneNumber(userId);
           
-          // Only send SMS if the user has a verified phone number
-          if (user && user.phoneNumber && user.phoneVerified) {
+          // Only send SMS if we have a valid phone number
+          if (phoneNumber) {
             await sendCreekUpdateSMS(
-              user.phoneNumber,
+              phoneNumber,
               creek.name,
               updateType,
               oldValue,
@@ -358,27 +352,21 @@ export async function sendCreekFavoriteNotification(
     
     // Also send SMS notification if enabled
     try {
-      // Import userNotificationPreferences from the schema to avoid circular dependencies
-      const { userNotificationPreferences } = await import('../../shared/schema');
+      // Import the NotificationService to handle preference checking
+      const { NotificationService } = await import('../services/notification-service');
       
-      // Fetch user notification preferences
-      const [userPrefs] = await db
-        .select()
-        .from(userNotificationPreferences)
-        .where(eq(userNotificationPreferences.userId, userId));
+      // Get user notification preferences
+      const userPrefs = await NotificationService.getUserPreferences(userId);
       
       // Check if SMS notifications are enabled for creek favorites
       if (userPrefs && userPrefs.smsNotificationsEnabled && userPrefs.smsFavoriteCreekUpdates) {
-        // Get user with phone information
-        const [user] = await db
-          .select()
-          .from(users)
-          .where(eq(users.id, userId));
+        // Get user phone number (only returns if verified)
+        const phoneNumber = await NotificationService.getUserPhoneNumber(userId);
         
-        // Only send SMS if the user has a verified phone number
-        if (user && user.phoneNumber && user.phoneVerified) {
+        // Only send SMS if we have a valid phone number
+        if (phoneNumber) {
           const message = `OurCasts: You've added ${creek.name} to your favorites. You'll receive SMS notifications when conditions change significantly.`;
-          await sendSMS(user.phoneNumber, message);
+          await sendSMS(phoneNumber, message);
           logger.info(`SMS notification sent to user ${userId} for new creek favorite`);
         }
       }
