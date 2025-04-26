@@ -7,6 +7,9 @@ import { z } from 'zod';
 // Import the correct JWT authentication middleware
 import jwt from 'jsonwebtoken';
 import { Request, Response, NextFunction } from 'express';
+import { smsService } from '../services/sms-service';
+import { emailService } from '../services/email-service';
+import { notificationService } from '../services/notification-service';
 
 // Create authenticateJWT middleware
 const authenticateJWT = (req: Request, res: Response, next: NextFunction) => {
@@ -250,6 +253,166 @@ router.post('/mark-all-read', authenticateJWT, async (req, res) => {
   } catch (error) {
     logger.error('Error marking all notifications as read:', error);
     return res.status(500).json({ error: 'Failed to mark all notifications as read' });
+  }
+});
+
+// Schema for SMS test message
+const smsTestSchema = z.object({
+  phoneNumber: z.string()
+    .min(10, 'Phone number must be at least 10 digits')
+    .refine(val => /^\+?[1-9]\d{1,14}$/.test(val), {
+      message: "Phone number must be in E.164 format (e.g. +12025551234)"
+    }),
+  message: z.string()
+    .min(1, 'Message is required')
+    .max(1500, 'Message must be less than 1500 characters')
+    .default('This is a test SMS notification from CreekCast'),
+});
+
+// Send a test SMS notification (admin only)
+router.post('/test-sms', authenticateJWT, async (req, res) => {
+  try {
+    const userId = req.user?.id;
+    const isAdmin = req.user?.isAdmin || false;
+    
+    if (!userId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+    
+    // Check if user is an admin
+    if (!isAdmin) {
+      return res.status(403).json({ error: 'Admin access required' });
+    }
+    
+    // Validate request body
+    const validationResult = smsTestSchema.safeParse(req.body);
+    
+    if (!validationResult.success) {
+      return res.status(400).json({ 
+        error: 'Invalid test SMS data',
+        details: validationResult.error.errors
+      });
+    }
+    
+    const { phoneNumber, message } = validationResult.data;
+    
+    // Check if SMS service is available
+    if (!smsService.isAvailable()) {
+      return res.status(503).json({ 
+        error: 'SMS service is not configured',
+        details: 'Twilio credentials or phone number are missing. Please check your environment variables.'
+      });
+    }
+    
+    // Format phone number if it doesn't start with +
+    const formattedPhoneNumber = phoneNumber.startsWith('+') 
+      ? phoneNumber 
+      : `+${phoneNumber}`;
+    
+    // Send test SMS
+    const sent = await smsService.sendSms(formattedPhoneNumber, message);
+    
+    if (sent) {
+      logger.info(`Test SMS sent to ${formattedPhoneNumber} by admin user ${userId}`);
+      return res.json({ 
+        success: true, 
+        message: `Test SMS sent to ${formattedPhoneNumber}` 
+      });
+    } else {
+      logger.error(`Failed to send test SMS to ${formattedPhoneNumber}`);
+      return res.status(500).json({ 
+        error: 'Failed to send test SMS',
+        details: 'SMS service reported a failure. Check server logs for details.'
+      });
+    }
+  } catch (error) {
+    logger.error('Error sending test SMS:', error);
+    return res.status(500).json({ error: 'Failed to send test SMS notification' });
+  }
+});
+
+// Schema for email test message
+const emailTestSchema = z.object({
+  email: z.string()
+    .email('Invalid email address format')
+    .min(5, 'Email address is required'),
+  subject: z.string()
+    .min(1, 'Subject is required')
+    .max(100, 'Subject must be less than 100 characters')
+    .default('Test Email Notification from CreekCast'),
+  message: z.string()
+    .min(1, 'Message is required')
+    .max(5000, 'Message must be less than 5000 characters')
+    .default('This is a test email notification from CreekCast. If you received this message, email notifications are working correctly.')
+});
+
+// Send a test email notification (admin only)
+router.post('/test-email', authenticateJWT, async (req, res) => {
+  try {
+    const userId = req.user?.id;
+    const isAdmin = req.user?.isAdmin || false;
+    
+    if (!userId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+    
+    // Check if user is an admin
+    if (!isAdmin) {
+      return res.status(403).json({ error: 'Admin access required' });
+    }
+    
+    // Validate request body
+    const validationResult = emailTestSchema.safeParse(req.body);
+    
+    if (!validationResult.success) {
+      return res.status(400).json({ 
+        error: 'Invalid test email data',
+        details: validationResult.error.errors
+      });
+    }
+    
+    const { email, subject, message } = validationResult.data;
+    
+    // Check if email service is available
+    if (!emailService.isAvailable()) {
+      return res.status(503).json({ 
+        error: 'Email service is not configured',
+        details: 'SendGrid API key is missing. Please check your environment variables.'
+      });
+    }
+    
+    // Format HTML content
+    const htmlContent = `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h2 style="color: #2c3e50;">CreekCast Test Email</h2>
+        <p style="font-size: 16px; line-height: 1.6;">${message}</p>
+        <hr style="border: 1px solid #eee; margin: 20px 0;" />
+        <p style="color: #7f8c8d; font-size: 12px;">
+          This is a test email sent by an administrator from CreekCast.
+          Sent on: ${new Date().toLocaleString()}
+        </p>
+      </div>
+    `;
+    
+    // Send test email
+    const sent = await emailService.sendEmail(email, subject, htmlContent, message);
+    
+    if (sent) {
+      logger.info(`Test email sent to ${email} by admin user ${userId}`);
+      return res.json({ 
+        success: true, 
+        message: `Test email sent to ${email}` 
+      });
+    } else {
+      logger.error(`Failed to send test email to ${email}`);
+      return res.status(500).json({ 
+        error: 'Failed to send test email',
+        details: 'Email service reported a failure. Check server logs for details.'
+      });
+    }
+  } catch (error) {
+    logger.error('Error sending test email:', error);
+    return res.status(500).json({ error: 'Failed to send test email notification' });
   }
 });
 
