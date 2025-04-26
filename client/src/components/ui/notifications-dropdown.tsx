@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Bell, Trash2, Coins, Users, Info } from "lucide-react";
+import { Bell, Droplet, Heart, Trash2, Coins, Users, Info } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatDistance } from "date-fns";
 import {
@@ -12,15 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useToast } from "@/hooks/use-toast";
-
-interface Notification {
-  id: number;
-  type: "collection_follow" | "bass_coins" | "system";
-  message: string;
-  isRead: boolean;
-  metadata: any;
-  createdAt: string;
-}
+import { Notification } from "@/types/notification";
 
 export function NotificationsDropdown() {
   const { toast } = useToast();

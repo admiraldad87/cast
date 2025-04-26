@@ -1,20 +1,12 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatDistance } from "date-fns";
-import { Trash2, Coins, Users, Info, ChevronLeft } from "lucide-react";
+import { Bell, ChevronLeft, Coins, Droplet, Heart, Info, Trash2, Users } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { useEffect } from "react";
 import { Link } from "wouter";
-
-interface Notification {
-  id: number;
-  type: "collection_follow" | "bass_coins" | "system";
-  message: string;
-  isRead: boolean;
-  metadata: any;
-  createdAt: string;
-}
+import { Notification } from "@/types/notification";
 
 export default function NotificationsPage() {
   const { toast } = useToast();
