@@ -169,6 +169,13 @@ export type ThemeData = {
   colors: ThemeColors;
   headerColors?: ThemeColors;
   sidebarColors?: ThemeColors;
+  navMenuColors?: ThemeColors;
+  creekContainerColors?: ThemeColors;
+  iconColors?: ThemeColors;
+  buttonColors?: ThemeColors;
+  cardColors?: ThemeColors;
+  avatarColors?: ThemeColors;
+  backgroundElementColors?: ThemeColors;
   cssDesktop?: string;
   cssTablet?: string;
   cssMobile?: string;

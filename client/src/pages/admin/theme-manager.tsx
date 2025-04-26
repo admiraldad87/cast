@@ -81,6 +81,13 @@ const themeFormSchema = z.object({
   // Make the entire object optional as well as individual properties
   headerColors: optionalColorSchema.optional().or(z.object({})),
   sidebarColors: optionalColorSchema.optional().or(z.object({})),
+  navMenuColors: optionalColorSchema.optional().or(z.object({})),
+  creekContainerColors: optionalColorSchema.optional().or(z.object({})),
+  iconColors: optionalColorSchema.optional().or(z.object({})),
+  buttonColors: optionalColorSchema.optional().or(z.object({})),
+  cardColors: optionalColorSchema.optional().or(z.object({})),
+  avatarColors: optionalColorSchema.optional().or(z.object({})),
+  backgroundElementColors: optionalColorSchema.optional().or(z.object({})),
   cssDesktop: z.string().optional().or(z.literal('')),
   cssTablet: z.string().optional().or(z.literal('')),
   cssMobile: z.string().optional().or(z.literal(''))
@@ -134,6 +141,69 @@ const ThemeManager = () => {
         muted: ''
       },
       sidebarColors: {
+        background: '',
+        foreground: '',
+        primary: '',
+        secondary: '',
+        accent: '',
+        card: '',
+        muted: ''
+      },
+      navMenuColors: {
+        background: '',
+        foreground: '',
+        primary: '',
+        secondary: '',
+        accent: '',
+        card: '',
+        muted: ''
+      },
+      creekContainerColors: {
+        background: '',
+        foreground: '',
+        primary: '',
+        secondary: '',
+        accent: '',
+        card: '',
+        muted: ''
+      },
+      iconColors: {
+        background: '',
+        foreground: '',
+        primary: '',
+        secondary: '',
+        accent: '',
+        card: '',
+        muted: ''
+      },
+      buttonColors: {
+        background: '',
+        foreground: '',
+        primary: '',
+        secondary: '',
+        accent: '',
+        card: '',
+        muted: ''
+      },
+      cardColors: {
+        background: '',
+        foreground: '',
+        primary: '',
+        secondary: '',
+        accent: '',
+        card: '',
+        muted: ''
+      },
+      avatarColors: {
+        background: '',
+        foreground: '',
+        primary: '',
+        secondary: '',
+        accent: '',
+        card: '',
+        muted: ''
+      },
+      backgroundElementColors: {
         background: '',
         foreground: '',
         primary: '',
@@ -231,8 +301,15 @@ const ThemeManager = () => {
         isDefault: selectedTheme.isDefault,
         isActive: selectedTheme.isActive,
         colors: selectedTheme.colors,
-        headerColors: selectedTheme.headerColors,
-        sidebarColors: selectedTheme.sidebarColors,
+        headerColors: selectedTheme.headerColors || {},
+        sidebarColors: selectedTheme.sidebarColors || {},
+        navMenuColors: selectedTheme.navMenuColors || {},
+        creekContainerColors: selectedTheme.creekContainerColors || {},
+        iconColors: selectedTheme.iconColors || {},
+        buttonColors: selectedTheme.buttonColors || {},
+        cardColors: selectedTheme.cardColors || {},
+        avatarColors: selectedTheme.avatarColors || {},
+        backgroundElementColors: selectedTheme.backgroundElementColors || {},
         cssDesktop: selectedTheme.cssDesktop || '',
         cssTablet: selectedTheme.cssTablet || '',
         cssMobile: selectedTheme.cssMobile || ''
@@ -246,11 +323,16 @@ const ThemeManager = () => {
     // Prepare formatted data, preserving all values including empty strings
     const formattedData = {
       ...data,
-      // Keep all headerColors values, even empty ones
+      // Ensure all color objects exist, even if empty
       headerColors: data.headerColors || {},
-      
-      // Keep all sidebarColors values, even empty ones
-      sidebarColors: data.sidebarColors || {}
+      sidebarColors: data.sidebarColors || {},
+      navMenuColors: data.navMenuColors || {},
+      creekContainerColors: data.creekContainerColors || {},
+      iconColors: data.iconColors || {},
+      buttonColors: data.buttonColors || {},
+      cardColors: data.cardColors || {},
+      avatarColors: data.avatarColors || {},
+      backgroundElementColors: data.backgroundElementColors || {}
     };
     
     if (data.id) {
