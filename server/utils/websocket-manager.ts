@@ -312,8 +312,8 @@ export async function sendCreekUpdateNotifications(
       
       // Check if user has SMS notifications enabled for creek updates
       try {
-        // Import the notification service to handle preference checking
-        const { notificationService } = await import('../services/notification-service');
+        // We'll use direct database queries instead of the notification service
+        // for now since we don't have user preferences table yet
         
         // Get user phone details directly from the database
         // Without user preference tables, we'll just check if they have a verified phone number
@@ -326,14 +326,7 @@ export async function sendCreekUpdateNotifications(
         // Assume all users with verified phone numbers get creek update SMS notifications
         // We'll implement proper preference tables later
         if (user && user.phoneNumber) {
-          // Get user phone number (only returns if verified)
-          const [user] = await db
-            .select({ phoneNumber: users.phoneNumber })
-            .from(users)
-            .where(eq(users.id, userId))
-            .where(eq(users.phoneVerified, true));
-            
-          const phoneNumber = user?.phoneNumber;
+          const phoneNumber = user.phoneNumber;
           
           // Only send SMS if we have a valid phone number
           if (phoneNumber) {
@@ -396,25 +389,21 @@ export async function sendCreekFavoriteNotification(
     
     // Also send SMS notification if enabled
     try {
-      // Import the notification service to handle preference checking
-      const { notificationService } = await import('../services/notification-service');
+      // We'll use direct database queries instead of the notification service
+      // for now since we don't have user preferences table yet
       
-      // Get user preferences directly from the database
-      const [userPrefs] = await db
+      // Get user phone details directly from the database
+      // Without user preference tables, we'll just check if they have a verified phone number
+      const [user] = await db
         .select()
-        .from(userNotificationPreferences)
-        .where(eq(userNotificationPreferences.userId, userId));
+        .from(users)
+        .where(eq(users.id, userId))
+        .where(eq(users.phoneVerified, true));
       
-      // Check if SMS notifications are enabled for creek favorites
-      if (userPrefs && userPrefs.smsNotificationsEnabled && userPrefs.smsFavoriteCreekUpdates) {
-        // Get user phone number (only returns if verified)
-        const [user] = await db
-          .select({ phoneNumber: users.phoneNumber })
-          .from(users)
-          .where(eq(users.id, userId))
-          .where(eq(users.phoneVerified, true));
-          
-        const phoneNumber = user?.phoneNumber;
+      // Assume all users with verified phone numbers want creek favorite SMS notifications
+      // We'll implement proper preference tables later
+      if (user && user.phoneNumber) {
+        const phoneNumber = user.phoneNumber;
         
         // Only send SMS if we have a valid phone number
         if (phoneNumber) {
