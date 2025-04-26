@@ -239,11 +239,12 @@ router.post('/mark-all-read', authenticateJWT, async (req, res) => {
       return res.status(401).json({ error: 'Unauthorized' });
     }
     
-    // Mark all notifications as read
-    await db
-      .update(db.query.notifications)
-      .set({ isRead: true })
-      .where(eq(db.query.notifications.fields.userId, userId));
+    // Mark all notifications as read using raw query
+    await db.execute(`
+      UPDATE notifications
+      SET is_read = true
+      WHERE user_id = ${userId}
+    `);
     
     return res.json({ success: true, message: 'All notifications marked as read' });
   } catch (error) {

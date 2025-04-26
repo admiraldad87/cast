@@ -75,16 +75,37 @@ export default function NotificationPreferencesPage() {
   // Set local state from fetched data
   const [formState, setFormState] = useState<NotificationPreference | null>(null);
 
+  // Default preferences if none exist yet
+  const defaultPreferences: NotificationPreference = {
+    userId: 0, // Will be set by the server
+    emailNotificationsEnabled: true,
+    emailCreekUpdates: true,
+    emailFavoriteCreekUpdates: true,
+    emailSystemAnnouncements: true,
+    smsNotificationsEnabled: false,
+    smsCreekUpdates: false,
+    smsFavoriteCreekUpdates: false,
+    smsSystemAnnouncements: false,
+    inAppNotificationsEnabled: true,
+    inAppCreekUpdates: true,
+    inAppFavoriteCreekUpdates: true,
+    inAppSystemAnnouncements: true
+  };
+
   useEffect(() => {
     if (preferences) {
       setFormState(preferences);
+    } else if (!isLoading && !error) {
+      // Use default preferences if none returned from the server
+      setFormState(defaultPreferences);
     }
-  }, [preferences]);
+  }, [preferences, isLoading, error]);
 
   useEffect(() => {
     if (userProfile) {
-      setPhoneVerified(userProfile.phoneVerified || false);
-      setPhoneNumber(userProfile.phoneNumber || '');
+      setPhoneVerified(userProfile?.phoneVerified || false);
+      setPhoneNumber(userProfile?.phoneNumber || '');
+      console.log('User profile loaded:', userProfile);
     }
   }, [userProfile]);
 
