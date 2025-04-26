@@ -17,6 +17,9 @@ export const users = pgTable("users", {
   updatedAt: timestamp("updated_at").defaultNow(),
   role: text("role").default("user"),
   firstCollectionBonusReceived: boolean("first_collection_bonus_received").default(false),
+  // SMS and notification fields
+  phoneNumber: text("phone_number"),
+  phoneVerified: boolean("phone_verified").default(false),
   // TikTok Authentication 
   tiktokId: text("tiktok_id"),
   tiktokUsername: text("tiktok_username"),
@@ -995,5 +998,51 @@ export type InsertLureImage = z.infer<typeof insertLureImageSchema>;
 export type InsertLureTip = z.infer<typeof insertLureTipSchema>;
 export type InsertUserFavoriteLure = z.infer<typeof insertUserFavoriteLureSchema>;
 export type InsertLureFavorite = z.infer<typeof insertLureFavoriteSchema>;
+
+// User notification preferences
+export const userNotificationPreferences = pgTable("user_notification_preferences", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  // Email notification preferences
+  emailNotificationsEnabled: boolean("email_notifications_enabled").default(true),
+  emailCreekUpdates: boolean("email_creek_updates").default(true),
+  emailFavoriteCreekUpdates: boolean("email_favorite_creek_updates").default(true),
+  emailSystemAnnouncements: boolean("email_system_announcements").default(true),
+  // SMS notification preferences
+  smsNotificationsEnabled: boolean("sms_notifications_enabled").default(false),
+  smsCreekUpdates: boolean("sms_creek_updates").default(false),
+  smsFavoriteCreekUpdates: boolean("sms_favorite_creek_updates").default(false),
+  smsSystemAnnouncements: boolean("sms_system_announcements").default(false),
+  // In-app notification preferences
+  inAppNotificationsEnabled: boolean("in_app_notifications_enabled").default(true),
+  inAppCreekUpdates: boolean("in_app_creek_updates").default(true),
+  inAppFavoriteCreekUpdates: boolean("in_app_favorite_creek_updates").default(true),
+  inAppSystemAnnouncements: boolean("in_app_system_announcements").default(true),
+  // Creek alert thresholds
+  flowRateAlertThreshold: decimal("flow_rate_alert_threshold", { precision: 10, scale: 2 }),
+  depthAlertThreshold: decimal("depth_alert_threshold", { precision: 10, scale: 2 }),
+  // Update frequency settings
+  alertFrequency: text("alert_frequency").default("immediate"), // immediate, hourly, daily
+  alertQuietHoursStart: text("alert_quiet_hours_start"),
+  alertQuietHoursEnd: text("alert_quiet_hours_end"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Relationships
+export const userNotificationPreferencesRelations = relations(userNotificationPreferences, ({ one }) => ({
+  user: one(users, {
+    fields: [userNotificationPreferences.userId],
+    references: [users.id],
+  }),
+}));
+
+// Types
+export type UserNotificationPreference = typeof userNotificationPreferences.$inferSelect;
+export type InsertUserNotificationPreference = typeof userNotificationPreferences.$inferInsert;
+
+// Schemas
+export const insertUserNotificationPreferenceSchema = createInsertSchema(userNotificationPreferences);
+export const selectUserNotificationPreferenceSchema = createSelectSchema(userNotificationPreferences);
 
 export const insertUserSchema = createInsertSchema(users);
