@@ -29,14 +29,26 @@ export function useCreekSearch({ query = '', stateCode, countyId, page = 1, limi
 
 export function useCounties(selectedState?: string) {
   return useQuery({
-    queryKey: ['/api/counties', selectedState],
+    queryKey: ['/api/counties/with-creeks', selectedState],
     queryFn: async () => {
       const params = new URLSearchParams();
-      if (selectedState) params.append('state', selectedState);
+      if (selectedState) params.append('states', selectedState);
       
-      const response = await fetch(`/api/counties${params.toString() ? `?${params.toString()}` : ''}`);
+      const response = await fetch(`/api/counties/with-creeks${params.toString() ? `?${params.toString()}` : ''}`);
       if (!response.ok) throw new Error('Failed to fetch counties');
-      return response.json();
+      
+      // Get the array of counties from the response
+      const countiesArray = await response.json();
+      
+      // Convert to expected format with counties property
+      return { 
+        counties: countiesArray.map((county: any) => ({
+          id: county.id,
+          countyName: county.county_name,
+          stateName: county.state_name,
+          stateCode: county.state_code
+        }))
+      };
     },
     staleTime: 5 * 60 * 1000, // 5 minutes cache
   });
