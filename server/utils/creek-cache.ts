@@ -190,10 +190,9 @@ export async function getCachedCounties(options: CacheOptions = {}, states?: str
       creekCount: sql`count(${creeks.id})`
     })
     .from(counties)
-    .leftJoin(creeks, eq(counties.id, creeks.countyId))
+    .innerJoin(creeks, eq(counties.id, creeks.countyId))
     .where(inArray(counties.stateCode, filterStates))
     .groupBy(counties.id)
-    .having(sql`count(${creeks.id}) > 0`)
     .orderBy(counties.stateName, counties.countyName);
   
   console.log(`Found ${countiesWithCreeks.length} counties with creeks for states: ${filterStates.join(', ')}`);
