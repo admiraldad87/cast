@@ -129,6 +129,7 @@ router.post('/api/creeks/:id/refresh', async (req, res) => {
     clearMetadataCache();
     
     // Force a refresh of the creek metadata from USGS
+    // This will automatically send notifications about significant changes
     const updatedCreek = await refreshCreekMetadata(creekId);
     
     if (!updatedCreek) {
@@ -142,33 +143,20 @@ router.post('/api/creeks/:id/refresh', async (req, res) => {
     // Force a cache refresh to ensure we get the latest data
     const creek = await getCachedCreekDetails(creekId, { forceRefresh: true });
     
-    // Import WebSocket notification utilities
-    const { sendPushNotification } = await import('../utils/websocket-manager');
-    
-    // Query who has favorited this creek so we can send them notifications
-    const favoriteUsers = await db
-      .select({ 
-        userId: creekFavorites.userId
+    // Get the count of users who have favorited this creek
+    const [{ count }] = await db
+      .select({
+        count: sql<number>`count(*)`.mapWith(Number)
       })
       .from(creekFavorites)
       .where(eq(creekFavorites.creekId, creekId));
     
-    // Send notification to each user who has favorited this creek
-    favoriteUsers.forEach(user => {
-      sendPushNotification(user.userId, {
-        type: 'creek_updated',
-        message: `${creek.name} data has been updated with fresh information`,
-        creekId: creek.id,
-        creekName: creek.name,
-        timestamp: new Date().toISOString()
-      });
-    });
-    
+    // Return success response
     res.json({ 
       success: true, 
       message: 'Creek metadata refreshed successfully',
       creek,
-      notificationsCount: favoriteUsers.length
+      notificationsCount: count || 0
     });
   } catch (error) {
     console.error('Error refreshing creek metadata:', error);

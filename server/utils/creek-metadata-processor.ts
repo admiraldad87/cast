@@ -123,11 +123,13 @@ export async function fetchCreekMetadata(
 /**
  * Refreshes metadata for a specific creek and stores it in the database
  * @param creekId The database ID of the creek
+ * @param options Optional parameters
+ * @param options.skipNotifications Skip sending notifications for this update
  * @returns Updated creek with metadata
  */
-export async function refreshCreekMetadata(creekId: number) {
+export async function refreshCreekMetadata(creekId: number, options: { skipNotifications?: boolean } = {}) {
   try {
-    // Get the creek from the database
+    // Get the creek from the database with its current metadata
     const [creek] = await db
       .select()
       .from(creeks)
@@ -137,10 +139,21 @@ export async function refreshCreekMetadata(creekId: number) {
       throw new Error(`Creek with ID ${creekId} not found`);
     }
 
+    // Save the original metadata for comparison
+    const originalMetadata = creek.metadata || {};
+    
+    // Extract the original values for comparison
+    const originalFlowValue = extractCurrentFlowValue(originalMetadata);
+    const originalDepthValue = extractCurrentDepthValue(originalMetadata);
+    
     // Fetch fresh metadata from USGS API with force refresh to bypass cache
-    const metadata = await fetchCreekMetadata(creek.usgsId, {
+    const newMetadata = await fetchCreekMetadata(creek.usgsId, {
       forceRefresh: true,
     });
+
+    // Extract the new values for comparison
+    const newFlowValue = extractCurrentFlowValue(newMetadata);
+    const newDepthValue = extractCurrentDepthValue(newMetadata);
 
     // Update the creek record with the new metadata
     // Also update lastUpdated to ensure proper sorting and display of recently updated creeks
@@ -148,7 +161,7 @@ export async function refreshCreekMetadata(creekId: number) {
     const [updatedCreek] = await db
       .update(creeks)
       .set({
-        metadata,
+        metadata: newMetadata,
         lastUpdated: now, // Update lastUpdated timestamp when metadata is refreshed
       })
       .where(eq(creeks.id, creekId))
@@ -158,10 +171,114 @@ export async function refreshCreekMetadata(creekId: number) {
       `Metadata refreshed for creek ${creek.usgsId} (${creek.name}), lastUpdated set to: ${now.toISOString()}`,
     );
 
+    // Check if we need to send notifications about changes
+    if (!options.skipNotifications) {
+      try {
+        // Import the notification function dynamically to avoid circular dependencies
+        const { sendCreekUpdateNotifications } = await import('./websocket-manager');
+        
+        // Check if flow value has changed significantly (more than 5%)
+        if (
+          originalFlowValue !== null && 
+          newFlowValue !== null && 
+          Math.abs((Number(newFlowValue) - Number(originalFlowValue)) / Number(originalFlowValue)) > 0.05
+        ) {
+          logger.info(`Significant flow change detected for creek ${creek.name}: ${originalFlowValue} -> ${newFlowValue}`);
+          await sendCreekUpdateNotifications(creekId, 'flow', originalFlowValue, newFlowValue);
+        }
+        
+        // Check if depth value has changed significantly (more than 0.5 feet)
+        if (
+          originalDepthValue !== null && 
+          newDepthValue !== null && 
+          Math.abs(Number(newDepthValue) - Number(originalDepthValue)) > 0.5
+        ) {
+          logger.info(`Significant depth change detected for creek ${creek.name}: ${originalDepthValue} -> ${newDepthValue}`);
+          await sendCreekUpdateNotifications(creekId, 'height', originalDepthValue, newDepthValue);
+        }
+      } catch (notificationError) {
+        // Log but don't fail if notifications can't be sent
+        logger.error(`Error sending creek update notifications for creek ${creekId}:`, notificationError);
+      }
+    }
+
     return updatedCreek;
   } catch (error) {
     logger.error(`Error refreshing creek metadata for ID ${creekId}:`, error);
     throw error;
+  }
+}
+
+/**
+ * Extracts the current flow value from creek metadata
+ * @param metadata The creek metadata from USGS API
+ * @returns The current flow value or null if not available
+ */
+export function extractCurrentFlowValue(metadata: USGSApiResponse | null): string | null {
+  if (!metadata?.value?.timeSeries) {
+    return null;
+  }
+
+  try {
+    // Find the time series for discharge (flow)
+    const flowTimeSeries = metadata.value.timeSeries.find(
+      (ts) =>
+        ts.variable?.variableName?.toLowerCase().includes("discharge") ||
+        ts.variable?.variableDescription?.toLowerCase().includes("discharge") ||
+        ts.variable?.variableDescription?.toLowerCase().includes("flow"),
+    );
+
+    if (
+      !flowTimeSeries ||
+      !flowTimeSeries.values ||
+      !flowTimeSeries.values[0]?.value ||
+      !flowTimeSeries.values[0].value[0]?.value
+    ) {
+      return null;
+    }
+
+    // Return the most recent flow value
+    return flowTimeSeries.values[0].value[0].value;
+  } catch (error) {
+    logger.error("Error extracting current flow value from metadata:", error);
+    return null;
+  }
+}
+
+/**
+ * Extracts the current depth value from creek metadata
+ * @param metadata The creek metadata from USGS API
+ * @returns The current depth value or null if not available
+ */
+export function extractCurrentDepthValue(metadata: USGSApiResponse | null): string | null {
+  if (!metadata?.value?.timeSeries) {
+    return null;
+  }
+
+  try {
+    // Find the time series for gage height (depth)
+    const depthTimeSeries = metadata.value.timeSeries.find(
+      (ts) =>
+        ts.variable?.variableName?.toLowerCase().includes("gage height") ||
+        ts.variable?.variableDescription?.toLowerCase().includes("gage height") ||
+        ts.variable?.variableDescription?.toLowerCase().includes("stage") ||
+        ts.variable?.variableDescription?.toLowerCase().includes("height")
+    );
+
+    if (
+      !depthTimeSeries ||
+      !depthTimeSeries.values ||
+      !depthTimeSeries.values[0]?.value ||
+      !depthTimeSeries.values[0].value[0]?.value
+    ) {
+      return null;
+    }
+
+    // Return the most recent depth value
+    return depthTimeSeries.values[0].value[0].value;
+  } catch (error) {
+    logger.error("Error extracting current depth value from metadata:", error);
+    return null;
   }
 }
 

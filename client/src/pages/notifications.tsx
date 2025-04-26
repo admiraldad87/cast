@@ -95,8 +95,16 @@ export default function NotificationsPage() {
         return <Coins className="h-5 w-5 text-yellow-500" />;
       case 'system':
         return <Info className="h-5 w-5 text-gray-500" />;
+      case 'creek_update':
+        return <Droplet className="h-5 w-5 text-blue-600" />;
+      case 'creek_favorite':
+        return <Heart className="h-5 w-5 text-red-500" />;
+      case 'creek_favorite_added':
+        return <Heart className="h-5 w-5 text-red-500" />;
+      case 'creek_updated':
+        return <Droplet className="h-5 w-5 text-blue-600" />;
       default:
-        return null;
+        return <Bell className="h-5 w-5 text-muted-foreground" />;
     }
   };
 

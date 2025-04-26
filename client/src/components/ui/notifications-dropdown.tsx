@@ -91,8 +91,16 @@ export function NotificationsDropdown() {
         return <Coins className="h-4 w-4 text-yellow-500" />;
       case 'system':
         return <Info className="h-4 w-4 text-gray-500" />;
+      case 'creek_update':
+        return <Droplet className="h-4 w-4 text-blue-600" />;
+      case 'creek_favorite':
+        return <Heart className="h-4 w-4 text-red-500" />;
+      case 'creek_favorite_added':
+        return <Heart className="h-4 w-4 text-red-500" />;
+      case 'creek_updated':
+        return <Droplet className="h-4 w-4 text-blue-600" />;
       default:
-        return null;
+        return <Bell className="h-4 w-4 text-muted-foreground" />;
     }
   };
 
