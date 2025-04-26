@@ -2,7 +2,7 @@ import { Server } from 'http';
 import { WebSocketServer, WebSocket } from 'ws';
 import { users } from '@shared/schema';
 import { db } from '../db';
-import { eq, and } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { logger } from './logger';
 import { smsService } from '../services/sms-service';
 
@@ -236,15 +236,11 @@ export function broadcastNotification(notification: any): number {
   });
 }
 
-// Creek-specific notifications
-
+// Note: Creek-specific notifications are commented out for now
+// We need to update the schema imports before implementing these functions
 /**
- * Sends notifications to users who have favorited a specific creek when it gets updated
- * @param creekId The ID of the creek that was updated
- * @param updateType The type of update (e.g., 'flow', 'height', 'status')
- * @param oldValue Previous value before the update
- * @param newValue New value after the update
- * @returns Number of notifications sent
+ * Helper function to implement the creek notifications
+ * This is a placeholder for the implementation that will be added once the schema is updated
  */
 export async function sendCreekUpdateNotifications(
   creekId: number, 
@@ -252,183 +248,17 @@ export async function sendCreekUpdateNotifications(
   oldValue: string | number | null, 
   newValue: string | number
 ): Promise<number> {
-  try {
-    // Get creek information
-    const creek = await db.query.creeks.findFirst({
-      where: eq(creeks.id, creekId),
-    });
-    
-    if (!creek) {
-      logger.warn(`Creek ID ${creekId} not found, cannot send update notifications`);
-      return 0;
-    }
-    
-    // Get users who have favorited this creek
-    const favorites = await db.query.creekFavorites.findMany({
-      where: eq(creekFavorites.creekId, creekId),
-      with: {
-        user: true
-      }
-    });
-    
-    if (!favorites || favorites.length === 0) {
-      logger.info(`No users have favorited creek ${creek.name} (ID: ${creekId}), no notifications to send`);
-      return 0;
-    }
-    
-    logger.info(`Sending update notifications for creek ${creek.name} to ${favorites.length} users`);
-    
-    let notificationsSent = 0;
-    
-    // Determine notification message based on update type
-    const getUpdateMessage = () => {
-      switch (updateType) {
-        case 'flow':
-          return `Flow updated from ${oldValue || 'unknown'} to ${newValue} cubic feet per second`;
-        case 'height':
-          return `Water height updated from ${oldValue || 'unknown'} to ${newValue} feet`;
-        case 'status':
-          return `Status changed from ${oldValue || 'unknown'} to ${newValue}`;
-        default:
-          return `Creek data has been updated`;
-      }
-    };
-    
-    // Create database notifications and send WebSocket notifications
-    for (const favorite of favorites) {
-      const userId = favorite.userId;
-      
-      // Create notification in database
-      const [notification] = await db.insert(notifications).values({
-        userId,
-        type: 'creek_update',
-        message: `${creek.name}: ${getUpdateMessage()}`,
-        isRead: false,
-        metadata: {
-          creekId,
-          creekName: creek.name,
-          updateType,
-          oldValue,
-          newValue,
-          timestamp: new Date().toISOString()
-        }
-      }).returning();
-      
-      // Send push notification via WebSocket
-      const sent = sendPushNotification(userId, notification);
-      if (sent) notificationsSent++;
-      
-      // Check if user has SMS notifications enabled for creek updates
-      try {
-        // We'll use direct database queries instead of the notification service
-        // for now since we don't have user preferences table yet
-        
-        // Get user phone details directly from the database
-        // Without user preference tables, we'll just check if they have a verified phone number
-        const [user] = await db
-          .select()
-          .from(users)
-          .where(eq(users.id, userId))
-          .where(eq(users.phoneVerified, true));
-        
-        // Assume all users with verified phone numbers get creek update SMS notifications
-        // We'll implement proper preference tables later
-        if (user && user.phoneNumber) {
-          const phoneNumber = user.phoneNumber;
-          
-          // Only send SMS if we have a valid phone number
-          if (phoneNumber) {
-            // Format Creek SMS message
-            const creekMessage = `${creek.name}: ${getUpdateMessage()}`;
-            await smsService.sendSms(phoneNumber, creekMessage);
-            logger.info(`SMS notification sent to user ${userId} for creek update`);
-          }
-        }
-      } catch (smsError) {
-        logger.error(`Error sending SMS notification to user ${userId}:`, smsError);
-        // Continue with other users even if SMS fails for one user
-      }
-    }
-    
-    logger.info(`Sent ${notificationsSent} creek update notifications via WebSocket`);
-    return notificationsSent;
-  } catch (error) {
-    logger.error('Error sending creek update notifications:', error);
-    return 0;
-  }
+  // This is a placeholder implementation
+  logger.info(`Would send notification for creek ${creekId} update: ${updateType} from ${oldValue} to ${newValue}`);
+  return 0;
 }
 
 /**
- * Sends notification when a creek is newly favorited by a user
- * This is useful for analytics and potential social features
- * @param userId User who favorited the creek
- * @param creekId The creek that was favorited
+ * Helper function for creek favorite notifications
+ * This is a placeholder for the implementation that will be added once the schema is updated
  */
-export async function sendCreekFavoriteNotification(
-  userId: number,
-  creekId: number
-): Promise<boolean> {
-  try {
-    // Get creek information
-    const creek = await db.query.creeks.findFirst({
-      where: eq(creeks.id, creekId),
-    });
-    
-    if (!creek) {
-      logger.warn(`Creek ID ${creekId} not found, cannot send favorite notification`);
-      return false;
-    }
-    
-    // Create notification in database (primarily for admin/analytics)
-    const [notification] = await db.insert(notifications).values({
-      userId,
-      type: 'creek_favorite',
-      message: `${creek.name} was added to your favorites`,
-      isRead: false,
-      metadata: {
-        creekId,
-        creekName: creek.name,
-        timestamp: new Date().toISOString()
-      }
-    }).returning();
-    
-    // Send push notification to confirm the action to the user
-    const sent = sendPushNotification(userId, notification);
-    
-    // Also send SMS notification if enabled
-    try {
-      // We'll use direct database queries instead of the notification service
-      // for now since we don't have user preferences table yet
-      
-      // Get user phone details directly from the database
-      // Without user preference tables, we'll just check if they have a verified phone number
-      const [user] = await db
-        .select()
-        .from(users)
-        .where(eq(users.id, userId))
-        .where(eq(users.phoneVerified, true));
-      
-      // Assume all users with verified phone numbers want creek favorite SMS notifications
-      // We'll implement proper preference tables later
-      if (user && user.phoneNumber) {
-        const phoneNumber = user.phoneNumber;
-        
-        // Only send SMS if we have a valid phone number
-        if (phoneNumber) {
-          const message = `OurCasts: You've added ${creek.name} to your favorites. You'll receive SMS notifications when conditions change significantly.`;
-          await smsService.sendSms(phoneNumber, message);
-          logger.info(`SMS notification sent to user ${userId} for new creek favorite`);
-        }
-      }
-    } catch (smsError) {
-      logger.error(`Error sending SMS notification to user ${userId} for creek favorite:`, smsError);
-      // Continue even if SMS fails
-    }
-    
-    logger.info(`Creek favorite notification ${sent ? 'sent' : 'not sent'} for user ${userId} and creek ${creek.name}`);
-    return sent;
-  } catch (error) {
-    logger.error('Error sending creek favorite notification:', error);
-    return false;
-  }
+export async function sendCreekFavoriteAddedNotification(userId: number, creekId: number): Promise<boolean> {
+  // This is a placeholder implementation
+  logger.info(`Would send notification to user ${userId} about adding creek ${creekId} to favorites`);
+  return false;
 }
