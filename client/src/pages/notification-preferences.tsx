@@ -89,13 +89,13 @@ export default function NotificationPreferencesPage() {
   });
 
   // Update form values when preferences data is loaded
-  useState(() => {
+  React.useEffect(() => {
     if (preferences) {
       Object.entries(preferences).forEach(([key, value]) => {
         form.setValue(key as keyof NotificationPreferences, value);
       });
     }
-  });
+  }, [preferences, form]);
 
   // Mutation to update notification preferences
   const updatePreferencesMutation = useMutation({
