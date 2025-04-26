@@ -49,11 +49,8 @@ router.get('/api/counties', async (req, res) => {
       { code: 'PA', name: 'Pennsylvania' }
     ];
     
-    // Return both counties and state options
-    res.json({
-      counties: allCounties,
-      states: stateOptions
-    });
+    // Return counties filtered by state
+    res.json(allCounties);
   } catch (error) {
     console.error('Error fetching counties:', error);
     res.status(500).json({ error: 'Failed to fetch counties' });
