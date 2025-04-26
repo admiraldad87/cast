@@ -276,19 +276,20 @@ export async function sendCreekUpdateNotifications(
       
       // Check if user has SMS notifications enabled for creek updates
       try {
-        // Fetch user notification preferences from the database (users_notification_preferences table)
+        // Import userNotificationPreferences from the schema to avoid circular dependencies
+        const { userNotificationPreferences } = await import('../../shared/schema');
+        
+        // Fetch user notification preferences from the database
         const [userPrefs] = await db
           .select()
-          .from('user_notification_preferences')
-          .where(eq('user_notification_preferences.user_id', userId));
+          .from(userNotificationPreferences)
+          .where(eq(userNotificationPreferences.userId, userId));
         
         // Get user phone number if they have SMS notifications enabled
-        if (userPrefs && userPrefs.sms_notifications_enabled && userPrefs.sms_creek_updates) {
+        if (userPrefs && userPrefs.smsNotificationsEnabled && userPrefs.smsCreekUpdates) {
+          // Get user with phone information
           const [user] = await db
-            .select({ 
-              phoneNumber: users.phoneNumber, 
-              phoneVerified: users.phoneVerified 
-            })
+            .select()
             .from(users)
             .where(eq(users.id, userId));
           
@@ -354,6 +355,37 @@ export async function sendCreekFavoriteNotification(
     
     // Send push notification to confirm the action to the user
     const sent = sendPushNotification(userId, notification);
+    
+    // Also send SMS notification if enabled
+    try {
+      // Import userNotificationPreferences from the schema to avoid circular dependencies
+      const { userNotificationPreferences } = await import('../../shared/schema');
+      
+      // Fetch user notification preferences
+      const [userPrefs] = await db
+        .select()
+        .from(userNotificationPreferences)
+        .where(eq(userNotificationPreferences.userId, userId));
+      
+      // Check if SMS notifications are enabled for creek favorites
+      if (userPrefs && userPrefs.smsNotificationsEnabled && userPrefs.smsFavoriteCreekUpdates) {
+        // Get user with phone information
+        const [user] = await db
+          .select()
+          .from(users)
+          .where(eq(users.id, userId));
+        
+        // Only send SMS if the user has a verified phone number
+        if (user && user.phoneNumber && user.phoneVerified) {
+          const message = `OurCasts: You've added ${creek.name} to your favorites. You'll receive SMS notifications when conditions change significantly.`;
+          await sendSMS(user.phoneNumber, message);
+          logger.info(`SMS notification sent to user ${userId} for new creek favorite`);
+        }
+      }
+    } catch (smsError) {
+      logger.error(`Error sending SMS notification to user ${userId} for creek favorite:`, smsError);
+      // Continue even if SMS fails
+    }
     
     logger.info(`Creek favorite notification ${sent ? 'sent' : 'not sent'} for user ${userId} and creek ${creek.name}`);
     return sent;
