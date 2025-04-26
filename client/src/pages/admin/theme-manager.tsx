@@ -59,14 +59,15 @@ const colorSchema = z.object({
   muted: z.string()
 });
 
+// Fixed optional schema - allowing empty strings
 const optionalColorSchema = z.object({
-  background: z.string().optional(),
-  foreground: z.string().optional(),
-  primary: z.string().optional(),
-  secondary: z.string().optional(),
-  accent: z.string().optional(),
-  card: z.string().optional(),
-  muted: z.string().optional()
+  background: z.string().optional().or(z.literal('')),
+  foreground: z.string().optional().or(z.literal('')),
+  primary: z.string().optional().or(z.literal('')),
+  secondary: z.string().optional().or(z.literal('')),
+  accent: z.string().optional().or(z.literal('')),
+  card: z.string().optional().or(z.literal('')),
+  muted: z.string().optional().or(z.literal(''))
 });
 
 const themeFormSchema = z.object({
@@ -77,11 +78,12 @@ const themeFormSchema = z.object({
   isDefault: z.boolean().default(false),
   isActive: z.boolean().default(true),
   colors: colorSchema,
-  headerColors: optionalColorSchema.optional(),
-  sidebarColors: optionalColorSchema.optional(),
-  cssDesktop: z.string().optional(),
-  cssTablet: z.string().optional(),
-  cssMobile: z.string().optional()
+  // Make the entire object optional as well as individual properties
+  headerColors: optionalColorSchema.optional().or(z.object({})),
+  sidebarColors: optionalColorSchema.optional().or(z.object({})),
+  cssDesktop: z.string().optional().or(z.literal('')),
+  cssTablet: z.string().optional().or(z.literal('')),
+  cssMobile: z.string().optional().or(z.literal(''))
 });
 
 type ThemeFormValues = z.infer<typeof themeFormSchema>;
@@ -241,12 +243,47 @@ const ThemeManager = () => {
 
   // Submit handler
   const onSubmit = (data: ThemeFormValues) => {
+    // Clean up optional color properties
+    const formattedData = {
+      ...data,
+      // Handle empty header colors - convert empty strings to undefined
+      headerColors: data.headerColors 
+        ? Object.entries(data.headerColors).reduce((acc, [key, value]) => {
+            // Only include non-empty values
+            if (value && value.trim() !== '') {
+              acc[key] = value;
+            }
+            return acc;
+          }, {} as Record<string, string>)
+        : undefined,
+      
+      // Handle empty sidebar colors - convert empty strings to undefined
+      sidebarColors: data.sidebarColors
+        ? Object.entries(data.sidebarColors).reduce((acc, [key, value]) => {
+            // Only include non-empty values
+            if (value && value.trim() !== '') {
+              acc[key] = value;
+            }
+            return acc;
+          }, {} as Record<string, string>)
+        : undefined
+    };
+    
+    // If all values in headerColors or sidebarColors are empty, send an empty object
+    if (formattedData.headerColors && Object.keys(formattedData.headerColors).length === 0) {
+      formattedData.headerColors = {}; 
+    }
+    
+    if (formattedData.sidebarColors && Object.keys(formattedData.sidebarColors).length === 0) {
+      formattedData.sidebarColors = {};
+    }
+    
     if (data.id) {
       // Update existing theme
-      updateThemeMutation.mutate(data);
+      updateThemeMutation.mutate(formattedData);
     } else {
       // Create new theme
-      createThemeMutation.mutate(data);
+      createThemeMutation.mutate(formattedData);
     }
   };
 
