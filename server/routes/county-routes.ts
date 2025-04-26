@@ -1,57 +1,110 @@
-import express from 'express';
-import { db } from '@db';
-import { counties } from '@db/schema';
-import { eq, desc, asc } from 'drizzle-orm';
-import { logger } from '../utils/logger';
+import express from "express";
+import { db } from "../../db";
+import { counties } from "@db/schema";
+import { eq, and, inArray } from "drizzle-orm";
 
 const router = express.Router();
 
-// Get all counties 
-router.get('/api/counties-all', async (req, res) => {
+// Get all counties - without sorting to improve performance
+router.get("/api/counties", async (req, res) => {
   try {
-    // Get all counties from the database
-    const allCounties = await db
-      .select({
-        id: counties.id,
-        stateCode: counties.stateCode,
-        stateName: counties.stateName,
-        countyCode: counties.countyCode,
-        countyName: counties.countyName
-      })
-      .from(counties)
-      .orderBy(counties.stateName, counties.countyName);
+    console.log("Counties API called with params:", req.query);
     
-    res.json(allCounties);
+    // Get states parameter from query
+    let statesParam = req.query.states as string | undefined;
+    let statesList: string[] = [];
+    
+    // If states parameter exists, parse it
+    if (statesParam) {
+      // Handle both comma-separated string and array format
+      if (Array.isArray(statesParam)) {
+        statesList = statesParam;
+      } else {
+        statesList = statesParam.split(",").map(s => s.trim());
+      }
+      console.log("Filtering counties by states:", statesList);
+    }
+    
+    // Build query based on whether we're filtering by states
+    let countiesResult;
+    if (statesList.length > 0) {
+      countiesResult = await db.query.counties.findMany({
+        where: inArray(counties.state, statesList),
+      });
+      console.log(`Found ${countiesResult.length} counties for states:`, statesList);
+    } else {
+      // Skip sorting entirely to improve performance
+      countiesResult = await db.query.counties.findMany();
+      console.log(`Found ${countiesResult.length} counties (all states)`);
+    }
+    
+    res.json(countiesResult);
   } catch (error) {
-    console.error('Error fetching all counties:', error);
-    res.status(500).json({ error: 'Failed to fetch counties' });
+    console.error("Error fetching counties:", error);
+    res.status(500).json({ error: "Failed to fetch counties" });
   }
 });
 
-// Direct route to get counties by state - for dropdown filtering
-router.get('/api/counties-by-state/:stateCode', async (req, res) => {
+// Get counties for specific states
+router.get("/api/counties/by-state/:state", async (req, res) => {
   try {
-    const stateCode = req.params.stateCode.toUpperCase();
-    logger.info(`Counties by state requested for: ${stateCode}`);
+    const state = req.params.state.toUpperCase();
+    console.log(`Fetching counties for state: ${state}`);
     
-    // Direct database query without using cache layer
-    const filteredCounties = await db
-      .select({
-        id: counties.id,
-        stateCode: counties.stateCode,
-        stateName: counties.stateName,
-        countyCode: counties.countyCode,
-        countyName: counties.countyName
-      })
-      .from(counties)
-      .where(eq(counties.stateCode, stateCode))
-      .orderBy(counties.countyName);
+    const countiesResult = await db.query.counties.findMany({
+      where: eq(counties.state, state),
+    });
     
-    logger.info(`Found ${filteredCounties.length} counties for state ${stateCode}`);
-    res.json(filteredCounties);
+    console.log(`Found ${countiesResult.length} counties for state: ${state}`);
+    res.json(countiesResult);
   } catch (error) {
-    console.error('Error fetching counties by state:', error);
-    res.status(500).json({ error: 'Failed to fetch counties by state' });
+    console.error("Error fetching counties by state:", error);
+    res.status(500).json({ error: "Failed to fetch counties for state" });
+  }
+});
+
+// Get counties with creeks - optimized version without sorting
+router.get("/api/counties/with-creeks", async (req, res) => {
+  try {
+    console.log("Fetching counties with creeks, params:", req.query);
+    
+    // Get states parameter from query
+    let statesParam = req.query.states as string | undefined;
+    let statesList: string[] = [];
+    
+    // If states parameter exists, parse it
+    if (statesParam) {
+      // Handle both comma-separated string and array format
+      if (Array.isArray(statesParam)) {
+        statesList = statesParam;
+      } else {
+        statesList = statesParam.split(",").map(s => s.trim());
+      }
+      console.log("Filtering counties with creeks by states:", statesList);
+    }
+    
+    // Use raw SQL query to efficiently find counties with creeks
+    // This avoids complex ORM operations that might lead to performance issues
+    let query = `
+      SELECT DISTINCT c.* 
+      FROM counties c
+      JOIN creeks cr ON c.id = cr.county_id
+    `;
+    
+    // Add state filter if provided
+    if (statesList.length > 0) {
+      const statesPlaceholder = statesList.map((_, i) => `$${i + 1}`).join(', ');
+      query += ` WHERE c.state IN (${statesPlaceholder})`;
+    }
+    
+    // Execute query
+    const { rows } = await db.execute(query, statesList);
+    console.log(`Found ${rows.length} counties with creeks`);
+    
+    res.json(rows);
+  } catch (error) {
+    console.error("Error fetching counties with creeks:", error);
+    res.status(500).json({ error: "Failed to fetch counties with creeks" });
   }
 });
 
