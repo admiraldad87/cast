@@ -9,8 +9,8 @@ import { db } from '../db';
 import { sql } from 'drizzle-orm';
 import { logger } from '../server/utils/logger';
 
-// States to include in import
-const TARGET_STATES = ['OH', 'IN', 'KY', 'TN', 'PA'];
+// States to include in import - focusing on Indiana for now
+const TARGET_STATES = ['IN'];
 
 // USGS Water Data API endpoints
 const USGS_API_BASE = 'https://waterservices.usgs.gov/nwis/iv/';
