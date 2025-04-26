@@ -11,6 +11,7 @@ import creekRoutes from "./routes/creek-routes";
 import weatherRoutes from "./routes/weather-routes";
 import featuredCastsRoutes from "./routes/featured-casts";
 import siteNotificationRoutes from "./routes/site-notifications";
+import notificationRoutes from "./routes/notification-routes";
 import tournamentRoutes from "./routes/tournament-routes";
 import lureRoutes from "./routes/lure-routes";
 import themesRoutes from "./routes/themes";
@@ -7462,6 +7463,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   // Lure catalog system
   app.use('/api/lures', lureRoutes);
   app.use('/api/themes', themesRoutes);
+  app.use('/api/notifications', notificationRoutes);
   app.use('/', countyRoutes); // Add county filtering routes
   
   // Tutorial routes (integrated directly rather than imported)
