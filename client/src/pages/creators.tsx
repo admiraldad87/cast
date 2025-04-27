@@ -227,8 +227,8 @@ export default function CreatorsPage() {
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
-          {/* Only show Following button for logged-in users */}
-          {user && (
+          {/* Only show Following button for logged-in users with valid IDs */}
+          {user && user.id !== -1 && (
             <Button
               onClick={() => setShowFollowing(!showFollowing)}
               className="px-4 py-2"
@@ -305,8 +305,8 @@ export default function CreatorsPage() {
                     </div>
                   </div>
 
-                  {/* Created Follow Button - only shown for logged in users */}
-                  {user ? (
+                  {/* Created Follow Button - only show interactive version for logged in users with valid IDs */}
+                  {user && user.id !== -1 ? (
                     <Button
                       onClick={(e) => {
                         e.preventDefault(); // Prevent navigation
