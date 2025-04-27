@@ -1,7 +1,7 @@
 import express from 'express';
 import { pageSeoSettings, insertPageSeoSettingsSchema, selectPageSeoSettingsSchema } from '@shared/schema';
 import { db } from '../db';
-import { eq, ne } from 'drizzle-orm';
+import { eq, ne, and, sql } from 'drizzle-orm';
 import { z } from 'zod';
 
 const router = express.Router();
@@ -39,8 +39,10 @@ router.get('/by-route', async (req, res) => {
     const [settings] = await db
       .select()
       .from(pageSeoSettings)
-      .where(eq(pageSeoSettings.route, normalizedRoute))
-      .where(eq(pageSeoSettings.isActive, true));
+      .where(and(
+        eq(pageSeoSettings.route, normalizedRoute),
+        eq(pageSeoSettings.isActive, true)
+      ));
     
     if (!settings) {
       return res.status(404).json({ error: 'SEO settings not found for this route' });
@@ -154,8 +156,10 @@ router.put('/:id', async (req, res) => {
     const [existingSetting] = await db
       .select()
       .from(pageSeoSettings)
-      .where(eq(pageSeoSettings.route, route))
-      .where(ne(pageSeoSettings.id, id));
+      .where(and(
+        eq(pageSeoSettings.route, route),
+        ne(pageSeoSettings.id, id)
+      ));
     
     if (existingSetting) {
       return res.status(409).json({ 
