@@ -174,7 +174,8 @@ export default function CreatorsPage() {
 
       const matchesType =
         selectedType === "all" || creator.creator_type === selectedType;
-      const matchesFollowing = !showFollowing || creator.isFollowing;
+      // Only apply Following filter if user is logged in
+      const matchesFollowing = !user ? true : (!showFollowing || creator.isFollowing);
 
       return matchesSearch && matchesType && matchesFollowing;
     });
@@ -226,12 +227,15 @@ export default function CreatorsPage() {
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
-          <Button
-            onClick={() => setShowFollowing(!showFollowing)}
-            className="px-4 py-2"
-          >
-            Following
-          </Button>{" "}
+          {/* Only show Following button for logged-in users */}
+          {user && (
+            <Button
+              onClick={() => setShowFollowing(!showFollowing)}
+              className="px-4 py-2"
+            >
+              Following
+            </Button>
+          )}
         </div>
       </div>
 
@@ -301,18 +305,31 @@ export default function CreatorsPage() {
                     </div>
                   </div>
 
-                  {/* Created Follow Button */}
-                  <Button
-                    onClick={(e) => {
-                      e.preventDefault(); // Prevent navigation
-                      handleFollow(creator.id);
-                    }}
-                    className="w-full mt-4"
-                  >
-                    {creator.isFollowing
-                      ? "Unfollow Creator"
-                      : "Follow Creator"}
-                  </Button>
+                  {/* Created Follow Button - only shown for logged in users */}
+                  {user ? (
+                    <Button
+                      onClick={(e) => {
+                        e.preventDefault(); // Prevent navigation
+                        handleFollow(creator.id);
+                      }}
+                      className="w-full mt-4"
+                    >
+                      {creator.isFollowing
+                        ? "Unfollow Creator"
+                        : "Follow Creator"}
+                    </Button>
+                  ) : (
+                    <Button
+                      onClick={(e) => {
+                        e.preventDefault(); // Prevent navigation
+                        // Redirect to login if not logged in
+                        window.location.href = `/login?ref=${encodeURIComponent(window.location.pathname)}`;
+                      }}
+                      className="w-full mt-4"
+                    >
+                      Login to Follow
+                    </Button>
+                  )}
 
                   {/* Followers Avatar List */}
                   <div className="flex -space-x-1 overflow-hidden mt-3 justify-center">
@@ -547,17 +564,26 @@ const CreatorDetailPage = () => {
                 {creator.creator_channel_description}
               </p>
 
-              {/* Follow button */}
-              <Button
-                onClick={handleFollowClick}
-                className="mt-4 w-full"
-                variant={isFollowing ? "outline" : "default"}
-                disabled={
-                  followMutation.isPending || unfollowMutation.isPending
-                }
-              >
-                {isFollowing ? "Unfollow Creator" : "Follow Creator"}
-              </Button>
+              {/* Follow button - show different version for guest users */}
+              {user && user.id !== -1 ? (
+                <Button
+                  onClick={handleFollowClick}
+                  className="mt-4 w-full"
+                  variant={isFollowing ? "outline" : "default"}
+                  disabled={
+                    followMutation.isPending || unfollowMutation.isPending
+                  }
+                >
+                  {isFollowing ? "Unfollow Creator" : "Follow Creator"}
+                </Button>
+              ) : (
+                <Button
+                  onClick={() => navigate(`/login?ref=${encodeURIComponent(window.location.pathname)}`)}
+                  className="mt-4 w-full"
+                >
+                  Login to Follow
+                </Button>
+              )}
 
               {/* Social links */}
               <div className="flex gap-4 mt-6">
