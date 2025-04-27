@@ -13,6 +13,7 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import USGSChart from '@/components/creeks/usgs-chart';
 import CreekWeatherIcon from '@/components/creeks/creek-weather-icon';
+import CreekLoading from '@/components/creeks/creek-loading';
 import { useUser } from '@/hooks/use-user';
 import { getCreekIdFromSlug, trackCreekSlug, slugify } from '@/utils/url-helpers';
 
@@ -191,17 +192,7 @@ export default function CreekDetailsPage() {
           <Skeleton className="h-6 w-1/2" />
         </div>
         
-        <Card>
-          <CardHeader>
-            <Skeleton className="h-8 w-1/3 mb-2" />
-            <Skeleton className="h-4 w-1/2" />
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <Skeleton className="h-40 w-full" />
-            <Skeleton className="h-40 w-full" />
-            <Skeleton className="h-20 w-full" />
-          </CardContent>
-        </Card>
+        <CreekLoading message="Loading creek data" />
       </div>
     );
   }
