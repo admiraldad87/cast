@@ -101,39 +101,20 @@ export default function MainHeader() {
           <Logo size="large" className="py-2" />
         </div>
 
-        {/* Header Menu Items - Static structure based on user requirements */}
+        {/* Header Menu Items - Dynamic from database */}
         <div className="flex items-center gap-4">
-          {/* Home - visible to everyone */}
-          <Link href="/">
-            <Button variant="ghost" className="gap-2">
-              <LucideIcons.Home className="h-4 w-4" />
-              Home
-            </Button>
-          </Link>
-
-          {/* Explore Creeks - visible to everyone */}
-          <Link href="/creeks">
-            <Button variant="ghost" className="gap-2">
-              <LucideIcons.Droplets className="h-4 w-4" />
-              Explore Creeks
-            </Button>
-          </Link>
-
-          {/* Latest Casts - visible to everyone */}
-          <Link href="/casts">
-            <Button variant="ghost" className="gap-2">
-              <LucideIcons.Video className="h-4 w-4" />
-              Latest Casts
-            </Button>
-          </Link>
-
-          {/* Lure Catalog - visible to everyone */}
-          <Link href="/lures">
-            <Button variant="ghost" className="gap-2">
-              <LucideIcons.Fish className="h-4 w-4" />
-              Lure Catalog
-            </Button>
-          </Link>
+          {headerMenuItems?.map((item) => {
+            const IconComponent = item.icon ? (LucideIcons as any)[item.icon] : null;
+            
+            return (
+              <Link key={item.id} href={item.url}>
+                <Button variant="ghost" className="gap-2">
+                  {IconComponent ? <IconComponent className="h-4 w-4" /> : null}
+                  {item.label}
+                </Button>
+              </Link>
+            );
+          })}
 
           {/* Notifications - only visible to logged-in users */}
           {isLoggedIn && (
