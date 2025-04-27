@@ -1,7 +1,7 @@
 import express from 'express';
 import { pageSeoSettings, insertPageSeoSettingsSchema, selectPageSeoSettingsSchema } from '@shared/schema';
 import { db } from '../db';
-import { eq } from 'drizzle-orm';
+import { eq, ne } from 'drizzle-orm';
 import { z } from 'zod';
 
 const router = express.Router();
@@ -155,7 +155,7 @@ router.put('/:id', async (req, res) => {
       .select()
       .from(pageSeoSettings)
       .where(eq(pageSeoSettings.route, route))
-      .where(z.literal(pageSeoSettings.id).notEquals(id));
+      .where(ne(pageSeoSettings.id, id));
     
     if (existingSetting) {
       return res.status(409).json({ 
