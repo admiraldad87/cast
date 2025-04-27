@@ -126,6 +126,10 @@ export default function SEOManager() {
   const updateMutation = useMutation({
     mutationFn: async (values: FormValues & { id: number }) => {
       const { id, ...formData } = values;
+      
+      // Log what we're sending for debugging
+      console.log('Updating SEO settings with data:', formData);
+      
       const response = await fetch(`/api/seo/${id}`, {
         method: 'PUT',
         headers: {
@@ -135,6 +139,8 @@ export default function SEOManager() {
       });
       
       if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        console.error('SEO Update Error:', errorData);
         throw new Error(`Failed to update SEO settings: ${response.statusText}`);
       }
       

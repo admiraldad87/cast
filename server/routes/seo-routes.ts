@@ -168,15 +168,32 @@ router.put('/:id', async (req, res) => {
       });
     }
     
+    // First get the existing record
+    const [existingRecord] = await db
+      .select()
+      .from(pageSeoSettings)
+      .where(eq(pageSeoSettings.id, id));
+      
+    if (!existingRecord) {
+      return res.status(404).json({ error: 'SEO settings not found' });
+    }
+    
+    // Merge the existing values with the new values, preserving values that are not provided
+    const updatedData = {
+      ...existingRecord,
+      ...parsedBody.data,
+      route,
+      updatedBy: req.user.id,
+      updatedAt: new Date()
+    };
+    
+    // Log what we're updating with
+    console.log('Updating SEO settings with data:', updatedData);
+    
     // Update the settings
     const [updatedSettings] = await db
       .update(pageSeoSettings)
-      .set({
-        ...parsedBody.data,
-        route,
-        updatedBy: req.user.id,
-        updatedAt: new Date()
-      })
+      .set(updatedData)
       .where(eq(pageSeoSettings.id, id))
       .returning();
     
