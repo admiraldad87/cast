@@ -554,12 +554,11 @@ function Router() {
                     </div>
                   }
                 >
-                  <AdminLayout>
-                    <SEOManager />
-                  </AdminLayout>
+                  <SEOManager />
                 </Suspense>
               )}
               requireAdmin
+              layout={AdminLayout}
             />
           )}
         />
