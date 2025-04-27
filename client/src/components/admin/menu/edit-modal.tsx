@@ -2,6 +2,7 @@ import React, { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
+import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -211,6 +212,7 @@ export default function EditModal({
   menuItem,
   menuType,
 }: EditModalProps) {
+  const queryClient = useQueryClient();
   const [availableParents, setAvailableParents] = useState<Array<{id: number, label: string}>>([]);
 
   // Fetch available parents for this menu type
@@ -285,11 +287,9 @@ export default function EditModal({
         }
       }
 
-      // Refresh page to see updated menu items
-      setTimeout(() => {
-        window.location.reload();
-      }, 500);
-
+      // Invalidate the cache for all menu types
+      queryClient.invalidateQueries({ queryKey: ['/api/menu'] });
+      
       onClose();
     } catch (error) {
       console.error('Error saving menu item:', error);
