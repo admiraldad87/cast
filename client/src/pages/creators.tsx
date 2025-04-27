@@ -175,7 +175,9 @@ export default function CreatorsPage() {
       const matchesType =
         selectedType === "all" || creator.creator_type === selectedType;
       // Only apply Following filter if user is logged in
-      const matchesFollowing = !user ? true : (!showFollowing || creator.isFollowing);
+      // If showFollowing is true, only show creators the user is following
+      // If showFollowing is false, show all creators
+      const matchesFollowing = !user ? true : (showFollowing ? creator.isFollowing : true);
 
       return matchesSearch && matchesType && matchesFollowing;
     });
@@ -232,8 +234,9 @@ export default function CreatorsPage() {
             <Button
               onClick={() => setShowFollowing(!showFollowing)}
               className="px-4 py-2"
+              variant={showFollowing ? "default" : "outline"}
             >
-              Following
+              {showFollowing ? "Showing Followed" : "Show All"}
             </Button>
           )}
         </div>
