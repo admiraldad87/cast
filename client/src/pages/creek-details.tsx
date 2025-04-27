@@ -201,8 +201,30 @@ export default function CreekDetailsPage() {
     );
   }
   
-  // Error state - only show after loading is complete
-  if (creekError || !creek) {
+  // State to track if we should show error
+  const [showError, setShowError] = useState(false);
+  
+  // Effect to delay showing error state
+  useEffect(() => {
+    let errorTimer: NodeJS.Timeout;
+    
+    // If there's an error or no creek data and we're not loading, start timer
+    if ((creekError || !creek) && !isCreekLoading) {
+      errorTimer = setTimeout(() => {
+        setShowError(true);
+      }, 5000); // Wait 5 seconds before showing error
+    } else {
+      // Reset error state when loading starts or data arrives
+      setShowError(false);
+    }
+    
+    return () => {
+      if (errorTimer) clearTimeout(errorTimer);
+    };
+  }, [creekError, creek, isCreekLoading]);
+
+  // Error state - only show after loading is complete and error timer has elapsed
+  if ((creekError || !creek) && !isCreekLoading && showError) {
     return (
       <div className="container py-8">
         <Link href="/creeks">
@@ -224,6 +246,28 @@ export default function CreekDetailsPage() {
             </Link>
           </CardFooter>
         </Card>
+      </div>
+    );
+  }
+  
+  // If there's an error but we're still in the waiting period, show loading
+  if ((creekError || !creek) && !isCreekLoading && !showError) {
+    return (
+      <div className="container py-8">
+        <div className="mb-6">
+          <Link href="/creeks">
+            <Button variant="outline" size="sm" className="mb-4">
+              <ArrowLeft className="h-4 w-4 mr-2" /> Back to Creeks
+            </Button>
+          </Link>
+          <Skeleton className="h-10 w-2/3 mb-2" />
+          <Skeleton className="h-6 w-1/2" />
+        </div>
+        
+        <CreekLoading 
+          message="Fetching creek data..." 
+          minimumLoadTime={5000} // Show loading for at least 5 seconds
+        />
       </div>
     );
   }

@@ -32,8 +32,6 @@ export function useCreek(id: number, isAdmin = false, forceRefresh = false) {
     // Add retry to give more time for API to respond before showing error
     retry: 2,
     retryDelay: 1000,
-    // Don't immediately show errors while loading
-    useErrorBoundary: false,
     // Minimum loading state time to avoid flashing
     refetchOnWindowFocus: false
   });
@@ -146,7 +144,12 @@ export function useCreekBySlug(slug: string | null, isAdmin = false) {
       });
       
       return found || null;
-    }
+    },
+    // Add retry to give more time for API to respond before showing error
+    retry: 2,
+    retryDelay: 1000,
+    // Minimum loading state time to avoid flashing
+    refetchOnWindowFocus: false
   });
   
   // Use useEffect to update the creek ID when data changes

@@ -90,11 +90,40 @@ export default function CreeksPage() {
   // Use batch favorite query instead of individual queries
   const { data: batchFavorites, isLoading: favoritesLoading } = useBatchCreekFavorites(creekIds, userId);
 
+  // Error handling states
+  const searchError = searchResults?.error;
+  const creeksError = useCreeks().error;
+  
+  // State to track if we should show error
+  const [showError, setShowError] = useState(false);
+  
   // Loading state
   const isLoading = searchLoading || creeksLoading || favoritesLoading;
+  
+  // Calculate if there's an error to show
+  const hasError = !isLoading && (searchError || creeksError);
 
   // Calculate loading percentage for user feedback
   const [loadingPercentage, setLoadingPercentage] = useState(0);
+
+  // Effect to delay showing error state
+  useEffect(() => {
+    let errorTimer: NodeJS.Timeout;
+    
+    // If there's an error but we're not loading, start timer
+    if (hasError && !showError) {
+      errorTimer = setTimeout(() => {
+        setShowError(true);
+      }, 5000); // Wait 5 seconds before showing error
+    } else if (!hasError) {
+      // Reset error state when loading starts or data arrives
+      setShowError(false);
+    }
+    
+    return () => {
+      if (errorTimer) clearTimeout(errorTimer);
+    };
+  }, [hasError, isLoading]);
 
   useEffect(() => {
     let timeoutId: NodeJS.Timeout;
