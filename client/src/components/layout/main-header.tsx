@@ -18,6 +18,13 @@ import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import MobileMenu from "./mobile-menu";
 import { useMenu } from "@/hooks/use-menu";
 import * as LucideIcons from "lucide-react";
+import * as BsIcons from "react-icons/bs";
+import * as FaIcons from "react-icons/fa";
+import * as SiIcons from "react-icons/si";
+import * as RiIcons from "react-icons/ri";
+import * as IoIcons from "react-icons/io5";
+import * as AiIcons from "react-icons/ai";
+import * as TbIcons from "react-icons/tb";
 import { BassCoinsDisplay } from "@/components/ui/bass-coins-display";
 import { NotificationsDropdown } from "@/components/ui/notifications-dropdown";
 import {
@@ -104,7 +111,43 @@ export default function MainHeader() {
         {/* Header Menu Items - Dynamic from database */}
         <div className="flex items-center gap-4">
           {headerMenuItems?.map((item) => {
-            const IconComponent = item.icon ? (LucideIcons as any)[item.icon] : null;
+            // Try to find the icon in various icon libraries
+            let IconComponent = null;
+            
+            if (item.icon) {
+              // Try Lucide Icons first (most common)
+              if ((LucideIcons as any)[item.icon]) {
+                IconComponent = (LucideIcons as any)[item.icon];
+              } 
+              // Try Bootstrap Icons (Bs prefix)
+              else if (item.icon.startsWith('Bs') && (BsIcons as any)[item.icon]) {
+                IconComponent = (BsIcons as any)[item.icon];
+              }
+              // Try Font Awesome Icons (Fa prefix)
+              else if (item.icon.startsWith('Fa') && (FaIcons as any)[item.icon]) {
+                IconComponent = (FaIcons as any)[item.icon];
+              }
+              // Try Simple Icons (Si prefix)
+              else if (item.icon.startsWith('Si') && (SiIcons as any)[item.icon]) {
+                IconComponent = (SiIcons as any)[item.icon];
+              }
+              // Try Remix Icons (Ri prefix)
+              else if (item.icon.startsWith('Ri') && (RiIcons as any)[item.icon]) {
+                IconComponent = (RiIcons as any)[item.icon];
+              }
+              // Try Ionicons (Io prefix)
+              else if (item.icon.startsWith('Io') && (IoIcons as any)[item.icon]) {
+                IconComponent = (IoIcons as any)[item.icon];
+              }
+              // Try Ant Design Icons (Ai prefix)
+              else if (item.icon.startsWith('Ai') && (AiIcons as any)[item.icon]) {
+                IconComponent = (AiIcons as any)[item.icon];
+              }
+              // Try Tabler Icons (Tb prefix)
+              else if (item.icon.startsWith('Tb') && (TbIcons as any)[item.icon]) {
+                IconComponent = (TbIcons as any)[item.icon];
+              }
+            }
             
             return (
               <Link key={item.id} href={item.url}>
