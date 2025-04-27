@@ -178,7 +178,8 @@ export default function CreekDetailsPage() {
     );
   };
   
-  // Loading state
+  // Loading state - show loading component even if we have an error, 
+  // as long as we're still in the loading state
   if (isCreekLoading) {
     return (
       <div className="container py-8">
@@ -192,12 +193,15 @@ export default function CreekDetailsPage() {
           <Skeleton className="h-6 w-1/2" />
         </div>
         
-        <CreekLoading message="Loading creek data" />
+        <CreekLoading 
+          message="Loading creek data" 
+          minimumLoadTime={2000} // Ensure fish animation shows for at least 2 seconds
+        />
       </div>
     );
   }
   
-  // Error state
+  // Error state - only show after loading is complete
   if (creekError || !creek) {
     return (
       <div className="container py-8">

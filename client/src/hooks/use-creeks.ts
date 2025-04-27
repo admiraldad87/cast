@@ -29,6 +29,13 @@ export function useCreek(id: number, isAdmin = false, forceRefresh = false) {
       if (!response.ok) throw new Error('Failed to fetch creek');
       return response.json();
     },
+    // Add retry to give more time for API to respond before showing error
+    retry: 2,
+    retryDelay: 1000,
+    // Don't immediately show errors while loading
+    useErrorBoundary: false,
+    // Minimum loading state time to avoid flashing
+    refetchOnWindowFocus: false
   });
 }
 
