@@ -4612,7 +4612,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     }
   });
 
-  // Update the menu reorder endpoint - MUST come before the :id route to avoid route conflicts
+  // Menu reorder route should appear BEFORE the :id route
   app.put("/api/admin/menu/reorder", requireAdmin, async (req, res) => {
     try {
       const { items } = req.body;
@@ -4667,6 +4667,38 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
       res.status(500).send("Failed to reorder menu items");
     }
   });
+  
+  // Update a specific menu item - this MUST come AFTER more specific routes like /reorder
+  app.put("/api/admin/menu/:id", requireAdmin, async (req, res) => {
+    try {
+      const id = Number(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "Invalid menu item ID" });
+      }
+
+      const { label, url, icon, order, parentId, permissionLevel, menuType } = req.body;
+      
+      const [updatedItem] = await db
+        .update(menuItems)
+        .set({ 
+          label, 
+          url, 
+          icon, 
+          order: order || 0,
+          parentId,
+          permissionLevel,
+          type: menuType
+        })
+        .where(eq(menuItems.id, id))
+        .returning();
+        
+      return res.status(200).json(updatedItem);
+    } catch (error) {
+      console.error("Error updating menu item:", error);
+      return res.status(500).json({ error: "Failed to update menu item" });
+    }
+  });
+
 
   app.delete("/api/admin/menu/:id", requireAdmin, async (req, res) => {
     const menuItemId = parseInt(req.params.id);
