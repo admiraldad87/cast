@@ -172,12 +172,15 @@ export default function CreatorsPage() {
           ?.toLowerCase()
           .includes(search.toLowerCase());
 
-      const matchesType =
+      // Handle the type filter - when "all" is selected, any type matches
+      // Otherwise, only creators with the exact type match
+      const matchesType = 
         selectedType === "all" || creator.creator_type === selectedType;
-      // Only apply Following filter if user is logged in
-      // If showFollowing is true, only show creators the user is following
-      // If showFollowing is false, show all creators
-      const matchesFollowing = !user ? true : (showFollowing ? creator.isFollowing : true);
+      
+      // Handle the following filter - completely independent of the type filter
+      // showFollowing = true: only show creators the user is following (regardless of type)
+      // showFollowing = false: apply normal type filtering
+      const matchesFollowing = !user ? true : (!showFollowing || creator.isFollowing);
 
       return matchesSearch && matchesType && matchesFollowing;
     });
@@ -236,7 +239,7 @@ export default function CreatorsPage() {
               className="px-4 py-2"
               variant={showFollowing ? "default" : "outline"}
             >
-              {showFollowing ? "Showing Followed" : "Show All"}
+              {showFollowing ? "My Followed Creators" : "All Creators"}
             </Button>
           )}
         </div>
