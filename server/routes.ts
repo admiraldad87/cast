@@ -17,6 +17,7 @@ import lureRoutes from "./routes/lure-routes";
 import themesRoutes from "./routes/themes";
 import adminRoutes from "./routes/admin-routes";
 import countyRoutes from "./routes/county-routes";
+import seoRoutes from "./routes/seo-routes";
 import { faqs, insertFaqSchema } from '@shared/schema';
 import { eq } from 'drizzle-orm';
 // Tutorial routes are now directly integrated in this file
@@ -7449,6 +7450,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   app.use('/api/lures', lureRoutes);
   app.use('/api/themes', themesRoutes);
   app.use('/api/notifications', notificationRoutes);
+  app.use('/api/seo', seoRoutes); // Add SEO management routes
   app.use('/', countyRoutes); // Add county filtering routes
   
   // Tutorial routes (integrated directly rather than imported)

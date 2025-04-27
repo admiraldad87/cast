@@ -1041,6 +1041,58 @@ export const userNotificationPreferencesRelations = relations(userNotificationPr
 export type UserNotificationPreference = typeof userNotificationPreferences.$inferSelect;
 export type InsertUserNotificationPreference = typeof userNotificationPreferences.$inferInsert;
 
+// Page SEO Management
+export const pageSeoSettings = pgTable("page_seo_settings", {
+  id: serial("id").primaryKey(),
+  route: text("route").notNull().unique(),
+  title: text("title").notNull(),
+  metaDescription: text("meta_description"),
+  metaKeywords: text("meta_keywords"),
+  ogTitle: text("og_title"),
+  ogDescription: text("og_description"),
+  ogImage: text("og_image"),
+  twitterTitle: text("twitter_title"),
+  twitterDescription: text("twitter_description"),
+  twitterImage: text("twitter_image"),
+  canonicalUrl: text("canonical_url"),
+  structuredData: json("structured_data"),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+  createdBy: integer("created_by").references(() => users.id),
+  updatedBy: integer("updated_by").references(() => users.id),
+});
+
+export const pageSeoSettingsRelations = relations(pageSeoSettings, ({ one }) => ({
+  creator: one(users, {
+    fields: [pageSeoSettings.createdBy],
+    references: [users.id],
+  }),
+  updater: one(users, {
+    fields: [pageSeoSettings.updatedBy],
+    references: [users.id],
+  }),
+}));
+
+export type PageSeoSettings = typeof pageSeoSettings.$inferSelect;
+export type InsertPageSeoSettings = typeof pageSeoSettings.$inferInsert;
+
+export const insertPageSeoSettingsSchema = createInsertSchema(pageSeoSettings, {
+  route: z.string().min(1, "Route is required"),
+  title: z.string().min(1, "Title is required"),
+  metaDescription: z.string().optional(),
+  metaKeywords: z.string().optional(),
+  ogTitle: z.string().optional(),
+  ogDescription: z.string().optional(),
+  ogImage: z.string().optional(),
+  twitterTitle: z.string().optional(),
+  twitterDescription: z.string().optional(),
+  twitterImage: z.string().optional(),
+  canonicalUrl: z.string().optional(),
+});
+
+export const selectPageSeoSettingsSchema = createSelectSchema(pageSeoSettings);
+
 // Schemas
 export const insertUserNotificationPreferenceSchema = createInsertSchema(userNotificationPreferences);
 export const selectUserNotificationPreferenceSchema = createSelectSchema(userNotificationPreferences);

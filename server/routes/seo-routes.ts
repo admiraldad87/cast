@@ -1,0 +1,217 @@
+import express from 'express';
+import { pageSeoSettings, insertPageSeoSettingsSchema, selectPageSeoSettingsSchema } from '@shared/schema';
+import { db } from '../db';
+import { eq } from 'drizzle-orm';
+import { z } from 'zod';
+
+const router = express.Router();
+
+// Get all SEO settings
+router.get('/', async (req, res) => {
+  try {
+    const isAdmin = req.user?.role === 'admin' || req.user?.isAdmin;
+    
+    // Non-admins can only see active settings
+    const query = isAdmin 
+      ? db.select().from(pageSeoSettings)
+      : db.select().from(pageSeoSettings).where(eq(pageSeoSettings.isActive, true));
+    
+    const settings = await query;
+    res.json(settings);
+  } catch (error) {
+    console.error('Error fetching SEO settings:', error);
+    res.status(500).json({ error: 'Failed to fetch SEO settings' });
+  }
+});
+
+// Get SEO settings for a specific route
+router.get('/by-route', async (req, res) => {
+  try {
+    const route = req.query.route as string;
+    
+    if (!route) {
+      return res.status(400).json({ error: 'Route parameter is required' });
+    }
+    
+    // Normalize the route (remove trailing slash except for root)
+    const normalizedRoute = route === '/' ? '/' : route.replace(/\/$/, '');
+    
+    const [settings] = await db
+      .select()
+      .from(pageSeoSettings)
+      .where(eq(pageSeoSettings.route, normalizedRoute))
+      .where(eq(pageSeoSettings.isActive, true));
+    
+    if (!settings) {
+      return res.status(404).json({ error: 'SEO settings not found for this route' });
+    }
+    
+    res.json(settings);
+  } catch (error) {
+    console.error('Error fetching SEO settings by route:', error);
+    res.status(500).json({ error: 'Failed to fetch SEO settings' });
+  }
+});
+
+// Get SEO settings by ID
+router.get('/:id', async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    
+    const [settings] = await db
+      .select()
+      .from(pageSeoSettings)
+      .where(eq(pageSeoSettings.id, id));
+    
+    if (!settings) {
+      return res.status(404).json({ error: 'SEO settings not found' });
+    }
+    
+    res.json(settings);
+  } catch (error) {
+    console.error('Error fetching SEO settings by ID:', error);
+    res.status(500).json({ error: 'Failed to fetch SEO settings' });
+  }
+});
+
+// Create new SEO settings
+router.post('/', async (req, res) => {
+  try {
+    // Verify admin permissions
+    if (!req.user || !(req.user?.role === 'admin' || req.user?.isAdmin)) {
+      return res.status(403).json({ error: 'Admin permission required' });
+    }
+    
+    // Validate the request body
+    const parsedBody = insertPageSeoSettingsSchema.safeParse(req.body);
+    
+    if (!parsedBody.success) {
+      return res.status(400).json({ 
+        error: 'Invalid request data', 
+        details: parsedBody.error.format() 
+      });
+    }
+    
+    // Normalize the route (remove trailing slash except for root)
+    const route = parsedBody.data.route === '/' 
+      ? '/' 
+      : parsedBody.data.route.replace(/\/$/, '');
+    
+    // Check if route already exists
+    const [existingSetting] = await db
+      .select()
+      .from(pageSeoSettings)
+      .where(eq(pageSeoSettings.route, route));
+    
+    if (existingSetting) {
+      return res.status(409).json({ 
+        error: 'SEO settings for this route already exist', 
+        existingId: existingSetting.id 
+      });
+    }
+    
+    // Insert the new settings
+    const [newSettings] = await db.insert(pageSeoSettings).values({
+      ...parsedBody.data,
+      route,
+      createdBy: req.user.id,
+      updatedBy: req.user.id
+    }).returning();
+    
+    res.status(201).json(newSettings);
+  } catch (error) {
+    console.error('Error creating SEO settings:', error);
+    res.status(500).json({ error: 'Failed to create SEO settings' });
+  }
+});
+
+// Update SEO settings
+router.put('/:id', async (req, res) => {
+  try {
+    // Verify admin permissions
+    if (!req.user || !(req.user?.role === 'admin' || req.user?.isAdmin)) {
+      return res.status(403).json({ error: 'Admin permission required' });
+    }
+    
+    const id = Number(req.params.id);
+    
+    // Validate the request body
+    const parsedBody = insertPageSeoSettingsSchema.safeParse(req.body);
+    
+    if (!parsedBody.success) {
+      return res.status(400).json({ 
+        error: 'Invalid request data', 
+        details: parsedBody.error.format() 
+      });
+    }
+    
+    // Normalize the route (remove trailing slash except for root)
+    const route = parsedBody.data.route === '/' 
+      ? '/' 
+      : parsedBody.data.route.replace(/\/$/, '');
+    
+    // Check if route already exists on a different ID
+    const [existingSetting] = await db
+      .select()
+      .from(pageSeoSettings)
+      .where(eq(pageSeoSettings.route, route))
+      .where(z.literal(pageSeoSettings.id).notEquals(id));
+    
+    if (existingSetting) {
+      return res.status(409).json({ 
+        error: 'Another page is already using this route', 
+        existingId: existingSetting.id 
+      });
+    }
+    
+    // Update the settings
+    const [updatedSettings] = await db
+      .update(pageSeoSettings)
+      .set({
+        ...parsedBody.data,
+        route,
+        updatedBy: req.user.id,
+        updatedAt: new Date()
+      })
+      .where(eq(pageSeoSettings.id, id))
+      .returning();
+    
+    if (!updatedSettings) {
+      return res.status(404).json({ error: 'SEO settings not found' });
+    }
+    
+    res.json(updatedSettings);
+  } catch (error) {
+    console.error('Error updating SEO settings:', error);
+    res.status(500).json({ error: 'Failed to update SEO settings' });
+  }
+});
+
+// Delete SEO settings
+router.delete('/:id', async (req, res) => {
+  try {
+    // Verify admin permissions
+    if (!req.user || !(req.user?.role === 'admin' || req.user?.isAdmin)) {
+      return res.status(403).json({ error: 'Admin permission required' });
+    }
+    
+    const id = Number(req.params.id);
+    
+    // Delete the settings
+    const [deletedSettings] = await db
+      .delete(pageSeoSettings)
+      .where(eq(pageSeoSettings.id, id))
+      .returning();
+    
+    if (!deletedSettings) {
+      return res.status(404).json({ error: 'SEO settings not found' });
+    }
+    
+    res.json({ message: 'SEO settings deleted successfully', id });
+  } catch (error) {
+    console.error('Error deleting SEO settings:', error);
+    res.status(500).json({ error: 'Failed to delete SEO settings' });
+  }
+});
+
+export default router;
