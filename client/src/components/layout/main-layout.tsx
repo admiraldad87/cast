@@ -15,13 +15,18 @@ import {
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useLocation } from "wouter";
+import PageSEO from "../seo/page-seo";
 interface MainLayoutProps {
   children: ReactNode;
 }
 export default function MainLayout({ children }: MainLayoutProps) {
   const isMobile = useIsMobile();
+  const [location] = useLocation();
+  
   return (
     <div className="min-h-screen relative">
+      <PageSEO route={location} />
       <div className="fixed inset-0 pointer-events-none select-none text-[#4D9395]/20 overflow-hidden -z-10">
         {Array.from({ length: 25 }, (_, i) => ({
           id: i,
