@@ -65,7 +65,7 @@ export default function CreekDetailsPage() {
   const refreshCreekData = useRefreshCreekData();
   
   // Slug lookup to get creek ID if needed
-  const slugLookupResult = useCreekBySlug(typeof slug === 'string' ? slug : undefined);
+  const slugLookupResult = useCreekBySlug(typeof slug === 'string' ? slug : null);
   
   // ==== EFFECTS SECTION ====
   
