@@ -33,6 +33,8 @@ export default function CreekDetailsPage() {
   const { slug } = useParams<{ slug: string }>();
   const [comment, setComment] = useState('');
   const [isRefreshing, setIsRefreshing] = useState(false);
+  // State to track if we should show error - IMPORTANT: moved from below
+  const [showError, setShowError] = useState(false);
   const { toast } = useToast();
   
   // First check if we can directly parse the URL slug as a creek ID
@@ -200,9 +202,6 @@ export default function CreekDetailsPage() {
       </div>
     );
   }
-  
-  // State to track if we should show error
-  const [showError, setShowError] = useState(false);
   
   // Effect to delay showing error state
   useEffect(() => {
