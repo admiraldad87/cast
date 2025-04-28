@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useParams, Link, useLocation } from 'wouter';
 import { useToast } from '@/hooks/use-toast';
 import { useCreek, useCreekBySlug, useRefreshCreekData } from '@/hooks/use-creeks';
@@ -30,27 +30,30 @@ interface CreekComment {
 }
 
 export default function CreekDetailsPage() {
+  // Important: All hook calls MUST be at the top level and unconditional
   const { slug } = useParams<{ slug: string }>();
   const [comment, setComment] = useState('');
   const [isRefreshing, setIsRefreshing] = useState(false);
-  // State to track if we should show error - IMPORTANT: moved from below
   const [showError, setShowError] = useState(false);
   const { toast } = useToast();
   
   // First check if we can directly parse the URL slug as a creek ID
   // or extract it from the old style URL format (id-name)
-  let initialCreekId: number | null = null;
-
-  if (slug && !isNaN(parseInt(slug))) {
-    // Direct numeric ID
-    initialCreekId = parseInt(slug);
-  } else if (slug) {
-    // Check for old style ID-name format
-    const extractedId = getCreekIdFromSlug(slug);
-    if (extractedId) {
-      initialCreekId = extractedId;
+  const initialCreekId = useMemo(() => {
+    if (!slug) return null;
+    
+    if (!isNaN(parseInt(slug))) {
+      // Direct numeric ID
+      return parseInt(slug);
+    } else {
+      // Check for old style ID-name format
+      const extractedId = getCreekIdFromSlug(slug);
+      if (extractedId) {
+        return extractedId;
+      }
     }
-  }
+    return null;
+  }, [slug]);
 
   // If we couldn't find the creek ID directly from the URL,
   // use the slug to look it up
@@ -59,14 +62,16 @@ export default function CreekDetailsPage() {
   );
   
   // Determine the creek ID to use based on our lookups
-  const creekId = initialCreekId || slugLookupResult.creekId;
+  const creekId = useMemo(() => {
+    return initialCreekId || slugLookupResult.creekId || 0;
+  }, [initialCreekId, slugLookupResult.creekId]);
   
   // Get user data to check authentication status
   const { user, isLoggedIn } = useUser();
   
   // Get creek details - only fetch if we have a creek ID
   const { data: creek, isLoading: isCreekLoading, error: creekError } = useCreek(
-    creekId || 0,  // Pass 0 as default but disable the query with enabled: false
+    creekId,
     false,
     true // Force a refresh to get the latest data
   );
