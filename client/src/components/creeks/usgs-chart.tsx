@@ -23,7 +23,7 @@ type ChartData = {
   value: number;
 }
 
-type ChartDisplayOptions = '7d' | '14d' | '30d' | 'all';
+type ChartDisplayOptions = '1d' | '7d' | '14d' | '30d' | '1y' | 'all';
 
 type USGSChartProps = {
   creekId: number;
@@ -48,6 +48,11 @@ export default function USGSChart({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [timeRange, setTimeRange] = useState<ChartDisplayOptions>('7d');
+  
+  // Debug time range change
+  useEffect(() => {
+    console.log("Time range changed to:", timeRange);
+  }, [timeRange]);
   
   // Process data from timeSeries or fetch from USGS if not provided
   useEffect(() => {
@@ -128,12 +133,28 @@ export default function USGSChart({
     if (range === 'all') return data;
     
     const now = new Date();
-    let daysToSubtract = 7;
+    let cutoffDate: Date;
     
-    if (range === '14d') daysToSubtract = 14;
-    else if (range === '30d') daysToSubtract = 30;
-    
-    const cutoffDate = new Date(now.getTime() - (daysToSubtract * 24 * 60 * 60 * 1000));
+    switch(range) {
+      case '1d':
+        cutoffDate = new Date(now.getTime() - (1 * 24 * 60 * 60 * 1000));
+        break;
+      case '7d':
+        cutoffDate = new Date(now.getTime() - (7 * 24 * 60 * 60 * 1000));
+        break;
+      case '14d':
+        cutoffDate = new Date(now.getTime() - (14 * 24 * 60 * 60 * 1000));
+        break;
+      case '30d':
+        cutoffDate = new Date(now.getTime() - (30 * 24 * 60 * 60 * 1000));
+        break;
+      case '1y':
+        cutoffDate = new Date(now.getTime() - (365 * 24 * 60 * 60 * 1000));
+        break;
+      default:
+        cutoffDate = new Date(now.getTime() - (7 * 24 * 60 * 60 * 1000));
+        break;
+    }
     
     return data.filter(item => new Date(item.time) >= cutoffDate);
   };
@@ -170,11 +191,20 @@ export default function USGSChart({
     <Card className="p-4">
       <div className="flex justify-between items-center mb-4">
         <h3 className="text-lg font-medium">{title}</h3>
-        <div className="flex items-center space-x-1">
+        <div className="flex items-center space-x-1 flex-wrap justify-end">
+          <Button 
+            variant={timeRange === '1d' ? 'default' : 'outline'} 
+            onClick={() => setTimeRange('1d')}
+            size="sm"
+            className="mb-1"
+          >
+            1d
+          </Button>
           <Button 
             variant={timeRange === '7d' ? 'default' : 'outline'} 
             onClick={() => setTimeRange('7d')}
             size="sm"
+            className="mb-1"
           >
             7d
           </Button>
@@ -182,6 +212,7 @@ export default function USGSChart({
             variant={timeRange === '14d' ? 'default' : 'outline'} 
             onClick={() => setTimeRange('14d')}
             size="sm"
+            className="mb-1"
           >
             14d
           </Button>
@@ -189,13 +220,23 @@ export default function USGSChart({
             variant={timeRange === '30d' ? 'default' : 'outline'} 
             onClick={() => setTimeRange('30d')}
             size="sm"
+            className="mb-1"
           >
             30d
+          </Button>
+          <Button 
+            variant={timeRange === '1y' ? 'default' : 'outline'} 
+            onClick={() => setTimeRange('1y')}
+            size="sm"
+            className="mb-1"
+          >
+            1y
           </Button>
           <Button 
             variant={timeRange === 'all' ? 'default' : 'outline'} 
             onClick={() => setTimeRange('all')}
             size="sm"
+            className="mb-1"
           >
             All
           </Button>
