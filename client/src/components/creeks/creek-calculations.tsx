@@ -145,7 +145,7 @@ export default function CreekCalculations({ creek }: CreekCalculationsProps) {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          Creek Calculations
+          Fishability
           <TooltipProvider>
             <Tooltip>
               <TooltipTrigger>

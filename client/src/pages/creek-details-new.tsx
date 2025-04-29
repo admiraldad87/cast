@@ -505,13 +505,6 @@ export default function CreekDetailsNewPage() {
               <CardTitle>Creek Details</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              {creek.description && (
-                <div>
-                  <h3 className="font-medium">Description</h3>
-                  <p className="text-sm text-muted-foreground">{creek.description}</p>
-                </div>
-              )}
-              
               <div>
                 <h3 className="font-medium">USGS Information</h3>
                 <div className="text-sm text-muted-foreground">
@@ -566,9 +559,9 @@ export default function CreekDetailsNewPage() {
                 </div>
               )}
               
-              {/* Current Calculations Section */}
+              {/* Current Measurements Section */}
               <div>
-                <h3 className="font-medium">Current Calculations</h3>
+                <h3 className="font-medium">Current Measurements</h3>
                 <div className="text-sm text-muted-foreground space-y-3">
                   {/* Extract depth and flow values */}
                   {(() => {
@@ -591,23 +584,7 @@ export default function CreekDetailsNewPage() {
                       ? parseFloat(flowSeries.values[0].value[0].value)
                       : null;
                     
-                    // Calculate percentages if baseline values exist
-                    const depthPercentage = (currentDepth !== null && creek.baselineDepth)
-                      ? Math.round((currentDepth / parseFloat(String(creek.baselineDepth))) * 100)
-                      : null;
-                    
-                    const flowPercentage = (currentFlow !== null && creek.baselineFlow)
-                      ? Math.round((currentFlow / parseFloat(String(creek.baselineFlow))) * 100)
-                      : null;
-                    
-                    const fishabilityScore = (depthPercentage !== null && flowPercentage !== null)
-                      ? Math.round(
-                          (Math.max(0, 100 - Math.abs(depthPercentage - 100)) * 0.4) +
-                          (Math.max(0, 100 - Math.abs(flowPercentage - 100)) * 0.6)
-                        )
-                      : null;
-                    
-                    // Return component with calculations
+                    // Return component with measurements only
                     return (
                       <div className="space-y-2 rounded-md bg-muted/30 p-3">
                         <div className="grid grid-cols-2 gap-2">
@@ -631,24 +608,6 @@ export default function CreekDetailsNewPage() {
                             <div className="font-semibold">{creek.baselineFlow ? parseFloat(String(creek.baselineFlow)).toFixed(2) : 'N/A'} cfs</div>
                           </div>
                         </div>
-                        
-                        <div className="border-t border-muted-foreground/20 pt-2 mt-2">
-                          <div className="grid grid-cols-2 gap-2">
-                            <div>
-                              <div className="font-medium text-xs text-muted-foreground">Depth %:</div>
-                              <div className="font-semibold">{depthPercentage || 'N/A'}%</div>
-                            </div>
-                            <div>
-                              <div className="font-medium text-xs text-muted-foreground">Flow %:</div>
-                              <div className="font-semibold">{flowPercentage || 'N/A'}%</div>
-                            </div>
-                          </div>
-                          
-                          <div className="mt-2">
-                            <div className="font-medium text-xs text-muted-foreground">Fishability Score:</div>
-                            <div className="font-semibold">{fishabilityScore !== null ? `${fishabilityScore}/100` : 'N/A'}</div>
-                          </div>
-                        </div>
                       </div>
                     );
                   })()}
@@ -657,7 +616,7 @@ export default function CreekDetailsNewPage() {
             </CardContent>
           </Card>
           
-          {/* Creek Calculations Component */}
+          {/* Fishability Component */}
           <CreekCalculations creek={creek} />
           
           {/* Creek Comments Card */}
