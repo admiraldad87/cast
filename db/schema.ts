@@ -14,6 +14,7 @@ import {
 import { relations } from "drizzle-orm";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { z } from "zod";
+import type { InferModel } from "drizzle-orm";
 
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
@@ -41,6 +42,21 @@ export const users = pgTable("users", {
 export const usersRelations = relations(users, ({ many }) => ({
   castLikes: many(userCastLikes),
 }));
+
+export const creatorLevels = pgTable("creator_levels", {
+  id: serial("id").primaryKey(),
+  level_number: integer("level_number").notNull().unique(),
+  name: text("name").notNull(),
+  required_casts: integer("required_casts").notNull(),
+  required_likes: integer("required_likes").notNull(),
+  required_followers: integer("required_followers").notNull(),
+  required_quality_score: integer("required_quality_score"),
+  perks: jsonb("perks").notNull(),
+  badge_url: text("badge_url"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+  active: boolean("active").default(true).notNull(),
+});
 
 export const creators = pgTable("creators", {
   id: serial("id").primaryKey(),
@@ -74,6 +90,8 @@ export const creators = pgTable("creators", {
   youtube_verified: boolean("youtube_verified").default(false),
   instagram_verified: boolean("instagram_verified").default(false),
   facebook_verified: boolean("facebook_verified").default(false),
+  // Creator level reference
+  level_id: integer("level_id").references(() => creatorLevels.id),
 });
 
 export const creatorFollowers = pgTable("creator_followers", {
@@ -425,10 +443,18 @@ export const menuItemsRelations = relations(menuItems, ({ one, many }) => ({
 }));
 
 // Update the creator relations definition
+export const creatorLevelsRelations = relations(creatorLevels, ({ many }) => ({
+  creators: many(creators),
+}));
+
 export const creatorRelations = relations(creators, ({ one, many }) => ({
   owner: one(users, {
     fields: [creators.userId],
     references: [users.id],
+  }),
+  level: one(creatorLevels, {
+    fields: [creators.level_id],
+    references: [creatorLevels.id],
   }),
   casts: many(casts),
   followerRelations: many(creatorFollowers),
@@ -716,6 +742,7 @@ export type CommentVote = typeof commentVotes.$inferSelect;
 export type AwardType = typeof awardTypes.$inferSelect;
 export type Award = typeof awards.$inferSelect;
 export type UserCastLike = typeof userCastLikes.$inferSelect;
+export type CreatorLevel = typeof creatorLevels.$inferSelect;
 
 export const insertFeaturePermissionSchema =
   createInsertSchema(featurePermissions);
@@ -724,6 +751,9 @@ export const selectFeaturePermissionSchema =
 
 export const insertPagePermissionSchema = createInsertSchema(pagePermissions);
 export const selectPagePermissionSchema = createSelectSchema(pagePermissions);
+
+export const insertCreatorLevelSchema = createInsertSchema(creatorLevels);
+export const selectCreatorLevelSchema = createSelectSchema(creatorLevels);
 
 export const bassCoinsBalance = pgTable("bass_coins_balance", {
   id: serial("id").primaryKey(),
