@@ -19,6 +19,7 @@ import adminRoutes from "./routes/admin-routes";
 import countyRoutes from "./routes/county-routes";
 import seoRoutes from "./routes/seo-routes";
 import creatorTypesRoutes from "./routes/admin/creator-types";
+import creatorLevelsRoutes from "./routes/admin/creator-levels";
 import { faqs, insertFaqSchema } from '@shared/schema';
 import { eq } from 'drizzle-orm';
 // Tutorial routes are now directly integrated in this file
@@ -7648,6 +7649,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   app.use('/api/admin/email', adminEmailRoutes);
   app.use('/', adminRoutes); // Add the admin routes
   app.use('/', creatorTypesRoutes); // Add creator types routes
+  app.use('/', creatorLevelsRoutes); // Add creator levels routes
   app.use('/api/auth', authRoutes);
   app.use('/api/email-diagnostics', emailDiagnosticsRoutes);
   app.use('/', featuredCastsRoutes);

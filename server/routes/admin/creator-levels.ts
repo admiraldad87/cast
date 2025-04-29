@@ -1,14 +1,18 @@
 import { Router } from "express";
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { creatorLevels, creators } from "../../../db/schema";
-import { isAdmin } from "../../middleware/is-admin";
+// Use the checkPermission middleware from the server
+import { checkPermission } from "../../middleware/check-permission";
 import { z } from "zod";
 
 const router = Router();
 
+// Define the base API path
+const API_PATH = "/api/admin/creator-levels";
+
 // Get all creator levels sorted by level_number
-router.get("/", isAdmin, async (req, res) => {
+router.get(API_PATH, checkPermission("feature", "manage-creators"), async (req, res) => {
   try {
     const levels = await db
       .select()
@@ -23,7 +27,7 @@ router.get("/", isAdmin, async (req, res) => {
 });
 
 // Get a specific creator level by ID
-router.get("/:id", isAdmin, async (req, res) => {
+router.get(`${API_PATH}/:id`, checkPermission("feature", "manage-creators"), async (req, res) => {
   try {
     const { id } = req.params;
     
@@ -44,7 +48,7 @@ router.get("/:id", isAdmin, async (req, res) => {
 });
 
 // Create a new creator level
-router.post("/", isAdmin, async (req, res) => {
+router.post(API_PATH, checkPermission("feature", "manage-creators"), async (req, res) => {
   try {
     const newLevelSchema = z.object({
       level_number: z.number().int().positive(),
@@ -91,7 +95,7 @@ router.post("/", isAdmin, async (req, res) => {
 });
 
 // Update an existing creator level
-router.put("/:id", isAdmin, async (req, res) => {
+router.put(`${API_PATH}/:id`, checkPermission("feature", "manage-creators"), async (req, res) => {
   try {
     const { id } = req.params;
     
@@ -156,7 +160,7 @@ router.put("/:id", isAdmin, async (req, res) => {
 });
 
 // Delete a creator level
-router.delete("/:id", isAdmin, async (req, res) => {
+router.delete(`${API_PATH}/:id`, checkPermission("feature", "manage-creators"), async (req, res) => {
   try {
     const { id } = req.params;
     
@@ -171,12 +175,12 @@ router.delete("/:id", isAdmin, async (req, res) => {
     }
     
     // Check if level is in use by any creators
-    const [creatorsWithLevel] = await db
-      .select({ count: db.fn.count() })
+    const creatorsWithLevel = await db
+      .select({ count: db.sql`count(*)` })
       .from(creators)
       .where(eq(creators.level_id, parseInt(id)));
     
-    if (creatorsWithLevel && parseInt(String(creatorsWithLevel.count)) > 0) {
+    if (creatorsWithLevel && creatorsWithLevel.length > 0 && parseInt(String(creatorsWithLevel[0].count)) > 0) {
       return res.status(400).json({ 
         error: "Validation error", 
         message: "Cannot delete level as it is assigned to creators" 
@@ -196,7 +200,7 @@ router.delete("/:id", isAdmin, async (req, res) => {
 });
 
 // Get all creators with a specific level
-router.get("/:id/creators", isAdmin, async (req, res) => {
+router.get(`${API_PATH}/:id/creators`, checkPermission("feature", "manage-creators"), async (req, res) => {
   try {
     const { id } = req.params;
     
@@ -224,7 +228,7 @@ router.get("/:id/creators", isAdmin, async (req, res) => {
 });
 
 // Assign a level to a creator
-router.post("/assign", isAdmin, async (req, res) => {
+router.post(`${API_PATH}/assign`, checkPermission("feature", "manage-creators"), async (req, res) => {
   try {
     const assignSchema = z.object({
       creatorId: z.number().int().positive(),
@@ -274,7 +278,7 @@ router.post("/assign", isAdmin, async (req, res) => {
 });
 
 // Remove a level from a creator
-router.post("/unassign", isAdmin, async (req, res) => {
+router.post(`${API_PATH}/unassign`, checkPermission("feature", "manage-creators"), async (req, res) => {
   try {
     const unassignSchema = z.object({
       creatorId: z.number().int().positive()
