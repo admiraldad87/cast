@@ -174,6 +174,34 @@ export const bassCoinsFeatureStatsRelations = relations(bassCoinsFeatureStats, (
   }),
 }));
 
+// User cast likes table to track who liked which casts
+export const userCastLikes = pgTable("user_cast_likes", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  castId: integer("cast_id")
+    .notNull()
+    .references(() => casts.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => {
+  return {
+    userCastUnique: unique().on(table.userId, table.castId),
+  };
+});
+
+// Add relations for user cast likes
+export const userCastLikesRelations = relations(userCastLikes, ({ one }) => ({
+  user: one(users, {
+    fields: [userCastLikes.userId],
+    references: [users.id],
+  }),
+  cast: one(casts, {
+    fields: [userCastLikes.castId],
+    references: [casts.id],
+  }),
+}));
+
 export type BassCoinsSettings = InferModel<typeof bassCoinsSettings>;
 export type BassCoinsFeatureReward = InferModel<typeof bassCoinsFeatureRewards>;
 export type BassCoinsTransaction = InferModel<typeof bassCoinsTransactions>;
@@ -181,6 +209,7 @@ export type BassCoinsLeaderboard = InferModel<typeof bassCoinsLeaderboard>;
 export type BassCoinsAchievement = InferModel<typeof bassCoinsAchievements>;
 export type UserAchievement = InferModel<typeof userAchievements>;
 export type BassCoinsFeatureStats = InferModel<typeof bassCoinsFeatureStats>;
+export type UserCastLike = InferModel<typeof userCastLikes>;
 
 // Creator verification system
 export const creatorVerificationRequests = pgTable("creator_verification_requests", {
@@ -226,11 +255,13 @@ export const insertBassCoinsAchievementSchema = createInsertSchema(bassCoinsAchi
 export const insertUserAchievementSchema = createInsertSchema(userAchievements);
 export const insertBassCoinsLeaderboardSchema = createInsertSchema(bassCoinsLeaderboard);
 export const insertBassCoinsFeatureStatsSchema = createInsertSchema(bassCoinsFeatureStats);
+export const insertUserCastLikeSchema = createInsertSchema(userCastLikes);
 
 export const selectBassCoinsAchievementSchema = createSelectSchema(bassCoinsAchievements);
 export const selectUserAchievementSchema = createSelectSchema(userAchievements);
 export const selectBassCoinsLeaderboardSchema = createSelectSchema(bassCoinsLeaderboard);
 export const selectBassCoinsFeatureStatsSchema = createSelectSchema(bassCoinsFeatureStats);
+export const selectUserCastLikeSchema = createSelectSchema(userCastLikes);
 
 export const tutorials = pgTable("tutorials", {
   id: serial("id").primaryKey(),

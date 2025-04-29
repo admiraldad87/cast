@@ -7,7 +7,7 @@ import {
 } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Heart, ExternalLink, Video } from "lucide-react";
+import { Heart, ExternalLink, Video, ThumbsUp, Star } from "lucide-react";
 import { SiYoutube, SiTiktok } from "react-icons/si";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Cast, User } from "@db/schema";
@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { usePermission } from "@/hooks/use-permission";
 import { useUser } from "@/hooks/use-user";
+import { useToast } from "@/hooks/use-toast";
 
 // Frontend user with additional fields
 interface FrontendUser extends User {
@@ -69,6 +70,8 @@ export default function CastCard({ cast, className }: CastCardProps) {
   const [isCollectionModalOpen, setIsCollectionModalOpen] = useState(false);
   const [isUnlikeDialogOpen, setIsUnlikeDialogOpen] = useState(false);
   const [imageLoaded, setImageLoaded] = useState(false);
+  const [localLikeCount, setLocalLikeCount] = useState(cast.likes || 0);
+  const [hasLiked, setHasLiked] = useState(false);
   const { likeCast } = useCasts();
   const { isCastInCollection } = useCollections();
   const isInCollection = isCastInCollection(cast.id);
@@ -76,6 +79,7 @@ export default function CastCard({ cast, className }: CastCardProps) {
   const { user } = useUser() as { user: FrontendUser | null };
   const { commentCount } = useCommentCount(cast.id);
   const { data: awardsData, isLoading: isLoadingAwards } = useCastAwards(cast.id);
+  const { toast } = useToast();
   
   // Convert awards data to the expected format
   const awards = awardsData as Array<{
@@ -92,6 +96,47 @@ export default function CastCard({ cast, className }: CastCardProps) {
   
   // Check if user is guest based on id or role
   const isGuest = !user || user.id === -1 || user.role === 'guest';
+  
+  // Handle liking a cast
+  const handleLikeCast = async () => {
+    if (isGuest) {
+      window.location.href = '/login';
+      return;
+    }
+    
+    if (hasLiked) {
+      toast({
+        title: "Already liked",
+        description: "You have already liked this cast",
+        variant: "default",
+      });
+      return;
+    }
+    
+    try {
+      setHasLiked(true);
+      setLocalLikeCount(prev => prev + 1);
+      
+      await likeCast(cast.id);
+      
+      toast({
+        title: "Cast liked",
+        description: "You have successfully liked this cast",
+        variant: "default",
+      });
+    } catch (error) {
+      console.error("Error liking cast:", error);
+      // Revert UI on error
+      setHasLiked(false);
+      setLocalLikeCount(prev => prev - 1);
+      
+      toast({
+        title: "Error",
+        description: "Failed to like cast. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
 
   const isYoutubeUrl =
     cast.url?.includes("youtube.com") || cast.url?.includes("youtu.be");
@@ -234,10 +279,35 @@ export default function CastCard({ cast, className }: CastCardProps) {
               iconOnly={true}
               className="p-1 h-6 w-6"
             />
+            
+            {/* Like button - Add a new Star icon for likes */}
+            {isGuest ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => (window.location.href = "/login")}
+                className="gap-2"
+              >
+                <Star className='h-4 w-4' />
+              </Button>
+            ) : (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleLikeCast}
+                className={`gap-2 ${hasLiked ? "text-yellow-500 hover:text-yellow-600" : ""}`}
+                disabled={hasLiked}
+              >
+                <Star
+                  className={`h-4 w-4 ${hasLiked ? "fill-current" : ""}`}
+                />
+                <span>{localLikeCount}</span>
+              </Button>
+            )}
           </div>
           
           <div className="flex items-center gap-2">
-            {/* Like button */}
+            {/* Collection button (existing Heart icon) */}
             {isGuest ? (
               <Button
                 variant="ghost"
@@ -261,9 +331,7 @@ export default function CastCard({ cast, className }: CastCardProps) {
                 <Heart
                   className={`h-4 w-4 ${isInCollection ? "fill-current" : ""}`}
                 />
-                <span>
-                  {isInCollection ? (cast.likes || 0) + 1 : cast.likes || 0}
-                </span>
+                <span>Save</span>
               </Button>
             )}
           </div>
