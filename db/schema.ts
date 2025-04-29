@@ -37,6 +37,11 @@ export const users = pgTable("users", {
   tiktokVerified: boolean("tiktok_verified").default(false),
 });
 
+// Add relations for users
+export const usersRelations = relations(users, ({ many }) => ({
+  castLikes: many(userCastLikes),
+}));
+
 export const creators = pgTable("creators", {
   id: serial("id").primaryKey(),
   creator_channel_name: text("creator_channel_name").notNull(),
@@ -221,6 +226,35 @@ export const awards = pgTable("awards", {
   message: text("message"), // Optional message from granter
   createdAt: timestamp("created_at").defaultNow(),
 });
+
+// User Cast Likes - for tracking which users have liked which casts
+export const userCastLikes = pgTable("user_cast_likes", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  castId: integer("cast_id")
+    .notNull()
+    .references(() => casts.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => {
+  return {
+    // Ensure a user can only like a cast once
+    userCastUnique: unique().on(table.userId, table.castId),
+  };
+});
+
+// Define relations for userCastLikes
+export const userCastLikesRelations = relations(userCastLikes, ({ one }) => ({
+  user: one(users, {
+    fields: [userCastLikes.userId],
+    references: [users.id],
+  }),
+  cast: one(casts, {
+    fields: [userCastLikes.castId],
+    references: [casts.id],
+  }),
+}));
 
 export const menuItems = pgTable("menu_items", {
   id: serial("id").primaryKey(),
@@ -415,6 +449,7 @@ export const castsRelations = relations(casts, ({ one, many }) => ({
   }),
   comments: many(comments),
   collectionItems: many(collectionItems),
+  likes: many(userCastLikes),
 }));
 
 export const collectionsRelations = relations(collections, ({ one, many }) => ({
@@ -594,6 +629,8 @@ export const insertBlogCategorySchema = createInsertSchema(blogCategories);
 export const selectBlogCategorySchema = createSelectSchema(blogCategories);
 export const insertBlogSchema = createInsertSchema(blogs);
 export const selectBlogSchema = createSelectSchema(blogs);
+export const insertUserCastLikeSchema = createInsertSchema(userCastLikes);
+export const selectUserCastLikeSchema = createSelectSchema(userCastLikes);
 
 export const insertPermissionSchema = createInsertSchema(permissions).extend({
   bassCoinsEnabled: z.boolean().optional(),
@@ -678,6 +715,7 @@ export type PagePermission = typeof pagePermissions.$inferSelect;
 export type CommentVote = typeof commentVotes.$inferSelect;
 export type AwardType = typeof awardTypes.$inferSelect;
 export type Award = typeof awards.$inferSelect;
+export type UserCastLike = typeof userCastLikes.$inferSelect;
 
 export const insertFeaturePermissionSchema =
   createInsertSchema(featurePermissions);

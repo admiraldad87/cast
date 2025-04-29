@@ -38,6 +38,7 @@ import {
   blogCategories,
   blogs,
   blogPermissions,
+  userCastLikes,
   featurePermissions,
   bassCoinsTransactions,
   bassCoinsFeatureRewards,
@@ -1753,23 +1754,178 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
       return res.status(401).send("Unauthorized");
     }
 
+    const castId = parseInt(req.params.id);
+    
+    if (isNaN(castId)) {
+      return res.status(400).send("Invalid cast ID");
+    }
+
     const [cast] = await db
       .select()
       .from(casts)
-      .where(eq(casts.id, parseInt(req.params.id)))
+      .where(eq(casts.id, castId))
       .limit(1);
 
     if (!cast) {
       return res.status(404).send("Cast not found");
     }
-
-    const [updatedCast] = await db
-      .update(casts)
-      .set({ likes: (cast.likes || 0) + 1 })
-      .where(eq(casts.id, cast.id))
-      .returning();
-
-    res.json(updatedCast);
+    
+    try {
+      // Check if the user has already liked this cast
+      const existingLike = await db
+        .select()
+        .from(userCastLikes)
+        .where(
+          and(
+            eq(userCastLikes.userId, req.user.id),
+            eq(userCastLikes.castId, castId)
+          )
+        )
+        .limit(1);
+      
+      if (existingLike.length > 0) {
+        return res.status(400).json({ 
+          error: "Already liked", 
+          message: "You have already liked this cast" 
+        });
+      }
+      
+      // Create a new like entry
+      await db.insert(userCastLikes).values({
+        userId: req.user.id,
+        castId: castId,
+      });
+      
+      // Update the likes count on the cast
+      const [updatedCast] = await db
+        .update(casts)
+        .set({ likes: (cast.likes || 0) + 1 })
+        .where(eq(casts.id, cast.id))
+        .returning();
+  
+      res.json(updatedCast);
+    } catch (error) {
+      console.error("Error liking cast:", error);
+      
+      // If the error is a unique constraint violation, it means the user already liked the cast
+      if (error.code === '23505' && error.constraint === 'userCastUnique') {
+        return res.status(400).json({ 
+          error: "Already liked", 
+          message: "You have already liked this cast" 
+        });
+      }
+      
+      res.status(500).json({ 
+        error: "Server error", 
+        message: "There was an error processing your request" 
+      });
+    }
+  });
+  
+  // Check if user has liked a cast
+  app.get("/api/casts/:id/liked", async (req, res) => {
+    if (!req.user) {
+      return res.status(401).send("Unauthorized");
+    }
+    
+    const castId = parseInt(req.params.id);
+    
+    if (isNaN(castId)) {
+      return res.status(400).send("Invalid cast ID");
+    }
+    
+    try {
+      const existingLike = await db
+        .select()
+        .from(userCastLikes)
+        .where(
+          and(
+            eq(userCastLikes.userId, req.user.id),
+            eq(userCastLikes.castId, castId)
+          )
+        )
+        .limit(1);
+      
+      res.json({ liked: existingLike.length > 0 });
+    } catch (error) {
+      console.error("Error checking like status:", error);
+      res.status(500).json({ 
+        error: "Server error", 
+        message: "There was an error processing your request" 
+      });
+    }
+  });
+  
+  // Unlike a cast
+  app.delete("/api/casts/:id/like", async (req, res) => {
+    if (!req.user) {
+      return res.status(401).send("Unauthorized");
+    }
+    
+    const castId = parseInt(req.params.id);
+    
+    if (isNaN(castId)) {
+      return res.status(400).send("Invalid cast ID");
+    }
+    
+    try {
+      // Get the cast to check if it exists and get current like count
+      const [cast] = await db
+        .select()
+        .from(casts)
+        .where(eq(casts.id, castId))
+        .limit(1);
+        
+      if (!cast) {
+        return res.status(404).send("Cast not found");
+      }
+      
+      // Check if the user has already liked this cast
+      const existingLike = await db
+        .select()
+        .from(userCastLikes)
+        .where(
+          and(
+            eq(userCastLikes.userId, req.user.id),
+            eq(userCastLikes.castId, castId)
+          )
+        )
+        .limit(1);
+      
+      if (existingLike.length === 0) {
+        return res.status(400).json({ 
+          error: "Not liked", 
+          message: "You haven't liked this cast yet" 
+        });
+      }
+      
+      // Remove the like
+      await db
+        .delete(userCastLikes)
+        .where(
+          and(
+            eq(userCastLikes.userId, req.user.id),
+            eq(userCastLikes.castId, castId)
+          )
+        );
+      
+      // Update the cast's like count
+      const [updatedCast] = await db
+        .update(casts)
+        .set({ 
+          likes: Math.max((cast.likes || 0) - 1, 0) // Ensure likes don't go below 0
+        })
+        .where(eq(casts.id, cast.id))
+        .returning();
+      
+      res.json(updatedCast);
+    } catch (error) {
+      console.error("Error unliking cast:", error);
+      res.status(500).json({ 
+        error: "Server error", 
+        message: "There was an error processing your request" 
+      });
+    }
   });
 
   // Update the profile endpoint with better error handling
