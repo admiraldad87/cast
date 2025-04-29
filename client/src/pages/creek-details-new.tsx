@@ -613,22 +613,22 @@ export default function CreekDetailsNewPage() {
                         <div className="grid grid-cols-2 gap-2">
                           <div>
                             <div className="font-medium text-xs text-muted-foreground">Current Depth:</div>
-                            <div className="font-semibold">{currentDepth?.toFixed(2) || 'N/A'} ft</div>
+                            <div className="font-semibold">{currentDepth !== null ? currentDepth.toFixed(2) : 'N/A'} ft</div>
                           </div>
                           <div>
                             <div className="font-medium text-xs text-muted-foreground">Baseline Depth:</div>
-                            <div className="font-semibold">{creek.baselineDepth?.toFixed(2) || 'N/A'} ft</div>
+                            <div className="font-semibold">{creek.baselineDepth ? parseFloat(String(creek.baselineDepth)).toFixed(2) : 'N/A'} ft</div>
                           </div>
                         </div>
                         
                         <div className="grid grid-cols-2 gap-2">
                           <div>
                             <div className="font-medium text-xs text-muted-foreground">Current Flow:</div>
-                            <div className="font-semibold">{currentFlow?.toFixed(2) || 'N/A'} cfs</div>
+                            <div className="font-semibold">{currentFlow !== null ? currentFlow.toFixed(2) : 'N/A'} cfs</div>
                           </div>
                           <div>
                             <div className="font-medium text-xs text-muted-foreground">Baseline Flow:</div>
-                            <div className="font-semibold">{creek.baselineFlow?.toFixed(2) || 'N/A'} cfs</div>
+                            <div className="font-semibold">{creek.baselineFlow ? parseFloat(String(creek.baselineFlow)).toFixed(2) : 'N/A'} cfs</div>
                           </div>
                         </div>
                         
