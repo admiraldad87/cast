@@ -117,10 +117,7 @@ export default function PopularCreeksPage() {
             };
             
             return (
-              <div key={creek.id} className="relative">
-                <div className="absolute -top-1 -right-1 z-10 bg-primary text-white rounded-full px-2 py-1 text-xs font-medium">
-                  {item.favoriteCount} {item.favoriteCount === 1 ? 'favorite' : 'favorites'}
-                </div>
+              <div key={creek.id}>
                 <CreekCard 
                   creek={formattedCreek}
                   measurements={measurements}
