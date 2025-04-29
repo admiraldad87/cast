@@ -590,6 +590,7 @@ function Router() {
 import { ThemeProvider } from "@/hooks/use-theme";
 import { OnboardingTutorial } from "@/components/tutorial/onboarding-tutorial";
 import { RouteTutorialHandler } from "@/components/tutorial/route-tutorial-handler";
+import ClearMenuCache from "./clear-menu-cache";
 
 function App() {
   return (
@@ -598,6 +599,7 @@ function App() {
         <WebSocketProvider>
           <Router />
           <RouteTutorialHandler />
+          <ClearMenuCache /> {/* Add this to clear the menu cache */}
           <Toaster />
         </WebSocketProvider>
       </ThemeProvider>
