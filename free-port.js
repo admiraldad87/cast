@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Script to free up port 5000 before server startup
 
-const net = require('net');
+import net from 'net';
 const port = 5000;
 const host = '0.0.0.0';
 

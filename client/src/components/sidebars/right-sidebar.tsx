@@ -14,7 +14,7 @@ export default function RightSidebar() {
       <h2 className="text-lg font-semibold mb-4">Top  Creators</h2>
       <div className="space-y-[2px]">
         {topCreators?.map((creator) => (
-          <Link key={creator.id} href={creator.creator_channel_name ? `/creator/@${encodeURIComponent(creator.creator_channel_name.replace(/\s+/g, ''))}` : `/creator/${creator.id}`}>
+          <Link key={creator.id} href={creator.creator_channel_name ? `/creator/@${creator.creator_channel_name.replace(/\s+/g, '')}` : `/creator/${creator.id}`}>
             <div className="flip-card">
               <div className="flip-card-inner">
                 <div className="flip-card-front">
