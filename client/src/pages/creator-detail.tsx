@@ -257,7 +257,7 @@ const CreatorDetailPage = () => {
   
   // Calculate statistics - use API stats when available, otherwise fallback to client-side calculation
   const totalLikes = stats?.totalLikes ?? (creatorCasts?.reduce((sum, cast) => sum + (cast.likes || 0), 0) || 0);
-  const totalCasts = stats?.totalCasts ?? creatorCasts?.length || 0;
+  const totalCasts = stats?.totalCasts ?? (creatorCasts?.length || 0);
   const totalCollections = stats?.timesCollected ?? 0;
   const totalComments = comments?.length || 0;
   const avgLikesPerCast = totalCasts ? Math.round(totalLikes / totalCasts) : 0;
