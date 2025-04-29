@@ -85,8 +85,8 @@ const CreatorDetailPage = () => {
   
   // For API requests, we need to format appropriately:
   // 1. For numeric IDs, use as-is
-  // 2. For usernames, prepend @ symbol and encode to handle spaces and special characters
-  const creatorIdentifier = username ? `@${encodeURIComponent(username)}` : id;
+  // 2. For usernames, prepend @ symbol but don't encode - spaces already removed in URLs
+  const creatorIdentifier = username ? `@${username}` : id;
 
   // Get current user data to check authentication
   const { data: user } = useQuery({
