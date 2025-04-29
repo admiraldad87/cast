@@ -982,4 +982,43 @@ router.post('/api/admin/creeks/update-counties', async (req, res) => {
   }
 });
 
+// Get USGS historical time series data for specific time ranges
+router.get('/api/creeks/:usgsId/historical', async (req, res) => {
+  try {
+    const { usgsId } = req.params;
+    const { period = 'P1D', parameterCd = '00060,00065' } = req.query;
+    
+    // Validate period format (ISO 8601 duration format)
+    const validPeriods = ['PT1H', 'P1D', 'P7D', 'P14D', 'P30D', 'P1Y'];
+    const validParameterCodes = ['00060', '00065', '00060,00065'];
+    
+    if (!validPeriods.includes(period as string)) {
+      return res.status(400).json({ 
+        error: 'Invalid period format. Supported values: PT1H, P1D, P7D, P14D, P30D, P1Y' 
+      });
+    }
+    
+    if (!validParameterCodes.includes(parameterCd as string)) {
+      return res.status(400).json({ 
+        error: 'Invalid parameter code. Supported values: 00060, 00065, or 00060,00065' 
+      });
+    }
+    
+    // Construct USGS API URL
+    const apiUrl = `https://waterservices.usgs.gov/nwis/iv/?format=json&sites=${usgsId}&parameterCd=${parameterCd}&period=${period}`;
+    
+    logger.info(`Fetching historical USGS data for creek ${usgsId} with period ${period}`);
+    
+    // Fetch data from USGS API
+    const response = await fetch(apiUrl);
+    const data = await response.json();
+    
+    // Return the USGS API response
+    res.json(data);
+  } catch (error) {
+    logger.error('Error fetching USGS historical time series data:', error);
+    res.status(500).json({ error: 'Failed to fetch USGS historical time series data' });
+  }
+});
+
 export default router;

@@ -53,95 +53,141 @@ export default function USGSChart({
   // Debug time range change
   useEffect(() => {
     console.log("Time range changed to:", timeRange);
+    
+    // Fetch data whenever time range changes
+    fetchHistoricalData(timeRange);
   }, [timeRange]);
   
-  // Process data from timeSeries or fetch from USGS if not provided
-  useEffect(() => {
-    const processTimeSeriesData = (data: any[]) => {
-      try {
-        // Find the correct time series for the requested parameter
-        const targetSeries = data.find((series: any) => {
-          // For discharge (flow)
-          if (parameterCode === '00060' && 
-              (series.variable?.variableName?.toLowerCase().includes('discharge') || 
-               series.variable?.variableName?.toLowerCase().includes('flow'))) {
-            return true;
-          }
-          // For gage height (depth)
-          if (parameterCode === '00065' && 
-              (series.variable?.variableName?.toLowerCase().includes('gage height') || 
-               series.variable?.variableName?.toLowerCase().includes('depth'))) {
-            return true;
-          }
-          // Fallback to parameter code match
-          return series.variable?.variableCode?.[0]?.value === parameterCode;
-        });
-        
-        if (!targetSeries) {
-          setError('No matching data found for the selected parameter');
-          setLoading(false);
-          return;
-        }
-        
-        // Extract values
-        const values = targetSeries.values?.[0]?.value || [];
-        
-        if (!values.length) {
-          setError('No values available in the selected time series');
-          setLoading(false);
-          return;
-        }
-        
-        // Convert to chart data format
-        const formattedData = values.map((item: TimeSeriesData) => {
-          // Parse the value and format to one decimal place for consistency
-          const numValue = parseFloat(item.value as string);
-          
-          // Store the original DateTime for proper date filtering
-          const dateObj = new Date(item.dateTime);
-          
-          return {
-            // Store the date object directly for proper filtering
-            rawDate: dateObj,
-            // Format for display
-            time: dateObj.toLocaleString(),
-            value: isNaN(numValue) ? 0 : numValue // Keep as number for chart display
-          };
-        }).filter((item: any) => !isNaN(item.value));
-        
-        // Sort by date (oldest first)
-        formattedData.sort((a: any, b: any) => a.rawDate.getTime() - b.rawDate.getTime());
-        
-        // Log the date range in the data for debugging
-        if (formattedData.length > 0) {
-          const oldestDate = formattedData[0].rawDate;
-          const newestDate = formattedData[formattedData.length - 1].rawDate;
-          console.log(`Data range: ${oldestDate.toISOString()} to ${newestDate.toISOString()}`);
-        }
-        
-        // Filter based on selected time range
-        const filteredData = filterDataByTimeRange(formattedData, timeRange);
-        
-        setChartData(filteredData);
-        setLoading(false);
-      } catch (error) {
-        console.error('Error processing USGS data:', error);
-        setError('Error processing USGS data');
-        setLoading(false);
+  // Function to convert time range to USGS period format
+  const timeRangeToPeriod = (range: ChartDisplayOptions): string => {
+    switch(range) {
+      case '1d': return 'P1D';
+      case '7d': return 'P7D';
+      case '14d': return 'P14D';
+      case '30d': return 'P30D';
+      case '1y': return 'P1Y';
+      case 'all': return 'P1Y'; // Default to 1 year for 'all' option
+      default: return 'P7D';
+    }
+  };
+  
+  // Fetch historical data from our new API endpoint
+  const fetchHistoricalData = async (range: ChartDisplayOptions) => {
+    try {
+      setLoading(true);
+      setError(null);
+      
+      // Map the time range to a period string the USGS API understands
+      const period = timeRangeToPeriod(range);
+      
+      console.log(`Fetching historical data for creek ${usgsId} with period ${period}`);
+      
+      // Call our new API endpoint to get historical data
+      const response = await fetch(`/api/creeks/${usgsId}/historical?period=${period}&parameterCd=${parameterCode}`);
+      
+      if (!response.ok) {
+        throw new Error(`Error fetching historical data: ${response.statusText}`);
       }
-    };
-    
-    setLoading(true);
-    
-    if (timeSeries && Array.isArray(timeSeries)) {
-      processTimeSeriesData(timeSeries);
-    } else {
-      // If no timeSeries provided, we could fetch from USGS directly
-      // This is a fallback in case the creek metadata doesn't have what we need
-      setError('No time series data available');
+      
+      const data = await response.json();
+      
+      if (!data.value?.timeSeries || data.value.timeSeries.length === 0) {
+        setError('No time series data available for the selected time range');
+        setLoading(false);
+        return;
+      }
+      
+      // Process the time series data from the response
+      processTimeSeriesData(data.value.timeSeries);
+    } catch (error) {
+      console.error('Error fetching historical data:', error);
+      setError('Failed to load historical data');
       setLoading(false);
     }
-  }, [usgsId, parameterCode, timeSeries, timeRange]);
+  };
+  
+  // Process data from timeSeries from either the props or from the API
+  const processTimeSeriesData = (data: any[]) => {
+    try {
+      // Find the correct time series for the requested parameter
+      const targetSeries = data.find((series: any) => {
+        // For discharge (flow)
+        if (parameterCode === '00060' && 
+            (series.variable?.variableName?.toLowerCase().includes('discharge') || 
+             series.variable?.variableName?.toLowerCase().includes('flow'))) {
+          return true;
+        }
+        // For gage height (depth)
+        if (parameterCode === '00065' && 
+            (series.variable?.variableName?.toLowerCase().includes('gage height') || 
+             series.variable?.variableName?.toLowerCase().includes('depth'))) {
+          return true;
+        }
+        // Fallback to parameter code match
+        return series.variable?.variableCode?.[0]?.value === parameterCode;
+      });
+      
+      if (!targetSeries) {
+        setError('No matching data found for the selected parameter');
+        setLoading(false);
+        return;
+      }
+      
+      // Extract values
+      const values = targetSeries.values?.[0]?.value || [];
+      
+      if (!values.length) {
+        setError('No values available in the selected time series');
+        setLoading(false);
+        return;
+      }
+      
+      // Convert to chart data format
+      const formattedData = values.map((item: TimeSeriesData) => {
+        // Parse the value and format to one decimal place for consistency
+        const numValue = parseFloat(item.value as string);
+        
+        // Store the original DateTime for proper date filtering
+        const dateObj = new Date(item.dateTime);
+        
+        return {
+          // Store the date object directly for proper filtering
+          rawDate: dateObj,
+          // Format for display
+          time: dateObj.toLocaleString(),
+          value: isNaN(numValue) ? 0 : numValue // Keep as number for chart display
+        };
+      }).filter((item: ChartData) => !isNaN(item.value));
+      
+      // Sort by date (oldest first)
+      formattedData.sort((a: ChartData, b: ChartData) => a.rawDate.getTime() - b.rawDate.getTime());
+      
+      // Log the date range in the data for debugging
+      if (formattedData.length > 0) {
+        const oldestDate = formattedData[0].rawDate;
+        const newestDate = formattedData[formattedData.length - 1].rawDate;
+        console.log(`Data range: ${oldestDate.toISOString()} to ${newestDate.toISOString()}`);
+      }
+      
+      setChartData(formattedData);
+      setLoading(false);
+    } catch (error) {
+      console.error('Error processing USGS data:', error);
+      setError('Error processing USGS data');
+      setLoading(false);
+    }
+  };
+  
+  // Initial data loading
+  useEffect(() => {
+    // If time series is provided directly, use it first
+    if (timeSeries && Array.isArray(timeSeries) && timeSeries.length > 0) {
+      processTimeSeriesData(timeSeries);
+    } else {
+      // Otherwise fetch from API
+      fetchHistoricalData(timeRange);
+    }
+  }, [usgsId, parameterCode]);
   
   // Filter data based on the selected time range
   const filterDataByTimeRange = (data: ChartData[], range: ChartDisplayOptions): ChartData[] => {
