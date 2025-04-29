@@ -21,6 +21,7 @@ type TimeSeriesData = {
 type ChartData = {
   time: string;
   value: number;
+  rawDate: Date;
 }
 
 type ChartDisplayOptions = '1d' | '7d' | '14d' | '30d' | '1y' | 'all';
@@ -95,14 +96,28 @@ export default function USGSChart({
         const formattedData = values.map((item: TimeSeriesData) => {
           // Parse the value and format to one decimal place for consistency
           const numValue = parseFloat(item.value as string);
+          
+          // Store the original DateTime for proper date filtering
+          const dateObj = new Date(item.dateTime);
+          
           return {
-            time: new Date(item.dateTime).toLocaleString(),
+            // Store the date object directly for proper filtering
+            rawDate: dateObj,
+            // Format for display
+            time: dateObj.toLocaleString(),
             value: isNaN(numValue) ? 0 : numValue // Keep as number for chart display
           };
-        }).filter((item: ChartData) => !isNaN(item.value));
+        }).filter((item: any) => !isNaN(item.value));
         
         // Sort by date (oldest first)
-        formattedData.sort((a: ChartData, b: ChartData) => new Date(a.time).getTime() - new Date(b.time).getTime());
+        formattedData.sort((a: any, b: any) => a.rawDate.getTime() - b.rawDate.getTime());
+        
+        // Log the date range in the data for debugging
+        if (formattedData.length > 0) {
+          const oldestDate = formattedData[0].rawDate;
+          const newestDate = formattedData[formattedData.length - 1].rawDate;
+          console.log(`Data range: ${oldestDate.toISOString()} to ${newestDate.toISOString()}`);
+        }
         
         // Filter based on selected time range
         const filteredData = filterDataByTimeRange(formattedData, timeRange);
