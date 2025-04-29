@@ -565,6 +565,95 @@ export default function CreekDetailsNewPage() {
                   </div>
                 </div>
               )}
+              
+              {/* Current Calculations Section */}
+              <div>
+                <h3 className="font-medium">Current Calculations</h3>
+                <div className="text-sm text-muted-foreground space-y-3">
+                  {/* Extract depth and flow values */}
+                  {(() => {
+                    // Find the depth series
+                    const depthSeries = creek.metadata?.value?.timeSeries?.find((series: any) => 
+                      series?.variable?.variableCode?.[0]?.value === '00065'
+                    );
+                    
+                    // Find the flow series
+                    const flowSeries = creek.metadata?.value?.timeSeries?.find((series: any) => 
+                      series?.variable?.variableCode?.[0]?.value === '00060'
+                    );
+                    
+                    // Extract current values
+                    const currentDepth = depthSeries?.values?.[0]?.value?.[0]?.value
+                      ? parseFloat(depthSeries.values[0].value[0].value)
+                      : null;
+                    
+                    const currentFlow = flowSeries?.values?.[0]?.value?.[0]?.value
+                      ? parseFloat(flowSeries.values[0].value[0].value)
+                      : null;
+                    
+                    // Calculate percentages if baseline values exist
+                    const depthPercentage = (currentDepth !== null && creek.baselineDepth)
+                      ? Math.round((currentDepth / parseFloat(String(creek.baselineDepth))) * 100)
+                      : null;
+                    
+                    const flowPercentage = (currentFlow !== null && creek.baselineFlow)
+                      ? Math.round((currentFlow / parseFloat(String(creek.baselineFlow))) * 100)
+                      : null;
+                    
+                    const fishabilityScore = (depthPercentage !== null && flowPercentage !== null)
+                      ? Math.round(
+                          (Math.max(0, 100 - Math.abs(depthPercentage - 100)) * 0.4) +
+                          (Math.max(0, 100 - Math.abs(flowPercentage - 100)) * 0.6)
+                        )
+                      : null;
+                    
+                    // Return component with calculations
+                    return (
+                      <div className="space-y-2 rounded-md bg-muted/30 p-3">
+                        <div className="grid grid-cols-2 gap-2">
+                          <div>
+                            <div className="font-medium text-xs text-muted-foreground">Current Depth:</div>
+                            <div className="font-semibold">{currentDepth?.toFixed(2) || 'N/A'} ft</div>
+                          </div>
+                          <div>
+                            <div className="font-medium text-xs text-muted-foreground">Baseline Depth:</div>
+                            <div className="font-semibold">{creek.baselineDepth?.toFixed(2) || 'N/A'} ft</div>
+                          </div>
+                        </div>
+                        
+                        <div className="grid grid-cols-2 gap-2">
+                          <div>
+                            <div className="font-medium text-xs text-muted-foreground">Current Flow:</div>
+                            <div className="font-semibold">{currentFlow?.toFixed(2) || 'N/A'} cfs</div>
+                          </div>
+                          <div>
+                            <div className="font-medium text-xs text-muted-foreground">Baseline Flow:</div>
+                            <div className="font-semibold">{creek.baselineFlow?.toFixed(2) || 'N/A'} cfs</div>
+                          </div>
+                        </div>
+                        
+                        <div className="border-t border-muted-foreground/20 pt-2 mt-2">
+                          <div className="grid grid-cols-2 gap-2">
+                            <div>
+                              <div className="font-medium text-xs text-muted-foreground">Depth %:</div>
+                              <div className="font-semibold">{depthPercentage || 'N/A'}%</div>
+                            </div>
+                            <div>
+                              <div className="font-medium text-xs text-muted-foreground">Flow %:</div>
+                              <div className="font-semibold">{flowPercentage || 'N/A'}%</div>
+                            </div>
+                          </div>
+                          
+                          <div className="mt-2">
+                            <div className="font-medium text-xs text-muted-foreground">Fishability Score:</div>
+                            <div className="font-semibold">{fishabilityScore !== null ? `${fishabilityScore}/100` : 'N/A'}</div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </div>
+              </div>
             </CardContent>
           </Card>
           
