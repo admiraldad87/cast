@@ -32,6 +32,7 @@ import PopularCreeksPage from "@/pages/popular-creeks";
 import FeaturedCastsPage from "@/pages/featured-casts";
 import AdminFeaturedCastsPage from "@/pages/admin/featured-casts";
 import SiteNotificationsAdmin from "@/pages/admin/site-notifications";
+import CreatorTypeManager from "@/pages/admin/creator-types";
 import CreekDetailsPage from "@/pages/creek-details";
 import { getCreekIdFromSlug } from "@/utils/url-helpers";
 import EditCast from "@/pages/edit-cast";
