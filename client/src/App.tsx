@@ -508,6 +508,16 @@ function Router() {
           )}
         />
         <Route
+          path="/admin/creator-types"
+          component={() => (
+            <ProtectedRoute
+              component={CreatorTypeManager}
+              requireAdmin
+              layout={AdminLayout}
+            />
+          )}
+        />
+        <Route
           path="/admin/notification-testing"
           component={() => (
             <Suspense
