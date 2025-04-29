@@ -82,8 +82,11 @@ export default function USGSChart({
       
       console.log(`Fetching historical data for creek ${usgsId} with period ${period}`);
       
-      // Call our new API endpoint to get historical data
+      // Call our new API endpoint to get historical data - must include the exact path
       const response = await fetch(`/api/creeks/${usgsId}/historical?period=${period}&parameterCd=${parameterCode}`);
+      
+      // Log the URL we're fetching
+      console.log(`Fetching URL: /api/creeks/${usgsId}/historical?period=${period}&parameterCd=${parameterCode}`);
       
       if (!response.ok) {
         throw new Error(`Error fetching historical data: ${response.statusText}`);
