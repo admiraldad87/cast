@@ -24,7 +24,7 @@ type ChartData = {
   rawDate: Date;
 }
 
-type ChartDisplayOptions = '1d' | '7d' | '14d' | '30d' | '1y';
+type ChartDisplayOptions = '1d' | '7d' | '14d' | '30d' | '60d';
 
 type USGSChartProps = {
   creekId: number;
@@ -65,7 +65,7 @@ export default function USGSChart({
       case '7d': return 'P7D';
       case '14d': return 'P14D';
       case '30d': return 'P30D';
-      case '1y': return 'P1Y'; // Server will convert this to P90D for USGS API compatibility
+      case '60d': return 'P60D';
       default: return 'P7D';
     }
   };
@@ -209,8 +209,8 @@ export default function USGSChart({
       case '30d':
         cutoffDate = new Date(now.getTime() - (30 * 24 * 60 * 60 * 1000));
         break;
-      case '1y':
-        cutoffDate = new Date(now.getTime() - (365 * 24 * 60 * 60 * 1000));
+      case '60d':
+        cutoffDate = new Date(now.getTime() - (60 * 24 * 60 * 60 * 1000));
         break;
       default:
         cutoffDate = new Date(now.getTime() - (7 * 24 * 60 * 60 * 1000));
@@ -298,12 +298,12 @@ export default function USGSChart({
             30d
           </Button>
           <Button 
-            variant={timeRange === '1y' ? 'default' : 'outline'} 
-            onClick={() => setTimeRange('1y')}
+            variant={timeRange === '60d' ? 'default' : 'outline'} 
+            onClick={() => setTimeRange('60d')}
             size="sm"
             className="mb-1"
           >
-            1y
+            60d
           </Button>
         </div>
       </div>

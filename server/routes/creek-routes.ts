@@ -989,17 +989,17 @@ router.get('/api/creeks/:usgsId/historical', async (req, res) => {
     const { period = 'P1D', parameterCd = '00060,00065' } = req.query;
     
     // Validate period format (ISO 8601 duration format)
-    const validPeriods = ['PT1H', 'P1D', 'P7D', 'P14D', 'P30D', 'P90D'];
+    const validPeriods = ['PT1H', 'P1D', 'P7D', 'P14D', 'P30D', 'P60D'];
     const validParameterCodes = ['00060', '00065', '00060,00065'];
     
     if (!validPeriods.includes(period as string)) {
       return res.status(400).json({ 
-        error: 'Invalid period format. Supported values: PT1H, P1D, P7D, P14D, P30D, P90D' 
+        error: 'Invalid period format. Supported values: PT1H, P1D, P7D, P14D, P30D, P60D' 
       });
     }
     
-    // Convert P1Y to P90D since USGS API sometimes has issues with long time periods
-    const actualPeriod = period === 'P1Y' ? 'P90D' : period;
+    // Use the period directly - no conversion needed
+    const actualPeriod = period;
     
     if (!validParameterCodes.includes(parameterCd as string)) {
       return res.status(400).json({ 
