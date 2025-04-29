@@ -171,7 +171,19 @@ export default function USGSChart({
         break;
     }
     
-    return data.filter(item => new Date(item.time) >= cutoffDate);
+    console.log(`Filtering data: cutoff date is ${cutoffDate.toISOString()}`);
+    
+    // Use the rawDate property for filtering
+    const filtered = data.filter(item => item.rawDate >= cutoffDate);
+    
+    console.log(`Filtered from ${data.length} to ${filtered.length} items`);
+    
+    if (filtered.length > 0) {
+      console.log(`First filtered date: ${filtered[0].rawDate.toISOString()}`);
+      console.log(`Last filtered date: ${filtered[filtered.length-1].rawDate.toISOString()}`);
+    }
+    
+    return filtered;
   };
   
   if (loading) {
