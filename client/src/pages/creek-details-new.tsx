@@ -13,6 +13,7 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import USGSChart from '@/components/creeks/usgs-chart';
 import CreekWeatherIcon from '@/components/creeks/creek-weather-icon';
+import CreekCalculations from '@/components/creeks/creek-calculations';
 import CreekLoading from '@/components/creeks/creek-loading';
 import { useUser } from '@/hooks/use-user';
 import { getCreekIdFromSlug, trackCreekSlug, slugify } from '@/utils/url-helpers';
@@ -567,7 +568,11 @@ export default function CreekDetailsNewPage() {
             </CardContent>
           </Card>
           
-          <Card>
+          {/* Creek Calculations Component */}
+          <CreekCalculations creek={creek} />
+          
+          {/* Creek Comments Card */}
+          <Card className="mt-6">
             <CardHeader>
               <CardTitle className="flex items-center">
                 <MessageCircle className="h-5 w-5 mr-2" />

@@ -23,7 +23,17 @@ export default function CreekCalculations({ creek }: CreekCalculationsProps) {
   
   // Extract current depth and flow values from time series data
   const currentValues = useMemo(() => {
-    const result = { depth: null, flow: null, depthTime: null, flowTime: null };
+    const result: {
+      depth: number | null; 
+      flow: number | null; 
+      depthTime: string | null; 
+      flowTime: string | null;
+    } = { 
+      depth: null, 
+      flow: null, 
+      depthTime: null, 
+      flowTime: null 
+    };
     
     if (!timeSeries?.length) return result;
     
@@ -50,7 +60,14 @@ export default function CreekCalculations({ creek }: CreekCalculationsProps) {
   
   // Calculate percentage from baseline
   const calculations = useMemo(() => {
-    const result = {
+    const result: {
+      depthPercentage: number | null;
+      flowPercentage: number | null;
+      isFishable: boolean;
+      fishabilityScore: number;
+      fishabilityRating: string;
+      velocityEstimate: string | null;
+    } = {
       depthPercentage: null,
       flowPercentage: null,
       isFishable: false,
