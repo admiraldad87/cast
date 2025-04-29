@@ -989,14 +989,17 @@ router.get('/api/creeks/:usgsId/historical', async (req, res) => {
     const { period = 'P1D', parameterCd = '00060,00065' } = req.query;
     
     // Validate period format (ISO 8601 duration format)
-    const validPeriods = ['PT1H', 'P1D', 'P7D', 'P14D', 'P30D', 'P1Y'];
+    const validPeriods = ['PT1H', 'P1D', 'P7D', 'P14D', 'P30D', 'P90D'];
     const validParameterCodes = ['00060', '00065', '00060,00065'];
     
     if (!validPeriods.includes(period as string)) {
       return res.status(400).json({ 
-        error: 'Invalid period format. Supported values: PT1H, P1D, P7D, P14D, P30D, P1Y' 
+        error: 'Invalid period format. Supported values: PT1H, P1D, P7D, P14D, P30D, P90D' 
       });
     }
+    
+    // Convert P1Y to P90D since USGS API sometimes has issues with long time periods
+    const actualPeriod = period === 'P1Y' ? 'P90D' : period;
     
     if (!validParameterCodes.includes(parameterCd as string)) {
       return res.status(400).json({ 
@@ -1005,9 +1008,9 @@ router.get('/api/creeks/:usgsId/historical', async (req, res) => {
     }
     
     // Construct USGS API URL
-    const apiUrl = `https://waterservices.usgs.gov/nwis/iv/?format=json&sites=${usgsId}&parameterCd=${parameterCd}&period=${period}`;
+    const apiUrl = `https://waterservices.usgs.gov/nwis/iv/?format=json&sites=${usgsId}&parameterCd=${parameterCd}&period=${actualPeriod}`;
     
-    logger.info(`Fetching historical USGS data for creek ${usgsId} with period ${period}`);
+    logger.info(`Fetching historical USGS data for creek ${usgsId} with period ${actualPeriod} (requested: ${period})`);
     
     // Fetch data from USGS API
     const response = await fetch(apiUrl);

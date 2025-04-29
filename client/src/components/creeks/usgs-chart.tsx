@@ -24,7 +24,7 @@ type ChartData = {
   rawDate: Date;
 }
 
-type ChartDisplayOptions = '1d' | '7d' | '14d' | '30d' | '1y' | 'all';
+type ChartDisplayOptions = '1d' | '7d' | '14d' | '30d' | '1y';
 
 type USGSChartProps = {
   creekId: number;
@@ -65,8 +65,7 @@ export default function USGSChart({
       case '7d': return 'P7D';
       case '14d': return 'P14D';
       case '30d': return 'P30D';
-      case '1y': return 'P1Y';
-      case 'all': return 'P1Y'; // Default to 1 year for 'all' option
+      case '1y': return 'P1Y'; // Server will convert this to P90D for USGS API compatibility
       default: return 'P7D';
     }
   };
@@ -193,9 +192,7 @@ export default function USGSChart({
   }, [usgsId, parameterCode]);
   
   // Filter data based on the selected time range
-  const filterDataByTimeRange = (data: ChartData[], range: ChartDisplayOptions): ChartData[] => {
-    if (range === 'all') return data;
-    
+  const filterDataByTimeRange = (data: ChartData[], range: ChartDisplayOptions): ChartData[] => {    
     const now = new Date();
     let cutoffDate: Date;
     
@@ -307,14 +304,6 @@ export default function USGSChart({
             className="mb-1"
           >
             1y
-          </Button>
-          <Button 
-            variant={timeRange === 'all' ? 'default' : 'outline'} 
-            onClick={() => setTimeRange('all')}
-            size="sm"
-            className="mb-1"
-          >
-            All
           </Button>
         </div>
       </div>
