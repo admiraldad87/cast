@@ -1972,22 +1972,76 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
         },
       });
 
-      // Aggregate stats for each creator
-      const stats = allCasts.reduce(
-        (acc, cast) => {
-          if (!cast.creatorId) return acc;
-
-          if (!acc[cast.creatorId]) {
-            acc[cast.creatorId] = { totalCasts: 0, totalLikes: 0, totalShares: 0 };
+      // Create an initial record of creator IDs
+      const creatorIds = [...new Set(allCasts.filter(cast => cast.creatorId).map(cast => cast.creatorId))];
+      
+      // Initialize stats object with all creator IDs
+      const stats = creatorIds.reduce((acc, creatorId) => {
+        if (creatorId) {
+          acc[creatorId] = { 
+            totalCasts: 0, 
+            totalLikes: 0, 
+            totalShares: 0,
+            timesCollected: 0 
+          };
+        }
+        return acc;
+      }, {} as Record<number, { 
+        totalCasts: number; 
+        totalLikes: number; 
+        totalShares: number;
+        timesCollected: number;
+      }>);
+      
+      // Count the casts for each creator
+      allCasts.forEach(cast => {
+        if (cast.creatorId && stats[cast.creatorId]) {
+          stats[cast.creatorId].totalCasts++;
+          stats[cast.creatorId].totalShares += cast.shares || 0;
+        }
+      });
+      
+      // Fetch actual like counts from userCastLikes table
+      const castIds = allCasts.map(cast => cast.id);
+      if (castIds.length > 0) {
+        // Get the like counts for all casts
+        const likeCounts = await db
+          .select({
+            castId: userCastLikes.castId,
+            likeCount: sql<number>`count(*)`.as('like_count')
+          })
+          .from(userCastLikes)
+          .where(inArray(userCastLikes.castId, castIds))
+          .groupBy(userCastLikes.castId);
+          
+        // Map like counts to their respective creators
+        likeCounts.forEach(likeData => {
+          const cast = allCasts.find(c => c.id === likeData.castId);
+          if (cast && cast.creatorId && stats[cast.creatorId]) {
+            stats[cast.creatorId].totalLikes += Number(likeData.likeCount);
           }
-
-          acc[cast.creatorId].totalCasts++;
-          acc[cast.creatorId].totalLikes += cast.likes || 0;
-          acc[cast.creatorId].totalShares += cast.shares || 0;
-          return acc;
-        },
-        {} as Record<number, { totalCasts: number; totalLikes: number; totalShares: number }>,
-      );
+        });
+      }
+      
+      // Fetch collection counts from the collectionItems table
+      if (castIds.length > 0) {
+        const collectionCounts = await db
+          .select({
+            castId: collectionItems.castId,
+            collectionCount: sql<number>`count(*)`.as('collection_count')
+          })
+          .from(collectionItems)
+          .where(inArray(collectionItems.castId, castIds))
+          .groupBy(collectionItems.castId);
+          
+        // Map collection counts to their respective creators
+        collectionCounts.forEach(collectionData => {
+          const cast = allCasts.find(c => c.id === collectionData.castId);
+          if (cast && cast.creatorId && stats[cast.creatorId]) {
+            stats[cast.creatorId].timesCollected += Number(collectionData.collectionCount);
+          }
+        });
+      }
 
       res.json(stats);
     } catch (error) {

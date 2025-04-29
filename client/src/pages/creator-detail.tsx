@@ -11,7 +11,10 @@ import { useToast } from "@/hooks/use-toast";
 import CreatorCastCard from "@/components/creators/creator-cast-card";
 import { CelebrationAnimation } from "@/components/celebration-animation";
 import { format, parseISO } from "date-fns";
-import { Eye, Heart, MessageCircle, Share2, Users, Star, TrendingUp, Trophy, Clock, Calendar, Video, BarChart3, CheckCircle } from "lucide-react";
+import { 
+  Eye, Heart, MessageCircle, Share2, Users, Star, TrendingUp, 
+  Trophy, Clock, Calendar, Video, BarChart3, CheckCircle, BookmarkPlus 
+} from "lucide-react";
 // Extending the base types to handle null values properly
 import type { Cast as BaseCast, Creator as BaseCreator } from "@db/schema";
 
@@ -61,6 +64,13 @@ interface Creator {
   verification_date?: Date | null;
 }
 
+interface CreatorStats {
+  totalCasts: number;
+  totalLikes: number; 
+  totalShares: number;
+  timesCollected: number;
+}
+
 const CreatorDetailPage = () => {
   const params = useParams();
   const [location, navigate] = useLocation();
@@ -102,6 +112,12 @@ const CreatorDetailPage = () => {
   // Fetch creator comments
   const { data: comments } = useQuery<any[]>({
     queryKey: [`/api/creators/${creatorIdentifier}/comments`],
+    enabled: !!(id || username) && !!creator,
+  });
+  
+  // Fetch accurate creator stats from the enhanced stats endpoint
+  const { data: creatorStats, isLoading: statsLoading } = useQuery<Record<number, CreatorStats>>({
+    queryKey: ['/api/creators/stats'],
     enabled: !!(id || username) && !!creator,
   });
 
@@ -235,11 +251,17 @@ const CreatorDetailPage = () => {
     }
   };
 
-  // Calculate statistics
-  const totalLikes = creatorCasts?.reduce((sum, cast) => sum + (cast.likes || 0), 0) || 0;
+  // Get stats for this specific creator
+  const creatorId = creator?.id;
+  const stats = creatorStats && creatorId ? creatorStats[creatorId] : null;
+  
+  // Calculate statistics - use API stats when available, otherwise fallback to client-side calculation
+  const totalLikes = stats?.totalLikes ?? (creatorCasts?.reduce((sum, cast) => sum + (cast.likes || 0), 0) || 0);
+  const totalCasts = stats?.totalCasts ?? creatorCasts?.length || 0;
+  const totalCollections = stats?.timesCollected ?? 0;
   const totalComments = comments?.length || 0;
-  const avgLikesPerCast = creatorCasts?.length ? Math.round(totalLikes / creatorCasts.length) : 0;
-  const engagementRate = creatorCasts?.length ? Math.round((totalLikes + totalComments) / creatorCasts.length) : 0;
+  const avgLikesPerCast = totalCasts ? Math.round(totalLikes / totalCasts) : 0;
+  const engagementRate = totalCasts ? Math.round((totalLikes + totalComments) / totalCasts) : 0;
   
   // Creator quality score (for display purposes)
   const qualityScore = creator?.content_quality_score || Math.floor(Math.random() * 100);
@@ -247,7 +269,7 @@ const CreatorDetailPage = () => {
   // Member since date
   const memberSince = creator?.createdAt ? format(new Date(creator.createdAt), 'MMMM yyyy') : 'Unknown';
 
-  if (creatorLoading) {
+  if (creatorLoading || statsLoading) {
     return (
       <div className="container py-8">
         <div className="flex items-center justify-center min-h-[300px]">
@@ -363,20 +385,28 @@ const CreatorDetailPage = () => {
       </div>
       
       {/* Stats Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
         <Card>
           <CardContent className="p-4 flex flex-col items-center justify-center">
             <Video className="h-5 w-5 text-primary mb-1" />
             <p className="text-xs text-muted-foreground">Total Casts</p>
-            <p className="text-2xl font-bold">{creatorCasts?.length || 0}</p>
+            <p className="text-2xl font-bold">{totalCasts}</p>
           </CardContent>
         </Card>
         
         <Card>
           <CardContent className="p-4 flex flex-col items-center justify-center">
-            <Heart className="h-5 w-5 text-red-500 mb-1" />
+            <Star className="h-5 w-5 text-red-500 mb-1" />
             <p className="text-xs text-muted-foreground">Total Likes</p>
             <p className="text-2xl font-bold">{totalLikes}</p>
+          </CardContent>
+        </Card>
+        
+        <Card>
+          <CardContent className="p-4 flex flex-col items-center justify-center">
+            <BookmarkPlus className="h-5 w-5 text-green-500 mb-1" />
+            <p className="text-xs text-muted-foreground">Times Collected</p>
+            <p className="text-2xl font-bold">{totalCollections}</p>
           </CardContent>
         </Card>
         
@@ -390,7 +420,7 @@ const CreatorDetailPage = () => {
         
         <Card>
           <CardContent className="p-4 flex flex-col items-center justify-center">
-            <TrendingUp className="h-5 w-5 text-green-500 mb-1" />
+            <TrendingUp className="h-5 w-5 text-purple-500 mb-1" />
             <p className="text-xs text-muted-foreground">Engagement Rate</p>
             <p className="text-2xl font-bold">{engagementRate}</p>
           </CardContent>

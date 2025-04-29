@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Card,
   CardContent,
@@ -15,6 +15,7 @@ import { useCasts } from "@/hooks/use-casts";
 import { useCollections } from "@/hooks/use-collections";
 import { useCommentCount } from "@/hooks/use-comment-counts";
 import { useCastAwards } from "@/hooks/use-cast-awards";
+import { useCastLike, useToggleCastLike } from "@/hooks/use-cast-likes";
 import CollectionModal from "@/components/collections/collection-modal";
 import CommentDrawer from "@/components/comments/comment-drawer";
 import AwardButton from "@/components/awards/award-button";
@@ -71,8 +72,6 @@ export default function CastCard({ cast, className }: CastCardProps) {
   const [isUnlikeDialogOpen, setIsUnlikeDialogOpen] = useState(false);
   const [imageLoaded, setImageLoaded] = useState(false);
   const [localLikeCount, setLocalLikeCount] = useState(cast.likes || 0);
-  const [hasLiked, setHasLiked] = useState(false);
-  const { likeCast } = useCasts();
   const { isCastInCollection } = useCollections();
   const isInCollection = isCastInCollection(cast.id);
   const canCollectCasts = usePermission("collectCasts");
@@ -80,6 +79,18 @@ export default function CastCard({ cast, className }: CastCardProps) {
   const { commentCount } = useCommentCount(cast.id);
   const { data: awardsData, isLoading: isLoadingAwards } = useCastAwards(cast.id);
   const { toast } = useToast();
+  const { data: likeStatus } = useCastLike(cast.id);
+  const toggleLikeMutation = useToggleCastLike();
+  
+  // Track locally if user has liked the cast
+  const [hasLiked, setHasLiked] = useState(false);
+  
+  // Update local state when like status data is loaded
+  useEffect(() => {
+    if (likeStatus) {
+      setHasLiked(likeStatus.liked);
+    }
+  }, [likeStatus]);
   
   // Convert awards data to the expected format
   const awards = awardsData as Array<{
@@ -104,35 +115,23 @@ export default function CastCard({ cast, className }: CastCardProps) {
       return;
     }
     
-    if (hasLiked) {
-      toast({
-        title: "Already liked",
-        description: "You have already liked this cast",
-        variant: "default",
-      });
-      return;
-    }
-    
     try {
-      setHasLiked(true);
-      setLocalLikeCount(prev => prev + 1);
+      // Optimistically update UI
+      const newLikeStatus = !hasLiked;
+      setHasLiked(newLikeStatus);
+      setLocalLikeCount(prev => newLikeStatus ? prev + 1 : Math.max(prev - 1, 0));
       
-      await likeCast(cast.id);
-      
-      toast({
-        title: "Cast liked",
-        description: "You have successfully liked this cast",
-        variant: "default",
-      });
+      // Call the API
+      await toggleLikeMutation.mutateAsync({ castId: cast.id });
     } catch (error) {
-      console.error("Error liking cast:", error);
+      console.error("Error toggling cast like:", error);
       // Revert UI on error
-      setHasLiked(false);
-      setLocalLikeCount(prev => prev - 1);
+      setHasLiked(!hasLiked);
+      setLocalLikeCount(prev => hasLiked ? prev - 1 : prev + 1);
       
       toast({
         title: "Error",
-        description: "Failed to like cast. Please try again.",
+        description: "Failed to toggle cast like. Please try again.",
         variant: "destructive",
       });
     }
@@ -280,7 +279,7 @@ export default function CastCard({ cast, className }: CastCardProps) {
               className="p-1 h-6 w-6"
             />
             
-            {/* Like button - Add a new Star icon for likes */}
+            {/* Like button - Star icon for likes */}
             {isGuest ? (
               <Button
                 variant="ghost"
@@ -296,7 +295,6 @@ export default function CastCard({ cast, className }: CastCardProps) {
                 size="sm"
                 onClick={handleLikeCast}
                 className={`gap-2 ${hasLiked ? "text-yellow-500 hover:text-yellow-600" : ""}`}
-                disabled={hasLiked}
               >
                 <Star
                   className={`h-4 w-4 ${hasLiked ? "fill-current" : ""}`}

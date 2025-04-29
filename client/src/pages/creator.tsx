@@ -4,9 +4,16 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import CreatorCastCard from '@/components/creators/creator-cast-card';
-import { Heart, Video, Link as LinkIcon, Users, Filter } from 'lucide-react';
+import { Heart, Video, Link as LinkIcon, Users, Filter, Star, BookmarkPlus } from 'lucide-react';
 import type { Creator, Cast } from '@db/schema';
 import { useState } from 'react';
+
+interface CreatorStats {
+  totalCasts: number;
+  totalLikes: number; 
+  totalShares: number;
+  timesCollected: number;
+}
 
 export default function CreatorPage() {
   const { id } = useParams<{ id: string }>();
@@ -19,8 +26,14 @@ export default function CreatorPage() {
   const { data: creatorCasts, isLoading: castsLoading } = useQuery<Cast[]>({
     queryKey: [`/api/creators/${id}/casts`],
   });
+  
+  // Fetch accurate creator stats that include userCastLikes and collection counts
+  const { data: creatorStats, isLoading: statsLoading } = useQuery<Record<number, CreatorStats>>({
+    queryKey: ['/api/creators/stats'],
+    enabled: !!id,
+  });
 
-  if (creatorLoading || castsLoading) {
+  if (creatorLoading || castsLoading || statsLoading) {
     return (
       <div className="flex items-center justify-center min-h-[50vh]">
         <div className="animate-spin h-8 w-8 border-4 border-primary rounded-full border-t-transparent" />
@@ -32,9 +45,14 @@ export default function CreatorPage() {
     return <div>Creator not found</div>;
   }
 
-  // Calculate stats
-  const totalCasts = creatorCasts?.length || 0;
-  const totalLikes = creatorCasts?.reduce((sum, cast) => sum + (cast.likes || 0), 0) || 0;
+  // Get stats for this specific creator
+  const creatorId = parseInt(id);
+  const stats = creatorStats?.[creatorId] || { totalCasts: 0, totalLikes: 0, totalShares: 0, timesCollected: 0 };
+  
+  // Use API stats when available, otherwise fallback to client-side calculation
+  const totalCasts = stats.totalCasts ?? creatorCasts?.length ?? 0;
+  const totalLikes = stats.totalLikes ?? (creatorCasts?.reduce((sum, cast) => sum + (cast.likes || 0), 0) ?? 0);
+  const timesCollected = stats.timesCollected ?? 0;
 
   // Prepare social links
   const socialLinks = [];
@@ -68,8 +86,12 @@ export default function CreatorPage() {
                   <span className="font-medium">{totalCasts} Casts</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Heart className="h-5 w-5 text-red-500" />
+                  <Star className="h-5 w-5 text-red-500" />
                   <span className="font-medium">{totalLikes} Likes</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <BookmarkPlus className="h-5 w-5 text-green-500" />
+                  <span className="font-medium">{timesCollected} Collections</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <Users className="h-5 w-5 text-blue-500" />

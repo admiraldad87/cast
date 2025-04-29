@@ -5,6 +5,7 @@ import { CronJob } from 'cron';
 import { setupVite, serveStatic, log } from "./vite";
 import { createServer } from "http";
 import { AddressInfo } from "net";
+import * as net from 'net';
 import { startProductionServer } from "./production";
 import cors from 'cors';
 import passport from 'passport';
@@ -295,85 +296,87 @@ if (isProduction) {
       console.error(err);
     });
 
-    // Start the server with error handling
-    const startServer = (port: number, retries = 0): Promise<void> => {
-      return new Promise<void>((resolve, reject) => {
-        const maxRetries = 3; // Maximum number of port retries
+    // Helper function to find an available port
+    const findPort = async (preferredPort: number, maxAttempts = 10): Promise<number> => {
+      return new Promise((resolve, reject) => {
+        let currentPort = preferredPort;
+        let attempts = 0;
         
-        // Read port from environment variable or fallback to provided port
-        const envPort = process.env.PORT ? parseInt(process.env.PORT, 10) : port;
-        const portToUse = isNaN(envPort) ? port : envPort;
-        
-        // Log which port we're using
-        console.log(`Attempting to start server on port ${portToUse}`);
-        
-        // For workflow compatibility, we should use port 5000
-        // The workflow is configured to wait for port 5000
-        if (portToUse !== 5000) {
-          console.log('Using port 5000 for workflow compatibility...');
-          return startServer(5000, retries);
-        }
-
-        server.listen(port, "0.0.0.0")
-          .once('listening', () => {
-            const address = server.address() as AddressInfo;
-            log(`Server started successfully on port ${address.port}`);
-            // Set environment variable for the actual port being used
-            process.env.PORT = address.port.toString();
-            resolve();
-          })
-          .once('error', (err: NodeJS.ErrnoException) => {
+        // Keep trying ports until we find an available one or hit max attempts
+        const tryPort = () => {
+          attempts++;
+          
+          // Test server to check if port is available
+          const testServer = net.createServer();
+          
+          testServer.once('error', (err: NodeJS.ErrnoException) => {
             if (err.code === 'EADDRINUSE') {
-              if (retries < maxRetries) {
-                log(`Port ${port} is in use, trying ${port + 1}`);
-                server.close();
-                startServer(port + 1, retries + 1).then(resolve).catch(reject);
+              console.log(`Port ${currentPort} in use, trying next port...`);
+              
+              // Port in use, try next port
+              currentPort++;
+              
+              if (attempts >= maxAttempts) {
+                reject(new Error(`Could not find available port after ${maxAttempts} attempts`));
               } else {
-                reject(new Error(`Failed to find an available port after ${maxRetries} retries`));
+                testServer.close(() => tryPort());
               }
             } else {
               reject(err);
             }
           });
+          
+          testServer.once('listening', () => {
+            const foundPort = (testServer.address() as AddressInfo).port;
+            testServer.close(() => {
+              console.log(`Found available port: ${foundPort}`);
+              resolve(foundPort);
+            });
+          });
+          
+          testServer.listen(currentPort, '0.0.0.0');
+        };
+        
+        tryPort();
       });
     };
-
+    
     try {
-      // Use the port from environment variable or fallback to 5000
-      const envPort = process.env.PORT ? parseInt(process.env.PORT, 10) : 5000;
-      const port = isNaN(envPort) ? 5000 : envPort; // Default to 5000
+      // In Replit environment, we need port 5000 for the workflow
+      const preferredPort = 5000;
+      console.log(`Trying to start server on preferred port ${preferredPort}...`);
       
-      console.log(`Attempting to start server on port ${port}`);
+      // Attempt to start the server directly on the preferred port
+      server.once('error', (err: NodeJS.ErrnoException) => {
+        if (err.code === 'EADDRINUSE') {
+          console.error(`Port ${preferredPort} is already in use. Finding alternative port...`);
+          
+          // Find an available port
+          findPort(3000)
+            .then(availablePort => {
+              console.log(`Starting server on alternative port ${availablePort}...`);
+              server.listen(availablePort, '0.0.0.0');
+            })
+            .catch(error => {
+              console.error('Failed to find available port:', error);
+              process.exit(1);
+            });
+        } else {
+          console.error('Server error:', err);
+          process.exit(1);
+        }
+      });
       
-      // Force close the server if error occurs to ensure clean restart
-      server.listen(port, "0.0.0.0")
-        .once('listening', () => {
-          const address = server.address() as AddressInfo;
-          log(`Server started successfully on port ${address.port}`);
-          // Set environment variable for the actual port being used
-          process.env.PORT = address.port.toString();
-        })
-        .once('error', (err: NodeJS.ErrnoException) => {
-          if (err.code === 'EADDRINUSE') {
-            const newPort = 5001; // Fallback to 5001 if 5000 is in use
-            console.log(`Port ${port} is in use, trying ${newPort} instead...`);
-            server.listen(newPort, "0.0.0.0")
-              .once('listening', () => {
-                const address = server.address() as AddressInfo;
-                log(`Server started successfully on port ${address.port}`);
-                process.env.PORT = address.port.toString();
-              })
-              .once('error', (fallbackErr: NodeJS.ErrnoException) => {
-                console.error(`Critical error on fallback port ${newPort}:`, fallbackErr.message);
-                process.exit(1);
-              });
-          } else {
-            console.error(`Critical error on port ${port}:`, err.message);
-            process.exit(1);
-          }
-        });
+      server.once('listening', () => {
+        const address = server.address() as AddressInfo;
+        log(`Server started successfully on port ${address.port}`);
+        process.env.PORT = address.port.toString();
+      });
+      
+      // First try to listen on preferred port
+      server.listen(preferredPort, '0.0.0.0');
     } catch (error) {
-      console.error('Failed to start server:', error);
+      console.error('Error starting server:', error);
       process.exit(1);
     }
   })();
