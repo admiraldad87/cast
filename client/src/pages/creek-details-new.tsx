@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useParams, Link, useLocation } from 'wouter';
 import { useToast } from '@/hooks/use-toast';
 import { useCreek, useCreekBySlug, useRefreshCreekData } from '@/hooks/use-creeks';
@@ -29,98 +29,112 @@ interface CreekComment {
   isOwnComment?: boolean;
 }
 
-export default function CreekDetailsPage() {
-  // ==== HOOKS SECTION - All hooks must be defined here unconditionally ====
+/**
+ * This is the new implementation of the Creek Details page that strictly follows
+ * the React Hooks rules to avoid the "rendered fewer hooks than expected" error.
+ */
+export default function CreekDetailsNewPage() {
+  // Get URL parameters
   const { slug } = useParams<{ slug: string }>();
+  
+  // State hooks
   const [comment, setComment] = useState('');
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [showError, setShowError] = useState(false);
+  
+  // Toast hook
   const { toast } = useToast();
-  const [, setLocation] = useLocation();
+  
+  // Get user data
   const { user, isLoggedIn } = useUser();
   
-  // Figure out which creek ID to use
-  const [creekId, setCreekId] = useState<number | null>(null);
+  // Navigation
+  const [, setLocation] = useLocation();
   
-  // Query hooks that depend on the creek ID
-  const { data: creek, isLoading: isCreekLoading, error: creekError } = useCreek(
-    creekId || 0,
-    !!creekId // Only enabled if we have a creek ID
+  // First try to extract a creek ID from the slug if possible
+  const initialCreekId = useMemo(() => {
+    if (!slug) return null;
+    
+    if (!isNaN(parseInt(slug))) {
+      // Direct numeric ID
+      return parseInt(slug);
+    } else {
+      // Check for old style ID-name format
+      const extractedId = getCreekIdFromSlug(slug);
+      if (extractedId) {
+        return extractedId;
+      }
+    }
+    return null;
+  }, [slug]);
+  
+  // If we don't have a direct creek ID, use the slug to look it up
+  // Always call this hook unconditionally regardless of initialCreekId
+  const slugLookupResult = useCreekBySlug(
+    initialCreekId ? null : slug
   );
   
-  const { data: favoriteStatus, isLoading: isFavoriteLoading } = useCreekFavorite(
-    creekId || 0,
+  // Determine the final creek ID to use
+  const creekId = useMemo(() => {
+    return initialCreekId || slugLookupResult.creekId || 0;
+  }, [initialCreekId, slugLookupResult.creekId]);
+  
+  // Always fetch creek data - this is critical
+  const { 
+    data: creek, 
+    isLoading: isCreekLoading, 
+    error: creekError 
+  } = useCreek(
+    creekId || 0, // Always provide a valid number to avoid hook errors
+    false,
+    true // Force refresh to get latest data
+  );
+  
+  // Always fetch favorite status - even if user isn't logged in
+  // but use a different userId parameter based on authentication
+  const { 
+    data: favoriteStatus, 
+    isLoading: isFavoriteLoading 
+  } = useCreekFavorite(
+    creekId || 0, 
     isLoggedIn ? user?.id : undefined
   );
   
+  // Initialize mutation hooks
+  const toggleFavorite = useToggleFavorite();
+  
+  // Always fetch comments for the creek
   const { 
     data: comments, 
-    isLoading: isCommentsLoading
-  } = useCreekComments(creekId || undefined);
+    isLoading: isCommentsLoading, 
+    error: commentsError 
+  } = useCreekComments(creekId || 0); // Always provide a valid creek ID
   
-  // Mutation hooks
-  const toggleFavorite = useToggleFavorite();
+  // Initialize comment mutation hooks
   const addComment = useAddComment();
   const deleteComment = useDeleteComment();
+  
+  // Creek data refresh hook
   const refreshCreekData = useRefreshCreekData();
   
-  // Slug lookup to get creek ID if needed
-  const slugLookupResult = useCreekBySlug(typeof slug === 'string' ? slug : null);
-  
-  // ==== EFFECTS SECTION ====
-  
-  // Effect to determine the creek ID from the slug
-  useEffect(() => {
-    if (!slug) return;
-    
-    let id: number | null = null;
-    
-    // Try parsing as direct numeric ID
-    if (!isNaN(parseInt(slug))) {
-      id = parseInt(slug);
-    } 
-    // Check for old style ID-name format
-    else {
-      const extractedId = getCreekIdFromSlug(slug);
-      if (extractedId) {
-        id = extractedId;
-      }
-    }
-    
-    // If we found an ID directly, use it
-    if (id) {
-      setCreekId(id);
-      return;
-    }
-    
-    // Otherwise use the result from the slug lookup
-    if (slugLookupResult.creekId) {
-      setCreekId(slugLookupResult.creekId);
-    }
-  }, [slug, slugLookupResult.creekId]);
-  
-  // Effect to delay showing error state
+  // Effect to delay showing error state - only runs on specific deps changes
   useEffect(() => {
     let errorTimer: NodeJS.Timeout;
     
-    // If there's an error or no creek data and we're not loading, start timer
-    if ((creekError || !creek) && !isCreekLoading && creekId) {
+    if ((creekError || !creek) && !isCreekLoading) {
       errorTimer = setTimeout(() => {
         setShowError(true);
       }, 5000); // Wait 5 seconds before showing error
     } else {
-      // Reset error state when loading starts or data arrives
       setShowError(false);
     }
     
     return () => {
       if (errorTimer) clearTimeout(errorTimer);
     };
-  }, [creekError, creek, isCreekLoading, creekId]);
+  }, [creekError, creek, isCreekLoading]);
   
-  // ==== HANDLERS SECTION ====
-  
-  // Handle favoriting with auth check
+  // Handle toggling creek favorite
   const handleToggleFavorite = () => {
     if (!creek) return;
     
@@ -162,7 +176,7 @@ export default function CreekDetailsPage() {
     );
   };
   
-  // Handle comment submission with auth check
+  // Handle comment submission
   const handleCommentSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!comment.trim() || !creek) return;
@@ -205,8 +219,35 @@ export default function CreekDetailsPage() {
     );
   };
   
+  // Handle comment deletion
+  const handleDeleteComment = (commentId: number) => {
+    if (!creek) return;
+    
+    deleteComment.mutate(
+      { 
+        commentId,
+        creekId: creek.id
+      },
+      {
+        onSuccess: () => {
+          toast({
+            title: 'Comment deleted',
+            description: 'Your comment has been deleted',
+          });
+        },
+        onError: () => {
+          toast({
+            title: 'Error',
+            description: 'Failed to delete comment',
+            variant: 'destructive',
+          });
+        }
+      }
+    );
+  };
+  
   // Handle refresh creek data
-  const handleRefreshCreekData = () => {
+  const handleRefreshData = () => {
     if (!creek) return;
     
     setIsRefreshing(true);
@@ -230,12 +271,9 @@ export default function CreekDetailsPage() {
       }
     });
   };
-  
-  // ==== RENDER SECTION ====
-  
-  // Loading state - show loading component even if we have an error, 
-  // as long as we're still in the loading state
-  if (isCreekLoading || !creekId) {
+
+  // Loading state - show a nice loading UI while we wait
+  if (isCreekLoading) {
     return (
       <div className="container py-8">
         <div className="mb-6">
@@ -250,13 +288,13 @@ export default function CreekDetailsPage() {
         
         <CreekLoading 
           message="Loading creek data" 
-          minimumLoadTime={2000} // Ensure fish animation shows for at least 2 seconds
+          minimumLoadTime={2000} // Ensure loading shows for at least 2 seconds
         />
       </div>
     );
   }
   
-  // Error state - only show after loading is complete and error timer has elapsed
+  // Error state with delay - only show after loading is complete and error timer has elapsed
   if ((creekError || !creek) && !isCreekLoading && showError) {
     return (
       <div className="container py-8">
@@ -283,7 +321,7 @@ export default function CreekDetailsPage() {
     );
   }
   
-  // If there's an error but we're still in the waiting period, show loading
+  // Waiting state - show loading while waiting for error timer to elapse
   if ((creekError || !creek) && !isCreekLoading && !showError) {
     return (
       <div className="container py-8">
@@ -305,12 +343,9 @@ export default function CreekDetailsPage() {
     );
   }
   
-  // If we have creek data, render the full page
-  if (!creek) {
-    return null; // This shouldn't happen because of the checks above, but TypeScript needs it
-  }
-  
-  return (
+  // If we have creek data, render the full UI
+  // We know creek is defined at this point
+  return creek && (
     <div className="container py-8">
       <div className="mb-6">
         <Link href="/creeks">
@@ -337,6 +372,7 @@ export default function CreekDetailsPage() {
                 </div>
               )}
             </div>
+            
             <div className="flex items-center gap-2 mt-1">
               {creek.county && (
                 <Badge variant="outline">
@@ -361,7 +397,7 @@ export default function CreekDetailsPage() {
               variant="outline" 
               size="sm"
               className="flex items-center gap-1"
-              onClick={handleRefreshCreekData}
+              onClick={handleRefreshData}
               disabled={isRefreshing}
             >
               <RefreshCw className={`h-4 w-4 mr-1 ${isRefreshing ? 'animate-spin' : ''}`} />
@@ -460,114 +496,6 @@ export default function CreekDetailsPage() {
               )}
             </CardContent>
           </Card>
-          
-          {/* Comments section */}
-          <Card className="mt-6">
-            <CardHeader>
-              <CardTitle>Community Comments</CardTitle>
-              <CardDescription>
-                Share your experiences and observations about this creek
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {isLoggedIn ? (
-                <form onSubmit={handleCommentSubmit} className="space-y-4">
-                  <Textarea
-                    placeholder="Share your experience, tips, or observations about this creek..."
-                    value={comment}
-                    onChange={(e) => setComment(e.target.value)}
-                    className="min-h-32"
-                  />
-                  <Button 
-                    type="submit" 
-                    className="w-full md:w-auto"
-                    disabled={!comment.trim() || addComment.isPending}
-                  >
-                    {addComment.isPending ? 'Posting...' : 'Post Comment'}
-                  </Button>
-                </form>
-              ) : (
-                <Card className="bg-muted/20">
-                  <CardContent className="pt-6 pb-4 flex flex-col items-center">
-                    <p className="text-center text-muted-foreground mb-4">
-                      You need to be logged in to post comments
-                    </p>
-                    <Link href={`/login?ref=${encodeURIComponent(window.location.pathname)}`}>
-                      <Button variant="outline" className="flex items-center gap-2">
-                        <LogIn className="h-4 w-4" />
-                        Log In to Comment
-                      </Button>
-                    </Link>
-                  </CardContent>
-                </Card>
-              )}
-              
-              <div className="mt-8 space-y-6">
-                <h3 className="text-lg font-medium">
-                  {isCommentsLoading ? (
-                    <Skeleton className="h-6 w-40" />
-                  ) : (
-                    `${comments?.length || 0} Comments`
-                  )}
-                </h3>
-                
-                {isCommentsLoading ? (
-                  <div className="space-y-4">
-                    <Skeleton className="h-24 w-full" />
-                    <Skeleton className="h-24 w-full" />
-                  </div>
-                ) : comments && comments.length > 0 ? (
-                  <div className="space-y-4">
-                    {comments.map((comment: CreekComment) => (
-                      <Card key={comment.id}>
-                        <CardHeader className="pb-2">
-                          <div className="flex justify-between items-start">
-                            <CardTitle className="text-base">{comment.username || 'Anonymous'}</CardTitle>
-                            <span className="text-xs text-muted-foreground">
-                              {new Date(comment.createdAt).toLocaleDateString()}
-                            </span>
-                          </div>
-                        </CardHeader>
-                        <CardContent>
-                          <p className="text-sm">{comment.content}</p>
-                        </CardContent>
-                        {comment.isOwnComment && (
-                          <CardFooter className="pt-0 flex justify-end">
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => {
-                                if (!creek) return;
-                                deleteComment.mutate(
-                                  { commentId: comment.id, creekId: creek.id },
-                                  {
-                                    onSuccess: () => {
-                                      toast({
-                                        title: 'Comment deleted',
-                                        description: 'Your comment has been deleted',
-                                      });
-                                    },
-                                  }
-                                );
-                              }}
-                              disabled={deleteComment.isPending}
-                            >
-                              {deleteComment.isPending ? 'Deleting...' : 'Delete'}
-                            </Button>
-                          </CardFooter>
-                        )}
-                      </Card>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="bg-muted/20 p-8 rounded-md text-center">
-                    <MessageCircle className="h-10 w-10 text-muted-foreground mx-auto mb-2" />
-                    <p className="text-muted-foreground">No comments yet. Be the first to share your experience!</p>
-                  </div>
-                )}
-              </div>
-            </CardContent>
-          </Card>
         </div>
         
         <div className="lg:col-span-1">
@@ -583,196 +511,149 @@ export default function CreekDetailsPage() {
                 </div>
               )}
               
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <h3 className="font-medium">USGS ID</h3>
-                  <p className="text-sm">{creek.usgsId}</p>
-                </div>
-                <div>
-                  <h3 className="font-medium">Status</h3>
-                  <p className="text-sm">{creek.active ? 'Active' : 'Inactive'}</p>
-                </div>
-              </div>
-              
               <div>
-                <h3 className="font-medium">Location</h3>
-                <p className="text-sm">
-                  {creek.latitude && creek.longitude 
-                    ? `${parseFloat(String(creek.latitude)).toFixed(5)}, ${parseFloat(String(creek.longitude)).toFixed(5)}` 
-                    : 'Location not available'}
-                </p>
+                <h3 className="font-medium">USGS Information</h3>
+                <div className="text-sm text-muted-foreground">
+                  <p>Site Number: {creek.usgsId}</p>
+                  {creek.metadata?.value?.sourceInfo?.siteCode?.[0]?.value && (
+                    <p>Site Code: {creek.metadata.value.sourceInfo.siteCode[0].value}</p>
+                  )}
+                  {creek.metadata?.value?.sourceInfo?.siteName && (
+                    <p>Site Name: {creek.metadata.value.sourceInfo.siteName}</p>
+                  )}
+                </div>
               </div>
               
-              <div>
-                <h3 className="font-medium">Last Updated</h3>
-                <p className="text-sm">
-                  {new Date(creek.lastUpdated).toLocaleString()}
-                </p>
-              </div>
-              
-              {/* Current measurements section */}
-              {creek.metadata?.value?.timeSeries && (
+              {creek.metadata?.value?.variable && (
                 <div>
-                  <h3 className="font-medium mb-2">Current Measurements</h3>
-                  <div className="grid grid-cols-1 gap-3">
-                    {(() => {
-                      // Use the exact same matching technique as in the chart component
-                      // to ensure consistency in what we consider the gage height series
-                      const gageHeightSeries = creek.metadata.value.timeSeries.find((series: any) => {
-                        // First check for the specific USGS parameter code (most reliable method)
-                        if (series.variable?.variableCode?.[0]?.value === '00065') {
-                          return true;
-                        }
-                        // Fallback to name-based matching
-                        return series.variable?.variableName?.toLowerCase().includes('gage height') || 
-                               series.variable?.variableDescription?.toLowerCase().includes('gage height');
-                      });
+                  <h3 className="font-medium">Latest Readings</h3>
+                  <div className="text-sm text-muted-foreground space-y-2">
+                    {creek.metadata.value.timeSeries?.map((series: any) => {
+                      const paramCode = series?.variable?.variableCode?.[0]?.value;
+                      const valueNode = series?.values?.[0]?.value?.[0];
                       
-                      // Same for flow series
-                      const flowSeries = creek.metadata.value.timeSeries.find((series: any) => {
-                        // First check for the specific USGS parameter code (most reliable method)
-                        if (series.variable?.variableCode?.[0]?.value === '00060') {
-                          return true;
-                        }
-                        // Fallback to name-based matching
-                        return series.variable?.variableName?.toLowerCase().includes('discharge') || 
-                               series.variable?.variableDescription?.toLowerCase().includes('discharge') ||
-                               series.variable?.variableName?.toLowerCase().includes('streamflow') || 
-                               series.variable?.variableDescription?.toLowerCase().includes('streamflow');
-                      });
+                      if (!paramCode || !valueNode) return null;
                       
-                      // Create an array to hold our measurement components
-                      const measurements: React.ReactNode[] = [];
+                      let label = '';
+                      let unit = '';
                       
-                      // Add gage height if we have it
-                      if (gageHeightSeries && gageHeightSeries.values?.[0]?.value?.[0]?.value) {
-                        const latestValue = gageHeightSeries.values[0].value[0].value;
-                        const dateTime = new Date(gageHeightSeries.values[0].value[0].dateTime);
-                        
-                        measurements.push(
-                          <Card key="gage-height" className="overflow-hidden">
-                            <div className="bg-blue-50 dark:bg-blue-950 px-4 py-2 border-b">
-                              <h4 className="font-medium text-blue-600 dark:text-blue-400">Current Depth</h4>
-                            </div>
-                            <CardContent className="py-3">
-                              <div className="flex items-end gap-2">
-                                <span className="text-2xl font-bold">{parseFloat(latestValue).toFixed(2)}</span>
-                                <span className="text-sm text-muted-foreground">ft</span>
-                              </div>
-                              <div className="text-xs text-muted-foreground mt-1">
-                                As of {dateTime.toLocaleString()}
-                              </div>
-                              
-                              {creek.baselineDepth && (
-                                <div className="mt-2 text-sm">
-                                  <span className={`font-medium ${
-                                    parseFloat(latestValue) > parseFloat(String(creek.baselineDepth)) * 1.25
-                                      ? 'text-orange-500 dark:text-orange-400'
-                                      : parseFloat(latestValue) < parseFloat(String(creek.baselineDepth)) * 0.75
-                                      ? 'text-blue-500 dark:text-blue-400'
-                                      : 'text-green-500 dark:text-green-400'
-                                  }`}>
-                                    {parseFloat(latestValue) > parseFloat(String(creek.baselineDepth)) * 1.25
-                                      ? 'Above Normal'
-                                      : parseFloat(latestValue) < parseFloat(String(creek.baselineDepth)) * 0.75
-                                      ? 'Below Normal'
-                                      : 'Normal Range'}
-                                  </span>
-                                  <span className="text-muted-foreground"> (Baseline: {parseFloat(String(creek.baselineDepth)).toFixed(2)} ft)</span>
-                                </div>
-                              )}
-                            </CardContent>
-                          </Card>
-                        );
+                      if (paramCode === '00065') {
+                        label = 'Depth';
+                        unit = 'ft';
+                      } else if (paramCode === '00060') {
+                        label = 'Flow';
+                        unit = 'cfs';
+                      } else {
+                        return null;
                       }
                       
-                      // Add flow if we have it
-                      if (flowSeries && flowSeries.values?.[0]?.value?.[0]?.value) {
-                        const latestValue = flowSeries.values[0].value[0].value;
-                        const dateTime = new Date(flowSeries.values[0].value[0].dateTime);
-                        
-                        measurements.push(
-                          <Card key="flow" className="overflow-hidden">
-                            <div className="bg-green-50 dark:bg-green-950 px-4 py-2 border-b">
-                              <h4 className="font-medium text-green-600 dark:text-green-400">Current Flow</h4>
-                            </div>
-                            <CardContent className="py-3">
-                              <div className="flex items-end gap-2">
-                                <span className="text-2xl font-bold">{parseFloat(latestValue).toFixed(0)}</span>
-                                <span className="text-sm text-muted-foreground">cfs</span>
-                              </div>
-                              <div className="text-xs text-muted-foreground mt-1">
-                                As of {dateTime.toLocaleString()}
-                              </div>
-                              
-                              {creek.baselineFlow && (
-                                <div className="mt-2 text-sm">
-                                  <span className={`font-medium ${
-                                    parseFloat(latestValue) > parseFloat(String(creek.baselineFlow)) * 1.25
-                                      ? 'text-blue-500 dark:text-blue-400'
-                                      : parseFloat(latestValue) < parseFloat(String(creek.baselineFlow)) * 0.75
-                                      ? 'text-orange-500 dark:text-orange-400'
-                                      : 'text-green-500 dark:text-green-400'
-                                  }`}>
-                                    {parseFloat(latestValue) > parseFloat(String(creek.baselineFlow)) * 1.25
-                                      ? 'High Flow'
-                                      : parseFloat(latestValue) < parseFloat(String(creek.baselineFlow)) * 0.75
-                                      ? 'Low Flow'
-                                      : 'Normal Flow'}
-                                  </span>
-                                  <span className="text-muted-foreground"> (Baseline: {parseFloat(String(creek.baselineFlow)).toFixed(0)} cfs)</span>
-                                </div>
-                              )}
-                            </CardContent>
-                          </Card>
-                        );
-                      }
+                      const value = parseFloat(valueNode.value).toFixed(2);
+                      const date = new Date(valueNode.dateTime).toLocaleString();
                       
-                      // Return our measurement components
-                      return measurements.length > 0 ? measurements : (
-                        <Card>
-                          <CardContent className="py-6">
-                            <p className="text-center text-muted-foreground">No current measurements available</p>
-                          </CardContent>
-                        </Card>
+                      return (
+                        <div key={paramCode}>
+                          <p>
+                            {label}: <span className="font-semibold">{value} {unit}</span>
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            Last updated: {date}
+                          </p>
+                        </div>
                       );
-                    })()}
-                  </div>
-                </div>
-              )}
-              
-              {/* Favorites count */}
-              {favoriteStatus?.favoritesCount !== undefined && (
-                <div>
-                  <h3 className="font-medium">Favorites</h3>
-                  <div className="flex items-center gap-2">
-                    <Heart className={`h-4 w-4 ${favoriteStatus.isFavorite ? 'fill-red-500 text-red-500' : 'text-muted-foreground'}`} />
-                    <p className="text-sm">{favoriteStatus.favoritesCount} {favoriteStatus.favoritesCount === 1 ? 'person' : 'people'} favorited this creek</p>
+                    })}
                   </div>
                 </div>
               )}
             </CardContent>
           </Card>
           
-          {/* Adding nearby creeks card as an example of additional content */}
           <Card>
             <CardHeader>
-              <CardTitle>Similar Creeks</CardTitle>
-              <CardDescription>Other creeks in the area</CardDescription>
+              <CardTitle className="flex items-center">
+                <MessageCircle className="h-5 w-5 mr-2" />
+                Creek Comments
+              </CardTitle>
+              <CardDescription>
+                Community information and tips about this creek
+              </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="space-y-3">
-                {isCreekLoading ? (
-                  <>
-                    <Skeleton className="h-10 w-full" />
-                    <Skeleton className="h-10 w-full" />
-                    <Skeleton className="h-10 w-full" />
-                  </>
-                ) : (
-                  <div className="text-center py-4 text-muted-foreground">
-                    <p>Similar creeks feature coming soon!</p>
+              {isCommentsLoading ? (
+                <div className="space-y-4">
+                  <Skeleton className="h-24 w-full" />
+                  <Skeleton className="h-24 w-full" />
+                </div>
+              ) : comments && comments.length > 0 ? (
+                <div className="space-y-4">
+                  {comments.map((comment: CreekComment) => (
+                    <Card key={comment.id} className="bg-muted/50">
+                      <CardContent className="p-4">
+                        <div className="flex justify-between items-start">
+                          <div className="font-medium">{comment.username || 'Anonymous'}</div>
+                          <div className="text-xs text-muted-foreground">
+                            {new Date(comment.createdAt).toLocaleDateString()}
+                          </div>
+                        </div>
+                        <p className="text-sm mt-2">{comment.content}</p>
+                        
+                        {comment.isOwnComment && (
+                          <div className="mt-2 flex justify-end">
+                            <Button 
+                              variant="ghost" 
+                              size="sm"
+                              onClick={() => handleDeleteComment(comment.id)}
+                              disabled={deleteComment.isPending}
+                              className="text-xs h-6 text-muted-foreground hover:text-destructive"
+                            >
+                              Delete
+                            </Button>
+                          </div>
+                        )}
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-6 text-muted-foreground">
+                  <p>No comments yet.</p>
+                  <p className="text-sm mt-2">Be the first to comment!</p>
+                </div>
+              )}
+              
+              <div className="mt-6">
+                <form onSubmit={handleCommentSubmit}>
+                  <div className="space-y-4">
+                    <Textarea 
+                      placeholder="Add a comment..." 
+                      value={comment}
+                      onChange={(e) => setComment(e.target.value)}
+                      className="min-h-[100px]"
+                    />
+                    
+                    {isLoggedIn ? (
+                      <Button 
+                        type="submit" 
+                        disabled={!comment.trim() || addComment.isPending}
+                        className="w-full"
+                      >
+                        {addComment.isPending ? 'Posting...' : 'Post Comment'}
+                      </Button>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => {
+                          const currentPath = window.location.pathname;
+                          setLocation(`/login?ref=${encodeURIComponent(currentPath)}`);
+                        }}
+                        className="w-full"
+                      >
+                        <LogIn className="h-4 w-4 mr-2" />
+                        Login to Comment
+                      </Button>
+                    )}
                   </div>
-                )}
+                </form>
               </div>
             </CardContent>
           </Card>
