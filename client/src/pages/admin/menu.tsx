@@ -280,15 +280,22 @@ export default function AdminMenu() {
                   <TableRow>
                     <TableCell>
                       <div className="flex items-center gap-2">
-                        {item.icon && (LucideIcons as any)[item.icon] ? (
-                          React.createElement((LucideIcons as any)[item.icon], {
-                            className: "h-4 w-4",
-                          })
-                        ) : (
-                          <span className="text-muted-foreground text-sm">
-                            <span className="h-4 w-4 inline-block" />{" "}
-                            {/* Blank icon */}
-                          </span>
+                        {item.icon && (
+                          <>
+                            {item.icon.startsWith('Hi') && (Hi as any)[item.icon] ? (
+                              React.createElement((Hi as any)[item.icon], {
+                                className: "h-4 w-4",
+                              })
+                            ) : (LucideIcons as any)[item.icon] ? (
+                              React.createElement((LucideIcons as any)[item.icon], {
+                                className: "h-4 w-4",
+                              })
+                            ) : (
+                              <span className="text-muted-foreground text-sm">
+                                <span className="h-4 w-4 inline-block" />{" "}
+                              </span>
+                            )}
+                          </>
                         )}
                       </div>
                     </TableCell>
