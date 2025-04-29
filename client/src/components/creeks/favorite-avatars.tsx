@@ -69,10 +69,15 @@ export default function FavoriteAvatars({ creekId, className = '' }: FavoriteAva
       </div>
       
       <span className="text-xs text-muted-foreground">
-        {totalCount > favoriteUsers.length && `+${totalCount - favoriteUsers.length} more `}
-        {currentUserHasFavorited 
-          ? "You and others liked this creek" 
-          : "People favorited this creek"}
+        {currentUserHasFavorited ? (
+          totalCount > 1 ? 
+            `You and ${totalCount - 1} ${totalCount === 2 ? 'other' : 'others'} liked this` :
+            'You are the only one who liked this'
+        ) : (
+          totalCount === 0 ? 
+            'Be the first to like this creek' :
+            `${totalCount} ${totalCount === 1 ? 'person' : 'people'} liked this`
+        )}
       </span>
     </div>
   );
