@@ -257,7 +257,7 @@ export default function CreatorsPage() {
       >
         {filteredCreators?.map((creator) => (
           <div key={creator.id} className="relative">
-            <Link href={`/creator/@${encodeURIComponent(creator.creator_channel_name)}`}>
+            <Link href={`/creator/@${creator.creator_channel_name.replace(/\s+/g, '')}`}>
               <Card className="group mb-6 p-4 h-full transition-all hover:shadow-lg hover:scale-[1.02] bg-white border-orange-200/40 rounded-xl">
                 <div className="flex flex-col h-full space-y-4">
                   {/* Creator Info */}
@@ -427,10 +427,9 @@ const CreatorDetailPage = () => {
   const { data: user } = useQuery({ queryKey: ["/api/user"] });
   const queryClient = useQueryClient();
   
-  // Handle both numeric IDs and @channelname format
-  // Use encodeURIComponent to handle spaces and special characters
-  const creatorIdentifier = id?.startsWith('@') ? 
-    `@${encodeURIComponent(id.substring(1))}` : id;
+  // Handle both numeric IDs and @channelname format 
+  // No encoding needed as spaces already removed in URLs and route handling
+  const creatorIdentifier = id;
 
   // Fetch creator details
   const { data: creator, isLoading: creatorLoading } = useQuery({

@@ -2551,8 +2551,8 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     try {
       // Check if the parameter starts with '@' indicating it's a channel name format
       if (idOrUsername.startsWith('@')) {
-        // Remove the @ symbol and decode URI components (spaces, special chars, etc.)
-        const channelName = decodeURIComponent(idOrUsername.substring(1)); 
+        // Remove the @ symbol but don't decode - spaces already removed in URLs
+        const channelName = idOrUsername.substring(1);
         console.log("[DEBUG] Looking up creator by channel name:", channelName);
         
         // First try to find creator by exact channel_name
