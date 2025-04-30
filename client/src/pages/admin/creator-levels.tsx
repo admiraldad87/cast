@@ -413,7 +413,7 @@ export default function CreatorLevelManager() {
         
         <div className="grid gap-6 mt-6">
           {/* Levels Cards - Mobile-first responsive grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 px-1 sm:px-0">
             {levelsLoading ? (
               <Card className="col-span-5 h-32 flex items-center justify-center">
                 <LoadingSpinner />
@@ -421,7 +421,7 @@ export default function CreatorLevelManager() {
             ) : levelsData?.map((level: CreatorLevel) => (
               <Card 
                 key={level.id} 
-                className={`relative overflow-hidden transition-all duration-300 hover:scale-[1.02] hover:shadow-xl ${
+                className={`relative overflow-hidden transition-all duration-300 hover:scale-[1.02] hover:shadow-xl max-w-full ${
                   level.active 
                     ? "bg-gradient-to-br from-background/80 to-background/95 backdrop-blur-md border-border/40" 
                     : "opacity-50"
@@ -429,6 +429,7 @@ export default function CreatorLevelManager() {
                 style={{
                   borderRadius: '1rem',
                   boxShadow: level.active ? '0 10px 30px rgba(0, 0, 0, 0.08)' : 'none',
+                  width: '100%'
                 }}
               >
                 {/* Glass shine effect overlay */}
@@ -437,11 +438,11 @@ export default function CreatorLevelManager() {
                 {/* Top indicator line */}
                 <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-primary/50 to-transparent" />
                 
-                <CardHeader className="relative pb-2 z-10">
+                <CardHeader className="relative pb-2 z-10 px-3 sm:px-6">
                   <div className="flex justify-between items-start">
-                    <CardTitle className="text-base font-semibold tracking-tight">{level.name}</CardTitle>
+                    <CardTitle className="text-sm sm:text-base font-semibold tracking-tight truncate max-w-[60%]">{level.name}</CardTitle>
                     <Badge 
-                      className={`${levelColors[level.level_number as keyof typeof levelColors] || "bg-gray-100"} px-3 py-1 transition-all duration-200 hover:scale-105 shadow-sm`}
+                      className={`${levelColors[level.level_number as keyof typeof levelColors] || "bg-gray-100"} px-2 sm:px-3 py-1 text-xs sm:text-sm transition-all duration-200 hover:scale-105 shadow-sm ml-1`}
                       style={{ borderRadius: '0.6rem' }}
                     >
                       Level {level.level_number}
@@ -449,68 +450,68 @@ export default function CreatorLevelManager() {
                   </div>
                 </CardHeader>
                 
-                <CardContent className="relative z-10">
-                  <div className="space-y-3 text-sm">
-                    <div className="flex items-center justify-between bg-primary/5 dark:bg-primary/10 rounded-lg px-3 py-2 group transition-colors hover:bg-primary/10">
+                <CardContent className="relative z-10 px-3 sm:px-6 py-1 sm:py-2">
+                  <div className="space-y-2 text-xs sm:text-sm">
+                    <div className="flex items-center justify-between bg-primary/5 dark:bg-primary/10 rounded-lg px-2 py-1.5 sm:px-3 sm:py-2 group transition-colors hover:bg-primary/10">
                       <div className="flex items-center">
-                        <div className="p-1.5 rounded-full bg-primary/10 dark:bg-primary/20 text-primary mr-2">
-                          <Box className="h-3.5 w-3.5" />
+                        <div className="p-1 sm:p-1.5 rounded-full bg-primary/10 dark:bg-primary/20 text-primary mr-1 sm:mr-2">
+                          <Box className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
                         </div>
                         <span>Casts</span>
                       </div>
                       <span className="font-semibold text-primary">{level.required_casts}+</span>
                     </div>
                     
-                    <div className="flex items-center justify-between bg-rose-500/5 dark:bg-rose-500/10 rounded-lg px-3 py-2 group transition-colors hover:bg-rose-500/10">
+                    <div className="flex items-center justify-between bg-rose-500/5 dark:bg-rose-500/10 rounded-lg px-2 py-1.5 sm:px-3 sm:py-2 group transition-colors hover:bg-rose-500/10">
                       <div className="flex items-center">
-                        <div className="p-1.5 rounded-full bg-rose-500/10 dark:bg-rose-500/20 text-rose-500 mr-2">
-                          <Heart className="h-3.5 w-3.5" />
+                        <div className="p-1 sm:p-1.5 rounded-full bg-rose-500/10 dark:bg-rose-500/20 text-rose-500 mr-1 sm:mr-2">
+                          <Heart className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
                         </div>
                         <span>Likes</span>
                       </div>
                       <span className="font-semibold text-rose-500">{level.required_likes}+</span>
                     </div>
                     
-                    <div className="flex items-center justify-between bg-blue-500/5 dark:bg-blue-500/10 rounded-lg px-3 py-2 group transition-colors hover:bg-blue-500/10">
+                    <div className="flex items-center justify-between bg-blue-500/5 dark:bg-blue-500/10 rounded-lg px-2 py-1.5 sm:px-3 sm:py-2 group transition-colors hover:bg-blue-500/10">
                       <div className="flex items-center">
-                        <div className="p-1.5 rounded-full bg-blue-500/10 dark:bg-blue-500/20 text-blue-500 mr-2">
-                          <Users className="h-3.5 w-3.5" />
+                        <div className="p-1 sm:p-1.5 rounded-full bg-blue-500/10 dark:bg-blue-500/20 text-blue-500 mr-1 sm:mr-2">
+                          <Users className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
                         </div>
                         <span>Followers</span>
                       </div>
                       <span className="font-semibold text-blue-500">{level.required_followers}+</span>
                     </div>
                     
-                    <div className="flex items-center justify-between bg-amber-500/5 dark:bg-amber-500/10 rounded-lg px-3 py-2 group transition-colors hover:bg-amber-500/10">
+                    <div className="flex items-center justify-between bg-amber-500/5 dark:bg-amber-500/10 rounded-lg px-2 py-1.5 sm:px-3 sm:py-2 group transition-colors hover:bg-amber-500/10">
                       <div className="flex items-center">
-                        <div className="p-1.5 rounded-full bg-amber-500/10 dark:bg-amber-500/20 text-amber-500 mr-2">
-                          <BarChart className="h-3.5 w-3.5" />
+                        <div className="p-1 sm:p-1.5 rounded-full bg-amber-500/10 dark:bg-amber-500/20 text-amber-500 mr-1 sm:mr-2">
+                          <BarChart className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
                         </div>
-                        <span>Quality Score</span>
+                        <span>Quality</span>
                       </div>
                       <span className="font-semibold text-amber-500">{level.required_quality_score || "N/A"}</span>
                     </div>
                   </div>
                 </CardContent>
                 
-                <CardFooter className="relative z-10 flex justify-end gap-2 pt-3 pb-4 bg-gradient-to-t from-muted/20 via-muted/10 to-transparent">
+                <CardFooter className="relative z-10 flex justify-end gap-1.5 sm:gap-2 px-3 sm:px-6 pt-2 pb-3 bg-gradient-to-t from-muted/20 via-muted/10 to-transparent">
                   <Button 
                     variant="secondary" 
                     size="sm"
                     onClick={() => openEditDialog(level)}
-                    className="rounded-full px-4 bg-primary/10 hover:bg-primary/20 text-primary hover:text-primary transition-colors"
+                    className="rounded-full h-7 sm:h-8 px-2 sm:px-4 bg-primary/10 hover:bg-primary/20 text-primary hover:text-primary transition-colors text-xs sm:text-sm"
                   >
-                    <Pencil className="h-3.5 w-3.5 mr-1" />
-                    Edit
+                    <Pencil className="h-3 w-3 sm:h-3.5 sm:w-3.5 mr-1" />
+                    <span className="sm:inline">Edit</span>
                   </Button>
                   
                   <Button 
                     variant="secondary"
                     size="sm"
                     onClick={() => openDeleteDialog(level)}
-                    className="rounded-full w-9 h-9 p-0 bg-destructive/10 hover:bg-destructive/20 text-destructive hover:text-destructive transition-colors"
+                    className="rounded-full w-7 h-7 sm:w-9 sm:h-9 p-0 bg-destructive/10 hover:bg-destructive/20 text-destructive hover:text-destructive transition-colors"
                   >
-                    <Trash2 className="h-4 w-4" />
+                    <Trash2 className="h-3 w-3 sm:h-4 sm:w-4" />
                   </Button>
                 </CardFooter>
                 
