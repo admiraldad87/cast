@@ -412,8 +412,8 @@ export default function CreatorLevelManager() {
         />
         
         <div className="grid gap-6 mt-6">
-          {/* Levels Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+          {/* Levels Cards - Mobile-first responsive grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
             {levelsLoading ? (
               <Card className="col-span-5 h-32 flex items-center justify-center">
                 <LoadingSpinner />
@@ -469,8 +469,8 @@ export default function CreatorLevelManager() {
             ))}
           </div>
           
-          <div className="flex justify-between items-center">
-            <Button onClick={() => setIsCreateDialogOpen(true)}>
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-0">
+            <Button onClick={() => setIsCreateDialogOpen(true)} className="w-full sm:w-auto">
               <BadgePlus className="h-4 w-4 mr-2" />
               Create New Level
             </Button>
@@ -481,6 +481,7 @@ export default function CreatorLevelManager() {
                 refetchLevels();
                 refetchCreators();
               }}
+              className="w-full sm:w-auto"
             >
               <RefreshCcw className="h-4 w-4 mr-2" />
               Refresh Data
@@ -489,22 +490,25 @@ export default function CreatorLevelManager() {
           
           {/* Main Content Tabs */}
           <Tabs defaultValue="all" onValueChange={(value) => setSelectedLevel(value)}>
-            <div className="flex justify-between items-center mb-4">
-              <TabsList>
-                <TabsTrigger value="all">All Creators</TabsTrigger>
-                {levelsData?.map((level: CreatorLevel) => (
-                  <TabsTrigger key={level.id} value={level.id.toString()}>
-                    {level.name}
-                  </TabsTrigger>
-                ))}
-                <TabsTrigger value="none">Unassigned</TabsTrigger>
-              </TabsList>
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-4">
+              <div className="w-full sm:w-auto overflow-x-auto pb-2 sm:pb-0">
+                <TabsList className="inline-flex w-auto min-w-full">
+                  <TabsTrigger value="all">All Creators</TabsTrigger>
+                  {levelsData?.map((level: CreatorLevel) => (
+                    <TabsTrigger key={level.id} value={level.id.toString()}>
+                      {level.name}
+                    </TabsTrigger>
+                  ))}
+                  <TabsTrigger value="none">Unassigned</TabsTrigger>
+                </TabsList>
+              </div>
               
-              <div className="flex items-center space-x-2">
+              <div className="flex items-center space-x-2 w-full sm:w-auto">
                 <Dialog open={isBulkDialogOpen} onOpenChange={setIsBulkDialogOpen}>
                   <DialogTrigger asChild>
                     <Button 
                       size="sm" 
+                      className="w-full sm:w-auto"
                       disabled={selectedCreators.length === 0}
                     >
                       Bulk Assign ({selectedCreators.length})
@@ -580,25 +584,26 @@ export default function CreatorLevelManager() {
               </div>
             </div>
             
-            {/* Creators Table */}
+            {/* Creators Table - Responsive */}
             <Card>
-              <CardContent className="p-0">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="w-12">
-                        <Checkbox 
-                          checked={filteredCreators?.length > 0 && 
-                                  selectedCreators.length === filteredCreators?.length}
-                          onCheckedChange={handleSelectAll}
-                        />
-                      </TableHead>
-                      <TableHead>Creator</TableHead>
-                      <TableHead>Current Level</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
+              <CardContent className="p-0 overflow-auto">
+                <div className="min-w-[800px] md:min-w-0">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="w-12">
+                          <Checkbox 
+                            checked={filteredCreators?.length > 0 && 
+                                    selectedCreators.length === filteredCreators?.length}
+                            onCheckedChange={handleSelectAll}
+                          />
+                        </TableHead>
+                        <TableHead>Creator</TableHead>
+                        <TableHead className="hidden sm:table-cell">Current Level</TableHead>
+                        <TableHead className="text-right">Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
                     {creatorsLoading ? (
                       <TableRow>
                         <TableCell colSpan={4} className="h-24 text-center">
@@ -649,7 +654,7 @@ export default function CreatorLevelManager() {
                               </div>
                             </div>
                           </TableCell>
-                          <TableCell>
+                          <TableCell className="hidden sm:table-cell">
                             {creator.level_id ? (
                               levelsData?.find((level: CreatorLevel) => level.id === creator.level_id) ? (
                                 <Badge className={levelColors[
@@ -672,7 +677,7 @@ export default function CreatorLevelManager() {
                                 );
                               }}
                             >
-                              <SelectTrigger className="w-[180px] ml-auto">
+                              <SelectTrigger className="w-[160px] sm:w-[180px] ml-auto">
                                 <SelectValue placeholder="Select a level" />
                               </SelectTrigger>
                               <SelectContent>
@@ -690,6 +695,7 @@ export default function CreatorLevelManager() {
                     )}
                   </TableBody>
                 </Table>
+                </div>
               </CardContent>
             </Card>
           </Tabs>
@@ -707,7 +713,7 @@ export default function CreatorLevelManager() {
           </DialogHeader>
           
           <div className="grid gap-4 py-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="level_number">Level Number *</Label>
                 <Input 
@@ -733,7 +739,7 @@ export default function CreatorLevelManager() {
               </div>
             </div>
             
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="required_casts">Required Casts *</Label>
                 <Input 
@@ -759,7 +765,7 @@ export default function CreatorLevelManager() {
               </div>
             </div>
             
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="required_followers">Required Followers *</Label>
                 <Input 
@@ -857,7 +863,7 @@ export default function CreatorLevelManager() {
           </DialogHeader>
           
           <div className="grid gap-4 py-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>Level Number</Label>
                 <Input 
@@ -878,7 +884,7 @@ export default function CreatorLevelManager() {
               </div>
             </div>
             
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="edit-required_casts">Required Casts *</Label>
                 <Input 
@@ -904,7 +910,7 @@ export default function CreatorLevelManager() {
               </div>
             </div>
             
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="edit-required_followers">Required Followers *</Label>
                 <Input 
