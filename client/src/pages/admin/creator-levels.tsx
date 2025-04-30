@@ -404,16 +404,16 @@ export default function CreatorLevelManager() {
   
   return (
     <>
-      <div className="container px-2 sm:px-4 md:px-6 mx-auto py-2 sm:py-4 overflow-x-hidden">
+      <div className="px-0 sm:px-2 md:px-3 py-0 sm:py-2 overflow-x-hidden">
         <AdminHeader 
           title="Creator Level Management" 
           description="Manage creator levels and assign them to creators based on performance metrics."
-          icon={<Medal className="h-5 w-5 sm:h-6 sm:w-6 mr-1.5 sm:mr-2 text-primary" />}
+          icon={<Medal className="h-4 w-4 sm:h-5 sm:w-5 mr-1 sm:mr-2 text-primary" />}
         />
         
-        <div className="grid gap-3 sm:gap-6 mt-3 sm:mt-6">
+        <div className="grid gap-2 sm:gap-3">
           {/* Levels Cards - Mobile-first responsive grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-5 px-2 sm:px-0 w-full overflow-visible">
+          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-4 w-full overflow-visible">
             {levelsLoading ? (
               <Card className="col-span-5 h-32 flex items-center justify-center">
                 <LoadingSpinner />
@@ -427,12 +427,11 @@ export default function CreatorLevelManager() {
                     : "opacity-50"
                 }`}
                 style={{
-                  borderRadius: '1rem',
-                  boxShadow: level.active ? '0 10px 30px rgba(0, 0, 0, 0.08)' : 'none',
+                  borderRadius: '0.75rem',
+                  boxShadow: level.active ? '0 6px 20px rgba(0, 0, 0, 0.06)' : 'none',
                   width: '100%',
-                  minWidth: '170px',
-                  maxWidth: '260px',
-                  margin: '0 auto'
+                  minWidth: 'unset',
+                  maxWidth: 'unset'
                 }}
               >
                 {/* Glass shine effect overlay */}
@@ -441,7 +440,7 @@ export default function CreatorLevelManager() {
                 {/* Top indicator line */}
                 <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-primary/50 to-transparent" />
                 
-                <CardHeader className="relative pb-2 z-10 px-3 sm:px-6">
+                <CardHeader className="relative pb-1.5 pt-2 sm:pt-3 z-10 px-2 sm:px-3">
                   <div className="flex justify-between items-start">
                     <CardTitle className="text-xs sm:text-sm md:text-base font-semibold tracking-tight truncate max-w-[60%]">{level.name}</CardTitle>
                     <Badge 
@@ -453,7 +452,7 @@ export default function CreatorLevelManager() {
                   </div>
                 </CardHeader>
                 
-                <CardContent className="relative z-10 px-2 sm:px-4 py-1 sm:py-2">
+                <CardContent className="relative z-10 px-1.5 sm:px-3 py-0.5 sm:py-1.5">
                   <div className="space-y-1.5 text-[10px] sm:text-xs">
                     <div className="flex items-center justify-between bg-primary/5 dark:bg-primary/10 rounded-lg px-1.5 py-1 sm:px-3 sm:py-1.5 group transition-colors hover:bg-primary/10">
                       <div className="flex items-center">
