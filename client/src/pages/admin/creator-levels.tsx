@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { AlertTriangle, BadgePlus, CheckCircle, Filter, Medal, RefreshCcw, Trash2 } from "lucide-react";
+import { AlertTriangle, BadgePlus, BarChart, Box, CheckCircle, Filter, Heart, Medal, Pencil, RefreshCcw, Trash2, Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 import LoadingSpinner from "@/components/ui/loading-spinner";
@@ -419,59 +419,115 @@ export default function CreatorLevelManager() {
                 <LoadingSpinner />
               </Card>
             ) : levelsData?.map((level: CreatorLevel) => (
-              <Card key={level.id} className={level.active ? "" : "opacity-50"}>
-                <CardHeader className="pb-2">
+              <Card 
+                key={level.id} 
+                className={`relative overflow-hidden transition-all duration-300 hover:scale-[1.02] hover:shadow-xl ${
+                  level.active 
+                    ? "bg-gradient-to-br from-background/80 to-background/95 backdrop-blur-md border-border/40" 
+                    : "opacity-50"
+                }`}
+                style={{
+                  borderRadius: '1rem',
+                  boxShadow: level.active ? '0 10px 30px rgba(0, 0, 0, 0.08)' : 'none',
+                }}
+              >
+                {/* Glass shine effect overlay */}
+                <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/5 to-transparent opacity-20 pointer-events-none" />
+                
+                {/* Top indicator line */}
+                <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-primary/50 to-transparent" />
+                
+                <CardHeader className="relative pb-2 z-10">
                   <div className="flex justify-between items-start">
-                    <CardTitle className="text-sm font-medium">{level.name}</CardTitle>
-                    <Badge className={levelColors[level.level_number as keyof typeof levelColors] || "bg-gray-100"}>
+                    <CardTitle className="text-base font-semibold tracking-tight">{level.name}</CardTitle>
+                    <Badge 
+                      className={`${levelColors[level.level_number as keyof typeof levelColors] || "bg-gray-100"} px-3 py-1 transition-all duration-200 hover:scale-105 shadow-sm`}
+                      style={{ borderRadius: '0.6rem' }}
+                    >
                       Level {level.level_number}
                     </Badge>
                   </div>
                 </CardHeader>
-                <CardContent>
-                  <div className="text-xs space-y-1">
-                    <div className="flex justify-between">
-                      <span>Casts:</span>
-                      <span className="font-semibold">{level.required_casts}+</span>
+                
+                <CardContent className="relative z-10">
+                  <div className="space-y-3 text-sm">
+                    <div className="flex items-center justify-between bg-primary/5 dark:bg-primary/10 rounded-lg px-3 py-2 group transition-colors hover:bg-primary/10">
+                      <div className="flex items-center">
+                        <div className="p-1.5 rounded-full bg-primary/10 dark:bg-primary/20 text-primary mr-2">
+                          <Box className="h-3.5 w-3.5" />
+                        </div>
+                        <span>Casts</span>
+                      </div>
+                      <span className="font-semibold text-primary">{level.required_casts}+</span>
                     </div>
-                    <div className="flex justify-between">
-                      <span>Likes:</span>
-                      <span className="font-semibold">{level.required_likes}+</span>
+                    
+                    <div className="flex items-center justify-between bg-rose-500/5 dark:bg-rose-500/10 rounded-lg px-3 py-2 group transition-colors hover:bg-rose-500/10">
+                      <div className="flex items-center">
+                        <div className="p-1.5 rounded-full bg-rose-500/10 dark:bg-rose-500/20 text-rose-500 mr-2">
+                          <Heart className="h-3.5 w-3.5" />
+                        </div>
+                        <span>Likes</span>
+                      </div>
+                      <span className="font-semibold text-rose-500">{level.required_likes}+</span>
                     </div>
-                    <div className="flex justify-between">
-                      <span>Followers:</span>
-                      <span className="font-semibold">{level.required_followers}+</span>
+                    
+                    <div className="flex items-center justify-between bg-blue-500/5 dark:bg-blue-500/10 rounded-lg px-3 py-2 group transition-colors hover:bg-blue-500/10">
+                      <div className="flex items-center">
+                        <div className="p-1.5 rounded-full bg-blue-500/10 dark:bg-blue-500/20 text-blue-500 mr-2">
+                          <Users className="h-3.5 w-3.5" />
+                        </div>
+                        <span>Followers</span>
+                      </div>
+                      <span className="font-semibold text-blue-500">{level.required_followers}+</span>
                     </div>
-                    <div className="flex justify-between">
-                      <span>Quality Score:</span>
-                      <span className="font-semibold">{level.required_quality_score || "N/A"}</span>
+                    
+                    <div className="flex items-center justify-between bg-amber-500/5 dark:bg-amber-500/10 rounded-lg px-3 py-2 group transition-colors hover:bg-amber-500/10">
+                      <div className="flex items-center">
+                        <div className="p-1.5 rounded-full bg-amber-500/10 dark:bg-amber-500/20 text-amber-500 mr-2">
+                          <BarChart className="h-3.5 w-3.5" />
+                        </div>
+                        <span>Quality Score</span>
+                      </div>
+                      <span className="font-semibold text-amber-500">{level.required_quality_score || "N/A"}</span>
                     </div>
                   </div>
                 </CardContent>
-                <CardFooter className="flex justify-end gap-2 pt-0">
+                
+                <CardFooter className="relative z-10 flex justify-end gap-2 pt-3 pb-4 bg-gradient-to-t from-muted/20 via-muted/10 to-transparent">
                   <Button 
-                    variant="outline" 
+                    variant="secondary" 
                     size="sm"
                     onClick={() => openEditDialog(level)}
+                    className="rounded-full px-4 bg-primary/10 hover:bg-primary/20 text-primary hover:text-primary transition-colors"
                   >
+                    <Pencil className="h-3.5 w-3.5 mr-1" />
                     Edit
                   </Button>
+                  
                   <Button 
-                    variant="outline" 
+                    variant="secondary"
                     size="sm"
                     onClick={() => openDeleteDialog(level)}
-                    className="text-destructive hover:text-destructive"
+                    className="rounded-full w-9 h-9 p-0 bg-destructive/10 hover:bg-destructive/20 text-destructive hover:text-destructive transition-colors"
                   >
                     <Trash2 className="h-4 w-4" />
                   </Button>
                 </CardFooter>
+                
+                {/* Bottom glow effect */}
+                <div className="absolute bottom-0 left-0 right-0 h-10 bg-gradient-to-t from-background to-transparent opacity-50 pointer-events-none" />
               </Card>
             ))}
           </div>
           
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-0">
-            <Button onClick={() => setIsCreateDialogOpen(true)} className="w-full sm:w-auto">
-              <BadgePlus className="h-4 w-4 mr-2" />
+            <Button 
+              onClick={() => setIsCreateDialogOpen(true)} 
+              className="w-full sm:w-auto group bg-gradient-to-r from-primary to-primary/80 hover:shadow-lg hover:shadow-primary/20 transition-all duration-300"
+              style={{ borderRadius: '0.8rem' }}
+            >
+              <span className="absolute inset-0 bg-gradient-to-r from-white/10 to-transparent opacity-0 group-hover:opacity-20 transition-opacity duration-300 rounded-xl"></span>
+              <BadgePlus className="h-4 w-4 mr-2 group-hover:scale-110 transition-transform duration-200" />
               Create New Level
             </Button>
             
@@ -481,9 +537,11 @@ export default function CreatorLevelManager() {
                 refetchLevels();
                 refetchCreators();
               }}
-              className="w-full sm:w-auto"
+              className="w-full sm:w-auto group relative overflow-hidden backdrop-blur-sm hover:border-primary/50 transition-all duration-300"
+              style={{ borderRadius: '0.8rem' }}
             >
-              <RefreshCcw className="h-4 w-4 mr-2" />
+              <span className="absolute inset-0 bg-gradient-to-r from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-xl"></span>
+              <RefreshCcw className="h-4 w-4 mr-2 group-hover:rotate-180 transition-transform duration-500" />
               Refresh Data
             </Button>
           </div>
@@ -507,10 +565,12 @@ export default function CreatorLevelManager() {
                 <Dialog open={isBulkDialogOpen} onOpenChange={setIsBulkDialogOpen}>
                   <DialogTrigger asChild>
                     <Button 
-                      size="sm" 
-                      className="w-full sm:w-auto"
+                      size="sm"
+                      className="w-full sm:w-auto group relative overflow-hidden transition-all duration-300 rounded-lg bg-gradient-to-tr from-blue-600 to-blue-500 hover:shadow-lg hover:shadow-blue-500/20"
                       disabled={selectedCreators.length === 0}
                     >
+                      <span className="absolute inset-0 bg-gradient-to-r from-white/10 to-transparent opacity-0 group-hover:opacity-20 transition-opacity duration-300 rounded-lg"></span>
+                      <Users className="h-4 w-4 mr-2 group-hover:scale-110 transition-transform duration-200" />
                       Bulk Assign ({selectedCreators.length})
                     </Button>
                   </DialogTrigger>
@@ -571,15 +631,34 @@ export default function CreatorLevelManager() {
             
             {/* Search and Filter */}
             <div className="flex items-center mb-4">
-              <div className="relative flex-1">
+              <div className="relative flex-1 group">
                 <Input
                   placeholder="Search creators..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-10"
+                  className="pl-10 pr-10 rounded-xl border-border/50 backdrop-blur-sm bg-background/70 
+                   transition-all duration-300 focus:border-primary/50 focus:shadow-lg focus:shadow-primary/10"
                 />
-                <div className="absolute left-3 top-1/2 transform -translate-y-1/2">
-                  <Filter className="h-4 w-4 text-muted-foreground" />
+                <div className="absolute left-3 top-1/2 transform -translate-y-1/2 transition-all duration-300 
+                  group-focus-within:text-primary text-muted-foreground">
+                  <Filter className="h-4 w-4" />
+                </div>
+                {searchQuery && (
+                  <div 
+                    className="absolute right-3 top-1/2 transform -translate-y-1/2 cursor-pointer
+                     hover:text-primary text-muted-foreground transition-all duration-200 p-1 rounded-full hover:bg-primary/10"
+                    onClick={() => setSearchQuery("")}
+                  >
+                    <AlertTriangle className="h-3.5 w-3.5" />
+                  </div>
+                )}
+                
+                {/* Floating search hint */}
+                <div className="absolute -bottom-1 left-1/2 transform -translate-x-1/2 translate-y-full 
+                  opacity-0 group-focus-within:opacity-70 transition-all duration-300 pointer-events-none">
+                  <div className="bg-primary/10 text-primary text-xs px-2 py-1 rounded-md">
+                    Type to search by name
+                  </div>
                 </div>
               </div>
             </div>
