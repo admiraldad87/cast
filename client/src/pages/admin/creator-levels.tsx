@@ -90,10 +90,13 @@ export default function CreatorLevelManager() {
   const [bulkLevelId, setBulkLevelId] = useState<number | null>(null);
   
   // Fetch all creator levels
-  const { data: levelsData, isLoading: levelsLoading, refetch: refetchLevels } = useQuery({
+  const { data: levelsResponse, isLoading: levelsLoading, refetch: refetchLevels } = useQuery({
     queryKey: ["/api/admin/creator-levels"],
     staleTime: 30 * 1000, // Cache for 30 seconds
   });
+  
+  // Ensure levelsData is always an array
+  const levelsData = Array.isArray(levelsResponse) ? levelsResponse : [];
   
   // Fetch creators by level
   const { data: creatorsData, isLoading: creatorsLoading, refetch: refetchCreators } = useQuery({
@@ -393,10 +396,11 @@ export default function CreatorLevelManager() {
     }
   };
   
-  // Filter creators based on search query
-  const filteredCreators = creatorsData?.filter((creator: Creator) => 
-    creator.creator_channel_name.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  // Filter creators based on search query - handle the case where creatorsData is an object with a creators property
+  const creators = creatorsData?.creators || creatorsData || [];
+  const filteredCreators = Array.isArray(creators) ? creators.filter((creator: Creator) => 
+    creator.creator_channel_name?.toLowerCase().includes(searchQuery.toLowerCase())
+  ) : [];
   
   return (
     <MainLayout>
