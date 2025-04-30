@@ -350,6 +350,22 @@ export const insertUserTutorialProgressSchema = createInsertSchema(userTutorialP
 import { creators, casts, creeks } from '@db/schema';
 
 // Creator scoring history table
+// Creator levels table definition
+export const creatorLevels = pgTable("creator_levels", {
+  id: serial("id").primaryKey(),
+  level_number: integer("level_number").notNull().unique(),
+  name: text("name").notNull(),
+  required_casts: integer("required_casts").notNull(),
+  required_likes: integer("required_likes").notNull(),
+  required_followers: integer("required_followers").notNull(),
+  required_quality_score: integer("required_quality_score"),
+  perks: json("perks").notNull(),
+  badge_url: text("badge_url"),
+  created_at: timestamp("created_at").defaultNow(),
+  updated_at: timestamp("updated_at").defaultNow(),
+  active: boolean("active").default(true),
+});
+
 export const creatorScoringHistory = pgTable("creator_scoring_history", {
   id: serial("id").primaryKey(),
   creatorId: integer("creator_id").references(() => creators.id),
@@ -373,6 +389,17 @@ export const creatorScoringHistoryRelations = relations(creatorScoringHistory, (
 export type CreatorScoringHistory = InferModel<typeof creatorScoringHistory>;
 export const insertCreatorScoringHistorySchema = createInsertSchema(creatorScoringHistory);
 export const selectCreatorScoringHistorySchema = createSelectSchema(creatorScoringHistory);
+
+// Creator Levels 
+export type CreatorLevel = typeof creatorLevels.$inferSelect;
+export type InsertCreatorLevel = typeof creatorLevels.$inferInsert;
+export const insertCreatorLevelSchema = createInsertSchema(creatorLevels);
+export const selectCreatorLevelSchema = createSelectSchema(creatorLevels);
+
+// Creator Levels Relations
+export const creatorLevelsRelations = relations(creatorLevels, ({ many }) => ({
+  creators: many(creators),
+}));
 
 // Theme management
 export type ThemeType = 'light' | 'dark' | 'ocean' | 'forest' | 'sunset' | 'midnight' | 'purple' | 'mint' | 'coffee' | 'coral' | 'original' | string;
