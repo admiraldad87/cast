@@ -434,25 +434,25 @@ export default function CreatorLevelManager() {
                     <div className="flex items-center bg-cyan-50 py-2 px-3 rounded-md">
                       <Box className="h-3.5 w-3.5 text-cyan-500 mr-2" />
                       <span className="text-xs text-gray-700">Casts</span>
-                      <span className="ml-auto text-xs text-cyan-600 font-medium">{level.required_casts}+</span>
+                      <span className="ml-auto text-xs text-cyan-600 font-medium min-w-[24px] text-right">{level.required_casts}+</span>
                     </div>
                     
                     <div className="flex items-center bg-rose-50 py-2 px-3 rounded-md">
                       <Heart className="h-3.5 w-3.5 text-rose-500 mr-2" />
                       <span className="text-xs text-gray-700">Likes</span>
-                      <span className="ml-auto text-xs text-rose-600 font-medium">{level.required_likes}+</span>
+                      <span className="ml-auto text-xs text-rose-600 font-medium min-w-[24px] text-right">{level.required_likes}+</span>
                     </div>
                     
                     <div className="flex items-center bg-blue-50 py-2 px-3 rounded-md">
                       <Users className="h-3.5 w-3.5 text-blue-500 mr-2" />
                       <span className="text-xs text-gray-700">Followers</span>
-                      <span className="ml-auto text-xs text-blue-600 font-medium">{level.required_followers}+</span>
+                      <span className="ml-auto text-xs text-blue-600 font-medium min-w-[24px] text-right">{level.required_followers}+</span>
                     </div>
                     
                     <div className="flex items-center bg-amber-50 py-2 px-3 rounded-md">
                       <BarChart className="h-3.5 w-3.5 text-amber-500 mr-2" />
                       <span className="text-xs text-gray-700">Quality</span>
-                      <span className="ml-auto text-xs text-amber-600 font-medium">{level.required_quality_score || "N/A"}</span>
+                      <span className="ml-auto text-xs text-amber-600 font-medium min-w-[24px] text-right">{level.required_quality_score || "N/A"}</span>
                     </div>
                   </div>
                 </CardContent>
