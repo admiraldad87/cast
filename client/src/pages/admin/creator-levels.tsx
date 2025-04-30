@@ -98,13 +98,16 @@ export default function CreatorLevelManager() {
   // Fetch creators by level
   const { data: creatorsData, isLoading: creatorsLoading, refetch: refetchCreators } = useQuery({
     queryKey: ["/api/admin/creator-levels", selectedLevel, "creators"],
-    queryFn: () => {
+    queryFn: async () => {
       if (selectedLevel === "all") {
-        return apiRequest("GET", "/api/admin/creators").then(r => r.json());
+        const response = await fetch("/api/admin/creators");
+        return response.json();
       } else if (selectedLevel === "none") {
-        return apiRequest("GET", "/api/admin/creators/no-level").then(r => r.json());
+        const response = await fetch("/api/admin/creators/no-level");
+        return response.json();
       } else {
-        return apiRequest("GET", `/api/admin/creator-levels/${selectedLevel}/creators`).then(r => r.json());
+        const response = await fetch(`/api/admin/creator-levels/${selectedLevel}/creators`);
+        return response.json();
       }
     },
     enabled: !!selectedLevel,
@@ -113,7 +116,11 @@ export default function CreatorLevelManager() {
   // Mutation to create a new level
   const createLevelMutation = useMutation({
     mutationFn: async (levelData: Partial<CreatorLevel>) => {
-      const response = await apiRequest("POST", "/api/admin/creator-levels", levelData);
+      const response = await fetch("/api/admin/creator-levels", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(levelData)
+      });
       return response.json();
     },
     onSuccess: () => {
@@ -137,7 +144,11 @@ export default function CreatorLevelManager() {
   // Mutation to update a level
   const updateLevelMutation = useMutation({
     mutationFn: async ({ id, data }: { id: number, data: Partial<CreatorLevel> }) => {
-      const response = await apiRequest("PUT", `/api/admin/creator-levels/${id}`, data);
+      const response = await fetch(`/api/admin/creator-levels/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data)
+      });
       return response.json();
     },
     onSuccess: () => {
@@ -161,7 +172,9 @@ export default function CreatorLevelManager() {
   // Mutation to delete a level
   const deleteLevelMutation = useMutation({
     mutationFn: async (id: number) => {
-      await apiRequest("DELETE", `/api/admin/creator-levels/${id}`);
+      await fetch(`/api/admin/creator-levels/${id}`, {
+        method: "DELETE"
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/creator-levels"] });
@@ -183,9 +196,13 @@ export default function CreatorLevelManager() {
   // Mutation to assign level to creator(s)
   const assignLevelMutation = useMutation({
     mutationFn: async ({ creatorId, levelId }: { creatorId: number, levelId: number }) => {
-      const response = await apiRequest("POST", "/api/admin/creator-levels/assign", {
-        creatorId,
-        levelId
+      const response = await fetch("/api/admin/creator-levels/assign", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          creatorId,
+          levelId
+        })
       });
       return response.json();
     },
@@ -210,7 +227,11 @@ export default function CreatorLevelManager() {
   const bulkAssignLevelMutation = useMutation({
     mutationFn: async ({ creatorIds, levelId }: { creatorIds: number[], levelId: number }) => {
       const promises = creatorIds.map(creatorId => 
-        apiRequest("POST", "/api/admin/creator-levels/assign", { creatorId, levelId })
+        fetch("/api/admin/creator-levels/assign", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ creatorId, levelId })
+        })
       );
       return Promise.all(promises);
     },
