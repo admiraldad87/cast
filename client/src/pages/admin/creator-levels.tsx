@@ -413,7 +413,7 @@ export default function CreatorLevelManager() {
         
         <div className="grid gap-6 mt-6">
           {/* Levels Cards - Mobile-first responsive grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5 px-4 sm:px-0 w-full sm:w-auto overflow-visible">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-5 px-2 sm:px-0 w-full overflow-visible">
             {levelsLoading ? (
               <Card className="col-span-5 h-32 flex items-center justify-center">
                 <LoadingSpinner />
@@ -443,7 +443,7 @@ export default function CreatorLevelManager() {
                 
                 <CardHeader className="relative pb-2 z-10 px-3 sm:px-6">
                   <div className="flex justify-between items-start">
-                    <CardTitle className="text-xs sm:text-sm md:text-base font-semibold tracking-tight truncate max-w-[55%]">{level.name}</CardTitle>
+                    <CardTitle className="text-xs sm:text-sm md:text-base font-semibold tracking-tight truncate max-w-[60%]">{level.name}</CardTitle>
                     <Badge 
                       className={`${levelColors[level.level_number as keyof typeof levelColors] || "bg-gray-100"} px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-xs transition-all duration-200 hover:scale-105 shadow-sm ml-1`}
                       style={{ borderRadius: '0.5rem' }}
