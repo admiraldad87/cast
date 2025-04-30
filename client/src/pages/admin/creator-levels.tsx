@@ -413,7 +413,7 @@ export default function CreatorLevelManager() {
         
         <div className="grid gap-6 mt-6">
           {/* Levels Cards - Mobile-first responsive grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 px-1 sm:px-0">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5 px-4 sm:px-0 max-w-[90vw] mx-auto sm:max-w-none sm:mx-0">
             {levelsLoading ? (
               <Card className="col-span-5 h-32 flex items-center justify-center">
                 <LoadingSpinner />
@@ -429,7 +429,9 @@ export default function CreatorLevelManager() {
                 style={{
                   borderRadius: '1rem',
                   boxShadow: level.active ? '0 10px 30px rgba(0, 0, 0, 0.08)' : 'none',
-                  width: '100%'
+                  width: '100%',
+                  maxWidth: '260px',
+                  margin: '0 auto'
                 }}
               >
                 {/* Glass shine effect overlay */}
