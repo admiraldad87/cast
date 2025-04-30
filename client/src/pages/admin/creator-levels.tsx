@@ -421,104 +421,41 @@ export default function CreatorLevelManager() {
             ) : levelsData?.map((level: CreatorLevel) => (
               <Card 
                 key={level.id} 
-                className={`relative overflow-hidden transition-all duration-300 hover:scale-[1.02] hover:shadow-xl max-w-full ${
-                  level.active 
-                    ? "bg-gradient-to-br from-background/80 to-background/95 backdrop-blur-md border-border/40" 
-                    : "opacity-50"
+                className={`relative border-0 shadow-none bg-transparent ${
+                  level.active ? "" : "opacity-70"
                 }`}
-                style={{
-                  borderRadius: '0.75rem',
-                  boxShadow: level.active ? '0 6px 20px rgba(0, 0, 0, 0.06)' : 'none',
-                  width: '100%',
-                  minWidth: 'unset',
-                  maxWidth: 'unset'
-                }}
               >
-                {/* Glass shine effect overlay */}
-                <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/5 to-transparent opacity-20 pointer-events-none" />
-                
-                {/* Top indicator line */}
-                <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-primary/50 to-transparent" />
-                
-                <CardHeader className="relative pb-1.5 pt-2 sm:pt-3 z-10 px-2 sm:px-3">
-                  <div className="flex justify-between items-start">
-                    <CardTitle className="text-xs sm:text-sm md:text-base font-semibold tracking-tight truncate max-w-[60%]">{level.name}</CardTitle>
-                    <Badge 
-                      className={`${levelColors[level.level_number as keyof typeof levelColors] || "bg-gray-100"} px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-xs transition-all duration-200 hover:scale-105 shadow-sm ml-1`}
-                      style={{ borderRadius: '0.5rem' }}
-                    >
-                      Lvl {level.level_number}
-                    </Badge>
-                  </div>
+                <CardHeader className="pb-0 pt-3 px-2">
+                  <CardTitle className="text-sm font-semibold">{level.name}</CardTitle>
                 </CardHeader>
                 
-                <CardContent className="relative z-10 px-1.5 sm:px-3 py-0.5 sm:py-1.5">
-                  <div className="space-y-1.5 text-[10px] sm:text-xs">
-                    <div className="flex items-center justify-between bg-primary/5 dark:bg-primary/10 rounded-lg px-1.5 py-1 sm:px-3 sm:py-1.5 group transition-colors hover:bg-primary/10">
-                      <div className="flex items-center">
-                        <div className="p-0.5 sm:p-1 rounded-full bg-primary/10 dark:bg-primary/20 text-primary mr-1 sm:mr-2">
-                          <Box className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
-                        </div>
-                        <span>Casts</span>
-                      </div>
-                      <span className="font-semibold text-primary">{level.required_casts}+</span>
+                <CardContent className="px-2 py-2">
+                  <div className="space-y-1">
+                    <div className="flex items-center bg-cyan-50 py-2 px-3 rounded-md">
+                      <Box className="h-3.5 w-3.5 text-cyan-500 mr-2" />
+                      <span className="text-xs text-gray-700">Casts</span>
+                      <span className="ml-auto text-xs text-cyan-600 font-medium">{level.required_casts}+</span>
                     </div>
                     
-                    <div className="flex items-center justify-between bg-rose-500/5 dark:bg-rose-500/10 rounded-lg px-1.5 py-1 sm:px-3 sm:py-1.5 group transition-colors hover:bg-rose-500/10">
-                      <div className="flex items-center">
-                        <div className="p-0.5 sm:p-1 rounded-full bg-rose-500/10 dark:bg-rose-500/20 text-rose-500 mr-1 sm:mr-2">
-                          <Heart className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
-                        </div>
-                        <span>Likes</span>
-                      </div>
-                      <span className="font-semibold text-rose-500">{level.required_likes}+</span>
+                    <div className="flex items-center bg-rose-50 py-2 px-3 rounded-md">
+                      <Heart className="h-3.5 w-3.5 text-rose-500 mr-2" />
+                      <span className="text-xs text-gray-700">Likes</span>
+                      <span className="ml-auto text-xs text-rose-600 font-medium">{level.required_likes}+</span>
                     </div>
                     
-                    <div className="flex items-center justify-between bg-blue-500/5 dark:bg-blue-500/10 rounded-lg px-1.5 py-1 sm:px-3 sm:py-1.5 group transition-colors hover:bg-blue-500/10">
-                      <div className="flex items-center">
-                        <div className="p-0.5 sm:p-1 rounded-full bg-blue-500/10 dark:bg-blue-500/20 text-blue-500 mr-1 sm:mr-2">
-                          <Users className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
-                        </div>
-                        <span>Followers</span>
-                      </div>
-                      <span className="font-semibold text-blue-500">{level.required_followers}+</span>
+                    <div className="flex items-center bg-blue-50 py-2 px-3 rounded-md">
+                      <Users className="h-3.5 w-3.5 text-blue-500 mr-2" />
+                      <span className="text-xs text-gray-700">Followers</span>
+                      <span className="ml-auto text-xs text-blue-600 font-medium">{level.required_followers}+</span>
                     </div>
                     
-                    <div className="flex items-center justify-between bg-amber-500/5 dark:bg-amber-500/10 rounded-lg px-1.5 py-1 sm:px-3 sm:py-1.5 group transition-colors hover:bg-amber-500/10">
-                      <div className="flex items-center">
-                        <div className="p-0.5 sm:p-1 rounded-full bg-amber-500/10 dark:bg-amber-500/20 text-amber-500 mr-1 sm:mr-2">
-                          <BarChart className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
-                        </div>
-                        <span>Quality</span>
-                      </div>
-                      <span className="font-semibold text-amber-500">{level.required_quality_score || "N/A"}</span>
+                    <div className="flex items-center bg-amber-50 py-2 px-3 rounded-md">
+                      <BarChart className="h-3.5 w-3.5 text-amber-500 mr-2" />
+                      <span className="text-xs text-gray-700">Quality</span>
+                      <span className="ml-auto text-xs text-amber-600 font-medium">{level.required_quality_score || "N/A"}</span>
                     </div>
                   </div>
                 </CardContent>
-                
-                <CardFooter className="relative z-10 flex justify-end gap-1 sm:gap-2 px-2 sm:px-4 pt-1.5 pb-2 bg-gradient-to-t from-muted/20 via-muted/10 to-transparent">
-                  <Button 
-                    variant="secondary" 
-                    size="sm"
-                    onClick={() => openEditDialog(level)}
-                    className="rounded-full h-6 sm:h-7 px-1.5 sm:px-3 bg-primary/10 hover:bg-primary/20 text-primary hover:text-primary transition-colors text-[10px] sm:text-xs"
-                  >
-                    <Pencil className="h-2.5 w-2.5 sm:h-3 sm:w-3 mr-0.5 sm:mr-1" />
-                    <span>Edit</span>
-                  </Button>
-                  
-                  <Button 
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => openDeleteDialog(level)}
-                    className="rounded-full w-6 h-6 sm:w-7 sm:h-7 p-0 bg-destructive/10 hover:bg-destructive/20 text-destructive hover:text-destructive transition-colors"
-                  >
-                    <Trash2 className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
-                  </Button>
-                </CardFooter>
-                
-                {/* Bottom glow effect */}
-                <div className="absolute bottom-0 left-0 right-0 h-10 bg-gradient-to-t from-background to-transparent opacity-50 pointer-events-none" />
               </Card>
             ))}
           </div>
