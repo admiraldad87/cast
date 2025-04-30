@@ -825,9 +825,10 @@ export default function CreatorLevelManager() {
             </div>
           </div>
           
-          <DialogFooter>
+          <DialogFooter className="flex-col sm:flex-row gap-2 sm:gap-0">
             <Button 
               variant="outline" 
+              className="w-full sm:w-auto"
               onClick={() => {
                 setIsCreateDialogOpen(false);
                 resetForm();
@@ -836,6 +837,7 @@ export default function CreatorLevelManager() {
               Cancel
             </Button>
             <Button 
+              className="w-full sm:w-auto"
               onClick={handleCreateLevel}
               disabled={createLevelMutation.isPending}
             >
@@ -967,9 +969,10 @@ export default function CreatorLevelManager() {
             </div>
           </div>
           
-          <DialogFooter>
+          <DialogFooter className="flex-col sm:flex-row gap-2 sm:gap-0">
             <Button 
               variant="outline" 
+              className="w-full sm:w-auto"
               onClick={() => {
                 setIsEditDialogOpen(false);
                 resetForm();
@@ -978,6 +981,7 @@ export default function CreatorLevelManager() {
               Cancel
             </Button>
             <Button 
+              className="w-full sm:w-auto"
               onClick={handleUpdateLevel}
               disabled={updateLevelMutation.isPending}
             >
