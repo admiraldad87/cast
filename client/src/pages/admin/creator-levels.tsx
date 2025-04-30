@@ -524,15 +524,14 @@ export default function CreatorLevelManager() {
             ))}
           </div>
           
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-0">
+          <div className="grid grid-cols-2 sm:flex sm:flex-row justify-between items-center gap-2 sm:gap-4">
             <Button 
               onClick={() => setIsCreateDialogOpen(true)} 
-              className="w-full sm:w-auto group bg-gradient-to-r from-primary to-primary/80 hover:shadow-lg hover:shadow-primary/20 transition-all duration-300"
+              className="col-span-1 text-xs sm:text-sm min-w-0 px-2 sm:px-4 h-8 sm:h-10 group bg-gradient-to-r from-primary to-primary/80 hover:shadow-lg hover:shadow-primary/20 transition-all duration-300"
               style={{ borderRadius: '0.8rem' }}
             >
-              <span className="absolute inset-0 bg-gradient-to-r from-white/10 to-transparent opacity-0 group-hover:opacity-20 transition-opacity duration-300 rounded-xl"></span>
-              <BadgePlus className="h-4 w-4 mr-2 group-hover:scale-110 transition-transform duration-200" />
-              Create New Level
+              <BadgePlus className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1 sm:mr-2 group-hover:scale-110 transition-transform duration-200" />
+              <span className="truncate">New Level</span>
             </Button>
             
             <Button 
@@ -541,12 +540,11 @@ export default function CreatorLevelManager() {
                 refetchLevels();
                 refetchCreators();
               }}
-              className="w-full sm:w-auto group relative overflow-hidden backdrop-blur-sm hover:border-primary/50 transition-all duration-300"
+              className="col-span-1 text-xs sm:text-sm min-w-0 px-2 sm:px-4 h-8 sm:h-10 group relative overflow-hidden backdrop-blur-sm hover:border-primary/50 transition-all duration-300"
               style={{ borderRadius: '0.8rem' }}
             >
-              <span className="absolute inset-0 bg-gradient-to-r from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-xl"></span>
-              <RefreshCcw className="h-4 w-4 mr-2 group-hover:rotate-180 transition-transform duration-500" />
-              Refresh Data
+              <RefreshCcw className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1 sm:mr-2 group-hover:rotate-180 transition-transform duration-500" />
+              <span className="truncate">Refresh</span>
             </Button>
           </div>
           

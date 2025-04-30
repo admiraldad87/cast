@@ -136,13 +136,13 @@ export default function AdminLayout({ children, title, description }: AdminLayou
   };
 
   return (
-    <div className="min-h-screen bg-gray-100/40">
-      <div className="lg:hidden fixed top-4 right-4 z-50">
+    <div className="bg-gray-100/40 min-h-screen">
+      <div className="lg:hidden fixed top-2 right-2 z-50">
         <Button
           variant="outline"
-          size="icon"
+          size="sm"
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          className="bg-white"
+          className="bg-white shadow-sm h-8 w-8 p-0"
         >
           {mobileMenuOpen ? (
             <LucideIcons.X className="h-4 w-4" />
@@ -151,7 +151,7 @@ export default function AdminLayout({ children, title, description }: AdminLayou
           )}
         </Button>
       </div>
-      <div className="flex">
+      <div className="flex flex-col lg:flex-row">
         <aside className={cn(
           "fixed left-0 w-64 border-r border-sidebar-border h-screen p-4 overflow-y-auto z-40 transition-transform duration-200 ease-in-out lg:translate-x-0 bg-sidebar text-sidebar-foreground",
           mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
@@ -181,13 +181,7 @@ export default function AdminLayout({ children, title, description }: AdminLayou
         )}
 
         <main className="w-full lg:ml-64">
-          <div className="container mx-auto pt-2 pb-6 sm:py-6 px-3 sm:px-4">
-            {(title || description) && (
-              <div className="mb-4 sm:mb-6">
-                {title && <h1 className="text-xl sm:text-2xl font-bold mb-1 sm:mb-2">{title}</h1>}
-                {description && <p className="text-sm sm:text-base text-muted-foreground">{description}</p>}
-              </div>
-            )}
+          <div className="px-2 sm:px-3 md:px-4 lg:px-6 pt-10 lg:pt-4">
             {children}
           </div>
         </main>
