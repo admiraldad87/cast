@@ -404,14 +404,14 @@ export default function CreatorLevelManager() {
   
   return (
     <>
-      <div className="container px-4 sm:px-6 mx-auto py-4 sm:py-6 overflow-x-hidden">
+      <div className="container px-2 sm:px-4 md:px-6 mx-auto py-2 sm:py-4 overflow-x-hidden">
         <AdminHeader 
           title="Creator Level Management" 
           description="Manage creator levels and assign them to creators based on performance metrics."
-          icon={<Medal className="h-6 w-6 mr-2 text-primary" />}
+          icon={<Medal className="h-5 w-5 sm:h-6 sm:w-6 mr-1.5 sm:mr-2 text-primary" />}
         />
         
-        <div className="grid gap-6 mt-6">
+        <div className="grid gap-3 sm:gap-6 mt-3 sm:mt-6">
           {/* Levels Cards - Mobile-first responsive grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-5 px-2 sm:px-0 w-full overflow-visible">
             {levelsLoading ? (
