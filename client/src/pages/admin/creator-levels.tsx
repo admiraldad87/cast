@@ -257,8 +257,12 @@ export default function CreatorLevelManager() {
   // Mutation to remove level from creator
   const removeLevelMutation = useMutation({
     mutationFn: async (creatorId: number) => {
-      const response = await apiRequest("POST", "/api/admin/creator-levels/unassign", {
-        creatorId
+      const response = await fetch("/api/admin/creator-levels/unassign", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          creatorId
+        })
       });
       return response.json();
     },
