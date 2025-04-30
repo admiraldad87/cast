@@ -664,11 +664,11 @@ export default function CreatorLevelManager() {
                           </TableCell>
                           <TableCell className="text-right">
                             <Select
-                              value={creator.level_id?.toString() || ""}
+                              value={creator.level_id?.toString() || "null"}
                               onValueChange={(value) => {
                                 handleLevelChange(
                                   creator.id, 
-                                  value ? parseInt(value) : null
+                                  value === "null" ? null : (value ? parseInt(value) : null)
                                 );
                               }}
                             >
@@ -676,7 +676,7 @@ export default function CreatorLevelManager() {
                                 <SelectValue placeholder="Select a level" />
                               </SelectTrigger>
                               <SelectContent>
-                                <SelectItem value="">None</SelectItem>
+                                <SelectItem value="null">None</SelectItem>
                                 {levelsData?.map((level: CreatorLevel) => (
                                   <SelectItem key={level.id} value={level.id.toString()}>
                                     Level {level.level_number}: {level.name}
