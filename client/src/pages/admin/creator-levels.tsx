@@ -10,7 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { AlertTriangle, BadgePlus, CheckCircle, Filter, Medal, RefreshCcw, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import MainLayout from "@/components/layout/main-layout";
+
 import LoadingSpinner from "@/components/ui/loading-spinner";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -403,7 +403,7 @@ export default function CreatorLevelManager() {
   ) : [];
   
   return (
-    <MainLayout>
+    <>
       <div className="container mx-auto py-6">
         <AdminHeader 
           title="Creator Level Management" 
@@ -1035,6 +1035,6 @@ export default function CreatorLevelManager() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </MainLayout>
+    </>
   );
 }
