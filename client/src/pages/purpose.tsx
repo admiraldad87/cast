@@ -245,7 +245,7 @@ export default function PurposePage() {
             </div>
             <div className="relative h-[300px] bg-black/5 overflow-hidden">
               <img 
-                src="/attached_assets/IMG_7423.png" 
+                src="/images/IMG_7423.png" 
                 alt="Creator progression levels showing achievements and rewards" 
                 className="object-cover w-full h-full object-center"
                 onError={(e) => {
@@ -275,7 +275,7 @@ export default function PurposePage() {
             </div>
             <div className="relative h-[300px] bg-black/5 overflow-hidden">
               <img 
-                src="/attached_assets/current-casts-logo.jpg" 
+                src="/images/current-casts-logo.jpg" 
                 alt="Notification preferences showing SMS, email and in-app options" 
                 className="object-cover w-full h-full object-center"
                 onError={(e) => {
@@ -303,7 +303,7 @@ export default function PurposePage() {
             </div>
             <div className="relative h-[300px] bg-black/5 overflow-hidden">
               <img 
-                src="/attached_assets/original-23c8c3af4bc6d1367520db446a80efc2 (1).webp" 
+                src="/images/original-23c8c3af4bc6d1367520db446a80efc2 (1).webp" 
                 alt="Mobile view of the OurCasts application" 
                 className="object-cover w-full h-full object-center"
                 onError={(e) => {
