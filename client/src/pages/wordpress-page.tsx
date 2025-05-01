@@ -1,62 +1,43 @@
 import React from 'react';
-import { useParams, useLocation } from 'wouter';
+import { useParams } from 'wouter';
 import { Helmet } from 'react-helmet';
+import MainLayout from '@/components/layout/main-layout';
 import { Container } from '@/components/ui/container';
 import WordPressContent from '@/components/wordpress/wordpress-content';
-import MainLayout from '@/components/layout/main-layout';
 import { useQuery } from '@tanstack/react-query';
 
 export default function WordPressPage() {
-  const params = useParams<{ slug: string }>();
-  const [, setLocation] = useLocation();
-  const slug = params?.slug;
+  const { slug } = useParams<{ slug: string }>();
   
-  // Fetch page metadata for title and description
-  const { data: pageData, isLoading, error } = useQuery({
-    queryKey: [`/api/wordpress/pages/${slug}`],
+  // Fetch page metadata for SEO
+  const { data: pageMeta } = useQuery({
+    queryKey: [`/api/wordpress/pages/${slug}/meta`],
     queryFn: async () => {
-      if (!slug) return null;
-      
-      try {
-        const response = await fetch(`/api/wordpress/pages/${slug}`);
-        if (!response.ok) {
-          if (response.status === 404) {
-            setLocation('/404');
-            return null;
-          }
-          throw new Error('Failed to load page');
-        }
-        return response.json();
-      } catch (err) {
-        console.error('Error fetching page:', err);
-        throw err;
+      const response = await fetch(`/api/wordpress/pages/${slug}/meta`);
+      if (!response.ok) {
+        return { title: '', description: '', featuredImage: '' };
       }
+      return response.json();
     },
-    enabled: !!slug,
   });
-  
-  if (!slug) {
-    setLocation('/404');
-    return null;
-  }
   
   return (
     <MainLayout>
       <Helmet>
-        <title>{pageData?.title || slug} | OurCasts</title>
+        <title>{pageMeta?.title ? `${pageMeta.title} | OurCasts` : `Page | OurCasts`}</title>
         <meta 
           name="description" 
-          content={pageData?.excerpt?.replace(/<[^>]*>/g, '').substring(0, 160) || 'WordPress page'} 
+          content={pageMeta?.description || 'OurCasts - The best way to track and share creek information.'}
         />
+        {pageMeta?.featuredImage && (
+          <meta property="og:image" content={pageMeta.featuredImage} />
+        )}
       </Helmet>
       
-      <Container className="py-8">
-        <WordPressContent 
-          type="page" 
-          slug={slug} 
-          showAuthor={false}
-          showDate={false}
-        />
+      <Container className="py-12">
+        <div className="max-w-4xl mx-auto">
+          <WordPressContent type="page" slug={slug} showAuthor={false} showDate={false} />
+        </div>
       </Container>
     </MainLayout>
   );
