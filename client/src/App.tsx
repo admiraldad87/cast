@@ -45,6 +45,9 @@ import LureFormPage from "@/pages/admin/lure-form";
 import ThemeManager from "@/pages/admin/theme-manager";
 import CreekImport from "@/pages/admin/creek-import";
 import PurposePage from "@/pages/purpose";
+import BlogPage from "@/pages/blog";
+import BlogPostPage from "@/pages/blog-post";
+import WordPressPage from "@/pages/wordpress-page";
 // Removed TrendingLocationsPage import
 
 
@@ -580,6 +583,18 @@ function Router() {
         <Route
           path="/purpose"
           component={() => <PublicRoute component={PurposePage} />}
+        />
+        <Route
+          path="/blog"
+          component={() => <PublicRoute component={BlogPage} />}
+        />
+        <Route
+          path="/blog/:slug"
+          component={() => <PublicRoute component={BlogPostPage} />}
+        />
+        <Route
+          path="/page/:slug"
+          component={() => <PublicRoute component={WordPressPage} />}
         />
         <Route
           path="/creators"

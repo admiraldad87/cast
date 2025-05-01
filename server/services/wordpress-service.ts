@@ -311,17 +311,17 @@ class WordPressService {
   }
 
   /**
-   * Extract the main featured image from a WordPress post
+   * Extract the main featured image from a WordPress post or page
    */
-  extractFeaturedImage(post: WordPressPost): { url: string; alt: string } | null {
-    if (!post._embedded || !post._embedded['wp:featuredmedia']?.[0]) {
+  extractFeaturedImage(content: WordPressPost | WordPressPage): { url: string; alt: string } | null {
+    if (!content._embedded || !content._embedded['wp:featuredmedia']?.[0]) {
       return null;
     }
 
-    const media = post._embedded['wp:featuredmedia'][0];
+    const media = content._embedded['wp:featuredmedia'][0];
     return {
       url: media.source_url,
-      alt: media.alt_text || post.title.rendered
+      alt: media.alt_text || content.title.rendered
     };
   }
 

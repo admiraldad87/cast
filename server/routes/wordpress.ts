@@ -168,8 +168,10 @@ router.get('/pages/:slug', verifyWordPressConfig, async (req, res) => {
       id: page.id,
       title: page.title.rendered,
       slug: page.slug,
-      content: wordpressService.sanitizeContent(page.content.rendered),
+      date: page.modified, // Use modified date for consistency
       modified: page.modified,
+      content: wordpressService.sanitizeContent(page.content.rendered),
+      excerpt: '', // Empty excerpt for pages
       parent: page.parent,
       template: page.template,
       featuredImage: wordpressService.extractFeaturedImage(page),
@@ -177,7 +179,9 @@ router.get('/pages/:slug', verifyWordPressConfig, async (req, res) => {
         id: page._embedded.author[0].id,
         name: page._embedded.author[0].name,
         avatar: page._embedded.author[0].avatar_urls?.['96'] || null
-      } : null
+      } : null,
+      categories: [], // Empty categories for pages
+      tags: [] // Empty tags for pages
     };
     
     res.json(transformedPage);
