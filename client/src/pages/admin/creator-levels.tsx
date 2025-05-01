@@ -413,7 +413,7 @@ export default function CreatorLevelManager() {
         
         <div className="grid gap-2 sm:gap-3">
           {/* Levels Cards - Mobile-first responsive grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-4 w-full overflow-visible">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-4 w-full overflow-visible">
             {levelsLoading ? (
               <Card className="col-span-5 h-32 flex items-center justify-center">
                 <LoadingSpinner />
