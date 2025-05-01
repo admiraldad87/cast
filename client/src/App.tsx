@@ -44,6 +44,7 @@ import AdminLuresPage from "@/pages/admin/lures";
 import LureFormPage from "@/pages/admin/lure-form";
 import ThemeManager from "@/pages/admin/theme-manager";
 import CreekImport from "@/pages/admin/creek-import";
+import PurposePage from "@/pages/purpose";
 // Removed TrendingLocationsPage import
 
 
@@ -576,6 +577,10 @@ function Router() {
         />
 
         <Route path="/" component={() => <PublicRoute component={Home} />} />
+        <Route
+          path="/purpose"
+          component={() => <PublicRoute component={PurposePage} />}
+        />
         <Route
           path="/creators"
           component={() => <PublicRoute component={Creators} />}
