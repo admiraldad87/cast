@@ -200,7 +200,116 @@ export default function PurposePage() {
         </div>
       </div>
 
-      <div className="text-center">
+      {/* Feature Showcase Section */}
+      <div className="mb-16">
+        <h2 className="text-3xl font-bold text-center mb-8">Experience OurCasts in Action</h2>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+          {/* Showcase Item 1: Real-time Creek Data */}
+          <div className="bg-gradient-to-br from-background to-background/95 rounded-xl overflow-hidden shadow-lg border border-primary/20">
+            <div className="p-6">
+              <h3 className="text-xl font-bold flex items-center gap-2 mb-3">
+                <Activity className="h-5 w-5 text-primary" />
+                Real-time Creek Monitoring
+              </h3>
+              <p className="text-muted-foreground mb-4">
+                Get instant access to comprehensive creek data across multiple states, with real-time updates on water levels, flow rates, and more.
+              </p>
+            </div>
+            <div className="relative h-[300px] bg-black/5 overflow-hidden">
+              <img 
+                src="/attached_assets/image_1745976040575.png" 
+                alt="Creek data dashboard showing water levels and flow rates" 
+                className="object-cover w-full h-full object-center"
+              />
+              <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/60 to-transparent p-4">
+                <p className="text-white text-sm font-medium">
+                  Live monitoring dashboard with customizable alerts
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Showcase Item 2: Creator Community */}
+          <div className="bg-gradient-to-br from-background to-background/95 rounded-xl overflow-hidden shadow-lg border border-primary/20">
+            <div className="p-6">
+              <h3 className="text-xl font-bold flex items-center gap-2 mb-3">
+                <Award className="h-5 w-5 text-primary" />
+                Creator Progression System
+              </h3>
+              <p className="text-muted-foreground mb-4">
+                Progress through 30 achievement levels from Tadpole Hatchling to Watershed Wizard as you contribute quality content to the community.
+              </p>
+            </div>
+            <div className="relative h-[300px] bg-black/5 overflow-hidden">
+              <img 
+                src="/attached_assets/IMG_7423.png" 
+                alt="Creator progression levels showing achievements and rewards" 
+                className="object-cover w-full h-full object-center"
+              />
+              <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/60 to-transparent p-4">
+                <p className="text-white text-sm font-medium">
+                  Extensive creator levels with custom requirements and perks
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          {/* Showcase Item 3: Multi-channel Notifications */}
+          <div className="bg-gradient-to-br from-background to-background/95 rounded-xl overflow-hidden shadow-lg border border-primary/20 lg:col-span-2">
+            <div className="p-6">
+              <h3 className="text-xl font-bold flex items-center gap-2 mb-3">
+                <Bell className="h-5 w-5 text-primary" />
+                Multi-channel Smart Notifications
+              </h3>
+              <p className="text-muted-foreground mb-4">
+                Stay informed with your preferred notification channels - receive alerts through the app, email, or SMS when conditions change or new content is added.
+              </p>
+            </div>
+            <div className="relative h-[300px] bg-black/5 overflow-hidden">
+              <img 
+                src="/attached_assets/current-casts-logo.jpg" 
+                alt="Notification preferences showing SMS, email and in-app options" 
+                className="object-cover w-full h-full object-center"
+              />
+              <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/60 to-transparent p-4">
+                <p className="text-white text-sm font-medium">
+                  Customize which notifications you receive and how you receive them
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Showcase Item 4: Mobile Access */}
+          <div className="bg-gradient-to-br from-background to-background/95 rounded-xl overflow-hidden shadow-lg border border-primary/20">
+            <div className="p-6">
+              <h3 className="text-xl font-bold flex items-center gap-2 mb-3">
+                <Smartphone className="h-5 w-5 text-primary" />
+                Cross-platform Access
+              </h3>
+              <p className="text-muted-foreground mb-4">
+                Access your favorite creeks and casts from any device with our responsive design and mobile-first approach.
+              </p>
+            </div>
+            <div className="relative h-[300px] bg-black/5 overflow-hidden">
+              <img 
+                src="/attached_assets/original-23c8c3af4bc6d1367520db446a80efc2 (1).webp" 
+                alt="Mobile view of the OurCasts application" 
+                className="object-cover w-full h-full object-center"
+              />
+              <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/60 to-transparent p-4">
+                <p className="text-white text-sm font-medium">
+                  Optimized mobile experience for on-the-go access
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Testimonials Section */}
+      <div className="text-center mb-12">
         <h2 className="text-3xl font-bold mb-6">What Our Users Say</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           <Card className="bg-background/50 backdrop-blur-sm">
