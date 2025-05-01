@@ -9,11 +9,34 @@ import {
 } from "@/components/ui/tabs";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Loader2, RefreshCw } from "lucide-react";
+import { ExternalLink, Loader2, RefreshCw } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+
+interface WordPressConfigData {
+  apiUrl: string;
+  enabled: boolean;
+  cacheEnabled: boolean;
+  cacheTTL: number;
+  postsPerPage: number;
+}
 
 const AdminWordPressPage: React.FC = () => {
   const queryClient = useQueryClient();
   const [isRefreshing, setIsRefreshing] = React.useState(false);
+  
+  // Fetch WordPress configuration for admin URL
+  const { data: wpConfig } = useQuery<WordPressConfigData>({
+    queryKey: ["/api/wordpress/config"],
+  });
+  
+  // Extract base WordPress URL from API URL
+  const getWordPressAdminUrl = () => {
+    if (!wpConfig?.apiUrl) return "";
+    
+    // Remove trailing /wp-json/wp/v2 to get base URL
+    const baseUrl = wpConfig.apiUrl.replace(/\/wp-json\/wp\/v2\/?$/, "");
+    return `${baseUrl}/wp-admin`;
+  };
 
   const handleRefreshAllData = async () => {
     setIsRefreshing(true);
@@ -52,23 +75,33 @@ const AdminWordPressPage: React.FC = () => {
               Configure and manage WordPress integration settings
             </p>
           </div>
-          <Button
-            variant="outline"
-            onClick={handleRefreshAllData}
-            disabled={isRefreshing}
-          >
-            {isRefreshing ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Refreshing...
-              </>
-            ) : (
-              <>
-                <RefreshCw className="mr-2 h-4 w-4" />
-                Refresh Data
-              </>
-            )}
-          </Button>
+          <div className="flex gap-2">
+            <Button
+              variant="secondary"
+              onClick={() => window.open(getWordPressAdminUrl(), '_blank')}
+              disabled={!wpConfig?.apiUrl}
+            >
+              <ExternalLink className="mr-2 h-4 w-4" />
+              WordPress Admin
+            </Button>
+            <Button
+              variant="outline"
+              onClick={handleRefreshAllData}
+              disabled={isRefreshing}
+            >
+              {isRefreshing ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Refreshing...
+                </>
+              ) : (
+                <>
+                  <RefreshCw className="mr-2 h-4 w-4" />
+                  Refresh Data
+                </>
+              )}
+            </Button>
+          </div>
         </div>
 
         <Tabs defaultValue="settings">
