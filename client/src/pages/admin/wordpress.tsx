@@ -1,90 +1,176 @@
-import React from 'react';
-import { Helmet } from 'react-helmet';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import WordPressConfig from '@/components/admin/wordpress-config';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { InfoIcon } from 'lucide-react';
+import React from "react";
+import AdminLayout from "@/components/admin/layout";
+import { usePermission } from "@/hooks/use-permission";
+import { Helmet } from "react-helmet";
+import { useQuery } from "@tanstack/react-query";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Loader2, AlertTriangle } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import WordPressConfig from "@/components/admin/wordpress-config";
+import { Separator } from "@/components/ui/separator";
 
-export default function WordPressAdminPage() {
+const WordPressAdminPage = () => {
+  const hasPermission = usePermission("manage-wordpress");
+  
+  // Fetch WordPress stats
+  const { data: stats, isLoading, error } = useQuery({
+    queryKey: ["/api/wordpress/stats"],
+    queryFn: async () => {
+      try {
+        // Fetch posts count
+        const postsRes = await fetch("/api/wordpress/posts?perPage=1");
+        const postsData = await postsRes.json();
+        
+        // Fetch categories
+        const categoriesRes = await fetch("/api/wordpress/categories");
+        const categoriesData = await categoriesRes.json();
+        
+        // Fetch pages
+        const pagesRes = await fetch("/api/wordpress/pages");
+        const pagesData = await pagesRes.json();
+        
+        return {
+          postsCount: postsData.total || 0,
+          categoriesCount: categoriesData.length || 0,
+          pagesCount: pagesData.length || 0,
+          lastFetched: new Date().toISOString(),
+        };
+      } catch (error) {
+        console.error("Error fetching WordPress stats:", error);
+        return {
+          postsCount: 0,
+          categoriesCount: 0,
+          pagesCount: 0,
+          lastFetched: null,
+        };
+      }
+    },
+    enabled: hasPermission,
+    refetchOnWindowFocus: false,
+  });
+
+  // Check if user has permission to access this page
+  if (hasPermission === false) {
+    return (
+      <AdminLayout>
+        <Helmet>
+          <title>WordPress Admin - OurCasts</title>
+        </Helmet>
+        <div className="p-4">
+          <Alert variant="destructive">
+            <AlertTriangle className="h-4 w-4" />
+            <AlertTitle>Access Denied</AlertTitle>
+            <AlertDescription>
+              You do not have permission to access the WordPress administration page.
+            </AlertDescription>
+          </Alert>
+        </div>
+      </AdminLayout>
+    );
+  }
+
   return (
-    <>
+    <AdminLayout>
       <Helmet>
-        <title>WordPress Management | Admin Dashboard</title>
+        <title>WordPress Admin - OurCasts</title>
       </Helmet>
-      
-      <div className="container mx-auto py-6">
-        <h1 className="text-3xl font-bold mb-6">WordPress Management</h1>
-        
-        <Alert className="mb-6">
-          <InfoIcon className="h-4 w-4" />
-          <AlertTitle>Headless WordPress Integration</AlertTitle>
-          <AlertDescription>
-            Manage your WordPress integration settings here. This allows you to pull content from an existing WordPress site while maintaining the OurCasts look and feel.
-          </AlertDescription>
-        </Alert>
-        
-        <Tabs defaultValue="settings" className="space-y-4">
-          <TabsList>
+      <div className="p-4 space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-bold">WordPress Integration</h1>
+            <p className="text-muted-foreground">
+              Manage content integration with WordPress
+            </p>
+          </div>
+          <div>
+            <Badge variant="outline" className="text-sm py-1 bg-primary/10">
+              Admin Only
+            </Badge>
+          </div>
+        </div>
+
+        <Tabs defaultValue="settings" className="w-full">
+          <TabsList className="grid w-full grid-cols-2 mb-4">
             <TabsTrigger value="settings">Settings</TabsTrigger>
-            <TabsTrigger value="content">Content</TabsTrigger>
-            <TabsTrigger value="cache">Cache Management</TabsTrigger>
+            <TabsTrigger value="stats">Statistics</TabsTrigger>
           </TabsList>
           
-          <TabsContent value="settings" className="space-y-4">
-            <Card>
-              <CardHeader>
-                <CardTitle>WordPress Connection</CardTitle>
-                <CardDescription>
-                  Configure the connection to your WordPress site
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <WordPressConfig />
-              </CardContent>
-            </Card>
+          <TabsContent value="settings" className="mt-0">
+            <WordPressConfig />
           </TabsContent>
           
-          <TabsContent value="content" className="space-y-4">
+          <TabsContent value="stats" className="mt-0">
             <Card>
               <CardHeader>
-                <CardTitle>Content Management</CardTitle>
+                <CardTitle>WordPress Content Statistics</CardTitle>
                 <CardDescription>
-                  View and manage WordPress content
+                  Overview of content available from the connected WordPress site
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <p className="mb-4 text-muted-foreground">
-                  Content is synced from your WordPress site based on your settings. 
-                  Edit content directly in WordPress, and it will be reflected here.
-                </p>
-                <p className="text-sm text-muted-foreground italic">
-                  Note: Content statistics and sync tools will be added in a future update.
-                </p>
-              </CardContent>
-            </Card>
-          </TabsContent>
-          
-          <TabsContent value="cache" className="space-y-4">
-            <Card>
-              <CardHeader>
-                <CardTitle>Cache Management</CardTitle>
-                <CardDescription>
-                  Manage content caching for optimal performance
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <p className="mb-4 text-muted-foreground">
-                  WordPress content is cached to improve performance. You can adjust cache settings or clear the cache when needed.
-                </p>
-                <p className="text-sm text-muted-foreground italic">
-                  Note: Cache statistics and management tools will be added in a future update.
-                </p>
+                {isLoading ? (
+                  <div className="flex items-center justify-center p-8">
+                    <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+                  </div>
+                ) : error ? (
+                  <Alert variant="destructive">
+                    <AlertTriangle className="h-4 w-4" />
+                    <AlertTitle>Error</AlertTitle>
+                    <AlertDescription>
+                      Failed to fetch WordPress statistics
+                    </AlertDescription>
+                  </Alert>
+                ) : (
+                  <div className="space-y-6">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <Card>
+                        <CardHeader className="py-4">
+                          <CardTitle className="text-xl">Blog Posts</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                          <p className="text-4xl font-bold">{stats?.postsCount || 0}</p>
+                        </CardContent>
+                      </Card>
+                      
+                      <Card>
+                        <CardHeader className="py-4">
+                          <CardTitle className="text-xl">Categories</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                          <p className="text-4xl font-bold">{stats?.categoriesCount || 0}</p>
+                        </CardContent>
+                      </Card>
+                      
+                      <Card>
+                        <CardHeader className="py-4">
+                          <CardTitle className="text-xl">Pages</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                          <p className="text-4xl font-bold">{stats?.pagesCount || 0}</p>
+                        </CardContent>
+                      </Card>
+                    </div>
+                    
+                    <Separator />
+                    
+                    <div className="text-sm text-muted-foreground">
+                      <p>
+                        Last fetched: {stats?.lastFetched 
+                          ? new Date(stats.lastFetched).toLocaleString() 
+                          : 'Never'}
+                      </p>
+                    </div>
+                  </div>
+                )}
               </CardContent>
             </Card>
           </TabsContent>
         </Tabs>
       </div>
-    </>
+    </AdminLayout>
   );
-}
+};
+
+export default WordPressAdminPage;

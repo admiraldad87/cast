@@ -1,211 +1,298 @@
-import React, { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { format } from 'date-fns';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Card, CardContent, CardFooter } from '@/components/ui/card';
-import { Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from '@/components/ui/pagination';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { AlertCircle } from 'lucide-react';
-import Link from '@/components/ui/link';
+import React, { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Link } from "wouter";
+import { Search, Calendar, User, AlertTriangle } from "lucide-react";
+import Container from "@/components/ui/container";
+import { format } from "date-fns";
+
+interface Post {
+  id: number;
+  slug: string;
+  title: string;
+  excerpt: string;
+  date: string;
+  featuredImage: string | null;
+  author: {
+    name: string;
+    avatar: string;
+  } | null;
+}
 
 interface WordPressPostsListProps {
-  searchTerm?: string;
   categoryId?: number;
   tagId?: number;
-  perPage?: number;
+  limit?: number;
+  showSearch?: boolean;
+  showPagination?: boolean;
+  title?: string;
+  description?: string;
 }
 
 const WordPressPostsList: React.FC<WordPressPostsListProps> = ({
-  searchTerm = '',
   categoryId,
   tagId,
-  perPage = 9,
+  limit = 10,
+  showSearch = true,
+  showPagination = true,
+  title = "Blog Posts",
+  description,
 }) => {
-  const [currentPage, setCurrentPage] = useState(1);
-  
-  const { data, isLoading, error } = useQuery({
-    queryKey: ['/api/wordpress/posts', currentPage, perPage, searchTerm, categoryId, tagId],
-    queryFn: async () => {
-      let url = `/api/wordpress/posts?page=${currentPage}&per_page=${perPage}`;
-      
-      if (searchTerm) url += `&search=${encodeURIComponent(searchTerm)}`;
-      if (categoryId) url += `&category=${categoryId}`;
-      if (tagId) url += `&tag=${tagId}`;
-      
-      const response = await fetch(url);
-      if (!response.ok) {
-        throw new Error('Failed to fetch posts');
-      }
-      return response.json();
-    },
+  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+
+  // Fetch WordPress posts
+  const {
+    data,
+    isLoading,
+    error,
+  } = useQuery({
+    queryKey: ["/api/wordpress/posts", page, searchQuery, categoryId, tagId, limit],
+    queryFn: () => fetch(
+      `/api/wordpress/posts?page=${page}&perPage=${limit}${
+        searchQuery ? `&search=${encodeURIComponent(searchQuery)}` : ""
+      }${categoryId ? `&categoryId=${categoryId}` : ""}${
+        tagId ? `&tagId=${tagId}` : ""
+      }`
+    ).then(res => {
+      if (!res.ok) throw new Error("Failed to fetch posts");
+      return res.json();
+    }),
   });
-  
-  const handlePageChange = (page: number) => {
-    setCurrentPage(page);
-    // Scroll to top when changing pages
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    setSearchQuery(search);
+    setPage(1);
   };
-  
+
+  const handleClearSearch = () => {
+    setSearch("");
+    setSearchQuery("");
+    setPage(1);
+  };
+
+  // Loading state
   if (isLoading) {
     return (
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {[...Array(6)].map((_, index) => (
-          <Card key={index} className="overflow-hidden">
-            <Skeleton className="h-48 w-full" />
-            <CardContent className="p-4">
-              <Skeleton className="h-6 w-5/6 mb-2" />
-              <Skeleton className="h-4 w-full mb-1" />
-              <Skeleton className="h-4 w-4/5" />
-            </CardContent>
-            <CardFooter className="p-4 pt-0 flex justify-between items-center">
-              <div className="flex items-center gap-2">
-                <Skeleton className="h-8 w-8 rounded-full" />
-                <Skeleton className="h-4 w-20" />
-              </div>
-              <Skeleton className="h-4 w-16" />
-            </CardFooter>
-          </Card>
-        ))}
+      <div className="space-y-8">
+        {title && <Skeleton className="h-10 w-48" />}
+        {showSearch && <Skeleton className="h-10 w-full" />}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <Card key={i} className="overflow-hidden">
+              <Skeleton className="h-48 w-full" />
+              <CardHeader>
+                <Skeleton className="h-6 w-3/4" />
+                <Skeleton className="h-4 w-1/2" />
+              </CardHeader>
+              <CardContent>
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-5/6 mt-2" />
+                <Skeleton className="h-4 w-4/6 mt-2" />
+              </CardContent>
+              <CardFooter>
+                <Skeleton className="h-4 w-32" />
+              </CardFooter>
+            </Card>
+          ))}
+        </div>
       </div>
     );
   }
-  
+
+  // Error state
   if (error) {
     return (
-      <Alert variant="destructive" className="mb-6">
-        <AlertCircle className="h-4 w-4" />
+      <Alert variant="destructive">
+        <AlertTriangle className="h-4 w-4" />
         <AlertDescription>
-          {error instanceof Error 
-            ? error.message 
-            : 'Failed to load blog posts. Please try again later.'}
+          {error instanceof Error ? error.message : "An error occurred loading blog posts"}
         </AlertDescription>
       </Alert>
     );
   }
-  
-  if (!data || !data.posts || data.posts.length === 0) {
+
+  const posts = data?.posts || [];
+  const totalPages = data?.totalPages || 1;
+
+  // Empty state
+  if (posts.length === 0) {
     return (
-      <div className="text-center py-12">
-        <h3 className="text-xl font-medium mb-2">No posts found</h3>
-        <p className="text-muted-foreground">
-          {searchTerm 
-            ? `No posts match your search for "${searchTerm}".` 
-            : categoryId 
-              ? 'No posts found in this category.' 
-              : 'No blog posts have been published yet.'}
-        </p>
+      <div className="space-y-6">
+        {title && <h1 className="text-3xl font-bold">{title}</h1>}
+        {description && <p className="text-muted-foreground">{description}</p>}
+        
+        {showSearch && (
+          <form onSubmit={handleSearch} className="flex gap-2">
+            <Input
+              type="search"
+              placeholder="Search posts..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="max-w-md"
+            />
+            <Button type="submit" size="sm">
+              <Search className="h-4 w-4 mr-2" />
+              Search
+            </Button>
+            {searchQuery && (
+              <Button variant="outline" size="sm" onClick={handleClearSearch}>
+                Clear
+              </Button>
+            )}
+          </form>
+        )}
+        
+        <Alert>
+          <AlertDescription>
+            {searchQuery
+              ? `No posts found matching "${searchQuery}"`
+              : "No posts available at the moment"}
+          </AlertDescription>
+        </Alert>
       </div>
     );
   }
-  
+
   return (
-    <div>
+    <div className="space-y-6">
+      {title && <h1 className="text-3xl font-bold">{title}</h1>}
+      {description && <p className="text-muted-foreground">{description}</p>}
+      
+      {showSearch && (
+        <form onSubmit={handleSearch} className="flex gap-2">
+          <Input
+            type="search"
+            placeholder="Search posts..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="max-w-md"
+          />
+          <Button type="submit" size="sm">
+            <Search className="h-4 w-4 mr-2" />
+            Search
+          </Button>
+          {searchQuery && (
+            <Button variant="outline" size="sm" onClick={handleClearSearch}>
+              Clear
+            </Button>
+          )}
+        </form>
+      )}
+      
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {data.posts.map((post: any) => (
+        {posts.map((post: Post) => (
           <Card key={post.id} className="overflow-hidden flex flex-col h-full">
             {post.featuredImage && (
-              <div className="relative h-48 overflow-hidden">
-                <Link href={`/blog/${post.slug}`}>
-                  <img
-                    src={post.featuredImage}
-                    alt={post.title}
-                    className="w-full h-full object-cover transition-transform hover:scale-105"
-                  />
-                </Link>
+              <div className="h-48 overflow-hidden">
+                <img
+                  src={post.featuredImage}
+                  alt={post.title}
+                  className="w-full h-full object-cover transition-transform hover:scale-105"
+                />
               </div>
             )}
-            <CardContent className="p-4 flex-grow">
-              <Link href={`/blog/${post.slug}`}>
-                <h3 className="text-xl font-bold mb-2 hover:text-primary transition-colors">
+            <CardHeader>
+              <CardTitle className="line-clamp-2">
+                <Link href={`/blog/${post.slug}`} className="hover:underline">
                   {post.title}
-                </h3>
-              </Link>
+                </Link>
+              </CardTitle>
+              {post.author && (
+                <CardDescription className="flex items-center gap-2">
+                  <User className="h-3 w-3" />
+                  {post.author.name}
+                </CardDescription>
+              )}
+            </CardHeader>
+            <CardContent className="flex-grow">
               <div 
-                className="text-muted-foreground line-clamp-3"
-                dangerouslySetInnerHTML={{ 
-                  __html: post.excerpt || post.content.substring(0, 150) + '...' 
-                }}
+                dangerouslySetInnerHTML={{ __html: post.excerpt }}
+                className="line-clamp-3 text-sm text-muted-foreground"
               />
             </CardContent>
-            <CardFooter className="p-4 pt-0 border-t flex justify-between items-center">
-              {post.author ? (
-                <div className="flex items-center gap-2">
-                  <Avatar className="h-8 w-8">
-                    <AvatarImage src={post.author.avatar} alt={post.author.name} />
-                    <AvatarFallback>{post.author.name.charAt(0)}</AvatarFallback>
-                  </Avatar>
-                  <span className="text-sm text-muted-foreground truncate max-w-[120px]">
-                    {post.author.name}
-                  </span>
-                </div>
-              ) : (
-                <div />
-              )}
-              
-              {post.date && (
-                <span className="text-xs text-muted-foreground">
-                  {format(new Date(post.date), 'MMM d, yyyy')}
-                </span>
-              )}
+            <CardFooter className="flex justify-between items-center">
+              <div className="flex items-center text-sm text-muted-foreground">
+                <Calendar className="h-3 w-3 mr-1" />
+                {format(new Date(post.date), "MMM d, yyyy")}
+              </div>
+              <Link href={`/blog/${post.slug}`}>
+                <Button variant="ghost" size="sm">
+                  Read More
+                </Button>
+              </Link>
             </CardFooter>
           </Card>
         ))}
       </div>
       
-      {data.totalPages > 1 && (
-        <Pagination className="mt-8">
-          <PaginationContent>
-            {currentPage > 1 && (
-              <PaginationItem>
-                <PaginationPrevious 
-                  onClick={() => handlePageChange(currentPage - 1)}
-                  className="cursor-pointer"
-                />
-              </PaginationItem>
-            )}
-            
-            {[...Array(Math.min(5, data.totalPages))].map((_, i) => {
-              let pageNum: number;
-              
+      {showPagination && totalPages > 1 && (
+        <div className="flex justify-center gap-2 mt-8">
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={page <= 1}
+            onClick={() => setPage(prev => Math.max(prev - 1, 1))}
+          >
+            Previous
+          </Button>
+          
+          <div className="flex items-center gap-1">
+            {Array.from({ length: Math.min(totalPages, 5) }, (_, i) => {
               // Calculate which page numbers to show
-              if (data.totalPages <= 5) {
-                pageNum = i + 1;
-              } else if (currentPage <= 3) {
-                pageNum = i + 1;
-              } else if (currentPage >= data.totalPages - 2) {
-                pageNum = data.totalPages - 4 + i;
-              } else {
-                pageNum = currentPage - 2 + i;
+              let pageNum = i + 1;
+              if (totalPages > 5) {
+                if (page > 3 && page < totalPages - 1) {
+                  pageNum = page - 2 + i;
+                } else if (page >= totalPages - 1) {
+                  pageNum = totalPages - 4 + i;
+                }
               }
               
-              // Only render if pageNum is valid
-              if (pageNum > 0 && pageNum <= data.totalPages) {
-                return (
-                  <PaginationItem key={pageNum}>
-                    <PaginationLink
-                      onClick={() => handlePageChange(pageNum)}
-                      isActive={pageNum === currentPage}
-                      className="cursor-pointer"
-                    >
-                      {pageNum}
-                    </PaginationLink>
-                  </PaginationItem>
-                );
-              }
-              return null;
+              return (
+                <Button
+                  key={i}
+                  variant={page === pageNum ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setPage(pageNum)}
+                  className="w-9"
+                >
+                  {pageNum}
+                </Button>
+              );
             })}
             
-            {currentPage < data.totalPages && (
-              <PaginationItem>
-                <PaginationNext 
-                  onClick={() => handlePageChange(currentPage + 1)}
-                  className="cursor-pointer"
-                />
-              </PaginationItem>
+            {totalPages > 5 && page < totalPages - 2 && (
+              <>
+                <span className="mx-1">...</span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setPage(totalPages)}
+                  className="w-9"
+                >
+                  {totalPages}
+                </Button>
+              </>
             )}
-          </PaginationContent>
-        </Pagination>
+          </div>
+          
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={page >= totalPages}
+            onClick={() => setPage(prev => Math.min(prev + 1, totalPages))}
+          >
+            Next
+          </Button>
+        </div>
       )}
     </div>
   );

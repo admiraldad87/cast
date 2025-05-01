@@ -7,7 +7,7 @@ import { logger } from "../utils/logger";
 const router = Router();
 
 // Require admin permission for configuration routes
-router.use('/config', checkPermission("feature", "manage-wordpress"));
+router.use('/config', checkPermission("feature", "manage-wordpress" as any));
 
 // Get WordPress configuration
 router.get('/config', async (req, res) => {
@@ -74,7 +74,7 @@ router.post('/test-connection', async (req, res) => {
 });
 
 // Clear WordPress cache
-router.post('/clear-cache', checkPermission("feature", "manage-wordpress"), async (req, res) => {
+router.post('/clear-cache', checkPermission("feature", "manage-wordpress" as any), async (req, res) => {
   try {
     wordpressService.clearCache();
     res.status(200).json({ success: true, message: 'Cache cleared successfully' });

@@ -1,24 +1,42 @@
-import React from 'react';
-import { cn } from '@/lib/utils';
+import React, { PropsWithChildren } from "react";
+import { cn } from "@/lib/utils";
 
-interface ContainerProps extends React.HTMLAttributes<HTMLDivElement> {
-  children: React.ReactNode;
+interface ContainerProps {
+  className?: string;
+  as?: React.ElementType;
+  maxWidth?: "xs" | "sm" | "md" | "lg" | "xl" | "2xl" | "full";
 }
 
-export const Container: React.FC<ContainerProps> = ({
+/**
+ * Container component for consistent layout and spacing
+ */
+const Container: React.FC<PropsWithChildren<ContainerProps>> = ({
   children,
-  className,
-  ...props
+  className = "",
+  as: Component = "div",
+  maxWidth = "xl",
 }) => {
+  const maxWidthClass = {
+    xs: "max-w-xs",
+    sm: "max-w-sm",
+    md: "max-w-md",
+    lg: "max-w-lg",
+    xl: "max-w-xl",
+    "2xl": "max-w-2xl",
+    full: "max-w-full",
+  }[maxWidth];
+
   return (
-    <div
+    <Component
       className={cn(
-        "container mx-auto px-4 md:px-6",
+        "w-full mx-auto px-4 sm:px-6 md:px-8",
+        maxWidthClass,
         className
       )}
-      {...props}
     >
       {children}
-    </div>
+    </Component>
   );
 };
+
+export default Container;

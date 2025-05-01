@@ -615,6 +615,28 @@ function Router() {
           component={() => <PublicRoute component={WordPressPage} />}
         />
         <Route
+          path="/admin/wordpress"
+          component={() => (
+            <ProtectedRoute
+              component={lazy(() => import("@/pages/admin/wordpress"))}
+              requireAdmin
+              layout={AdminLayout}
+            />
+          )}
+        />
+        <Route
+          path="/blog"
+          component={() => <PublicRoute component={BlogPage} />}
+        />
+        <Route
+          path="/blog/:slug"
+          component={() => <PublicRoute component={BlogPostPage} />}
+        />
+        <Route
+          path="/page/:slug"
+          component={() => <PublicRoute component={WordPressPage} />}
+        />
+        <Route
           path="/creators"
           component={() => <PublicRoute component={Creators} />}
         />

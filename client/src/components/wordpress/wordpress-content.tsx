@@ -1,132 +1,93 @@
-import React from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { format } from 'date-fns';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { AlertCircle } from 'lucide-react';
+import React, { useState, useEffect } from "react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
+import { AlertTriangle, Loader2 } from "lucide-react";
+import Container from "../ui/container";
 
 interface WordPressContentProps {
-  type: 'post' | 'page';
-  slug: string;
-  showAuthor?: boolean;
-  showDate?: boolean;
+  content: string;
+  className?: string;
+  isLoading?: boolean;
+  error?: string | null;
 }
 
+/**
+ * Component for displaying WordPress content within the OurCasts design system
+ */
 const WordPressContent: React.FC<WordPressContentProps> = ({
-  type,
-  slug,
-  showAuthor = true,
-  showDate = true,
+  content,
+  className = "",
+  isLoading = false,
+  error = null,
 }) => {
-  const { data, isLoading, error } = useQuery({
-    queryKey: [`/api/wordpress/${type}s/${slug}`],
-    queryFn: async () => {
-      const response = await fetch(`/api/wordpress/${type}s/${slug}`);
-      if (!response.ok) {
-        if (response.status === 404) {
-          throw new Error(`${type.charAt(0).toUpperCase() + type.slice(1)} not found`);
-        }
-        throw new Error(`Failed to fetch ${type}`);
-      }
-      return response.json();
-    },
-  });
+  const [processedContent, setProcessedContent] = useState<string>("");
 
-  if (isLoading) {
-    return (
-      <div className="space-y-4">
-        <Skeleton className="h-12 w-3/4 rounded-lg" />
-        {showAuthor && (
-          <div className="flex items-center gap-3 mt-6">
-            <Skeleton className="h-10 w-10 rounded-full" />
-            <div>
-              <Skeleton className="h-4 w-24 rounded" />
-              <Skeleton className="h-3 w-32 mt-1 rounded" />
-            </div>
-          </div>
-        )}
-        <div className="space-y-3 mt-6">
-          <Skeleton className="h-4 w-full rounded" />
-          <Skeleton className="h-4 w-full rounded" />
-          <Skeleton className="h-4 w-2/3 rounded" />
-          <Skeleton className="h-40 w-full rounded-lg mt-4" />
-          <Skeleton className="h-4 w-full rounded" />
-          <Skeleton className="h-4 w-5/6 rounded" />
-          <Skeleton className="h-4 w-full rounded" />
-        </div>
-      </div>
+  // Process WordPress content to match our styling
+  useEffect(() => {
+    if (!content || isLoading) return;
+
+    // Process the content to make it compatible with our styling
+    let processed = content;
+    
+    // Replace WordPress image classes with our image classes
+    processed = processed.replace(/class="wp-image-\d+"/g, 'class="rounded-md shadow-sm"');
+    
+    // Handle WordPress embeds
+    processed = processed.replace(
+      /<figure class="wp-block-embed.+?<\/figure>/g,
+      (match) => {
+        // Keep iframe but wrap it in our responsive container
+        if (match.includes("<iframe")) {
+          return `<div class="relative w-full aspect-video rounded-lg overflow-hidden my-4">${
+            match.match(/<iframe.+?<\/iframe>/)?.[0] || ""
+          }</div>`;
+        }
+        return match;
+      }
     );
-  }
+    
+    setProcessedContent(processed);
+  }, [content, isLoading]);
 
   if (error) {
     return (
-      <Alert variant="destructive" className="mb-6">
-        <AlertCircle className="h-4 w-4" />
-        <AlertDescription>
-          {error instanceof Error 
-            ? error.message 
-            : `Failed to load ${type}. Please try again later.`}
-        </AlertDescription>
+      <Alert variant="destructive" className="my-4">
+        <AlertTriangle className="h-4 w-4" />
+        <AlertTitle>Error</AlertTitle>
+        <AlertDescription>{error}</AlertDescription>
       </Alert>
     );
   }
 
-  if (!data) {
+  if (isLoading) {
     return (
-      <Alert variant="destructive" className="mb-6">
-        <AlertCircle className="h-4 w-4" />
+      <div className={`space-y-4 ${className}`}>
+        <Skeleton className="h-8 w-full max-w-md" />
+        <Skeleton className="h-32 w-full" />
+        <Skeleton className="h-4 w-3/4" />
+        <Skeleton className="h-4 w-5/6" />
+        <Skeleton className="h-4 w-2/3" />
+        <Skeleton className="h-32 w-full" />
+      </div>
+    );
+  }
+
+  if (!content) {
+    return (
+      <Alert className="my-4">
+        <AlertTitle>No content available</AlertTitle>
         <AlertDescription>
-          {`${type.charAt(0).toUpperCase() + type.slice(1)} not found.`}
+          The requested content could not be found or is empty.
         </AlertDescription>
       </Alert>
     );
   }
 
   return (
-    <article className="prose prose-slate dark:prose-invert max-w-none">
-      <h1 className="text-3xl md:text-4xl font-bold mb-6">{data.title}</h1>
-      
-      {showAuthor && data.author && (
-        <div className="flex items-center gap-3 mb-6">
-          <Avatar className="h-10 w-10">
-            <AvatarImage src={data.author.avatar} alt={data.author.name} />
-            <AvatarFallback>{data.author.name.charAt(0)}</AvatarFallback>
-          </Avatar>
-          <div>
-            <div className="font-medium">{data.author.name}</div>
-            {showDate && data.date && (
-              <time className="text-sm text-muted-foreground">
-                {format(new Date(data.date), 'MMMM d, yyyy')}
-              </time>
-            )}
-          </div>
-        </div>
-      )}
-      
-      {!showAuthor && showDate && data.date && (
-        <div className="text-sm text-muted-foreground mb-6">
-          <time>
-            {format(new Date(data.date), 'MMMM d, yyyy')}
-          </time>
-        </div>
-      )}
-      
-      {data.featuredImage && (
-        <div className="my-6">
-          <img 
-            src={data.featuredImage} 
-            alt={`Featured image for ${data.title}`}
-            className="w-full h-auto rounded-lg"
-          />
-        </div>
-      )}
-      
-      <div 
-        className="wordpress-content" 
-        dangerouslySetInnerHTML={{ __html: data.content }} 
-      />
-    </article>
+    <div
+      className={`wordpress-content prose prose-slate dark:prose-invert max-w-none ${className}`}
+      dangerouslySetInnerHTML={{ __html: processedContent }}
+    />
   );
 };
 
