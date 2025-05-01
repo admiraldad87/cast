@@ -1,114 +1,125 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { z } from "zod";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
-import { 
-  Form, 
-  FormControl, 
-  FormDescription, 
-  FormField, 
-  FormItem, 
-  FormLabel, 
-  FormMessage 
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Switch } from "@/components/ui/switch";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import { AlertCircle, RefreshCw, Save, TestTube, Trash2 } from "lucide-react";
+import { toast } from "@/hooks/use-toast";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
-import { Loader2, AlertCircle, CheckCircle, XCircle, RefreshCw } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
+import { Skeleton } from "@/components/ui/skeleton";
 
-// Define form schema
-const formSchema = z.object({
-  url: z.string().url("Must be a valid URL").or(z.literal("")),
-  apiPath: z.string().default("/wp-json/wp/v2"),
-  cacheTTL: z.coerce.number().int().min(0).max(86400),
-  enableCaching: z.boolean().default(true),
-  featuredImageSize: z.string().default("large"),
-  excludedCategories: z.string().optional(),
-});
+interface WordPressConfig {
+  apiUrl: string;
+  enabled: boolean;
+  cacheEnabled: boolean;
+  cacheTTL: number;
+  postsPerPage: number;
+}
 
-type FormData = z.infer<typeof formSchema>;
-
-const WordPressConfig = () => {
-  const { toast } = useToast();
+const WordPressConfig: React.FC = () => {
   const queryClient = useQueryClient();
-  const [testUrl, setTestUrl] = useState("");
-  const [isTestingConnection, setIsTestingConnection] = useState(false);
-  const [testResult, setTestResult] = useState<{success: boolean; message: string} | null>(null);
+  const [activeTab, setActiveTab] = useState("settings");
 
   // Fetch current WordPress configuration
-  const { data: config, isLoading, error } = useQuery({
+  const {
+    data: config,
+    isLoading,
+    error,
+    refetch,
+  } = useQuery<WordPressConfig>({
     queryKey: ["/api/wordpress/config"],
-    queryFn: async () => {
-      const res = await fetch("/api/wordpress/config");
-      if (!res.ok) throw new Error("Failed to fetch WordPress configuration");
-      return res.json();
-    },
   });
 
-  // Initialize form
-  const form = useForm<FormData>({
-    resolver: zodResolver(formSchema),
-    defaultValues: {
-      url: "",
-      apiPath: "/wp-json/wp/v2",
-      cacheTTL: 3600,
-      enableCaching: true,
-      featuredImageSize: "large",
-      excludedCategories: "",
-    },
+  // Create a form state
+  const [formState, setFormState] = useState<WordPressConfig>({
+    apiUrl: "",
+    enabled: false,
+    cacheEnabled: true,
+    cacheTTL: 3600,
+    postsPerPage: 10,
   });
 
-  // Update form when config is loaded
-  useEffect(() => {
+  // Update form state when config is loaded
+  React.useEffect(() => {
     if (config) {
-      form.reset({
-        url: config.url || "",
-        apiPath: config.apiPath || "/wp-json/wp/v2",
-        cacheTTL: config.cacheTTL || 3600,
-        enableCaching: config.enableCaching !== false,
-        featuredImageSize: config.featuredImageSize || "large",
-        excludedCategories: config.excludedCategories || "",
-      });
-      setTestUrl(config.url || "");
+      setFormState(config);
     }
-  }, [config, form]);
+  }, [config]);
+
+  // Handler for input changes
+  const handleInputChange = (
+    e: React.ChangeEvent<HTMLInputElement>,
+    field: keyof WordPressConfig
+  ) => {
+    setFormState({
+      ...formState,
+      [field]:
+        e.target.type === "checkbox"
+          ? e.target.checked
+          : e.target.type === "number"
+          ? parseInt(e.target.value, 10)
+          : e.target.value,
+    });
+  };
+
+  const handleSwitchChange = (checked: boolean, field: keyof WordPressConfig) => {
+    setFormState({
+      ...formState,
+      [field]: checked,
+    });
+  };
 
   // Save configuration mutation
-  const saveConfigMutation = useMutation({
-    mutationFn: async (data: FormData) => {
-      const response = await fetch("/api/wordpress/config", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(data),
-      });
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(
-          errorData.error || "Failed to save WordPress configuration"
-        );
-      }
-      return await response.json();
+  const saveMutation = useMutation({
+    mutationFn: async (data: WordPressConfig) => {
+      const response = await apiRequest(
+        "POST",
+        "/api/wordpress/config",
+        data
+      );
+      return response.json();
     },
     onSuccess: () => {
-      toast({
-        title: "Configuration saved",
-        description: "WordPress settings have been updated successfully.",
-      });
       queryClient.invalidateQueries({ queryKey: ["/api/wordpress/config"] });
+      toast({
+        title: "Configuration Saved",
+        description: "WordPress configuration has been updated successfully.",
+      });
     },
     onError: (error) => {
       toast({
-        title: "Failed to save configuration",
+        title: "Error Saving Configuration",
         description: error instanceof Error ? error.message : "An unknown error occurred",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Test connection mutation
+  const testConnectionMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest(
+        "POST",
+        "/api/wordpress/test-connection",
+        { apiUrl: formState.apiUrl }
+      );
+      return response.json();
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "Connection Successful",
+        description: `Connected to WordPress at ${formState.apiUrl}. Site title: ${data.title}`,
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Connection Failed",
+        description: error instanceof Error ? error.message : "Could not connect to WordPress site",
         variant: "destructive",
       });
     },
@@ -117,89 +128,51 @@ const WordPressConfig = () => {
   // Clear cache mutation
   const clearCacheMutation = useMutation({
     mutationFn: async () => {
-      const response = await fetch("/api/wordpress/clear-cache", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-      });
-      if (!response.ok) {
-        throw new Error("Failed to clear WordPress cache");
-      }
-      return await response.json();
+      const response = await apiRequest("POST", "/api/wordpress/clear-cache");
+      return response.json();
     },
     onSuccess: () => {
       toast({
-        title: "Cache cleared",
+        title: "Cache Cleared",
         description: "WordPress cache has been cleared successfully.",
       });
-      // Invalidate relevant queries
-      queryClient.invalidateQueries({ queryKey: ["/api/wordpress/posts"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/wordpress/pages"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/wordpress/categories"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/wordpress/tags"] });
     },
     onError: (error) => {
       toast({
-        title: "Failed to clear cache",
+        title: "Error Clearing Cache",
         description: error instanceof Error ? error.message : "An unknown error occurred",
         variant: "destructive",
       });
     },
   });
 
-  // Test connection
-  const testConnection = async () => {
-    if (!testUrl) {
-      setTestResult({
-        success: false,
-        message: "Please enter a WordPress URL to test",
-      });
-      return;
-    }
-
-    setIsTestingConnection(true);
-    setTestResult(null);
-
-    try {
-      const response = await fetch("/api/wordpress/test-connection", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ url: testUrl }),
-      });
-      const result = await response.json();
-      setTestResult(result);
-    } catch (error) {
-      setTestResult({
-        success: false,
-        message: error instanceof Error ? error.message : "Failed to test connection",
-      });
-    } finally {
-      setIsTestingConnection(false);
-    }
+  const handleSave = () => {
+    saveMutation.mutate(formState);
   };
 
-  // Form submission handler
-  const onSubmit = (data: FormData) => {
-    saveConfigMutation.mutate(data);
+  const handleTestConnection = () => {
+    testConnectionMutation.mutate();
   };
-  
+
+  const handleClearCache = () => {
+    clearCacheMutation.mutate();
+  };
+
   if (isLoading) {
     return (
-      <Card>
+      <Card className="w-full">
         <CardHeader>
-          <CardTitle className="flex items-center">
-            <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-            Loading WordPress Configuration
-          </CardTitle>
+          <Skeleton className="h-6 w-1/3" />
+          <Skeleton className="h-4 w-1/2" />
         </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            <div className="h-10 w-full animate-pulse bg-muted rounded-md" />
-            <div className="h-10 w-full animate-pulse bg-muted rounded-md" />
-            <div className="h-10 w-full animate-pulse bg-muted rounded-md" />
+        <CardContent className="space-y-6">
+          <div className="space-y-2">
+            <Skeleton className="h-4 w-1/4" />
+            <Skeleton className="h-10 w-full" />
+          </div>
+          <div className="space-y-2">
+            <Skeleton className="h-4 w-1/4" />
+            <Skeleton className="h-10 w-full" />
           </div>
         </CardContent>
       </Card>
@@ -210,219 +183,162 @@ const WordPressConfig = () => {
     return (
       <Alert variant="destructive">
         <AlertCircle className="h-4 w-4" />
-        <AlertTitle>Error</AlertTitle>
+        <AlertTitle>Error Loading Configuration</AlertTitle>
         <AlertDescription>
-          Failed to load WordPress configuration. Please check your permissions or try again later.
+          {error instanceof Error
+            ? error.message
+            : "Could not load WordPress configuration"}
         </AlertDescription>
       </Alert>
     );
   }
 
   return (
-    <Card>
+    <Card className="w-full">
       <CardHeader>
-        <CardTitle>WordPress Integration Settings</CardTitle>
+        <CardTitle>WordPress Integration</CardTitle>
         <CardDescription>
-          Configure the integration with your WordPress site to display content within OurCasts
+          Configure the WordPress integration to display content from your WordPress site
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-            <div className="space-y-4">
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <FormField
-                  control={form.control}
-                  name="url"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>WordPress URL</FormLabel>
-                      <FormControl>
-                        <Input 
-                          placeholder="https://your-wordpress-site.com" 
-                          {...field} 
-                          onChange={(e) => {
-                            field.onChange(e);
-                            setTestUrl(e.target.value);
-                          }}
-                        />
-                      </FormControl>
-                      <FormDescription>
-                        The root URL of your WordPress site
-                      </FormDescription>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <div className="flex items-end">
-                  <Button 
-                    type="button" 
-                    variant="outline" 
-                    onClick={testConnection} 
-                    disabled={isTestingConnection || !testUrl}
-                    className="mb-2"
-                  >
-                    {isTestingConnection ? 
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : 
-                      null
-                    }
-                    Test Connection
-                  </Button>
-                </div>
-              </div>
+        <Tabs
+          defaultValue="settings"
+          value={activeTab}
+          onValueChange={setActiveTab}
+        >
+          <TabsList className="mb-4">
+            <TabsTrigger value="settings">Settings</TabsTrigger>
+            <TabsTrigger value="cache">Cache</TabsTrigger>
+            <TabsTrigger value="content">Content</TabsTrigger>
+          </TabsList>
 
-              {testResult && (
-                <Alert variant={testResult.success ? "default" : "destructive"}>
-                  {testResult.success ? 
-                    <CheckCircle className="h-4 w-4" /> : 
-                    <XCircle className="h-4 w-4" />
-                  }
-                  <AlertTitle>
-                    {testResult.success ? "Connection Successful" : "Connection Failed"}
-                  </AlertTitle>
-                  <AlertDescription>{testResult.message}</AlertDescription>
-                </Alert>
-              )}
-
-              <Separator className="my-4" />
-
-              <FormField
-                control={form.control}
-                name="apiPath"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>API Path</FormLabel>
-                    <FormControl>
-                      <Input placeholder="/wp-json/wp/v2" {...field} />
-                    </FormControl>
-                    <FormDescription>
-                      Path to WordPress REST API (default: /wp-json/wp/v2)
-                    </FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
+          <TabsContent value="settings" className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="wordpress-api-url">WordPress API URL</Label>
+              <Input
+                id="wordpress-api-url"
+                placeholder="https://your-wordpress-site.com/wp-json/wp/v2"
+                value={formState.apiUrl}
+                onChange={(e) => handleInputChange(e, "apiUrl")}
               />
-
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <FormField
-                  control={form.control}
-                  name="featuredImageSize"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Featured Image Size</FormLabel>
-                      <FormControl>
-                        <Input placeholder="large" {...field} />
-                      </FormControl>
-                      <FormDescription>
-                        Preferred image size (default: large)
-                      </FormDescription>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="cacheTTL"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Cache Duration (seconds)</FormLabel>
-                      <FormControl>
-                        <Input 
-                          type="number" 
-                          min="0" 
-                          max="86400" 
-                          placeholder="3600" 
-                          {...field} 
-                        />
-                      </FormControl>
-                      <FormDescription>
-                        How long to cache content (default: 3600 seconds)
-                      </FormDescription>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-
-              <FormField
-                control={form.control}
-                name="excludedCategories"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Excluded Categories IDs</FormLabel>
-                    <FormControl>
-                      <Input placeholder="1,2,3" {...field} />
-                    </FormControl>
-                    <FormDescription>
-                      Comma-separated list of category IDs to exclude from the blog
-                    </FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="enableCaching"
-                render={({ field }) => (
-                  <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
-                    <div className="space-y-0.5">
-                      <FormLabel className="text-base">Enable Caching</FormLabel>
-                      <FormDescription>
-                        Cache WordPress content to improve performance
-                      </FormDescription>
-                    </div>
-                    <FormControl>
-                      <Switch
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
-                      />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
+              <p className="text-sm text-muted-foreground">
+                Enter the URL to your WordPress REST API. This is typically your WordPress site URL followed by /wp-json/wp/v2
+              </p>
             </div>
 
-            <div className="flex flex-col sm:flex-row gap-2 sm:justify-between">
-              <Button 
-                type="submit" 
-                disabled={saveConfigMutation.isPending}
-                className="w-full sm:w-auto"
-              >
-                {saveConfigMutation.isPending && 
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            <div className="flex items-center space-x-2">
+              <Switch
+                id="wordpress-enabled"
+                checked={formState.enabled}
+                onCheckedChange={(checked) =>
+                  handleSwitchChange(checked, "enabled")
                 }
-                Save Configuration
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => clearCacheMutation.mutate()}
-                disabled={clearCacheMutation.isPending || !config?.enableCaching}
-                className="w-full sm:w-auto"
-              >
-                {clearCacheMutation.isPending ? (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                ) : (
-                  <RefreshCw className="mr-2 h-4 w-4" />
-                )}
-                Clear Cache
-              </Button>
+              />
+              <Label htmlFor="wordpress-enabled">Enable WordPress Integration</Label>
             </div>
-          </form>
-        </Form>
+
+            <Button
+              variant="outline"
+              onClick={handleTestConnection}
+              disabled={!formState.apiUrl || testConnectionMutation.isPending}
+              className="mt-2"
+            >
+              {testConnectionMutation.isPending ? (
+                <>
+                  <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
+                  Testing...
+                </>
+              ) : (
+                <>
+                  <TestTube className="mr-2 h-4 w-4" />
+                  Test Connection
+                </>
+              )}
+            </Button>
+          </TabsContent>
+
+          <TabsContent value="cache" className="space-y-4">
+            <div className="flex items-center space-x-2">
+              <Switch
+                id="cache-enabled"
+                checked={formState.cacheEnabled}
+                onCheckedChange={(checked) =>
+                  handleSwitchChange(checked, "cacheEnabled")
+                }
+              />
+              <Label htmlFor="cache-enabled">Enable Content Caching</Label>
+            </div>
+            <p className="text-sm text-muted-foreground">
+              Cache WordPress content to improve performance. Recommended for production use.
+            </p>
+
+            <div className="space-y-2">
+              <Label htmlFor="cache-ttl">Cache TTL (seconds)</Label>
+              <Input
+                id="cache-ttl"
+                type="number"
+                value={formState.cacheTTL}
+                onChange={(e) => handleInputChange(e, "cacheTTL")}
+                disabled={!formState.cacheEnabled}
+              />
+              <p className="text-sm text-muted-foreground">
+                Time in seconds before cached content expires. Default: 3600 (1 hour)
+              </p>
+            </div>
+
+            <Button
+              variant="outline"
+              onClick={handleClearCache}
+              disabled={clearCacheMutation.isPending}
+            >
+              {clearCacheMutation.isPending ? (
+                <>
+                  <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
+                  Clearing...
+                </>
+              ) : (
+                <>
+                  <Trash2 className="mr-2 h-4 w-4" />
+                  Clear Cache
+                </>
+              )}
+            </Button>
+          </TabsContent>
+
+          <TabsContent value="content" className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="posts-per-page">Posts Per Page</Label>
+              <Input
+                id="posts-per-page"
+                type="number"
+                value={formState.postsPerPage}
+                onChange={(e) => handleInputChange(e, "postsPerPage")}
+              />
+              <p className="text-sm text-muted-foreground">
+                Number of posts to display per page. Default: 10
+              </p>
+            </div>
+          </TabsContent>
+        </Tabs>
       </CardContent>
-      <CardFooter className="flex flex-col items-start">
-        <div className="text-sm text-muted-foreground">
-          <p className="mb-2">Status: {config?.url ? 
-            <Badge variant="outline" className="ml-1">Connected</Badge> : 
-            <Badge variant="outline" className="bg-yellow-100 text-yellow-800 ml-1">Not Connected</Badge>
-          }</p>
-          {config?.url && (
-            <p className="text-xs">Connected to: {config.url}</p>
+      <CardFooter className="flex justify-between">
+        <Button variant="outline" onClick={() => refetch()}>
+          Reset
+        </Button>
+        <Button onClick={handleSave} disabled={saveMutation.isPending}>
+          {saveMutation.isPending ? (
+            <>
+              <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
+              Saving...
+            </>
+          ) : (
+            <>
+              <Save className="mr-2 h-4 w-4" />
+              Save Changes
+            </>
           )}
-        </div>
+        </Button>
       </CardFooter>
     </Card>
   );

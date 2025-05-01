@@ -1,60 +1,99 @@
 import React from "react";
-import { useRoute, Link } from "wouter";
 import { Helmet } from "react-helmet";
+import { useRoute } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import Container from "@/components/ui/container";
 import WordPressContent from "@/components/wordpress/wordpress-content";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
-import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
+import { AlertTriangle, Clock, Tag } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Calendar, User, Clock, Tag, ChevronRight, Loader2, AlertTriangle } from "lucide-react";
 import { format } from "date-fns";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Skeleton } from "@/components/ui/skeleton";
 
-const BlogPostPage = () => {
-  const [, params] = useRoute("/blog/:slug");
-  const slug = params?.slug || "";
+interface WordPressPost {
+  id: number;
+  title: {
+    rendered: string;
+  };
+  content: {
+    rendered: string;
+  };
+  date: string;
+  modified: string;
+  author: number;
+  author_name?: string;
+  featured_media: number;
+  featured_media_url?: string;
+  categories: number[];
+  category_names?: string[];
+}
 
-  // Fetch post data
-  const { data: post, isLoading, error } = useQuery({
-    queryKey: ["/api/wordpress/posts", slug],
-    queryFn: async () => {
-      const res = await fetch(`/api/wordpress/posts/${slug}`);
-      if (!res.ok) {
-        if (res.status === 404) {
-          throw new Error("Post not found");
-        }
-        throw new Error("Failed to fetch post");
-      }
-      return res.json();
-    },
+const BlogPostPage: React.FC = () => {
+  const [, params] = useRoute<{ slug: string }>("/blog/:slug");
+  const slug = params?.slug;
+
+  const {
+    data: post,
+    isLoading,
+    error,
+  } = useQuery<WordPressPost>({
+    queryKey: ["/api/wordpress/post", slug],
+    enabled: !!slug,
   });
 
-  // Fetch related posts based on categories
-  const { data: relatedPosts } = useQuery({
-    queryKey: ["/api/wordpress/posts/related", slug],
-    queryFn: async () => {
-      if (!post || !post.categories || post.categories.length === 0) return [];
-      
-      // Get first category ID to fetch related posts
-      const categoryId = post.categories[0].id;
-      const res = await fetch(`/api/wordpress/posts?categoryId=${categoryId}&perPage=3`);
-      if (!res.ok) return [];
-      
-      const data = await res.json();
-      // Filter out the current post
-      return data.posts.filter((p: any) => p.id !== post.id).slice(0, 3);
-    },
-    enabled: !!post && !!post.categories && post.categories.length > 0,
-  });
+  if (!slug) {
+    return (
+      <Container className="py-8">
+        <Alert variant="destructive">
+          <AlertTriangle className="h-4 w-4" />
+          <AlertTitle>Error</AlertTitle>
+          <AlertDescription>Post slug is missing.</AlertDescription>
+        </Alert>
+      </Container>
+    );
+  }
 
   if (isLoading) {
     return (
-      <Container maxWidth="xl" className="py-12">
-        <div className="flex items-center justify-center h-96">
-          <Loader2 className="h-10 w-10 animate-spin text-primary" />
+      <Container className="py-8 space-y-6">
+        <Breadcrumb>
+          <BreadcrumbList>
+            <BreadcrumbItem>
+              <BreadcrumbLink href="/">Home</BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem>
+              <BreadcrumbLink href="/blog">Blog</BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem>
+              <Skeleton className="h-4 w-24" />
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
+
+        <div className="space-y-4">
+          <Skeleton className="h-8 w-3/4" />
+          <div className="flex items-center gap-2">
+            <Skeleton className="h-4 w-36" />
+          </div>
+        </div>
+
+        <Separator />
+
+        <div className="space-y-6">
+          <Skeleton className="h-64 w-full" />
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-4 w-5/6" />
+          <Skeleton className="h-4 w-4/5" />
         </div>
       </Container>
     );
@@ -62,21 +101,28 @@ const BlogPostPage = () => {
 
   if (error || !post) {
     return (
-      <Container maxWidth="xl" className="py-12">
-        <Alert variant="destructive" className="my-8">
+      <Container className="py-8">
+        <Breadcrumb>
+          <BreadcrumbList>
+            <BreadcrumbItem>
+              <BreadcrumbLink href="/">Home</BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem>
+              <BreadcrumbLink href="/blog">Blog</BreadcrumbLink>
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
+
+        <Alert variant="destructive" className="mt-4">
           <AlertTriangle className="h-4 w-4" />
+          <AlertTitle>Error Loading Post</AlertTitle>
           <AlertDescription>
-            {error instanceof Error ? error.message : "Failed to load blog post"}
+            {error instanceof Error
+              ? error.message
+              : "The requested blog post could not be found or is no longer available."}
           </AlertDescription>
         </Alert>
-        <div className="mt-8">
-          <Link href="/blog">
-            <Button variant="outline">
-              <ArrowLeft className="mr-2 h-4 w-4" />
-              Back to Blog
-            </Button>
-          </Link>
-        </div>
       </Container>
     );
   }
@@ -84,162 +130,88 @@ const BlogPostPage = () => {
   return (
     <>
       <Helmet>
-        <title>{post.title} - OurCasts Blog</title>
-        <meta name="description" content={post.excerpt.replace(/<[^>]*>/g, '').substring(0, 160)} />
-        {post.ogImage && <meta property="og:image" content={post.ogImage} />}
+        <title>{post.title.rendered.replace(/<[^>]*>/g, "")} | OurCasts Blog</title>
+        <meta
+          name="description"
+          content={post.content.rendered
+            .replace(/<[^>]*>/g, "")
+            .substring(0, 160)}
+        />
       </Helmet>
 
-      <main className="py-8 md:py-12">
-        <Container maxWidth="xl">
-          {/* Breadcrumbs */}
-          <Breadcrumb className="mb-6">
-            <BreadcrumbList>
-              <BreadcrumbItem>
-                <BreadcrumbLink href="/">Home</BreadcrumbLink>
-              </BreadcrumbItem>
-              <BreadcrumbSeparator>
-                <ChevronRight className="h-4 w-4" />
-              </BreadcrumbSeparator>
-              <BreadcrumbItem>
-                <BreadcrumbLink href="/blog">Blog</BreadcrumbLink>
-              </BreadcrumbItem>
-              <BreadcrumbSeparator>
-                <ChevronRight className="h-4 w-4" />
-              </BreadcrumbSeparator>
-              <BreadcrumbItem>
-                <BreadcrumbLink>{post.title}</BreadcrumbLink>
-              </BreadcrumbItem>
-            </BreadcrumbList>
-          </Breadcrumb>
+      <Container className="py-8 space-y-6">
+        <Breadcrumb>
+          <BreadcrumbList>
+            <BreadcrumbItem>
+              <BreadcrumbLink href="/">Home</BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem>
+              <BreadcrumbLink href="/blog">Blog</BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem>
+              <span
+                dangerouslySetInnerHTML={{
+                  __html: post.title.rendered,
+                }}
+              />
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
 
-          {/* Post header */}
-          <div className="mb-8">
-            <Link href="/blog">
-              <Button variant="outline" size="sm" className="mb-4">
-                <ArrowLeft className="mr-2 h-4 w-4" />
-                Back to Blog
-              </Button>
-            </Link>
-            <h1 className="text-3xl md:text-4xl font-bold mb-4">{post.title}</h1>
-            
-            <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground mb-4">
-              {post.date && (
-                <div className="flex items-center">
-                  <Calendar className="h-4 w-4 mr-1" />
-                  {format(new Date(post.date), "MMMM d, yyyy")}
-                </div>
-              )}
-              
-              {post.author && (
-                <div className="flex items-center">
-                  <User className="h-4 w-4 mr-1" />
-                  {post.author.name}
-                </div>
-              )}
-              
-              {post.readingTime && (
-                <div className="flex items-center">
-                  <Clock className="h-4 w-4 mr-1" />
-                  {post.readingTime} min read
-                </div>
-              )}
+        <div className="space-y-4">
+          <h1
+            className="text-3xl font-bold tracking-tight"
+            dangerouslySetInnerHTML={{
+              __html: post.title.rendered,
+            }}
+          />
+
+          <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
+            <div className="flex items-center gap-1">
+              <Clock className="h-4 w-4" />
+              <span>Published: {format(new Date(post.date), "PPP")}</span>
             </div>
-            
-            {post.categories && post.categories.length > 0 && (
-              <div className="flex flex-wrap gap-2 mb-6">
-                {post.categories.map((category: any) => (
-                  <Link key={category.id} href={`/blog?categoryId=${category.id}`}>
-                    <Badge variant="secondary" className="cursor-pointer">
-                      {category.name}
+
+            {post.category_names && post.category_names.length > 0 && (
+              <div className="flex items-center gap-1">
+                <Tag className="h-4 w-4" />
+                <div className="flex flex-wrap gap-1">
+                  {post.category_names.map((name, i) => (
+                    <Badge key={i} variant="outline">
+                      {name}
                     </Badge>
-                  </Link>
-                ))}
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {post.author_name && (
+              <div>
+                By: <span className="font-medium">{post.author_name}</span>
               </div>
             )}
           </div>
+        </div>
 
-          {/* Featured image */}
-          {post.featuredImage && (
-            <div className="mb-8 overflow-hidden rounded-lg">
-              <img
-                src={post.featuredImage}
-                alt={post.title}
-                className="w-full h-auto object-cover max-h-[500px]"
-              />
-            </div>
-          )}
+        <Separator />
 
-          {/* Post content */}
-          <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-            <div className="lg:col-span-3">
-              <Card>
-                <CardContent className="pt-6">
-                  <WordPressContent content={post.content} />
-                </CardContent>
-              </Card>
-
-              {/* Tags */}
-              {post.tags && post.tags.length > 0 && (
-                <div className="mt-8">
-                  <h3 className="text-lg font-semibold mb-2 flex items-center">
-                    <Tag className="h-4 w-4 mr-2" />
-                    Tags
-                  </h3>
-                  <div className="flex flex-wrap gap-2">
-                    {post.tags.map((tag: any) => (
-                      <Link key={tag.id} href={`/blog?tagId=${tag.id}`}>
-                        <Badge variant="outline" className="cursor-pointer">
-                          {tag.name}
-                        </Badge>
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Sidebar */}
-            <div className="lg:col-span-1">
-              {relatedPosts && relatedPosts.length > 0 && (
-                <Card>
-                  <CardContent className="pt-6">
-                    <h3 className="text-lg font-semibold mb-4">Related Articles</h3>
-                    <div className="space-y-4">
-                      {relatedPosts.map((relatedPost: any) => (
-                        <div key={relatedPost.id} className="border-b pb-4 last:border-b-0 last:pb-0">
-                          <Link href={`/blog/${relatedPost.slug}`}>
-                            <h4 className="font-medium hover:text-primary transition-colors line-clamp-2">
-                              {relatedPost.title}
-                            </h4>
-                          </Link>
-                          {relatedPost.date && (
-                            <div className="text-xs text-muted-foreground flex items-center mt-1">
-                              <Calendar className="h-3 w-3 mr-1" />
-                              {format(new Date(relatedPost.date), "MMM d, yyyy")}
-                            </div>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  </CardContent>
-                </Card>
-              )}
-            </div>
+        {post.featured_media_url && (
+          <div className="relative w-full overflow-hidden rounded-lg shadow-md aspect-video max-h-[500px]">
+            <img
+              src={post.featured_media_url}
+              alt={post.title.rendered.replace(/<[^>]*>/g, "")}
+              className="w-full h-full object-cover"
+            />
           </div>
+        )}
 
-          <Separator className="my-12" />
-
-          {/* Post navigation */}
-          <div className="flex justify-center">
-            <Link href="/blog">
-              <Button>
-                <ArrowLeft className="mr-2 h-4 w-4" />
-                Back to All Posts
-              </Button>
-            </Link>
-          </div>
-        </Container>
-      </main>
+        <WordPressContent
+          content={post.content.rendered}
+          className="max-w-none"
+        />
+      </Container>
     </>
   );
 };

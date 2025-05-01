@@ -1,22 +1,24 @@
-import React, { PropsWithChildren } from "react";
+import React from "react";
 import { cn } from "@/lib/utils";
 
 interface ContainerProps {
+  children: React.ReactNode;
   className?: string;
   as?: React.ElementType;
   maxWidth?: "xs" | "sm" | "md" | "lg" | "xl" | "2xl" | "full";
 }
 
 /**
- * Container component for consistent layout and spacing
+ * A responsive container component that provides consistent padding and max-width constraints
  */
-const Container: React.FC<PropsWithChildren<ContainerProps>> = ({
+const Container: React.FC<ContainerProps> = ({
   children,
   className = "",
   as: Component = "div",
   maxWidth = "xl",
 }) => {
-  const maxWidthClass = {
+  // Map maxWidth values to Tailwind classes
+  const maxWidthClasses = {
     xs: "max-w-xs",
     sm: "max-w-sm",
     md: "max-w-md",
@@ -24,13 +26,13 @@ const Container: React.FC<PropsWithChildren<ContainerProps>> = ({
     xl: "max-w-xl",
     "2xl": "max-w-2xl",
     full: "max-w-full",
-  }[maxWidth];
+  };
 
   return (
     <Component
       className={cn(
-        "w-full mx-auto px-4 sm:px-6 md:px-8",
-        maxWidthClass,
+        "w-full px-4 mx-auto md:px-6",
+        maxWidthClasses[maxWidth],
         className
       )}
     >

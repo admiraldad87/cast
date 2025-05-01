@@ -1,39 +1,88 @@
 import React from "react";
-import { useRoute, Link } from "wouter";
 import { Helmet } from "react-helmet";
+import { useRoute } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import Container from "@/components/ui/container";
 import WordPressContent from "@/components/wordpress/wordpress-content";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
-import { ArrowLeft, ChevronRight, Loader2, AlertTriangle } from "lucide-react";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Separator } from "@/components/ui/separator";
+import { AlertTriangle } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
 
-const WordPressPage = () => {
-  const [, params] = useRoute("/page/:slug");
-  const slug = params?.slug || "";
+interface WordPressPage {
+  id: number;
+  title: {
+    rendered: string;
+  };
+  content: {
+    rendered: string;
+  };
+  slug: string;
+  date: string;
+  modified: string;
+  parent: number;
+  featured_media: number;
+  featured_media_url?: string;
+}
 
-  // Fetch page data
-  const { data: page, isLoading, error } = useQuery({
-    queryKey: ["/api/wordpress/pages", slug],
-    queryFn: async () => {
-      const res = await fetch(`/api/wordpress/pages/${slug}`);
-      if (!res.ok) {
-        if (res.status === 404) {
-          throw new Error("Page not found");
-        }
-        throw new Error("Failed to fetch page");
-      }
-      return res.json();
-    },
+const WordPressPage: React.FC = () => {
+  const [, params] = useRoute<{ slug: string }>("/page/:slug");
+  const slug = params?.slug;
+
+  const {
+    data: page,
+    isLoading,
+    error,
+  } = useQuery<WordPressPage>({
+    queryKey: ["/api/wordpress/page", slug],
+    enabled: !!slug,
   });
+
+  if (!slug) {
+    return (
+      <Container className="py-8">
+        <Alert variant="destructive">
+          <AlertTriangle className="h-4 w-4" />
+          <AlertTitle>Error</AlertTitle>
+          <AlertDescription>Page slug is missing.</AlertDescription>
+        </Alert>
+      </Container>
+    );
+  }
 
   if (isLoading) {
     return (
-      <Container maxWidth="xl" className="py-12">
-        <div className="flex items-center justify-center h-96">
-          <Loader2 className="h-10 w-10 animate-spin text-primary" />
+      <Container className="py-8 space-y-6">
+        <Breadcrumb>
+          <BreadcrumbList>
+            <BreadcrumbItem>
+              <BreadcrumbLink href="/">Home</BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem>
+              <Skeleton className="h-4 w-24" />
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
+
+        <div className="space-y-4">
+          <Skeleton className="h-8 w-3/4" />
+        </div>
+
+        <Separator />
+
+        <div className="space-y-6">
+          <Skeleton className="h-64 w-full" />
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-4 w-5/6" />
+          <Skeleton className="h-4 w-4/5" />
         </div>
       </Container>
     );
@@ -41,21 +90,24 @@ const WordPressPage = () => {
 
   if (error || !page) {
     return (
-      <Container maxWidth="xl" className="py-12">
-        <Alert variant="destructive" className="my-8">
+      <Container className="py-8">
+        <Breadcrumb>
+          <BreadcrumbList>
+            <BreadcrumbItem>
+              <BreadcrumbLink href="/">Home</BreadcrumbLink>
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
+
+        <Alert variant="destructive" className="mt-4">
           <AlertTriangle className="h-4 w-4" />
+          <AlertTitle>Error Loading Page</AlertTitle>
           <AlertDescription>
-            {error instanceof Error ? error.message : "Failed to load page"}
+            {error instanceof Error
+              ? error.message
+              : "The requested page could not be found or is no longer available."}
           </AlertDescription>
         </Alert>
-        <div className="mt-8">
-          <Link href="/">
-            <Button variant="outline">
-              <ArrowLeft className="mr-2 h-4 w-4" />
-              Back to Home
-            </Button>
-          </Link>
-        </div>
       </Container>
     );
   }
@@ -63,64 +115,58 @@ const WordPressPage = () => {
   return (
     <>
       <Helmet>
-        <title>{page.title} - OurCasts</title>
-        <meta 
-          name="description" 
-          content={page.excerpt ? page.excerpt.replace(/<[^>]*>/g, '').substring(0, 160) : `${page.title} - OurCasts`} 
+        <title>{page.title.rendered.replace(/<[^>]*>/g, "")} | OurCasts</title>
+        <meta
+          name="description"
+          content={page.content.rendered
+            .replace(/<[^>]*>/g, "")
+            .substring(0, 160)}
         />
-        {page.ogImage && <meta property="og:image" content={page.ogImage} />}
       </Helmet>
 
-      <main className="py-8 md:py-12">
-        <Container maxWidth="xl">
-          {/* Breadcrumbs */}
-          <Breadcrumb className="mb-6">
-            <BreadcrumbList>
-              <BreadcrumbItem>
-                <BreadcrumbLink href="/">Home</BreadcrumbLink>
-              </BreadcrumbItem>
-              <BreadcrumbSeparator>
-                <ChevronRight className="h-4 w-4" />
-              </BreadcrumbSeparator>
-              <BreadcrumbItem>
-                <BreadcrumbLink>{page.title}</BreadcrumbLink>
-              </BreadcrumbItem>
-            </BreadcrumbList>
-          </Breadcrumb>
-
-          {/* Page header */}
-          <div className="mb-8">
-            <h1 className="text-3xl md:text-4xl font-bold mb-6">{page.title}</h1>
-          </div>
-
-          {/* Featured image */}
-          {page.featuredImage && (
-            <div className="mb-8 overflow-hidden rounded-lg">
-              <img
-                src={page.featuredImage}
-                alt={page.title}
-                className="w-full h-auto object-cover max-h-[500px]"
+      <Container className="py-8 space-y-6">
+        <Breadcrumb>
+          <BreadcrumbList>
+            <BreadcrumbItem>
+              <BreadcrumbLink href="/">Home</BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem>
+              <span
+                dangerouslySetInnerHTML={{
+                  __html: page.title.rendered,
+                }}
               />
-            </div>
-          )}
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
 
-          {/* Page content */}
-          <Card>
-            <CardContent className="pt-6">
-              <WordPressContent content={page.content} />
-            </CardContent>
-          </Card>
+        <div className="space-y-4">
+          <h1
+            className="text-3xl font-bold tracking-tight"
+            dangerouslySetInnerHTML={{
+              __html: page.title.rendered,
+            }}
+          />
+        </div>
 
-          <div className="mt-8 flex justify-center">
-            <Link href="/">
-              <Button variant="outline">
-                <ArrowLeft className="mr-2 h-4 w-4" />
-                Back to Home
-              </Button>
-            </Link>
+        <Separator />
+
+        {page.featured_media_url && (
+          <div className="relative w-full overflow-hidden rounded-lg shadow-md aspect-video max-h-[500px]">
+            <img
+              src={page.featured_media_url}
+              alt={page.title.rendered.replace(/<[^>]*>/g, "")}
+              className="w-full h-full object-cover"
+            />
           </div>
-        </Container>
-      </main>
+        )}
+
+        <WordPressContent
+          content={page.content.rendered}
+          className="max-w-none"
+        />
+      </Container>
     </>
   );
 };

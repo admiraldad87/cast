@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { AlertTriangle, Loader2 } from "lucide-react";
-import Container from "../ui/container";
+import Container from "@/components/ui/container";
 
 interface WordPressContentProps {
   content: string;
