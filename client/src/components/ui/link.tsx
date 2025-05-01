@@ -1,52 +1,43 @@
 import React from 'react';
-import { Link as WouterLink } from 'wouter';
-import { cn } from '@/lib/utils';
+import { Link as RouterLink } from 'wouter';
 
 interface LinkProps extends React.AnchorHTMLAttributes<HTMLAnchorElement> {
   href: string;
   children: React.ReactNode;
-  className?: string;
-  target?: string;
-  rel?: string;
 }
 
-const Link = React.forwardRef<HTMLAnchorElement, LinkProps>(
-  ({ href, children, className, target, rel, ...props }, ref) => {
-    const isExternal = 
-      href.startsWith('http') || 
-      href.startsWith('mailto:') || 
-      href.startsWith('tel:') ||
-      target === '_blank';
-    
-    if (isExternal) {
-      return (
-        <a 
-          ref={ref}
-          href={href} 
-          className={cn(className)} 
-          target={target || '_blank'} 
-          rel={rel || 'noopener noreferrer'}
-          {...props}
-        >
-          {children}
-        </a>
-      );
-    }
-    
+export default function Link({ 
+  href, 
+  children, 
+  className, 
+  ...props 
+}: LinkProps) {
+  const isExternalLink = 
+    href.startsWith('http') || 
+    href.startsWith('mailto:') || 
+    href.startsWith('tel:');
+
+  if (isExternalLink) {
     return (
-      <WouterLink href={href}>
-        <a 
-          ref={ref}
-          className={cn(className)} 
-          {...props}
-        >
-          {children}
-        </a>
-      </WouterLink>
+      <a 
+        href={href} 
+        className={className} 
+        rel="noopener noreferrer" 
+        target="_blank" 
+        {...props}
+      >
+        {children}
+      </a>
     );
   }
-);
 
-Link.displayName = 'Link';
-
-export default Link;
+  return (
+    <RouterLink 
+      href={href} 
+      className={className} 
+      {...props}
+    >
+      {children}
+    </RouterLink>
+  );
+}

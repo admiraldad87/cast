@@ -1,257 +1,203 @@
 import React from 'react';
-import { useMutation, useQuery } from '@tanstack/react-query';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Helmet } from 'react-helmet';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
-import { Loader2, RefreshCw, Trash } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
-import AdminHeader from '@/components/admin/admin-header';
-import Link from '@/components/ui/link';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Loader2, RefreshCw, Trash2, Database, Settings, RotateCw } from 'lucide-react';
 import WordPressConfig from '@/components/admin/wordpress-config';
-import { apiRequest } from '@/lib/queryClient';
 
 export default function WordPressAdmin() {
-  const { toast } = useToast();
+  const queryClient = useQueryClient();
   
-  // Get WordPress integration statistics
-  const { data: stats, isLoading, refetch } = useQuery({
+  const { data: stats, isLoading: isLoadingStats } = useQuery({
     queryKey: ['/api/wordpress/stats'],
     queryFn: async () => {
-      const res = await apiRequest('GET', '/api/wordpress/stats');
-      return await res.json();
-    }
+      const res = await fetch('/api/wordpress/stats');
+      return res.json();
+    },
   });
-
-  // Clear cache mutation
+  
   const clearCacheMutation = useMutation({
     mutationFn: async () => {
-      const res = await apiRequest('POST', '/api/wordpress/clear-cache');
-      return await res.json();
+      const res = await fetch('/api/wordpress/clear-cache', {
+        method: 'POST',
+      });
+      return res.json();
     },
     onSuccess: () => {
-      toast({
-        title: 'Cache Cleared',
-        description: 'WordPress content cache has been successfully cleared.',
-      });
-      refetch();
+      queryClient.invalidateQueries({ queryKey: ['/api/wordpress/stats'] });
     },
-    onError: (error) => {
-      toast({
-        title: 'Cache Clear Failed',
-        description: error instanceof Error ? error.message : 'Unknown error occurred.',
-        variant: 'destructive',
-      });
-    }
   });
-
-  // Sync content mutation
-  const syncContentMutation = useMutation({
+  
+  const handleClearCache = () => {
+    if (confirm('Are you sure you want to clear the WordPress cache? This will slow down the site temporarily while the cache is rebuilt.')) {
+      clearCacheMutation.mutate();
+    }
+  };
+  
+  const syncMutation = useMutation({
     mutationFn: async () => {
-      const res = await apiRequest('POST', '/api/wordpress/sync');
-      return await res.json();
+      const res = await fetch('/api/wordpress/sync', {
+        method: 'POST',
+      });
+      return res.json();
     },
     onSuccess: () => {
-      toast({
-        title: 'Content Synced',
-        description: 'WordPress content has been successfully synchronized.',
-      });
-      refetch();
+      queryClient.invalidateQueries({ queryKey: ['/api/wordpress/stats'] });
     },
-    onError: (error) => {
-      toast({
-        title: 'Sync Failed',
-        description: error instanceof Error ? error.message : 'Unknown error occurred.',
-        variant: 'destructive',
-      });
-    }
   });
-
+  
+  const handleSync = () => {
+    syncMutation.mutate();
+  };
+  
   return (
-    <div className="container p-4 max-w-5xl">
-      <AdminHeader 
-        title="WordPress Integration" 
-        description="Manage WordPress integration settings, view statistics, and control content caching." 
-      />
-
-      <Tabs defaultValue="dashboard">
-        <TabsList className="mb-4">
-          <TabsTrigger value="dashboard">Dashboard</TabsTrigger>
-          <TabsTrigger value="configuration">Configuration</TabsTrigger>
-          <TabsTrigger value="content">Content</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="dashboard">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <>
+      <Helmet>
+        <title>WordPress Integration | Admin</title>
+      </Helmet>
+      
+      <div className="space-y-6">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight">WordPress Integration</h1>
+            <p className="text-muted-foreground">
+              Manage WordPress integration settings and content cache
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <Button
+              onClick={handleSync}
+              disabled={syncMutation.isPending}
+              variant="outline"
+              size="sm"
+            >
+              {syncMutation.isPending ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" /> 
+                  Syncing...
+                </>
+              ) : (
+                <>
+                  <RotateCw className="mr-2 h-4 w-4" /> 
+                  Sync Content
+                </>
+              )}
+            </Button>
+            <Button
+              onClick={handleClearCache}
+              disabled={clearCacheMutation.isPending}
+              variant={clearCacheMutation.isPending ? "outline" : "destructive"}
+              size="sm"
+            >
+              {clearCacheMutation.isPending ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" /> 
+                  Clearing...
+                </>
+              ) : (
+                <>
+                  <Trash2 className="mr-2 h-4 w-4" /> 
+                  Clear Cache
+                </>
+              )}
+            </Button>
+          </div>
+        </div>
+        
+        {syncMutation.isSuccess && (
+          <Alert variant="success" className="bg-green-50 dark:bg-green-900/30 border-green-200 dark:border-green-800">
+            <RefreshCw className="h-4 w-4" />
+            <AlertTitle>Sync Complete</AlertTitle>
+            <AlertDescription>
+              WordPress content has been successfully synchronized.
+            </AlertDescription>
+          </Alert>
+        )}
+        
+        {clearCacheMutation.isSuccess && (
+          <Alert variant="success" className="bg-green-50 dark:bg-green-900/30 border-green-200 dark:border-green-800">
+            <Trash2 className="h-4 w-4" />
+            <AlertTitle>Cache Cleared</AlertTitle>
+            <AlertDescription>
+              WordPress cache has been successfully cleared.
+            </AlertDescription>
+          </Alert>
+        )}
+        
+        <Tabs defaultValue="stats">
+          <TabsList>
+            <TabsTrigger value="stats">
+              <Database className="h-4 w-4 mr-2" />
+              Cache Statistics
+            </TabsTrigger>
+            <TabsTrigger value="configuration">
+              <Settings className="h-4 w-4 mr-2" />
+              Configuration
+            </TabsTrigger>
+          </TabsList>
+          
+          <TabsContent value="stats" className="space-y-4 mt-6">
             <Card>
               <CardHeader>
-                <CardTitle>Connection Status</CardTitle>
-                <CardDescription>Current WordPress connection details</CardDescription>
+                <CardTitle>Cache Statistics</CardTitle>
+                <CardDescription>
+                  Overview of cached WordPress content and performance metrics
+                </CardDescription>
               </CardHeader>
               <CardContent>
-                {isLoading ? (
-                  <div className="flex items-center justify-center h-20">
-                    <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                {isLoadingStats ? (
+                  <div className="flex items-center justify-center h-64">
+                    <Loader2 className="h-8 w-8 animate-spin text-primary" />
                   </div>
                 ) : (
-                  <div className="space-y-4">
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Status:</span>
-                      <Badge variant={stats?.connectionStatus === 'connected' ? 'success' : 'destructive'}>
-                        {stats?.connectionStatus === 'connected' ? 'Connected' : 'Disconnected'}
-                      </Badge>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="bg-muted/50 p-4 rounded-lg">
+                      <h3 className="text-lg font-medium mb-2">Posts</h3>
+                      <div className="text-3xl font-bold">{stats?.posts || 0}</div>
+                      <p className="text-muted-foreground text-sm">cached items</p>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Last Sync:</span>
-                      <span>{stats?.lastSync ? new Date(stats.lastSync).toLocaleString() : 'Never'}</span>
+                    <div className="bg-muted/50 p-4 rounded-lg">
+                      <h3 className="text-lg font-medium mb-2">Pages</h3>
+                      <div className="text-3xl font-bold">{stats?.pages || 0}</div>
+                      <p className="text-muted-foreground text-sm">cached items</p>
                     </div>
-                    <Button 
-                      onClick={() => refetch()}
-                      variant="outline"
-                      size="sm"
-                      className="w-full mt-2"
-                    >
-                      <RefreshCw className="mr-2 h-4 w-4" />
-                      Refresh Status
-                    </Button>
+                    <div className="bg-muted/50 p-4 rounded-lg">
+                      <h3 className="text-lg font-medium mb-2">Total Size</h3>
+                      <div className="text-3xl font-bold">{stats?.size || '0 KB'}</div>
+                      <p className="text-muted-foreground text-sm">cache memory usage</p>
+                    </div>
                   </div>
                 )}
               </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>Content Statistics</CardTitle>
-                <CardDescription>Available WordPress content</CardDescription>
-              </CardHeader>
-              <CardContent>
-                {isLoading ? (
-                  <div className="flex items-center justify-center h-20">
-                    <Loader2 className="h-6 w-6 animate-spin text-primary" />
-                  </div>
-                ) : (
-                  <div className="space-y-4">
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Posts:</span>
-                      <span>{stats?.posts || 0}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Pages:</span>
-                      <span>{stats?.pages || 0}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Categories:</span>
-                      <span>{stats?.categories || 0}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Cache Size:</span>
-                      <span>{stats?.cacheSize ? `${stats.cacheSize} KB` : '0 KB'}</span>
-                    </div>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
-            <Card>
-              <CardHeader>
-                <CardTitle>Content Actions</CardTitle>
-                <CardDescription>Manage WordPress content</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-3">
-                  <Button 
-                    onClick={() => syncContentMutation.mutate()} 
-                    className="w-full"
-                    disabled={syncContentMutation.isPending}
-                  >
-                    {syncContentMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                    Sync Content
-                  </Button>
-
-                  <Button 
-                    onClick={() => clearCacheMutation.mutate()} 
-                    variant="outline"
-                    className="w-full"
-                    disabled={clearCacheMutation.isPending}
-                  >
-                    {clearCacheMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                    <Trash className="mr-2 h-4 w-4" />
-                    Clear Content Cache
-                  </Button>
+              <CardFooter className="flex justify-between border-t pt-6">
+                <div className="text-sm text-muted-foreground">
+                  {stats?.lastClear ? (
+                    <>Cache last cleared: {new Date(stats.lastClear).toLocaleString()}</>
+                  ) : (
+                    <>Cache has not been cleared since server start</>
+                  )}
                 </div>
-              </CardContent>
+                <Badge variant="outline">TTL: {stats?.ttl || 3600}s</Badge>
+              </CardFooter>
             </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>Preview Content</CardTitle>
-                <CardDescription>View published WordPress content</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="flex flex-col space-y-2">
-                  <Link href="/blog" className="text-primary hover:underline">
-                    View Blog
-                  </Link>
-                  <p className="text-sm text-muted-foreground">
-                    Preview how WordPress content is displayed on your site.
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        </TabsContent>
-
-        <TabsContent value="configuration">
-          <Card>
-            <CardHeader>
-              <CardTitle>WordPress Configuration</CardTitle>
-              <CardDescription>
-                Configure the connection to your WordPress site
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <WordPressConfig />
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="content">
-          <Card>
-            <CardHeader>
-              <CardTitle>WordPress Content</CardTitle>
-              <CardDescription>
-                Preview and manage imported WordPress content
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                <p className="text-sm text-muted-foreground">
-                  Content from your WordPress site is automatically synchronized based on your configuration settings.
-                  You can manually sync content using the button below, or view the content on your site.
-                </p>
-                
-                <div className="flex space-x-4">
-                  <Button 
-                    onClick={() => syncContentMutation.mutate()} 
-                    disabled={syncContentMutation.isPending}
-                  >
-                    {syncContentMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                    Sync Latest Content
-                  </Button>
-
-                  <Link href="/blog">
-                    <Button variant="outline">
-                      View Blog
-                    </Button>
-                  </Link>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
-    </div>
+          </TabsContent>
+          
+          <TabsContent value="configuration" className="space-y-4 mt-6">
+            <WordPressConfig />
+          </TabsContent>
+        </Tabs>
+      </div>
+    </>
   );
 }
