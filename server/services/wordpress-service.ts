@@ -78,6 +78,7 @@ class WordPressService {
   private config: WordPressConfig;
   private cache: Map<string, CacheItem<any>> = new Map();
   private isConfigured: boolean = false;
+  private lastSyncTime: Date | null = null;
 
   constructor() {
     // Default configuration
@@ -335,6 +336,73 @@ class WordPressService {
     // Process other shortcodes as needed
     
     return content;
+  }
+
+  /**
+   * Get the current WordPress configuration
+   */
+  getConfig(): WordPressConfig {
+    return {
+      wordpressUrl: this.config.siteUrl || '',
+      apiKey: '', // Don't expose API key in regular get
+      postsPerPage: 10,
+      cacheTime: this.config.cacheDuration || 300,
+      useLocalImages: false,
+      embedContent: true
+    };
+  }
+
+  /**
+   * Clear the WordPress content cache
+   */
+  clearCache(): number {
+    const cacheSize = this.cache.size;
+    this.cache.clear();
+    logger.info(`Cleared WordPress cache (${cacheSize} items)`);
+    return cacheSize;
+  }
+
+  /**
+   * Get estimated cache size in bytes
+   */
+  getCacheSize(): number {
+    // Rough estimate based on typical post/page size
+    let totalSize = 0;
+    
+    this.cache.forEach((item) => {
+      // Rough estimate:
+      // - If it's a post array, each post is about 10KB
+      // - If it's a single post, it's about 20KB with content
+      // - Category lists are about 5KB
+      if (Array.isArray(item.data)) {
+        if (item.data.length > 0 && 'content' in item.data[0]) {
+          // Looks like post array
+          totalSize += item.data.length * 10 * 1024;
+        } else {
+          // Probably category array
+          totalSize += 5 * 1024;
+        }
+      } else if (item.data && typeof item.data === 'object') {
+        // Single post
+        totalSize += 20 * 1024;
+      }
+    });
+    
+    return totalSize;
+  }
+
+  /**
+   * Get the last sync time
+   */
+  getLastSyncTime(): Date | null {
+    return this.lastSyncTime;
+  }
+  
+  /**
+   * Set the last sync time
+   */
+  setLastSyncTime(time: Date): void {
+    this.lastSyncTime = time;
   }
 }
 

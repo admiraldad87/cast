@@ -6,8 +6,11 @@
  */
 
 import { Router } from 'express';
-import { wordpressService } from '../services/wordpress-service';
+import { wordpressService, WordPressConfigSchema } from '../services/wordpress-service';
 import { logger } from '../utils/logger';
+import { db } from '../db';
+import { checkPermission } from '../middleware/check-permission';
+import { sql } from 'drizzle-orm';
 import { z } from 'zod';
 
 const router = Router();
@@ -206,6 +209,200 @@ router.get('/categories', verifyWordPressConfig, async (req, res) => {
     logger.error('Error fetching WordPress categories:', error);
     res.status(500).json({
       error: 'Failed to fetch WordPress categories',
+      message: error instanceof Error ? error.message : 'Unknown error'
+    });
+  }
+});
+
+/**
+ * GET /api/wordpress/config
+ * Get the current WordPress configuration
+ */
+router.get('/config', checkPermission('feature', 'manage-wordpress'), async (req, res) => {
+  try {
+    // Hide API key in the response for security
+    const config = {
+      ...wordpressService.getConfig(),
+      apiKey: wordpressService.getConfig().apiKey ? '********' : ''
+    };
+    
+    res.json(config);
+  } catch (error) {
+    logger.error('Error fetching WordPress config:', error);
+    res.status(500).json({
+      error: 'Failed to fetch WordPress configuration',
+      message: error instanceof Error ? error.message : 'Unknown error'
+    });
+  }
+});
+
+/**
+ * POST /api/wordpress/config
+ * Update the WordPress configuration
+ */
+router.post('/config', checkPermission('feature', 'manage-wordpress'), async (req, res) => {
+  try {
+    const newConfig = req.body;
+    
+    // Validate the configuration
+    const result = WordPressConfigSchema.safeParse(newConfig);
+    if (!result.success) {
+      return res.status(400).json({
+        error: 'Invalid configuration',
+        details: result.error.format()
+      });
+    }
+    
+    // If API key field is masked (********), keep the original value
+    if (newConfig.apiKey === '********') {
+      newConfig.apiKey = wordpressService.getConfig().apiKey;
+    }
+    
+    // Update the configuration
+    wordpressService.configure(newConfig);
+    
+    // Save configuration in the database for persistence
+    await db.execute(sql`
+      INSERT INTO site_settings (key, value)
+      VALUES ('wordpress_config', ${JSON.stringify(newConfig)})
+      ON CONFLICT (key) DO UPDATE
+      SET value = ${JSON.stringify(newConfig)}
+    `);
+    
+    res.json({
+      success: true,
+      message: 'WordPress configuration updated successfully'
+    });
+  } catch (error) {
+    logger.error('Error updating WordPress config:', error);
+    res.status(500).json({
+      error: 'Failed to update WordPress configuration',
+      message: error instanceof Error ? error.message : 'Unknown error'
+    });
+  }
+});
+
+/**
+ * POST /api/wordpress/test-connection
+ * Test the connection to the WordPress site
+ */
+router.post('/test-connection', checkPermission('feature', 'manage-wordpress'), async (req, res) => {
+  try {
+    // Test connection by fetching a minimal amount of data
+    const postsResponse = await wordpressService.getPosts({ perPage: 1, page: 1 });
+    const pagesResponse = await wordpressService.getPageBySlug('home', false) ? 1 : 0;
+    
+    res.json({
+      success: true,
+      posts: Array.isArray(postsResponse.posts) ? postsResponse.posts.length : 0,
+      pages: pagesResponse ? 1 : 0,
+      message: 'Connection successful'
+    });
+  } catch (error) {
+    logger.error('Error testing WordPress connection:', error);
+    res.status(500).json({
+      error: 'Failed to connect to WordPress',
+      message: error instanceof Error ? error.message : 'Unknown error'
+    });
+  }
+});
+
+/**
+ * GET /api/wordpress/stats
+ * Get WordPress integration statistics
+ */
+router.get('/stats', checkPermission('feature', 'manage-wordpress'), async (req, res) => {
+  try {
+    // Get basic stats about the WordPress integration
+    const config = wordpressService.getConfig();
+    let connectionStatus = 'disconnected';
+    let posts = 0;
+    let pages = 0;
+    let categories = 0;
+    
+    try {
+      // Test connection
+      if (config.wordpressUrl) {
+        const postsData = await wordpressService.getPosts({ perPage: 1, page: 1 });
+        posts = postsData.total || 0;
+        
+        const categoriesData = await wordpressService.getCategories();
+        categories = categoriesData.length || 0;
+        
+        // If we got here, connection is working
+        connectionStatus = 'connected';
+      }
+    } catch (error) {
+      connectionStatus = 'disconnected';
+    }
+    
+    // Get cache info - this is estimated based on typical data size
+    const cacheSize = wordpressService.getCacheSize();
+    const lastSync = wordpressService.getLastSyncTime();
+    
+    res.json({
+      connectionStatus,
+      posts,
+      pages,
+      categories,
+      cacheSize,
+      lastSync
+    });
+  } catch (error) {
+    logger.error('Error fetching WordPress stats:', error);
+    res.status(500).json({
+      error: 'Failed to fetch WordPress statistics',
+      message: error instanceof Error ? error.message : 'Unknown error'
+    });
+  }
+});
+
+/**
+ * POST /api/wordpress/clear-cache
+ * Clear the WordPress content cache
+ */
+router.post('/clear-cache', checkPermission('feature', 'manage-wordpress'), async (req, res) => {
+  try {
+    const cleared = wordpressService.clearCache();
+    
+    res.json({
+      success: true,
+      cleared,
+      message: 'WordPress cache cleared successfully'
+    });
+  } catch (error) {
+    logger.error('Error clearing WordPress cache:', error);
+    res.status(500).json({
+      error: 'Failed to clear WordPress cache',
+      message: error instanceof Error ? error.message : 'Unknown error'
+    });
+  }
+});
+
+/**
+ * POST /api/wordpress/sync
+ * Force sync WordPress content
+ */
+router.post('/sync', checkPermission('feature', 'manage-wordpress'), async (req, res) => {
+  try {
+    // Manually trigger a sync by clearing cache and making sample requests
+    wordpressService.clearCache();
+    
+    // Fetch some representative data to populate the cache
+    await wordpressService.getPosts({ perPage: 10, page: 1 });
+    await wordpressService.getCategories();
+    
+    // Update last sync time
+    wordpressService.setLastSyncTime(new Date());
+    
+    res.json({
+      success: true,
+      message: 'WordPress content synced successfully'
+    });
+  } catch (error) {
+    logger.error('Error syncing WordPress content:', error);
+    res.status(500).json({
+      error: 'Failed to sync WordPress content',
       message: error instanceof Error ? error.message : 'Unknown error'
     });
   }
