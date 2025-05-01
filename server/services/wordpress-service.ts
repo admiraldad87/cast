@@ -1,8 +1,12 @@
 import fetch from 'node-fetch';
 import NodeCache from 'node-cache';
-import { createLogger } from '../utils/logger';
 
-const logger = createLogger('WordPressService');
+// Simple logger implementation since the imported one isn't available
+const logger = {
+  info: (message: string, ...args: any[]) => console.log(`[INFO] WordPress: ${message}`, ...args),
+  error: (message: string, ...args: any[]) => console.error(`[ERROR] WordPress: ${message}`, ...args),
+  debug: (message: string, ...args: any[]) => console.debug(`[DEBUG] WordPress: ${message}`, ...args)
+};
 
 // Define types for WordPress data
 export interface WordPressPost {

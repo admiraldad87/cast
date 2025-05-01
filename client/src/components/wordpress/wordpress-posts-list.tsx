@@ -1,246 +1,364 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from '@/components/ui/pagination';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { ExclamationTriangleIcon } from '@radix-ui/react-icons';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Loader2, AlertTriangle, Clock, Search, Tag } from 'lucide-react';
+import { formatDistanceToNow } from 'date-fns';
 import Link from '@/components/ui/link';
-import { Calendar, User } from 'lucide-react';
 
 interface WordPressPostsListProps {
   perPage?: number;
+  showSearch?: boolean;
+  showTags?: boolean;
+  title?: string;
+  description?: string;
   categories?: number[];
-  tags?: number[];
-  showExcerpt?: boolean;
-  showAuthor?: boolean;
-  showDate?: boolean;
-  showFeaturedImage?: boolean;
-}
-
-interface WordPressPostListItem {
-  id: number;
-  title: string;
-  slug: string;
-  date: string;
-  excerpt: string;
-  featuredImage: string | null;
-  author: {
-    id: number;
-    name: string;
-    avatar: string | null;
-  } | null;
-}
-
-export function WordPressPagination({
-  currentPage,
-  totalPages,
-  onPageChange,
-}: {
-  currentPage: number;
-  totalPages: number;
-  onPageChange: (page: number) => void;
-}) {
-  return (
-    <div className="flex items-center justify-center space-x-2 mt-8">
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={() => onPageChange(currentPage - 1)}
-        disabled={currentPage <= 1}
-      >
-        Previous
-      </Button>
-      
-      {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-        // Show pages around current page
-        let pageToShow = i + 1;
-        if (totalPages > 5) {
-          if (currentPage > 3) {
-            pageToShow = currentPage - 2 + i;
-          }
-          if (currentPage > totalPages - 2) {
-            pageToShow = totalPages - 4 + i;
-          }
-        }
-        return (
-          <Button
-            key={pageToShow}
-            variant={currentPage === pageToShow ? "default" : "outline"}
-            size="sm"
-            onClick={() => onPageChange(pageToShow)}
-            disabled={currentPage === pageToShow}
-          >
-            {pageToShow}
-          </Button>
-        );
-      })}
-      
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={() => onPageChange(currentPage + 1)}
-        disabled={currentPage >= totalPages}
-      >
-        Next
-      </Button>
-    </div>
-  );
+  showPagination?: boolean;
 }
 
 export default function WordPressPostsList({
   perPage = 10,
+  showSearch = true,
+  showTags = true,
+  title = 'Blog Posts',
+  description = 'Latest articles and updates',
   categories = [],
-  tags = [],
-  showExcerpt = true,
-  showAuthor = true,
-  showDate = true,
-  showFeaturedImage = true,
+  showPagination = true,
 }: WordPressPostsListProps) {
-  const [page, setPage] = React.useState(1);
+  const [currentPage, setCurrentPage] = React.useState(1);
+  const [searchTerm, setSearchTerm] = React.useState('');
+  const [searchQuery, setSearchQuery] = React.useState('');
+  
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    setSearchQuery(searchTerm);
+    setCurrentPage(1); // Reset to first page on new search
+  };
   
   const {
     data,
     isLoading,
     error,
   } = useQuery({
-    queryKey: ['/api/wordpress/posts', page, perPage, categories.join(','), tags.join(',')],
+    queryKey: ['/api/wordpress/posts', currentPage, perPage, categories, searchQuery],
     queryFn: async () => {
-      const categoryParam = categories.length > 0 ? `&categories=${categories.join(',')}` : '';
-      const tagParam = tags.length > 0 ? `&tags=${tags.join(',')}` : '';
+      // Build query parameters
+      const params = new URLSearchParams({
+        page: currentPage.toString(),
+        per_page: perPage.toString(),
+      });
       
-      const res = await fetch(`/api/wordpress/posts?page=${page}&perPage=${perPage}${categoryParam}${tagParam}`);
-      if (!res.ok) {
-        throw new Error('Failed to fetch WordPress posts');
+      if (categories.length > 0) {
+        params.append('categories', categories.join(','));
       }
-      return await res.json();
+      
+      if (searchQuery) {
+        params.append('search', searchQuery);
+      }
+      
+      const response = await fetch(`/api/wordpress/posts?${params}`);
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to load posts');
+      }
+      return response.json();
     },
   });
 
+  // Fetch tags for the tag cloud
+  const {
+    data: tagsData,
+    isLoading: isLoadingTags,
+  } = useQuery({
+    queryKey: ['/api/wordpress/tags'],
+    queryFn: async () => {
+      const response = await fetch('/api/wordpress/tags');
+      if (!response.ok) {
+        return [];
+      }
+      return response.json();
+    },
+    enabled: showTags,
+  });
+  
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+    window.scrollTo(0, 0); // Scroll to top on page change
+  };
+  
+  // Function to truncate text and add ellipsis
+  const truncateText = (text: string, length: number): string => {
+    if (!text) return '';
+    
+    // First remove any HTML tags
+    const strippedText = text.replace(/<\/?[^>]+(>|$)/g, '');
+    
+    if (strippedText.length <= length) return strippedText;
+    
+    return strippedText.substring(0, length) + '...';
+  };
+  
+  // Generate pagination items
+  const renderPagination = () => {
+    if (!data || !showPagination) return null;
+    
+    const totalPages = data.totalPages || 1;
+    if (totalPages <= 1) return null;
+    
+    const paginationItems = [];
+    
+    // Always show first page
+    paginationItems.push(
+      <PaginationItem key="first">
+        <PaginationLink 
+          onClick={() => handlePageChange(1)}
+          isActive={currentPage === 1}
+        >
+          1
+        </PaginationLink>
+      </PaginationItem>
+    );
+    
+    // Show ellipsis if needed
+    if (currentPage > 3) {
+      paginationItems.push(
+        <PaginationItem key="ellipsis1">
+          <span className="px-4 py-2">...</span>
+        </PaginationItem>
+      );
+    }
+    
+    // Show pages around current page
+    for (let i = Math.max(2, currentPage - 1); i <= Math.min(totalPages - 1, currentPage + 1); i++) {
+      if (i === 1 || i === totalPages) continue; // Skip first and last as they're always shown
+      
+      paginationItems.push(
+        <PaginationItem key={i}>
+          <PaginationLink 
+            onClick={() => handlePageChange(i)}
+            isActive={currentPage === i}
+          >
+            {i}
+          </PaginationLink>
+        </PaginationItem>
+      );
+    }
+    
+    // Show ellipsis if needed
+    if (currentPage < totalPages - 2) {
+      paginationItems.push(
+        <PaginationItem key="ellipsis2">
+          <span className="px-4 py-2">...</span>
+        </PaginationItem>
+      );
+    }
+    
+    // Always show last page if it's not the first page
+    if (totalPages > 1) {
+      paginationItems.push(
+        <PaginationItem key="last">
+          <PaginationLink 
+            onClick={() => handlePageChange(totalPages)}
+            isActive={currentPage === totalPages}
+          >
+            {totalPages}
+          </PaginationLink>
+        </PaginationItem>
+      );
+    }
+    
+    return (
+      <Pagination className="my-6">
+        <PaginationContent>
+          {currentPage > 1 && (
+            <PaginationItem>
+              <PaginationPrevious onClick={() => handlePageChange(currentPage - 1)} />
+            </PaginationItem>
+          )}
+          
+          {paginationItems}
+          
+          {currentPage < totalPages && (
+            <PaginationItem>
+              <PaginationNext onClick={() => handlePageChange(currentPage + 1)} />
+            </PaginationItem>
+          )}
+        </PaginationContent>
+      </Pagination>
+    );
+  };
+  
   if (isLoading) {
     return (
-      <div className="space-y-4">
-        {Array.from({ length: 3 }, (_, i) => (
-          <Card key={i}>
-            <CardHeader>
-              <Skeleton className="h-6 w-3/4" />
-              <Skeleton className="h-4 w-1/2" />
-            </CardHeader>
-            <CardContent>
-              <Skeleton className="h-24 w-full" />
-            </CardContent>
-          </Card>
-        ))}
+      <div className="flex flex-col items-center justify-center py-12">
+        <Loader2 className="h-10 w-10 animate-spin text-primary mb-2" />
+        <p className="text-muted-foreground">Loading blog posts...</p>
       </div>
     );
   }
-
-  if (error || !data) {
+  
+  if (error) {
     return (
-      <Alert variant="destructive">
-        <ExclamationTriangleIcon className="h-4 w-4" />
+      <Alert variant="destructive" className="my-4">
+        <AlertTriangle className="h-4 w-4" />
         <AlertTitle>Error</AlertTitle>
         <AlertDescription>
-          {error instanceof Error
-            ? error.message
-            : 'Unable to load WordPress posts'}
+          {error instanceof Error ? error.message : 'An error occurred while loading blog posts'}
         </AlertDescription>
       </Alert>
     );
   }
-
-  const { posts, total, page: currentPage, perPage: postsPerPage } = data;
-  const totalPages = Math.ceil(total / postsPerPage);
-
-  if (!posts || posts.length === 0) {
-    return (
-      <Alert>
-        <AlertTitle>No Posts Found</AlertTitle>
-        <AlertDescription>
-          There are no posts available that match your criteria.
-        </AlertDescription>
-      </Alert>
-    );
-  }
-
-  const stripHtmlTags = (html: string) => {
-    return html.replace(/<\/?[^>]+(>|$)/g, '');
-  };
+  
+  const posts = data?.posts || [];
 
   return (
-    <div>
+    <div className="space-y-6">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold">{title}</h1>
+          <p className="text-muted-foreground">{description}</p>
+        </div>
+        
+        {showSearch && (
+          <form onSubmit={handleSearch} className="flex w-full md:w-auto gap-2">
+            <Input
+              type="text"
+              placeholder="Search posts..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="md:w-60"
+            />
+            <Button type="submit" variant="outline" size="icon">
+              <Search className="h-4 w-4" />
+            </Button>
+          </form>
+        )}
+      </div>
+      
+      {searchQuery && (
+        <div className="flex items-center">
+          <p className="text-sm text-muted-foreground">
+            Search results for: <span className="font-medium text-foreground">"{searchQuery}"</span>
+          </p>
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            className="ml-2 h-7 px-2"
+            onClick={() => {
+              setSearchQuery('');
+              setSearchTerm('');
+              setCurrentPage(1);
+            }}
+          >
+            Clear
+          </Button>
+        </div>
+      )}
+      
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {posts.map((post: WordPressPostListItem) => {
-          const formattedDate = new Date(post.date).toLocaleDateString('en-US', {
-            year: 'numeric',
-            month: 'long',
-            day: 'numeric',
-          });
-          
-          return (
-            <Card key={post.id} className="flex flex-col h-full">
-              {showFeaturedImage && post.featuredImage && (
-                <div className="aspect-video w-full overflow-hidden">
-                  <img
-                    src={post.featuredImage}
+        {posts.length > 0 ? (
+          posts.map((post: any) => (
+            <Card key={post.id} className="overflow-hidden h-full flex flex-col">
+              {post.featuredImage && (
+                <div className="relative h-48 overflow-hidden">
+                  <img 
+                    src={post.featuredImage} 
                     alt={post.title}
-                    className="object-cover w-full h-full"
+                    className="w-full h-full object-cover transition-transform hover:scale-105 duration-200"
                   />
                 </div>
               )}
               
-              <CardHeader>
+              <CardHeader className="flex-none">
                 <CardTitle className="line-clamp-2">
                   <Link href={`/blog/${post.slug}`} className="hover:text-primary transition-colors">
                     {post.title}
                   </Link>
                 </CardTitle>
                 
-                {(showAuthor || showDate) && (
-                  <CardDescription className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground mt-2">
-                    {showAuthor && post.author && (
-                      <div className="flex items-center">
-                        <User className="mr-1 h-3 w-3" />
-                        <span>{post.author.name}</span>
-                      </div>
-                    )}
-                    
-                    {showDate && (
-                      <div className="flex items-center">
-                        <Calendar className="mr-1 h-3 w-3" />
-                        <span>{formattedDate}</span>
-                      </div>
-                    )}
-                  </CardDescription>
-                )}
+                <CardDescription className="flex items-center mt-2">
+                  <Clock className="h-3 w-3 mr-1" />
+                  <time dateTime={post.date}>
+                    {formatDistanceToNow(new Date(post.date), { addSuffix: true })}
+                  </time>
+                  
+                  {post.author && (
+                    <>
+                      <span className="mx-2">•</span>
+                      <span>By {post.author.name}</span>
+                    </>
+                  )}
+                </CardDescription>
               </CardHeader>
               
-              {showExcerpt && (
-                <CardContent className="flex-grow">
-                  <p className="text-sm text-muted-foreground line-clamp-3">
-                    {stripHtmlTags(post.excerpt)}
-                  </p>
-                </CardContent>
-              )}
+              <CardContent className="flex-grow">
+                <div 
+                  className="text-sm text-muted-foreground line-clamp-3"
+                  dangerouslySetInnerHTML={{ __html: truncateText(post.excerpt, 180) }}
+                />
+              </CardContent>
               
-              <CardFooter className="pt-0">
-                <Button asChild variant="ghost" size="sm" className="mt-auto">
-                  <Link href={`/blog/${post.slug}`}>
-                    Read More
-                  </Link>
-                </Button>
+              <CardFooter className="flex-none pt-0">
+                <Link 
+                  href={`/blog/${post.slug}`}
+                  className="text-sm font-medium text-primary hover:underline"
+                >
+                  Read More
+                </Link>
               </CardFooter>
             </Card>
-          );
-        })}
+          ))
+        ) : (
+          <div className="col-span-full">
+            <Alert className="bg-muted">
+              <AlertTitle>No posts found</AlertTitle>
+              <AlertDescription>
+                {searchQuery 
+                  ? `No posts matching "${searchQuery}" were found. Try a different search term.` 
+                  : "No posts are currently available."}
+              </AlertDescription>
+            </Alert>
+          </div>
+        )}
       </div>
       
-      {totalPages > 1 && (
-        <WordPressPagination
-          currentPage={currentPage}
-          totalPages={totalPages}
-          onPageChange={setPage}
-        />
+      {renderPagination()}
+      
+      {showTags && tagsData && tagsData.length > 0 && (
+        <div className="mt-8">
+          <div className="flex items-center mb-3">
+            <Tag className="h-4 w-4 mr-2" />
+            <h2 className="text-lg font-medium">Tags</h2>
+          </div>
+          
+          <div className="flex flex-wrap gap-2">
+            {tagsData.map((tag: any) => (
+              <Link 
+                key={tag.id}
+                href={`/blog?tag=${tag.id}`}
+                className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-primary/10 text-primary hover:bg-primary/20"
+              >
+                {tag.name}
+                {tag.count > 0 && (
+                  <Badge variant="outline" className="ml-2 h-5 min-w-[20px] px-1">
+                    {tag.count}
+                  </Badge>
+                )}
+              </Link>
+            ))}
+          </div>
+        </div>
       )}
     </div>
   );
