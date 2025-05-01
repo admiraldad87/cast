@@ -1,296 +1,306 @@
 import React from 'react';
-import { useQuery, useMutation } from '@tanstack/react-query';
-import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Checkbox } from '@/components/ui/checkbox';
-import { toast } from '@/hooks/use-toast';
-import { queryClient, apiRequest } from '@/lib/queryClient';
-import { Separator } from '@/components/ui/separator';
-import { InfoCircledIcon } from '@radix-ui/react-icons';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { Textarea } from '@/components/ui/textarea';
+import { ExclamationTriangleIcon, CheckCircledIcon } from '@radix-ui/react-icons';
+import { Loader2 } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { apiRequest, queryClient } from '@/lib/queryClient';
+import { Card, CardContent } from '@/components/ui/card';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
+// Schema for WordPress configuration
 const wordpressConfigSchema = z.object({
-  wordpressUrl: z.string().url('Please enter a valid WordPress site URL'),
+  siteUrl: z.string().url({ message: "Please enter a valid WordPress site URL" }).min(1, { message: "WordPress site URL is required" }),
+  apiPath: z.string().default('/wp-json/wp/v2'),
   apiKey: z.string().optional(),
-  postsPerPage: z.number().min(1, 'At least 1 post per page').max(50, 'Maximum 50 posts per page'),
-  cacheTime: z.number().min(60, 'Minimum cache time is 60 seconds'),
-  useLocalImages: z.boolean().optional(),
-  embedContent: z.boolean().optional(),
+  cacheDuration: z.coerce.number().min(0).default(300),
+  categories: z.array(z.number()).optional(),
+  tags: z.array(z.number()).optional(),
+  customEndpoints: z.array(z.string()).optional(),
 });
 
 type WordpressConfigFormValues = z.infer<typeof wordpressConfigSchema>;
 
 export default function WordPressConfig() {
-  const { data: config, isLoading } = useQuery({
+  const { toast } = useToast();
+  
+  // Get current configuration
+  const { data: currentConfig, isLoading } = useQuery({
     queryKey: ['/api/wordpress/config'],
     queryFn: async () => {
-      const response = await apiRequest('GET', '/api/wordpress/config');
-      return await response.json();
-    },
+      const res = await apiRequest('GET', '/api/wordpress/config');
+      if (!res.ok) {
+        throw new Error('Failed to fetch WordPress configuration');
+      }
+      return await res.json();
+    }
   });
 
+  // Form setup
   const form = useForm<WordpressConfigFormValues>({
     resolver: zodResolver(wordpressConfigSchema),
     defaultValues: {
-      wordpressUrl: '',
+      siteUrl: '',
+      apiPath: '/wp-json/wp/v2',
       apiKey: '',
-      postsPerPage: 10,
-      cacheTime: 600,
-      useLocalImages: false,
-      embedContent: true,
+      cacheDuration: 300,
+      categories: [],
+      tags: [],
+      customEndpoints: [],
     },
   });
 
+  // Update form when data is loaded
   React.useEffect(() => {
-    if (config) {
+    if (currentConfig) {
       form.reset({
-        wordpressUrl: config.wordpressUrl || '',
-        apiKey: config.apiKey || '',
-        postsPerPage: config.postsPerPage || 10,
-        cacheTime: config.cacheTime || 600,
-        useLocalImages: config.useLocalImages || false,
-        embedContent: config.embedContent || true,
+        siteUrl: currentConfig.siteUrl || '',
+        apiPath: currentConfig.apiPath || '/wp-json/wp/v2',
+        apiKey: currentConfig.apiKey || '',
+        cacheDuration: currentConfig.cacheDuration || 300,
+        categories: currentConfig.categories || [],
+        tags: currentConfig.tags || [],
+        customEndpoints: currentConfig.customEndpoints || [],
       });
     }
-  }, [config, form]);
+  }, [currentConfig, form]);
 
-  const saveConfigMutation = useMutation({
+  // Update configuration mutation
+  const updateConfigMutation = useMutation({
     mutationFn: async (values: WordpressConfigFormValues) => {
-      const response = await apiRequest('POST', '/api/wordpress/config', values);
-      return await response.json();
+      const res = await apiRequest('POST', '/api/wordpress/config', values);
+      if (!res.ok) {
+        const error = await res.json();
+        throw new Error(error.message || 'Failed to update WordPress configuration');
+      }
+      return await res.json();
     },
     onSuccess: () => {
       toast({
-        title: 'Configuration saved',
-        description: 'WordPress configuration has been updated successfully.',
+        title: 'Configuration Updated',
+        description: 'WordPress configuration has been successfully updated.',
       });
       queryClient.invalidateQueries({ queryKey: ['/api/wordpress/config'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/wordpress/stats'] });
     },
     onError: (error) => {
       toast({
-        title: 'Failed to save configuration',
-        description: error instanceof Error ? error.message : 'An unknown error occurred',
+        title: 'Update Failed',
+        description: error instanceof Error ? error.message : 'Unknown error occurred.',
         variant: 'destructive',
       });
-    },
+    }
   });
 
-  const onSubmit = (values: WordpressConfigFormValues) => {
-    saveConfigMutation.mutate(values);
-  };
-
+  // Test connection mutation
   const testConnectionMutation = useMutation({
     mutationFn: async () => {
-      const response = await apiRequest('POST', '/api/wordpress/test-connection');
-      return await response.json();
+      const res = await apiRequest('POST', '/api/wordpress/test-connection');
+      if (!res.ok) {
+        const error = await res.json();
+        throw new Error(error.message || 'Failed to connect to WordPress');
+      }
+      return await res.json();
     },
     onSuccess: (data) => {
       toast({
-        title: 'Connection successful',
-        description: `Successfully connected to WordPress. Found ${data.posts} posts and ${data.pages} pages.`,
+        title: 'Connection Successful',
+        description: `Connected to WordPress. Found ${data.posts} posts and ${data.pages} pages.`,
       });
     },
     onError: (error) => {
       toast({
-        title: 'Connection failed',
-        description: error instanceof Error ? error.message : 'An unknown error occurred',
+        title: 'Connection Failed',
+        description: error instanceof Error ? error.message : 'Unknown error occurred.',
         variant: 'destructive',
       });
-    },
+    }
   });
+
+  // Form submission handler
+  const onSubmit = (values: WordpressConfigFormValues) => {
+    updateConfigMutation.mutate(values);
+  };
+
+  // Test connection handler
+  const testConnection = () => {
+    testConnectionMutation.mutate();
+  };
 
   if (isLoading) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle>WordPress Integration</CardTitle>
-          <CardDescription>Loading configuration...</CardDescription>
-        </CardHeader>
-      </Card>
+      <div className="flex items-center justify-center h-48">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
     );
   }
 
   return (
-    <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)}>
-        <Card>
-          <CardHeader>
-            <CardTitle>WordPress Integration</CardTitle>
-            <CardDescription>
-              Connect OurCasts to your WordPress site to manage content while maintaining site templating.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-6">
+    <div className="space-y-6">
+      {currentConfig && !currentConfig.siteUrl && (
+        <Alert variant="warning">
+          <ExclamationTriangleIcon className="h-4 w-4" />
+          <AlertTitle>WordPress Not Configured</AlertTitle>
+          <AlertDescription>
+            WordPress integration is not fully configured. Please add your WordPress site URL below.
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {currentConfig && currentConfig.siteUrl && (
+        <Alert variant="default" className="bg-primary/10 border-primary/20">
+          <CheckCircledIcon className="h-4 w-4 text-primary" />
+          <AlertTitle>WordPress Configuration</AlertTitle>
+          <AlertDescription>
+            WordPress integration is configured with site: {currentConfig.siteUrl}
+          </AlertDescription>
+        </Alert>
+      )}
+
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <FormField
               control={form.control}
-              name="wordpressUrl"
+              name="siteUrl"
               render={({ field }) => (
                 <FormItem>
-                  <div className="flex items-center gap-2">
-                    <FormLabel>WordPress Site URL</FormLabel>
-                    <TooltipProvider>
-                      <Tooltip>
-                        <TooltipTrigger>
-                          <InfoCircledIcon className="h-4 w-4 text-muted-foreground" />
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          <p className="max-w-xs">The base URL of your WordPress site (e.g., https://example.com)</p>
-                        </TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
-                  </div>
+                  <FormLabel>WordPress Site URL</FormLabel>
                   <FormControl>
-                    <Input {...field} placeholder="https://your-wordpress-site.com" />
+                    <Input
+                      placeholder="https://your-wordpress-site.com"
+                      {...field}
+                    />
                   </FormControl>
                   <FormDescription>
-                    Enter the full URL of your WordPress site
+                    The base URL of your WordPress site
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
             />
 
+            <FormField
+              control={form.control}
+              name="apiPath"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>API Path</FormLabel>
+                  <FormControl>
+                    <Input
+                      placeholder="/wp-json/wp/v2"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormDescription>
+                    WordPress REST API path (default: /wp-json/wp/v2)
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <FormField
               control={form.control}
               name="apiKey"
               render={({ field }) => (
                 <FormItem>
-                  <div className="flex items-center gap-2">
-                    <FormLabel>API Key (Optional)</FormLabel>
-                    <TooltipProvider>
-                      <Tooltip>
-                        <TooltipTrigger>
-                          <InfoCircledIcon className="h-4 w-4 text-muted-foreground" />
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          <p className="max-w-xs">For WordPress sites with API authentication enabled</p>
-                        </TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
-                  </div>
+                  <FormLabel>API Key (Optional)</FormLabel>
                   <FormControl>
-                    <Input {...field} placeholder="API Key (if required)" />
+                    <Input 
+                      placeholder="WordPress API Key"
+                      type="password"
+                      {...field}
+                    />
                   </FormControl>
                   <FormDescription>
-                    Only needed if your WordPress REST API requires authentication
+                    API key for authenticated requests (if your site requires it)
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
             />
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="postsPerPage"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Posts Per Page</FormLabel>
-                    <FormControl>
-                      <Input 
-                        type="number" 
-                        {...field} 
-                        onChange={(e) => field.onChange(parseInt(e.target.value) || 10)}
-                        value={field.value}
-                      />
-                    </FormControl>
-                    <FormDescription>
-                      Number of posts to fetch per page
-                    </FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+            <FormField
+              control={form.control}
+              name="cacheDuration"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Cache Duration (seconds)</FormLabel>
+                  <FormControl>
+                    <Input 
+                      type="number"
+                      min={0}
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormDescription>
+                    How long to cache WordPress content (in seconds)
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
 
-              <FormField
-                control={form.control}
-                name="cacheTime"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Cache Duration (seconds)</FormLabel>
-                    <FormControl>
-                      <Input 
-                        type="number" 
-                        {...field} 
-                        onChange={(e) => field.onChange(parseInt(e.target.value) || 600)}
-                        value={field.value}
-                      />
-                    </FormControl>
-                    <FormDescription>
-                      How long to cache WordPress content
-                    </FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-
-            <Separator className="my-4" />
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="useLocalImages"
-                render={({ field }) => (
-                  <FormItem className="flex flex-row items-start space-x-3 space-y-0 p-4 border rounded-md">
-                    <FormControl>
-                      <Checkbox
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
-                      />
-                    </FormControl>
-                    <div className="space-y-1 leading-none">
-                      <FormLabel>Cache Images Locally</FormLabel>
-                      <FormDescription>
-                        Download and serve WordPress images from OurCasts server
-                      </FormDescription>
-                    </div>
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="embedContent"
-                render={({ field }) => (
-                  <FormItem className="flex flex-row items-start space-x-3 space-y-0 p-4 border rounded-md">
-                    <FormControl>
-                      <Checkbox
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
-                      />
-                    </FormControl>
-                    <div className="space-y-1 leading-none">
-                      <FormLabel>Embed External Content</FormLabel>
-                      <FormDescription>
-                        Allow embedded content like YouTube videos in WordPress posts
-                      </FormDescription>
-                    </div>
-                  </FormItem>
-                )}
-              />
-            </div>
-          </CardContent>
-          <CardFooter className="flex justify-between">
+          <div className="flex gap-4">
             <Button 
-              type="button" 
-              variant="outline" 
-              onClick={() => testConnectionMutation.mutate()} 
-              disabled={testConnectionMutation.isPending}
+              type="submit" 
+              disabled={updateConfigMutation.isPending}
+              className="w-full md:w-auto"
             >
-              {testConnectionMutation.isPending ? 'Testing...' : 'Test Connection'}
+              {updateConfigMutation.isPending && (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              )}
+              Save Configuration
             </Button>
-            <Button type="submit" disabled={saveConfigMutation.isPending}>
-              {saveConfigMutation.isPending ? 'Saving...' : 'Save Configuration'}
+
+            <Button 
+              type="button"
+              variant="outline" 
+              onClick={testConnection}
+              disabled={testConnectionMutation.isPending || !form.getValues().siteUrl}
+              className="w-full md:w-auto"
+            >
+              {testConnectionMutation.isPending && (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              )}
+              Test Connection
             </Button>
-          </CardFooter>
-        </Card>
-      </form>
-    </Form>
+          </div>
+        </form>
+      </Form>
+
+      <Card className="mt-6">
+        <CardContent className="pt-6">
+          <div className="text-sm text-muted-foreground space-y-2">
+            <h3 className="text-foreground font-medium">How WordPress Integration Works</h3>
+            <p>
+              The WordPress integration uses your WordPress site's REST API to fetch content and display it on your OurCasts site.
+              Content is transformed to match your site's styling and layout while preserving all your WordPress content.
+            </p>
+            <p>
+              Content is cached for the duration specified to improve performance. You can manually clear the cache or sync content at any time.
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
   );
 }

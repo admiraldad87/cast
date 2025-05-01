@@ -1,9 +1,24 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useToast } from '@/hooks/use-toast';
-import { Loader2 } from 'lucide-react';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { ExclamationTriangleIcon } from '@radix-ui/react-icons';
+import Link from '@/components/ui/link';
 
-export type WordPressPostContent = {
+interface WordPressContentProps {
+  type: 'post' | 'page';
+  slug: string;
+  showFeaturedImage?: boolean;
+  showMetadata?: boolean;
+}
+
+interface WordPressAuthor {
+  id: number;
+  name: string;
+  avatar: string | null;
+}
+
+interface WordPressPost {
   id: number;
   title: string;
   slug: string;
@@ -11,125 +26,110 @@ export type WordPressPostContent = {
   modified: string;
   content: string;
   excerpt: string;
-  featuredImage: { url: string; alt: string } | null;
-  author: {
-    id: number;
-    name: string;
-    avatar: string | null;
-  } | null;
+  featuredImage: string | null;
+  author: WordPressAuthor | null;
   categories: number[];
   tags: number[];
-};
-
-export type WordPressPageContent = {
-  id: number;
-  title: string;
-  slug: string;
-  content: string;
-  modified: string;
-  parent: number;
-  template: string;
-  featuredImage: { url: string; alt: string } | null;
-  author: {
-    id: number;
-    name: string;
-    avatar: string | null;
-  } | null;
-};
-
-interface WordPressContentProps {
-  type: 'post' | 'page';
-  slug: string;
-  className?: string;
 }
 
-/**
- * WordPress Content Component
- * 
- * This component fetches and displays WordPress content (posts or pages) 
- * while maintaining our application's styling and layout.
- */
-const WordPressContent: React.FC<WordPressContentProps> = ({ 
-  type, 
+export default function WordPressContent({
+  type,
   slug,
-  className = '' 
-}) => {
-  const { toast } = useToast();
-  
-  const { data, isLoading, error } = useQuery<WordPressPostContent | WordPressPageContent>({
+  showFeaturedImage = true,
+  showMetadata = true,
+}: WordPressContentProps) {
+  const {
+    data: content,
+    isLoading,
+    error,
+  } = useQuery({
     queryKey: [`/api/wordpress/${type}s/${slug}`],
-    retry: 1,
-    staleTime: 5 * 60 * 1000, // 5 minutes
+    queryFn: async () => {
+      const res = await fetch(`/api/wordpress/${type}s/${slug}`);
+      if (!res.ok) {
+        throw new Error(`Failed to fetch WordPress ${type}`);
+      }
+      return await res.json();
+    },
   });
-  
-  React.useEffect(() => {
-    if (error) {
-      toast({
-        title: `Error loading ${type}`,
-        description: `Could not load the ${type}: ${(error as Error).message}`,
-        variant: 'destructive',
-      });
-    }
-  }, [error, toast, type]);
-  
+
   if (isLoading) {
     return (
-      <div className="flex justify-center items-center py-10">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      <div className="space-y-4">
+        <Skeleton className="h-10 w-3/4" />
+        <Skeleton className="h-6 w-1/2" />
+        <Skeleton className="h-64 w-full" />
       </div>
     );
   }
-  
-  if (!data) {
+
+  if (error || !content) {
     return (
-      <div className="bg-muted/50 rounded-lg p-6 text-center">
-        <h2 className="text-xl font-semibold mb-2">Content Not Found</h2>
-        <p className="text-muted-foreground">
-          The {type} you're looking for could not be found.
-        </p>
-      </div>
+      <Alert variant="destructive">
+        <ExclamationTriangleIcon className="h-4 w-4" />
+        <AlertTitle>Error</AlertTitle>
+        <AlertDescription>
+          {error instanceof Error
+            ? error.message
+            : `Unable to load ${type} content`}
+        </AlertDescription>
+      </Alert>
     );
   }
-  
+
+  const post = content as WordPressPost;
+  const formattedDate = new Date(post.date).toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  });
+
   return (
-    <article className={`wordpress-content ${className}`}>
-      <header className="mb-6">
-        <h1 className="text-3xl font-bold mb-2">{data.title}</h1>
-        {type === 'post' && 'date' in data && (
-          <div className="flex items-center text-sm text-muted-foreground">
-            <time dateTime={data.date}>
-              {new Date(data.date).toLocaleDateString('en-US', { 
-                year: 'numeric', 
-                month: 'long', 
-                day: 'numeric' 
-              })}
-            </time>
-            {data.author && (
-              <>
-                <span className="mx-2">•</span>
-                <span>By {data.author.name}</span>
-              </>
+    <article className="space-y-6">
+      <header className="space-y-2">
+        <h1 className="text-3xl font-bold tracking-tight">{post.title}</h1>
+
+        {showMetadata && (
+          <div className="flex items-center gap-x-4 text-sm text-muted-foreground">
+            {post.author && (
+              <div className="flex items-center gap-x-2">
+                {post.author.avatar && (
+                  <img
+                    src={post.author.avatar}
+                    alt={post.author.name}
+                    className="h-8 w-8 rounded-full"
+                  />
+                )}
+                <span>{post.author.name}</span>
+              </div>
             )}
+            <time dateTime={post.date}>{formattedDate}</time>
           </div>
         )}
       </header>
-      
-      {data.featuredImage && (
-        <div className="mb-6">
-          <img 
-            src={data.featuredImage.url}
-            alt={data.featuredImage.alt}
-            className="w-full h-auto rounded-lg object-cover"
+
+      {showFeaturedImage && post.featuredImage && (
+        <div className="overflow-hidden rounded-lg">
+          <img
+            src={post.featuredImage}
+            alt={post.title}
+            className="w-full h-auto object-cover"
           />
         </div>
       )}
-      
-      <div 
-        className="prose prose-lg max-w-none dark:prose-invert"
-        dangerouslySetInnerHTML={{ __html: data.content }}
+
+      <div
+        className="prose max-w-none dark:prose-invert"
+        dangerouslySetInnerHTML={{ __html: post.content }}
       />
+
+      {type === 'post' && (
+        <footer className="mt-8 border-t pt-4">
+          <Link href="/blog" className="text-sm text-primary hover:underline">
+            ← Back to all posts
+          </Link>
+        </footer>
+      )}
     </article>
   );
-};
-
-export default WordPressContent;
+}
