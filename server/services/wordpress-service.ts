@@ -1,423 +1,539 @@
-/**
- * WordPress Service
- * 
- * This service handles communication with a WordPress site via the REST API
- * to fetch content, transform it, and make it available to the OurCasts application.
- */
-
-import axios from 'axios';
-import { logger } from '../utils/logger';
-import { z } from 'zod';
+import fetch from 'node-fetch';
 import NodeCache from 'node-cache';
+import { createLogger } from '../utils/logger';
 
-// Define the schema for WordPress configuration
-export const WordPressConfigSchema = z.object({
-  siteUrl: z.string().url().min(1),
-  apiPath: z.string().default('/wp-json/wp/v2'),
-  apiKey: z.string().optional(),
-  cacheDuration: z.number().min(0).default(300), // in seconds
-  categories: z.array(z.number()).optional(),
-  tags: z.array(z.number()).optional(),
-  contentTypes: z.array(z.string()).default(['posts', 'pages']),
-  customEndpoints: z.array(z.string()).optional(),
-});
+const logger = createLogger('WordPressService');
 
-export type WordPressConfig = z.infer<typeof WordPressConfigSchema>;
-
-// WordPress post/page interfaces
+// Define types for WordPress data
 export interface WordPressPost {
   id: number;
-  date: string;
-  modified: string;
-  slug: string;
-  status: string;
-  type: string;
-  link: string;
   title: {
     rendered: string;
   };
+  slug: string;
+  date: string;
+  modified: string;
   content: {
     rendered: string;
-    protected: boolean;
   };
   excerpt: {
     rendered: string;
-    protected: boolean;
   };
-  author: number;
   featured_media: number;
-  categories?: number[];
-  tags?: number[];
+  author: number;
+  categories: number[];
+  tags: number[];
   _embedded?: {
     author?: Array<{
       id: number;
       name: string;
-      url: string;
-      avatar_urls?: Record<string, string>;
+      avatar_urls?: {
+        [key: string]: string;
+      };
     }>;
     'wp:featuredmedia'?: Array<{
-      id: number;
       source_url: string;
-      alt_text?: string;
       media_details?: {
-        width: number;
-        height: number;
-        sizes?: Record<string, { source_url: string }>;
+        sizes?: {
+          [key: string]: {
+            source_url: string;
+          };
+        };
       };
     }>;
   };
 }
 
-export interface WordPressCategoryTag {
+export interface WordPressCategory {
   id: number;
-  count: number;
-  description: string;
-  link: string;
   name: string;
   slug: string;
-  taxonomy: string;
-  parent: number;
+  count: number;
 }
 
-class WordPressService {
-  private config: WordPressConfig = {
-    siteUrl: '',
-    apiPath: '/wp-json/wp/v2',
-    cacheDuration: 300,
-    contentTypes: ['posts', 'pages'],
-  };
-  
-  private cache: NodeCache;
-  private lastSyncTime: Date | null = null;
-  private ready = false;
+export interface WordPressTag {
+  id: number;
+  name: string;
+  slug: string;
+  count: number;
+}
 
-  constructor() {
-    // Initialize cache with default TTL of 5 minutes
+export interface WordPressAuthor {
+  id: number;
+  name: string;
+  slug: string;
+  avatar_urls: {
+    [key: string]: string;
+  };
+}
+
+export interface WordPressConfig {
+  url: string;
+  apiPath: string;
+  cacheTTL: number;
+  enableCaching: boolean;
+  featuredImageSize: string;
+  excludedCategories: string;
+}
+
+// Default WordPress configuration
+const DEFAULT_CONFIG: WordPressConfig = {
+  url: '',
+  apiPath: '/wp-json/wp/v2',
+  cacheTTL: 3600, // 1 hour in seconds
+  enableCaching: true,
+  featuredImageSize: 'large',
+  excludedCategories: '',
+};
+
+// Singleton pattern for WordPress Service
+class WordPressService {
+  private static instance: WordPressService;
+  private cache: NodeCache;
+  private config: WordPressConfig;
+  private lastCacheClear: Date | null = null;
+
+  private constructor() {
+    this.config = { ...DEFAULT_CONFIG };
     this.cache = new NodeCache({
-      stdTTL: 300,
-      checkperiod: 120,
+      stdTTL: this.config.cacheTTL,
+      checkperiod: 120, // Check for expired keys every 2 minutes
+      useClones: false,
+    });
+
+    // Log cache events
+    this.cache.on('expired', (key) => {
+      logger.info(`Cache item expired: ${key}`);
+    });
+
+    this.cache.on('set', (key) => {
+      logger.debug(`Cache item set: ${key}`);
+    });
+
+    this.cache.on('del', (key) => {
+      logger.debug(`Cache item deleted: ${key}`);
     });
   }
 
-  /**
-   * Configure the WordPress service
-   */
-  configure(config: Partial<WordPressConfig>): void {
-    this.config = {
-      ...this.config,
-      ...config,
-    };
-    
-    // Update cache TTL based on config
-    this.cache.options.stdTTL = this.config.cacheDuration;
-    
-    if (this.config.siteUrl) {
-      this.ready = true;
-      logger.info(`WordPress service configured with site: ${this.config.siteUrl}`);
-    } else {
-      this.ready = false;
-      logger.warn('WordPress service configuration missing site URL');
+  public static getInstance(): WordPressService {
+    if (!WordPressService.instance) {
+      WordPressService.instance = new WordPressService();
     }
+    return WordPressService.instance;
   }
 
-  /**
-   * Get the current WordPress configuration
-   */
-  getConfig(): WordPressConfig {
+  // Configuration management
+  public getConfig(): WordPressConfig {
     return { ...this.config };
   }
 
-  /**
-   * Get posts from WordPress
-   */
-  async getPosts(options: {
-    page?: number;
-    perPage?: number;
-    search?: string;
-    categories?: number[];
-    tags?: number[];
-    embed?: boolean;
-  }): Promise<WordPressPost[]> {
-    this.checkReady();
+  public async setConfig(newConfig: Partial<WordPressConfig>): Promise<WordPressConfig> {
+    this.config = { ...this.config, ...newConfig };
     
-    const {
-      page = 1,
-      perPage = 10,
-      search = '',
-      categories = [],
-      tags = [],
-      embed = false,
-    } = options;
+    // Update cache TTL if it has changed
+    if (newConfig.cacheTTL && newConfig.cacheTTL !== this.cache.options.stdTTL) {
+      this.cache.options.stdTTL = newConfig.cacheTTL;
+    }
     
-    const cacheKey = `posts:${page}:${perPage}:${search}:${categories.join(',')}:${tags.join(',')}:${embed}`;
-    const cachedData = this.cache.get<WordPressPost[]>(cacheKey);
+    // If caching is disabled, clear the cache
+    if (newConfig.enableCaching === false) {
+      this.clearCache();
+    }
     
-    if (cachedData) {
-      return cachedData;
+    return this.getConfig();
+  }
+
+  // Test the WordPress connection
+  public async testConnection(): Promise<{ success: boolean; message: string }> {
+    try {
+      if (!this.config.url) {
+        return { success: false, message: 'WordPress URL is not configured' };
+      }
+
+      const response = await fetch(`${this.config.url}${this.config.apiPath}/posts?per_page=1`);
+      
+      if (!response.ok) {
+        const errorText = await response.text();
+        logger.error(`WordPress connection test failed: ${errorText}`);
+        return { 
+          success: false, 
+          message: `Connection failed with status ${response.status}: ${errorText}` 
+        };
+      }
+      
+      return { success: true, message: 'Connection successful' };
+    } catch (error) {
+      logger.error('WordPress connection test error:', error);
+      return { 
+        success: false, 
+        message: `Connection error: ${error instanceof Error ? error.message : String(error)}` 
+      };
+    }
+  }
+
+  // Cache management
+  public clearCache(): number {
+    const keysDeleted = this.cache.flushAll();
+    this.lastCacheClear = new Date();
+    logger.info(`Cleared WordPress cache, ${keysDeleted} items removed`);
+    return keysDeleted;
+  }
+
+  public getCacheStats() {
+    const stats = this.cache.getStats();
+    const keys = this.cache.keys();
+    
+    const postKeys = keys.filter(k => k.startsWith('post:'));
+    const pageKeys = keys.filter(k => k.startsWith('page:'));
+    
+    let totalSize = 0;
+    for (const key of keys) {
+      const item = this.cache.get(key);
+      // Approximate size calculation based on JSON stringification
+      if (item) {
+        totalSize += JSON.stringify(item).length;
+      }
+    }
+    
+    // Convert size to human-readable format
+    const formatSize = (bytes: number): string => {
+      if (bytes < 1024) return `${bytes} B`;
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    };
+    
+    return {
+      posts: postKeys.length,
+      pages: pageKeys.length,
+      total: keys.length,
+      hits: stats.hits,
+      misses: stats.misses,
+      size: formatSize(totalSize),
+      ttl: this.config.cacheTTL,
+      lastClear: this.lastCacheClear,
+    };
+  }
+
+  // Fetch WordPress content
+  private async fetchFromWordPress<T>(endpoint: string, params: Record<string, string> = {}): Promise<T> {
+    if (!this.config.url) {
+      throw new Error('WordPress URL is not configured');
+    }
+
+    const queryParams = new URLSearchParams(params).toString();
+    const url = `${this.config.url}${this.config.apiPath}${endpoint}${queryParams ? `?${queryParams}` : ''}`;
+    
+    logger.debug(`Fetching from WordPress: ${url}`);
+    
+    const response = await fetch(url);
+    
+    if (!response.ok) {
+      const errorText = await response.text();
+      logger.error(`WordPress API error (${response.status}): ${errorText}`);
+      throw new Error(`WordPress API error: ${response.status} ${response.statusText}`);
+    }
+    
+    return response.json() as Promise<T>;
+  }
+
+  // Transform WordPress post to a simpler format
+  private transformPost(post: WordPressPost): any {
+    // Extract featured image URL based on configured size
+    let featuredImage = null;
+    if (post._embedded?.['wp:featuredmedia']?.[0]) {
+      const media = post._embedded['wp:featuredmedia'][0];
+      if (this.config.featuredImageSize && 
+          media.media_details?.sizes?.[this.config.featuredImageSize]) {
+        featuredImage = media.media_details.sizes[this.config.featuredImageSize].source_url;
+      } else {
+        featuredImage = media.source_url;
+      }
+    }
+    
+    // Extract author information
+    let author = null;
+    if (post._embedded?.author?.[0]) {
+      const wpAuthor = post._embedded.author[0];
+      let avatar = null;
+      if (wpAuthor.avatar_urls) {
+        // Get the largest avatar
+        const sizes = Object.keys(wpAuthor.avatar_urls).map(Number).sort((a, b) => b - a);
+        if (sizes.length > 0) {
+          avatar = wpAuthor.avatar_urls[sizes[0].toString()];
+        }
+      }
+      
+      author = {
+        id: wpAuthor.id,
+        name: wpAuthor.name,
+        avatar
+      };
+    }
+    
+    return {
+      id: post.id,
+      title: post.title.rendered,
+      slug: post.slug,
+      date: post.date,
+      modified: post.modified,
+      content: post.content.rendered,
+      excerpt: post.excerpt.rendered,
+      featuredImage,
+      author,
+      categories: post.categories,
+      tags: post.tags
+    };
+  }
+
+  // Public API methods
+  public async getPosts(page = 1, perPage = 10, categories: number[] = [], tags: number[] = [], search = ''): Promise<any> {
+    const cacheKey = `posts:${page}:${perPage}:${categories.join(',')}:${tags.join(',')}:${search}`;
+    
+    if (this.config.enableCaching) {
+      const cached = this.cache.get(cacheKey);
+      if (cached) {
+        logger.debug(`Cache hit for ${cacheKey}`);
+        return cached;
+      }
+    }
+    
+    // Build query parameters
+    const params: Record<string, string> = {
+      page: page.toString(),
+      per_page: perPage.toString(),
+      _embed: 'true', // Include embedded resources like featured images and authors
+    };
+    
+    if (categories.length > 0) {
+      params.categories = categories.join(',');
+    }
+    
+    if (tags.length > 0) {
+      params.tags = tags.join(',');
+    }
+    
+    if (search) {
+      params.search = search;
+    }
+    
+    // Exclude categories if configured
+    if (this.config.excludedCategories) {
+      params.categories_exclude = this.config.excludedCategories;
     }
     
     try {
-      const params: Record<string, any> = {
+      const response = await fetch(`${this.config.url}${this.config.apiPath}/posts?${new URLSearchParams(params)}`);
+      
+      if (!response.ok) {
+        throw new Error(`WordPress API error: ${response.status} ${response.statusText}`);
+      }
+      
+      const wpPosts = await response.json() as WordPressPost[];
+      const totalPosts = parseInt(response.headers.get('X-WP-Total') || '0', 10);
+      const totalPages = parseInt(response.headers.get('X-WP-TotalPages') || '0', 10);
+      
+      const transformedPosts = wpPosts.map(post => this.transformPost(post));
+      
+      const result = {
+        posts: transformedPosts,
+        total: totalPosts,
         page,
-        per_page: perPage,
-        _embed: embed ? 1 : 0,
+        perPage,
+        totalPages
       };
       
-      if (search) params.search = search;
-      if (categories.length > 0) params.categories = categories.join(',');
-      if (tags.length > 0) params.tags = tags.join(',');
+      if (this.config.enableCaching) {
+        this.cache.set(cacheKey, result);
+      }
       
-      const response = await axios.get<WordPressPost[]>(
-        `${this.config.siteUrl}${this.config.apiPath}/posts`,
-        { params }
-      );
-      
-      this.cache.set(cacheKey, response.data, this.config.cacheDuration);
-      this.lastSyncTime = new Date();
-      return response.data;
+      return result;
     } catch (error) {
       logger.error('Error fetching WordPress posts:', error);
-      throw new Error('Failed to fetch posts from WordPress');
+      throw error;
     }
   }
 
-  /**
-   * Get a single post by slug
-   */
-  async getPostBySlug(slug: string, embed: boolean = true): Promise<WordPressPost | null> {
-    this.checkReady();
+  public async getPost(slug: string): Promise<any> {
+    const cacheKey = `post:${slug}`;
     
-    const cacheKey = `post:${slug}:${embed}`;
-    const cachedData = this.cache.get<WordPressPost>(cacheKey);
-    
-    if (cachedData) {
-      return cachedData;
+    if (this.config.enableCaching) {
+      const cached = this.cache.get(cacheKey);
+      if (cached) {
+        logger.debug(`Cache hit for ${cacheKey}`);
+        return cached;
+      }
     }
     
     try {
-      const params: Record<string, any> = {
+      const params = {
         slug,
-        _embed: embed ? 1 : 0,
+        _embed: 'true'
       };
       
-      const response = await axios.get<WordPressPost[]>(
-        `${this.config.siteUrl}${this.config.apiPath}/posts`,
-        { params }
-      );
+      const response = await fetch(`${this.config.url}${this.config.apiPath}/posts?${new URLSearchParams(params)}`);
       
-      if (response.data.length === 0) {
-        return null;
+      if (!response.ok) {
+        if (response.status === 404) {
+          throw new Error(`Post not found: ${slug}`);
+        }
+        throw new Error(`WordPress API error: ${response.status} ${response.statusText}`);
       }
       
-      const post = response.data[0];
-      this.cache.set(cacheKey, post, this.config.cacheDuration);
-      return post;
+      const wpPosts = await response.json() as WordPressPost[];
+      
+      if (wpPosts.length === 0) {
+        throw new Error(`Post not found: ${slug}`);
+      }
+      
+      const transformedPost = this.transformPost(wpPosts[0]);
+      
+      if (this.config.enableCaching) {
+        this.cache.set(cacheKey, transformedPost);
+        this.cache.set(`post:id:${transformedPost.id}`, transformedPost);
+      }
+      
+      return transformedPost;
     } catch (error) {
-      logger.error(`Error fetching WordPress post by slug ${slug}:`, error);
-      return null;
+      logger.error(`Error fetching WordPress post by slug "${slug}":`, error);
+      throw error;
     }
   }
 
-  /**
-   * Get a single page by slug
-   */
-  async getPageBySlug(slug: string, embed: boolean = true): Promise<WordPressPost | null> {
-    this.checkReady();
+  public async getPage(slug: string): Promise<any> {
+    const cacheKey = `page:${slug}`;
     
-    const cacheKey = `page:${slug}:${embed}`;
-    const cachedData = this.cache.get<WordPressPost>(cacheKey);
-    
-    if (cachedData) {
-      return cachedData;
+    if (this.config.enableCaching) {
+      const cached = this.cache.get(cacheKey);
+      if (cached) {
+        logger.debug(`Cache hit for ${cacheKey}`);
+        return cached;
+      }
     }
     
     try {
-      const params: Record<string, any> = {
+      const params = {
         slug,
-        _embed: embed ? 1 : 0,
+        _embed: 'true'
       };
       
-      const response = await axios.get<WordPressPost[]>(
-        `${this.config.siteUrl}${this.config.apiPath}/pages`,
-        { params }
-      );
+      const response = await fetch(`${this.config.url}${this.config.apiPath}/pages?${new URLSearchParams(params)}`);
       
-      if (response.data.length === 0) {
-        return null;
+      if (!response.ok) {
+        if (response.status === 404) {
+          throw new Error(`Page not found: ${slug}`);
+        }
+        throw new Error(`WordPress API error: ${response.status} ${response.statusText}`);
       }
       
-      const page = response.data[0];
-      this.cache.set(cacheKey, page, this.config.cacheDuration);
-      return page;
+      const wpPages = await response.json() as WordPressPost[];
+      
+      if (wpPages.length === 0) {
+        throw new Error(`Page not found: ${slug}`);
+      }
+      
+      const transformedPage = this.transformPost(wpPages[0]);
+      
+      if (this.config.enableCaching) {
+        this.cache.set(cacheKey, transformedPage);
+        this.cache.set(`page:id:${transformedPage.id}`, transformedPage);
+      }
+      
+      return transformedPage;
     } catch (error) {
-      logger.error(`Error fetching WordPress page by slug ${slug}:`, error);
-      return null;
+      logger.error(`Error fetching WordPress page by slug "${slug}":`, error);
+      throw error;
     }
   }
 
-  /**
-   * Get categories from WordPress
-   */
-  async getCategories(): Promise<WordPressCategoryTag[]> {
-    this.checkReady();
-    
+  public async getCategories(): Promise<WordPressCategory[]> {
     const cacheKey = 'categories';
-    const cachedData = this.cache.get<WordPressCategoryTag[]>(cacheKey);
     
-    if (cachedData) {
-      return cachedData;
+    if (this.config.enableCaching) {
+      const cached = this.cache.get<WordPressCategory[]>(cacheKey);
+      if (cached) {
+        logger.debug(`Cache hit for ${cacheKey}`);
+        return cached;
+      }
     }
     
     try {
-      const response = await axios.get<WordPressCategoryTag[]>(
-        `${this.config.siteUrl}${this.config.apiPath}/categories`,
-        { params: { per_page: 100 } }
-      );
+      const response = await fetch(`${this.config.url}${this.config.apiPath}/categories?per_page=100`);
       
-      this.cache.set(cacheKey, response.data, this.config.cacheDuration);
-      return response.data;
+      if (!response.ok) {
+        throw new Error(`WordPress API error: ${response.status} ${response.statusText}`);
+      }
+      
+      const categories = await response.json() as WordPressCategory[];
+      
+      if (this.config.enableCaching) {
+        this.cache.set(cacheKey, categories);
+      }
+      
+      return categories;
     } catch (error) {
       logger.error('Error fetching WordPress categories:', error);
-      return [];
+      throw error;
     }
   }
 
-  /**
-   * Get tags from WordPress
-   */
-  async getTags(): Promise<WordPressCategoryTag[]> {
-    this.checkReady();
-    
+  public async getTags(): Promise<WordPressTag[]> {
     const cacheKey = 'tags';
-    const cachedData = this.cache.get<WordPressCategoryTag[]>(cacheKey);
     
-    if (cachedData) {
-      return cachedData;
-    }
-    
-    try {
-      const response = await axios.get<WordPressCategoryTag[]>(
-        `${this.config.siteUrl}${this.config.apiPath}/tags`,
-        { params: { per_page: 100 } }
-      );
-      
-      this.cache.set(cacheKey, response.data, this.config.cacheDuration);
-      return response.data;
-    } catch (error) {
-      logger.error('Error fetching WordPress tags:', error);
-      return [];
-    }
-  }
-
-  /**
-   * Clear the WordPress content cache
-   */
-  clearCache(): void {
-    this.cache.flushAll();
-    logger.info('WordPress content cache cleared');
-  }
-
-  /**
-   * Sanitize WordPress content to work with the OurCasts site styling
-   */
-  sanitizeContent(content: string): string {
-    // This function can be extended with more sophisticated content transformations
-    // For now, we'll just do some basic transformations
-    
-    // Replace WordPress image paths with full URLs if they're relative
-    content = content.replace(
-      /src="\/wp-content/g,
-      `src="${this.config.siteUrl}/wp-content`
-    );
-    
-    // Replace WordPress-specific classes with appropriate OurCasts classes
-    content = content.replace(
-      /class="wp-block-image/g,
-      'class="my-6 w-full rounded-lg overflow-hidden'
-    );
-    
-    content = content.replace(
-      /class="wp-block-heading/g,
-      'class="text-xl font-semibold mt-6 mb-2'
-    );
-    
-    return content;
-  }
-
-  /**
-   * Extract featured image from WordPress post
-   */
-  extractFeaturedImage(post: WordPressPost): string | null {
-    if (!post._embedded || !post._embedded['wp:featuredmedia'] || !post._embedded['wp:featuredmedia'][0]) {
-      return null;
-    }
-    
-    const media = post._embedded['wp:featuredmedia'][0];
-    return media.source_url || null;
-  }
-
-  /**
-   * Synchronize content from WordPress (force refresh)
-   */
-  async syncContent(): Promise<{ success: boolean; message: string }> {
-    try {
-      this.clearCache();
-      
-      // Fetch core content types to warm the cache
-      await this.getPosts({ perPage: 5, embed: true });
-      await this.getCategories();
-      
-      this.lastSyncTime = new Date();
-      
-      return {
-        success: true,
-        message: 'WordPress content synchronized successfully',
-      };
-    } catch (error) {
-      logger.error('Error synchronizing WordPress content:', error);
-      return {
-        success: false,
-        message: error instanceof Error ? error.message : 'Unknown error',
-      };
-    }
-  }
-
-  /**
-   * Get estimated cache size in kilobytes
-   */
-  getCacheSize(): number {
-    const keys = this.cache.keys();
-    let totalSize = 0;
-    
-    for (const key of keys) {
-      const value = this.cache.get(key);
-      if (value) {
-        // Rough estimate of size in bytes (JSON.stringify is not perfect but gives an approximation)
-        const bytes = JSON.stringify(value).length;
-        totalSize += bytes;
+    if (this.config.enableCaching) {
+      const cached = this.cache.get<WordPressTag[]>(cacheKey);
+      if (cached) {
+        logger.debug(`Cache hit for ${cacheKey}`);
+        return cached;
       }
     }
     
-    // Convert bytes to kilobytes
-    return Math.round(totalSize / 1024);
+    try {
+      const response = await fetch(`${this.config.url}${this.config.apiPath}/tags?per_page=100`);
+      
+      if (!response.ok) {
+        throw new Error(`WordPress API error: ${response.status} ${response.statusText}`);
+      }
+      
+      const tags = await response.json() as WordPressTag[];
+      
+      if (this.config.enableCaching) {
+        this.cache.set(cacheKey, tags);
+      }
+      
+      return tags;
+    } catch (error) {
+      logger.error('Error fetching WordPress tags:', error);
+      throw error;
+    }
   }
 
-  /**
-   * Get the last time content was synced
-   */
-  getLastSyncTime(): Date | null {
-    return this.lastSyncTime;
-  }
-
-  /**
-   * Check if the service is ready to use
-   */
-  private checkReady(): void {
-    if (!this.ready) {
-      throw new Error('WordPress service is not configured properly');
+  // Sync all content (useful for pre-caching)
+  public async syncContent(): Promise<{ posts: number; pages: number }> {
+    try {
+      logger.info('Starting WordPress content sync');
+      
+      // Get most recent posts
+      const posts = await this.getPosts(1, 20);
+      
+      // Get a few popular pages
+      const pageSlugs = ['about', 'contact', 'privacy-policy', 'terms-of-service'];
+      const pages = await Promise.allSettled(
+        pageSlugs.map(slug => this.getPage(slug))
+      );
+      
+      const successfulPages = pages.filter(p => p.status === 'fulfilled').length;
+      
+      logger.info(`WordPress sync complete, cached ${posts.posts.length} posts and ${successfulPages} pages`);
+      
+      return {
+        posts: posts.posts.length,
+        pages: successfulPages
+      };
+    } catch (error) {
+      logger.error('Error syncing WordPress content:', error);
+      throw error;
     }
   }
 }
 
-// Export a singleton instance
-export const wordpressService = new WordPressService();
+export default WordPressService.getInstance();
