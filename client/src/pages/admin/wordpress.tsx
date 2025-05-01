@@ -1,176 +1,104 @@
 import React from "react";
-import AdminLayout from "@/components/admin/layout";
-import { usePermission } from "@/hooks/use-permission";
 import { Helmet } from "react-helmet";
-import { useQuery } from "@tanstack/react-query";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Loader2, AlertTriangle } from "lucide-react";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import WordPressConfig from "@/components/admin/wordpress-config";
-import { Separator } from "@/components/ui/separator";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui/tabs";
+import { useQueryClient } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { Loader2, RefreshCw } from "lucide-react";
 
-const WordPressAdminPage = () => {
-  const hasPermission = usePermission("manage-wordpress");
-  
-  // Fetch WordPress stats
-  const { data: stats, isLoading, error } = useQuery({
-    queryKey: ["/api/wordpress/stats"],
-    queryFn: async () => {
-      try {
-        // Fetch posts count
-        const postsRes = await fetch("/api/wordpress/posts?perPage=1");
-        const postsData = await postsRes.json();
-        
-        // Fetch categories
-        const categoriesRes = await fetch("/api/wordpress/categories");
-        const categoriesData = await categoriesRes.json();
-        
-        // Fetch pages
-        const pagesRes = await fetch("/api/wordpress/pages");
-        const pagesData = await pagesRes.json();
-        
-        return {
-          postsCount: postsData.total || 0,
-          categoriesCount: categoriesData.length || 0,
-          pagesCount: pagesData.length || 0,
-          lastFetched: new Date().toISOString(),
-        };
-      } catch (error) {
-        console.error("Error fetching WordPress stats:", error);
-        return {
-          postsCount: 0,
-          categoriesCount: 0,
-          pagesCount: 0,
-          lastFetched: null,
-        };
-      }
-    },
-    enabled: hasPermission,
-    refetchOnWindowFocus: false,
-  });
+const AdminWordPressPage: React.FC = () => {
+  const queryClient = useQueryClient();
+  const [isRefreshing, setIsRefreshing] = React.useState(false);
 
-  // Check if user has permission to access this page
-  if (hasPermission === false) {
-    return (
-      <AdminLayout>
-        <Helmet>
-          <title>WordPress Admin - OurCasts</title>
-        </Helmet>
-        <div className="p-4">
-          <Alert variant="destructive">
-            <AlertTriangle className="h-4 w-4" />
-            <AlertTitle>Access Denied</AlertTitle>
-            <AlertDescription>
-              You do not have permission to access the WordPress administration page.
-            </AlertDescription>
-          </Alert>
-        </div>
-      </AdminLayout>
-    );
-  }
+  const handleRefreshAllData = async () => {
+    setIsRefreshing(true);
+    try {
+      // Invalidate all WordPress related queries
+      await queryClient.invalidateQueries({
+        queryKey: ["/api/wordpress"],
+      });
+      await queryClient.invalidateQueries({
+        queryKey: ["/api/wordpress/config"],
+      });
+      await queryClient.invalidateQueries({
+        queryKey: ["/api/wordpress/posts"],
+      });
+      await queryClient.invalidateQueries({
+        queryKey: ["/api/wordpress/categories"],
+      });
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
 
   return (
-    <AdminLayout>
+    <>
       <Helmet>
-        <title>WordPress Admin - OurCasts</title>
+        <title>WordPress Management | OurCasts Admin</title>
       </Helmet>
-      <div className="p-4 space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+
+      <div className="space-y-6 p-6">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-bold">WordPress Integration</h1>
+            <h1 className="text-2xl font-bold tracking-tight">
+              WordPress Management
+            </h1>
             <p className="text-muted-foreground">
-              Manage content integration with WordPress
+              Configure and manage WordPress integration settings
             </p>
           </div>
-          <div>
-            <Badge variant="outline" className="text-sm py-1 bg-primary/10">
-              Admin Only
-            </Badge>
-          </div>
+          <Button
+            variant="outline"
+            onClick={handleRefreshAllData}
+            disabled={isRefreshing}
+          >
+            {isRefreshing ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Refreshing...
+              </>
+            ) : (
+              <>
+                <RefreshCw className="mr-2 h-4 w-4" />
+                Refresh Data
+              </>
+            )}
+          </Button>
         </div>
 
-        <Tabs defaultValue="settings" className="w-full">
-          <TabsList className="grid w-full grid-cols-2 mb-4">
+        <Tabs defaultValue="settings">
+          <TabsList className="mb-4">
             <TabsTrigger value="settings">Settings</TabsTrigger>
-            <TabsTrigger value="stats">Statistics</TabsTrigger>
+            <TabsTrigger value="content">Content</TabsTrigger>
           </TabsList>
-          
-          <TabsContent value="settings" className="mt-0">
+
+          <TabsContent value="settings" className="space-y-4">
             <WordPressConfig />
           </TabsContent>
-          
-          <TabsContent value="stats" className="mt-0">
-            <Card>
-              <CardHeader>
-                <CardTitle>WordPress Content Statistics</CardTitle>
-                <CardDescription>
-                  Overview of content available from the connected WordPress site
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                {isLoading ? (
-                  <div className="flex items-center justify-center p-8">
-                    <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-                  </div>
-                ) : error ? (
-                  <Alert variant="destructive">
-                    <AlertTriangle className="h-4 w-4" />
-                    <AlertTitle>Error</AlertTitle>
-                    <AlertDescription>
-                      Failed to fetch WordPress statistics
-                    </AlertDescription>
-                  </Alert>
-                ) : (
-                  <div className="space-y-6">
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                      <Card>
-                        <CardHeader className="py-4">
-                          <CardTitle className="text-xl">Blog Posts</CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                          <p className="text-4xl font-bold">{stats?.postsCount || 0}</p>
-                        </CardContent>
-                      </Card>
-                      
-                      <Card>
-                        <CardHeader className="py-4">
-                          <CardTitle className="text-xl">Categories</CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                          <p className="text-4xl font-bold">{stats?.categoriesCount || 0}</p>
-                        </CardContent>
-                      </Card>
-                      
-                      <Card>
-                        <CardHeader className="py-4">
-                          <CardTitle className="text-xl">Pages</CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                          <p className="text-4xl font-bold">{stats?.pagesCount || 0}</p>
-                        </CardContent>
-                      </Card>
-                    </div>
-                    
-                    <Separator />
-                    
-                    <div className="text-sm text-muted-foreground">
-                      <p>
-                        Last fetched: {stats?.lastFetched 
-                          ? new Date(stats.lastFetched).toLocaleString() 
-                          : 'Never'}
-                      </p>
-                    </div>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+
+          <TabsContent value="content" className="space-y-4">
+            <div className="rounded-lg border p-6 bg-card text-card-foreground">
+              <h3 className="text-lg font-medium mb-2">WordPress Content Management</h3>
+              <p className="text-muted-foreground mb-4">
+                Content management features coming soon. These will include:
+              </p>
+              <ul className="list-disc pl-5 space-y-1 text-muted-foreground">
+                <li>Manually syncing specific pages or posts</li>
+                <li>Setting featured posts for the homepage</li>
+                <li>Managing category display order</li>
+                <li>Configuring related posts settings</li>
+              </ul>
+            </div>
           </TabsContent>
         </Tabs>
       </div>
-    </AdminLayout>
+    </>
   );
 };
 
-export default WordPressAdminPage;
+export default AdminWordPressPage;

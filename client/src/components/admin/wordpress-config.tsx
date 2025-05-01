@@ -77,12 +77,10 @@ const WordPressConfig: React.FC = () => {
   // Save configuration mutation
   const saveMutation = useMutation({
     mutationFn: async (data: WordPressConfig) => {
-      const response = await apiRequest(
-        "POST",
-        "/api/wordpress/config",
-        data
-      );
-      return response.json();
+      return await apiRequest("/api/wordpress/config", { 
+        method: "POST", 
+        data 
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/wordpress/config"] });
@@ -103,12 +101,10 @@ const WordPressConfig: React.FC = () => {
   // Test connection mutation
   const testConnectionMutation = useMutation({
     mutationFn: async () => {
-      const response = await apiRequest(
-        "POST",
-        "/api/wordpress/test-connection",
-        { apiUrl: formState.apiUrl }
-      );
-      return response.json();
+      return await apiRequest("/api/wordpress/test-connection", {
+        method: "POST",
+        data: { apiUrl: formState.apiUrl }
+      });
     },
     onSuccess: (data) => {
       toast({
@@ -128,8 +124,9 @@ const WordPressConfig: React.FC = () => {
   // Clear cache mutation
   const clearCacheMutation = useMutation({
     mutationFn: async () => {
-      const response = await apiRequest("POST", "/api/wordpress/clear-cache");
-      return response.json();
+      return await apiRequest("/api/wordpress/clear-cache", {
+        method: "POST"
+      });
     },
     onSuccess: () => {
       toast({
