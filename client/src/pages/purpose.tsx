@@ -8,7 +8,6 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useLocation } from "wouter";
-import { ResilientImage } from "@/components/ui/resilient-image";
 import {
   MapPin,
   Users,
@@ -217,16 +216,10 @@ export default function PurposePage() {
               </p>
             </div>
             <div className="relative h-[300px] bg-black/5 overflow-hidden">
-              <ResilientImage 
+              <img 
                 src="/images/image_1745976040575.png" 
                 alt="Creek data dashboard showing water levels and flow rates" 
                 className="object-cover w-full h-full object-center"
-                fallbackSources={[
-                  "/attached_assets/image_1745976040575.png",
-                  "/uploads/2910f56bac7cd5afd27b7c84d5f5c4df.jpg", 
-                  "/lure-images/crankbait.svg"
-                ]}
-                placeholderUrl="https://placehold.co/600x400/e6f7ff/0099cc?text=Creek+Data+Dashboard"
               />
               <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/60 to-transparent p-4">
                 <p className="text-white text-sm font-medium">
@@ -248,16 +241,10 @@ export default function PurposePage() {
               </p>
             </div>
             <div className="relative h-[300px] bg-black/5 overflow-hidden">
-              <ResilientImage 
+              <img 
                 src="/images/IMG_7423.png" 
                 alt="Creator progression levels showing achievements and rewards" 
                 className="object-cover w-full h-full object-center"
-                fallbackSources={[
-                  "/attached_assets/IMG_7423.png",
-                  "/uploads/c54b85daeef50bdb1afc64f437da9d73.png",
-                  "/lure-images/spinnerbait.svg"
-                ]}
-                placeholderUrl="https://placehold.co/600x400/f0e6ff/6600cc?text=Creator+Progression+System"
               />
               <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/60 to-transparent p-4">
                 <p className="text-white text-sm font-medium">
@@ -281,16 +268,10 @@ export default function PurposePage() {
               </p>
             </div>
             <div className="relative h-[300px] bg-black/5 overflow-hidden">
-              <ResilientImage 
+              <img 
                 src="/images/current-casts-logo.jpg" 
                 alt="Notification preferences showing SMS, email and in-app options" 
                 className="object-cover w-full h-full object-center"
-                fallbackSources={[
-                  "/attached_assets/current-casts-logo.jpg",
-                  "/uploads/2910f56bac7cd5afd27b7c84d5f5c4df.jpg",
-                  "/lure-images/crankbait.svg"
-                ]}
-                placeholderUrl="https://placehold.co/800x400/ffe6e6/cc0000?text=Multi-channel+Notifications"
               />
               <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/60 to-transparent p-4">
                 <p className="text-white text-sm font-medium">
@@ -312,16 +293,10 @@ export default function PurposePage() {
               </p>
             </div>
             <div className="relative h-[300px] bg-black/5 overflow-hidden">
-              <ResilientImage 
+              <img 
                 src="/images/original-23c8c3af4bc6d1367520db446a80efc2 (1).webp" 
                 alt="Mobile view of the OurCasts application" 
                 className="object-cover w-full h-full object-center"
-                fallbackSources={[
-                  "/attached_assets/original-23c8c3af4bc6d1367520db446a80efc2 (1).webp",
-                  "/uploads/cd87b8d0a6fbdd2eaa5a84a99b6abc00.jpg",
-                  "/lure-images/topwater.svg"
-                ]}
-                placeholderUrl="https://placehold.co/600x400/e6ffec/009933?text=Mobile+Experience"
               />
               <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/60 to-transparent p-4">
                 <p className="text-white text-sm font-medium">
