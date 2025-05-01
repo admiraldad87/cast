@@ -1135,6 +1135,25 @@ export const pageSeoSettingsRelations = relations(pageSeoSettings, ({ one }) => 
 export type PageSeoSettings = typeof pageSeoSettings.$inferSelect;
 export type InsertPageSeoSettings = typeof pageSeoSettings.$inferInsert;
 
+// WordPress integration
+export const wordpressConfigs = pgTable("wordpress_configs", {
+  id: serial("id").primaryKey(),
+  url: text("url"),
+  apiPath: text("api_path").default("/wp-json/wp/v2"),
+  cacheTTL: integer("cache_ttl").default(3600), // 1 hour in seconds
+  enableCaching: boolean("enable_caching").default(true),
+  featuredImageSize: text("featured_image_size").default("large"),
+  excludedCategories: text("excluded_categories"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+  updatedBy: integer("updated_by").references(() => users.id),
+});
+
+export type WordpressConfig = typeof wordpressConfigs.$inferSelect;
+export type InsertWordpressConfig = typeof wordpressConfigs.$inferInsert;
+export const insertWordpressConfigSchema = createInsertSchema(wordpressConfigs);
+export const selectWordpressConfigSchema = createSelectSchema(wordpressConfigs);
+
 export const insertPageSeoSettingsSchema = createInsertSchema(pageSeoSettings, {
   route: z.string().min(1, "Route is required"),
   title: z.string().min(1, "Title is required"),

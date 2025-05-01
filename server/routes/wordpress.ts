@@ -1,225 +1,207 @@
-import { Router } from 'express';
-import wordpressService, { WordPressConfig } from '../services/wordpress-service';
-import { checkPermission } from '../middleware/check-permission';
-import fs from 'fs';
-import path from 'path';
+import { Router } from "express";
+import { wordpressService } from "../services/wordpress-service";
+import { z } from "zod";
+import { checkPermission } from "../middleware/check-permission";
+import { logger } from "../utils/logger";
 
 const router = Router();
 
-// Ensure only admins can access configuration endpoints
-const requireAdmin = [checkPermission('feature', 'manage-wordpress')];
+// Require admin permission for configuration routes
+router.use('/config', checkPermission("feature", "manage-wordpress"));
 
 // Get WordPress configuration
-router.get('/config', requireAdmin, async (req, res) => {
+router.get('/config', async (req, res) => {
   try {
-    const config = wordpressService.getConfig();
+    const config = await wordpressService.getConfig();
     res.json(config);
   } catch (error) {
-    console.error('Error fetching WordPress config:', error);
-    res.status(500).json({ 
-      error: 'Failed to fetch WordPress configuration',
-      message: error instanceof Error ? error.message : 'Unknown error'
-    });
+    logger.error('Error getting WordPress config:', error);
+    res.status(500).json({ error: 'Failed to get WordPress configuration' });
   }
 });
 
-// Update WordPress configuration
-router.post('/config', requireAdmin, async (req, res) => {
+// Save WordPress configuration
+router.post('/config', async (req, res) => {
   try {
-    const config = req.body as Partial<WordPressConfig>;
-    const updatedConfig = await wordpressService.setConfig(config);
-    res.json(updatedConfig);
-  } catch (error) {
-    console.error('Error updating WordPress config:', error);
-    res.status(500).json({ 
-      error: 'Failed to update WordPress configuration',
-      message: error instanceof Error ? error.message : 'Unknown error'
+    const configSchema = z.object({
+      url: z.string().url("Must be a valid URL").optional().nullable(),
+      apiPath: z.string().default("/wp-json/wp/v2"),
+      cacheTTL: z.number().int().min(0).max(86400).default(3600),
+      enableCaching: z.boolean().default(true),
+      featuredImageSize: z.string().default("large"),
+      excludedCategories: z.string().optional(),
     });
+
+    const validatedData = configSchema.parse(req.body);
+    await wordpressService.saveConfig({
+      url: validatedData.url || '',
+      apiPath: validatedData.apiPath,
+      cacheTTL: validatedData.cacheTTL,
+      enableCaching: validatedData.enableCaching,
+      featuredImageSize: validatedData.featuredImageSize,
+      excludedCategories: validatedData.excludedCategories || '',
+    });
+
+    res.status(200).json({ success: true });
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      res.status(400).json({ error: error.errors });
+    } else {
+      logger.error('Error saving WordPress config:', error);
+      res.status(500).json({ error: 'Failed to save WordPress configuration' });
+    }
   }
 });
 
 // Test WordPress connection
-router.post('/test-connection', requireAdmin, async (req, res) => {
+router.post('/test-connection', async (req, res) => {
   try {
-    const { url, apiPath } = req.body;
-    
-    // Temporarily set config for test
-    const originalConfig = wordpressService.getConfig();
-    await wordpressService.setConfig({ url, apiPath });
-    
-    const result = await wordpressService.testConnection();
-    
-    // Restore original config if test fails
-    if (!result.success) {
-      await wordpressService.setConfig(originalConfig);
-    }
-    
-    if (result.success) {
-      res.json({ success: true, message: result.message });
-    } else {
-      res.status(400).json({ success: false, message: result.message });
-    }
-  } catch (error) {
-    console.error('Error testing WordPress connection:', error);
-    res.status(500).json({ 
-      success: false,
-      message: error instanceof Error ? error.message : 'Unknown error'
+    const urlSchema = z.object({
+      url: z.string().url("Must be a valid URL"),
     });
+
+    const { url } = urlSchema.parse(req.body);
+    const result = await wordpressService.testConnection(url);
+    res.json(result);
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      res.status(400).json({ success: false, message: error.errors[0].message });
+    } else {
+      logger.error('Error testing WordPress connection:', error);
+      res.status(500).json({ success: false, message: 'Failed to test connection' });
+    }
   }
 });
 
 // Clear WordPress cache
-router.post('/clear-cache', requireAdmin, async (req, res) => {
+router.post('/clear-cache', checkPermission("feature", "manage-wordpress"), async (req, res) => {
   try {
-    const count = wordpressService.clearCache();
-    res.json({ 
-      success: true, 
-      message: `Cleared ${count} items from WordPress cache`,
-      count
-    });
+    wordpressService.clearCache();
+    res.status(200).json({ success: true, message: 'Cache cleared successfully' });
   } catch (error) {
-    console.error('Error clearing WordPress cache:', error);
-    res.status(500).json({ 
-      success: false,
-      message: error instanceof Error ? error.message : 'Unknown error'
-    });
+    logger.error('Error clearing WordPress cache:', error);
+    res.status(500).json({ error: 'Failed to clear cache' });
   }
 });
 
-// Get WordPress cache stats
-router.get('/stats', requireAdmin, async (req, res) => {
-  try {
-    const stats = wordpressService.getCacheStats();
-    res.json(stats);
-  } catch (error) {
-    console.error('Error fetching WordPress cache stats:', error);
-    res.status(500).json({ 
-      error: 'Failed to fetch WordPress cache statistics',
-      message: error instanceof Error ? error.message : 'Unknown error'
-    });
-  }
-});
-
-// Manual sync WordPress content
-router.post('/sync', requireAdmin, async (req, res) => {
-  try {
-    const result = await wordpressService.syncContent();
-    res.json({
-      success: true,
-      message: `Synced ${result.posts} posts and ${result.pages} pages`,
-      result
-    });
-  } catch (error) {
-    console.error('Error syncing WordPress content:', error);
-    res.status(500).json({ 
-      success: false,
-      message: error instanceof Error ? error.message : 'Unknown error'
-    });
-  }
-});
-
-// Get all WordPress posts (paginated)
+// Get blog posts
 router.get('/posts', async (req, res) => {
   try {
     const page = parseInt(req.query.page as string) || 1;
-    const perPage = parseInt(req.query.per_page as string) || 10;
-    const categories = req.query.categories ? 
-      (req.query.categories as string).split(',').map(Number) : [];
-    const tags = req.query.tags ? 
-      (req.query.tags as string).split(',').map(Number) : [];
+    const perPage = parseInt(req.query.perPage as string) || 10;
     const search = req.query.search as string || '';
-    
-    const result = await wordpressService.getPosts(
-      page, 
+    const categoryId = req.query.categoryId ? parseInt(req.query.categoryId as string) : undefined;
+    const tagId = req.query.tagId ? parseInt(req.query.tagId as string) : undefined;
+
+    const result = await wordpressService.getPosts({
+      page,
       perPage,
-      categories,
-      tags,
-      search
-    );
-    
+      search,
+      categoryId,
+      tagId,
+    });
+
     res.json(result);
   } catch (error) {
-    console.error('Error fetching WordPress posts:', error);
-    res.status(500).json({ 
-      error: 'Failed to fetch WordPress posts',
-      message: error instanceof Error ? error.message : 'Unknown error'
-    });
+    logger.error('Error fetching WordPress posts:', error);
+    res.status(500).json({ error: 'Failed to fetch posts' });
   }
 });
 
-// Get a single WordPress post by slug
+// Get single blog post by slug
 router.get('/posts/:slug', async (req, res) => {
   try {
-    const { slug } = req.params;
+    const post = await wordpressService.getPost(req.params.slug);
     
-    const post = await wordpressService.getPost(slug);
+    if (!post) {
+      return res.status(404).json({ error: 'Post not found' });
+    }
+    
     res.json(post);
   } catch (error) {
-    console.error(`Error fetching WordPress post ${req.params.slug}:`, error);
-    
-    if (error instanceof Error && error.message.includes('not found')) {
-      return res.status(404).json({ 
-        error: 'Post not found',
-        message: `No post found with slug "${req.params.slug}"`
-      });
-    }
-    
-    res.status(500).json({ 
-      error: 'Failed to fetch WordPress post',
-      message: error instanceof Error ? error.message : 'Unknown error'
-    });
+    logger.error('Error fetching WordPress post:', error);
+    res.status(500).json({ error: 'Failed to fetch post' });
   }
 });
 
-// Get a single WordPress page by slug
-router.get('/pages/:slug', async (req, res) => {
+// Get blog post metadata for SEO
+router.get('/posts/:slug/meta', async (req, res) => {
   try {
-    const { slug } = req.params;
+    const meta = await wordpressService.getPostMeta(req.params.slug);
     
-    const page = await wordpressService.getPage(slug);
-    res.json(page);
-  } catch (error) {
-    console.error(`Error fetching WordPress page ${req.params.slug}:`, error);
-    
-    if (error instanceof Error && error.message.includes('not found')) {
-      return res.status(404).json({ 
-        error: 'Page not found',
-        message: `No page found with slug "${req.params.slug}"`
-      });
+    if (!meta) {
+      return res.status(404).json({ error: 'Post metadata not found' });
     }
     
-    res.status(500).json({ 
-      error: 'Failed to fetch WordPress page',
-      message: error instanceof Error ? error.message : 'Unknown error'
-    });
+    res.json(meta);
+  } catch (error) {
+    logger.error('Error fetching WordPress post metadata:', error);
+    res.status(500).json({ error: 'Failed to fetch post metadata' });
   }
 });
 
-// Get all WordPress categories
+// Get categories
 router.get('/categories', async (req, res) => {
   try {
     const categories = await wordpressService.getCategories();
     res.json(categories);
   } catch (error) {
-    console.error('Error fetching WordPress categories:', error);
-    res.status(500).json({ 
-      error: 'Failed to fetch WordPress categories',
-      message: error instanceof Error ? error.message : 'Unknown error'
-    });
+    logger.error('Error fetching WordPress categories:', error);
+    res.status(500).json({ error: 'Failed to fetch categories' });
   }
 });
 
-// Get all WordPress tags
+// Get tags
 router.get('/tags', async (req, res) => {
   try {
     const tags = await wordpressService.getTags();
     res.json(tags);
   } catch (error) {
-    console.error('Error fetching WordPress tags:', error);
-    res.status(500).json({ 
-      error: 'Failed to fetch WordPress tags',
-      message: error instanceof Error ? error.message : 'Unknown error'
-    });
+    logger.error('Error fetching WordPress tags:', error);
+    res.status(500).json({ error: 'Failed to fetch tags' });
+  }
+});
+
+// Get pages
+router.get('/pages', async (req, res) => {
+  try {
+    const pages = await wordpressService.getPages();
+    res.json(pages);
+  } catch (error) {
+    logger.error('Error fetching WordPress pages:', error);
+    res.status(500).json({ error: 'Failed to fetch pages' });
+  }
+});
+
+// Get single page by slug
+router.get('/pages/:slug', async (req, res) => {
+  try {
+    const page = await wordpressService.getPage(req.params.slug);
+    
+    if (!page) {
+      return res.status(404).json({ error: 'Page not found' });
+    }
+    
+    res.json(page);
+  } catch (error) {
+    logger.error('Error fetching WordPress page:', error);
+    res.status(500).json({ error: 'Failed to fetch page' });
+  }
+});
+
+// Get page metadata for SEO
+router.get('/pages/:slug/meta', async (req, res) => {
+  try {
+    const meta = await wordpressService.getPageMeta(req.params.slug);
+    
+    if (!meta) {
+      return res.status(404).json({ error: 'Page metadata not found' });
+    }
+    
+    res.json(meta);
+  } catch (error) {
+    logger.error('Error fetching WordPress page metadata:', error);
+    res.status(500).json({ error: 'Failed to fetch page metadata' });
   }
 });
 
