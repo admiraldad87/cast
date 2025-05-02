@@ -171,8 +171,16 @@ export default function NewPagePage() {
   };
 
   return (
-    <div className="container py-8">
-      <h1 className="text-3xl font-bold mb-6">Create New Page</h1>
+    <div className="container max-w-7xl py-6">
+      <div className="flex items-center justify-between mb-6">
+        <h1 className="text-3xl font-bold">Create New Page</h1>
+        <Button 
+          variant="outline" 
+          onClick={() => setLocation('/admin/pages')}
+        >
+          Cancel
+        </Button>
+      </div>
 
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
