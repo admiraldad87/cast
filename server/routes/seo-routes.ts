@@ -1,7 +1,7 @@
 import express from 'express';
-import { routeSeoSettings, insertRouteSeoSettingsSchema, selectRouteSeoSettingsSchema } from '@shared/schema';
+import { routeSeoSettings, insertRouteSeoSettingsSchema, selectRouteSeoSettingsSchema } from '../../db/schema';
 import { db } from '../db';
-import { eq, ne, and, sql } from 'drizzle-orm';
+import { eq, ne, and } from 'drizzle-orm';
 import { z } from 'zod';
 
 const router = express.Router();
@@ -112,13 +112,16 @@ router.post('/', async (req, res) => {
       });
     }
     
-    // Insert the new settings
-    const [newSettings] = await db.insert(routeSeoSettings).values({
+    // Create the new settings object
+    const newSettingsData = {
       ...parsedBody.data,
       route,
       createdBy: req.user.id,
       updatedBy: req.user.id
-    }).returning();
+    };
+    
+    // Insert the new settings
+    const [newSettings] = await db.insert(routeSeoSettings).values(newSettingsData).returning();
     
     res.status(201).json(newSettings);
   } catch (error) {
@@ -178,22 +181,32 @@ router.put('/:id', async (req, res) => {
       return res.status(404).json({ error: 'SEO settings not found' });
     }
     
-    // Merge the existing values with the new values, preserving values that are not provided
-    const updatedData = {
-      ...existingRecord,
-      ...parsedBody.data,
-      route,
+    // Extract only the fields we want to update to avoid type issues
+    const updateFields = {
+      title: parsedBody.data.title,
+      route: route,
+      metaDescription: parsedBody.data.metaDescription,
+      metaKeywords: parsedBody.data.metaKeywords,
+      ogTitle: parsedBody.data.ogTitle,
+      ogDescription: parsedBody.data.ogDescription,
+      ogImage: parsedBody.data.ogImage,
+      twitterTitle: parsedBody.data.twitterTitle,
+      twitterDescription: parsedBody.data.twitterDescription,
+      twitterImage: parsedBody.data.twitterImage, 
+      canonicalUrl: parsedBody.data.canonicalUrl,
+      structuredData: parsedBody.data.structuredData,
+      isActive: parsedBody.data.isActive,
       updatedBy: req.user.id,
       updatedAt: new Date()
     };
     
     // Log what we're updating with
-    console.log('Updating SEO settings with data:', updatedData);
+    console.log('Updating SEO settings with data:', updateFields);
     
     // Update the settings
     const [updatedSettings] = await db
       .update(routeSeoSettings)
-      .set(updatedData)
+      .set(updateFields)
       .where(eq(routeSeoSettings.id, id))
       .returning();
     

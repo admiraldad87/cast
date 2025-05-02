@@ -361,6 +361,28 @@ export const statistics = pgTable("statistics", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// SEO Settings for Routes
+export const routeSeoSettings = pgTable("route_seo_settings", {
+  id: serial("id").primaryKey(),
+  route: text("route").unique().notNull(),
+  title: text("title").notNull(),
+  metaDescription: text("meta_description"),
+  metaKeywords: text("meta_keywords"),
+  ogTitle: text("og_title"),
+  ogDescription: text("og_description"),
+  ogImage: text("og_image"),
+  twitterTitle: text("twitter_title"),
+  twitterDescription: text("twitter_description"),
+  twitterImage: text("twitter_image"),
+  canonicalUrl: text("canonical_url"),
+  structuredData: jsonb("structured_data"),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  createdBy: integer("created_by").references(() => users.id),
+  updatedAt: timestamp("updated_at").defaultNow(),
+  updatedBy: integer("updated_by").references(() => users.id),
+});
+
 export const blogs = pgTable("blogs", {
   id: serial("id").primaryKey(),
   title: text("title").notNull(),
@@ -569,6 +591,18 @@ export const creekCommentsRelations = relations(creekComments, ({ one }) => ({
   }),
 }));
 
+// Relations for route SEO settings
+export const routeSeoSettingsRelations = relations(routeSeoSettings, ({ one }) => ({
+  creator: one(users, {
+    fields: [routeSeoSettings.createdBy],
+    references: [users.id],
+  }),
+  updater: one(users, {
+    fields: [routeSeoSettings.updatedBy],
+    references: [users.id],
+  }),
+}));
+
 // Creek pin system for drag-and-drop favorite creeks
 export const creekPins = pgTable("creek_pins", {
   id: serial("id").primaryKey(),
@@ -657,6 +691,8 @@ export const insertBlogSchema = createInsertSchema(blogs);
 export const selectBlogSchema = createSelectSchema(blogs);
 export const insertUserCastLikeSchema = createInsertSchema(userCastLikes);
 export const selectUserCastLikeSchema = createSelectSchema(userCastLikes);
+export const insertRouteSeoSettingsSchema = createInsertSchema(routeSeoSettings);
+export const selectRouteSeoSettingsSchema = createSelectSchema(routeSeoSettings);
 
 export const insertPermissionSchema = createInsertSchema(permissions).extend({
   bassCoinsEnabled: z.boolean().optional(),
@@ -711,6 +747,7 @@ export type CreekPin = typeof creekPins.$inferSelect;
 export type Statistics = typeof statistics.$inferSelect;
 export type BlogCategory = typeof blogCategories.$inferSelect;
 export type Blog = typeof blogs.$inferSelect;
+export type RouteSeoSettings = typeof routeSeoSettings.$inferSelect;
 export const featurePermissions = pgTable("feature_permissions", {
   id: serial("id").primaryKey(),
   featureName: text("feature_name").notNull(),
