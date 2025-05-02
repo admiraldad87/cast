@@ -1,10 +1,10 @@
 import { readFileSync } from 'fs';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
-import fetch from 'node-fetch';
-
+import fetch from 'node-fetch';:
+:
 const __dirname = dirname(fileURLToPath(import.meta.url));
-
+:
 async function createTutorial() {
   try {
     // Read the tutorial data
