@@ -219,10 +219,8 @@ export function BlockEditor({ blocks, onChange, readOnly = false }: BlockEditorP
   return (
     <div 
       className="block-editor relative" 
-      onClick={(e) => {
-        // Prevent form submission when clicking directly on the block editor background
-        e.stopPropagation();
-      }}
+      onClick={(e) => e.stopPropagation()}
+      onKeyDown={(e) => e.key === 'Enter' && e.stopPropagation()}
     >
       {blocks.length === 0 ? (
         <div className="text-center py-12 border-2 border-dashed rounded-md">

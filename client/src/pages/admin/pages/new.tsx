@@ -2,10 +2,9 @@ import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { useLocation, useParams } from "wouter";
-
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -104,11 +103,7 @@ export default function PageEditorPage({ editId }: PageEditorProps = {}) {
       if (!pageId) return null;
       console.log("Fetching page data for ID:", pageId);
       try {
-        const response = await fetch(`/api/cms/${pageId}`);
-        if (!response.ok) {
-          throw new Error(`Failed to fetch page data: ${response.status} ${response.statusText}`);
-        }
-        const data = await response.json();
+        const data = await apiRequest(`/api/cms/${pageId}`);
         console.log("Received page data:", data);
         return data;
       } catch (error) {
@@ -181,68 +176,51 @@ export default function PageEditorPage({ editId }: PageEditorProps = {}) {
   // Create or update mutation
   const saveMutation = useMutation({
     mutationFn: async (data: FormValues) => {
-      const formattedData = {
-        title: data.title,
-        slug: data.slug,
-        description: data.description || "",
-        status: data.status,
-        isActive: data.isActive,
-        pageBlocks: blocks,
-        permissions: {
-          adminAccess: data.adminAccess,
-          creatorAccess: data.creatorAccess,
-          userAccess: data.userAccess,
-          guestAccess: data.guestAccess,
-        },
-        metadata: {
-          metaTitle: data.metaTitle || "",
-          metaDescription: data.metaDescription || "",
-          metaKeywords: data.metaKeywords || "",
-          ogTitle: data.ogTitle || "",
-          ogDescription: data.ogDescription || "",
-          ogImage: data.ogImage || "",
-          twitterTitle: data.twitterTitle || "",
-          twitterDescription: data.twitterDescription || "",
-          twitterImage: data.twitterImage || "",
-          canonicalUrl: data.canonicalUrl || "",
-        },
-      };
-
-      console.log("Saving page with data:", JSON.stringify(formattedData, null, 2));
-      console.log("Is edit mode:", isEditMode);
-      console.log("Page ID:", pageId);
-
       try {
-        let response;
-        if (isEditMode) {
-          // Update existing page
-          const url = `/api/cms/${pageId}`;
-          console.log("Updating page at URL:", url);
-          response = await fetch(url, {
+        // Format the data for API submission
+        const formattedData = {
+          title: data.title,
+          slug: data.slug,
+          description: data.description || "",
+          status: data.status,
+          isActive: data.isActive,
+          pageBlocks: blocks,
+          permissions: {
+            adminAccess: data.adminAccess,
+            creatorAccess: data.creatorAccess,
+            userAccess: data.userAccess,
+            guestAccess: data.guestAccess,
+          },
+          metadata: {
+            metaTitle: data.metaTitle || "",
+            metaDescription: data.metaDescription || "",
+            metaKeywords: data.metaKeywords || "",
+            ogTitle: data.ogTitle || "",
+            ogDescription: data.ogDescription || "",
+            ogImage: data.ogImage || "",
+            twitterTitle: data.twitterTitle || "",
+            twitterDescription: data.twitterDescription || "",
+            twitterImage: data.twitterImage || "",
+            canonicalUrl: data.canonicalUrl || "",
+          },
+        };
+
+        console.log("Saving page with data:", JSON.stringify(formattedData, null, 2));
+        
+        // Use apiRequest helper from queryClient
+        if (isEditMode && pageId) {
+          console.log("Updating existing page ID:", pageId);
+          return await apiRequest(`/api/cms/${pageId}`, {
             method: "PUT",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify(formattedData),
+            data: formattedData,
           });
         } else {
-          // Create new page
           console.log("Creating new page");
-          response = await fetch("/api/cms", {
+          return await apiRequest("/api/cms", {
             method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify(formattedData),
+            data: formattedData,
           });
         }
-
-        if (!response.ok) {
-          const errorText = await response.text();
-          throw new Error(`API request failed: ${response.status} ${response.statusText} - ${errorText}`);
-        }
-
-        return await response.json();
       } catch (error) {
         console.error("Error saving page:", error);
         throw error;
@@ -319,22 +297,7 @@ export default function PageEditorPage({ editId }: PageEditorProps = {}) {
 
       <Form {...form}>
         <form 
-          onSubmit={(e) => {
-            // Get the element that triggered the submit
-            const target = e.target as HTMLFormElement;
-            const submitBtn = target.querySelector('button[name="submitButton"]');
-            
-            // Check if the active element is the submit button
-            const isSubmitButtonClick = document.activeElement === submitBtn;
-            
-            // If it's from the submit button, process the form normally
-            if (isSubmitButtonClick) {
-              form.handleSubmit(onSubmit)(e);
-            } else {
-              // If it's not from the submit button, prevent form submission
-              e.preventDefault();
-            }
-          }} 
+          onSubmit={form.handleSubmit(onSubmit)}
           className="space-y-8"
         >
           <Tabs value={activeTab} onValueChange={handleTabChange}>
