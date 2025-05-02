@@ -318,7 +318,25 @@ export default function PageEditorPage({ editId }: PageEditorProps = {}) {
       </div>
 
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+        <form 
+          onSubmit={(e) => {
+            // Get the element that triggered the submit
+            const target = e.target as HTMLFormElement;
+            const submitBtn = target.querySelector('button[name="submitButton"]');
+            
+            // Check if the active element is the submit button
+            const isSubmitButtonClick = document.activeElement === submitBtn;
+            
+            // If it's from the submit button, process the form normally
+            if (isSubmitButtonClick) {
+              form.handleSubmit(onSubmit)(e);
+            } else {
+              // If it's not from the submit button, prevent form submission
+              e.preventDefault();
+            }
+          }} 
+          className="space-y-8"
+        >
           <Tabs value={activeTab} onValueChange={handleTabChange}>
             <TabsList className="mb-6">
               <TabsTrigger value="content">Content</TabsTrigger>
@@ -775,6 +793,8 @@ export default function PageEditorPage({ editId }: PageEditorProps = {}) {
               type="submit"
               disabled={saveMutation.isPending}
               className="ml-2"
+              name="submitButton" 
+              value="true"
             >
               {saveMutation.isPending && (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />

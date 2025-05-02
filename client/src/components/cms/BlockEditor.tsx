@@ -217,13 +217,23 @@ export function BlockEditor({ blocks, onChange, readOnly = false }: BlockEditorP
   };
 
   return (
-    <div className="block-editor relative">
+    <div 
+      className="block-editor relative" 
+      onClick={(e) => {
+        // Prevent form submission when clicking directly on the block editor background
+        e.stopPropagation();
+      }}
+    >
       {blocks.length === 0 ? (
         <div className="text-center py-12 border-2 border-dashed rounded-md">
           <p className="text-muted-foreground mb-4">No content blocks yet</p>
           <Button 
-            onClick={() => openBlockSelector(0)}
+            onClick={(e) => {
+              e.stopPropagation();  
+              openBlockSelector(0);
+            }}
             className="gap-1"
+            type="button"
           >
             <Plus className="h-4 w-4" /> Add Block
           </Button>
@@ -284,7 +294,11 @@ export function BlockEditor({ blocks, onChange, readOnly = false }: BlockEditorP
             <div className="pt-8 pb-4 text-center">
               <Button 
                 variant="outline"
-                onClick={() => openBlockSelector(blocks.length)}
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  openBlockSelector(blocks.length);
+                }}
                 className="gap-1"
               >
                 <Plus className="h-4 w-4" /> Add Block
