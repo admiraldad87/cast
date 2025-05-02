@@ -72,8 +72,8 @@ export interface ButtonBlock extends BaseBlock {
   type: BlockType.BUTTON;
   text: string;
   url: string;
-  variant: 'primary' | 'secondary' | 'outline';
-  size: 'small' | 'medium' | 'large';
+  variant: 'primary' | 'secondary' | 'outline'; // Will be mapped to shadcn variants
+  size: 'small' | 'medium' | 'large'; // Will be mapped to shadcn sizes
   alignment: TextAlignment;
   openInNewTab: boolean;
 }
