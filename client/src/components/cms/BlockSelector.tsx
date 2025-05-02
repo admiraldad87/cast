@@ -151,6 +151,12 @@ export function BlockSelector({ onSelectBlock, onClose }: BlockSelectorProps) {
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               className="pl-8"
+              // Prevent form submission on Enter key
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                }
+              }}
             />
           </div>
         </div>
@@ -161,8 +167,12 @@ export function BlockSelector({ onSelectBlock, onClose }: BlockSelectorProps) {
               <Button
                 key={block.type}
                 variant="outline"
+                type="button"
                 className="h-auto flex-col items-start p-4 justify-start text-left"
-                onClick={() => onSelectBlock(block.type)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onSelectBlock(block.type);
+                }}
               >
                 <div className="flex items-center w-full mb-2">
                   <div className="mr-2 rounded-full bg-muted p-1.5">
