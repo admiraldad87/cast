@@ -407,8 +407,9 @@ function ButtonBlockRenderer({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="sm">Small</SelectItem>
-                  <SelectItem value="md">Medium</SelectItem>
+                  <SelectItem value="default">Default</SelectItem>
                   <SelectItem value="lg">Large</SelectItem>
+                  <SelectItem value="icon">Icon</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -660,9 +661,9 @@ function ListBlockRenderer({
 
           <div className="space-y-2">
             {block.items.map((item, index) => (
-              <div key={index} className="flex items-center gap-2">
+              <div key={item.id} className="flex items-center gap-2">
                 <Input
-                  value={item}
+                  value={item.content}
                   onChange={(e) => handleItemChange(index, e.target.value)}
                   placeholder="List item text"
                   className="flex-1"
@@ -719,10 +720,10 @@ function ListBlockRenderer({
           className="cursor-pointer hover:bg-gray-50 p-2 rounded-md transition-colors"
           onClick={() => setIsEditing(true)}
         >
-          {block.listType === "ordered" ? (
+          {block.ordered ? (
             <ol className="list-decimal pl-5 space-y-1">
               {block.items.length > 0 ? (
-                block.items.map((item, i) => <li key={i}>{item}</li>)
+                block.items.map((item) => <li key={item.id}>{item.content}</li>)
               ) : (
                 <li className="text-gray-400">Click to add numbered list items</li>
               )}
@@ -730,7 +731,7 @@ function ListBlockRenderer({
           ) : (
             <ul className="list-disc pl-5 space-y-1">
               {block.items.length > 0 ? (
-                block.items.map((item, i) => <li key={i}>{item}</li>)
+                block.items.map((item) => <li key={item.id}>{item.content}</li>)
               ) : (
                 <li className="text-gray-400">Click to add bullet list items</li>
               )}
@@ -834,12 +835,513 @@ function ColumnsBlockRenderer({ block, readOnly, onUpdate }: { block: ColumnsBlo
   return <div className="my-4">Columns block (implementation pending)</div>;
 }
 
-function EmbedBlockRenderer({ block, readOnly, onUpdate }: { block: EmbedBlock; readOnly?: boolean; onUpdate: (updatedBlock: Block) => void }) {
-  return <div className="my-4">Embed block (implementation pending)</div>;
+function EmbedBlockRenderer({ 
+  block, 
+  readOnly, 
+  onUpdate 
+}: { 
+  block: EmbedBlock; 
+  readOnly?: boolean; 
+  onUpdate: (updatedBlock: Block) => void 
+}) {
+  const [isEditing, setIsEditing] = useState(false);
+  
+  const handleUrlChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    onUpdate({
+      ...block,
+      url: e.target.value,
+    });
+  };
+  
+  const handleEmbedTypeChange = (value: string) => {
+    onUpdate({
+      ...block,
+      embedType: value as "youtube" | "vimeo" | "twitter" | "instagram" | "other",
+    });
+  };
+  
+  const handleAspectRatioChange = (value: string) => {
+    onUpdate({
+      ...block,
+      aspectRatio: value as "16:9" | "4:3" | "1:1" | "auto",
+    });
+  };
+  
+  // Function to render the embedded content
+  const renderEmbed = () => {
+    if (!block.url) return null;
+    
+    switch (block.embedType) {
+      case "youtube":
+        // Extract YouTube video ID from URL
+        const youtubeRegex = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/;
+        const youtubeMatch = block.url.match(youtubeRegex);
+        const youtubeId = youtubeMatch ? youtubeMatch[1] : null;
+        
+        if (!youtubeId) return <div className="text-red-500">Invalid YouTube URL</div>;
+        
+        return (
+          <div className={`relative ${getAspectRatioClass(block.aspectRatio)}`}>
+            <iframe
+              src={`https://www.youtube.com/embed/${youtubeId}`}
+              frameBorder="0"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+              className="absolute top-0 left-0 w-full h-full"
+            ></iframe>
+          </div>
+        );
+        
+      case "vimeo":
+        // Extract Vimeo video ID from URL
+        const vimeoRegex = /(?:vimeo\.com\/(?:video\/)?)([0-9]+)/;
+        const vimeoMatch = block.url.match(vimeoRegex);
+        const vimeoId = vimeoMatch ? vimeoMatch[1] : null;
+        
+        if (!vimeoId) return <div className="text-red-500">Invalid Vimeo URL</div>;
+        
+        return (
+          <div className={`relative ${getAspectRatioClass(block.aspectRatio)}`}>
+            <iframe
+              src={`https://player.vimeo.com/video/${vimeoId}`}
+              frameBorder="0"
+              allow="autoplay; fullscreen; picture-in-picture"
+              allowFullScreen
+              className="absolute top-0 left-0 w-full h-full"
+            ></iframe>
+          </div>
+        );
+        
+      case "twitter":
+        return (
+          <div className="border border-gray-200 rounded-lg p-4 text-center">
+            <p className="text-gray-500">Twitter embed preview (will display correctly on the live page)</p>
+            <a href={block.url} target="_blank" rel="noopener noreferrer" className="text-blue-500 underline">
+              {block.url}
+            </a>
+          </div>
+        );
+        
+      case "instagram":
+        return (
+          <div className="border border-gray-200 rounded-lg p-4 text-center">
+            <p className="text-gray-500">Instagram embed preview (will display correctly on the live page)</p>
+            <a href={block.url} target="_blank" rel="noopener noreferrer" className="text-blue-500 underline">
+              {block.url}
+            </a>
+          </div>
+        );
+        
+      case "other":
+      default:
+        return (
+          <div className="border border-gray-200 rounded-lg p-4 text-center">
+            <p className="text-gray-500">Embedded content</p>
+            <a href={block.url} target="_blank" rel="noopener noreferrer" className="text-blue-500 underline">
+              {block.url}
+            </a>
+          </div>
+        );
+    }
+  };
+  
+  // Helper function to get the CSS class for aspect ratio
+  const getAspectRatioClass = (aspectRatio?: string) => {
+    switch (aspectRatio) {
+      case "16:9":
+        return "aspect-w-16 aspect-h-9";
+      case "4:3":
+        return "aspect-w-4 aspect-h-3";
+      case "1:1":
+        return "aspect-w-1 aspect-h-1";
+      case "auto":
+      default:
+        return "";
+    }
+  };
+  
+  if (readOnly) {
+    return (
+      <div className="my-4">
+        {renderEmbed()}
+      </div>
+    );
+  }
+  
+  return (
+    <div className="block-embed group my-4">
+      {isEditing ? (
+        <div className="space-y-3">
+          <div className="grid gap-2">
+            <Label htmlFor="embed-url">URL</Label>
+            <Input
+              id="embed-url"
+              value={block.url || ""}
+              onChange={handleUrlChange}
+              placeholder="https://youtube.com/watch?v=..."
+            />
+          </div>
+          
+          <div className="grid gap-2">
+            <Label htmlFor="embed-type">Embed Type</Label>
+            <Select
+              value={block.embedType}
+              onValueChange={handleEmbedTypeChange}
+            >
+              <SelectTrigger id="embed-type">
+                <SelectValue placeholder="Select embed type" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="youtube">YouTube</SelectItem>
+                <SelectItem value="vimeo">Vimeo</SelectItem>
+                <SelectItem value="twitter">Twitter</SelectItem>
+                <SelectItem value="instagram">Instagram</SelectItem>
+                <SelectItem value="other">Other</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          
+          <div className="grid gap-2">
+            <Label htmlFor="aspect-ratio">Aspect Ratio</Label>
+            <Select
+              value={block.aspectRatio || "16:9"}
+              onValueChange={handleAspectRatioChange}
+            >
+              <SelectTrigger id="aspect-ratio">
+                <SelectValue placeholder="Select aspect ratio" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="16:9">16:9 (Widescreen)</SelectItem>
+                <SelectItem value="4:3">4:3 (Standard)</SelectItem>
+                <SelectItem value="1:1">1:1 (Square)</SelectItem>
+                <SelectItem value="auto">Auto</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          
+          <div className="pt-2">
+            <h3 className="text-sm font-medium mb-2">Preview</h3>
+            {renderEmbed()}
+          </div>
+          
+          <Button size="sm" onClick={() => setIsEditing(false)}>
+            Done
+          </Button>
+        </div>
+      ) : (
+        <div
+          className="cursor-pointer border border-gray-200 rounded p-2 hover:bg-gray-50 transition-colors"
+          onClick={() => setIsEditing(true)}
+        >
+          {block.url ? (
+            <div>
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-sm font-medium">Embedded Content</span>
+                <Badge variant="outline" className="text-xs">
+                  {block.embedType}
+                </Badge>
+              </div>
+              {renderEmbed()}
+            </div>
+          ) : (
+            <div className="text-center py-8 text-gray-500">
+              <div className="mb-2">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mx-auto mb-2 text-gray-400">
+                  <rect width="18" height="14" x="3" y="5" rx="2" />
+                  <path d="m10 9 5 3-5 3z" />
+                </svg>
+              </div>
+              <p>Click to add embedded content</p>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
 }
 
-function TableBlockRenderer({ block, readOnly, onUpdate }: { block: TableBlock; readOnly?: boolean; onUpdate: (updatedBlock: Block) => void }) {
-  return <div className="my-4">Table block (implementation pending)</div>;
+function TableBlockRenderer({ 
+  block, 
+  readOnly, 
+  onUpdate 
+}: { 
+  block: TableBlock; 
+  readOnly?: boolean; 
+  onUpdate: (updatedBlock: Block) => void 
+}) {
+  const [isEditing, setIsEditing] = useState(false);
+  
+  // Handle cell value change
+  const handleCellChange = (rowIndex: number, colIndex: number, value: string) => {
+    const newData = [...block.data];
+    
+    // Ensure the row exists
+    if (!newData[rowIndex]) {
+      newData[rowIndex] = Array(block.cols).fill("");
+    }
+    
+    // Update the cell value
+    newData[rowIndex][colIndex] = value;
+    
+    // Update the block
+    onUpdate({
+      ...block,
+      data: newData,
+    });
+  };
+  
+  // Toggle header row
+  const toggleHeader = () => {
+    onUpdate({
+      ...block,
+      hasHeader: !block.hasHeader,
+    });
+  };
+  
+  // Add a new row
+  const addRow = () => {
+    const newData = [...block.data];
+    newData.push(Array(block.cols).fill(""));
+    
+    onUpdate({
+      ...block,
+      data: newData,
+      rows: block.rows + 1,
+    });
+  };
+  
+  // Add a new column
+  const addColumn = () => {
+    const newData = block.data.map(row => {
+      const newRow = [...row];
+      newRow.push("");
+      return newRow;
+    });
+    
+    onUpdate({
+      ...block,
+      data: newData,
+      cols: block.cols + 1,
+    });
+  };
+  
+  // Remove a row
+  const removeRow = (rowIndex: number) => {
+    if (block.rows <= 1) return; // Prevent removing the last row
+    
+    const newData = block.data.filter((_, index) => index !== rowIndex);
+    
+    onUpdate({
+      ...block,
+      data: newData,
+      rows: block.rows - 1,
+    });
+  };
+  
+  // Remove a column
+  const removeColumn = (colIndex: number) => {
+    if (block.cols <= 1) return; // Prevent removing the last column
+    
+    const newData = block.data.map(row => {
+      return row.filter((_, index) => index !== colIndex);
+    });
+    
+    onUpdate({
+      ...block,
+      data: newData,
+      cols: block.cols - 1,
+    });
+  };
+  
+  // Ensure data is initialized with proper dimensions
+  const ensureDataDimensions = () => {
+    if (!block.data || !block.data.length) {
+      const initialData: string[][] = [];
+      
+      for (let i = 0; i < block.rows; i++) {
+        initialData.push(Array(block.cols).fill(""));
+      }
+      
+      onUpdate({
+        ...block,
+        data: initialData,
+      });
+      
+      return initialData;
+    }
+    
+    return block.data;
+  };
+  
+  // Get table data with proper dimensions
+  const tableData = ensureDataDimensions();
+  
+  if (readOnly) {
+    return (
+      <div className="my-4 overflow-x-auto">
+        <table className="min-w-full divide-y divide-gray-200 border border-gray-200 rounded-lg">
+          {block.hasHeader && tableData.length > 0 && (
+            <thead className="bg-gray-50">
+              <tr>
+                {tableData[0].map((cell, colIndex) => (
+                  <th 
+                    key={colIndex}
+                    scope="col"
+                    className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-r border-gray-200 last:border-r-0"
+                  >
+                    {cell}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+          )}
+          <tbody className="bg-white divide-y divide-gray-200">
+            {tableData.slice(block.hasHeader ? 1 : 0).map((row, rowIndex) => (
+              <tr key={rowIndex} className={rowIndex % 2 === 0 ? 'bg-white' : 'bg-gray-50'}>
+                {row.map((cell, colIndex) => (
+                  <td 
+                    key={colIndex}
+                    className="px-6 py-4 whitespace-normal text-sm text-gray-500 border-r border-gray-200 last:border-r-0"
+                  >
+                    {cell}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+  }
+  
+  return (
+    <div className="block-table group my-4">
+      {isEditing ? (
+        <div className="space-y-4">
+          <div className="flex justify-between items-center">
+            <div className="flex items-center space-x-2">
+              <Checkbox 
+                id="has-header" 
+                checked={block.hasHeader}
+                onCheckedChange={toggleHeader}
+              />
+              <Label htmlFor="has-header">Header Row</Label>
+            </div>
+            <div className="flex space-x-2">
+              <Button size="sm" onClick={addRow} type="button">
+                Add Row
+              </Button>
+              <Button size="sm" onClick={addColumn} type="button">
+                Add Column
+              </Button>
+            </div>
+          </div>
+          
+          <div className="overflow-x-auto border border-gray-200 rounded-lg p-2">
+            <table className="min-w-full divide-y divide-gray-200">
+              <tbody className="divide-y divide-gray-200">
+                {tableData.map((row, rowIndex) => (
+                  <tr key={rowIndex} className={rowIndex === 0 && block.hasHeader ? 'bg-gray-50' : ''}>
+                    {row.map((cell, colIndex) => (
+                      <td key={colIndex} className="p-1 border-r border-gray-200 last:border-r-0">
+                        <div className="flex">
+                          <Input
+                            value={cell}
+                            onChange={(e) => handleCellChange(rowIndex, colIndex, e.target.value)}
+                            className={rowIndex === 0 && block.hasHeader ? 'font-medium' : ''}
+                            placeholder={`Cell ${rowIndex+1},${colIndex+1}`}
+                          />
+                          {colIndex === row.length - 1 && row.length > 1 && (
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              className="ml-1 h-9 w-9" 
+                              onClick={() => removeColumn(colIndex)}
+                              type="button"
+                            >
+                              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                              </svg>
+                            </Button>
+                          )}
+                        </div>
+                      </td>
+                    ))}
+                    {tableData.length > 1 && (
+                      <td className="w-10 p-1">
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          className="h-9 w-9" 
+                          onClick={() => removeRow(rowIndex)}
+                          type="button"
+                        >
+                          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M18 6L6 18"></path>
+                            <path d="M6 6l12 12"></path>
+                          </svg>
+                        </Button>
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          
+          <Button size="sm" onClick={() => setIsEditing(false)}>
+            Done
+          </Button>
+        </div>
+      ) : (
+        <div
+          className="cursor-pointer border border-gray-200 rounded-lg p-2 hover:bg-gray-50 transition-colors"
+          onClick={() => setIsEditing(true)}
+        >
+          <div className="flex justify-between items-center mb-2">
+            <span className="text-sm font-medium">Table</span>
+            <div className="text-xs text-gray-500">
+              {block.rows} × {block.cols}
+            </div>
+          </div>
+          
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-gray-200">
+              {block.hasHeader && tableData.length > 0 && (
+                <thead className="bg-gray-50">
+                  <tr>
+                    {tableData[0].map((cell, colIndex) => (
+                      <th 
+                        key={colIndex}
+                        scope="col"
+                        className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-r border-gray-200 last:border-r-0"
+                      >
+                        {cell || `Header ${colIndex+1}`}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+              )}
+              <tbody className="bg-white divide-y divide-gray-200">
+                {tableData.slice(block.hasHeader ? 1 : 0).map((row, rowIndex) => (
+                  <tr key={rowIndex} className={rowIndex % 2 === 0 ? 'bg-white' : 'bg-gray-50'}>
+                    {row.map((cell, colIndex) => (
+                      <td 
+                        key={colIndex}
+                        className="px-6 py-4 whitespace-normal text-sm text-gray-500 border-r border-gray-200 last:border-r-0"
+                      >
+                        {cell || `Cell ${rowIndex+1},${colIndex+1}`}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
 
 function CodeBlockRenderer({ 

@@ -49,7 +49,7 @@ export interface ButtonBlock extends BaseBlock {
   text: string;
   url: string;
   variant: "primary" | "secondary" | "outline" | "ghost" | "link";
-  size: "sm" | "md" | "lg";
+  size: "sm" | "default" | "lg" | "icon";
 }
 
 export interface CalloutBlock extends BaseBlock {
