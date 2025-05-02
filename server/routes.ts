@@ -20,7 +20,7 @@ import countyRoutes from "./routes/county-routes";
 import seoRoutes from "./routes/seo-routes";
 import creatorTypesRoutes from "./routes/admin/creator-types";
 import creatorLevelsRoutes from "./routes/admin/creator-levels";
-import wordpressRoutes from "./routes/wordpress";
+import cmsRoutes from "./routes/cms-routes";
 import { faqs, insertFaqSchema } from '@shared/schema';
 import { eq } from 'drizzle-orm';
 // Tutorial routes are now directly integrated in this file
@@ -7666,7 +7666,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   app.use('/api/themes', themesRoutes);
   app.use('/api/notifications', notificationRoutes);
   app.use('/api/seo', seoRoutes); // Add SEO management routes
-  app.use('/api/wordpress', wordpressRoutes); // Add WordPress CMS integration
+  app.use('/api/cms', cmsRoutes); // Add custom CMS integration
   app.use('/', countyRoutes); // Add county filtering routes
   
   // Tutorial routes (integrated directly rather than imported)
