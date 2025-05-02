@@ -1,4 +1,5 @@
-// Block Types Enum
+import { ButtonHTMLAttributes } from "react";
+
 export enum BlockType {
   HEADING = 'heading',
   PARAGRAPH = 'paragraph',
@@ -14,100 +15,81 @@ export enum BlockType {
   EMBED = 'embed',
 }
 
-// Heading Levels
-export enum HeadingLevel {
-  H1 = 'h1',
-  H2 = 'h2',
-  H3 = 'h3',
-  H4 = 'h4',
-  H5 = 'h5',
-  H6 = 'h6',
-}
+export type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
 
-// Text Alignment
-export enum TextAlignment {
-  LEFT = 'left',
-  CENTER = 'center',
-  RIGHT = 'right',
-  JUSTIFY = 'justify',
-}
+export type ListType = 'ordered' | 'unordered';
 
-// List Types 
-export enum ListType {
-  ORDERED = 'ordered',
-  UNORDERED = 'unordered',
-}
-
-// Block Interfaces
 export interface BaseBlock {
   id: string;
   type: BlockType;
-  order: number;
 }
 
 export interface HeadingBlock extends BaseBlock {
   type: BlockType.HEADING;
   content: string;
   level: HeadingLevel;
-  alignment: TextAlignment;
 }
 
 export interface ParagraphBlock extends BaseBlock {
   type: BlockType.PARAGRAPH;
   content: string;
-  alignment: TextAlignment;
 }
 
 export interface ImageBlock extends BaseBlock {
   type: BlockType.IMAGE;
-  src: string;
-  alt?: string;
+  url: string;
+  alt: string;
   caption?: string;
   width?: number;
   height?: number;
-  alignment: TextAlignment;
+  className?: string;
 }
+
+export type ButtonVariant = 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost' | 'link';
+export type ButtonSize = 'default' | 'sm' | 'lg' | 'icon';
 
 export interface ButtonBlock extends BaseBlock {
   type: BlockType.BUTTON;
-  text: string;
+  label: string;
   url: string;
-  variant: 'primary' | 'secondary' | 'outline'; // Will be mapped to shadcn variants
-  size: 'small' | 'medium' | 'large'; // Will be mapped to shadcn sizes
-  alignment: TextAlignment;
-  openInNewTab: boolean;
+  openInNewTab?: boolean;
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  className?: string;
 }
 
 export interface DividerBlock extends BaseBlock {
   type: BlockType.DIVIDER;
-  style: 'solid' | 'dashed' | 'dotted';
-  width: number; // as percentage
-  color?: string;
+  className?: string;
 }
 
 export interface ListBlock extends BaseBlock {
   type: BlockType.LIST;
   items: string[];
   listType: ListType;
+  className?: string;
 }
 
-export interface ColumnsBlock extends BaseBlock {
+export interface ColumnBlock extends BaseBlock {
   type: BlockType.COLUMNS;
-  columns: (HeadingBlock | ParagraphBlock | ImageBlock | ButtonBlock | ListBlock)[][];
-  columnsCount: 2 | 3 | 4;
-  columnGap: number;
+  columns: ContentBlock[][];
+  gap?: 'none' | 'sm' | 'md' | 'lg';
+  className?: string;
 }
 
 export interface CodeBlock extends BaseBlock {
   type: BlockType.CODE;
-  content: string;
-  language: string;
+  code: string;
+  language?: string;
+  showLineNumbers?: boolean;
+  className?: string;
 }
 
 export interface QuoteBlock extends BaseBlock {
   type: BlockType.QUOTE;
-  content: string;
+  quote: string;
   citation?: string;
+  className?: string;
 }
 
 export interface SpacerBlock extends BaseBlock {
@@ -117,46 +99,56 @@ export interface SpacerBlock extends BaseBlock {
 
 export interface HtmlBlock extends BaseBlock {
   type: BlockType.HTML;
-  content: string;
+  html: string;
 }
 
 export interface EmbedBlock extends BaseBlock {
   type: BlockType.EMBED;
-  url: string;
+  embedCode: string;
   caption?: string;
-  aspectRatio?: string;
+  aspectRatio?: string; // e.g., '16/9', '4/3'
+  className?: string;
 }
 
-export type ContentBlock = 
+export type ContentBlock =
   | HeadingBlock
   | ParagraphBlock
   | ImageBlock
   | ButtonBlock
   | DividerBlock
   | ListBlock
-  | ColumnsBlock
+  | ColumnBlock
   | CodeBlock
   | QuoteBlock
   | SpacerBlock
   | HtmlBlock
   | EmbedBlock;
 
-// Define page data interface
+export interface PagePermissions {
+  adminAccess: boolean;
+  creatorAccess: boolean;
+  userAccess: boolean;
+  guestAccess: boolean;
+}
+
 export interface PageData {
   id?: number;
   title: string;
   slug: string;
   description?: string;
-  pageBlocks: ContentBlock[];
+  blocks: ContentBlock[];
   isActive: boolean;
-  hasCustomCode?: boolean;
-  customCodePath?: string;
-  permissions?: {
-    id?: number;
-    pageId?: number;
-    adminAccess: boolean;
-    creatorAccess: boolean;
-    userAccess: boolean;
-    guestAccess: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+  permissions?: PagePermissions;
+  metadata?: {
+    seo?: {
+      title?: string;
+      description?: string;
+      ogImage?: string;
+      keywords?: string;
+    };
+    publishDate?: string;
+    expiryDate?: string;
   };
 }

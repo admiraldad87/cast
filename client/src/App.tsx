@@ -47,8 +47,11 @@ import CreekImport from "@/pages/admin/creek-import";
 import PurposePage from "@/pages/purpose";
 import BlogPage from "@/pages/blog";
 import BlogPostPage from "@/pages/blog-post";
-import WordPressPage from "@/pages/wordpress-page";
+// CMS Pages
+import CmsPagesAdmin from "@/pages/admin/pages";
+import NewPageAdmin from "@/pages/admin/pages/new";
 // Removed TrendingLocationsPage import
+// Removed WordPressPage import - replaced with custom CMS
 
 
 function LayoutWrapper({
@@ -533,6 +536,26 @@ function Router() {
           )}
         />
         <Route
+          path="/admin/pages"
+          component={() => (
+            <ProtectedRoute
+              component={CmsPagesAdmin}
+              requireAdmin
+              layout={AdminLayout}
+            />
+          )}
+        />
+        <Route
+          path="/admin/pages/new"
+          component={() => (
+            <ProtectedRoute
+              component={NewPageAdmin}
+              requireAdmin
+              layout={AdminLayout}
+            />
+          )}
+        />
+        <Route
           path="/admin/notification-testing"
           component={() => (
             <Suspense
@@ -612,7 +635,7 @@ function Router() {
         />
         <Route
           path="/page/:slug"
-          component={() => <PublicRoute component={WordPressPage} />}
+          component={() => <PublicRoute component={() => <div>Page will be rendered here</div>} />}
         />
         <Route
           path="/admin/wordpress"

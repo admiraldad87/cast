@@ -1,5 +1,4 @@
-import React from 'react';
-import { Button } from '@/components/ui/button';
+import React, { useState } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -8,150 +7,181 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { BlockType } from './types';
 import {
   Heading1,
   Heading2,
-  Heading3,
-  TextQuote,
-  ListOrdered,
-  ImageIcon,
-  Link,
-  Columns,
-  SeparatorHorizontal,
-  Code,
-  MoveVertical,
-  FileCode,
+  Type,
+  Image,
   ExternalLink,
-  Type
+  SeparatorHorizontal,
+  List,
+  LayoutGrid,
+  Code2,
+  Quote,
+  ArrowDownUp,
+  FileCode2,
+  Video,
+  Plus,
+  Search,
 } from 'lucide-react';
-import { BlockType } from './types';
 
 interface BlockOption {
   type: BlockType;
-  label: string;
   icon: React.ReactNode;
+  label: string;
   description: string;
 }
 
-const blockOptions: BlockOption[] = [
+const BLOCK_OPTIONS: BlockOption[] = [
   {
     type: BlockType.HEADING,
+    icon: <Heading1 className="h-6 w-6" />,
     label: 'Heading',
-    icon: <Heading1 className="h-5 w-5" />,
-    description: 'Section title with six levels of hierarchy',
+    description: 'Large text for section headings',
   },
   {
     type: BlockType.PARAGRAPH,
+    icon: <Type className="h-6 w-6" />,
     label: 'Paragraph',
-    icon: <Type className="h-5 w-5" />,
-    description: 'Text content with formatting options',
+    description: 'Basic text content',
   },
   {
     type: BlockType.IMAGE,
+    icon: <Image className="h-6 w-6" />,
     label: 'Image',
-    icon: <ImageIcon className="h-5 w-5" />,
     description: 'Upload or embed an image',
   },
   {
     type: BlockType.BUTTON,
+    icon: <ExternalLink className="h-6 w-6" />,
     label: 'Button',
-    icon: <Link className="h-5 w-5" />,
-    description: 'Add a call-to-action button',
+    description: 'Add a clickable button or link',
   },
   {
     type: BlockType.DIVIDER,
+    icon: <SeparatorHorizontal className="h-6 w-6" />,
     label: 'Divider',
-    icon: <SeparatorHorizontal className="h-5 w-5" />,
-    description: 'Add a horizontal line divider',
+    description: 'Visual separator between sections',
   },
   {
     type: BlockType.LIST,
+    icon: <List className="h-6 w-6" />,
     label: 'List',
-    icon: <ListOrdered className="h-5 w-5" />,
-    description: 'Ordered or unordered list',
+    description: 'Ordered or unordered list of items',
   },
   {
     type: BlockType.COLUMNS,
+    icon: <LayoutGrid className="h-6 w-6" />,
     label: 'Columns',
-    icon: <Columns className="h-5 w-5" />,
-    description: 'Multiple column layout',
+    description: 'Multi-column layout',
   },
   {
     type: BlockType.CODE,
+    icon: <Code2 className="h-6 w-6" />,
     label: 'Code',
-    icon: <Code className="h-5 w-5" />,
-    description: 'Code snippet with syntax highlighting',
+    description: 'Code block with syntax highlighting',
   },
   {
     type: BlockType.QUOTE,
+    icon: <Quote className="h-6 w-6" />,
     label: 'Quote',
-    icon: <TextQuote className="h-5 w-5" />,
-    description: 'Blockquote with optional citation',
+    description: 'Callout or testimonial quote',
   },
   {
     type: BlockType.SPACER,
+    icon: <ArrowDownUp className="h-6 w-6" />,
     label: 'Spacer',
-    icon: <MoveVertical className="h-5 w-5" />,
     description: 'Add vertical spacing',
   },
   {
     type: BlockType.HTML,
-    label: 'HTML',
-    icon: <FileCode className="h-5 w-5" />,
-    description: 'Custom HTML code',
+    icon: <FileCode2 className="h-6 w-6" />,
+    label: 'Custom HTML',
+    description: 'Add raw HTML code',
   },
   {
     type: BlockType.EMBED,
+    icon: <Video className="h-6 w-6" />,
     label: 'Embed',
-    icon: <ExternalLink className="h-5 w-5" />,
-    description: 'Embed external content',
+    description: 'Embed external content (video, map, etc.)',
   },
 ];
 
 interface BlockSelectorProps {
-  onSelect: (blockType: BlockType) => void;
+  onSelect: (type: BlockType) => void;
 }
 
 export function BlockSelector({ onSelect }: BlockSelectorProps) {
-  const [open, setOpen] = React.useState(false);
-
-  const handleSelect = (blockType: BlockType) => {
-    onSelect(blockType);
+  const [open, setOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+  
+  const filteredOptions = BLOCK_OPTIONS.filter(option => 
+    option.label.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    option.description.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+  
+  const handleSelect = (type: BlockType) => {
+    onSelect(type);
     setOpen(false);
+    setSearchTerm('');
   };
-
+  
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" className="w-full">
-          + Add Block
+        <Button className="w-full py-6 border-2 border-dashed border-muted hover:border-muted-foreground/50 bg-muted/30">
+          <Plus className="mr-2 h-5 w-5" />
+          Add Content Block
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[680px]">
+      <DialogContent className="sm:max-w-[550px] max-h-[85vh]">
         <DialogHeader>
           <DialogTitle>Add Content Block</DialogTitle>
           <DialogDescription>
-            Choose a content block type to add to your page.
+            Choose a block type to add to your page
           </DialogDescription>
+          <div className="relative mt-4">
+            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Search blocks..."
+              className="pl-8"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
         </DialogHeader>
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-3 py-4">
-          {blockOptions.map((option) => (
-            <Button
-              key={option.type}
-              variant="outline"
-              className="flex flex-col h-auto space-y-2 p-4 hover:bg-accent justify-start"
-              onClick={() => handleSelect(option.type)}
-            >
-              <div className="flex h-10 w-10 items-center justify-center rounded-md border border-muted">
-                {option.icon}
-              </div>
-              <div className="space-y-1 text-left">
-                <h3 className="font-medium">{option.label}</h3>
-                <p className="text-xs text-muted-foreground">{option.description}</p>
-              </div>
-            </Button>
-          ))}
-        </div>
+        
+        <ScrollArea className="mt-2 max-h-[60vh] pr-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {filteredOptions.map((option) => (
+              <button
+                key={option.type}
+                className="flex flex-col items-start rounded-lg border p-3 text-left transition-colors hover:bg-muted/50 focus:outline-none focus:ring-2 focus:ring-ring"
+                onClick={() => handleSelect(option.type)}
+              >
+                <div className="flex items-center">
+                  <div className="mr-2 rounded-md bg-primary/10 p-1 text-primary">
+                    {option.icon}
+                  </div>
+                  <div className="font-medium">{option.label}</div>
+                </div>
+                <div className="mt-1 text-xs text-muted-foreground">
+                  {option.description}
+                </div>
+              </button>
+            ))}
+          </div>
+          
+          {filteredOptions.length === 0 && (
+            <div className="py-6 text-center">
+              <p className="text-muted-foreground">No blocks match your search.</p>
+            </div>
+          )}
+        </ScrollArea>
       </DialogContent>
     </Dialog>
   );

@@ -1,329 +1,211 @@
 import React, { useState, useCallback } from 'react';
+import { Button } from '@/components/ui/button';
+import { BlockSelector } from './BlockSelector';
+import { BlockControls } from './BlockControls';
+import { BlockRenderer } from './BlockRenderer';
+import { ContentBlock, BlockType } from './types';
+import { Plus } from 'lucide-react';
 import { v4 as uuidv4 } from 'uuid';
-import { BlockType, ContentBlock, TextAlignment, HeadingLevel, ListType } from './types';
-import BlockSelector from './BlockSelector';
-import BlockControls from './BlockControls';
-import BlockRenderer from './BlockRenderer';
 
 interface BlockEditorProps {
-  value: ContentBlock[];
+  blocks: ContentBlock[];
   onChange: (blocks: ContentBlock[]) => void;
+  readOnly?: boolean;
 }
 
-export function BlockEditor({ value, onChange }: BlockEditorProps) {
-  const [blocks, setBlocks] = useState<ContentBlock[]>(value || []);
-  const [draggedBlockId, setDraggedBlockId] = useState<string | null>(null);
-  const [dragOverBlockId, setDragOverBlockId] = useState<string | null>(null);
-
-  // Update parent when blocks change
-  React.useEffect(() => {
-    onChange(blocks);
-  }, [blocks, onChange]);
-
-  // Create a new block
+export function BlockEditor({ blocks, onChange, readOnly = false }: BlockEditorProps) {
   const handleAddBlock = useCallback((type: BlockType) => {
-    const newBlock = createBlock(type);
-    setBlocks(prevBlocks => [...prevBlocks, newBlock]);
-  }, []);
-
-  // Move a block up in the order
-  const handleMoveUp = useCallback((blockId: string) => {
-    setBlocks(prevBlocks => {
-      const index = prevBlocks.findIndex(block => block.id === blockId);
-      if (index <= 0) return prevBlocks;
-      
-      const newBlocks = [...prevBlocks];
-      const temp = newBlocks[index - 1];
-      newBlocks[index - 1] = newBlocks[index];
-      newBlocks[index] = temp;
-      
-      // Update order property
-      return newBlocks.map((block, i) => ({ ...block, order: i }));
-    });
-  }, []);
-
-  // Move a block down in the order
-  const handleMoveDown = useCallback((blockId: string) => {
-    setBlocks(prevBlocks => {
-      const index = prevBlocks.findIndex(block => block.id === blockId);
-      if (index >= prevBlocks.length - 1) return prevBlocks;
-      
-      const newBlocks = [...prevBlocks];
-      const temp = newBlocks[index + 1];
-      newBlocks[index + 1] = newBlocks[index];
-      newBlocks[index] = temp;
-      
-      // Update order property
-      return newBlocks.map((block, i) => ({ ...block, order: i }));
-    });
-  }, []);
-
-  // Delete a block
-  const handleDeleteBlock = useCallback((blockId: string) => {
-    setBlocks(prevBlocks => {
-      const newBlocks = prevBlocks.filter(block => block.id !== blockId);
-      // Update order property
-      return newBlocks.map((block, i) => ({ ...block, order: i }));
-    });
-  }, []);
-
-  // Duplicate a block
-  const handleDuplicateBlock = useCallback((blockId: string) => {
-    setBlocks(prevBlocks => {
-      const index = prevBlocks.findIndex(block => block.id === blockId);
-      const blockToDuplicate = prevBlocks[index];
-      
-      if (!blockToDuplicate) return prevBlocks;
-      
-      const duplicatedBlock = {
-        ...JSON.parse(JSON.stringify(blockToDuplicate)),
-        id: uuidv4(),
-      };
-      
-      const newBlocks = [...prevBlocks];
-      newBlocks.splice(index + 1, 0, duplicatedBlock);
-      
-      // Update order property
-      return newBlocks.map((block, i) => ({ ...block, order: i }));
-    });
-  }, []);
-
-  // Handle drag start
-  const handleDragStart = useCallback((e: React.DragEvent, blockId: string) => {
-    e.dataTransfer.setData('text/plain', blockId);
-    setDraggedBlockId(blockId);
-  }, []);
-
-  // Handle drag over
-  const handleDragOver = useCallback((e: React.DragEvent, blockId: string) => {
-    e.preventDefault();
-    setDragOverBlockId(blockId);
-  }, []);
-
-  // Handle drop
-  const handleDrop = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
+    let newBlock: ContentBlock;
     
-    const draggedId = e.dataTransfer.getData('text/plain');
-    const targetId = dragOverBlockId;
-    
-    if (!draggedId || !targetId || draggedId === targetId) {
-      setDraggedBlockId(null);
-      setDragOverBlockId(null);
-      return;
-    }
-    
-    setBlocks(prevBlocks => {
-      const draggedIndex = prevBlocks.findIndex(block => block.id === draggedId);
-      const targetIndex = prevBlocks.findIndex(block => block.id === targetId);
-      
-      if (draggedIndex === -1 || targetIndex === -1) return prevBlocks;
-      
-      const newBlocks = [...prevBlocks];
-      const [draggedBlock] = newBlocks.splice(draggedIndex, 1);
-      newBlocks.splice(targetIndex, 0, draggedBlock);
-      
-      // Update order property
-      return newBlocks.map((block, i) => ({ ...block, order: i }));
-    });
-    
-    setDraggedBlockId(null);
-    setDragOverBlockId(null);
-  }, [dragOverBlockId]);
-
-  // Function to create a new block based on type
-  const createBlock = (type: BlockType): ContentBlock => {
-    const baseBlock = {
-      id: uuidv4(),
-      type,
-      order: blocks.length,
-    };
-
     switch (type) {
       case BlockType.HEADING:
-        return {
-          ...baseBlock,
+        newBlock = {
+          id: uuidv4(),
           type: BlockType.HEADING,
           content: 'New Heading',
-          level: HeadingLevel.H2,
-          alignment: TextAlignment.LEFT,
+          level: 2,
         };
-      
+        break;
       case BlockType.PARAGRAPH:
-        return {
-          ...baseBlock,
+        newBlock = {
+          id: uuidv4(),
           type: BlockType.PARAGRAPH,
-          content: 'Add your content here...',
-          alignment: TextAlignment.LEFT,
+          content: 'Enter your text here...',
         };
-      
+        break;
       case BlockType.IMAGE:
-        return {
-          ...baseBlock,
+        newBlock = {
+          id: uuidv4(),
           type: BlockType.IMAGE,
-          src: 'https://via.placeholder.com/800x400?text=Add+Your+Image',
+          url: 'https://placehold.co/600x400?text=Image',
           alt: 'Description of the image',
-          alignment: TextAlignment.CENTER,
         };
-      
+        break;
       case BlockType.BUTTON:
-        return {
-          ...baseBlock,
+        newBlock = {
+          id: uuidv4(),
           type: BlockType.BUTTON,
-          text: 'Click Me',
+          label: 'Click Me',
           url: '#',
-          variant: 'primary',
-          size: 'medium',
-          alignment: TextAlignment.CENTER,
-          openInNewTab: false,
+          variant: 'default',
+          size: 'default',
         };
-      
+        break;
       case BlockType.DIVIDER:
-        return {
-          ...baseBlock,
+        newBlock = {
+          id: uuidv4(),
           type: BlockType.DIVIDER,
-          style: 'solid',
-          width: 100,
         };
-      
+        break;
       case BlockType.LIST:
-        return {
-          ...baseBlock,
+        newBlock = {
+          id: uuidv4(),
           type: BlockType.LIST,
           items: ['Item 1', 'Item 2', 'Item 3'],
-          listType: ListType.UNORDERED,
+          listType: 'unordered',
         };
-      
+        break;
       case BlockType.COLUMNS:
-        return {
-          ...baseBlock,
+        newBlock = {
+          id: uuidv4(),
           type: BlockType.COLUMNS,
           columns: [
             [
               {
                 id: uuidv4(),
                 type: BlockType.PARAGRAPH,
-                order: 0,
                 content: 'Column 1 content...',
-                alignment: TextAlignment.LEFT,
               },
             ],
             [
               {
                 id: uuidv4(),
                 type: BlockType.PARAGRAPH,
-                order: 0,
                 content: 'Column 2 content...',
-                alignment: TextAlignment.LEFT,
               },
             ],
           ],
-          columnsCount: 2,
-          columnGap: 16,
+          gap: 'md',
         };
-      
+        break;
       case BlockType.CODE:
-        return {
-          ...baseBlock,
+        newBlock = {
+          id: uuidv4(),
           type: BlockType.CODE,
-          content: '// Add your code here\nconsole.log("Hello World!");',
+          code: '// Add your code here\nconsole.log("Hello World");',
           language: 'javascript',
+          showLineNumbers: true,
         };
-      
+        break;
       case BlockType.QUOTE:
-        return {
-          ...baseBlock,
+        newBlock = {
+          id: uuidv4(),
           type: BlockType.QUOTE,
-          content: 'Add your quote here...',
-          citation: 'Author Name',
+          quote: 'The greatest glory in living lies not in never falling, but in rising every time we fall.',
+          citation: 'Nelson Mandela',
         };
-      
+        break;
       case BlockType.SPACER:
-        return {
-          ...baseBlock,
+        newBlock = {
+          id: uuidv4(),
           type: BlockType.SPACER,
-          height: 50,
+          height: 48,
         };
-      
+        break;
       case BlockType.HTML:
-        return {
-          ...baseBlock,
+        newBlock = {
+          id: uuidv4(),
           type: BlockType.HTML,
-          content: '<div>Add custom HTML here...</div>',
+          html: '<div style="padding: 20px; background: #f0f0f0; border-radius: 8px;"><p>Custom HTML content goes here...</p></div>',
         };
-      
+        break;
       case BlockType.EMBED:
-        return {
-          ...baseBlock,
+        newBlock = {
+          id: uuidv4(),
           type: BlockType.EMBED,
-          url: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
-          aspectRatio: '56.25%', // 16:9 aspect ratio
+          embedCode: '<iframe width="560" height="315" src="https://www.youtube.com/embed/dQw4w9WgXcQ" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>',
+          aspectRatio: '16/9',
         };
-      
+        break;
       default:
-        return {
-          ...baseBlock,
-          type: BlockType.PARAGRAPH,
-          content: 'Add your content here...',
-          alignment: TextAlignment.LEFT,
-        };
+        return;
     }
-  };
+    
+    onChange([...blocks, newBlock]);
+  }, [blocks, onChange]);
+
+  const handleMoveBlockUp = useCallback((id: string) => {
+    const index = blocks.findIndex(block => block.id === id);
+    if (index <= 0) return;
+    
+    const newBlocks = [...blocks];
+    [newBlocks[index - 1], newBlocks[index]] = [newBlocks[index], newBlocks[index - 1]];
+    onChange(newBlocks);
+  }, [blocks, onChange]);
+
+  const handleMoveBlockDown = useCallback((id: string) => {
+    const index = blocks.findIndex(block => block.id === id);
+    if (index === -1 || index >= blocks.length - 1) return;
+    
+    const newBlocks = [...blocks];
+    [newBlocks[index], newBlocks[index + 1]] = [newBlocks[index + 1], newBlocks[index]];
+    onChange(newBlocks);
+  }, [blocks, onChange]);
+
+  const handleDeleteBlock = useCallback((id: string) => {
+    onChange(blocks.filter(block => block.id !== id));
+  }, [blocks, onChange]);
+
+  const handleDuplicateBlock = useCallback((id: string) => {
+    const blockToDuplicate = blocks.find(block => block.id === id);
+    if (!blockToDuplicate) return;
+    
+    // Create a deep copy and assign a new ID
+    const duplicatedBlock = JSON.parse(JSON.stringify(blockToDuplicate));
+    duplicatedBlock.id = uuidv4();
+    
+    // Insert after the original block
+    const index = blocks.findIndex(block => block.id === id);
+    const newBlocks = [...blocks];
+    newBlocks.splice(index + 1, 0, duplicatedBlock);
+    onChange(newBlocks);
+  }, [blocks, onChange]);
 
   return (
-    <div className="w-full space-y-6">
+    <div className="space-y-6">
       {blocks.length > 0 ? (
-        <div className="space-y-4">
+        <div className="space-y-6">
           {blocks.map((block, index) => (
-            <div 
-              key={block.id} 
-              className={`relative group p-4 border rounded-lg ${
-                dragOverBlockId === block.id 
-                  ? 'border-primary border-2' 
-                  : 'border-muted hover:border-muted-foreground'
-              } ${
-                draggedBlockId === block.id 
-                  ? 'opacity-50' 
-                  : 'opacity-100'
-              }`}
-              draggable
-              onDragStart={(e) => handleDragStart(e, block.id)}
-              onDragOver={(e) => handleDragOver(e, block.id)}
-              onDrop={handleDrop}
-              onDragEnd={() => {
-                setDraggedBlockId(null);
-                setDragOverBlockId(null);
-              }}
-            >
-              <BlockControls 
-                block={block}
-                index={index}
-                isFirst={index === 0}
-                isLast={index === blocks.length - 1}
-                onMoveUp={handleMoveUp}
-                onMoveDown={handleMoveDown}
-                onDelete={handleDeleteBlock}
-                onDuplicate={handleDuplicateBlock}
-              />
-              <div className="relative pl-10">
-                <BlockRenderer 
-                  block={block} 
-                  isEditing={true}
+            <div key={block.id} className="relative group border rounded-md p-4">
+              {!readOnly && (
+                <BlockControls
+                  block={block}
+                  index={index}
+                  isFirst={index === 0}
+                  isLast={index === blocks.length - 1}
+                  onMoveUp={handleMoveBlockUp}
+                  onMoveDown={handleMoveBlockDown}
+                  onDelete={handleDeleteBlock}
+                  onDuplicate={handleDuplicateBlock}
                 />
-              </div>
+              )}
+              <BlockRenderer block={block} />
             </div>
           ))}
         </div>
       ) : (
-        <div className="bg-muted/30 border border-dashed border-muted rounded-lg p-12 text-center">
-          <h3 className="text-lg font-medium mb-2">Add Your First Block</h3>
-          <p className="text-sm text-muted-foreground mb-6">
-            Choose a content block to start building your page
+        <div className="text-center py-12 border-2 border-dashed rounded-md">
+          <div className="mx-auto w-16 h-16 flex items-center justify-center rounded-full bg-muted">
+            <Plus className="h-8 w-8 text-muted-foreground" />
+          </div>
+          <h3 className="mt-4 text-lg font-medium">No content blocks yet</h3>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Get started by adding your first content block below.
           </p>
         </div>
       )}
       
-      <BlockSelector onSelect={handleAddBlock} />
+      {!readOnly && <BlockSelector onSelect={handleAddBlock} />}
     </div>
   );
 }

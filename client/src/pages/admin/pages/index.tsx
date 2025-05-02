@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { useLocation } from 'wouter';
+import { useQuery, useMutation } from '@tanstack/react-query';
 import {
   Table,
   TableBody,
@@ -8,354 +8,302 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from '@/components/ui/table';
 import {
   Card,
   CardContent,
   CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
+} from '@/components/ui/card';
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import { Badge } from "@/components/ui/badge";
-import { Loader2, MoreHorizontal, Eye, Edit, Trash, FileText, Plus } from 'lucide-react';
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
+import { Badge } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from '@/hooks/use-toast';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { 
+  MoreHorizontal, 
+  PlusCircle, 
+  Edit, 
+  Trash2, 
+  Eye, 
+  Search, 
+  FileText, 
+  Link as LinkIcon, 
+  ExternalLink, 
+  Shield, 
+  Calendar 
+} from 'lucide-react';
+import { formatDistanceToNow } from 'date-fns';
 import AdminLayout from '@/components/layouts/AdminLayout';
+import { PageData } from '@/components/cms/types';
+import { apiRequest, queryClient } from '@/lib/queryClient';
 
-interface CmsPage {
-  id: number;
-  title: string;
-  slug: string;
-  description: string | null;
-  isActive: boolean;
-  createdAt: string;
-  updatedAt: string;
-  createdBy: number;
-  pageBlocks: any[] | null;
-  permissions: {
-    id: number;
-    pageId: number;
-    adminAccess: boolean;
-    creatorAccess: boolean;
-    userAccess: boolean;
-    guestAccess: boolean;
-  };
-  creator: {
-    id: number;
-    username: string;
-    avatarUrl: string | null;
-  };
-}
-
-export default function CmsPagesAdmin() {
+export default function PagesAdmin() {
   const [, setLocation] = useLocation();
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [pageToDelete, setPageToDelete] = useState<CmsPage | null>(null);
-
-  const { data: pages, isLoading, error, refetch } = useQuery<CmsPage[]>({
+  const [searchTerm, setSearchTerm] = useState('');
+  
+  // Fetch pages
+  const { data: pages, isLoading, isError } = useQuery<PageData[]>({
     queryKey: ['/api/cms'],
-    retry: 1,
+    queryFn: async () => {
+      const response = await fetch('/api/cms');
+      if (!response.ok) {
+        throw new Error('Failed to fetch pages');
+      }
+      return response.json();
+    },
   });
-
-  // Handle deleting a page
-  const handleDeletePage = async () => {
-    if (!pageToDelete) return;
-    
-    try {
-      await apiRequest('DELETE', `/api/cms/${pageToDelete.id}`);
-      
+  
+  // Delete page mutation
+  const deleteMutation = useMutation({
+    mutationFn: async (id: number) => {
+      const response = await apiRequest('DELETE', `/api/cms/${id}`);
+      if (!response.ok) {
+        throw new Error('Failed to delete page');
+      }
+      return response.json();
+    },
+    onSuccess: () => {
       toast({
         title: 'Page deleted',
         description: 'The page has been deleted successfully.',
       });
-      
-      // Refetch the pages list
       queryClient.invalidateQueries({ queryKey: ['/api/cms'] });
-      setDeleteDialogOpen(false);
-      setPageToDelete(null);
-    } catch (error) {
-      console.error('Error deleting page:', error);
+    },
+    onError: (error: Error) => {
       toast({
         title: 'Error',
-        description: 'Failed to delete the page. Please try again.',
+        description: error.message || 'Failed to delete page',
         variant: 'destructive',
       });
-    }
-  };
-
-  // Handle toggling page active status
-  const handleToggleActive = async (page: CmsPage) => {
-    try {
-      const updatedPage = {
-        ...page,
-        isActive: !page.isActive
-      };
-      
-      await apiRequest('PUT', `/api/cms/${page.id}`, updatedPage);
-      
-      toast({
-        title: `Page ${page.isActive ? 'deactivated' : 'activated'}`,
-        description: `The page "${page.title}" has been ${page.isActive ? 'deactivated' : 'activated'}.`,
-      });
-      
-      // Refetch the pages list
+    },
+  });
+  
+  // Toggle page active status mutation
+  const toggleActiveMutation = useMutation({
+    mutationFn: async ({ id, isActive }: { id: number; isActive: boolean }) => {
+      const response = await apiRequest('PATCH', `/api/cms/${id}/toggle-active`, { isActive });
+      if (!response.ok) {
+        throw new Error('Failed to update page status');
+      }
+      return response.json();
+    },
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/cms'] });
-    } catch (error) {
-      console.error('Error updating page:', error);
+    },
+    onError: (error: Error) => {
       toast({
         title: 'Error',
-        description: 'Failed to update the page status. Please try again.',
+        description: error.message || 'Failed to update page status',
         variant: 'destructive',
       });
+    },
+  });
+  
+  // Delete page confirmation
+  const handleDeletePage = (id: number, title: string) => {
+    if (window.confirm(`Are you sure you want to delete the page "${title}"? This action cannot be undone.`)) {
+      deleteMutation.mutate(id);
     }
   };
-
-  // Check if the user has permissions to manage CMS
-  if (error) {
-    return (
-      <AdminLayout>
-        <Card>
-          <CardHeader>
-            <CardTitle>Pages</CardTitle>
-            <CardDescription>Manage CMS pages and content</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-col items-center justify-center p-8 text-center">
-              <FileText className="h-12 w-12 text-muted-foreground mb-4" />
-              <h3 className="text-lg font-semibold">Permission Error</h3>
-              <p className="text-muted-foreground mt-2">
-                You don't have permission to manage CMS pages.
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-      </AdminLayout>
-    );
-  }
-
+  
+  // Handle page status toggle
+  const handleToggleActive = (id: number, currentStatus: boolean) => {
+    toggleActiveMutation.mutate({
+      id,
+      isActive: !currentStatus,
+    });
+  };
+  
+  // Filter pages by search term
+  const filteredPages = pages?.filter(page => 
+    page.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    page.slug.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    page.description?.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+  
   return (
     <AdminLayout>
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <div>
-            <CardTitle>CMS Pages</CardTitle>
-            <CardDescription>Manage website pages and content</CardDescription>
-          </div>
+      <div className="space-y-6">
+        <div className="flex items-center justify-between">
+          <h1 className="text-3xl font-bold">Pages</h1>
           <Button onClick={() => setLocation('/admin/pages/new')}>
-            <Plus className="h-4 w-4 mr-2" />
-            Create Page
+            <PlusCircle className="mr-2 h-4 w-4" />
+            Create New Page
           </Button>
-        </CardHeader>
-        <CardContent>
-          {isLoading ? (
-            <div className="flex justify-center items-center py-8">
-              <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        </div>
+        
+        <Card>
+          <CardHeader>
+            <CardTitle>Manage Pages</CardTitle>
+            <CardDescription>
+              Create and manage custom pages for your website.
+            </CardDescription>
+            <div className="mt-4">
+              <div className="relative">
+                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input
+                  type="search"
+                  placeholder="Search pages..."
+                  className="pl-8"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                />
+              </div>
             </div>
-          ) : !pages || pages.length === 0 ? (
-            <div className="flex flex-col items-center justify-center p-8 text-center">
-              <FileText className="h-12 w-12 text-muted-foreground mb-4" />
-              <h3 className="text-lg font-semibold">No Pages Found</h3>
-              <p className="text-muted-foreground mt-2">
-                You haven't created any CMS pages yet.
-              </p>
-              <Button 
-                className="mt-4" 
-                variant="outline"
-                onClick={() => setLocation('/admin/pages/new')}
-              >
-                <Plus className="h-4 w-4 mr-2" />
-                Create Your First Page
-              </Button>
-            </div>
-          ) : (
-            <div className="rounded-md border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Title</TableHead>
-                    <TableHead>Slug</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Access</TableHead>
-                    <TableHead>Created By</TableHead>
-                    <TableHead className="w-[80px]">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {pages.map((page) => (
-                    <TableRow key={page.id}>
-                      <TableCell>
-                        <div className="font-medium truncate max-w-[200px]">
-                          {page.title}
-                        </div>
-                        {page.description && (
-                          <div className="text-sm text-muted-foreground truncate max-w-[200px]">
-                            {page.description}
-                          </div>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <code className="relative rounded bg-muted px-[0.3rem] py-[0.2rem] font-mono text-sm">
-                          /{page.slug}
-                        </code>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center space-x-2">
-                          <Switch
-                            checked={page.isActive}
-                            onCheckedChange={() => handleToggleActive(page)}
-                          />
-                          <span className={page.isActive ? "text-green-600" : "text-muted-foreground"}>
-                            {page.isActive ? "Active" : "Inactive"}
-                          </span>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex flex-wrap gap-1">
-                          {page.permissions.adminAccess && (
-                            <Badge variant="secondary">Admin</Badge>
-                          )}
-                          {page.permissions.creatorAccess && (
-                            <Badge variant="secondary">Creators</Badge>
-                          )}
-                          {page.permissions.userAccess && (
-                            <Badge variant="secondary">Users</Badge>
-                          )}
-                          {page.permissions.guestAccess && (
-                            <Badge variant="secondary">Public</Badge>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          {page.creator.avatarUrl ? (
-                            <img 
-                              src={page.creator.avatarUrl} 
-                              alt={page.creator.username} 
-                              className="h-6 w-6 rounded-full"
-                            />
-                          ) : (
-                            <div className="h-6 w-6 rounded-full bg-muted flex items-center justify-center">
-                              <span className="text-xs font-medium">
-                                {page.creator.username.charAt(0).toUpperCase()}
+          </CardHeader>
+          <CardContent>
+            {isLoading ? (
+              <div className="space-y-4">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <div key={i} className="flex items-center space-x-4">
+                    <Skeleton className="h-12 w-full" />
+                  </div>
+                ))}
+              </div>
+            ) : isError ? (
+              <div className="py-8 text-center">
+                <p className="text-muted-foreground">Error loading pages. Please try again.</p>
+                <Button 
+                  variant="outline" 
+                  className="mt-4"
+                  onClick={() => queryClient.invalidateQueries({ queryKey: ['/api/cms'] })}
+                >
+                  Retry
+                </Button>
+              </div>
+            ) : filteredPages && filteredPages.length > 0 ? (
+              <div className="rounded-md border">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Title</TableHead>
+                      <TableHead>URL</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Permissions</TableHead>
+                      <TableHead className="w-[140px]">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredPages.map((page) => (
+                      <TableRow key={page.id}>
+                        <TableCell className="font-medium">
+                          <div className="flex flex-col">
+                            <span>{page.title}</span>
+                            {page.description && (
+                              <span className="text-xs text-muted-foreground truncate max-w-[300px]">
+                                {page.description}
                               </span>
-                            </div>
-                          )}
-                          <span className="text-sm">{page.creator.username}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center justify-end">
-                          <TooltipProvider>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  onClick={() => window.open(`/${page.slug}`, '_blank')}
-                                >
-                                  <Eye className="h-4 w-4" />
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent>View Page</TooltipContent>
-                            </Tooltip>
-                          </TooltipProvider>
-                          <TooltipProvider>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  onClick={() => setLocation(`/admin/pages/edit/${page.id}`)}
-                                >
-                                  <Edit className="h-4 w-4" />
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent>Edit Page</TooltipContent>
-                            </Tooltip>
-                          </TooltipProvider>
+                            )}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center space-x-2">
+                            <LinkIcon className="h-4 w-4 text-muted-foreground" />
+                            <span className="text-sm font-mono">/page/{page.slug}</span>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center space-x-2">
+                            <Switch
+                              checked={page.isActive}
+                              onCheckedChange={() => handleToggleActive(page.id!, page.isActive)}
+                            />
+                            <span className={page.isActive ? "text-sm text-green-600 dark:text-green-500" : "text-sm text-muted-foreground"}>
+                              {page.isActive ? 'Active' : 'Draft'}
+                            </span>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex flex-wrap gap-1">
+                            {page.permissions?.adminAccess && (
+                              <Badge variant="outline" className="bg-blue-100 dark:bg-blue-900 text-xs">Admin</Badge>
+                            )}
+                            {page.permissions?.creatorAccess && (
+                              <Badge variant="outline" className="bg-purple-100 dark:bg-purple-900 text-xs">Creator</Badge>
+                            )}
+                            {page.permissions?.userAccess && (
+                              <Badge variant="outline" className="bg-green-100 dark:bg-green-900 text-xs">User</Badge>
+                            )}
+                            {page.permissions?.guestAccess && (
+                              <Badge variant="outline" className="bg-yellow-100 dark:bg-yellow-900 text-xs">Public</Badge>
+                            )}
+                          </div>
+                        </TableCell>
+                        <TableCell>
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon">
+                              <Button variant="ghost" className="h-8 w-8 p-0">
+                                <span className="sr-only">Open menu</span>
                                 <MoreHorizontal className="h-4 w-4" />
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
-                              <DropdownMenuItem
-                                onClick={() => window.open(`/${page.slug}`, '_blank')}
-                                className="cursor-pointer"
-                              >
-                                <Eye className="mr-2 h-4 w-4" /> View
+                              <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                              <DropdownMenuItem onClick={() => window.open(`/page/${page.slug}`, '_blank')}>
+                                <Eye className="mr-2 h-4 w-4" />
+                                <span>View Page</span>
                               </DropdownMenuItem>
-                              <DropdownMenuItem
-                                onClick={() => setLocation(`/admin/pages/edit/${page.id}`)}
-                                className="cursor-pointer"
-                              >
-                                <Edit className="mr-2 h-4 w-4" /> Edit
+                              <DropdownMenuItem onClick={() => setLocation(`/admin/pages/edit/${page.id}`)}>
+                                <Edit className="mr-2 h-4 w-4" />
+                                <span>Edit Page</span>
                               </DropdownMenuItem>
-                              <DropdownMenuItem
-                                onClick={() => {
-                                  setPageToDelete(page);
-                                  setDeleteDialogOpen(true);
-                                }}
-                                className="text-destructive cursor-pointer focus:text-destructive"
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem 
+                                className="text-red-600 dark:text-red-400 focus:text-red-600 dark:focus:text-red-400" 
+                                onClick={() => handleDeletePage(page.id!, page.title)}
                               >
-                                <Trash className="mr-2 h-4 w-4" /> Delete
+                                <Trash2 className="mr-2 h-4 w-4" />
+                                <span>Delete Page</span>
                               </DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Delete Confirmation Dialog */}
-      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This will permanently delete the page "{pageToDelete?.title}". 
-              This action cannot be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDeletePage} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-              Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            ) : (
+              <div className="py-12 text-center">
+                <FileText className="mx-auto h-12 w-12 text-muted-foreground/60" />
+                <h3 className="mt-4 text-lg font-medium">No pages found</h3>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  {searchTerm ? 'No pages match your search criteria.' : 'Get started by creating your first page.'}
+                </p>
+                {searchTerm ? (
+                  <Button 
+                    variant="outline" 
+                    className="mt-4"
+                    onClick={() => setSearchTerm('')}
+                  >
+                    Clear Search
+                  </Button>
+                ) : (
+                  <Button 
+                    className="mt-4"
+                    onClick={() => setLocation('/admin/pages/new')}
+                  >
+                    <PlusCircle className="mr-2 h-4 w-4" />
+                    Create New Page
+                  </Button>
+                )}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
     </AdminLayout>
   );
 }

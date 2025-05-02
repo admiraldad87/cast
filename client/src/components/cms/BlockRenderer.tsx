@@ -1,13 +1,14 @@
 import React from 'react';
-import {
-  BlockType,
-  ContentBlock,
-  HeadingBlock,
+import { 
+  ContentBlock, 
+  BlockType, 
+  HeadingBlock, 
   ParagraphBlock,
   ImageBlock,
   ButtonBlock,
   DividerBlock,
   ListBlock,
+  ColumnBlock,
   CodeBlock,
   QuoteBlock,
   SpacerBlock,
@@ -15,235 +16,242 @@ import {
   EmbedBlock
 } from './types';
 import { Button } from '@/components/ui/button';
+import { Separator } from '@/components/ui/separator';
+import { cn } from '@/lib/utils';
 
 interface BlockRendererProps {
   block: ContentBlock;
-  isEditing?: boolean;
+  className?: string;
 }
 
-export function BlockRenderer({ block, isEditing = false }: BlockRendererProps) {
-  const getAlignmentClass = (alignment: string) => {
-    switch (alignment) {
-      case 'left':
-        return 'text-left';
-      case 'center':
-        return 'text-center';
-      case 'right':
-        return 'text-right';
-      case 'justify':
-        return 'text-justify';
-      default:
-        return 'text-left';
-    }
-  };
-
-  switch (block.type) {
-    case BlockType.HEADING: {
-      const headingBlock = block as HeadingBlock;
-      const alignmentClass = getAlignmentClass(headingBlock.alignment);
-      
-      const HeadingTag = headingBlock.level as keyof JSX.IntrinsicElements;
-      
-      return (
-        <HeadingTag className={`${alignmentClass} font-bold`}>
-          {headingBlock.content}
-        </HeadingTag>
-      );
-    }
-    
-    case BlockType.PARAGRAPH: {
-      const paragraphBlock = block as ParagraphBlock;
-      const alignmentClass = getAlignmentClass(paragraphBlock.alignment);
-      
-      return (
-        <p className={`${alignmentClass} my-4`}>
-          {paragraphBlock.content}
-        </p>
-      );
-    }
-    
-    case BlockType.IMAGE: {
-      const imageBlock = block as ImageBlock;
-      const alignmentClass = getAlignmentClass(imageBlock.alignment);
-      
-      return (
-        <div className={`${alignmentClass} my-4`}>
-          <img 
-            src={imageBlock.src} 
-            alt={imageBlock.alt || ''} 
-            className="max-w-full rounded-lg"
-            style={{
-              width: imageBlock.width ? `${imageBlock.width}px` : 'auto',
-              height: imageBlock.height ? `${imageBlock.height}px` : 'auto',
-            }}
-          />
-          {imageBlock.caption && (
-            <p className="text-sm text-muted-foreground mt-2">{imageBlock.caption}</p>
-          )}
-        </div>
-      );
-    }
-    
-    case BlockType.BUTTON: {
-      const buttonBlock = block as ButtonBlock;
-      const alignmentClass = getAlignmentClass(buttonBlock.alignment);
-      
-      // Map custom button variants to shadcn variants
-      const getButtonVariant = (variant: string) => {
-        switch (variant) {
-          case 'primary':
-            return 'default';
-          case 'secondary':
-            return 'secondary';
-          case 'outline':
-            return 'outline';
-          default:
-            return 'default';
-        }
-      };
-      
-      // Map custom button sizes to shadcn sizes
-      const getButtonSize = (size: string) => {
-        switch (size) {
-          case 'small':
-            return 'sm';
-          case 'medium':
-            return 'default';
-          case 'large':
-            return 'lg';
-          default:
-            return 'default';
-        }
-      };
-      
-      return (
-        <div className={`${alignmentClass} my-4`}>
-          <Button
-            variant={getButtonVariant(buttonBlock.variant)}
-            size={getButtonSize(buttonBlock.size)}
-            asChild
-          >
-            <a 
-              href={buttonBlock.url}
-              target={buttonBlock.openInNewTab ? '_blank' : '_self'}
-              rel={buttonBlock.openInNewTab ? 'noopener noreferrer' : ''}
-            >
-              {buttonBlock.text}
-            </a>
-          </Button>
-        </div>
-      );
-    }
-    
-    case BlockType.DIVIDER: {
-      const dividerBlock = block as DividerBlock;
-      
-      return (
-        <hr
-          className="my-8"
-          style={{
-            width: `${dividerBlock.width}%`,
-            margin: '2rem auto',
-            borderStyle: dividerBlock.style,
-            borderColor: dividerBlock.color || 'currentColor',
-          }}
-        />
-      );
-    }
-    
-    case BlockType.LIST: {
-      const listBlock = block as ListBlock;
-      
-      if (listBlock.listType === 'ordered') {
-        return (
-          <ol className="my-4 pl-6 list-decimal">
-            {listBlock.items.map((item, index) => (
-              <li key={index} className="mb-2">{item}</li>
-            ))}
-          </ol>
-        );
-      }
-      
-      return (
-        <ul className="my-4 pl-6 list-disc">
-          {listBlock.items.map((item, index) => (
-            <li key={index} className="mb-2">{item}</li>
-          ))}
-        </ul>
-      );
-    }
-    
-    case BlockType.CODE: {
-      const codeBlock = block as CodeBlock;
-      
-      return (
-        <div className="my-4 bg-muted p-4 rounded-lg">
-          <pre className="overflow-x-auto text-sm">
-            <code>{codeBlock.content}</code>
-          </pre>
-        </div>
-      );
-    }
-    
-    case BlockType.QUOTE: {
-      const quoteBlock = block as QuoteBlock;
-      
-      return (
-        <blockquote className="border-l-4 border-primary pl-4 my-6">
-          <p className="italic">{quoteBlock.content}</p>
-          {quoteBlock.citation && (
-            <footer className="text-sm text-muted-foreground mt-2">
-              — {quoteBlock.citation}
-            </footer>
-          )}
-        </blockquote>
-      );
-    }
-    
-    case BlockType.SPACER: {
-      const spacerBlock = block as SpacerBlock;
-      
-      return (
-        <div 
-          style={{ height: `${spacerBlock.height}px` }}
-          className={isEditing ? "bg-muted/30 border border-dashed border-muted" : ""}
-        />
-      );
-    }
-    
-    case BlockType.HTML: {
-      const htmlBlock = block as HtmlBlock;
-      
-      return (
-        <div 
-          dangerouslySetInnerHTML={{ __html: htmlBlock.content }}
-          className="my-4"
-        />
-      );
-    }
-    
-    case BlockType.EMBED: {
-      const embedBlock = block as EmbedBlock;
-      
-      return (
-        <div className="my-4">
-          <div className="relative overflow-hidden rounded-lg" style={{ paddingBottom: embedBlock.aspectRatio || '56.25%' }}>
-            <iframe
-              src={embedBlock.url}
-              className="absolute top-0 left-0 w-full h-full border-0"
-              allowFullScreen
-              title="Embedded content"
-            />
-          </div>
-          {embedBlock.caption && (
-            <p className="text-sm text-muted-foreground mt-2">{embedBlock.caption}</p>
-          )}
-        </div>
-      );
-    }
-    
+const HeadingRenderer = ({ block }: { block: HeadingBlock }) => {
+  const { content, level, id } = block;
+  
+  switch (level) {
+    case 1:
+      return <h1 id={id} className="scroll-m-20 text-4xl font-extrabold tracking-tight lg:text-5xl">{content}</h1>;
+    case 2:
+      return <h2 id={id} className="scroll-m-20 border-b pb-2 text-3xl font-semibold tracking-tight first:mt-0">{content}</h2>;
+    case 3:
+      return <h3 id={id} className="scroll-m-20 text-2xl font-semibold tracking-tight">{content}</h3>;
+    case 4:
+      return <h4 id={id} className="scroll-m-20 text-xl font-semibold tracking-tight">{content}</h4>;
+    case 5:
+      return <h5 id={id} className="scroll-m-20 text-lg font-semibold tracking-tight">{content}</h5>;
+    case 6:
+      return <h6 id={id} className="scroll-m-20 text-base font-semibold tracking-tight">{content}</h6>;
     default:
-      return <div>Unknown block type</div>;
+      return <h3 id={id} className="scroll-m-20 text-2xl font-semibold tracking-tight">{content}</h3>;
+  }
+};
+
+const ParagraphRenderer = ({ block }: { block: ParagraphBlock }) => {
+  const { content, id } = block;
+  return <p id={id} className="leading-7 [&:not(:first-child)]:mt-6">{content}</p>;
+};
+
+const ImageRenderer = ({ block }: { block: ImageBlock }) => {
+  const { url, alt, caption, width, height, className, id } = block;
+  return (
+    <figure id={id} className={cn("my-6", className)}>
+      <img 
+        src={url} 
+        alt={alt} 
+        width={width} 
+        height={height} 
+        className="rounded-lg object-cover mx-auto"
+      />
+      {caption && (
+        <figcaption className="text-sm text-center text-muted-foreground mt-2">{caption}</figcaption>
+      )}
+    </figure>
+  );
+};
+
+const ButtonRenderer = ({ block }: { block: ButtonBlock }) => {
+  const { label, url, openInNewTab, variant = 'default', size = 'default', className, id } = block;
+  return (
+    <div id={id} className="my-4">
+      <Button 
+        variant={variant}
+        size={size}
+        className={className}
+        onClick={() => {
+          if (openInNewTab) {
+            window.open(url, '_blank');
+          } else {
+            window.location.href = url;
+          }
+        }}
+      >
+        {label}
+      </Button>
+    </div>
+  );
+};
+
+const DividerRenderer = ({ block }: { block: DividerBlock }) => {
+  const { className, id } = block;
+  return <Separator id={id} className={cn("my-6", className)} />;
+};
+
+const ListRenderer = ({ block }: { block: ListBlock }) => {
+  const { items, listType, className, id } = block;
+  
+  if (listType === 'ordered') {
+    return (
+      <ol id={id} className={cn("my-6 ml-6 list-decimal [&>li]:mt-2", className)}>
+        {items.map((item, index) => (
+          <li key={index}>{item}</li>
+        ))}
+      </ol>
+    );
+  }
+  
+  return (
+    <ul id={id} className={cn("my-6 ml-6 list-disc [&>li]:mt-2", className)}>
+      {items.map((item, index) => (
+        <li key={index}>{item}</li>
+      ))}
+    </ul>
+  );
+};
+
+const ColumnRenderer = ({ block }: { block: ColumnBlock }) => {
+  const { columns, gap = 'md', className, id } = block;
+  
+  const gapClasses = {
+    none: 'gap-0',
+    sm: 'gap-2',
+    md: 'gap-4',
+    lg: 'gap-6',
+  };
+  
+  return (
+    <div 
+      id={id} 
+      className={cn(
+        "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 my-6", 
+        gapClasses[gap],
+        className
+      )}
+    >
+      {columns.map((column, columnIndex) => (
+        <div key={columnIndex} className="flex flex-col">
+          {column.map((nestedBlock, blockIndex) => (
+            <BlockRenderer key={blockIndex} block={nestedBlock} />
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+};
+
+const CodeRenderer = ({ block }: { block: CodeBlock }) => {
+  const { code, language, showLineNumbers, className, id } = block;
+  
+  return (
+    <pre 
+      id={id} 
+      className={cn(
+        "my-6 overflow-x-auto rounded-lg border bg-muted p-4",
+        showLineNumbers && "line-numbers",
+        className
+      )}
+    >
+      <code className={language && `language-${language}`}>
+        {code}
+      </code>
+    </pre>
+  );
+};
+
+const QuoteRenderer = ({ block }: { block: QuoteBlock }) => {
+  const { quote, citation, className, id } = block;
+  
+  return (
+    <figure id={id} className={cn("my-6", className)}>
+      <blockquote className="border-l-4 border-primary pl-4 italic">
+        {quote}
+      </blockquote>
+      {citation && (
+        <figcaption className="text-sm text-muted-foreground mt-2">
+          — {citation}
+        </figcaption>
+      )}
+    </figure>
+  );
+};
+
+const SpacerRenderer = ({ block }: { block: SpacerBlock }) => {
+  const { height, id } = block;
+  
+  return <div id={id} style={{ height: `${height}px` }} />;
+};
+
+const HtmlRenderer = ({ block }: { block: HtmlBlock }) => {
+  const { html, id } = block;
+  
+  return (
+    <div 
+      id={id} 
+      className="my-6" 
+      dangerouslySetInnerHTML={{ __html: html }}
+    />
+  );
+};
+
+const EmbedRenderer = ({ block }: { block: EmbedBlock }) => {
+  const { embedCode, caption, aspectRatio = '16/9', className, id } = block;
+  
+  return (
+    <figure id={id} className={cn("my-6", className)}>
+      <div 
+        className="relative w-full overflow-hidden"
+        style={{ paddingBottom: `calc(${aspectRatio.replace('/', '*100/')}%)` }}
+      >
+        <div 
+          className="absolute inset-0 w-full h-full"
+          dangerouslySetInnerHTML={{ __html: embedCode }}
+        />
+      </div>
+      {caption && (
+        <figcaption className="text-sm text-center text-muted-foreground mt-2">
+          {caption}
+        </figcaption>
+      )}
+    </figure>
+  );
+};
+
+export function BlockRenderer({ block, className }: BlockRendererProps) {
+  switch (block.type) {
+    case BlockType.HEADING:
+      return <HeadingRenderer block={block} />;
+    case BlockType.PARAGRAPH:
+      return <ParagraphRenderer block={block} />;
+    case BlockType.IMAGE:
+      return <ImageRenderer block={block} />;
+    case BlockType.BUTTON:
+      return <ButtonRenderer block={block} />;
+    case BlockType.DIVIDER:
+      return <DividerRenderer block={block} />;
+    case BlockType.LIST:
+      return <ListRenderer block={block} />;
+    case BlockType.COLUMNS:
+      return <ColumnRenderer block={block} />;
+    case BlockType.CODE:
+      return <CodeRenderer block={block} />;
+    case BlockType.QUOTE:
+      return <QuoteRenderer block={block} />;
+    case BlockType.SPACER:
+      return <SpacerRenderer block={block} />;
+    case BlockType.HTML:
+      return <HtmlRenderer block={block} />;
+    case BlockType.EMBED:
+      return <EmbedRenderer block={block} />;
+    default:
+      return <div className="text-red-500">Unknown block type: {block.type}</div>;
   }
 }
 
