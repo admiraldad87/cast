@@ -49,7 +49,7 @@ import BlogPage from "@/pages/blog";
 import BlogPostPage from "@/pages/blog-post";
 // CMS Pages
 import CmsPagesAdmin from "@/pages/admin/pages";
-import NewPageAdmin from "@/pages/admin/pages/new";
+import PageEditorPage from "@/pages/admin/pages/new";
 import CMSPageView from "@/pages/cms-page";
 // Removed TrendingLocationsPage import
 // Removed WordPressPage import - replaced with custom CMS
@@ -550,7 +550,7 @@ function Router() {
           path="/admin/pages/new"
           component={() => (
             <ProtectedRoute
-              component={NewPageAdmin}
+              component={PageEditorPage}
               requireAdmin
               layout={AdminLayout}
             />
@@ -558,13 +558,17 @@ function Router() {
         />
         <Route
           path="/admin/pages/edit/:id"
-          component={() => (
-            <ProtectedRoute
-              component={NewPageAdmin}
-              requireAdmin
-              layout={AdminLayout}
-            />
-          )}
+          component={(props) => {
+            // Wouter adds params as a top-level property to the component props
+            const pageId = props.params?.id;
+            return (
+              <ProtectedRoute
+                component={() => <PageEditorPage editId={pageId} />}
+                requireAdmin
+                layout={AdminLayout}
+              />
+            );
+          }}
         />
         <Route
           path="/admin/notification-testing"

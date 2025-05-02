@@ -78,14 +78,24 @@ const formSchema = z.object({
 
 type FormValues = z.infer<typeof formSchema>;
 
-export default function PageEditorPage() {
+interface PageEditorProps {
+  editId?: string;
+}
+
+export default function PageEditorPage({ editId }: PageEditorProps = {}) {
   const [blocks, setBlocks] = useState<Block[]>([]);
   const [activeTab, setActiveTab] = useState("content");
   const { toast } = useToast();
   const [, setLocation] = useLocation();
-  const params = useParams();
-  const pageId = params?.id; // Will be undefined for new pages
+  
+  // Get ID either from passed prop or from useParams hook
+  const urlParams = useParams();
+  const pageId = editId || urlParams?.id;
   const isEditMode = !!pageId;
+  
+  console.log("Edit ID from props:", editId);
+  console.log("URL params:", urlParams);
+  console.log("Final page ID:", pageId);
 
   // Fetch existing page data if in edit mode
   const { data: pageData, isLoading: isLoadingPage, error: pageLoadError } = useQuery<PageData>({
@@ -93,9 +103,18 @@ export default function PageEditorPage() {
     queryFn: async () => {
       if (!pageId) return null;
       console.log("Fetching page data for ID:", pageId);
-      const data = await apiRequest(`/api/cms/${pageId}`);
-      console.log("Received page data:", data);
-      return data;
+      try {
+        const response = await fetch(`/api/cms/${pageId}`);
+        if (!response.ok) {
+          throw new Error(`Failed to fetch page data: ${response.status} ${response.statusText}`);
+        }
+        const data = await response.json();
+        console.log("Received page data:", data);
+        return data;
+      } catch (error) {
+        console.error("Error fetching page data:", error);
+        throw error;
+      }
     },
     enabled: isEditMode,
   });
@@ -189,18 +208,44 @@ export default function PageEditorPage() {
         },
       };
 
-      if (isEditMode) {
-        // Update existing page
-        return apiRequest(`/api/cms/${pageId}`, { 
-          method: "PUT", 
-          data: formattedData 
-        });
-      } else {
-        // Create new page
-        return apiRequest("/api/cms", { 
-          method: "POST", 
-          data: formattedData 
-        });
+      console.log("Saving page with data:", JSON.stringify(formattedData, null, 2));
+      console.log("Is edit mode:", isEditMode);
+      console.log("Page ID:", pageId);
+
+      try {
+        let response;
+        if (isEditMode) {
+          // Update existing page
+          const url = `/api/cms/${pageId}`;
+          console.log("Updating page at URL:", url);
+          response = await fetch(url, {
+            method: "PUT",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify(formattedData),
+          });
+        } else {
+          // Create new page
+          console.log("Creating new page");
+          response = await fetch("/api/cms", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify(formattedData),
+          });
+        }
+
+        if (!response.ok) {
+          const errorText = await response.text();
+          throw new Error(`API request failed: ${response.status} ${response.statusText} - ${errorText}`);
+        }
+
+        return await response.json();
+      } catch (error) {
+        console.error("Error saving page:", error);
+        throw error;
       }
     },
     onSuccess: () => {
