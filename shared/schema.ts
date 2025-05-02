@@ -1,5 +1,5 @@
 import { relations, InferModel } from "drizzle-orm";
-import { pgTable, serial, text, timestamp, integer, boolean, numeric, json, decimal, unique } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, timestamp, integer, boolean, numeric, json, decimal, unique, jsonb } from "drizzle-orm/pg-core";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -262,6 +262,66 @@ export const selectUserAchievementSchema = createSelectSchema(userAchievements);
 export const selectBassCoinsLeaderboardSchema = createSelectSchema(bassCoinsLeaderboard);
 export const selectBassCoinsFeatureStatsSchema = createSelectSchema(bassCoinsFeatureStats);
 export const selectUserCastLikeSchema = createSelectSchema(userCastLikes);
+
+// CMS block editor pages
+export const cmsPages = pgTable("cms_pages", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(),
+  slug: text("slug").notNull().unique(),
+  description: text("description"),
+  content: text("content"),
+  isActive: boolean("is_active").notNull().default(true),
+  hasCustomCode: boolean("has_custom_code").notNull().default(false),
+  customCodePath: text("custom_code_path"),
+  pageBlocks: jsonb("page_blocks"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+  createdBy: integer("created_by").notNull().references(() => users.id),
+});
+
+
+
+export const cmsPagePermissions = pgTable("cms_page_permissions", {
+  id: serial("id").primaryKey(),
+  pageId: integer("page_id").notNull().references(() => cmsPages.id, { onDelete: "cascade" }),
+  adminAccess: boolean("admin_access").default(true).notNull(),
+  creatorAccess: boolean("creator_access").default(false).notNull(),
+  userAccess: boolean("user_access").default(false).notNull(),
+  guestAccess: boolean("guest_access").default(false).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Relations
+export const cmsPagesRelations = relations(cmsPages, ({ one }) => ({
+  permissions: one(cmsPagePermissions, {
+    fields: [cmsPages.id],
+    references: [cmsPagePermissions.pageId],
+  }),
+  creator: one(users, {
+    fields: [cmsPages.createdBy],
+    references: [users.id],
+  }),
+}));
+
+export const cmsPagePermissionsRelations = relations(cmsPagePermissions, ({ one }) => ({
+  page: one(cmsPages, {
+    fields: [cmsPagePermissions.pageId],
+    references: [cmsPages.id],
+  }),
+}));
+
+// Types for CMS
+export type CmsPage = InferModel<typeof cmsPages>;
+export type CmsPagePermissions = InferModel<typeof cmsPagePermissions>;
+
+// Insert schemas for CMS
+export const insertCmsPageSchema = createInsertSchema(cmsPages);
+export const insertCmsPagePermissionsSchema = createInsertSchema(cmsPagePermissions);
+
+// Select schemas for CMS
+export const selectCmsPageSchema = createSelectSchema(cmsPages);
+export const selectCmsPagePermissionsSchema = createSelectSchema(cmsPagePermissions);
 
 export const tutorials = pgTable("tutorials", {
   id: serial("id").primaryKey(),
@@ -1099,8 +1159,8 @@ export const userNotificationPreferencesRelations = relations(userNotificationPr
 export type UserNotificationPreference = typeof userNotificationPreferences.$inferSelect;
 export type InsertUserNotificationPreference = typeof userNotificationPreferences.$inferInsert;
 
-// Page SEO Management
-export const pageSeoSettings = pgTable("page_seo_settings", {
+// Route-based SEO Management
+export const routeSeoSettings = pgTable("route_seo_settings", {
   id: serial("id").primaryKey(),
   route: text("route").notNull().unique(),
   title: text("title").notNull(),
@@ -1121,19 +1181,19 @@ export const pageSeoSettings = pgTable("page_seo_settings", {
   updatedBy: integer("updated_by").references(() => users.id),
 });
 
-export const pageSeoSettingsRelations = relations(pageSeoSettings, ({ one }) => ({
+export const routeSeoSettingsRelations = relations(routeSeoSettings, ({ one }) => ({
   creator: one(users, {
-    fields: [pageSeoSettings.createdBy],
+    fields: [routeSeoSettings.createdBy],
     references: [users.id],
   }),
   updater: one(users, {
-    fields: [pageSeoSettings.updatedBy],
+    fields: [routeSeoSettings.updatedBy],
     references: [users.id],
   }),
 }));
 
-export type PageSeoSettings = typeof pageSeoSettings.$inferSelect;
-export type InsertPageSeoSettings = typeof pageSeoSettings.$inferInsert;
+export type RouteSeoSettings = typeof routeSeoSettings.$inferSelect;
+export type InsertRouteSeoSettings = typeof routeSeoSettings.$inferInsert;
 
 // WordPress integration
 export const wordpressConfigs = pgTable("wordpress_configs", {
@@ -1154,7 +1214,7 @@ export type InsertWordpressConfig = typeof wordpressConfigs.$inferInsert;
 export const insertWordpressConfigSchema = createInsertSchema(wordpressConfigs);
 export const selectWordpressConfigSchema = createSelectSchema(wordpressConfigs);
 
-export const insertPageSeoSettingsSchema = createInsertSchema(pageSeoSettings, {
+export const insertRouteSeoSettingsSchema = createInsertSchema(routeSeoSettings, {
   route: z.string().min(1, "Route is required"),
   title: z.string().min(1, "Title is required"),
   metaDescription: z.string().optional(),
@@ -1168,7 +1228,7 @@ export const insertPageSeoSettingsSchema = createInsertSchema(pageSeoSettings, {
   canonicalUrl: z.string().optional(),
 });
 
-export const selectPageSeoSettingsSchema = createSelectSchema(pageSeoSettings);
+export const selectRouteSeoSettingsSchema = createSelectSchema(routeSeoSettings);
 
 // Schemas
 export const insertUserNotificationPreferenceSchema = createInsertSchema(userNotificationPreferences);

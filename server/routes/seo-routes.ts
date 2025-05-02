@@ -1,5 +1,5 @@
 import express from 'express';
-import { pageSeoSettings, insertPageSeoSettingsSchema, selectPageSeoSettingsSchema } from '@shared/schema';
+import { routeSeoSettings, insertRouteSeoSettingsSchema, selectRouteSeoSettingsSchema } from '@shared/schema';
 import { db } from '../db';
 import { eq, ne, and, sql } from 'drizzle-orm';
 import { z } from 'zod';
@@ -13,8 +13,8 @@ router.get('/', async (req, res) => {
     
     // Non-admins can only see active settings
     const query = isAdmin 
-      ? db.select().from(pageSeoSettings)
-      : db.select().from(pageSeoSettings).where(eq(pageSeoSettings.isActive, true));
+      ? db.select().from(routeSeoSettings)
+      : db.select().from(routeSeoSettings).where(eq(routeSeoSettings.isActive, true));
     
     const settings = await query;
     res.json(settings);
@@ -38,10 +38,10 @@ router.get('/by-route', async (req, res) => {
     
     const [settings] = await db
       .select()
-      .from(pageSeoSettings)
+      .from(routeSeoSettings)
       .where(and(
-        eq(pageSeoSettings.route, normalizedRoute),
-        eq(pageSeoSettings.isActive, true)
+        eq(routeSeoSettings.route, normalizedRoute),
+        eq(routeSeoSettings.isActive, true)
       ));
     
     if (!settings) {
@@ -62,8 +62,8 @@ router.get('/:id', async (req, res) => {
     
     const [settings] = await db
       .select()
-      .from(pageSeoSettings)
-      .where(eq(pageSeoSettings.id, id));
+      .from(routeSeoSettings)
+      .where(eq(routeSeoSettings.id, id));
     
     if (!settings) {
       return res.status(404).json({ error: 'SEO settings not found' });
@@ -85,7 +85,7 @@ router.post('/', async (req, res) => {
     }
     
     // Validate the request body
-    const parsedBody = insertPageSeoSettingsSchema.safeParse(req.body);
+    const parsedBody = insertRouteSeoSettingsSchema.safeParse(req.body);
     
     if (!parsedBody.success) {
       return res.status(400).json({ 
@@ -102,8 +102,8 @@ router.post('/', async (req, res) => {
     // Check if route already exists
     const [existingSetting] = await db
       .select()
-      .from(pageSeoSettings)
-      .where(eq(pageSeoSettings.route, route));
+      .from(routeSeoSettings)
+      .where(eq(routeSeoSettings.route, route));
     
     if (existingSetting) {
       return res.status(409).json({ 
@@ -113,7 +113,7 @@ router.post('/', async (req, res) => {
     }
     
     // Insert the new settings
-    const [newSettings] = await db.insert(pageSeoSettings).values({
+    const [newSettings] = await db.insert(routeSeoSettings).values({
       ...parsedBody.data,
       route,
       createdBy: req.user.id,
@@ -138,7 +138,7 @@ router.put('/:id', async (req, res) => {
     const id = Number(req.params.id);
     
     // Validate the request body
-    const parsedBody = insertPageSeoSettingsSchema.safeParse(req.body);
+    const parsedBody = insertRouteSeoSettingsSchema.safeParse(req.body);
     
     if (!parsedBody.success) {
       return res.status(400).json({ 
@@ -155,10 +155,10 @@ router.put('/:id', async (req, res) => {
     // Check if route already exists on a different ID
     const [existingSetting] = await db
       .select()
-      .from(pageSeoSettings)
+      .from(routeSeoSettings)
       .where(and(
-        eq(pageSeoSettings.route, route),
-        ne(pageSeoSettings.id, id)
+        eq(routeSeoSettings.route, route),
+        ne(routeSeoSettings.id, id)
       ));
     
     if (existingSetting) {
@@ -171,8 +171,8 @@ router.put('/:id', async (req, res) => {
     // First get the existing record
     const [existingRecord] = await db
       .select()
-      .from(pageSeoSettings)
-      .where(eq(pageSeoSettings.id, id));
+      .from(routeSeoSettings)
+      .where(eq(routeSeoSettings.id, id));
       
     if (!existingRecord) {
       return res.status(404).json({ error: 'SEO settings not found' });
@@ -192,9 +192,9 @@ router.put('/:id', async (req, res) => {
     
     // Update the settings
     const [updatedSettings] = await db
-      .update(pageSeoSettings)
+      .update(routeSeoSettings)
       .set(updatedData)
-      .where(eq(pageSeoSettings.id, id))
+      .where(eq(routeSeoSettings.id, id))
       .returning();
     
     if (!updatedSettings) {
@@ -220,8 +220,8 @@ router.delete('/:id', async (req, res) => {
     
     // Delete the settings
     const [deletedSettings] = await db
-      .delete(pageSeoSettings)
-      .where(eq(pageSeoSettings.id, id))
+      .delete(routeSeoSettings)
+      .where(eq(routeSeoSettings.id, id))
       .returning();
     
     if (!deletedSettings) {
