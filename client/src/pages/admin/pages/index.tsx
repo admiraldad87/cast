@@ -57,22 +57,14 @@ export default function PagesAdmin() {
   const { data: pages, isLoading, isError } = useQuery<PageData[]>({
     queryKey: ['/api/cms'],
     queryFn: async () => {
-      const response = await fetch('/api/cms');
-      if (!response.ok) {
-        throw new Error('Failed to fetch pages');
-      }
-      return response.json();
+      return apiRequest('/api/cms');
     },
   });
   
   // Delete page mutation
   const deleteMutation = useMutation({
     mutationFn: async (id: number) => {
-      const response = await apiRequest('DELETE', `/api/cms/${id}`);
-      if (!response.ok) {
-        throw new Error('Failed to delete page');
-      }
-      return response.json();
+      return apiRequest(`/api/cms/${id}`, { method: 'DELETE' });
     },
     onSuccess: () => {
       toast({
@@ -93,11 +85,10 @@ export default function PagesAdmin() {
   // Toggle page active status mutation
   const toggleActiveMutation = useMutation({
     mutationFn: async ({ id, isActive }: { id: number; isActive: boolean }) => {
-      const response = await apiRequest('PATCH', `/api/cms/${id}/toggle-active`, { isActive });
-      if (!response.ok) {
-        throw new Error('Failed to update page status');
-      }
-      return response.json();
+      return apiRequest(`/api/cms/${id}/toggle-active`, { 
+        method: 'PATCH',
+        data: { isActive }
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/cms'] });
@@ -211,7 +202,7 @@ export default function PagesAdmin() {
                         <TableCell>
                           <div className="flex items-center space-x-2">
                             <LinkIcon className="h-4 w-4 text-muted-foreground" />
-                            <span className="text-sm font-mono">/page/{page.slug}</span>
+                            <span className="text-sm font-mono">/p/{page.slug}</span>
                           </div>
                         </TableCell>
                         <TableCell>
@@ -251,7 +242,7 @@ export default function PagesAdmin() {
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
                               <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                              <DropdownMenuItem onClick={() => window.open(`/page/${page.slug}`, '_blank')}>
+                              <DropdownMenuItem onClick={() => window.open(`/p/${page.slug}`, '_blank')}>
                                 <Eye className="mr-2 h-4 w-4" />
                                 <span>View Page</span>
                               </DropdownMenuItem>

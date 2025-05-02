@@ -164,3 +164,39 @@ export interface BlockSelectorProps {
   onSelectBlock: (blockType: BlockType) => void;
   onClose: () => void;
 }
+
+// Page Data Type for CMS
+export interface PageData {
+  id?: number;
+  title: string;
+  slug: string;
+  description?: string;
+  content?: string;
+  pageBlocks?: string | Block[];
+  isActive: boolean;
+  status: 'draft' | 'published' | 'archived';
+  createdAt?: string;
+  updatedAt?: string;
+  publishedAt?: string;
+  expiresAt?: string;
+  viewCount?: number;
+  permissions?: {
+    adminAccess: boolean;
+    creatorAccess: boolean;
+    userAccess: boolean;
+    guestAccess: boolean;
+  };
+  metadata?: {
+    metaTitle?: string;
+    metaDescription?: string;
+    metaKeywords?: string;
+    ogTitle?: string;
+    ogDescription?: string;
+    ogImage?: string;
+    twitterTitle?: string;
+    twitterDescription?: string;
+    twitterImage?: string;
+    canonicalUrl?: string;
+    structuredData?: any;
+  };
+}

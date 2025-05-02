@@ -557,6 +557,16 @@ function Router() {
           )}
         />
         <Route
+          path="/admin/pages/edit/:id"
+          component={() => (
+            <ProtectedRoute
+              component={NewPageAdmin}
+              requireAdmin
+              layout={AdminLayout}
+            />
+          )}
+        />
+        <Route
           path="/admin/notification-testing"
           component={() => (
             <Suspense
@@ -634,10 +644,7 @@ function Router() {
           path="/blog/:slug"
           component={() => <PublicRoute component={BlogPostPage} />}
         />
-        <Route
-          path="/page/:slug"
-          component={() => <PublicRoute component={() => <div>Page will be rendered here</div>} />}
-        />
+        {/* Removed /page/:slug route in favor of /p/:slug route */}
         <Route
           path="/admin/wordpress"
           component={() => (
