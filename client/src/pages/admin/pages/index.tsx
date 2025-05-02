@@ -45,7 +45,7 @@ import {
   Calendar 
 } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
-import AdminLayout from '@/components/layouts/AdminLayout';
+// Removed AdminLayout import as it's handled by the ProtectedRoute in App.tsx
 import { PageData } from '@/components/cms/types';
 import { apiRequest, queryClient } from '@/lib/queryClient';
 
@@ -128,8 +128,7 @@ export default function PagesAdmin() {
   );
   
   return (
-    <AdminLayout>
-      <div className="space-y-6">
+    <div className="space-y-6">
         <div className="flex items-center justify-between">
           <h1 className="text-3xl font-bold">Pages</h1>
           <Button onClick={() => setLocation('/admin/pages/new')}>
@@ -297,7 +296,6 @@ export default function PagesAdmin() {
             )}
           </CardContent>
         </Card>
-      </div>
-    </AdminLayout>
+    </div>
   );
 }
