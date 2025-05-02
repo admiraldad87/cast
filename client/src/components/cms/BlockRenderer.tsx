@@ -557,12 +557,273 @@ function CalloutBlockRenderer({
 }
 
 // Minimal implementations for other block types - these can be expanded later
-function ListBlockRenderer({ block, readOnly, onUpdate }: { block: ListBlock; readOnly?: boolean; onUpdate: (updatedBlock: Block) => void }) {
-  return <div className="my-4">List block (implementation pending)</div>;
+function ListBlockRenderer({
+  block,
+  readOnly,
+  onUpdate
+}: {
+  block: ListBlock;
+  readOnly?: boolean;
+  onUpdate: (updatedBlock: Block) => void
+}) {
+  const [isEditing, setIsEditing] = useState(false);
+  const [currentItem, setCurrentItem] = useState("");
+
+  const handleListTypeChange = (type: string) => {
+    onUpdate({
+      ...block,
+      ordered: type === "ordered",
+    });
+  };
+
+  const handleItemChange = (index: number, value: string) => {
+    const newItems = [...block.items];
+    newItems[index] = {
+      id: newItems[index].id,
+      content: value,
+    };
+    
+    onUpdate({
+      ...block,
+      items: newItems,
+    });
+  };
+
+  const handleAddItem = () => {
+    if (!currentItem.trim()) return;
+    
+    onUpdate({
+      ...block,
+      items: [
+        ...block.items, 
+        {
+          id: crypto.randomUUID(),
+          content: currentItem.trim(),
+        }
+      ],
+    });
+    
+    setCurrentItem("");
+  };
+
+  const handleRemoveItem = (index: number) => {
+    const newItems = [...block.items];
+    newItems.splice(index, 1);
+    
+    onUpdate({
+      ...block,
+      items: newItems,
+    });
+  };
+
+  if (readOnly) {
+    if (block.ordered) {
+      return (
+        <ol className="list-decimal pl-5 my-4 space-y-1">
+          {block.items.map((item) => (
+            <li key={item.id}>{item.content}</li>
+          ))}
+        </ol>
+      );
+    } else {
+      return (
+        <ul className="list-disc pl-5 my-4 space-y-1">
+          {block.items.map((item) => (
+            <li key={item.id}>{item.content}</li>
+          ))}
+        </ul>
+      );
+    }
+  }
+
+  return (
+    <div className="block-list group my-4">
+      {isEditing ? (
+        <div className="space-y-3">
+          <div className="flex justify-start mb-2">
+            <div className="flex items-center space-x-4">
+              <Label htmlFor="list-type">List Type</Label>
+              <Select
+                value={block.ordered ? "ordered" : "unordered"}
+                onValueChange={handleListTypeChange}
+              >
+                <SelectTrigger id="list-type" className="w-36">
+                  <SelectValue placeholder="Select type" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="unordered">Bullet List</SelectItem>
+                  <SelectItem value="ordered">Numbered List</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            {block.items.map((item, index) => (
+              <div key={index} className="flex items-center gap-2">
+                <Input
+                  value={item}
+                  onChange={(e) => handleItemChange(index, e.target.value)}
+                  placeholder="List item text"
+                  className="flex-1"
+                />
+                <Button
+                  type="button" 
+                  variant="outline" 
+                  size="icon"
+                  onClick={() => handleRemoveItem(index)}
+                >
+                  <span className="sr-only">Remove</span>
+                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M18 6L6 18"></path>
+                    <path d="M6 6l12 12"></path>
+                  </svg>
+                </Button>
+              </div>
+            ))}
+          </div>
+
+          <div className="flex items-end gap-2 mt-2">
+            <div className="flex-1">
+              <Label htmlFor="new-list-item">Add New Item</Label>
+              <div className="flex items-center gap-2 mt-2">
+                <Input
+                  id="new-list-item"
+                  value={currentItem}
+                  onChange={(e) => setCurrentItem(e.target.value)}
+                  placeholder="New list item"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleAddItem();
+                    }
+                  }}
+                />
+                <Button 
+                  type="button" 
+                  onClick={handleAddItem}
+                  size="sm"
+                >
+                  Add
+                </Button>
+              </div>
+            </div>
+          </div>
+
+          <Button type="button" size="sm" onClick={() => setIsEditing(false)} className="mt-2">
+            Done
+          </Button>
+        </div>
+      ) : (
+        <div
+          className="cursor-pointer hover:bg-gray-50 p-2 rounded-md transition-colors"
+          onClick={() => setIsEditing(true)}
+        >
+          {block.listType === "ordered" ? (
+            <ol className="list-decimal pl-5 space-y-1">
+              {block.items.length > 0 ? (
+                block.items.map((item, i) => <li key={i}>{item}</li>)
+              ) : (
+                <li className="text-gray-400">Click to add numbered list items</li>
+              )}
+            </ol>
+          ) : (
+            <ul className="list-disc pl-5 space-y-1">
+              {block.items.length > 0 ? (
+                block.items.map((item, i) => <li key={i}>{item}</li>)
+              ) : (
+                <li className="text-gray-400">Click to add bullet list items</li>
+              )}
+            </ul>
+          )}
+        </div>
+      )}
+    </div>
+  );
 }
 
-function QuoteBlockRenderer({ block, readOnly, onUpdate }: { block: QuoteBlock; readOnly?: boolean; onUpdate: (updatedBlock: Block) => void }) {
-  return <div className="my-4">Quote block (implementation pending)</div>;
+function QuoteBlockRenderer({
+  block,
+  readOnly,
+  onUpdate
+}: {
+  block: QuoteBlock;
+  readOnly?: boolean;
+  onUpdate: (updatedBlock: Block) => void
+}) {
+  const [isEditing, setIsEditing] = useState(false);
+
+  const handleQuoteChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    onUpdate({
+      ...block,
+      content: e.target.value,
+    });
+  };
+
+  const handleCiteChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    onUpdate({
+      ...block,
+      citation: e.target.value,
+    });
+  };
+
+  if (readOnly) {
+    return (
+      <figure className="my-6">
+        <blockquote className="border-l-4 border-gray-300 pl-4 py-2 my-2 text-lg italic">
+          {block.content}
+        </blockquote>
+        {block.citation && (
+          <figcaption className="text-sm text-gray-500">— {block.citation}</figcaption>
+        )}
+      </figure>
+    );
+  }
+
+  return (
+    <div className="block-quote group my-4">
+      {isEditing ? (
+        <div className="space-y-3">
+          <div className="grid gap-2">
+            <Label htmlFor="quote-content">Quote</Label>
+            <Textarea
+              id="quote-content"
+              value={block.content || ""}
+              onChange={handleQuoteChange}
+              placeholder="Enter the quote text..."
+              rows={4}
+            />
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor="quote-cite">Citation (optional)</Label>
+            <Input
+              id="quote-cite"
+              value={block.citation || ""}
+              onChange={handleCiteChange}
+              placeholder="Author or source"
+            />
+          </div>
+          <Button size="sm" onClick={() => setIsEditing(false)}>
+            Done
+          </Button>
+        </div>
+      ) : (
+        <div
+          className="cursor-pointer hover:bg-gray-50 rounded-md p-2 transition-colors"
+          onClick={() => setIsEditing(true)}
+        >
+          <figure>
+            <blockquote className="border-l-4 border-gray-300 pl-4 py-2 my-2 text-lg italic">
+              {block.content || "Click to add a quote"}
+            </blockquote>
+            {block.citation && (
+              <figcaption className="text-sm text-gray-500">— {block.citation}</figcaption>
+            )}
+          </figure>
+        </div>
+      )}
+    </div>
+  );
 }
 
 function SpacerBlockRenderer({ block, readOnly, onUpdate }: { block: SpacerBlock; readOnly?: boolean; onUpdate: (updatedBlock: Block) => void }) {
