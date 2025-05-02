@@ -69,7 +69,12 @@ function BlockRenderer({ block }: BlockRendererProps) {
 }
 
 function HeadingRenderer({ block }: { block: Block & { type: "heading" } }) {
-  switch (block.level) {
+  // Ensure block.level is one of the allowed values (1-6)
+  const level = (typeof block.level === 'number' && block.level >= 1 && block.level <= 6) 
+    ? block.level as (1 | 2 | 3 | 4 | 5 | 6)
+    : 2;
+
+  switch (level) {
     case 1:
       return (
         <h1 className="scroll-m-20 text-4xl font-bold tracking-tight mb-4">
@@ -141,11 +146,38 @@ function DividerRenderer({ block }: { block: Block & { type: "divider" } }) {
 }
 
 function ButtonRenderer({ block }: { block: Block & { type: "button" } }) {
+  // Map the variant to ensure compatibility with shadcn Button component
+  const getButtonVariant = () => {
+    switch (block.variant) {
+      case "primary":
+        return "default";
+      case "secondary":
+      case "outline":
+      case "ghost":
+      case "link":
+        return block.variant;
+      default:
+        return "default";
+    }
+  };
+
+  // Map the size to ensure compatibility with shadcn Button component
+  const getButtonSize = () => {
+    switch (block.size) {
+      case "sm":
+      case "lg":
+        return block.size;
+      case "md":
+      default:
+        return "default";
+    }
+  };
+
   return (
     <div className="my-6 flex justify-center">
       <Button
-        variant={block.variant}
-        size={block.size as any}
+        variant={getButtonVariant()}
+        size={getButtonSize()}
         className="justify-center"
         asChild
       >

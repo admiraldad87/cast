@@ -674,6 +674,11 @@ function Router() {
           path="/creator/@:username"
           component={() => <PublicRoute component={CreatorDetailPage} />}
         />
+        {/* CMS Pages */}
+        <Route
+          path="/p/:slug"
+          component={() => <PublicRoute component={CMSPageView} />}
+        />
         {/* Removed trending locations route */}
         <Route component={() => <PublicRoute component={NotFound} />} />
       </Switch>

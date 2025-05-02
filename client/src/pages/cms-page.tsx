@@ -1,10 +1,37 @@
-import { useEffect, useState } from "react";
-import { useLocation } from "wouter";
+import { useEffect } from "react";
+import { useLocation, useRoute } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { PageRenderer } from "@/components/cms/PageRenderer";
 import { Block } from "@/components/cms/types";
 import { Loader2 } from "lucide-react";
 
+interface CMSPageResponse {
+  id: number;
+  title: string;
+  slug: string;
+  pageBlocks: string | null; // This is stored as a JSON string in the database
+  content: string | null;
+  status: "draft" | "published" | "archived";
+  createdAt: string;
+  updatedAt: string;
+  publishedAt: string | null;
+  expiresAt: string | null;
+  metadata: {
+    metaTitle: string | null;
+    metaDescription: string | null;
+    metaKeywords: string | null;
+    ogTitle: string | null;
+    ogDescription: string | null;
+    ogImage: string | null;
+    twitterTitle: string | null;
+    twitterDescription: string | null;
+    twitterImage: string | null;
+    canonicalUrl: string | null;
+    structuredData: string | null;
+  };
+}
+
+// Transform the API response to the format expected by PageRenderer
 interface CMSPage {
   id: number;
   title: string;
@@ -26,22 +53,11 @@ interface CMSPage {
 
 export default function CMSPageView() {
   const [, setLocation] = useLocation();
-  const [slug, setSlug] = useState<string | null>(null);
-
-  // Extract the slug from the URL
-  useEffect(() => {
-    const pathname = window.location.pathname;
-    const match = pathname.match(/^\/p\/(.+)$/);
-    if (match && match[1]) {
-      setSlug(match[1]);
-    } else {
-      // If no slug is found, redirect to home
-      setLocation("/");
-    }
-  }, [setLocation]);
+  const [, params] = useRoute<{ slug: string }>("/p/:slug");
+  const slug = params?.slug;
 
   const { data: page, isLoading, error } = useQuery<CMSPage>({
-    queryKey: ["/api/cms/pages/by-slug", slug],
+    queryKey: ["/api/cms/slug", slug],
     enabled: !!slug,
   });
 
