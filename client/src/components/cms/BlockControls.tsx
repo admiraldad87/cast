@@ -1,187 +1,138 @@
 import React from 'react';
-import { Block } from './types';
-import { 
-  Button 
-} from '@/components/ui/button';
-import { 
-  GripHorizontal, 
-  Trash2, 
-  PlusCircle, 
-  Copy, 
-  ArrowUp, 
-  ArrowDown, 
-  Settings 
-} from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import type { DraggableProvidedDragHandleProps } from 'react-beautiful-dnd';
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
+  GripVertical,
+  ArrowUp,
+  ArrowDown,
+  Settings,
+  Trash,
+  Copy,
+} from 'lucide-react';
+import { BlockType, ContentBlock } from './types';
 
 interface BlockControlsProps {
-  block: Block;
-  onDelete: () => void;
-  onAddBlockBefore: () => void;
-  onAddBlockAfter: () => void;
-  dragHandleProps?: DraggableProvidedDragHandleProps;
-  onDuplicate?: () => void;
-  onMoveUp?: () => void;
-  onMoveDown?: () => void;
-  onSettings?: () => void;
+  block: ContentBlock;
+  index: number;
+  isFirst: boolean;
+  isLast: boolean;
+  onMoveUp: (blockId: string) => void;
+  onMoveDown: (blockId: string) => void;
+  onDelete: (blockId: string) => void;
+  onDuplicate: (blockId: string) => void;
+  onEdit?: (blockId: string) => void;
 }
 
 export function BlockControls({
   block,
-  onDelete,
-  onAddBlockBefore,
-  onAddBlockAfter,
-  dragHandleProps,
-  onDuplicate,
+  index,
+  isFirst,
+  isLast,
   onMoveUp,
   onMoveDown,
-  onSettings,
+  onDelete,
+  onDuplicate,
+  onEdit,
 }: BlockControlsProps) {
+  const getBlockTypeName = (type: BlockType): string => {
+    switch (type) {
+      case BlockType.HEADING:
+        return 'Heading';
+      case BlockType.PARAGRAPH:
+        return 'Paragraph';
+      case BlockType.IMAGE:
+        return 'Image';
+      case BlockType.BUTTON:
+        return 'Button';
+      case BlockType.DIVIDER:
+        return 'Divider';
+      case BlockType.LIST:
+        return 'List';
+      case BlockType.COLUMNS:
+        return 'Columns';
+      case BlockType.CODE:
+        return 'Code';
+      case BlockType.QUOTE:
+        return 'Quote';
+      case BlockType.SPACER:
+        return 'Spacer';
+      case BlockType.HTML:
+        return 'HTML';
+      case BlockType.EMBED:
+        return 'Embed';
+      default:
+        return 'Block';
+    }
+  };
+
   return (
-    <div className="absolute -left-12 top-0 bottom-0 flex flex-col items-center justify-start opacity-0 group-hover:opacity-100 transition-opacity">
-      <div className="flex flex-col bg-muted/80 backdrop-blur-sm rounded-md shadow-sm">
-        <TooltipProvider>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <div 
-                className="p-1.5 cursor-move hover:bg-muted-foreground/10" 
-                {...dragHandleProps}
-              >
-                <GripHorizontal className="h-4 w-4 text-muted-foreground" />
-              </div>
-            </TooltipTrigger>
-            <TooltipContent side="left">
-              <p>Drag to reorder</p>
-            </TooltipContent>
-          </Tooltip>
-          
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button 
-                variant="ghost" 
-                size="icon" 
-                className="h-7 w-7"
-                onClick={onAddBlockBefore}
-              >
-                <PlusCircle className="h-4 w-4 text-muted-foreground" />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent side="left">
-              <p>Add block before</p>
-            </TooltipContent>
-          </Tooltip>
-
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button 
-                variant="ghost" 
-                size="icon" 
-                className="h-7 w-7"
-                onClick={onDelete}
-              >
-                <Trash2 className="h-4 w-4 text-destructive" />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent side="left">
-              <p>Delete block</p>
-            </TooltipContent>
-          </Tooltip>
-
-          {onDuplicate && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button 
-                  variant="ghost" 
-                  size="icon" 
-                  className="h-7 w-7"
-                  onClick={onDuplicate}
-                >
-                  <Copy className="h-4 w-4 text-muted-foreground" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent side="left">
-                <p>Duplicate block</p>
-              </TooltipContent>
-            </Tooltip>
-          )}
-
-          {onMoveUp && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button 
-                  variant="ghost" 
-                  size="icon" 
-                  className="h-7 w-7"
-                  onClick={onMoveUp}
-                >
-                  <ArrowUp className="h-4 w-4 text-muted-foreground" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent side="left">
-                <p>Move up</p>
-              </TooltipContent>
-            </Tooltip>
-          )}
-
-          {onMoveDown && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button 
-                  variant="ghost" 
-                  size="icon" 
-                  className="h-7 w-7"
-                  onClick={onMoveDown}
-                >
-                  <ArrowDown className="h-4 w-4 text-muted-foreground" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent side="left">
-                <p>Move down</p>
-              </TooltipContent>
-            </Tooltip>
-          )}
-
-          {onSettings && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button 
-                  variant="ghost" 
-                  size="icon" 
-                  className="h-7 w-7"
-                  onClick={onSettings}
-                >
-                  <Settings className="h-4 w-4 text-muted-foreground" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent side="left">
-                <p>Block settings</p>
-              </TooltipContent>
-            </Tooltip>
-          )}
-
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button 
-                variant="ghost" 
-                size="icon" 
-                className="h-7 w-7"
-                onClick={onAddBlockAfter}
-              >
-                <PlusCircle className="h-4 w-4 text-muted-foreground" />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent side="left">
-              <p>Add block after</p>
-            </TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
+    <div className="absolute -left-14 top-2 flex flex-col items-center opacity-0 group-hover:opacity-100 transition-opacity">
+      <div className="flex flex-col gap-1">
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-8 w-8 cursor-grab text-muted-foreground hover:text-foreground active:cursor-grabbing"
+          title="Drag to reorder"
+        >
+          <GripVertical className="h-4 w-4" />
+        </Button>
+        
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 text-muted-foreground hover:text-foreground"
+              title="Block options"
+            >
+              <Settings className="h-4 w-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent side="right" align="start">
+            <DropdownMenuLabel>{getBlockTypeName(block.type)} Block</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            {!isFirst && (
+              <DropdownMenuItem onClick={() => onMoveUp(block.id)}>
+                <ArrowUp className="mr-2 h-4 w-4" />
+                Move Up
+              </DropdownMenuItem>
+            )}
+            {!isLast && (
+              <DropdownMenuItem onClick={() => onMoveDown(block.id)}>
+                <ArrowDown className="mr-2 h-4 w-4" />
+                Move Down
+              </DropdownMenuItem>
+            )}
+            {onEdit && (
+              <DropdownMenuItem onClick={() => onEdit(block.id)}>
+                <Settings className="mr-2 h-4 w-4" />
+                Edit
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuItem onClick={() => onDuplicate(block.id)}>
+              <Copy className="mr-2 h-4 w-4" />
+              Duplicate
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              onClick={() => onDelete(block.id)}
+              className="text-destructive focus:text-destructive"
+            >
+              <Trash className="mr-2 h-4 w-4" />
+              Delete
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </div>
   );
 }
+
+export default BlockControls;
