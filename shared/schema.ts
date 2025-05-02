@@ -273,13 +273,36 @@ export const cmsPages = pgTable("cms_pages", {
   isActive: boolean("is_active").notNull().default(true),
   hasCustomCode: boolean("has_custom_code").notNull().default(false),
   customCodePath: text("custom_code_path"),
-  pageBlocks: jsonb("page_blocks"),
+  pageBlocks: jsonb("page_blocks"), // Stores the full block data structure
+  template: text("template").default("default"),
+  status: text("status", { enum: ["draft", "published", "archived"] }).default("draft").notNull(),
+  publishedAt: timestamp("published_at"),
+  expiresAt: timestamp("expires_at"),
+  viewCount: integer("view_count").default(0),
+  lastViewedAt: timestamp("last_viewed_at"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
   createdBy: integer("created_by").notNull().references(() => users.id),
+  updatedBy: integer("updated_by").references(() => users.id),
 });
 
-
+export const cmsPageMetadata = pgTable("cms_page_metadata", {
+  id: serial("id").primaryKey(),
+  pageId: integer("page_id").notNull().references(() => cmsPages.id, { onDelete: "cascade" }),
+  metaTitle: text("meta_title"),
+  metaDescription: text("meta_description"),
+  metaKeywords: text("meta_keywords"),
+  ogTitle: text("og_title"),
+  ogDescription: text("og_description"),
+  ogImage: text("og_image"),
+  twitterTitle: text("twitter_title"),
+  twitterDescription: text("twitter_description"),
+  twitterImage: text("twitter_image"),
+  canonicalUrl: text("canonical_url"),
+  structuredData: jsonb("structured_data"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
 
 export const cmsPagePermissions = pgTable("cms_page_permissions", {
   id: serial("id").primaryKey(),
@@ -292,15 +315,46 @@ export const cmsPagePermissions = pgTable("cms_page_permissions", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+export const cmsPageRevisions = pgTable("cms_page_revisions", {
+  id: serial("id").primaryKey(),
+  pageId: integer("page_id").notNull().references(() => cmsPages.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  description: text("description"),
+  content: text("content"),
+  pageBlocks: jsonb("page_blocks"),
+  revisionNumber: integer("revision_number").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  createdBy: integer("created_by").notNull().references(() => users.id),
+  restoredAt: timestamp("restored_at"),
+  restoredBy: integer("restored_by").references(() => users.id),
+  comment: text("comment"),
+});
+
 // Relations
-export const cmsPagesRelations = relations(cmsPages, ({ one }) => ({
+export const cmsPagesRelations = relations(cmsPages, ({ one, many }) => ({
   permissions: one(cmsPagePermissions, {
     fields: [cmsPages.id],
     references: [cmsPagePermissions.pageId],
   }),
+  metadata: one(cmsPageMetadata, {
+    fields: [cmsPages.id],
+    references: [cmsPageMetadata.pageId],
+  }),
+  revisions: many(cmsPageRevisions),
   creator: one(users, {
     fields: [cmsPages.createdBy],
     references: [users.id],
+  }),
+  updater: one(users, {
+    fields: [cmsPages.updatedBy],
+    references: [users.id],
+  }),
+}));
+
+export const cmsPageMetadataRelations = relations(cmsPageMetadata, ({ one }) => ({
+  page: one(cmsPages, {
+    fields: [cmsPageMetadata.pageId],
+    references: [cmsPages.id],
   }),
 }));
 
@@ -311,17 +365,80 @@ export const cmsPagePermissionsRelations = relations(cmsPagePermissions, ({ one 
   }),
 }));
 
+export const cmsPageRevisionsRelations = relations(cmsPageRevisions, ({ one }) => ({
+  page: one(cmsPages, {
+    fields: [cmsPageRevisions.pageId],
+    references: [cmsPages.id],
+  }),
+  creator: one(users, {
+    fields: [cmsPageRevisions.createdBy],
+    references: [users.id],
+  }),
+  restorer: one(users, {
+    fields: [cmsPageRevisions.restoredBy],
+    references: [users.id],
+  }),
+}));
+
 // Types for CMS
-export type CmsPage = InferModel<typeof cmsPages>;
-export type CmsPagePermissions = InferModel<typeof cmsPagePermissions>;
+export type CmsPage = typeof cmsPages.$inferSelect;
+export type CmsPageInsert = typeof cmsPages.$inferInsert;
+export type CmsPageMetadata = typeof cmsPageMetadata.$inferSelect;
+export type CmsPageMetadataInsert = typeof cmsPageMetadata.$inferInsert;
+export type CmsPagePermissions = typeof cmsPagePermissions.$inferSelect;
+export type CmsPagePermissionsInsert = typeof cmsPagePermissions.$inferInsert;
+export type CmsPageRevision = typeof cmsPageRevisions.$inferSelect;
+export type CmsPageRevisionInsert = typeof cmsPageRevisions.$inferInsert;
 
 // Insert schemas for CMS
-export const insertCmsPageSchema = createInsertSchema(cmsPages);
-export const insertCmsPagePermissionsSchema = createInsertSchema(cmsPagePermissions);
+export const insertCmsPageSchema = createInsertSchema(cmsPages, {
+  title: z.string().min(1, "Title is required"),
+  slug: z.string().min(1, "Slug is required").regex(/^[a-z0-9-]+$/, {
+    message: "Slug can only contain lowercase letters, numbers, and hyphens"
+  }),
+  description: z.string().optional(),
+  isActive: z.boolean().default(true),
+  status: z.enum(["draft", "published", "archived"]).default("draft"),
+  publishedAt: z.date().optional(),
+  expiresAt: z.date().optional(),
+});
+
+export const insertCmsPageMetadataSchema = createInsertSchema(cmsPageMetadata, {
+  pageId: z.number().int().positive(),
+  metaTitle: z.string().optional(),
+  metaDescription: z.string().optional(),
+  metaKeywords: z.string().optional(),
+  ogTitle: z.string().optional(),
+  ogDescription: z.string().optional(),
+  ogImage: z.string().optional(),
+  twitterTitle: z.string().optional(),
+  twitterDescription: z.string().optional(),
+  twitterImage: z.string().optional(),
+  canonicalUrl: z.string().optional(),
+  structuredData: z.any().optional(),
+});
+
+export const insertCmsPagePermissionsSchema = createInsertSchema(cmsPagePermissions, {
+  pageId: z.number().int().positive(),
+  adminAccess: z.boolean().default(true),
+  creatorAccess: z.boolean().default(false),
+  userAccess: z.boolean().default(false),
+  guestAccess: z.boolean().default(false),
+});
+
+export const insertCmsPageRevisionSchema = createInsertSchema(cmsPageRevisions, {
+  pageId: z.number().int().positive(),
+  title: z.string().min(1, "Title is required"),
+  description: z.string().optional(),
+  revisionNumber: z.number().int().positive(),
+  comment: z.string().optional(),
+});
 
 // Select schemas for CMS
 export const selectCmsPageSchema = createSelectSchema(cmsPages);
+export const selectCmsPageMetadataSchema = createSelectSchema(cmsPageMetadata);
 export const selectCmsPagePermissionsSchema = createSelectSchema(cmsPagePermissions);
+export const selectCmsPageRevisionSchema = createSelectSchema(cmsPageRevisions);
 
 export const tutorials = pgTable("tutorials", {
   id: serial("id").primaryKey(),
