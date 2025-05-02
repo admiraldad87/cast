@@ -128,8 +128,10 @@ export default function NewPagePage() {
         },
       };
 
-      const response = await apiRequest("POST", "/api/cms", { body: formattedData });
-      return await response.json();
+      return apiRequest("/api/cms", { 
+        method: "POST", 
+        data: formattedData 
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/cms"] });
