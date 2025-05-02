@@ -50,6 +50,7 @@ import BlogPostPage from "@/pages/blog-post";
 // CMS Pages
 import CmsPagesAdmin from "@/pages/admin/pages";
 import NewPageAdmin from "@/pages/admin/pages/new";
+import CMSPageView from "@/pages/cms-page";
 // Removed TrendingLocationsPage import
 // Removed WordPressPage import - replaced with custom CMS
 
