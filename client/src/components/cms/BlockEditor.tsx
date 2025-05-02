@@ -1,211 +1,290 @@
-import React, { useState, useCallback } from 'react';
-import { Button } from '@/components/ui/button';
-import { BlockSelector } from './BlockSelector';
-import { BlockControls } from './BlockControls';
-import { BlockRenderer } from './BlockRenderer';
-import { ContentBlock, BlockType } from './types';
-import { Plus } from 'lucide-react';
-import { v4 as uuidv4 } from 'uuid';
-
-interface BlockEditorProps {
-  blocks: ContentBlock[];
-  onChange: (blocks: ContentBlock[]) => void;
-  readOnly?: boolean;
-}
+import { useState } from "react";
+import { BlockEditorProps, Block, BlockType } from "./types";
+import { BlockRenderer } from "./BlockRenderer";
+import { BlockControls } from "./BlockControls";
+import { BlockSelector } from "./BlockSelector";
+import { Button } from "@/components/ui/button";
+import { PlusCircle } from "lucide-react";
+import { v4 as uuidv4 } from "uuid";
 
 export function BlockEditor({ blocks, onChange, readOnly = false }: BlockEditorProps) {
-  const handleAddBlock = useCallback((type: BlockType) => {
-    let newBlock: ContentBlock;
-    
-    switch (type) {
-      case BlockType.HEADING:
+  const [showBlockSelector, setShowBlockSelector] = useState(false);
+  const [selectedBlockIndex, setSelectedBlockIndex] = useState<number | null>(null);
+
+  const handleAddBlock = (blockType: BlockType) => {
+    const newBlockId = uuidv4();
+    let newBlock: Block;
+
+    switch (blockType) {
+      case "heading":
         newBlock = {
-          id: uuidv4(),
-          type: BlockType.HEADING,
-          content: 'New Heading',
+          id: newBlockId,
+          type: "heading",
+          content: "New Heading",
           level: 2,
         };
         break;
-      case BlockType.PARAGRAPH:
+      case "paragraph":
         newBlock = {
-          id: uuidv4(),
-          type: BlockType.PARAGRAPH,
-          content: 'Enter your text here...',
+          id: newBlockId,
+          type: "paragraph",
+          content: "Start writing your content here...",
         };
         break;
-      case BlockType.IMAGE:
+      case "image":
         newBlock = {
-          id: uuidv4(),
-          type: BlockType.IMAGE,
-          url: 'https://placehold.co/600x400?text=Image',
-          alt: 'Description of the image',
+          id: newBlockId,
+          type: "image",
+          url: "",
+          alt: "",
         };
         break;
-      case BlockType.BUTTON:
+      case "divider":
         newBlock = {
-          id: uuidv4(),
-          type: BlockType.BUTTON,
-          label: 'Click Me',
-          url: '#',
-          variant: 'default',
-          size: 'default',
+          id: newBlockId,
+          type: "divider",
         };
         break;
-      case BlockType.DIVIDER:
+      case "button":
         newBlock = {
-          id: uuidv4(),
-          type: BlockType.DIVIDER,
+          id: newBlockId,
+          type: "button",
+          text: "Click Me",
+          url: "#",
+          variant: "default",
+          size: "md",
         };
         break;
-      case BlockType.LIST:
+      case "callout":
         newBlock = {
-          id: uuidv4(),
-          type: BlockType.LIST,
-          items: ['Item 1', 'Item 2', 'Item 3'],
-          listType: 'unordered',
+          id: newBlockId,
+          type: "callout",
+          content: "This is an important message.",
+          variant: "default",
         };
         break;
-      case BlockType.COLUMNS:
+      case "list":
         newBlock = {
-          id: uuidv4(),
-          type: BlockType.COLUMNS,
+          id: newBlockId,
+          type: "list",
+          items: [{ id: uuidv4(), content: "List item 1" }],
+          listType: "bullet",
+        };
+        break;
+      case "quote":
+        newBlock = {
+          id: newBlockId,
+          type: "quote",
+          content: "Quote content goes here",
+          citation: "Source",
+        };
+        break;
+      case "spacer":
+        newBlock = {
+          id: newBlockId,
+          type: "spacer",
+          height: 40,
+        };
+        break;
+      case "columns":
+        newBlock = {
+          id: newBlockId,
+          type: "columns",
           columns: [
-            [
-              {
-                id: uuidv4(),
-                type: BlockType.PARAGRAPH,
-                content: 'Column 1 content...',
-              },
-            ],
-            [
-              {
-                id: uuidv4(),
-                type: BlockType.PARAGRAPH,
-                content: 'Column 2 content...',
-              },
-            ],
+            {
+              id: uuidv4(),
+              type: "columns",
+              content: [
+                {
+                  id: uuidv4(),
+                  type: "paragraph",
+                  content: "Column 1 content",
+                },
+              ],
+            },
+            {
+              id: uuidv4(),
+              type: "columns",
+              content: [
+                {
+                  id: uuidv4(),
+                  type: "paragraph",
+                  content: "Column 2 content",
+                },
+              ],
+            },
           ],
-          gap: 'md',
+          columnGap: "md",
+          stackOn: "mobile",
         };
         break;
-      case BlockType.CODE:
+      case "embed":
         newBlock = {
-          id: uuidv4(),
-          type: BlockType.CODE,
-          code: '// Add your code here\nconsole.log("Hello World");',
-          language: 'javascript',
+          id: newBlockId,
+          type: "embed",
+          url: "",
+          embedType: "youtube",
+          aspectRatio: "16:9",
+        };
+        break;
+      case "table":
+        newBlock = {
+          id: newBlockId,
+          type: "table",
+          rows: [
+            {
+              id: uuidv4(),
+              cells: [
+                { id: uuidv4(), content: "Header 1", header: true },
+                { id: uuidv4(), content: "Header 2", header: true },
+              ],
+            },
+            {
+              id: uuidv4(),
+              cells: [
+                { id: uuidv4(), content: "Cell 1", header: false },
+                { id: uuidv4(), content: "Cell 2", header: false },
+              ],
+            },
+          ],
+          hasHeaderRow: true,
+        };
+        break;
+      case "code":
+        newBlock = {
+          id: newBlockId,
+          type: "code",
+          code: "// Your code here",
+          language: "javascript",
           showLineNumbers: true,
         };
         break;
-      case BlockType.QUOTE:
+      case "html":
         newBlock = {
-          id: uuidv4(),
-          type: BlockType.QUOTE,
-          quote: 'The greatest glory in living lies not in never falling, but in rising every time we fall.',
-          citation: 'Nelson Mandela',
-        };
-        break;
-      case BlockType.SPACER:
-        newBlock = {
-          id: uuidv4(),
-          type: BlockType.SPACER,
-          height: 48,
-        };
-        break;
-      case BlockType.HTML:
-        newBlock = {
-          id: uuidv4(),
-          type: BlockType.HTML,
-          html: '<div style="padding: 20px; background: #f0f0f0; border-radius: 8px;"><p>Custom HTML content goes here...</p></div>',
-        };
-        break;
-      case BlockType.EMBED:
-        newBlock = {
-          id: uuidv4(),
-          type: BlockType.EMBED,
-          embedCode: '<iframe width="560" height="315" src="https://www.youtube.com/embed/dQw4w9WgXcQ" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>',
-          aspectRatio: '16/9',
+          id: newBlockId,
+          type: "html",
+          html: "<!-- Custom HTML here -->",
         };
         break;
       default:
-        return;
+        newBlock = {
+          id: newBlockId,
+          type: "paragraph",
+          content: "Start writing your content here...",
+        };
+    }
+
+    const updatedBlocks = [...blocks];
+    
+    if (selectedBlockIndex !== null) {
+      // Insert after the selected block
+      updatedBlocks.splice(selectedBlockIndex + 1, 0, newBlock);
+    } else {
+      // Add to the end
+      updatedBlocks.push(newBlock);
     }
     
-    onChange([...blocks, newBlock]);
-  }, [blocks, onChange]);
+    onChange(updatedBlocks);
+    setShowBlockSelector(false);
+    setSelectedBlockIndex(null);
+  };
 
-  const handleMoveBlockUp = useCallback((id: string) => {
-    const index = blocks.findIndex(block => block.id === id);
-    if (index <= 0) return;
-    
-    const newBlocks = [...blocks];
-    [newBlocks[index - 1], newBlocks[index]] = [newBlocks[index], newBlocks[index - 1]];
-    onChange(newBlocks);
-  }, [blocks, onChange]);
+  const handleUpdateBlock = (index: number, updatedBlock: Block) => {
+    const updatedBlocks = [...blocks];
+    updatedBlocks[index] = updatedBlock;
+    onChange(updatedBlocks);
+  };
 
-  const handleMoveBlockDown = useCallback((id: string) => {
-    const index = blocks.findIndex(block => block.id === id);
-    if (index === -1 || index >= blocks.length - 1) return;
-    
-    const newBlocks = [...blocks];
-    [newBlocks[index], newBlocks[index + 1]] = [newBlocks[index + 1], newBlocks[index]];
-    onChange(newBlocks);
-  }, [blocks, onChange]);
+  const handleDeleteBlock = (index: number) => {
+    const updatedBlocks = [...blocks];
+    updatedBlocks.splice(index, 1);
+    onChange(updatedBlocks);
+  };
 
-  const handleDeleteBlock = useCallback((id: string) => {
-    onChange(blocks.filter(block => block.id !== id));
-  }, [blocks, onChange]);
+  const handleDuplicateBlock = (index: number) => {
+    const blockToDuplicate = blocks[index];
+    const duplicatedBlock = {
+      ...JSON.parse(JSON.stringify(blockToDuplicate)),
+      id: uuidv4(),
+    };
+    const updatedBlocks = [...blocks];
+    updatedBlocks.splice(index + 1, 0, duplicatedBlock);
+    onChange(updatedBlocks);
+  };
 
-  const handleDuplicateBlock = useCallback((id: string) => {
-    const blockToDuplicate = blocks.find(block => block.id === id);
-    if (!blockToDuplicate) return;
-    
-    // Create a deep copy and assign a new ID
-    const duplicatedBlock = JSON.parse(JSON.stringify(blockToDuplicate));
-    duplicatedBlock.id = uuidv4();
-    
-    // Insert after the original block
-    const index = blocks.findIndex(block => block.id === id);
-    const newBlocks = [...blocks];
-    newBlocks.splice(index + 1, 0, duplicatedBlock);
-    onChange(newBlocks);
-  }, [blocks, onChange]);
+  const handleMoveBlockUp = (index: number) => {
+    if (index === 0) return;
+    const updatedBlocks = [...blocks];
+    const blockToMove = updatedBlocks[index];
+    updatedBlocks.splice(index, 1);
+    updatedBlocks.splice(index - 1, 0, blockToMove);
+    onChange(updatedBlocks);
+  };
+
+  const handleMoveBlockDown = (index: number) => {
+    if (index === blocks.length - 1) return;
+    const updatedBlocks = [...blocks];
+    const blockToMove = updatedBlocks[index];
+    updatedBlocks.splice(index, 1);
+    updatedBlocks.splice(index + 1, 0, blockToMove);
+    onChange(updatedBlocks);
+  };
+
+  const handleConfigureBlock = (index: number) => {
+    // This would open a configuration dialog for the block
+    // For now, we'll just console.log
+    console.log("Configure block", blocks[index]);
+  };
 
   return (
-    <div className="space-y-6">
-      {blocks.length > 0 ? (
-        <div className="space-y-6">
-          {blocks.map((block, index) => (
-            <div key={block.id} className="relative group border rounded-md p-4">
-              {!readOnly && (
-                <BlockControls
-                  block={block}
-                  index={index}
-                  isFirst={index === 0}
-                  isLast={index === blocks.length - 1}
-                  onMoveUp={handleMoveBlockUp}
-                  onMoveDown={handleMoveBlockDown}
-                  onDelete={handleDeleteBlock}
-                  onDuplicate={handleDuplicateBlock}
-                />
-              )}
-              <BlockRenderer block={block} />
-            </div>
-          ))}
+    <div className="block-editor space-y-8">
+      {blocks.map((block, index) => (
+        <div
+          key={block.id}
+          className="relative group border border-transparent hover:border-dashed hover:border-gray-300 rounded-md p-2 -mx-2"
+        >
+          {!readOnly && (
+            <BlockControls
+              block={block}
+              index={index}
+              onDelete={handleDeleteBlock}
+              onDuplicate={handleDuplicateBlock}
+              onMoveUp={handleMoveBlockUp}
+              onMoveDown={handleMoveBlockDown}
+              onConfigure={handleConfigureBlock}
+            />
+          )}
+          <BlockRenderer
+            block={block}
+            index={index}
+            readOnly={readOnly}
+            onUpdate={handleUpdateBlock}
+          />
         </div>
-      ) : (
-        <div className="text-center py-12 border-2 border-dashed rounded-md">
-          <div className="mx-auto w-16 h-16 flex items-center justify-center rounded-full bg-muted">
-            <Plus className="h-8 w-8 text-muted-foreground" />
-          </div>
-          <h3 className="mt-4 text-lg font-medium">No content blocks yet</h3>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Get started by adding your first content block below.
-          </p>
+      ))}
+
+      {!readOnly && (
+        <div className="flex justify-center">
+          <Button
+            variant="outline"
+            className="flex items-center gap-2"
+            onClick={() => {
+              setSelectedBlockIndex(blocks.length - 1);
+              setShowBlockSelector(true);
+            }}
+          >
+            <PlusCircle className="h-4 w-4" />
+            Add Block
+          </Button>
         </div>
       )}
-      
-      {!readOnly && <BlockSelector onSelect={handleAddBlock} />}
+
+      {showBlockSelector && (
+        <BlockSelector
+          onSelectBlock={handleAddBlock}
+          onClose={() => setShowBlockSelector(false)}
+        />
+      )}
     </div>
   );
 }

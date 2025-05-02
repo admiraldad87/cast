@@ -1,102 +1,82 @@
-import React from 'react';
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
-import { ContentBlock } from './types';
+} from "@/components/ui/dropdown-menu";
+import { BlockControlsProps } from "./types";
 import {
-  GripVertical,
-  ChevronUp,
-  ChevronDown,
+  ArrowDown,
+  ArrowUp,
   Copy,
-  Trash2,
   Settings,
-  MoveVertical,
+  Trash2,
   MoreHorizontal,
-} from 'lucide-react';
-
-interface BlockControlsProps {
-  block: ContentBlock;
-  index: number;
-  isFirst: boolean;
-  isLast: boolean;
-  onMoveUp: (id: string) => void;
-  onMoveDown: (id: string) => void;
-  onDelete: (id: string) => void;
-  onDuplicate: (id: string) => void;
-}
+} from "lucide-react";
 
 export function BlockControls({
   block,
   index,
-  isFirst,
-  isLast,
-  onMoveUp,
-  onMoveDown,
   onDelete,
   onDuplicate,
+  onMoveUp,
+  onMoveDown,
+  onConfigure,
 }: BlockControlsProps) {
   return (
-    <div className="absolute left-0 top-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center space-y-1 bg-background shadow-md border rounded-md p-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+    <div className="absolute right-0 top-0 -mt-4 -mr-2 opacity-0 group-hover:opacity-100 transition-opacity z-10 flex">
       <Button
         variant="ghost"
         size="icon"
-        className="h-6 w-6"
-        onClick={() => onMoveUp(block.id)}
-        disabled={isFirst}
+        className="h-8 w-8 rounded-full bg-muted hover:bg-muted-foreground/20"
+        onClick={() => onMoveUp(index)}
+        title="Move Up"
       >
-        <ChevronUp className="h-4 w-4" />
-        <span className="sr-only">Move up</span>
+        <ArrowUp className="h-4 w-4" />
       </Button>
-      
-      <div 
-        className={cn(
-          "h-6 w-6 flex items-center justify-center text-muted-foreground",
-          "cursor-move touch-none"
-        )}
-      >
-        <GripVertical className="h-4 w-4" />
-        <span className="sr-only">Drag to reorder</span>
-      </div>
-      
       <Button
         variant="ghost"
         size="icon"
-        className="h-6 w-6"
-        onClick={() => onMoveDown(block.id)}
-        disabled={isLast}
+        className="h-8 w-8 rounded-full bg-muted hover:bg-muted-foreground/20"
+        onClick={() => onMoveDown(index)}
+        title="Move Down"
       >
-        <ChevronDown className="h-4 w-4" />
-        <span className="sr-only">Move down</span>
+        <ArrowDown className="h-4 w-4" />
       </Button>
-      
+      <Button
+        variant="ghost"
+        size="icon"
+        className="h-8 w-8 rounded-full bg-muted hover:bg-muted-foreground/20"
+        onClick={() => onDuplicate(index)}
+        title="Duplicate"
+      >
+        <Copy className="h-4 w-4" />
+      </Button>
+      <Button
+        variant="ghost"
+        size="icon"
+        className="h-8 w-8 rounded-full bg-muted hover:bg-muted-foreground/20"
+        onClick={() => onConfigure(index)}
+        title="Settings"
+      >
+        <Settings className="h-4 w-4" />
+      </Button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" className="h-6 w-6">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8 rounded-full bg-muted hover:bg-muted-foreground/20"
+            title="More Options"
+          >
             <MoreHorizontal className="h-4 w-4" />
-            <span className="sr-only">More options</span>
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="center" side="right">
-          <DropdownMenuLabel>Block Actions</DropdownMenuLabel>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={() => onDuplicate(block.id)}>
-            <Copy className="mr-2 h-4 w-4" />
-            <span>Duplicate</span>
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem 
-            onClick={() => onDelete(block.id)}
-            className="text-red-600 focus:text-red-600"
-          >
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem onClick={() => onDelete(index)} className="text-destructive">
             <Trash2 className="mr-2 h-4 w-4" />
-            <span>Delete</span>
+            Delete
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

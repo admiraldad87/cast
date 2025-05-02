@@ -1,154 +1,183 @@
-import { ButtonHTMLAttributes } from "react";
-
-export enum BlockType {
-  HEADING = 'heading',
-  PARAGRAPH = 'paragraph',
-  IMAGE = 'image',
-  BUTTON = 'button',
-  DIVIDER = 'divider',
-  LIST = 'list',
-  COLUMNS = 'columns',
-  CODE = 'code',
-  QUOTE = 'quote',
-  SPACER = 'spacer',
-  HTML = 'html',
-  EMBED = 'embed',
-}
-
-export type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
-
-export type ListType = 'ordered' | 'unordered';
+export type BlockType = 
+  | 'heading'
+  | 'paragraph'
+  | 'image'
+  | 'list'
+  | 'quote'
+  | 'divider'
+  | 'button'
+  | 'callout'
+  | 'columns'
+  | 'spacer'
+  | 'embed'
+  | 'table'
+  | 'code'
+  | 'html';
 
 export interface BaseBlock {
   id: string;
   type: BlockType;
+  settings?: Record<string, any>;
 }
 
 export interface HeadingBlock extends BaseBlock {
-  type: BlockType.HEADING;
+  type: 'heading';
   content: string;
-  level: HeadingLevel;
+  level: 1 | 2 | 3 | 4 | 5 | 6;
+  align?: 'left' | 'center' | 'right';
 }
 
 export interface ParagraphBlock extends BaseBlock {
-  type: BlockType.PARAGRAPH;
+  type: 'paragraph';
   content: string;
+  align?: 'left' | 'center' | 'right' | 'justify';
 }
 
 export interface ImageBlock extends BaseBlock {
-  type: BlockType.IMAGE;
+  type: 'image';
   url: string;
   alt: string;
   caption?: string;
-  width?: number;
-  height?: number;
-  className?: string;
+  align?: 'left' | 'center' | 'right' | 'wide' | 'full';
+  link?: string;
 }
 
-export type ButtonVariant = 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost' | 'link';
-export type ButtonSize = 'default' | 'sm' | 'lg' | 'icon';
-
-export interface ButtonBlock extends BaseBlock {
-  type: BlockType.BUTTON;
-  label: string;
-  url: string;
-  openInNewTab?: boolean;
-  variant?: ButtonVariant;
-  size?: ButtonSize;
-  className?: string;
-}
-
-export interface DividerBlock extends BaseBlock {
-  type: BlockType.DIVIDER;
-  className?: string;
+export interface ListItem {
+  id: string;
+  content: string;
+  checked?: boolean;
 }
 
 export interface ListBlock extends BaseBlock {
-  type: BlockType.LIST;
-  items: string[];
-  listType: ListType;
-  className?: string;
-}
-
-export interface ColumnBlock extends BaseBlock {
-  type: BlockType.COLUMNS;
-  columns: ContentBlock[][];
-  gap?: 'none' | 'sm' | 'md' | 'lg';
-  className?: string;
-}
-
-export interface CodeBlock extends BaseBlock {
-  type: BlockType.CODE;
-  code: string;
-  language?: string;
-  showLineNumbers?: boolean;
-  className?: string;
+  type: 'list';
+  items: ListItem[];
+  listType: 'bullet' | 'ordered' | 'check';
 }
 
 export interface QuoteBlock extends BaseBlock {
-  type: BlockType.QUOTE;
-  quote: string;
+  type: 'quote';
+  content: string;
   citation?: string;
-  className?: string;
+  align?: 'left' | 'center' | 'right';
+}
+
+export interface DividerBlock extends BaseBlock {
+  type: 'divider';
+  style?: 'solid' | 'dashed' | 'dotted';
+  color?: string;
+}
+
+export interface ButtonBlock extends BaseBlock {
+  type: 'button';
+  text: string;
+  url: string;
+  variant?: 'primary' | 'secondary' | 'outline' | 'ghost' | 'link';
+  size?: 'sm' | 'md' | 'lg';
+  align?: 'left' | 'center' | 'right';
+  openInNewTab?: boolean;
+}
+
+export interface CalloutBlock extends BaseBlock {
+  type: 'callout';
+  content: string;
+  icon?: string;
+  variant?: 'default' | 'info' | 'warning' | 'error' | 'success';
+}
+
+export interface ColumnBlock extends BaseBlock {
+  content: Block[];
+}
+
+export interface ColumnsBlock extends BaseBlock {
+  type: 'columns';
+  columns: ColumnBlock[];
+  columnGap?: 'none' | 'sm' | 'md' | 'lg';
+  stackOn?: 'mobile' | 'tablet' | 'never';
 }
 
 export interface SpacerBlock extends BaseBlock {
-  type: BlockType.SPACER;
+  type: 'spacer';
   height: number;
 }
 
+export interface EmbedBlock extends BaseBlock {
+  type: 'embed';
+  url: string;
+  embedType?: 'youtube' | 'vimeo' | 'twitter' | 'instagram' | 'tiktok' | 'general';
+  aspectRatio?: '16:9' | '4:3' | '1:1' | '3:4' | '9:16';
+  caption?: string;
+}
+
+export interface TableCell {
+  id: string;
+  content: string;
+  header?: boolean;
+}
+
+export interface TableRow {
+  id: string;
+  cells: TableCell[];
+}
+
+export interface TableBlock extends BaseBlock {
+  type: 'table';
+  rows: TableRow[];
+  hasHeaderRow?: boolean;
+  hasHeaderColumn?: boolean;
+}
+
+export interface CodeBlock extends BaseBlock {
+  type: 'code';
+  code: string;
+  language?: string;
+  showLineNumbers?: boolean;
+}
+
 export interface HtmlBlock extends BaseBlock {
-  type: BlockType.HTML;
+  type: 'html';
   html: string;
 }
 
-export interface EmbedBlock extends BaseBlock {
-  type: BlockType.EMBED;
-  embedCode: string;
-  caption?: string;
-  aspectRatio?: string; // e.g., '16/9', '4/3'
-  className?: string;
-}
-
-export type ContentBlock =
+export type Block = 
   | HeadingBlock
   | ParagraphBlock
   | ImageBlock
-  | ButtonBlock
-  | DividerBlock
   | ListBlock
-  | ColumnBlock
-  | CodeBlock
   | QuoteBlock
+  | DividerBlock
+  | ButtonBlock
+  | CalloutBlock
+  | ColumnsBlock
   | SpacerBlock
-  | HtmlBlock
-  | EmbedBlock;
+  | EmbedBlock
+  | TableBlock
+  | CodeBlock
+  | HtmlBlock;
 
-export interface PagePermissions {
-  adminAccess: boolean;
-  creatorAccess: boolean;
-  userAccess: boolean;
-  guestAccess: boolean;
+export interface BlockEditorProps {
+  blocks: Block[];
+  onChange: (blocks: Block[]) => void;
+  readOnly?: boolean;
 }
 
-export interface PageData {
-  id?: number;
-  title: string;
-  slug: string;
-  description?: string;
-  blocks: ContentBlock[];
-  isActive: boolean;
-  createdAt?: string;
-  updatedAt?: string;
-  permissions?: PagePermissions;
-  metadata?: {
-    seo?: {
-      title?: string;
-      description?: string;
-      ogImage?: string;
-      keywords?: string;
-    };
-    publishDate?: string;
-    expiryDate?: string;
-  };
+export type BlockSelectorProps = {
+  onSelectBlock: (blockType: BlockType) => void;
+  onClose: () => void;
+};
+
+export interface BlockControlsProps {
+  block: Block;
+  index: number;
+  onDelete: (index: number) => void;
+  onDuplicate: (index: number) => void;
+  onMoveUp: (index: number) => void;
+  onMoveDown: (index: number) => void;
+  onConfigure: (index: number) => void;
+}
+
+export interface BlockRendererProps {
+  block: Block;
+  index: number;
+  readOnly?: boolean;
+  onUpdate?: (index: number, block: Block) => void;
 }

@@ -1,258 +1,706 @@
-import React from 'react';
-import { 
-  ContentBlock, 
-  BlockType, 
-  HeadingBlock, 
+import { useState } from "react";
+import {
+  Block,
+  HeadingBlock,
   ParagraphBlock,
   ImageBlock,
-  ButtonBlock,
   DividerBlock,
+  ButtonBlock,
+  CalloutBlock,
   ListBlock,
-  ColumnBlock,
-  CodeBlock,
   QuoteBlock,
   SpacerBlock,
+  ColumnsBlock,
+  EmbedBlock,
+  TableBlock,
+  CodeBlock,
   HtmlBlock,
-  EmbedBlock
-} from './types';
-import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
-import { cn } from '@/lib/utils';
+  BlockRendererProps
+} from "./types";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/ui/button";
+import { Slider } from "@/components/ui/slider";
+import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
+import { Badge } from "@/components/ui/badge";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  AlertCircle,
+  Info,
+  CheckCircle2,
+  AlertTriangle,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
 
-interface BlockRendererProps {
-  block: ContentBlock;
-  className?: string;
+function generateId() {
+  return Math.random().toString(36).substring(2, 15);
 }
 
-const HeadingRenderer = ({ block }: { block: HeadingBlock }) => {
-  const { content, level, id } = block;
-  
-  switch (level) {
-    case 1:
-      return <h1 id={id} className="scroll-m-20 text-4xl font-extrabold tracking-tight lg:text-5xl">{content}</h1>;
-    case 2:
-      return <h2 id={id} className="scroll-m-20 border-b pb-2 text-3xl font-semibold tracking-tight first:mt-0">{content}</h2>;
-    case 3:
-      return <h3 id={id} className="scroll-m-20 text-2xl font-semibold tracking-tight">{content}</h3>;
-    case 4:
-      return <h4 id={id} className="scroll-m-20 text-xl font-semibold tracking-tight">{content}</h4>;
-    case 5:
-      return <h5 id={id} className="scroll-m-20 text-lg font-semibold tracking-tight">{content}</h5>;
-    case 6:
-      return <h6 id={id} className="scroll-m-20 text-base font-semibold tracking-tight">{content}</h6>;
-    default:
-      return <h3 id={id} className="scroll-m-20 text-2xl font-semibold tracking-tight">{content}</h3>;
+// Heading Block
+function HeadingBlockRenderer({
+  block,
+  readOnly,
+  onUpdate,
+}: {
+  block: HeadingBlock;
+  readOnly?: boolean;
+  onUpdate: (updatedBlock: Block) => void;
+}) {
+  const [isEditing, setIsEditing] = useState(false);
+
+  const handleContentChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    onUpdate({
+      ...block,
+      content: e.target.value,
+    });
+  };
+
+  const handleLevelChange = (level: string) => {
+    onUpdate({
+      ...block,
+      level: parseInt(level),
+    });
+  };
+
+  if (readOnly) {
+    switch (block.level) {
+      case 1:
+        return <h1 className="text-4xl font-bold mb-4">{block.content}</h1>;
+      case 2:
+        return <h2 className="text-3xl font-bold mb-3">{block.content}</h2>;
+      case 3:
+        return <h3 className="text-2xl font-bold mb-2">{block.content}</h3>;
+      case 4:
+        return <h4 className="text-xl font-bold mb-2">{block.content}</h4>;
+      case 5:
+        return <h5 className="text-lg font-bold mb-1">{block.content}</h5>;
+      case 6:
+        return <h6 className="text-base font-bold mb-1">{block.content}</h6>;
+      default:
+        return <h2 className="text-3xl font-bold mb-3">{block.content}</h2>;
+    }
   }
-};
 
-const ParagraphRenderer = ({ block }: { block: ParagraphBlock }) => {
-  const { content, id } = block;
-  return <p id={id} className="leading-7 [&:not(:first-child)]:mt-6">{content}</p>;
-};
-
-const ImageRenderer = ({ block }: { block: ImageBlock }) => {
-  const { url, alt, caption, width, height, className, id } = block;
   return (
-    <figure id={id} className={cn("my-6", className)}>
-      <img 
-        src={url} 
-        alt={alt} 
-        width={width} 
-        height={height} 
-        className="rounded-lg object-cover mx-auto"
-      />
-      {caption && (
-        <figcaption className="text-sm text-center text-muted-foreground mt-2">{caption}</figcaption>
+    <div className="block-heading group">
+      {isEditing ? (
+        <div className="space-y-2">
+          <div className="flex items-center gap-2">
+            <Input
+              value={block.content}
+              onChange={handleContentChange}
+              placeholder="Heading text"
+              className="flex-1"
+            />
+            <Select
+              value={block.level.toString()}
+              onValueChange={handleLevelChange}
+            >
+              <SelectTrigger className="w-20">
+                <SelectValue placeholder="H2" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="1">H1</SelectItem>
+                <SelectItem value="2">H2</SelectItem>
+                <SelectItem value="3">H3</SelectItem>
+                <SelectItem value="4">H4</SelectItem>
+                <SelectItem value="5">H5</SelectItem>
+                <SelectItem value="6">H6</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <Button size="sm" onClick={() => setIsEditing(false)}>
+            Done
+          </Button>
+        </div>
+      ) : (
+        <div
+          className="cursor-text transition-colors"
+          onClick={() => setIsEditing(true)}
+        >
+          {block.level === 1 && (
+            <h1 className="text-4xl font-bold mb-4">{block.content}</h1>
+          )}
+          {block.level === 2 && (
+            <h2 className="text-3xl font-bold mb-3">{block.content}</h2>
+          )}
+          {block.level === 3 && (
+            <h3 className="text-2xl font-bold mb-2">{block.content}</h3>
+          )}
+          {block.level === 4 && (
+            <h4 className="text-xl font-bold mb-2">{block.content}</h4>
+          )}
+          {block.level === 5 && (
+            <h5 className="text-lg font-bold mb-1">{block.content}</h5>
+          )}
+          {block.level === 6 && (
+            <h6 className="text-base font-bold mb-1">{block.content}</h6>
+          )}
+        </div>
       )}
-    </figure>
-  );
-};
-
-const ButtonRenderer = ({ block }: { block: ButtonBlock }) => {
-  const { label, url, openInNewTab, variant = 'default', size = 'default', className, id } = block;
-  return (
-    <div id={id} className="my-4">
-      <Button 
-        variant={variant}
-        size={size}
-        className={className}
-        onClick={() => {
-          if (openInNewTab) {
-            window.open(url, '_blank');
-          } else {
-            window.location.href = url;
-          }
-        }}
-      >
-        {label}
-      </Button>
     </div>
   );
-};
+}
 
-const DividerRenderer = ({ block }: { block: DividerBlock }) => {
-  const { className, id } = block;
-  return <Separator id={id} className={cn("my-6", className)} />;
-};
+// Paragraph Block
+function ParagraphBlockRenderer({
+  block,
+  readOnly,
+  onUpdate,
+}: {
+  block: ParagraphBlock;
+  readOnly?: boolean;
+  onUpdate: (updatedBlock: Block) => void;
+}) {
+  const [isEditing, setIsEditing] = useState(false);
 
-const ListRenderer = ({ block }: { block: ListBlock }) => {
-  const { items, listType, className, id } = block;
-  
-  if (listType === 'ordered') {
+  const handleContentChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    onUpdate({
+      ...block,
+      content: e.target.value,
+    });
+  };
+
+  if (readOnly) {
+    return <p className="mb-4">{block.content}</p>;
+  }
+
+  return (
+    <div className="block-paragraph group">
+      {isEditing ? (
+        <div className="space-y-2">
+          <Textarea
+            value={block.content}
+            onChange={handleContentChange}
+            placeholder="Enter your content here..."
+            rows={5}
+            className="w-full"
+          />
+          <Button size="sm" onClick={() => setIsEditing(false)}>
+            Done
+          </Button>
+        </div>
+      ) : (
+        <p
+          className="mb-4 cursor-text"
+          onClick={() => setIsEditing(true)}
+        >
+          {block.content}
+        </p>
+      )}
+    </div>
+  );
+}
+
+// Image Block
+function ImageBlockRenderer({
+  block,
+  readOnly,
+  onUpdate,
+}: {
+  block: ImageBlock;
+  readOnly?: boolean;
+  onUpdate: (updatedBlock: Block) => void;
+}) {
+  const [isEditing, setIsEditing] = useState(false);
+
+  const handleUrlChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    onUpdate({
+      ...block,
+      url: e.target.value,
+    });
+  };
+
+  const handleAltChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    onUpdate({
+      ...block,
+      alt: e.target.value,
+    });
+  };
+
+  if (readOnly) {
     return (
-      <ol id={id} className={cn("my-6 ml-6 list-decimal [&>li]:mt-2", className)}>
-        {items.map((item, index) => (
-          <li key={index}>{item}</li>
-        ))}
-      </ol>
+      <div className="my-4">
+        {block.url ? (
+          <img
+            src={block.url}
+            alt={block.alt || ""}
+            className="max-w-full h-auto rounded-md"
+          />
+        ) : (
+          <div className="border-2 border-dashed rounded-md p-12 flex items-center justify-center text-gray-400">
+            No image selected
+          </div>
+        )}
+      </div>
     );
   }
-  
-  return (
-    <ul id={id} className={cn("my-6 ml-6 list-disc [&>li]:mt-2", className)}>
-      {items.map((item, index) => (
-        <li key={index}>{item}</li>
-      ))}
-    </ul>
-  );
-};
 
-const ColumnRenderer = ({ block }: { block: ColumnBlock }) => {
-  const { columns, gap = 'md', className, id } = block;
-  
-  const gapClasses = {
-    none: 'gap-0',
-    sm: 'gap-2',
-    md: 'gap-4',
-    lg: 'gap-6',
-  };
-  
   return (
-    <div 
-      id={id} 
-      className={cn(
-        "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 my-6", 
-        gapClasses[gap],
-        className
-      )}
-    >
-      {columns.map((column, columnIndex) => (
-        <div key={columnIndex} className="flex flex-col">
-          {column.map((nestedBlock, blockIndex) => (
-            <BlockRenderer key={blockIndex} block={nestedBlock} />
-          ))}
+    <div className="block-image group my-4">
+      {isEditing ? (
+        <div className="space-y-2">
+          <div className="grid gap-2">
+            <Label htmlFor="image-url">Image URL</Label>
+            <Input
+              id="image-url"
+              value={block.url}
+              onChange={handleUrlChange}
+              placeholder="https://example.com/image.jpg"
+            />
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor="image-alt">Alt Text</Label>
+            <Input
+              id="image-alt"
+              value={block.alt}
+              onChange={handleAltChange}
+              placeholder="Descriptive text for the image"
+            />
+          </div>
+          <Button size="sm" onClick={() => setIsEditing(false)}>
+            Done
+          </Button>
         </div>
-      ))}
+      ) : (
+        <div onClick={() => setIsEditing(true)}>
+          {block.url ? (
+            <img
+              src={block.url}
+              alt={block.alt || ""}
+              className="max-w-full h-auto rounded-md cursor-pointer"
+            />
+          ) : (
+            <div className="border-2 border-dashed rounded-md p-12 flex items-center justify-center text-gray-400 cursor-pointer">
+              Click to add an image
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
-};
-
-const CodeRenderer = ({ block }: { block: CodeBlock }) => {
-  const { code, language, showLineNumbers, className, id } = block;
-  
-  return (
-    <pre 
-      id={id} 
-      className={cn(
-        "my-6 overflow-x-auto rounded-lg border bg-muted p-4",
-        showLineNumbers && "line-numbers",
-        className
-      )}
-    >
-      <code className={language && `language-${language}`}>
-        {code}
-      </code>
-    </pre>
-  );
-};
-
-const QuoteRenderer = ({ block }: { block: QuoteBlock }) => {
-  const { quote, citation, className, id } = block;
-  
-  return (
-    <figure id={id} className={cn("my-6", className)}>
-      <blockquote className="border-l-4 border-primary pl-4 italic">
-        {quote}
-      </blockquote>
-      {citation && (
-        <figcaption className="text-sm text-muted-foreground mt-2">
-          — {citation}
-        </figcaption>
-      )}
-    </figure>
-  );
-};
-
-const SpacerRenderer = ({ block }: { block: SpacerBlock }) => {
-  const { height, id } = block;
-  
-  return <div id={id} style={{ height: `${height}px` }} />;
-};
-
-const HtmlRenderer = ({ block }: { block: HtmlBlock }) => {
-  const { html, id } = block;
-  
-  return (
-    <div 
-      id={id} 
-      className="my-6" 
-      dangerouslySetInnerHTML={{ __html: html }}
-    />
-  );
-};
-
-const EmbedRenderer = ({ block }: { block: EmbedBlock }) => {
-  const { embedCode, caption, aspectRatio = '16/9', className, id } = block;
-  
-  return (
-    <figure id={id} className={cn("my-6", className)}>
-      <div 
-        className="relative w-full overflow-hidden"
-        style={{ paddingBottom: `calc(${aspectRatio.replace('/', '*100/')}%)` }}
-      >
-        <div 
-          className="absolute inset-0 w-full h-full"
-          dangerouslySetInnerHTML={{ __html: embedCode }}
-        />
-      </div>
-      {caption && (
-        <figcaption className="text-sm text-center text-muted-foreground mt-2">
-          {caption}
-        </figcaption>
-      )}
-    </figure>
-  );
-};
-
-export function BlockRenderer({ block, className }: BlockRendererProps) {
-  switch (block.type) {
-    case BlockType.HEADING:
-      return <HeadingRenderer block={block} />;
-    case BlockType.PARAGRAPH:
-      return <ParagraphRenderer block={block} />;
-    case BlockType.IMAGE:
-      return <ImageRenderer block={block} />;
-    case BlockType.BUTTON:
-      return <ButtonRenderer block={block} />;
-    case BlockType.DIVIDER:
-      return <DividerRenderer block={block} />;
-    case BlockType.LIST:
-      return <ListRenderer block={block} />;
-    case BlockType.COLUMNS:
-      return <ColumnRenderer block={block} />;
-    case BlockType.CODE:
-      return <CodeRenderer block={block} />;
-    case BlockType.QUOTE:
-      return <QuoteRenderer block={block} />;
-    case BlockType.SPACER:
-      return <SpacerRenderer block={block} />;
-    case BlockType.HTML:
-      return <HtmlRenderer block={block} />;
-    case BlockType.EMBED:
-      return <EmbedRenderer block={block} />;
-    default:
-      return <div className="text-red-500">Unknown block type: {block.type}</div>;
-  }
 }
 
-export default BlockRenderer;
+// Divider Block
+function DividerBlockRenderer({
+  block,
+  readOnly,
+}: {
+  block: DividerBlock;
+  readOnly?: boolean;
+}) {
+  return <Separator className="my-8" />;
+}
+
+// Button Block
+function ButtonBlockRenderer({
+  block,
+  readOnly,
+  onUpdate,
+}: {
+  block: ButtonBlock;
+  readOnly?: boolean;
+  onUpdate: (updatedBlock: Block) => void;
+}) {
+  const [isEditing, setIsEditing] = useState(false);
+
+  const handleTextChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    onUpdate({
+      ...block,
+      text: e.target.value,
+    });
+  };
+
+  const handleUrlChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    onUpdate({
+      ...block,
+      url: e.target.value,
+    });
+  };
+
+  const handleVariantChange = (variant: string) => {
+    onUpdate({
+      ...block,
+      variant: variant as "default" | "secondary" | "outline" | "ghost" | "link" | "primary",
+    });
+  };
+
+  const handleSizeChange = (size: string) => {
+    onUpdate({
+      ...block,
+      size: size as "sm" | "lg" | "md",
+    });
+  };
+
+  if (readOnly) {
+    return (
+      <div className="my-4">
+        <Button 
+          variant={block.variant as any} 
+          size={block.size}
+          asChild
+        >
+          <a href={block.url}>{block.text}</a>
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="block-button group my-4">
+      {isEditing ? (
+        <div className="space-y-3">
+          <div className="grid gap-2">
+            <Label htmlFor="button-text">Button Text</Label>
+            <Input
+              id="button-text"
+              value={block.text}
+              onChange={handleTextChange}
+              placeholder="Click Me"
+            />
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor="button-url">Button URL</Label>
+            <Input
+              id="button-url"
+              value={block.url}
+              onChange={handleUrlChange}
+              placeholder="https://example.com"
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-2">
+              <Label htmlFor="button-variant">Style</Label>
+              <Select
+                value={block.variant}
+                onValueChange={handleVariantChange}
+              >
+                <SelectTrigger id="button-variant">
+                  <SelectValue placeholder="Style" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="primary">Primary</SelectItem>
+                  <SelectItem value="default">Default</SelectItem>
+                  <SelectItem value="secondary">Secondary</SelectItem>
+                  <SelectItem value="outline">Outline</SelectItem>
+                  <SelectItem value="ghost">Ghost</SelectItem>
+                  <SelectItem value="link">Link</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="button-size">Size</Label>
+              <Select
+                value={block.size}
+                onValueChange={handleSizeChange}
+              >
+                <SelectTrigger id="button-size">
+                  <SelectValue placeholder="Size" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="sm">Small</SelectItem>
+                  <SelectItem value="md">Medium</SelectItem>
+                  <SelectItem value="lg">Large</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <Button size="sm" onClick={() => setIsEditing(false)}>
+            Done
+          </Button>
+        </div>
+      ) : (
+        <div onClick={() => setIsEditing(true)}>
+          <Button 
+            variant={block.variant as any} 
+            size={block.size}
+            className="cursor-pointer"
+          >
+            {block.text || "Button Text"}
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Callout Block
+function CalloutBlockRenderer({
+  block,
+  readOnly,
+  onUpdate,
+}: {
+  block: CalloutBlock;
+  readOnly?: boolean;
+  onUpdate: (updatedBlock: Block) => void;
+}) {
+  const [isEditing, setIsEditing] = useState(false);
+
+  const handleContentChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    onUpdate({
+      ...block,
+      content: e.target.value,
+    });
+  };
+
+  const handleVariantChange = (variant: string) => {
+    onUpdate({
+      ...block,
+      variant: variant as "default" | "info" | "warning" | "success" | "error",
+    });
+  };
+
+  const getCalloutStyles = () => {
+    switch (block.variant) {
+      case "info":
+        return {
+          icon: <Info className="h-5 w-5 text-blue-500" />,
+          className: "bg-blue-50 border-blue-200 text-blue-800",
+        };
+      case "warning":
+        return {
+          icon: <AlertTriangle className="h-5 w-5 text-amber-500" />,
+          className: "bg-amber-50 border-amber-200 text-amber-800",
+        };
+      case "success":
+        return {
+          icon: <CheckCircle2 className="h-5 w-5 text-green-500" />,
+          className: "bg-green-50 border-green-200 text-green-800",
+        };
+      case "error":
+        return {
+          icon: <AlertCircle className="h-5 w-5 text-red-500" />,
+          className: "bg-red-50 border-red-200 text-red-800",
+        };
+      default:
+        return {
+          icon: <Info className="h-5 w-5 text-gray-500" />,
+          className: "bg-gray-50 border-gray-200 text-gray-800",
+        };
+    }
+  };
+
+  const { icon, className } = getCalloutStyles();
+
+  if (readOnly) {
+    return (
+      <div
+        className={cn(
+          "my-4 p-4 border rounded-md flex gap-3",
+          className
+        )}
+      >
+        <div className="flex-shrink-0 pt-1">{icon}</div>
+        <div>{block.content}</div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="block-callout group my-4">
+      {isEditing ? (
+        <div className="space-y-3">
+          <div className="grid gap-2">
+            <Label htmlFor="callout-content">Callout Content</Label>
+            <Textarea
+              id="callout-content"
+              value={block.content}
+              onChange={handleContentChange}
+              placeholder="Important information goes here..."
+              rows={3}
+            />
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor="callout-variant">Callout Type</Label>
+            <Select
+              value={block.variant}
+              onValueChange={handleVariantChange}
+            >
+              <SelectTrigger id="callout-variant">
+                <SelectValue placeholder="Type" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="default">Default</SelectItem>
+                <SelectItem value="info">Info</SelectItem>
+                <SelectItem value="warning">Warning</SelectItem>
+                <SelectItem value="success">Success</SelectItem>
+                <SelectItem value="error">Error</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <Button size="sm" onClick={() => setIsEditing(false)}>
+            Done
+          </Button>
+        </div>
+      ) : (
+        <div
+          onClick={() => setIsEditing(true)}
+          className={cn(
+            "p-4 border rounded-md flex gap-3 cursor-pointer",
+            className
+          )}
+        >
+          <div className="flex-shrink-0 pt-1">{icon}</div>
+          <div>{block.content}</div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Minimal implementations for other block types - these can be expanded later
+function ListBlockRenderer({ block, readOnly, onUpdate }: { block: ListBlock; readOnly?: boolean; onUpdate: (updatedBlock: Block) => void }) {
+  return <div className="my-4">List block (implementation pending)</div>;
+}
+
+function QuoteBlockRenderer({ block, readOnly, onUpdate }: { block: QuoteBlock; readOnly?: boolean; onUpdate: (updatedBlock: Block) => void }) {
+  return <div className="my-4">Quote block (implementation pending)</div>;
+}
+
+function SpacerBlockRenderer({ block, readOnly, onUpdate }: { block: SpacerBlock; readOnly?: boolean; onUpdate: (updatedBlock: Block) => void }) {
+  return <div style={{ height: `${block.height}px` }} className="w-full"></div>;
+}
+
+function ColumnsBlockRenderer({ block, readOnly, onUpdate }: { block: ColumnsBlock; readOnly?: boolean; onUpdate: (updatedBlock: Block) => void }) {
+  return <div className="my-4">Columns block (implementation pending)</div>;
+}
+
+function EmbedBlockRenderer({ block, readOnly, onUpdate }: { block: EmbedBlock; readOnly?: boolean; onUpdate: (updatedBlock: Block) => void }) {
+  return <div className="my-4">Embed block (implementation pending)</div>;
+}
+
+function TableBlockRenderer({ block, readOnly, onUpdate }: { block: TableBlock; readOnly?: boolean; onUpdate: (updatedBlock: Block) => void }) {
+  return <div className="my-4">Table block (implementation pending)</div>;
+}
+
+function CodeBlockRenderer({ block, readOnly, onUpdate }: { block: CodeBlock; readOnly?: boolean; onUpdate: (updatedBlock: Block) => void }) {
+  return <div className="my-4">Code block (implementation pending)</div>;
+}
+
+function HtmlBlockRenderer({ block, readOnly, onUpdate }: { block: HtmlBlock; readOnly?: boolean; onUpdate: (updatedBlock: Block) => void }) {
+  return <div className="my-4">HTML block (implementation pending)</div>;
+}
+
+export function BlockRenderer({ block, index, readOnly = false, onUpdate }: BlockRendererProps) {
+  const handleUpdate = (updatedBlock: Block) => {
+    onUpdate(index, updatedBlock);
+  };
+
+  switch (block.type) {
+    case "heading":
+      return (
+        <HeadingBlockRenderer
+          block={block}
+          readOnly={readOnly}
+          onUpdate={handleUpdate}
+        />
+      );
+    case "paragraph":
+      return (
+        <ParagraphBlockRenderer
+          block={block}
+          readOnly={readOnly}
+          onUpdate={handleUpdate}
+        />
+      );
+    case "image":
+      return (
+        <ImageBlockRenderer
+          block={block}
+          readOnly={readOnly}
+          onUpdate={handleUpdate}
+        />
+      );
+    case "divider":
+      return <DividerBlockRenderer block={block} readOnly={readOnly} />;
+    case "button":
+      return (
+        <ButtonBlockRenderer
+          block={block}
+          readOnly={readOnly}
+          onUpdate={handleUpdate}
+        />
+      );
+    case "callout":
+      return (
+        <CalloutBlockRenderer
+          block={block}
+          readOnly={readOnly}
+          onUpdate={handleUpdate}
+        />
+      );
+    case "list":
+      return (
+        <ListBlockRenderer
+          block={block}
+          readOnly={readOnly}
+          onUpdate={handleUpdate}
+        />
+      );
+    case "quote":
+      return (
+        <QuoteBlockRenderer
+          block={block}
+          readOnly={readOnly}
+          onUpdate={handleUpdate}
+        />
+      );
+    case "spacer":
+      return (
+        <SpacerBlockRenderer
+          block={block}
+          readOnly={readOnly}
+          onUpdate={handleUpdate}
+        />
+      );
+    case "columns":
+      return (
+        <ColumnsBlockRenderer
+          block={block}
+          readOnly={readOnly}
+          onUpdate={handleUpdate}
+        />
+      );
+    case "embed":
+      return (
+        <EmbedBlockRenderer
+          block={block}
+          readOnly={readOnly}
+          onUpdate={handleUpdate}
+        />
+      );
+    case "table":
+      return (
+        <TableBlockRenderer
+          block={block}
+          readOnly={readOnly}
+          onUpdate={handleUpdate}
+        />
+      );
+    case "code":
+      return (
+        <CodeBlockRenderer
+          block={block}
+          readOnly={readOnly}
+          onUpdate={handleUpdate}
+        />
+      );
+    case "html":
+      return (
+        <HtmlBlockRenderer
+          block={block}
+          readOnly={readOnly}
+          onUpdate={handleUpdate}
+        />
+      );
+    default:
+      return <div>Unknown block type</div>;
+  }
+}
