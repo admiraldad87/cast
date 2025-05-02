@@ -4,7 +4,7 @@ import {
   Button 
 } from '@/components/ui/button';
 import { 
-  DragHandleHorizontal, 
+  GripHorizontal, 
   Trash2, 
   PlusCircle, 
   Copy, 
@@ -53,7 +53,7 @@ export function BlockControls({
                 className="p-1.5 cursor-move hover:bg-muted-foreground/10" 
                 {...dragHandleProps}
               >
-                <DragHandleHorizontal className="h-4 w-4 text-muted-foreground" />
+                <GripHorizontal className="h-4 w-4 text-muted-foreground" />
               </div>
             </TooltipTrigger>
             <TooltipContent side="left">

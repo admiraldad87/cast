@@ -32,7 +32,6 @@ import {
   LayoutGrid,
   X,
   ChevronDown,
-  Link,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -112,7 +111,7 @@ export function BlockSelector({ onSelect, onCancel }: BlockSelectorProps) {
       type: BlockType.EMBED,
       name: 'Embed', 
       description: 'Embed external content',
-      icon: <Link className="h-6 w-6" />,
+      icon: <ExternalLink className="h-6 w-6" />,
       category: 'media',
     },
 
