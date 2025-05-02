@@ -56,10 +56,31 @@ export default function CMSPageView() {
   const [, params] = useRoute<{ slug: string }>("/p/:slug");
   const slug = params?.slug;
 
-  const { data: page, isLoading, error } = useQuery<CMSPage>({
+  const { data: pageResponse, isLoading, error } = useQuery<CMSPageResponse>({
     queryKey: ["/api/cms/slug", slug],
     enabled: !!slug,
   });
+  
+  // Transform the API response to the format expected by PageRenderer
+  const page: CMSPage | undefined = pageResponse ? {
+    id: pageResponse.id,
+    title: pageResponse.title,
+    slug: pageResponse.slug,
+    // Parse the JSON string of blocks or use empty array as fallback
+    blocks: pageResponse.pageBlocks ? JSON.parse(pageResponse.pageBlocks) : [],
+    status: pageResponse.status,
+    createdAt: pageResponse.createdAt,
+    updatedAt: pageResponse.updatedAt,
+    publishedAt: pageResponse.publishedAt,
+    expiresAt: pageResponse.expiresAt,
+    metadata: {
+      description: pageResponse.metadata?.metaDescription || '',
+      keywords: pageResponse.metadata?.metaKeywords || '',
+      ogTitle: pageResponse.metadata?.ogTitle || pageResponse.title,
+      ogDescription: pageResponse.metadata?.ogDescription || pageResponse.metadata?.metaDescription || '',
+      ogImage: pageResponse.metadata?.ogImage || '',
+    }
+  } : undefined;
 
   // Set page metadata
   useEffect(() => {
