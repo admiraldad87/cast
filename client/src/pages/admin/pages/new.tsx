@@ -88,14 +88,24 @@ export default function PageEditorPage() {
   const isEditMode = !!pageId;
 
   // Fetch existing page data if in edit mode
-  const { data: pageData, isLoading: isLoadingPage } = useQuery<PageData>({
+  const { data: pageData, isLoading: isLoadingPage, error: pageLoadError } = useQuery<PageData>({
     queryKey: [`/api/cms/${pageId}`],
     queryFn: async () => {
       if (!pageId) return null;
-      return apiRequest(`/api/cms/${pageId}`);
+      console.log("Fetching page data for ID:", pageId);
+      const data = await apiRequest(`/api/cms/${pageId}`);
+      console.log("Received page data:", data);
+      return data;
     },
     enabled: isEditMode,
   });
+  
+  // Debug output
+  console.log("Edit mode:", isEditMode);
+  console.log("Page ID:", pageId);
+  console.log("Page data:", pageData);
+  console.log("Loading:", isLoadingPage);
+  console.log("Error:", pageLoadError);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
