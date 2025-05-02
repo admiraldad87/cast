@@ -54,7 +54,7 @@ export function BlockEditor({ blocks, onChange, readOnly = false }: BlockEditorP
           text: "Click Me",
           url: "",
           variant: "primary",
-          size: "md"
+          size: "default"
         };
         break;
       case "callout":
