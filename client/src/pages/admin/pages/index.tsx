@@ -54,12 +54,15 @@ export default function PagesAdmin() {
   const [searchTerm, setSearchTerm] = useState('');
   
   // Fetch pages
-  const { data: pages, isLoading, isError } = useQuery<PageData[]>({
+  const { data, isLoading, isError } = useQuery<{ pages: PageData[], pagination: any }>({
     queryKey: ['/api/cms'],
     queryFn: async () => {
       return apiRequest('/api/cms');
     },
   });
+  
+  // Extract pages array from response
+  const pages = data?.pages || [];
   
   // Delete page mutation
   const deleteMutation = useMutation({
