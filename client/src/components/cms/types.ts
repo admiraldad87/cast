@@ -1,169 +1,154 @@
-export type BlockType = 
-  | 'heading'
-  | 'paragraph'
-  | 'image'
-  | 'list'
-  | 'quote'
-  | 'divider'
-  | 'button'
-  | 'callout'
-  | 'columns'
-  | 'spacer'
-  | 'embed'
-  | 'table'
-  | 'code'
-  | 'html';
+// Base Block Type
+export type BlockType =
+  | "heading"
+  | "paragraph"
+  | "image"
+  | "divider"
+  | "button"
+  | "callout"
+  | "list"
+  | "quote"
+  | "spacer"
+  | "columns"
+  | "embed"
+  | "table"
+  | "code"
+  | "html";
 
+// Base Block Interface
 export interface BaseBlock {
   id: string;
   type: BlockType;
-  settings?: Record<string, any>;
 }
 
+// Block Type Definitions
 export interface HeadingBlock extends BaseBlock {
-  type: 'heading';
+  type: "heading";
   content: string;
   level: 1 | 2 | 3 | 4 | 5 | 6;
-  align?: 'left' | 'center' | 'right';
 }
 
 export interface ParagraphBlock extends BaseBlock {
-  type: 'paragraph';
+  type: "paragraph";
   content: string;
-  align?: 'left' | 'center' | 'right' | 'justify';
 }
 
 export interface ImageBlock extends BaseBlock {
-  type: 'image';
+  type: "image";
   url: string;
   alt: string;
   caption?: string;
-  align?: 'left' | 'center' | 'right' | 'wide' | 'full';
-  link?: string;
-}
-
-export interface ListItem {
-  id: string;
-  content: string;
-  checked?: boolean;
-}
-
-export interface ListBlock extends BaseBlock {
-  type: 'list';
-  items: ListItem[];
-  listType: 'bullet' | 'ordered' | 'check';
-}
-
-export interface QuoteBlock extends BaseBlock {
-  type: 'quote';
-  content: string;
-  citation?: string;
-  align?: 'left' | 'center' | 'right';
 }
 
 export interface DividerBlock extends BaseBlock {
-  type: 'divider';
-  style?: 'solid' | 'dashed' | 'dotted';
-  color?: string;
+  type: "divider";
 }
 
 export interface ButtonBlock extends BaseBlock {
-  type: 'button';
+  type: "button";
   text: string;
   url: string;
-  variant?: 'primary' | 'secondary' | 'outline' | 'ghost' | 'link';
-  size?: 'sm' | 'md' | 'lg';
-  align?: 'left' | 'center' | 'right';
-  openInNewTab?: boolean;
+  variant: "primary" | "secondary" | "outline" | "ghost" | "link";
+  size: "sm" | "md" | "lg";
 }
 
 export interface CalloutBlock extends BaseBlock {
-  type: 'callout';
+  type: "callout";
   content: string;
-  icon?: string;
-  variant?: 'default' | 'info' | 'warning' | 'error' | 'success';
+  variant: "default" | "info" | "warning" | "success" | "error";
 }
 
-export interface ColumnBlock extends BaseBlock {
-  content: Block[];
+export type ListItem = {
+  id: string;
+  content: string;
+};
+
+export interface ListBlock extends BaseBlock {
+  type: "list";
+  items: ListItem[];
+  ordered: boolean;
 }
 
-export interface ColumnsBlock extends BaseBlock {
-  type: 'columns';
-  columns: ColumnBlock[];
-  columnGap?: 'none' | 'sm' | 'md' | 'lg';
-  stackOn?: 'mobile' | 'tablet' | 'never';
+export interface QuoteBlock extends BaseBlock {
+  type: "quote";
+  content: string;
+  citation?: string;
 }
 
 export interface SpacerBlock extends BaseBlock {
-  type: 'spacer';
+  type: "spacer";
   height: number;
 }
 
+export type ColumnBlock = {
+  id: string;
+  content: Block[];
+};
+
+export interface ColumnsBlock extends BaseBlock {
+  type: "columns";
+  columns: ColumnBlock[];
+  columnCount: 2 | 3 | 4;
+}
+
 export interface EmbedBlock extends BaseBlock {
-  type: 'embed';
+  type: "embed";
   url: string;
-  embedType?: 'youtube' | 'vimeo' | 'twitter' | 'instagram' | 'tiktok' | 'general';
-  aspectRatio?: '16:9' | '4:3' | '1:1' | '3:4' | '9:16';
-  caption?: string;
+  embedType: "youtube" | "vimeo" | "twitter" | "instagram" | "other";
+  aspectRatio?: "16:9" | "4:3" | "1:1" | "auto";
 }
 
-export interface TableCell {
-  id: string;
-  content: string;
-  header?: boolean;
-}
-
-export interface TableRow {
-  id: string;
-  cells: TableCell[];
-}
+export type TableRow = string[];
 
 export interface TableBlock extends BaseBlock {
-  type: 'table';
-  rows: TableRow[];
-  hasHeaderRow?: boolean;
-  hasHeaderColumn?: boolean;
+  type: "table";
+  rows: number;
+  cols: number;
+  data: TableRow[];
+  hasHeader: boolean;
 }
 
 export interface CodeBlock extends BaseBlock {
-  type: 'code';
+  type: "code";
   code: string;
-  language?: string;
-  showLineNumbers?: boolean;
+  language: string;
 }
 
 export interface HtmlBlock extends BaseBlock {
-  type: 'html';
+  type: "html";
   html: string;
 }
 
-export type Block = 
+// Union type of all block types
+export type Block =
   | HeadingBlock
   | ParagraphBlock
   | ImageBlock
-  | ListBlock
-  | QuoteBlock
   | DividerBlock
   | ButtonBlock
   | CalloutBlock
-  | ColumnsBlock
+  | ListBlock
+  | QuoteBlock
   | SpacerBlock
+  | ColumnsBlock
   | EmbedBlock
   | TableBlock
   | CodeBlock
   | HtmlBlock;
 
+// Component Props
 export interface BlockEditorProps {
   blocks: Block[];
   onChange: (blocks: Block[]) => void;
   readOnly?: boolean;
 }
 
-export type BlockSelectorProps = {
-  onSelectBlock: (blockType: BlockType) => void;
-  onClose: () => void;
-};
+export interface BlockRendererProps {
+  block: Block;
+  index: number;
+  readOnly?: boolean;
+  onUpdate: (index: number, updatedBlock: Block) => void;
+}
 
 export interface BlockControlsProps {
   block: Block;
@@ -175,9 +160,7 @@ export interface BlockControlsProps {
   onConfigure: (index: number) => void;
 }
 
-export interface BlockRendererProps {
-  block: Block;
-  index: number;
-  readOnly?: boolean;
-  onUpdate?: (index: number, block: Block) => void;
+export interface BlockSelectorProps {
+  onSelectBlock: (blockType: BlockType) => void;
+  onClose: () => void;
 }

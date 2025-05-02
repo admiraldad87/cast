@@ -1,286 +1,301 @@
-import { useState } from "react";
-import { BlockEditorProps, Block, BlockType } from "./types";
+import { useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Plus } from "lucide-react";
+import { Block, BlockEditorProps } from "./types";
+import { BlockSelector } from "./BlockSelector";
 import { BlockRenderer } from "./BlockRenderer";
 import { BlockControls } from "./BlockControls";
-import { BlockSelector } from "./BlockSelector";
-import { Button } from "@/components/ui/button";
-import { PlusCircle } from "lucide-react";
-import { v4 as uuidv4 } from "uuid";
 
 export function BlockEditor({ blocks, onChange, readOnly = false }: BlockEditorProps) {
   const [showBlockSelector, setShowBlockSelector] = useState(false);
-  const [selectedBlockIndex, setSelectedBlockIndex] = useState<number | null>(null);
+  const [insertPosition, setInsertPosition] = useState(blocks.length);
+  const [activeBlockIndex, setActiveBlockIndex] = useState<number | null>(null);
+  const blockRefs = useRef<(HTMLDivElement | null)[]>([]);
 
-  const handleAddBlock = (blockType: BlockType) => {
-    const newBlockId = uuidv4();
+  const handleAddBlock = (blockType: string) => {
+    setShowBlockSelector(false);
+    
     let newBlock: Block;
-
+    
     switch (blockType) {
       case "heading":
         newBlock = {
-          id: newBlockId,
+          id: generateId(),
           type: "heading",
           content: "New Heading",
-          level: 2,
+          level: 2
         };
         break;
       case "paragraph":
         newBlock = {
-          id: newBlockId,
+          id: generateId(),
           type: "paragraph",
-          content: "Start writing your content here...",
+          content: "Enter your content here..."
         };
         break;
       case "image":
         newBlock = {
-          id: newBlockId,
+          id: generateId(),
           type: "image",
           url: "",
-          alt: "",
+          alt: ""
         };
         break;
       case "divider":
         newBlock = {
-          id: newBlockId,
-          type: "divider",
+          id: generateId(),
+          type: "divider"
         };
         break;
       case "button":
         newBlock = {
-          id: newBlockId,
+          id: generateId(),
           type: "button",
           text: "Click Me",
-          url: "#",
-          variant: "default",
-          size: "md",
+          url: "",
+          variant: "primary",
+          size: "md"
         };
         break;
       case "callout":
         newBlock = {
-          id: newBlockId,
+          id: generateId(),
           type: "callout",
-          content: "This is an important message.",
-          variant: "default",
+          content: "Important information goes here...",
+          variant: "info"
         };
         break;
       case "list":
         newBlock = {
-          id: newBlockId,
+          id: generateId(),
           type: "list",
-          items: [{ id: uuidv4(), content: "List item 1" }],
-          listType: "bullet",
+          items: [
+            { id: generateId(), content: "Item 1" },
+            { id: generateId(), content: "Item 2" },
+            { id: generateId(), content: "Item 3" }
+          ],
+          ordered: false
         };
         break;
       case "quote":
         newBlock = {
-          id: newBlockId,
+          id: generateId(),
           type: "quote",
-          content: "Quote content goes here",
-          citation: "Source",
+          content: "Quote content goes here...",
+          citation: "Author"
         };
         break;
       case "spacer":
         newBlock = {
-          id: newBlockId,
+          id: generateId(),
           type: "spacer",
-          height: 40,
+          height: 40
         };
         break;
       case "columns":
         newBlock = {
-          id: newBlockId,
+          id: generateId(),
           type: "columns",
           columns: [
-            {
-              id: uuidv4(),
-              type: "columns",
-              content: [
-                {
-                  id: uuidv4(),
-                  type: "paragraph",
-                  content: "Column 1 content",
-                },
-              ],
-            },
-            {
-              id: uuidv4(),
-              type: "columns",
-              content: [
-                {
-                  id: uuidv4(),
-                  type: "paragraph",
-                  content: "Column 2 content",
-                },
-              ],
-            },
+            { id: generateId(), content: [] },
+            { id: generateId(), content: [] }
           ],
-          columnGap: "md",
-          stackOn: "mobile",
+          columnCount: 2
         };
         break;
       case "embed":
         newBlock = {
-          id: newBlockId,
+          id: generateId(),
           type: "embed",
           url: "",
-          embedType: "youtube",
-          aspectRatio: "16:9",
+          embedType: "youtube"
         };
         break;
       case "table":
         newBlock = {
-          id: newBlockId,
+          id: generateId(),
           type: "table",
-          rows: [
-            {
-              id: uuidv4(),
-              cells: [
-                { id: uuidv4(), content: "Header 1", header: true },
-                { id: uuidv4(), content: "Header 2", header: true },
-              ],
-            },
-            {
-              id: uuidv4(),
-              cells: [
-                { id: uuidv4(), content: "Cell 1", header: false },
-                { id: uuidv4(), content: "Cell 2", header: false },
-              ],
-            },
+          rows: 3,
+          cols: 3,
+          data: [
+            ["Header 1", "Header 2", "Header 3"],
+            ["Cell 1", "Cell 2", "Cell 3"],
+            ["Cell 4", "Cell 5", "Cell 6"]
           ],
-          hasHeaderRow: true,
+          hasHeader: true
         };
         break;
       case "code":
         newBlock = {
-          id: newBlockId,
+          id: generateId(),
           type: "code",
-          code: "// Your code here",
-          language: "javascript",
-          showLineNumbers: true,
+          code: "",
+          language: "javascript"
         };
         break;
       case "html":
         newBlock = {
-          id: newBlockId,
+          id: generateId(),
           type: "html",
-          html: "<!-- Custom HTML here -->",
+          html: ""
         };
         break;
       default:
         newBlock = {
-          id: newBlockId,
+          id: generateId(),
           type: "paragraph",
-          content: "Start writing your content here...",
+          content: "Enter your content here..."
         };
     }
-
+    
     const updatedBlocks = [...blocks];
-    
-    if (selectedBlockIndex !== null) {
-      // Insert after the selected block
-      updatedBlocks.splice(selectedBlockIndex + 1, 0, newBlock);
-    } else {
-      // Add to the end
-      updatedBlocks.push(newBlock);
-    }
-    
+    updatedBlocks.splice(insertPosition, 0, newBlock);
     onChange(updatedBlocks);
-    setShowBlockSelector(false);
-    setSelectedBlockIndex(null);
+
+    // Focus the new block after it's added
+    setTimeout(() => {
+      setActiveBlockIndex(insertPosition);
+    }, 100);
   };
 
   const handleUpdateBlock = (index: number, updatedBlock: Block) => {
-    const updatedBlocks = [...blocks];
-    updatedBlocks[index] = updatedBlock;
-    onChange(updatedBlocks);
+    const newBlocks = [...blocks];
+    newBlocks[index] = updatedBlock;
+    onChange(newBlocks);
   };
 
   const handleDeleteBlock = (index: number) => {
-    const updatedBlocks = [...blocks];
-    updatedBlocks.splice(index, 1);
-    onChange(updatedBlocks);
+    const newBlocks = [...blocks];
+    newBlocks.splice(index, 1);
+    onChange(newBlocks);
+    setActiveBlockIndex(null);
   };
 
   const handleDuplicateBlock = (index: number) => {
     const blockToDuplicate = blocks[index];
     const duplicatedBlock = {
-      ...JSON.parse(JSON.stringify(blockToDuplicate)),
-      id: uuidv4(),
+      ...blockToDuplicate,
+      id: generateId()
     };
-    const updatedBlocks = [...blocks];
-    updatedBlocks.splice(index + 1, 0, duplicatedBlock);
-    onChange(updatedBlocks);
+    const newBlocks = [...blocks];
+    newBlocks.splice(index + 1, 0, duplicatedBlock);
+    onChange(newBlocks);
   };
 
   const handleMoveBlockUp = (index: number) => {
     if (index === 0) return;
-    const updatedBlocks = [...blocks];
-    const blockToMove = updatedBlocks[index];
-    updatedBlocks.splice(index, 1);
-    updatedBlocks.splice(index - 1, 0, blockToMove);
-    onChange(updatedBlocks);
+    const newBlocks = [...blocks];
+    const temp = newBlocks[index];
+    newBlocks[index] = newBlocks[index - 1];
+    newBlocks[index - 1] = temp;
+    onChange(newBlocks);
+    setActiveBlockIndex(index - 1);
   };
 
   const handleMoveBlockDown = (index: number) => {
     if (index === blocks.length - 1) return;
-    const updatedBlocks = [...blocks];
-    const blockToMove = updatedBlocks[index];
-    updatedBlocks.splice(index, 1);
-    updatedBlocks.splice(index + 1, 0, blockToMove);
-    onChange(updatedBlocks);
+    const newBlocks = [...blocks];
+    const temp = newBlocks[index];
+    newBlocks[index] = newBlocks[index + 1];
+    newBlocks[index + 1] = temp;
+    onChange(newBlocks);
+    setActiveBlockIndex(index + 1);
   };
 
   const handleConfigureBlock = (index: number) => {
-    // This would open a configuration dialog for the block
-    // For now, we'll just console.log
-    console.log("Configure block", blocks[index]);
+    // This will be implemented later for advanced block settings
+    console.log("Configure block", index);
+  };
+
+  const openBlockSelector = (position: number) => {
+    setInsertPosition(position);
+    setShowBlockSelector(true);
+  };
+
+  const handleBlockClick = (index: number) => {
+    setActiveBlockIndex(activeBlockIndex === index ? null : index);
   };
 
   return (
-    <div className="block-editor space-y-8">
-      {blocks.map((block, index) => (
-        <div
-          key={block.id}
-          className="relative group border border-transparent hover:border-dashed hover:border-gray-300 rounded-md p-2 -mx-2"
-        >
-          {!readOnly && (
-            <BlockControls
-              block={block}
-              index={index}
-              onDelete={handleDeleteBlock}
-              onDuplicate={handleDuplicateBlock}
-              onMoveUp={handleMoveBlockUp}
-              onMoveDown={handleMoveBlockDown}
-              onConfigure={handleConfigureBlock}
-            />
-          )}
-          <BlockRenderer
-            block={block}
-            index={index}
-            readOnly={readOnly}
-            onUpdate={handleUpdateBlock}
-          />
-        </div>
-      ))}
-
-      {!readOnly && (
-        <div className="flex justify-center">
-          <Button
-            variant="outline"
-            className="flex items-center gap-2"
-            onClick={() => {
-              setSelectedBlockIndex(blocks.length - 1);
-              setShowBlockSelector(true);
-            }}
+    <div className="block-editor relative">
+      {blocks.length === 0 ? (
+        <div className="text-center py-12 border-2 border-dashed rounded-md">
+          <p className="text-muted-foreground mb-4">No content blocks yet</p>
+          <Button 
+            onClick={() => openBlockSelector(0)}
+            className="gap-1"
           >
-            <PlusCircle className="h-4 w-4" />
-            Add Block
+            <Plus className="h-4 w-4" /> Add Block
           </Button>
         </div>
+      ) : (
+        <div className="space-y-1">
+          {blocks.map((block, index) => (
+            <div
+              key={block.id}
+              ref={el => blockRefs.current[index] = el}
+              className={`relative group p-4 rounded-md transition ${
+                activeBlockIndex === index
+                  ? "bg-muted/50 ring-1 ring-primary/20"
+                  : "hover:bg-muted/30"
+              }`}
+              onClick={() => !readOnly && handleBlockClick(index)}
+              data-active={activeBlockIndex === index}
+            >
+              <BlockRenderer 
+                block={block}
+                index={index}
+                readOnly={readOnly}
+                onUpdate={handleUpdateBlock}
+              />
+              
+              {!readOnly && activeBlockIndex === index && (
+                <BlockControls
+                  block={block}
+                  index={index}
+                  onDelete={handleDeleteBlock}
+                  onDuplicate={handleDuplicateBlock}
+                  onMoveUp={handleMoveBlockUp}
+                  onMoveDown={handleMoveBlockDown}
+                  onConfigure={handleConfigureBlock}
+                />
+              )}
+              
+              {!readOnly && activeBlockIndex === index && (
+                <div className="block-add-button absolute bottom-0 left-1/2 transform -translate-x-1/2 translate-y-1/2 z-10">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-6 px-2 rounded-full shadow-sm gap-1"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      openBlockSelector(index + 1);
+                    }}
+                  >
+                    <Plus className="h-3 w-3" />
+                    <span className="text-xs">Add Block</span>
+                  </Button>
+                </div>
+              )}
+            </div>
+          ))}
+          
+          {!readOnly && (
+            <div className="pt-8 pb-4 text-center">
+              <Button 
+                variant="outline"
+                onClick={() => openBlockSelector(blocks.length)}
+                className="gap-1"
+              >
+                <Plus className="h-4 w-4" /> Add Block
+              </Button>
+            </div>
+          )}
+        </div>
       )}
-
-      {showBlockSelector && (
-        <BlockSelector
+      
+      {showBlockSelector && !readOnly && (
+        <BlockSelector 
           onSelectBlock={handleAddBlock}
           onClose={() => setShowBlockSelector(false)}
         />
@@ -289,4 +304,6 @@ export function BlockEditor({ blocks, onChange, readOnly = false }: BlockEditorP
   );
 }
 
-export default BlockEditor;
+function generateId() {
+  return Math.random().toString(36).substring(2, 15);
+}
