@@ -63,9 +63,10 @@ function HeadingBlockRenderer({
   };
 
   const handleLevelChange = (level: string) => {
+    const levelNum = parseInt(level);
     onUpdate({
       ...block,
-      level: parseInt(level),
+      level: levelNum as 1 | 2 | 3 | 4 | 5 | 6,
     });
   };
 
@@ -328,14 +329,14 @@ function ButtonBlockRenderer({
   const handleVariantChange = (variant: string) => {
     onUpdate({
       ...block,
-      variant: variant as "default" | "secondary" | "outline" | "ghost" | "link" | "primary",
+      variant: variant as any,
     });
   };
 
   const handleSizeChange = (size: string) => {
     onUpdate({
       ...block,
-      size: size as "sm" | "lg" | "md",
+      size: size as any,
     });
   };
 
@@ -580,12 +581,166 @@ function TableBlockRenderer({ block, readOnly, onUpdate }: { block: TableBlock; 
   return <div className="my-4">Table block (implementation pending)</div>;
 }
 
-function CodeBlockRenderer({ block, readOnly, onUpdate }: { block: CodeBlock; readOnly?: boolean; onUpdate: (updatedBlock: Block) => void }) {
-  return <div className="my-4">Code block (implementation pending)</div>;
+function CodeBlockRenderer({ 
+  block, 
+  readOnly, 
+  onUpdate 
+}: { 
+  block: CodeBlock; 
+  readOnly?: boolean; 
+  onUpdate: (updatedBlock: Block) => void 
+}) {
+  const [isEditing, setIsEditing] = useState(false);
+
+  const handleCodeChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    onUpdate({
+      ...block,
+      code: e.target.value,
+    });
+  };
+
+  const handleLanguageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    onUpdate({
+      ...block,
+      language: e.target.value,
+    });
+  };
+
+  if (readOnly) {
+    return (
+      <div className="my-4">
+        <div className="bg-gray-800 text-gray-100 rounded-md p-1">
+          <div className="flex items-center justify-between px-4 py-1 border-b border-gray-700">
+            <div className="text-xs text-gray-400">
+              {block.language || "plaintext"}
+            </div>
+          </div>
+          <pre className="p-4 overflow-x-auto">
+            <code>{block.code}</code>
+          </pre>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="block-code group my-4">
+      {isEditing ? (
+        <div className="space-y-3">
+          <div className="grid gap-2">
+            <Label htmlFor="code-language">Language</Label>
+            <Input
+              id="code-language"
+              value={block.language || ""}
+              onChange={handleLanguageChange}
+              placeholder="javascript, typescript, css, html, etc."
+            />
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor="code-content">Code</Label>
+            <Textarea
+              id="code-content"
+              value={block.code || ""}
+              onChange={handleCodeChange}
+              placeholder="Enter your code here..."
+              rows={6}
+              className="font-mono"
+            />
+          </div>
+          <Button size="sm" onClick={() => setIsEditing(false)}>
+            Done
+          </Button>
+        </div>
+      ) : (
+        <div
+          className="cursor-pointer"
+          onClick={() => setIsEditing(true)}
+        >
+          <div className="bg-gray-800 text-gray-100 rounded-md p-1">
+            <div className="flex items-center justify-between px-4 py-1 border-b border-gray-700">
+              <div className="text-xs text-gray-400">
+                {block.language || "plaintext"}
+              </div>
+            </div>
+            <pre className="p-4 overflow-x-auto">
+              <code>{block.code}</code>
+            </pre>
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
 
-function HtmlBlockRenderer({ block, readOnly, onUpdate }: { block: HtmlBlock; readOnly?: boolean; onUpdate: (updatedBlock: Block) => void }) {
-  return <div className="my-4">HTML block (implementation pending)</div>;
+function HtmlBlockRenderer({ 
+  block, 
+  readOnly, 
+  onUpdate 
+}: { 
+  block: HtmlBlock; 
+  readOnly?: boolean; 
+  onUpdate: (updatedBlock: Block) => void 
+}) {
+  const [isEditing, setIsEditing] = useState(false);
+
+  const handleHtmlChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    onUpdate({
+      ...block,
+      html: e.target.value,
+    });
+  };
+
+  // Create a div with dangerouslySetInnerHTML for displaying HTML content
+  const renderHtml = () => {
+    return { __html: block.html || "" };
+  };
+
+  if (readOnly) {
+    return (
+      <div className="my-4">
+        <div
+          className="html-content border border-gray-200 rounded-md p-4"
+          dangerouslySetInnerHTML={renderHtml()}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="block-html group my-4">
+      {isEditing ? (
+        <div className="space-y-3">
+          <div className="grid gap-2">
+            <Label htmlFor="html-content">HTML Content</Label>
+            <Textarea
+              id="html-content"
+              value={block.html || ""}
+              onChange={handleHtmlChange}
+              placeholder="<div>Your HTML content here</div>"
+              rows={8}
+              className="font-mono"
+            />
+          </div>
+          <Button size="sm" onClick={() => setIsEditing(false)}>
+            Done
+          </Button>
+        </div>
+      ) : (
+        <div className="cursor-pointer" onClick={() => setIsEditing(true)}>
+          <div className="border border-gray-200 rounded-md overflow-hidden">
+            <div className="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between">
+              <span className="text-sm font-medium">HTML</span>
+              <Badge variant="outline" className="text-xs">Click to edit</Badge>
+            </div>
+            <div 
+              className="p-4 bg-white html-preview"
+              dangerouslySetInnerHTML={renderHtml()} 
+            />
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
 
 export function BlockRenderer({ block, index, readOnly = false, onUpdate }: BlockRendererProps) {

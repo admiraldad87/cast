@@ -753,11 +753,16 @@ export default function PageEditorPage({ editId }: PageEditorProps = {}) {
               Cancel
             </Button>
             <Button
-              type="submit"
+              type="button"
               disabled={saveMutation.isPending}
               className="ml-2"
               name="submitButton" 
               value="true"
+              onClick={(e) => {
+                e.preventDefault();
+                const formData = form.getValues();
+                saveMutation.mutate(formData);
+              }}
             >
               {saveMutation.isPending && (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
