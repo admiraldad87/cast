@@ -656,6 +656,7 @@ export const comments = pgTable("comments", {
   upvotes: integer("upvotes").default(0).notNull(),
   downvotes: integer("downvotes").default(0).notNull(),
   sortScore: decimal("sort_score", { precision: 10, scale: 4 }).default("0").notNull(), // For sorting algorithms
+  isEdited: boolean("is_edited").default(false), // Track if the comment has been edited
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
