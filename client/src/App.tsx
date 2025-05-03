@@ -44,6 +44,7 @@ import LureDetailsPage from "@/pages/lure-details";
 import AdminLuresPage from "@/pages/admin/lures";
 import LureFormPage from "@/pages/admin/lure-form";
 import ThemeManager from "@/pages/admin/theme-manager";
+import ThemeManagementPage from "@/pages/admin/theme-management";
 import CreekImport from "@/pages/admin/creek-import";
 import PurposePage from "@/pages/purpose";
 import BlogPage from "@/pages/blog";
@@ -502,6 +503,16 @@ function Router() {
           component={() => (
             <ProtectedRoute
               component={ThemeManager}
+              requireAdmin
+              layout={AdminLayout}
+            />
+          )}
+        />
+        <Route
+          path="/admin/theme-management"
+          component={() => (
+            <ProtectedRoute
+              component={ThemeManagementPage}
               requireAdmin
               layout={AdminLayout}
             />

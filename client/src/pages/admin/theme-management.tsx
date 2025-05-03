@@ -1,5 +1,5 @@
 import React from 'react';
-import AdminLayout from '@/components/layout/admin-layout';
+import AdminLayout from '@/components/admin/layout';
 import ThemeManager from '@/components/admin/theme-manager';
 import { Helmet } from 'react-helmet';
 

@@ -25,7 +25,8 @@ export function ThemeManager() {
   const { data: defaultTheme, isLoading: isLoadingTheme } = useQuery({
     queryKey: ['/api/themes/default'],
     queryFn: async () => {
-      const response = await apiRequest('GET', '/api/themes/default');
+      const response = await fetch('/api/themes/default');
+      if (!response.ok) throw new Error('Failed to fetch default theme');
       return response.json();
     }
   });
@@ -33,14 +34,20 @@ export function ThemeManager() {
   // Reset all users to the default theme
   const resetUsersMutation = useMutation({
     mutationFn: async () => {
-      const response = await apiRequest('POST', '/api/themes/reset-all-users');
+      const response = await fetch('/api/themes/reset-all-users', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      });
+      if (!response.ok) throw new Error('Failed to reset user themes');
       return response.json();
     },
     onSuccess: (data) => {
       toast({
         title: 'Success!',
         description: data.message,
-        variant: 'success',
+        variant: 'default',
       });
       
       // Invalidate relevant queries
