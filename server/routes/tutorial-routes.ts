@@ -641,6 +641,11 @@ router.post('/update-step', async (req, res) => {
     if (!userId) {
       return res.status(401).json({ error: 'Authentication required' });
     }
+    
+    // Handle guest users (userId = -1) by returning success without attempting DB operations
+    if (userId === -1) {
+      return res.json({ success: true, message: 'Tutorial step acknowledged (guest mode)' });
+    }
 
     if (step === undefined) {
       return res.status(400).json({ error: 'Step is required' });
@@ -749,6 +754,11 @@ router.post('/reset', async (req, res) => {
 
     if (!userId) {
       return res.status(401).json({ error: 'Authentication required' });
+    }
+    
+    // Handle guest users (userId = -1) by returning success without attempting DB operations
+    if (userId === -1) {
+      return res.json({ success: true, message: 'Tutorial progress reset acknowledged (guest mode)' });
     }
 
     // Delete any existing progress
