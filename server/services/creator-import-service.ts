@@ -1,121 +1,156 @@
 /**
  * Creator Import Service
  * 
- * This service handles importing creators and their content from external platforms.
+ * Service for importing creators and their content from external platforms
+ * Currently supports YouTube
  */
 
-import { db } from '@db';
-import { creators, casts } from '@db/schema';
-import { youtubeService } from './youtube-service';
+import { db } from '../db';
+import { creators as creatorsTable, casts as castsTable } from '../../db/schema';
+import { eq } from 'drizzle-orm';
+import { youtubeService, YouTubeCreatorData, YouTubeVideoData } from './youtube-service';
+import { slugify } from '../utils/string-utils';
 import { logger } from '../utils/logger';
 
-interface ImportedCreator {
+// Interface for imported creator result
+export interface ImportedCreator {
   id: number;
   username: string;
   creator_channel_name: string;
+  avatarUrl?: string;
 }
 
 class CreatorImportService {
   /**
-   * Import a YouTube creator and their recent videos as casts
-   * @param youtubeInput YouTube channel URL, ID, or username
-   * @param numVideos Number of videos to import (default: 10)
-   * @param adminUserId The admin user ID performing the import
+   * Preview a YouTube channel before importing
+   * @param channelInput YouTube channel URL, ID, or username
    */
-  async importYouTubeCreator(
-    youtubeInput: string,
-    numVideos = 10,
-    adminUserId: number
-  ): Promise<ImportedCreator> {
+  async previewYouTubeCreator(channelInput: string): Promise<YouTubeCreatorData> {
     try {
-      // Step 1: Get channel info from YouTube API
-      logger.info(`Importing YouTube creator: ${youtubeInput}`);
-      const channelInfo = await youtubeService.getChannelInfo(youtubeInput);
+      return await youtubeService.getChannelInfo(channelInput);
+    } catch (error) {
+      logger.error('Error previewing YouTube creator:', error);
+      throw new Error(`Failed to preview YouTube creator: ${error.message}`);
+    }
+  }
+
+  /**
+   * Import a creator from YouTube
+   * @param channelInput YouTube channel URL, ID, or username
+   * @param numVideos Number of videos to import (1-50)
+   */
+  async importYouTubeCreator(channelInput: string, numVideos: number = 10): Promise<ImportedCreator> {
+    try {
+      // Step 1: Get channel info
+      const channelInfo = await youtubeService.getChannelInfo(channelInput);
       
-      // Check if creator already exists with this channel URL
-      const youtubeUrl = youtubeService.getChannelUrl(channelInfo.channelId);
-      const existingCreator = await db.query.creators.findFirst({
-        where: (creators, { eq }) => eq(creators.creator_channel_youtube, youtubeUrl)
-      });
+      // Step 2: Create or update a creator
+      const existingCreator = await db.select()
+        .from(creatorsTable)
+        .where(eq(creatorsTable.creator_channel_youtube, channelInfo.channelId))
+        .execute();
       
-      if (existingCreator) {
-        logger.info(`Creator already exists with YouTube channel: ${youtubeUrl}`);
-        return existingCreator;
-      }
+      let creator;
       
-      // Step 2: Create a new creator record
-      // Prepare a URL-friendly channel name without spaces
-      const urlFriendlyName = channelInfo.title
-        .replace(/[^\w\s]/gi, '') // Remove special characters
-        .replace(/\s+/g, '') // Remove spaces
-        .substring(0, 50); // Truncate if too long
-      
-      const [createdCreator] = await db
-        .insert(creators)
-        .values({
-          creator_channel_name: channelInfo.title,
-          creator_channel_description: channelInfo.description,
-          creator_channel_youtube: youtubeUrl,
-          avatarUrl: channelInfo.thumbnailUrl,
-          username: urlFriendlyName,
-          creator_type: "mixed", // Default type
-          followers: channelInfo.subscriberCount,
-          // Admin fields
-          admin_notes: `Imported from YouTube on ${new Date().toISOString()}. Channel has ${channelInfo.subscriberCount} subscribers and ${channelInfo.videoCount} videos.`,
-          internal_rating: 50, // Default middle rating
-          content_quality_score: 50, // Default middle score
-          last_review_date: new Date(),
-          reviewed_by: adminUserId,
-          // Set as unclaimed (null userId)
-          userId: null,
-          verified: false
-        })
-        .returning();
-      
-      if (!createdCreator) {
-        throw new Error('Failed to create creator record');
-      }
-      
-      logger.info(`Created creator record for: ${channelInfo.title} (ID: ${createdCreator.id})`);
-      
-      // Step 3: Import recent videos as casts
-      const videos = await youtubeService.getChannelVideos(channelInfo.channelId, numVideos);
-      
-      for (const video of videos) {
-        const videoUrl = youtubeService.getVideoUrl(video.videoId);
+      if (existingCreator.length > 0) {
+        // Update the existing creator
+        creator = existingCreator[0];
+        await db.update(creatorsTable)
+          .set({
+            creator_channel_name: channelInfo.title,
+            creator_channel_description: channelInfo.description,
+            avatarUrl: channelInfo.thumbnailUrl,
+            creator_subscriber_count: channelInfo.subscriberCount
+          })
+          .where(eq(creatorsTable.id, creator.id))
+          .execute();
+      } else {
+        // Create a new creator
+        const creatorUsername = `@${slugify(channelInfo.title)}`;
         
-        // Check if cast already exists with this URL
-        const existingCast = await db.query.casts.findFirst({
-          where: (casts, { eq }) => eq(casts.url, videoUrl)
-        });
+        // Check if the username already exists
+        const existingUsername = await db.select()
+          .from(creatorsTable)
+          .where(eq(creatorsTable.username, creatorUsername))
+          .execute();
         
-        if (existingCast) {
-          logger.info(`Cast already exists for video: ${video.title}`);
-          continue;
-        }
+        const finalUsername = existingUsername.length > 0 
+          ? `@${slugify(channelInfo.title)}-${Date.now().toString().substring(8)}` 
+          : creatorUsername;
         
-        // Create cast record
-        await db
-          .insert(casts)
+        const [newCreator] = await db.insert(creatorsTable)
           .values({
-            title: video.title,
-            description: video.description,
-            url: videoUrl,
-            thumbnailUrl: video.thumbnailUrl,
-            creatorId: createdCreator.id,
-            createdAt: new Date(video.publishedAt),
-            tags: video.tags.slice(0, 10), // Limit to 10 tags
-            likes: video.likeCount,
-            views: video.viewCount
-          });
+            username: finalUsername,
+            creator_channel_name: channelInfo.title,
+            creator_channel_description: channelInfo.description,
+            creator_channel_youtube: channelInfo.channelId,
+            avatarUrl: channelInfo.thumbnailUrl,
+            creator_subscriber_count: channelInfo.subscriberCount,
+            creator_type: 'mixed', // Default type, admin can change later
+            creator_is_unclaimed: true // Mark as unclaimed
+          })
+          .returning()
+          .execute();
         
-        logger.info(`Imported cast: ${video.title}`);
+        creator = newCreator;
       }
       
-      return createdCreator;
+      // Step 3: Import videos as casts
+      if (creator) {
+        await this.importYouTubeVideos(channelInfo.channelId, creator.id, numVideos);
+      }
+      
+      return {
+        id: creator.id,
+        username: creator.username,
+        creator_channel_name: creator.creator_channel_name,
+        avatarUrl: creator.avatarUrl
+      };
     } catch (error) {
       logger.error('Error importing YouTube creator:', error);
       throw new Error(`Failed to import YouTube creator: ${error.message}`);
+    }
+  }
+
+  /**
+   * Import videos from a YouTube channel as casts
+   * @param channelId YouTube channel ID
+   * @param creatorId Creator ID in our database
+   * @param numVideos Number of videos to import
+   */
+  private async importYouTubeVideos(channelId: string, creatorId: number, numVideos: number): Promise<void> {
+    try {
+      // Get videos from YouTube API
+      const videos = await youtubeService.getChannelVideos(channelId, numVideos);
+      
+      // Process each video
+      for (const video of videos) {
+        // Check if this video is already imported
+        const existingCast = await db.select()
+          .from(castsTable)
+          .where(eq(castsTable.url, youtubeService.getVideoUrl(video.videoId)))
+          .execute();
+        
+        if (existingCast.length === 0) {
+          // Create a new cast
+          await db.insert(castsTable)
+            .values({
+              title: video.title,
+              description: video.description,
+              url: youtubeService.getVideoUrl(video.videoId),
+              thumbnailUrl: video.thumbnailUrl,
+              creatorId: creatorId,
+              platform: 'youtube',
+              views: video.viewCount,
+              likes: video.likeCount,
+              createdAt: new Date(video.publishedAt)
+            })
+            .execute();
+        }
+      }
+    } catch (error) {
+      logger.error('Error importing YouTube videos:', error);
+      throw new Error(`Failed to import YouTube videos: ${error.message}`);
     }
   }
 }

@@ -22,7 +22,7 @@ import creatorTypesRoutes from "./routes/admin/creator-types";
 import creatorLevelsRoutes from "./routes/admin/creator-levels";
 import cmsRoutes from "./routes/cms-routes";
 import tutorialRoutes from "./routes/tutorial-routes";
-import creatorImportRoutes from "./routes/creator-import-routes";
+import { registerCreatorImportRoutes } from "./routes/creator-import-routes";
 import { faqs, insertFaqSchema } from '@shared/schema';
 import { eq } from 'drizzle-orm';
 import {
@@ -7670,7 +7670,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   app.use('/api/cms', cmsRoutes); // Add custom CMS integration
   app.use('/', countyRoutes); // Add county filtering routes
   app.use('/api/tutorials', tutorialRoutes); // Add tutorial routes
-  app.use('/', creatorImportRoutes); // Add creator import routes
+  registerCreatorImportRoutes(app); // Add creator import routes
   
   // Add CMS Pages menu item (one-time endpoint)
   app.post("/api/add-cms-menu", async (req, res) => {
