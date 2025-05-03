@@ -550,7 +550,15 @@ export async function fetchOneYearHistoricalData(
     const responseData = await response.json();
     const emptyResponse: USGSApiResponse = { value: { timeSeries: [] } };
     
-    if (!responseData || !responseData.value || !responseData.value.timeSeries || responseData.value.timeSeries.length === 0) {
+    // Type guard to ensure responseData has the correct structure
+    if (!responseData || 
+        typeof responseData !== 'object' || 
+        !('value' in responseData) || 
+        !responseData.value || 
+        typeof responseData.value !== 'object' ||
+        !('timeSeries' in responseData.value) ||
+        !Array.isArray(responseData.value.timeSeries) ||
+        responseData.value.timeSeries.length === 0) {
       logger.warn(`No historical data available for creek ${usgsId}`);
       return emptyResponse;
     }
