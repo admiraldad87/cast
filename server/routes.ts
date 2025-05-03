@@ -6972,6 +6972,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
       // Check if resource exists based on type
       let resource: any = null;
       let resourceOwnerId: number | null = null;
+      let creatorId: number | null = null;
       
       if (resourceType === 'cast') {
         resource = await db.query.casts.findFirst({
@@ -6981,6 +6982,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
           }
         });
         resourceOwnerId = resource?.userId;
+        creatorId = resource?.creatorId; // Get the creator ID for casts
       } else if (resourceType === 'comment') {
         resource = await db.query.comments.findFirst({
           where: eq(comments.id, resourceId)
@@ -7077,6 +7079,45 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
                 awardAmount: rewardAmount
               }
             });
+        }
+        // For casts with no owner but with a creator, check if the creator has a user
+        else if (resourceType === 'cast' && creatorId) {
+          // Get the creator's user ID if the creator page is claimed
+          const creator = await tx.query.creators.findFirst({
+            where: eq(creators.id, creatorId),
+            columns: {
+              userId: true
+            }
+          });
+          
+          // If the creator has a userId (claimed creator), give them bass coins
+          if (creator?.userId) {
+            const creatorRewardAmount = Math.round(awardType.bassCoinsPrice * 0.6);
+            
+            await tx
+              .insert(bassCoinsTransactions)
+              .values({
+                userId: creator.userId,
+                amount: creatorRewardAmount.toString(),
+                description: `Received award: ${awardType.name} on ${resourceType} #${resourceId}`,
+                transactionType: 'earned'
+              });
+              
+            // Create notification for creator
+            await tx
+              .insert(notifications)
+              .values({
+                userId: creator.userId,
+                type: 'bass_coins',
+                message: `🏆 You received a ${awardType.name} award on a ${resourceType} and earned ${creatorRewardAmount} Bass Coins!`,
+                relatedId: resourceId,
+                relatedType: resourceType,
+                metadata: {
+                  awardTypeId: awardType.id,
+                  awardAmount: creatorRewardAmount
+                }
+              });
+          }
         }
         
         // Check for milestones and achievements
