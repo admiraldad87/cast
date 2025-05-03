@@ -48,6 +48,9 @@ export function useTutorial(tutorialId: number | undefined = undefined): UseTuto
   const { user } = useUser();
   const queryClient = useQueryClient();
   
+  // Check if user is a guest (id === -1 or no id at all)
+  const isGuestUser = !user?.id || user.id === -1;
+  
   // If no tutorialId provided, first fetch the onboarding tutorial
   const onboardingTutorialQuery = useQuery({
     queryKey: ['/api/tutorials/onboarding'],
@@ -65,7 +68,7 @@ export function useTutorial(tutorialId: number | undefined = undefined): UseTuto
         return null; // No fallback ID - we'll let the backend determine it
       }
     },
-    enabled: !tutorialId && !!user?.id,
+    enabled: !tutorialId && !isGuestUser,
   });
   
   // Use the resolved ID
@@ -82,7 +85,7 @@ export function useTutorial(tutorialId: number | undefined = undefined): UseTuto
       });
       return response;
     },
-    enabled: !!user?.id, // Allow query to run even without resolvedTutorialId - backend will find onboarding
+    enabled: !isGuestUser, // Only enable for non-guest users
     retry: false,
   });
   
@@ -143,7 +146,8 @@ export function useTutorial(tutorialId: number | undefined = undefined): UseTuto
       return response;
     },
     // Enable the query if we have either resolvedTutorialId or a tutorialId in the status response
-    enabled: !!user?.id && !!tutorialQuery.data && (!!resolvedTutorialId || !!tutorialQuery.data?.tutorialId),
+    // Important: Never enable for guest users
+    enabled: !isGuestUser && !!tutorialQuery.data && (!!resolvedTutorialId || !!tutorialQuery.data?.tutorialId),
   });
   
   return {
