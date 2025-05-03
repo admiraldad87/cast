@@ -114,6 +114,11 @@ export function OnboardingTutorial({
   const completeTutorialMutation = useMutation({
     mutationFn: async () => {
       return updateProgress.mutateAsync({ completed: true });
+    },
+    onSuccess: () => {
+      // This additional onSuccess handler ensures we update the UI
+      // even if we don't use the callback in mutate()
+      console.log('Tutorial marked as completed in the backend');
     }
   });
 
@@ -189,14 +194,37 @@ export function OnboardingTutorial({
       
       // If it's the last step, mark as completed and show animation
       if (nextStepIndex >= steps.length) {
-        // Always show completion animation, regardless of user state
-        setShowCompletionAnimation(true);
-        
-        // For authenticated users, also call the API endpoint
+        // For authenticated users, call the API endpoint first
         if (user?.id && user.id !== -1) {
-          completeTutorialMutation.mutate();
+          completeTutorialMutation.mutate(undefined, {
+            onSuccess: () => {
+              // Force refresh bass coins balance
+              queryClient.invalidateQueries({ 
+                queryKey: ["/api/user/bass-coins"],
+                exact: true,
+                refetchType: 'all'
+              });
+              
+              queryClient.invalidateQueries({ 
+                queryKey: ["/api/user"],
+                exact: true,
+                refetchType: 'all'
+              });
+              
+              // Force a refetch to ensure UI updates
+              queryClient.refetchQueries({ queryKey: ["/api/user/bass-coins"] });
+              queryClient.refetchQueries({ queryKey: ["/api/user"] });
+              
+              console.log('Tutorial completed! API updated successfully.');
+
+              // Always show completion animation after backend update
+              setShowCompletionAnimation(true);
+            }
+          });
         } else {
           console.log('Guest user completed the tutorial - no server update needed');
+          // For guests, just show animation without API call
+          setShowCompletionAnimation(true);
         }
         return;
       }
@@ -209,7 +237,7 @@ export function OnboardingTutorial({
         updateStepMutation.mutate(nextStepId);
       }
     });
-  }, [steps, currentStepIndex, completeTutorialMutation, updateStepMutation, user]);
+  }, [steps, currentStepIndex, completeTutorialMutation, updateStepMutation, user, queryClient]);
 
   const handlePrevious = useCallback(() => {
     if (!steps.length) return;
@@ -313,13 +341,30 @@ export function OnboardingTutorial({
         onComplete={() => {
           setShowCompletionAnimation(false);
           setOpen(false);
-          // Invalidate queries to refresh bass coins balance and user data 
-          // (bass coins are part of the user object)
-          queryClient.invalidateQueries({ queryKey: ["/api/user/bass-coins"] });
-          queryClient.invalidateQueries({ queryKey: ["/api/user"] });
           
-          // Also update any other related queries that might show the bass coins balance
-          queryClient.invalidateQueries({ queryKey: ["/api/user/stats"] });
+          // Force refresh bass coins balance and user data
+          // Use direct invalidation with exact match to ensure cache is cleared
+          queryClient.invalidateQueries({ 
+            queryKey: ["/api/user/bass-coins"],
+            exact: true,
+            refetchType: 'all'
+          });
+          
+          queryClient.invalidateQueries({ 
+            queryKey: ["/api/user"],
+            exact: true,
+            refetchType: 'all'
+          });
+          
+          queryClient.invalidateQueries({ 
+            queryKey: ["/api/user/stats"],
+            exact: true,
+            refetchType: 'all'
+          });
+          
+          // Force a refetch of the user data to ensure we have fresh data
+          queryClient.refetchQueries({ queryKey: ["/api/user/bass-coins"] });
+          queryClient.refetchQueries({ queryKey: ["/api/user"] });
           
           console.log("Tutorial completed! Refreshing bass coins balance data.");
         }}
@@ -333,17 +378,7 @@ export function OnboardingTutorial({
         }
       }}>
         <DialogContent className="sm:max-w-[500px]" aria-describedby="tutorial-description">
-          <div className="absolute right-4 top-4">
-            <Button 
-              variant="ghost" 
-              size="icon" 
-              onClick={() => setOpen(false)}
-              className="h-6 w-6 rounded-full"
-              aria-label="Close tutorial"
-            >
-              <XCircle className="h-4 w-4" />
-            </Button>
-          </div>
+          {/* DialogContent already has a close button - no need to add another */}
           <DialogHeader>
             <DialogTitle className="text-xl">
               {currentStep?.title || tutorialData?.title || "Tutorial"}
