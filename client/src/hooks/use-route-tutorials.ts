@@ -52,6 +52,9 @@ export function useRouteTutorials(): RouteTutorialsResult {
   const [location] = useLocation();
   const { user, isLoading: userLoading } = useUser();
   
+  // Check if user is a guest (id === -1 or no id at all)
+  const isGuestUser = !user?.id || user.id === -1;
+
   const {
     data,
     isLoading: tutorialsLoading,
@@ -60,14 +63,18 @@ export function useRouteTutorials(): RouteTutorialsResult {
   } = useQuery({
     queryKey: ['/api/tutorials/by-route', location],
     queryFn: async () => {
-      if (!user?.id) {
+      // Never query tutorials for guest users
+      if (isGuestUser) {
+        console.log("Tutorial query skipped - user is a guest");
         return { tutorials: [] };
       }
+      
       return apiRequest(`/api/tutorials/by-route?route=${encodeURIComponent(location)}`, {
         method: 'GET'
       });
     },
-    enabled: !!user?.id && !userLoading,
+    // Only enable the query for authenticated non-guest users
+    enabled: !isGuestUser && !userLoading,
     staleTime: 60000, // Cache for 1 minute
     refetchOnWindowFocus: false // Don't refetch when window gains focus
   });

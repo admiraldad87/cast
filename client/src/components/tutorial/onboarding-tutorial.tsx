@@ -82,8 +82,12 @@ export function OnboardingTutorial({
   // Basic state and hooks
   const [location] = useLocation();
   const { user, isLoading: userLoading } = useUser();
+  
+  // Immediately check if user is a guest (id === -1 or no id)
+  const isGuestUser = !user?.id || user.id === -1;
+  
   const queryClient = useQueryClient();
-  const [internalOpen, setInternalOpen] = useState(autoStart);
+  const [internalOpen, setInternalOpen] = useState(autoStart && !isGuestUser);
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   const [skipped, setSkipped] = useState(false);
   const [isPending, startTransition] = useTransition();
