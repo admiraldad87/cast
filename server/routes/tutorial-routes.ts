@@ -209,15 +209,12 @@ router.get('/:id', async (req, res) => {
   try {
     const tutorialId = Number(req.params.id);
     const userId = req.user?.id;
-    const isAdmin = req.user?.role === 'admin' || req.user?.isAdmin;
 
     if (!userId) {
       return res.status(401).json({ error: 'Authentication required' });
     }
-
-    if (!isAdmin) {
-      return res.status(403).json({ error: 'Admin permission required' });
-    }
+    
+    // Removed admin permission check to allow regular users to view tutorials
 
     // Fetch tutorial details using raw SQL due to schema mismatches
     // Make sure tutorialId is a valid number to prevent SQL injection or NaN errors
