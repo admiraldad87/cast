@@ -180,7 +180,14 @@ export function OnboardingTutorial({
     
     // For creator-level tutorials, check if user is a creator
     if (requiredRole === 'creator') {
-      return user.hasCreatorProfile === true;
+      // Check using various creator flags that may be present in the system
+      const isCreator = 
+        // Check if user is marked as a creator directly
+        user.isCreator === true || 
+        // Check if user has 'creator' role from server
+        (user.roles && typeof user.roles === 'object' && 'includes' in user.roles && user.roles.includes('creator'));
+      
+      return isCreator;
     }
     
     // For admin-level tutorials, only admins can view (already checked above)
@@ -196,7 +203,8 @@ export function OnboardingTutorial({
     tutorialId: tutorialData?.id,
     requiredRole: tutorialData?.requiredRole, 
     userIsAdmin: user?.isAdmin,
-    userIsCreator: user?.hasCreatorProfile,
+    userIsCreator: user?.isCreator,
+    userRoles: user?.roles,
     hasRequiredRole: hasRequiredRole()
   });
   
@@ -225,7 +233,7 @@ export function OnboardingTutorial({
         console.log(`Tutorial not showing: User lacks required role (${requiredRole})`, {
           requiredRole,
           isAdmin: user?.isAdmin,
-          isCreator: user?.hasCreatorProfile
+          isCreator: user?.isCreator === true || (user?.roles && typeof user?.roles === 'object' && 'includes' in user?.roles && user?.roles.includes('creator'))
         });
       }
     }
