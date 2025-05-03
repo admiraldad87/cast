@@ -28,7 +28,9 @@ export const users = pgTable("users", {
   tiktokProfileUrl: text("tiktok_profile_url"),
   tiktokVerified: boolean("tiktok_verified").default(false),
   // Admin memos for user records
-  memos: text("memos")
+  memos: text("memos"),
+  // User theme preference
+  themeId: integer("theme_id").references(() => themes.id)
 });
 
 // Permissions table definition
