@@ -137,14 +137,23 @@ export default function CommentSection({ castId }: CommentSectionProps) {
   // Pre-process comments to transform them into CommentWithUser objects
   const commentsWithUsers = comments?.map(comment => {
     const commentWithUser: CommentWithUser = {...comment};
-    // In a real app, this would be handled by proper SQL joins via the relation
-    // Here we're just simulating it for the demo
-    commentWithUser.user = {
-      id: comment.userId,
-      username: comment.userId === user?.id ? user.username : `User ${comment.userId}`,
-      avatarUrl: comment.userId === user?.id ? user.avatarUrl : undefined, // Use undefined instead of null
-      isAdmin: comment.userId === user?.id ? !!user.isAdmin : false
-    };
+    // Use the owner property which comes from the database relation
+    if (comment.owner) {
+      commentWithUser.user = {
+        id: comment.owner.id,
+        username: comment.owner.username,
+        avatarUrl: comment.owner.avatarUrl,
+        isAdmin: !!comment.owner.isAdmin
+      };
+    } else {
+      // Fallback if owner is missing for some reason
+      commentWithUser.user = {
+        id: comment.userId,
+        username: comment.userId === user?.id ? user.username : `User ${comment.userId}`,
+        avatarUrl: comment.userId === user?.id ? user.avatarUrl : undefined,
+        isAdmin: comment.userId === user?.id ? !!user.isAdmin : false
+      };
+    }
     return commentWithUser;
   });
 
