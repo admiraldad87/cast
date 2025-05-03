@@ -323,6 +323,19 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     }
     return 'original';
   };
+  
+  // Initialize theme from database when themes are loaded
+  useEffect(() => {
+    if (isLoading) return;
+    
+    // Only set default if there's no stored theme or if we're forcing reset
+    const stored = localStorage.getItem('theme');
+    if (!stored) {
+      const defaultTheme = getDefaultTheme();
+      console.log('Setting default theme from database:', defaultTheme);
+      setTheme(defaultTheme);
+    }
+  }, [dbThemes, isLoading]);
 
   // Combined themes from built-in and database
   const getAllThemeNames = (): ThemeType[] => {
