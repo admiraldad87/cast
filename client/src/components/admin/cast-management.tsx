@@ -1512,7 +1512,7 @@ export default function CastManagement() {
                         }
                       }}
                     >
-                      <Video className={`h-4 w-4 ${cast.isFeatured ? 'text-primary' : ''}`} />
+                      <Video className={`h-4 w-4 ${cast.isFeatured ? 'text-primary' : 'text-gray-400'}`} />
                     </Button>
                   </div>
                 </TableCell>

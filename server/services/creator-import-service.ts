@@ -133,6 +133,8 @@ class CreatorImportService {
         
         if (existingCast.length === 0) {
           // Create a new cast
+          // Note: We intentionally set likes to 0 instead of importing YouTube likes
+          // as YouTube likes should not count as native app likes
           await db.insert(castsTable)
             .values({
               title: video.title,
@@ -142,7 +144,7 @@ class CreatorImportService {
               creatorId: creatorId,
               platform: 'youtube',
               views: video.viewCount,
-              likes: video.likeCount,
+              likes: 0, // Always set to 0 instead of using video.likeCount
               createdAt: new Date(video.publishedAt)
             })
             .execute();
