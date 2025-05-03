@@ -7947,14 +7947,9 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     try {
       const tutorialId = Number(req.params.id);
       const userId = req.user?.id;
-      const isAdmin = req.user?.role === 'admin' || req.user?.isAdmin;
 
       if (!userId) {
         return res.status(401).json({ error: 'Authentication required' });
-      }
-
-      if (!isAdmin) {
-        return res.status(403).json({ error: 'Admin permission required' });
       }
 
       // Fetch tutorial details using raw SQL due to schema mismatches
