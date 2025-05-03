@@ -6826,7 +6826,10 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
       
       // Get the cast to verify ownership (users can't award their own casts)
       const cast = await db.query.casts.findFirst({
-        where: eq(casts.id, castId)
+        where: eq(casts.id, castId),
+        with: {
+          creator: true  // Include creator information
+        }
       });
       
       if (!cast) {
@@ -6866,7 +6869,8 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
       
       // Add the award in a transaction
       await db.transaction(async (tx) => {
-        // Create the award
+        // Create the award - Note: we store receivingUserId as -1 for unclaimed creators
+        // This change allows awards to be given to casts whose creators aren't claimed yet
         const [newAward] = await tx
           .insert(awards)
           .values({
@@ -6888,23 +6892,44 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
             transactionType: 'spent'
           });
         
-        // If cast has a creator, give them some bass coins as a reward (60% of the award price)
-        if (cast.creatorId) {
+        // If the cast has a direct owner, reward them
+        if (cast.userId) {
+          const rewardAmount = Math.round(awardType.bassCoinsPrice * 0.6);
+          
+          await tx
+            .insert(bassCoinsTransactions)
+            .values({
+              userId: cast.userId,
+              amount: rewardAmount.toString(),
+              description: `Received award: ${awardType.name} on cast #${castId}`,
+              transactionType: 'earned'
+            });
+            
+          // Create notification for cast owner
+          await tx
+            .insert(notifications)
+            .values({
+              userId: cast.userId,
+              type: 'bass_coins',
+              message: `🏆 You received a ${awardType.name} award on your cast and earned ${rewardAmount} Bass Coins!`,
+              relatedId: castId,
+              relatedType: 'cast',
+              metadata: {
+                awardTypeId: awardType.id,
+                awardAmount: rewardAmount
+              }
+            });
+        }
+        // If cast has no direct owner but has a creator, check if that creator has a claimed page
+        else if (cast.creatorId) {
           const creatorRewardAmount = Math.round(awardType.bassCoinsPrice * 0.6);
           
-          // Get the creator's user ID
-          const creator = await tx.query.creators.findFirst({
-            where: eq(creators.id, cast.creatorId),
-            columns: {
-              userId: true
-            }
-          });
-          
-          if (creator?.userId) {
+          // Creator information should be available from the 'with' clause in the query
+          if (cast.creator?.userId) {
             await tx
               .insert(bassCoinsTransactions)
               .values({
-                userId: creator.userId,
+                userId: cast.creator.userId,
                 amount: creatorRewardAmount.toString(),
                 description: `Received award: ${awardType.name} on cast #${castId}`,
                 transactionType: 'earned'
@@ -6914,7 +6939,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
             await tx
               .insert(notifications)
               .values({
-                userId: creator.userId,
+                userId: cast.creator.userId,
                 type: 'bass_coins',
                 message: `🏆 You received a ${awardType.name} award on your cast and earned ${creatorRewardAmount} Bass Coins!`,
                 relatedId: castId,
