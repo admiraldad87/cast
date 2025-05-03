@@ -4,12 +4,12 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { format, formatDistanceToNow } from 'date-fns';
-import { ThumbsUp, ThumbsDown, Award, Loader2, Pencil, Trash2, X, Check } from 'lucide-react';
+import { ThumbsUp, ThumbsDown, Award, Loader2, Pencil, Trash2, X, Check, MessageSquareReply } from 'lucide-react';
 import { useCommentVotes } from '@/hooks/use-comment-votes';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
 import { useAwardTypes, useGiveAward } from '@/hooks/use-awards';
-import { useComments } from '@/hooks/use-comments';
+import { useComments, CommentWithAwards } from '@/hooks/use-comments';
 import AwardBadge from '@/components/awards/award-badge';
 import {
   Dialog,
@@ -47,28 +47,17 @@ interface Award {
   count?: number;
 }
 
-// Enhanced comment interface with user information
-interface CommentWithUser extends Omit<Comment, 'upvotes' | 'downvotes'> {
-  user?: {
-    id: number;
-    username: string;
-    avatarUrl?: string | null;
-    isAdmin?: boolean;
-  };
-  upvotes: number;
-  downvotes: number;
-  awards?: Award[];
-  isEdited?: boolean;
-}
-
 interface CommentItemProps {
-  comment: CommentWithUser;
+  comment: CommentWithAwards;
+  onReply?: (comment: CommentWithAwards) => void;
+  level?: number; // Used for indentation in threaded comments
 }
 
-export default function CommentItem({ comment }: CommentItemProps) {
+export default function CommentItem({ comment, onReply, level = 0 }: CommentItemProps) {
   const [awardDialogOpen, setAwardDialogOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editedContent, setEditedContent] = useState(comment.content);
+  const [showReplies, setShowReplies] = useState(true);
   const editTextareaRef = useRef<HTMLTextAreaElement>(null);
   
   const {
@@ -99,6 +88,7 @@ export default function CommentItem({ comment }: CommentItemProps) {
   const currentUser = user as {
     id: number;
     isAdmin?: boolean;
+    username?: string;
   } | null | undefined;
   const { toast } = useToast();
   
@@ -268,6 +258,18 @@ export default function CommentItem({ comment }: CommentItemProps) {
       });
     }
   };
+  
+  // Handle replying to a comment
+  const handleReply = () => {
+    if (onReply) {
+      onReply(comment);
+    }
+  };
+  
+  // Toggle showing replies
+  const toggleReplies = () => {
+    setShowReplies(!showReplies);
+  };
 
   // Calculate the vote score for display
   const voteScore = votes.upvotes - votes.downvotes;
@@ -285,227 +287,325 @@ export default function CommentItem({ comment }: CommentItemProps) {
   const relativeTime = comment.createdAt
     ? formatDistanceToNow(new Date(comment.createdAt), { addSuffix: true })
     : 'Just now';
+  
+  // Check if comment has replies
+  const hasReplies = comment.replies && comment.replies.length > 0;
+  
+  // Calculate the max level for indentation (don't go too deep)
+  const maxLevel = 3;
+  const indentationLevel = Math.min(level, maxLevel);
+  
+  // Style for indenting threaded comments
+  const indentation = indentationLevel > 0 ? {
+    marginLeft: `${indentationLevel * 12}px`,
+    borderLeft: indentationLevel > 0 ? '1px solid var(--border)' : 'none',
+    paddingLeft: indentationLevel > 0 ? '12px' : '0',
+  } : {};
+  
+  // Process mentioned users in content for highlighting
+  const highlightMentions = (content: string) => {
+    if (!comment.mentionedUsers || comment.mentionedUsers.length === 0) {
+      return content;
+    }
+    
+    // Replace @username with highlighted version
+    let highlightedContent = content;
+    comment.mentionedUsers.forEach(username => {
+      const regex = new RegExp(`@${username}\\b`, 'g');
+      highlightedContent = highlightedContent.replace(regex, `<span class="text-primary font-medium">@${username}</span>`);
+    });
+    
+    return highlightedContent;
+  };
 
   return (
-    <div className="flex gap-4 group">
-      <Avatar className="h-8 w-8">
-        <AvatarImage src={comment.user?.avatarUrl || undefined} />
-        <AvatarFallback>
-          {comment.user?.username ? comment.user.username[0].toUpperCase() : '?'}
-        </AvatarFallback>
-      </Avatar>
-      
-      <div className="flex-1">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="font-medium">{comment.user?.username}</span>
-            {comment.user?.isAdmin && (
-              <Badge variant="outline" className="text-xs py-0 h-5">Admin</Badge>
-            )}
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <span className="text-sm text-muted-foreground">{createdTimeFormatted}</span>
-                </TooltipTrigger>
-                <TooltipContent>
-                  <p>{relativeTime}</p>
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-            {comment.isEdited && (
-              <span className="text-xs text-muted-foreground italic">(edited)</span>
-            )}
-          </div>
-          
-          {/* Edit/Delete menu for own comments */}
-          {canEdit && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                  <span className="sr-only">Open menu</span>
-                  <svg 
-                    width="15" 
-                    height="15" 
-                    viewBox="0 0 15 15" 
-                    fill="none" 
-                    xmlns="http://www.w3.org/2000/svg"
-                    className="h-4 w-4 opacity-70"
-                  >
-                    <path 
-                      d="M8.625 2.5C8.625 3.12132 8.12132 3.625 7.5 3.625C6.87868 3.625 6.375 3.12132 6.375 2.5C6.375 1.87868 6.87868 1.375 7.5 1.375C8.12132 1.375 8.625 1.87868 8.625 2.5ZM8.625 7.5C8.625 8.12132 8.12132 8.625 7.5 8.625C6.87868 8.625 6.375 8.12132 6.375 7.5C6.375 6.87868 6.87868 6.375 7.5 6.375C8.12132 6.375 8.625 6.87868 8.625 7.5ZM7.5 13.625C8.12132 13.625 8.625 13.1213 8.625 12.5C8.625 11.8787 8.12132 11.375 7.5 11.375C6.87868 11.375 6.375 11.8787 6.375 12.5C6.375 13.1213 6.87868 13.625 7.5 13.625Z" 
-                      fill="currentColor" 
-                      fillRule="evenodd" 
-                      clipRule="evenodd"
-                    />
-                  </svg>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={handleEdit} disabled={isEditing}>
-                  <Pencil className="mr-2 h-4 w-4" />
-                  <span>Edit</span>
-                </DropdownMenuItem>
-                {canDelete && (
-                  <>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={handleDelete} className="text-red-600">
-                      <Trash2 className="mr-2 h-4 w-4" />
-                      <span>Delete</span>
-                    </DropdownMenuItem>
-                  </>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
-        </div>
+    <>
+      <div className="flex gap-4 group" style={indentation}>
+        <Avatar className="h-8 w-8">
+          <AvatarImage src={comment.owner?.avatarUrl || undefined} />
+          <AvatarFallback>
+            {comment.owner?.username ? comment.owner.username[0].toUpperCase() : '?'}
+          </AvatarFallback>
+        </Avatar>
         
-        {isEditing ? (
-          <div className="mt-1">
-            <Textarea
-              ref={editTextareaRef}
-              value={editedContent}
-              onChange={(e) => setEditedContent(e.target.value)}
-              className="min-h-[80px] text-sm"
-            />
-            <div className="flex justify-end gap-2 mt-2">
-              <Button 
-                variant="outline" 
-                size="sm" 
-                onClick={cancelEdit}
-              >
-                <X className="h-4 w-4 mr-1" />
-                Cancel
-              </Button>
-              <Button 
-                variant="default" 
-                size="sm" 
-                onClick={saveEdit}
-              >
-                <Check className="h-4 w-4 mr-1" />
-                Save
-              </Button>
+        <div className="flex-1">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="font-medium">{comment.owner?.username || `User ${comment.userId}`}</span>
+              {comment.owner?.isAdmin && (
+                <Badge variant="outline" className="text-xs py-0 h-5">Admin</Badge>
+              )}
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span className="text-sm text-muted-foreground">{createdTimeFormatted}</span>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>{relativeTime}</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+              {comment.isEdited && (
+                <span className="text-xs text-muted-foreground italic">(edited)</span>
+              )}
             </div>
-          </div>
-        ) : (
-          <p className="mt-1 text-sm">{comment.content}</p>
-        )}
-        
-        {/* Display awards if the comment has any */}
-        {comment.awards && comment.awards.length > 0 && (
-          <div className="mt-1">
-            <AwardBadge awards={comment.awards} size="sm" />
-          </div>
-        )}
-        
-        {/* Voting and Awards UI */}
-        <div className="flex items-center mt-2 gap-2 text-sm">
-          <div className="flex items-center">
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button 
-                    variant="ghost" 
-                    size="sm" 
-                    className={`p-1 h-6 w-6 ${hasUpvoted ? 'text-green-500' : ''}`}
-                    onClick={() => handleVote('upvote')}
-                    disabled={isVoteLoading || isVoting || isRemovingVote || !isLoggedIn}
-                  >
-                    <ThumbsUp className="h-4 w-4" />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>
-                  <p>{hasUpvoted ? 'Remove upvote' : 'Upvote this comment'}</p>
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
             
-            <span className={`mx-1 ${voteScore > 0 ? 'text-green-500' : voteScore < 0 ? 'text-red-500' : ''}`}>
-              {voteScore !== 0 ? voteScore : ''}
-            </span>
-            
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button 
-                    variant="ghost" 
-                    size="sm" 
-                    className={`p-1 h-6 w-6 ${hasDownvoted ? 'text-red-500' : ''}`}
-                    onClick={() => handleVote('downvote')}
-                    disabled={isVoteLoading || isVoting || isRemovingVote || !isLoggedIn}
-                  >
-                    <ThumbsDown className="h-4 w-4" />
+            {/* Edit/Delete menu for own comments */}
+            {canEdit && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+                    <span className="sr-only">Open menu</span>
+                    <svg 
+                      width="15" 
+                      height="15" 
+                      viewBox="0 0 15 15" 
+                      fill="none" 
+                      xmlns="http://www.w3.org/2000/svg"
+                      className="h-4 w-4 opacity-70"
+                    >
+                      <path 
+                        d="M8.625 2.5C8.625 3.12132 8.12132 3.625 7.5 3.625C6.87868 3.625 6.375 3.12132 6.375 2.5C6.375 1.87868 6.87868 1.375 7.5 1.375C8.12132 1.375 8.625 1.87868 8.625 2.5ZM8.625 7.5C8.625 8.12132 8.12132 8.625 7.5 8.625C6.87868 8.625 6.375 8.12132 6.375 7.5C6.375 6.87868 6.87868 6.375 7.5 6.375C8.12132 6.375 8.625 6.87868 8.625 7.5ZM7.5 13.625C8.12132 13.625 8.625 13.1213 8.625 12.5C8.625 11.8787 8.12132 11.375 7.5 11.375C6.87868 11.375 6.375 11.8787 6.375 12.5C6.375 13.1213 6.87868 13.625 7.5 13.625Z" 
+                        fill="currentColor" 
+                        fillRule="evenodd" 
+                        clipRule="evenodd"
+                      />
+                    </svg>
                   </Button>
-                </TooltipTrigger>
-                <TooltipContent>
-                  <p>{hasDownvoted ? 'Remove downvote' : 'Downvote this comment'}</p>
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onClick={handleEdit} disabled={isEditing}>
+                    <Pencil className="mr-2 h-4 w-4" />
+                    <span>Edit</span>
+                  </DropdownMenuItem>
+                  {canDelete && (
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem onClick={handleDelete} className="text-red-600">
+                        <Trash2 className="mr-2 h-4 w-4" />
+                        <span>Delete</span>
+                      </DropdownMenuItem>
+                    </>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
           </div>
           
-          {/* Award dialog - only show for non-own comments */}
-          {!isOwnComment && (
-            <Dialog open={awardDialogOpen} onOpenChange={setAwardDialogOpen}>
-              <DialogTrigger asChild>
+          {isEditing ? (
+            <div className="mt-1">
+              <Textarea
+                ref={editTextareaRef}
+                value={editedContent}
+                onChange={(e) => setEditedContent(e.target.value)}
+                className="min-h-[80px] text-sm"
+              />
+              <div className="flex justify-end gap-2 mt-2">
                 <Button 
-                  variant="ghost" 
+                  variant="outline" 
                   size="sm" 
-                  className="p-1 h-6 text-amber-500"
-                  disabled={!isLoggedIn}
+                  onClick={cancelEdit}
                 >
-                  <Award className="h-4 w-4 mr-1" />
-                  <span className="text-xs">Award</span>
+                  <X className="h-4 w-4 mr-1" />
+                  Cancel
                 </Button>
-              </DialogTrigger>
-              <DialogContent className="sm:max-w-md">
-                <DialogHeader>
-                  <DialogTitle>Give an Award</DialogTitle>
-                  <DialogDescription>
-                    Show appreciation for this comment by giving an award. Awards cost Bass Coins.
-                  </DialogDescription>
-                </DialogHeader>
-                
-                {isLoadingAwardTypes ? (
-                  <div className="flex justify-center p-4">
-                    <Loader2 className="h-6 w-6 animate-spin" />
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-2 gap-4 py-4">
-                    {awardTypes?.map((award: any) => (
-                      <Button
-                        key={award.id}
-                        variant="outline"
-                        className="flex flex-col items-center justify-center p-4 h-auto"
-                        onClick={() => handleAward(award.id)}
-                        disabled={
-                          isGrantingAward || 
-                          (parseFloat(userBalance.balance) < award.bassCoinsPrice)
-                        }
-                      >
-                        <img 
-                          src={award.iconUrl} 
-                          alt={award.name}
-                          className="w-8 h-8 mb-2" 
-                        />
-                        <span className="font-medium">{award.name}</span>
-                        <span className="text-sm text-muted-foreground">
-                          {award.bassCoinsPrice} Bass Coins
-                        </span>
-                      </Button>
-                    ))}
-                  </div>
-                )}
-                
-                <div className="flex justify-between items-center mt-2">
-                  <span className="text-sm text-muted-foreground">
-                    Your balance: {userBalance?.balance || 0} Bass Coins
-                  </span>
-                </div>
-              </DialogContent>
-            </Dialog>
+                <Button 
+                  variant="default" 
+                  size="sm" 
+                  onClick={saveEdit}
+                >
+                  <Check className="h-4 w-4 mr-1" />
+                  Save
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div className="mt-1 text-sm" 
+              dangerouslySetInnerHTML={{ 
+                __html: highlightMentions(comment.content) 
+              }} 
+            />
           )}
+          
+          {/* Display awards if the comment has any */}
+          {comment.awards && comment.awards.length > 0 && (
+            <div className="mt-1">
+              <AwardBadge awards={comment.awards} size="sm" />
+            </div>
+          )}
+          
+          {/* Voting, Reply and Awards UI */}
+          <div className="flex items-center mt-2 gap-2 text-sm">
+            <div className="flex items-center">
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      className={`p-1 h-6 w-6 ${hasUpvoted ? 'text-green-500' : ''}`}
+                      onClick={() => handleVote('upvote')}
+                      disabled={isVoteLoading || isVoting || isRemovingVote || !isLoggedIn}
+                    >
+                      <ThumbsUp className="h-4 w-4" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>{hasUpvoted ? 'Remove upvote' : 'Upvote this comment'}</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+              
+              <span className={`mx-1 ${voteScore > 0 ? 'text-green-500' : voteScore < 0 ? 'text-red-500' : ''}`}>
+                {voteScore !== 0 ? voteScore : ''}
+              </span>
+              
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      className={`p-1 h-6 w-6 ${hasDownvoted ? 'text-red-500' : ''}`}
+                      onClick={() => handleVote('downvote')}
+                      disabled={isVoteLoading || isVoting || isRemovingVote || !isLoggedIn}
+                    >
+                      <ThumbsDown className="h-4 w-4" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>{hasDownvoted ? 'Remove downvote' : 'Downvote this comment'}</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            </div>
+            
+            {/* Reply button */}
+            {isLoggedIn && onReply && (
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                className="p-1 h-6 text-primary"
+                onClick={handleReply}
+              >
+                <MessageSquareReply className="h-4 w-4 mr-1" />
+                <span className="text-xs">Reply</span>
+              </Button>
+            )}
+            
+            {/* Award dialog - only show for non-own comments */}
+            {!isOwnComment && (
+              <Dialog open={awardDialogOpen} onOpenChange={setAwardDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    className="p-1 h-6 text-amber-500"
+                    disabled={!isLoggedIn}
+                  >
+                    <Award className="h-4 w-4 mr-1" />
+                    <span className="text-xs">Award</span>
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="sm:max-w-md">
+                  <DialogHeader>
+                    <DialogTitle>Give an Award</DialogTitle>
+                    <DialogDescription>
+                      Show appreciation for this comment by giving an award. Awards cost Bass Coins.
+                    </DialogDescription>
+                  </DialogHeader>
+                  
+                  {isLoadingAwardTypes ? (
+                    <div className="flex justify-center p-4">
+                      <Loader2 className="h-6 w-6 animate-spin" />
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-4 py-4">
+                      {awardTypes?.map((awardType) => (
+                        <Button
+                          key={awardType.id}
+                          variant="outline"
+                          className={`flex flex-col h-auto p-4 gap-2 ${
+                            parseInt(userBalance.balance) < awardType.bassCoinsPrice
+                              ? "opacity-50 cursor-not-allowed"
+                              : ""
+                          }`}
+                          disabled={
+                            parseInt(userBalance.balance) < awardType.bassCoinsPrice ||
+                            isGrantingAward
+                          }
+                          onClick={() => handleAward(awardType.id)}
+                        >
+                          <div className="relative">
+                            <img
+                              src={awardType.iconUrl}
+                              alt={awardType.name}
+                              className="h-12 w-12 mx-auto"
+                            />
+                            {awardType.tier === 'bronze' && <span className="absolute -top-1 -right-1 text-xs bg-amber-600 text-white px-1 rounded">Bronze</span>}
+                            {awardType.tier === 'silver' && <span className="absolute -top-1 -right-1 text-xs bg-gray-400 text-white px-1 rounded">Silver</span>}
+                            {awardType.tier === 'gold' && <span className="absolute -top-1 -right-1 text-xs bg-yellow-500 text-white px-1 rounded">Gold</span>}
+                            {awardType.tier === 'platinum' && <span className="absolute -top-1 -right-1 text-xs bg-teal-500 text-white px-1 rounded">Platinum</span>}
+                          </div>
+                          <div className="text-center">
+                            <div className="font-medium text-sm">{awardType.name}</div>
+                            <div className="text-xs text-amber-600 flex items-center justify-center gap-1">
+                              <Award className="h-3 w-3" />
+                              {awardType.bassCoinsPrice} Bass Coins
+                            </div>
+                          </div>
+                        </Button>
+                      ))}
+                    </div>
+                  )}
+                  
+                  <div className="border-t pt-4 flex justify-between items-center">
+                    <div className="text-sm text-muted-foreground">
+                      Your Balance: <span className="font-semibold text-amber-600">{userBalance.balance} Bass Coins</span>
+                    </div>
+                    <Button
+                      variant="outline"
+                      onClick={() => setAwardDialogOpen(false)}
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                </DialogContent>
+              </Dialog>
+            )}
+            
+            {/* Show reply count if there are replies */}
+            {hasReplies && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="p-1 h-6 ml-auto"
+                onClick={toggleReplies}
+              >
+                <span className="text-xs">
+                  {showReplies 
+                    ? `Hide ${comment.replies!.length} ${comment.replies!.length === 1 ? 'reply' : 'replies'}`
+                    : `Show ${comment.replies!.length} ${comment.replies!.length === 1 ? 'reply' : 'replies'}`}
+                </span>
+              </Button>
+            )}
+          </div>
         </div>
       </div>
-    </div>
+      
+      {/* Render replies */}
+      {hasReplies && showReplies && (
+        <div className="mt-2 space-y-4">
+          {comment.replies!.map((reply) => (
+            <CommentItem
+              key={reply.id}
+              comment={reply}
+              onReply={onReply}
+              level={indentationLevel + 1}
+            />
+          ))}
+        </div>
+      )}
+    </>
   );
 }

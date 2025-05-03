@@ -1,14 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
 
-interface BassCoinsResponse {
+// Define the type for the bass coins data
+interface BassCoinsData {
   balance: string;
+  todayEarned?: string;
+  lastEarnedAt?: string;
 }
 
 export function useBassCoins() {
-  return useQuery<BassCoinsResponse>({
+  return useQuery<BassCoinsData>({
     queryKey: ['/api/user/bass-coins'],
-    retry: false,
-    // User may not be logged in, handle 401 without throwing error
-    refetchOnWindowFocus: false,
   });
 }

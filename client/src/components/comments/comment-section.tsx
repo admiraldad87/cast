@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react';
-import { useComments } from '@/hooks/use-comments';
+import { useComments, CommentWithAwards, extractMentions } from '@/hooks/use-comments';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Loader2, Award, Coins, Shield, Gem } from 'lucide-react';
+import { Loader2, Award, Coins, Shield, Gem, MessageSquareReply } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
 import { Badge } from '@/components/ui/badge';
@@ -19,29 +19,6 @@ interface FrontendUser extends User {
   role?: 'guest' | 'user' | 'admin';
 }
 
-// Extend the Comment type with join data
-interface Award {
-  id: number;
-  awardType: {
-    id: number;
-    name: string;
-    iconUrl: string;
-    description?: string;
-    tier: 'bronze' | 'silver' | 'gold' | 'platinum';
-  };
-  count?: number;
-}
-
-interface CommentWithUser extends Comment {
-  user?: {
-    id: number;
-    username: string;
-    avatarUrl?: string | null;
-    isAdmin?: boolean;
-  };
-  awards?: Award[];
-}
-
 interface CommentSectionProps {
   castId: number;
 }
@@ -50,6 +27,7 @@ export default function CommentSection({ castId }: CommentSectionProps) {
   const { comments, isLoading, addComment, refetch } = useComments(castId);
   const [newComment, setNewComment] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [replyingTo, setReplyingTo] = useState<CommentWithAwards | null>(null);
   const { toast } = useToast();
   const { user } = useUser() as { user: FrontendUser | null };
   const { commentCount, updateCommentCount } = useCommentCount(castId);
@@ -65,19 +43,39 @@ export default function CommentSection({ castId }: CommentSectionProps) {
     if (castId) {
       refetch().then(() => {
         if (comments) {
-          updateCommentCount(comments.length);
+          // Count all comments including replies
+          const totalComments = calculateTotalComments(comments);
+          updateCommentCount(totalComments);
         }
       });
     }
   }, [castId, refetch]);
   
+  // Calculate total number of comments including replies
+  const calculateTotalComments = (commentList: CommentWithAwards[]) => {
+    let count = 0;
+    
+    // Count each root comment
+    count += commentList.length;
+    
+    // Count each reply
+    commentList.forEach(comment => {
+      if (comment.replies) {
+        count += comment.replies.length;
+      }
+    });
+    
+    return count;
+  };
+  
   // Update global comment count when comments are loaded (but avoid the infinite loop)
   useEffect(() => {
     if (comments) {
+      const totalComments = calculateTotalComments(comments);
       // Use a ref to track if we need to update
-      const shouldUpdate = comments.length !== commentCount;
+      const shouldUpdate = totalComments !== commentCount;
       if (shouldUpdate) {
-        updateCommentCount(comments.length);
+        updateCommentCount(totalComments);
       }
     }
   // Important: Remove updateCommentCount from dependencies to avoid the loop
@@ -90,15 +88,30 @@ export default function CommentSection({ castId }: CommentSectionProps) {
 
     try {
       setIsSubmitting(true);
-      await addComment(newComment);
+      
+      // Extract any @mentions from the comment
+      const mentionedUsers = extractMentions(newComment);
+      
+      // If replying to a comment, pass the parent ID
+      await addComment({
+        content: newComment,
+        parentId: replyingTo?.id,
+        mentionedUsers
+      });
+      
       setNewComment('');
+      // Clear reply state if we were replying
+      if (replyingTo) {
+        setReplyingTo(null);
+      }
       
       // Manually refresh comments to ensure they're up to date
       await refetch();
       
       // Update the global comment count to reflect the new comment
       if (comments) {
-        updateCommentCount(comments.length + 1);
+        const totalComments = calculateTotalComments(comments);
+        updateCommentCount(totalComments + 1);
       }
       
       // Show Bass Coins reward message alongside success
@@ -108,7 +121,7 @@ export default function CommentSection({ castId }: CommentSectionProps) {
       });
       
       // Achievement tracking toast (shown only if first comment, for example)
-      if (comments?.length === 0) {
+      if (comments?.length === 0 && !replyingTo) {
         toast({
           title: 'Achievement Unlocked!',
           description: 'First Comment - You\'ve started engaging with the community!',
@@ -125,6 +138,21 @@ export default function CommentSection({ castId }: CommentSectionProps) {
       setIsSubmitting(false);
     }
   }
+  
+  // Handle replying to a comment
+  const handleReplyClick = (comment: CommentWithAwards) => {
+    setReplyingTo(comment);
+    // Pre-fill the comment box with @username if we're replying
+    if (comment.user?.username) {
+      setNewComment(`@${comment.user.username} `);
+    }
+  };
+  
+  // Cancel a reply
+  const cancelReply = () => {
+    setReplyingTo(null);
+    setNewComment('');
+  };
 
   if (isLoading) {
     return (
@@ -133,29 +161,6 @@ export default function CommentSection({ castId }: CommentSectionProps) {
       </div>
     );
   }
-
-  // Pre-process comments to transform them into CommentWithUser objects
-  const commentsWithUsers = comments?.map(comment => {
-    const commentWithUser: CommentWithUser = {...comment};
-    // Use the owner property which comes from the database relation
-    if (comment.owner) {
-      commentWithUser.user = {
-        id: comment.owner.id,
-        username: comment.owner.username,
-        avatarUrl: comment.owner.avatarUrl,
-        isAdmin: !!comment.owner.isAdmin
-      };
-    } else {
-      // Fallback if owner is missing for some reason
-      commentWithUser.user = {
-        id: comment.userId,
-        username: comment.userId === user?.id ? user.username : `User ${comment.userId}`,
-        avatarUrl: comment.userId === user?.id ? user.avatarUrl : undefined,
-        isAdmin: comment.userId === user?.id ? !!user.isAdmin : false
-      };
-    }
-    return commentWithUser;
-  });
 
   return (
     <div className="space-y-4">
@@ -181,11 +186,30 @@ export default function CommentSection({ castId }: CommentSectionProps) {
       
       {canComment && (
         <div className="bg-secondary/30 rounded-lg p-3">
+          {replyingTo && (
+            <div className="bg-primary/10 p-2 mb-2 rounded-md flex items-center justify-between">
+              <div className="text-sm flex items-center">
+                <MessageSquareReply className="h-4 w-4 mr-2 text-primary" />
+                <span>
+                  Replying to <span className="font-medium">{replyingTo.user?.username || `User ${replyingTo.userId}`}</span>
+                </span>
+              </div>
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                onClick={cancelReply}
+                className="h-6 px-2"
+              >
+                Cancel
+              </Button>
+            </div>
+          )}
+          
           <form onSubmit={handleSubmit} className="space-y-2">
             <Textarea
               value={newComment}
               onChange={(e) => setNewComment(e.target.value)}
-              placeholder="Add a comment..."
+              placeholder={replyingTo ? "Write your reply..." : "Add a comment..."}
               className="min-h-[80px]"
             />
             <div className="flex items-center justify-between">
@@ -209,7 +233,7 @@ export default function CommentSection({ castId }: CommentSectionProps) {
                     Posting...
                   </>
                 ) : (
-                  'Post Comment'
+                  replyingTo ? 'Post Reply' : 'Post Comment'
                 )}
               </Button>
             </div>
@@ -218,14 +242,19 @@ export default function CommentSection({ castId }: CommentSectionProps) {
       )}
 
       <div className="space-y-4">
-        {!commentsWithUsers || commentsWithUsers.length === 0 ? (
+        {!comments || comments.length === 0 ? (
           <div className="text-center py-8 text-muted-foreground">
             <p>No comments yet. Be the first to share your thoughts!</p>
             <p className="text-xs mt-1">Earn Bass Coins and achievements by engaging with content</p>
           </div>
         ) : (
-          commentsWithUsers.map((comment) => (
-            <CommentItem key={comment.id} comment={comment} />
+          comments.map((comment) => (
+            <CommentItem 
+              key={comment.id} 
+              comment={comment} 
+              onReply={handleReplyClick} 
+              level={0}
+            />
           ))
         )}
       </div>
