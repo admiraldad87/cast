@@ -225,4 +225,53 @@ router.delete('/:id', requireAdmin, async (req, res) => {
   }
 });
 
+// Reset all users to default theme (admin only)
+router.post('/reset-all-users', requireAdmin, async (req, res) => {
+  try {
+    // Find default theme
+    const [defaultTheme] = await db.select().from(themes).where(eq(themes.isDefault, true));
+    
+    if (!defaultTheme) {
+      return res.status(404).json({ error: 'No default theme found' });
+    }
+    
+    // Clear localStorage for all users (we can't do this server-side, but we can reset the DB values)
+    // Update all users with theme_id to the default theme
+    const { users } = db.schema;
+    
+    // Reset their database theme setting
+    const result = await db.update(users)
+      .set({ 
+        theme_id: defaultTheme.id,
+        updatedAt: new Date()
+      });
+    
+    res.json({ 
+      success: true, 
+      message: `All users have been reset to the default theme: ${defaultTheme.displayName}`,
+      defaultThemeId: defaultTheme.id,
+      defaultThemeName: defaultTheme.name
+    });
+  } catch (error) {
+    console.error('Error resetting user themes:', error);
+    res.status(500).json({ error: 'Failed to reset user themes' });
+  }
+});
+
+// Get default theme
+router.get('/default', async (req, res) => {
+  try {
+    const [defaultTheme] = await db.select().from(themes).where(eq(themes.isDefault, true));
+    
+    if (!defaultTheme) {
+      return res.status(404).json({ error: 'No default theme found' });
+    }
+    
+    res.json(defaultTheme);
+  } catch (error) {
+    console.error('Error fetching default theme:', error);
+    res.status(500).json({ error: 'Failed to fetch default theme' });
+  }
+});
+
 export default router;
