@@ -1065,38 +1065,49 @@ router.delete('/:id', async (req, res) => {
 
     console.log(`Attempting to delete tutorial with ID: ${tutorialId}`);
 
-    // Validate tutorial exists before deletion
-    const tutorialExists = await db.query.tutorials.findFirst({
-      where: eq(tutorials.id, tutorialId)
-    });
+    // Check if tutorial exists using raw SQL
+    const { rows: existingTutorial } = await db.execute(`
+      SELECT * FROM tutorials WHERE id = ${tutorialId}
+    `);
 
-    if (!tutorialExists) {
+    if (existingTutorial.length === 0) {
       return res.status(404).json({ error: 'Tutorial not found' });
     }
 
-    // Use transaction to ensure all operations succeed or fail together
-    await db.transaction(async (tx) => {
-      // Delete user progress first
-      await tx.delete(userTutorialProgress)
-        .where(eq(userTutorialProgress.tutorialId, tutorialId));
-      console.log(`Deleted user progress for tutorial ${tutorialId}`);
-      
-      // Then delete steps
-      await tx.delete(tutorialSteps)
-        .where(eq(tutorialSteps.tutorialId, tutorialId));
-      console.log(`Deleted steps for tutorial ${tutorialId}`);
-      
-      // Finally delete the tutorial
-      await tx.delete(tutorials)
-        .where(eq(tutorials.id, tutorialId));
-      console.log(`Deleted tutorial ${tutorialId}`);
-    });
+    console.log(`Tutorial found, beginning deletion process`);
+
+    // Use a simpler approach with SQL directly to avoid type issues
+    // First delete user progress
+    await db.execute(`
+      DELETE FROM user_tutorial_progress
+      WHERE "tutorialId" = ${tutorialId}
+    `);
+    console.log(`Deleted user progress for tutorial ${tutorialId}`);
+    
+    // Then delete steps
+    await db.execute(`
+      DELETE FROM tutorial_steps
+      WHERE "tutorialId" = ${tutorialId}
+    `);
+    console.log(`Deleted steps for tutorial ${tutorialId}`);
+    
+    // Finally delete the tutorial
+    await db.execute(`
+      DELETE FROM tutorials
+      WHERE id = ${tutorialId}
+    `);
+    console.log(`Deleted tutorial ${tutorialId}`);
 
     console.log(`Successfully deleted tutorial with ID: ${tutorialId}`);
     res.json({ success: true, message: 'Tutorial deleted successfully' });
   } catch (error) {
+    // Improved error logging
     console.error('Error deleting tutorial:', error);
-    res.status(500).json({ error: 'Failed to delete tutorial', details: error.message });
+    let errorMessage = 'Failed to delete tutorial';
+    if (error instanceof Error) {
+      errorMessage = error.message;
+    }
+    res.status(500).json({ error: errorMessage });
   }
 });
 
@@ -1280,68 +1291,61 @@ router.delete('/:tutorialId/steps/:stepId', async (req, res) => {
 
     console.log(`Attempting to delete tutorial step with ID: ${stepId} from tutorial ${tutorialId}`);
 
-    // Check if step exists using Drizzle query
-    const existingStep = await db.query.tutorialSteps.findFirst({
-      where: and(
-        eq(tutorialSteps.id, stepId),
-        eq(tutorialSteps.tutorialId, tutorialId)
-      )
-    });
+    // Check if step exists using raw SQL
+    const { rows: existingSteps } = await db.execute(`
+      SELECT * FROM tutorial_steps
+      WHERE id = ${stepId} AND "tutorialId" = ${tutorialId}
+    `);
 
-    if (!existingStep) {
+    if (existingSteps.length === 0) {
       return res.status(404).json({ error: 'Tutorial step not found' });
     }
 
-    // Use transaction to ensure consistency
-    await db.transaction(async (tx) => {
-      // Delete step
-      await tx.delete(tutorialSteps)
-        .where(and(
-          eq(tutorialSteps.id, stepId),
-          eq(tutorialSteps.tutorialId, tutorialId)
-        ));
-      console.log(`Deleted step ${stepId} from tutorial ${tutorialId}`);
+    console.log(`Step found, beginning deletion process`);
 
-      // Sum the remaining steps' rewards and update the tutorial
-      const remainingSteps = await tx.query.tutorialSteps.findMany({
-        where: eq(tutorialSteps.tutorialId, tutorialId)
-      });
+    // Delete the step
+    await db.execute(`
+      DELETE FROM tutorial_steps
+      WHERE id = ${stepId} AND "tutorialId" = ${tutorialId}
+    `);
+    console.log(`Deleted step ${stepId} from tutorial ${tutorialId}`);
 
-      // Calculate total reward from remaining steps
-      const totalReward = remainingSteps.reduce(
-        (sum, step) => sum + (typeof step.stepReward === 'string' 
-          ? parseFloat(step.stepReward) 
-          : (step.stepReward || 0)),
-        0
-      );
+    // Update the tutorial's totalReward
+    await db.execute(`
+      UPDATE tutorials
+      SET "totalReward" = (
+        SELECT COALESCE(SUM("stepReward"), 0)
+        FROM tutorial_steps
+        WHERE "tutorialId" = ${tutorialId}
+      )
+      WHERE id = ${tutorialId}
+    `);
+    console.log(`Updated tutorial ${tutorialId} total reward`);
 
-      // Update the tutorial's totalReward
-      await tx.update(tutorials)
-        .set({ totalReward })
-        .where(eq(tutorials.id, tutorialId));
-      console.log(`Updated tutorial ${tutorialId} total reward to ${totalReward}`);
-
-      // Reorder remaining steps
-      // First get all steps ordered correctly
-      const orderedSteps = await tx.query.tutorialSteps.findMany({
-        where: eq(tutorialSteps.tutorialId, tutorialId),
-        orderBy: asc(tutorialSteps.order)
-      });
-
-      // Then update each step with its new order
-      for (let i = 0; i < orderedSteps.length; i++) {
-        await tx.update(tutorialSteps)
-          .set({ order: i + 1 })
-          .where(eq(tutorialSteps.id, orderedSteps[i].id));
-      }
-      console.log(`Reordered ${orderedSteps.length} remaining steps for tutorial ${tutorialId}`);
-    });
+    // Reorder remaining steps
+    await db.execute(`
+      WITH ordered_steps AS (
+        SELECT id, ROW_NUMBER() OVER (ORDER BY "order") as new_order
+        FROM tutorial_steps
+        WHERE "tutorialId" = ${tutorialId}
+      )
+      UPDATE tutorial_steps 
+      SET "order" = ordered_steps.new_order
+      FROM ordered_steps
+      WHERE tutorial_steps.id = ordered_steps.id
+    `);
+    console.log(`Reordered remaining steps for tutorial ${tutorialId}`);
 
     console.log(`Successfully deleted tutorial step ${stepId} from tutorial ${tutorialId}`);
     res.json({ success: true, message: 'Tutorial step deleted successfully' });
   } catch (error) {
+    // Improved error logging
     console.error('Error deleting tutorial step:', error);
-    res.status(500).json({ error: 'Failed to delete tutorial step', details: error.message });
+    let errorMessage = 'Failed to delete tutorial step';
+    if (error instanceof Error) {
+      errorMessage = error.message;
+    }
+    res.status(500).json({ error: errorMessage });
   }
 });
 
