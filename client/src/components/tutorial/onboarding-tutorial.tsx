@@ -214,16 +214,16 @@ export function OnboardingTutorial({
               queryKey: ["/api/user/bass-coins"]
             });
             
-            // Show a longer loading time before showing the animation
+            // Show a moderate loading time before showing the animation
             // This gives the API time to process the bass coins award
             setTimeout(() => {
               setIsAwarding(false);
               setShowCompletionAnimation(true);
-            }, 2500); // 2.5 seconds loading time for better UX
+            }, 1500); // 1.5 seconds loading time for better UX
           },
           onError: (error) => {
             console.error("Error completing tutorial:", error);
-            // Even if there's an error, still show completion
+            // Even if there's an error, still show completion with same timing
             setTimeout(() => {
               setIsAwarding(false);
               setShowCompletionAnimation(true);

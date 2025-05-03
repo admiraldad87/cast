@@ -60,12 +60,12 @@ export function TutorialCompletionAnimation({
   // Add animation auto-close timer
   useEffect(() => {
     if (show) {
-      // Auto-close after 5 seconds to ensure we don't get stuck
+      // Auto-close after 3 seconds to ensure we don't get stuck but give enough time to see animation
       const timer = setTimeout(() => {
         if (onComplete) {
           onComplete();
         }
-      }, 5000);
+      }, 3000);
       
       return () => clearTimeout(timer);
     }

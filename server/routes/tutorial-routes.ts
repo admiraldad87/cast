@@ -766,7 +766,21 @@ router.post('/progress', async (req, res) => {
           // The balance is calculated dynamically by summing transactions
           const awardAmount = 50; // Points for completing a tutorial
           
-          // Record the transaction - use the correct table name bass_coins_transactions
+          // Record the transaction - use the correct table name bass_coins_transactions and correct format
+          // Query the tutorial name to include it in the description
+          let tutorialName = "Tutorial";
+          try {
+            const { rows: tutorialRows } = await db.execute(`
+              SELECT title FROM tutorials WHERE id = ${tutorialId}
+            `);
+            if (tutorialRows.length > 0) {
+              tutorialName = tutorialRows[0].title;
+            }
+          } catch (e) {
+            console.error("Could not get tutorial name:", e);
+          }
+          
+          // Now insert the transaction with better description
           await db.execute(`
             INSERT INTO bass_coins_transactions (
               user_id, 
@@ -777,8 +791,8 @@ router.post('/progress', async (req, res) => {
             ) VALUES (
               ${userId}, 
               ${awardAmount}, 
-              'tutorial_completion', 
-              'Completed tutorial: ${tutorialId}', 
+              'earned', 
+              'Completed tutorial: ${tutorialName}', 
               '${new Date().toISOString()}'
             )
           `);
