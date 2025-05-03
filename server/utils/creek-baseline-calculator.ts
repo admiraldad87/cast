@@ -141,16 +141,21 @@ async function calculateCreekBaseline(creek: CreekWithMetadata) {
         min: baselineDepthData?.min?.toFixed(2) || null,
         lowNormal: baselineDepthData?.lowNormal?.toFixed(2) || null,
         median: baselineDepthData?.median?.toFixed(2) || null,
-        samplesAnalyzed: historicalDepthValues.length
+        samplesAnalyzed: baselineDepthData?.count || 0,
+        originalSamples: baselineDepthData?.originalCount || 0,
+        floodValuesFiltered: baselineDepthData?.floodsFiltered || 0
       },
       flow: {
         mean: baselineFlowData?.mean?.toFixed(2) || null,
         min: baselineFlowData?.min?.toFixed(2) || null,
         lowNormal: baselineFlowData?.lowNormal?.toFixed(2) || null,
         median: baselineFlowData?.median?.toFixed(2) || null,
-        samplesAnalyzed: historicalFlowValues.length
+        samplesAnalyzed: baselineFlowData?.count || 0,
+        originalSamples: baselineFlowData?.originalCount || 0,
+        floodValuesFiltered: baselineFlowData?.floodsFiltered || 0
       },
-      calculationMethod: 'historical-1-year',
+      calculationMethod: 'historical-1-year-flood-excluded',
+      floodFilteringApplied: true,
       dateRange: {
         start: historicalDepthValues.length > 0 ? historicalDepthValues[0].date : null,
         end: historicalDepthValues.length > 0 ? historicalDepthValues[historicalDepthValues.length - 1].date : null
@@ -179,8 +184,8 @@ async function calculateCreekBaseline(creek: CreekWithMetadata) {
     
     logger.info(
       `Long-term baseline updated for creek ${creek.usgsId} (${creek.name}): ` +
-      `depth=${baselineDepth || 'N/A'}${depthUnit} (analyzed ${historicalDepthValues.length} samples), ` +
-      `flow=${baselineFlow || 'N/A'}${flowUnit} (analyzed ${historicalFlowValues.length} samples)`
+      `depth=${baselineDepth || 'N/A'}${depthUnit} (analyzed ${baselineDepthData?.count || 0} samples, excluded ${baselineDepthData?.floodsFiltered || 0} flood values), ` +
+      `flow=${baselineFlow || 'N/A'}${flowUnit} (analyzed ${baselineFlowData?.count || 0} samples, excluded ${baselineFlowData?.floodsFiltered || 0} flood values)`
     );
     
     return updatedCreek;
@@ -211,22 +216,46 @@ function calculateHistoricalDepthBaseline(values: Array<{value: number, date: st
     // Sort values for calculations
     numericValues.sort((a, b) => a - b);
     
-    // Calculate statistics
-    const min = numericValues[0];
-    const max = numericValues[numericValues.length - 1];
-    const sum = numericValues.reduce((a, b) => a + b, 0);
-    const mean = sum / numericValues.length;
+    // Calculate initial statistics to identify flood outliers
+    const initialMax = numericValues[numericValues.length - 1];
+    const initialMin = numericValues[0];
+    const initialRange = initialMax - initialMin;
+
+    // Filter out major flooding events (values in the top 10% of the range)
+    // This ensures we exclude extreme outliers that would skew the baseline
+    const floodThreshold = initialMin + (initialRange * 0.9); 
+    const normalValues = numericValues.filter(value => value <= floodThreshold);
+    
+    logger.info(`Filtered out ${numericValues.length - normalValues.length} flood values above ${floodThreshold.toFixed(2)}`);
+    
+    // If we filtered out too many values, restore some to ensure we have enough data
+    if (normalValues.length < numericValues.length * 0.7) {
+      logger.warn(`Too many values filtered out as floods, restoring some to ensure adequate data`);
+      // Re-calculate threshold to keep at least 85% of the data
+      const adjustedThreshold = initialMin + (initialRange * 0.95);
+      const adjustedValues = numericValues.filter(value => value <= adjustedThreshold);
+      if (adjustedValues.length > normalValues.length) {
+        normalValues.length = 0; // Clear array
+        normalValues.push(...adjustedValues); // Use adjusted values instead
+      }
+    }
+    
+    // Calculate statistics on the filtered dataset (excluding major floods)
+    const min = normalValues[0];
+    const max = normalValues[normalValues.length - 1];
+    const sum = normalValues.reduce((a, b) => a + b, 0);
+    const mean = sum / normalValues.length;
     
     // Calculate median
-    const mid = Math.floor(numericValues.length / 2);
-    const median = numericValues.length % 2 === 0 
-      ? (numericValues[mid - 1] + numericValues[mid]) / 2 
-      : numericValues[mid];
+    const mid = Math.floor(normalValues.length / 2);
+    const median = normalValues.length % 2 === 0 
+      ? (normalValues[mid - 1] + normalValues[mid]) / 2 
+      : normalValues[mid];
     
     // Calculate low normal (roughly 20th percentile)
     // This gives a value that's above the absolute lowest but still represents low-normal conditions
-    const lowIndex = Math.floor(numericValues.length * 0.2);
-    const lowNormal = numericValues[lowIndex];
+    const lowIndex = Math.floor(normalValues.length * 0.2);
+    const lowNormal = normalValues[lowIndex];
     
     return {
       min,
@@ -234,7 +263,9 @@ function calculateHistoricalDepthBaseline(values: Array<{value: number, date: st
       mean,
       median,
       lowNormal,
-      count: numericValues.length
+      count: normalValues.length,
+      originalCount: numericValues.length,
+      floodsFiltered: numericValues.length - normalValues.length
     };
   } catch (error) {
     logger.error('Error calculating historical depth baseline:', error);
@@ -263,21 +294,45 @@ function calculateHistoricalFlowBaseline(values: Array<{value: number, date: str
     // Sort values for calculations
     numericValues.sort((a, b) => a - b);
     
-    // Calculate statistics
-    const min = numericValues[0];
-    const max = numericValues[numericValues.length - 1];
-    const sum = numericValues.reduce((a, b) => a + b, 0);
-    const mean = sum / numericValues.length;
+    // Calculate initial statistics to identify flood outliers
+    const initialMax = numericValues[numericValues.length - 1];
+    const initialMin = numericValues[0];
+    const initialRange = initialMax - initialMin;
+
+    // Filter out major flooding events (values in the top 15% of the range)
+    // Flow values tend to have more extreme peaks during floods than depth values
+    const floodThreshold = initialMin + (initialRange * 0.85); 
+    const normalValues = numericValues.filter(value => value <= floodThreshold);
+    
+    logger.info(`Filtered out ${numericValues.length - normalValues.length} flood flow values above ${floodThreshold.toFixed(2)}`);
+    
+    // If we filtered out too many values, restore some to ensure we have enough data
+    if (normalValues.length < numericValues.length * 0.7) {
+      logger.warn(`Too many flow values filtered out as floods, restoring some to ensure adequate data`);
+      // Re-calculate threshold to keep at least 85% of the data
+      const adjustedThreshold = initialMin + (initialRange * 0.9);
+      const adjustedValues = numericValues.filter(value => value <= adjustedThreshold);
+      if (adjustedValues.length > normalValues.length) {
+        normalValues.length = 0; // Clear array
+        normalValues.push(...adjustedValues); // Use adjusted values instead
+      }
+    }
+    
+    // Calculate statistics on the filtered dataset (excluding major floods)
+    const min = normalValues[0];
+    const max = normalValues[normalValues.length - 1];
+    const sum = normalValues.reduce((a, b) => a + b, 0);
+    const mean = sum / normalValues.length;
     
     // Calculate median
-    const mid = Math.floor(numericValues.length / 2);
-    const median = numericValues.length % 2 === 0 
-      ? (numericValues[mid - 1] + numericValues[mid]) / 2 
-      : numericValues[mid];
+    const mid = Math.floor(normalValues.length / 2);
+    const median = normalValues.length % 2 === 0 
+      ? (normalValues[mid - 1] + normalValues[mid]) / 2 
+      : normalValues[mid];
     
     // Calculate low normal (roughly 20th percentile)
-    const lowIndex = Math.floor(numericValues.length * 0.2);
-    const lowNormal = numericValues[lowIndex];
+    const lowIndex = Math.floor(normalValues.length * 0.2);
+    const lowNormal = normalValues[lowIndex];
     
     return {
       min,
@@ -285,7 +340,9 @@ function calculateHistoricalFlowBaseline(values: Array<{value: number, date: str
       mean,
       median,
       lowNormal,
-      count: numericValues.length
+      count: normalValues.length,
+      originalCount: numericValues.length,
+      floodsFiltered: numericValues.length - normalValues.length
     };
   } catch (error) {
     logger.error('Error calculating historical flow baseline:', error);
