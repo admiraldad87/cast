@@ -49,7 +49,15 @@ export function useTutorial(tutorialId: number | undefined = undefined): UseTuto
   const queryClient = useQueryClient();
   
   // Check if user is a guest (id === -1 or no id at all)
-  const isGuestUser = !user?.id || user.id === -1;
+  // Admin users should always be allowed to view tutorials
+  const isGuestUser = (!user?.id || user.id === -1) && !user?.isAdmin;
+  
+  console.log('useTutorial hook user status:', { 
+    userId: user?.id, 
+    isAdmin: user?.isAdmin,
+    isGuestUser,
+    tutorialId
+  });
   
   // If no tutorialId provided, first fetch the onboarding tutorial
   const onboardingTutorialQuery = useQuery({

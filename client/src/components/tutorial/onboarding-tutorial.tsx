@@ -84,7 +84,15 @@ export function OnboardingTutorial({
   const { user, isLoading: userLoading } = useUser();
   
   // Immediately check if user is a guest (id === -1 or no id)
-  const isGuestUser = !user?.id || user.id === -1;
+  // Admin users should always be allowed to see tutorials
+  const isGuestUser = (!user?.id || user.id === -1) && !user?.isAdmin;
+  
+  console.log('OnboardingTutorial user status:', { 
+    userId: user?.id, 
+    isAdmin: user?.isAdmin,
+    isGuestUser,
+    tutorialId
+  });
   
   const queryClient = useQueryClient();
   const [internalOpen, setInternalOpen] = useState(autoStart && !isGuestUser);
@@ -160,7 +168,7 @@ export function OnboardingTutorial({
     && tutorialData 
     && steps.length > 0 
     && !shouldSkipOnRoute 
-    && (user?.id && user.id !== -1); // Never show tutorials to guest users
+    && ((user?.id && user.id !== -1) || user?.isAdmin); // Allow for admin users regardless of ID check
   
   // Add debug logging to help diagnose tutorial display issues
   useEffect(() => {
@@ -339,9 +347,9 @@ export function OnboardingTutorial({
     }
     
     // Only show tutorial to authenticated users (not guests) who haven't completed it
+    // Admin users are always allowed to see tutorials
     if (
-      user?.id && 
-      user.id !== -1 && // Never show tutorials to guest users (id = -1)
+      ((user?.id && user.id !== -1) || user?.isAdmin) && // Allow admins to see tutorials
       tutorialStatus && 
       tutorialStatus.hasOwnProperty('completed') && 
       !tutorialStatus.completed && 
