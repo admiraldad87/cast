@@ -4128,6 +4128,14 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
         console.log(`Adjusted to last valid page: ${page}, offset: ${offset}`);
       }
       
+      // Get the list of all featured cast IDs
+      const featuredCastsData = await db
+        .select({ castId: featuredCasts.castId })
+        .from(featuredCasts)
+        .orderBy(featuredCasts.position);
+      
+      const featuredIds = featuredCastsData.map(fc => fc.castId);
+      
       const sort = req.query.sort as string;
       const allCasts = await db.query.casts.findMany({
         where: whereClause,
@@ -4146,10 +4154,16 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
         ],
       });
       
-      console.log(`Retrieved ${allCasts.length} casts for page ${page}`);
+      // Add isFeatured property to each cast
+      const castsWithFeatured = allCasts.map(cast => ({
+        ...cast,
+        isFeatured: featuredIds.includes(cast.id)
+      }));
+      
+      console.log(`Retrieved ${castsWithFeatured.length} casts for page ${page}`);
 
       res.json({
-        casts: allCasts,
+        casts: castsWithFeatured,
         total: totalCount,
         page: page,
         perPage: perPage,
