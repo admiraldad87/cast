@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -50,6 +51,7 @@ const userSchema = z.object({
 const updateUserSchema = z.object({
   username: z.string().min(3, "Username must be at least 3 characters"),
   email: z.string().email("Invalid email address"),
+  memos: z.string().optional(),
 });
 
 const resetPasswordSchema = z.object({
@@ -268,6 +270,7 @@ export default function UserManagement() {
       data: {
         username: data.username,
         email: data.email,
+        memos: data.memos,
       }
     });
   };
@@ -290,6 +293,7 @@ export default function UserManagement() {
       updateForm.reset({
         username: editingUser.username,
         email: editingUser.email,
+        memos: editingUser.memos || '',
       });
     }
   }, [editingUser, updateForm]);
@@ -508,6 +512,15 @@ export default function UserManagement() {
                                   {updateForm.formState.errors.email.message}
                                 </p>
                               )}
+                            </div>
+                            <div className="flex flex-col space-y-1.5">
+                              <Label htmlFor="memos">Memos</Label>
+                              <Textarea 
+                                id="memos"
+                                placeholder="Track tutorial completions and other user notes here"
+                                className="min-h-[150px]"
+                                {...updateForm.register("memos")}
+                              />
                             </div>
                           </div>
                           <DialogFooter>
