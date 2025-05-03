@@ -180,15 +180,22 @@ export function OnboardingTutorial({
     
     // For creator-level tutorials, check if user is a creator
     if (requiredRole === 'creator') {
-      // Check using various creator flags that may be present in the system
+      // Cast to any to access potential properties 
+      const userAny = user as any;
+      
+      // Check using all possible creator flags that may be present in the system
       const isCreator = 
         // Check if user is marked as a creator directly
-        (user as any).isCreator === true || 
-        // Check if user has 'creator' role from server
-        ((user as any).roles && 
-         typeof (user as any).roles === 'object' && 
-         'includes' in (user as any).roles && 
-         (user as any).roles.includes('creator'));
+        userAny.isCreator === true || 
+        // Check if user has hasCreatorProfile flag
+        userAny.hasCreatorProfile === true ||
+        // Check if user has 'creator' role in array format
+        (Array.isArray(userAny.roles) && userAny.roles.includes('creator')) ||
+        // Check if user has 'creator' in roles object with includes method
+        (userAny.roles && 
+         typeof userAny.roles === 'object' && 
+         'includes' in userAny.roles && 
+         userAny.roles.includes('creator'));
       
       return isCreator;
     }
@@ -238,11 +245,14 @@ export function OnboardingTutorial({
         console.log(`Tutorial not showing: User lacks required role (${requiredRole})`, {
           requiredRole,
           isAdmin: user?.isAdmin,
-          isCreator: userAny?.isCreator === true || 
-                     (userAny?.roles && 
-                      typeof userAny?.roles === 'object' && 
-                      'includes' in userAny?.roles && 
-                      userAny?.roles.includes('creator'))
+          isCreator: 
+            userAny?.isCreator === true || 
+            userAny?.hasCreatorProfile === true || 
+            (Array.isArray(userAny?.roles) && userAny?.roles.includes('creator')) ||
+            (userAny?.roles && 
+             typeof userAny?.roles === 'object' && 
+             'includes' in userAny?.roles && 
+             userAny?.roles.includes('creator'))
         });
       }
     }
@@ -444,11 +454,14 @@ export function OnboardingTutorial({
     console.log("Showing tutorial loading screen");
     return (
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-[500px]">
+        <DialogContent className="sm:max-w-[500px]" aria-describedby="loading-description">
           <DialogHeader>
             <DialogTitle className="text-xl">
               Loading Tutorial
             </DialogTitle>
+            <DialogDescription id="loading-description">
+              Please wait while the tutorial content loads...
+            </DialogDescription>
           </DialogHeader>
           <div className="py-8 flex justify-center">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -464,12 +477,12 @@ export function OnboardingTutorial({
     if (externalOpen) {
       return (
         <Dialog open={open} onOpenChange={setOpen}>
-          <DialogContent className="sm:max-w-[500px]">
+          <DialogContent className="sm:max-w-[500px]" aria-describedby="preview-description">
             <DialogHeader>
               <DialogTitle className="text-xl">
                 Tutorial Preview
               </DialogTitle>
-              <DialogDescription>
+              <DialogDescription id="preview-description">
                 Loading tutorial content...
               </DialogDescription>
             </DialogHeader>
