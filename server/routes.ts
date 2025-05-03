@@ -48,6 +48,7 @@ import {
   bassCoinsFeatureRewards,
   siteSettings,
   notifications,
+  featuredCasts,
   commentVotes,
   awardTypes,
   awards

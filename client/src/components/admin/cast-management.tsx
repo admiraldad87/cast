@@ -158,9 +158,12 @@ export default function CastManagement() {
       console.log('Received data from API:', data);
       console.log(`Current page: ${page}, Total pages: ${data.totalPages}, Items: ${data.casts.length}, Total: ${data.total}`);
       
-      // Sort casts with featured ones at the top
-      if (data.casts) {
-        data.casts.sort((a, b) => {
+      // Log isFeatured status for debugging
+      if (data.casts && data.casts.length > 0) {
+        console.log('isFeatured status of first few casts:', data.casts.slice(0, 5).map(c => ({ id: c.id, title: c.title, isFeatured: c.isFeatured })));
+        
+        // Sort casts with featured ones at the top (using a non-mutating approach)
+        const sortedCasts = [...data.casts].sort((a, b) => {
           // Featured casts come first
           if (a.isFeatured && !b.isFeatured) return -1;
           if (!a.isFeatured && b.isFeatured) return 1;
@@ -168,6 +171,11 @@ export default function CastManagement() {
           // Then follow the normal sort order (which has already been applied by the backend)
           return 0;
         });
+        
+        // Replace the original array with the sorted one
+        data.casts = sortedCasts;
+      } else {
+        console.log('No casts found in the data');
       }
     },
     onError: (error) => {
