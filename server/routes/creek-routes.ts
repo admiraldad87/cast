@@ -640,6 +640,51 @@ router.post('/api/creeks/calculate-baselines', checkPermission('manage-creek-dat
   }
 });
 
+// Route to force recalculation of all creek baselines and update the next scheduled run
+router.post('/api/admin/creeks/recalculate-all-baselines', checkPermission('manage-creek-data'), async (req, res) => {
+  try {
+    // Require admin access
+    if (!req.user?.isAdmin) {
+      return res.status(403).json({ error: 'Admin access required' });
+    }
+    
+    // Log the request
+    logger.info('Full recalculation of ALL creek baselines requested by admin:', req.user?.username);
+    
+    try {
+      // First, import the scheduler functions
+      const { triggerJob, getNextRunTimes } = await import('../utils/scheduler');
+      
+      // Trigger the baseline calculation job manually
+      triggerJob('baselineCalculation').then(results => {
+        logger.info('Long-term baseline recalculation completed for all creeks:', results);
+      }).catch(error => {
+        logger.error('Error in long-term baseline recalculation for all creeks:', error);
+      });
+      
+      // Get the next scheduled run time for the baseline job
+      const nextRuns = getNextRunTimes();
+      const nextBaselineRun = nextRuns.baselineCalculation 
+        ? new Date(nextRuns.baselineCalculation).toLocaleString()
+        : 'Not scheduled';
+      
+      // Return immediately with a success message
+      res.json({ 
+        success: true, 
+        message: 'Full recalculation of ALL creek baselines initiated. This process will run in the background and may take a significant amount of time to complete.',
+        nextScheduledRun: nextBaselineRun,
+        scheduledInterval: '60 days'
+      });
+    } catch (error) {
+      logger.error('Error importing or triggering scheduler:', error);
+      res.status(500).json({ error: 'Failed to trigger baseline recalculation for all creeks' });
+    }
+  } catch (error) {
+    logger.error('Error in full creek baseline recalculation route:', error);
+    res.status(500).json({ error: 'Failed to initiate full creek baseline recalculation' });
+  }
+});
+
 // Refresh metadata and recalculate baseline for a specific creek
 router.post('/api/creeks/:id/refresh-baseline', checkPermission('manage-creek-data'), async (req, res) => {
   try {

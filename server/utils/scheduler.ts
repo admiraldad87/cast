@@ -18,15 +18,17 @@ const scheduledJobs: Record<string, CronJob> = {};
  */
 export function initScheduler() {
   try {
-    // Calculate creek baselines daily at 2:00 AM UTC
+    // Calculate creek baselines every 60 days at 2:00 AM UTC
     // Cron format: seconds minutes hours dayOfMonth month dayOfWeek
-    const baselineJob = new CronJob('0 0 2 * * *', async () => {
-      logger.info('Running scheduled creek baseline calculations');
+    // To schedule every 60 days, we use the day-of-month field with a step value of 60
+    // starting from day 1 of each month
+    const baselineJob = new CronJob('0 0 2 1/60 * *', async () => {
+      logger.info('Running scheduled creek baseline calculations (60-day interval)');
       try {
         await calculateBaselines();
-        logger.info('Scheduled baseline calculations completed successfully');
+        logger.info('Scheduled long-term baseline calculations completed successfully');
       } catch (error) {
-        logger.error('Error in scheduled baseline calculations:', error);
+        logger.error('Error in scheduled long-term baseline calculations:', error);
       }
     }, null, true);
     
@@ -39,8 +41,9 @@ export function initScheduler() {
     // Log the next run times
     Object.entries(scheduledJobs).forEach(([name, job]) => {
       const nextRun = job.nextDate();
-      // Format the date manually instead of using format() which isn't available
-      const nextRunDate = new Date(nextRun);
+      // Convert cron's DateTime object to standard Date
+      const nextRunMs = nextRun.valueOf(); // get milliseconds timestamp
+      const nextRunDate = new Date(nextRunMs);
       const formattedDate = `${nextRunDate.getMonth() + 1}/${nextRunDate.getDate()}/${nextRunDate.getFullYear()}`;
       logger.info(`Next run for ${name}: ${formattedDate}`);
     });
@@ -91,7 +94,9 @@ export function getNextRunTimes() {
   const nextRuns: Record<string, string> = {};
   
   Object.entries(scheduledJobs).forEach(([name, job]) => {
-    const nextRunDate = new Date(job.nextDate());
+    const nextRun = job.nextDate();
+    const nextRunMs = nextRun.valueOf(); // get milliseconds timestamp
+    const nextRunDate = new Date(nextRunMs);
     nextRuns[name] = nextRunDate.toISOString();
   });
   
