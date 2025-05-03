@@ -411,9 +411,12 @@ export function OnboardingTutorial({
 
   // Set up tutorial auto-opening effect
   useEffect(() => {
+    console.log("Auto-opening effect triggered. External open:", externalOpen, "User:", !!user);
+    
     // Handle automatic start for admin preview or normal user flow
     if (externalOpen !== undefined) {
       // This is explicitly controlled by parent (likely admin preview)
+      console.log("Skipping auto-open logic - using external control");
       return;
     }
     
@@ -430,15 +433,32 @@ export function OnboardingTutorial({
       // If showTutorial isn't explicitly set to false (for backward compatibility)
       tutorialStatus.showTutorial !== false
     ) {
+      console.log("Auto-opening tutorial - all conditions met");
       setOpen(true);
       // If we have a current step from the status, use it
       if (tutorialStatus.currentStep) {
-        setCurrentStepIndex(typeof tutorialStatus.currentStep === 'string' 
+        const newIndex = typeof tutorialStatus.currentStep === 'string' 
           ? parseInt(tutorialStatus.currentStep) || 0
-          : tutorialStatus.currentStep || 0);
+          : tutorialStatus.currentStep || 0;
+        console.log("Setting current step index to:", newIndex);
+        setCurrentStepIndex(newIndex);
       }
-    } else if (!externalOpen) {
-      setOpen(false);
+    } else {
+      console.log("Not auto-opening tutorial - conditions not met:", {
+        hasValidUser: ((user?.id && user.id !== -1) || user?.isAdmin),
+        hasTutorialStatus: !!tutorialStatus,
+        notCompleted: tutorialStatus?.completed === false,
+        notSkipped: tutorialStatus?.skipped === false,
+        shouldShowOnRoute: !shouldSkipOnRoute,
+        notManuallySkipped: !skipped,
+        showTutorialFlag: tutorialStatus?.showTutorial !== false
+      });
+      
+      // Only close if not externally controlled
+      if (externalOpen === undefined) {
+        console.log("Closing dialog - not externally controlled and conditions not met");
+        setOpen(false);
+      }
     }
   }, [user, tutorialStatus, shouldSkipOnRoute, skipped, externalOpen, setOpen]);
 
@@ -449,55 +469,172 @@ export function OnboardingTutorial({
     }
   }, [tutorialApiLoading, tutorialData]);
 
-  // Show loading state during tutorial data loading
-  if (isLoading && (open || externalOpen)) {
-    console.log("Showing tutorial loading screen");
-    return (
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-[500px]" aria-describedby="loading-description">
-          <DialogHeader>
-            <DialogTitle className="text-xl">
-              Loading Tutorial
-            </DialogTitle>
-            <DialogDescription id="loading-description">
-              Please wait while the tutorial content loads...
-            </DialogDescription>
-          </DialogHeader>
-          <div className="py-8 flex justify-center">
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
-          </div>
-        </DialogContent>
-      </Dialog>
-    );
-  }
+  // Determine what to show - this is the content we'll put in the single Dialog
+  let dialogContent: React.ReactNode = null;
   
-  // Don't render anything if we shouldn't show the tutorial
-  if (!shouldShow) {
-    // Show more specific loading state if in admin preview mode
-    if (externalOpen) {
-      return (
-        <Dialog open={open} onOpenChange={setOpen}>
-          <DialogContent className="sm:max-w-[500px]" aria-describedby="preview-description">
-            <DialogHeader>
-              <DialogTitle className="text-xl">
-                Tutorial Preview
-              </DialogTitle>
-              <DialogDescription id="preview-description">
-                Loading tutorial content...
-              </DialogDescription>
-            </DialogHeader>
-            <div className="py-8 flex justify-center">
-              <Loader2 className="h-8 w-8 animate-spin text-primary" />
-            </div>
-          </DialogContent>
-        </Dialog>
-      );
-    }
+  // Special case: If open isn't true then don't even render the dialog
+  // This is crucial to prevent the backdrop from showing when dialog should be closed
+  if (!open) {
+    console.log("Dialog is not open at all, returning null");
+    return null;
+  }
+
+  // Case 1: Loading state
+  if (isLoading) {
+    console.log("Showing tutorial loading screen");
+    dialogContent = (
+      <DialogContent className="sm:max-w-[500px]" aria-describedby="loading-description">
+        <DialogHeader>
+          <DialogTitle className="text-xl">
+            Loading Tutorial
+          </DialogTitle>
+          <DialogDescription id="loading-description">
+            Please wait while the tutorial content loads...
+          </DialogDescription>
+        </DialogHeader>
+        <div className="py-8 flex justify-center">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        </div>
+      </DialogContent>
+    );
+  } 
+  // Case 2: Admin preview when tutorial shouldn't show
+  else if (!shouldShow && externalOpen) {
+    console.log("Admin preview mode");
+    dialogContent = (
+      <DialogContent className="sm:max-w-[500px]" aria-describedby="preview-description">
+        <DialogHeader>
+          <DialogTitle className="text-xl">
+            Tutorial Preview
+          </DialogTitle>
+          <DialogDescription id="preview-description">
+            Loading tutorial content...
+          </DialogDescription>
+        </DialogHeader>
+        <div className="py-8 flex justify-center">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        </div>
+      </DialogContent>
+    );
+  } 
+  // Case 3: Tutorial shouldn't show at all
+  else if (!shouldShow) {
+    console.log("Tutorial shouldn't show at all (shouldShow is false), returning null");
+    // Don't show any dialog
     return null;
   }
 
   // Create accessibility description
   const tutorialDescription = `${currentStep?.title || tutorialData?.title || "Tutorial"} - Step ${currentStepIndex + 1} of ${steps.length}`;
+
+  // Case 4: Normal tutorial content (when not loading and should show)
+  if (!isLoading && shouldShow && !dialogContent) {
+    dialogContent = (
+      <DialogContent 
+        className="sm:max-w-[500px] relative" 
+        aria-describedby="tutorial-description"
+        onEscapeKeyDown={(e) => {
+          // Prevent Escape key from closing dialog during animation
+          if (showCompletionAnimation) {
+            e.preventDefault();
+          }
+        }}
+        onPointerDownOutside={(e) => {
+          // Prevent clicks outside from closing dialog during animation
+          if (showCompletionAnimation) {
+            e.preventDefault();
+          }
+        }}
+      >
+        {isAwarding && (
+          <div className="absolute inset-0 bg-background/80 backdrop-blur-sm flex items-center justify-center z-50">
+            <div className="flex flex-col items-center gap-2">
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              <p className="text-sm font-medium">Awarding your Bass Coins...</p>
+            </div>
+          </div>
+        )}
+        
+        <DialogHeader>
+          <DialogTitle className="text-xl">
+            {currentStep?.title || tutorialData?.title || "Tutorial"}
+          </DialogTitle>
+          <DialogDescription id="tutorial-description">
+            Step {currentStepIndex + 1} of {steps.length}
+          </DialogDescription>
+        </DialogHeader>
+        
+        <Suspense fallback={<div className="py-8 flex justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>}>
+          <div className="py-4">
+            {currentStep && (
+              <DefaultIllustration step={currentStep} index={currentStepIndex} />
+            )}
+            
+            <p className="text-sm text-gray-700">{currentStep?.content}</p>
+            
+            {currentStep?.stepReward > 0 && (
+              <div className="mt-4 bg-yellow-50 border border-yellow-200 rounded-md p-3 text-sm flex items-center">
+                <div className="mr-2 text-yellow-500">💰</div>
+                <span>Complete this step to earn <strong>{currentStep.stepReward} Bass Coins</strong></span>
+              </div>
+            )}
+            
+            <div className="mt-6">
+              <Progress value={((currentStepIndex + 1) / steps.length) * 100} className="h-2" />
+            </div>
+          </div>
+        </Suspense>
+        
+        <DialogFooter className="flex justify-between items-center">
+          <div>
+            {canSkip && (
+              <Button 
+                variant="ghost" 
+                onClick={handleSkip}
+                className="text-gray-500"
+                disabled={isPending || skipTutorialMutation.isPending || showCompletionAnimation}
+              >
+                Skip Tutorial
+              </Button>
+            )}
+          </div>
+          <div className="flex gap-2">
+            {currentStepIndex > 0 && (
+              <Button 
+                variant="outline" 
+                onClick={handlePrevious}
+                disabled={isPending || updateStepMutation.isPending || showCompletionAnimation}
+              >
+                <ChevronLeft className="w-4 h-4 mr-1" />
+                Previous
+              </Button>
+            )}
+            <Button 
+              onClick={handleNext}
+              disabled={
+                isPending || 
+                updateStepMutation.isPending || 
+                completeTutorialMutation.isPending || 
+                showCompletionAnimation
+              }
+            >
+              {isPending || updateStepMutation.isPending || completeTutorialMutation.isPending ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-1 animate-spin" />
+                  {currentStepIndex === steps.length - 1 ? 'Finishing...' : 'Saving...'}
+                </>
+              ) : (
+                <>
+                  {currentStepIndex === steps.length - 1 ? 'Finish' : 'Next'}
+                  {currentStepIndex < steps.length - 1 && <ChevronRight className="w-4 h-4 ml-1" />}
+                </>
+              )}
+            </Button>
+          </div>
+        </DialogFooter>
+      </DialogContent>
+    );
+  }
 
   // Render the tutorial dialog and completion animation
   return (
@@ -538,7 +675,7 @@ export function OnboardingTutorial({
         }}
       />
 
-      {/* Tutorial Dialog */}
+      {/* Single Dialog component with conditional content */}
       <Dialog 
         open={open} 
         onOpenChange={(value) => {
@@ -555,109 +692,7 @@ export function OnboardingTutorial({
           }
         }}
       >
-        <DialogContent 
-          className="sm:max-w-[500px] relative" 
-          aria-describedby="tutorial-description"
-          onEscapeKeyDown={(e) => {
-            // Prevent Escape key from closing dialog during animation
-            if (showCompletionAnimation) {
-              e.preventDefault();
-            }
-          }}
-          onPointerDownOutside={(e) => {
-            // Prevent clicks outside from closing dialog during animation
-            if (showCompletionAnimation) {
-              e.preventDefault();
-            }
-          }}
-        >
-          {isAwarding && (
-            <div className="absolute inset-0 bg-background/80 backdrop-blur-sm flex items-center justify-center z-50">
-              <div className="flex flex-col items-center gap-2">
-                <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                <p className="text-sm font-medium">Awarding your Bass Coins...</p>
-              </div>
-            </div>
-          )}
-          {/* DialogContent already has a close button - no need to add another */}
-          <DialogHeader>
-            <DialogTitle className="text-xl">
-              {currentStep?.title || tutorialData?.title || "Tutorial"}
-            </DialogTitle>
-            <DialogDescription id="tutorial-description">
-              Step {currentStepIndex + 1} of {steps.length}
-            </DialogDescription>
-          </DialogHeader>
-          
-          <Suspense fallback={<div className="py-8 flex justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>}>
-            <div className="py-4">
-              {currentStep && (
-                <DefaultIllustration step={currentStep} index={currentStepIndex} />
-              )}
-              
-              <p className="text-sm text-gray-700">{currentStep?.content}</p>
-              
-              {currentStep?.stepReward > 0 && (
-                <div className="mt-4 bg-yellow-50 border border-yellow-200 rounded-md p-3 text-sm flex items-center">
-                  <div className="mr-2 text-yellow-500">💰</div>
-                  <span>Complete this step to earn <strong>{currentStep.stepReward} Bass Coins</strong></span>
-                </div>
-              )}
-              
-              <div className="mt-6">
-                <Progress value={((currentStepIndex + 1) / steps.length) * 100} className="h-2" />
-              </div>
-            </div>
-          </Suspense>
-          
-          <DialogFooter className="flex justify-between items-center">
-            <div>
-              {canSkip && (
-                <Button 
-                  variant="ghost" 
-                  onClick={handleSkip}
-                  className="text-gray-500"
-                  disabled={isPending || skipTutorialMutation.isPending || showCompletionAnimation}
-                >
-                  Skip Tutorial
-                </Button>
-              )}
-            </div>
-            <div className="flex gap-2">
-              {currentStepIndex > 0 && (
-                <Button 
-                  variant="outline" 
-                  onClick={handlePrevious}
-                  disabled={isPending || updateStepMutation.isPending || showCompletionAnimation}
-                >
-                  <ChevronLeft className="w-4 h-4 mr-1" />
-                  Previous
-                </Button>
-              )}
-              <Button 
-                onClick={handleNext}
-                disabled={
-                  isPending || 
-                  updateStepMutation.isPending || 
-                  completeTutorialMutation.isPending || 
-                  showCompletionAnimation
-                }
-              >
-                {isPending || updateStepMutation.isPending || completeTutorialMutation.isPending ? (
-                  <>
-                    <Loader2 className="w-4 h-4 mr-1 animate-spin" />
-                    {currentStepIndex === steps.length - 1 ? 'Finishing...' : 'Saving...'}
-                  </>
-                ) : (
-                  <>
-                    {currentStepIndex === steps.length - 1 ? 'Finish' : 'Next'}
-                    {currentStepIndex < steps.length - 1 && <ChevronRight className="w-4 h-4 ml-1" />}
-                  </>
-                )}
-              </Button>
-            </div>
-          </DialogFooter>
-        </DialogContent>
+        {dialogContent}
       </Dialog>
     </>
   );
