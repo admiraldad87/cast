@@ -323,19 +323,42 @@ const TutorialManagement: React.FC = () => {
   const deleteTutorialMutation = useMutation({
     mutationFn: async (id: number) => {
       try {
-        const response = await apiRequest(`/api/tutorials/${id}`, {
+        console.log(`Client: Attempting to delete tutorial with ID: ${id}`);
+        // Direct fetch to see raw response
+        const response = await fetch(`/api/tutorials/${id}`, {
           method: "DELETE",
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+          },
+          credentials: 'include'
         });
-        if (!response?.success) {
-          throw new Error(response?.error || 'Failed to delete tutorial');
+        
+        console.log(`Client: Delete tutorial response status: ${response.status}`);
+        
+        // Check if the response can be parsed as JSON
+        let data;
+        const contentType = response.headers.get('content-type');
+        if (contentType && contentType.includes('application/json')) {
+          data = await response.json();
+          console.log('Client: Delete tutorial response data:', data);
+        } else {
+          console.log('Client: Delete tutorial response is not JSON');
+          data = { success: response.ok };
         }
-        return response;
+        
+        if (!response.ok || !data.success) {
+          throw new Error(data?.error || `Failed to delete tutorial (Status: ${response.status})`);
+        }
+        
+        return data;
       } catch (error) {
-        console.error('Error deleting tutorial:', error);
+        console.error('Client: Error deleting tutorial:', error);
         throw error;
       }
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
+      console.log('Client: Tutorial deletion succeeded:', data);
       toast({
         title: "Success",
         description: "Tutorial deleted successfully",
@@ -346,7 +369,7 @@ const TutorialManagement: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ["tutorials"] });
     },
     onError: (error: any) => {
-      console.error('Error deleting tutorial:', error);
+      console.error('Client: Error in deletion mutation:', error);
       toast({
         title: "Error",
         description: error?.message || "Failed to delete tutorial",
@@ -433,11 +456,43 @@ const TutorialManagement: React.FC = () => {
       tutorialId: number;
       stepId: number;
     }) => {
-      return await apiRequest(`/api/tutorials/${tutorialId}/steps/${stepId}`, {
-        method: "DELETE",
-      });
+      try {
+        console.log(`Client: Attempting to delete tutorial step with ID: ${stepId} from tutorial ${tutorialId}`);
+        // Direct fetch to see raw response
+        const response = await fetch(`/api/tutorials/${tutorialId}/steps/${stepId}`, {
+          method: "DELETE",
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+          },
+          credentials: 'include'
+        });
+        
+        console.log(`Client: Delete step response status: ${response.status}`);
+        
+        // Check if the response can be parsed as JSON
+        let data;
+        const contentType = response.headers.get('content-type');
+        if (contentType && contentType.includes('application/json')) {
+          data = await response.json();
+          console.log('Client: Delete step response data:', data);
+        } else {
+          console.log('Client: Delete step response is not JSON');
+          data = { success: response.ok };
+        }
+        
+        if (!response.ok || !data.success) {
+          throw new Error(data?.error || `Failed to delete step (Status: ${response.status})`);
+        }
+        
+        return data;
+      } catch (error) {
+        console.error('Client: Error deleting step:', error);
+        throw error;
+      }
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
+      console.log('Client: Step deletion succeeded:', data);
       toast({
         title: "Success",
         description: "Step deleted successfully",
@@ -446,13 +501,14 @@ const TutorialManagement: React.FC = () => {
       setDeleteItemId(null);
       queryClient.invalidateQueries({ queryKey: ["tutorials"] });
     },
-    onError: (error) => {
-      console.error("Failed to delete step:", error);
+    onError: (error: any) => {
+      console.error("Client: Error in step deletion mutation:", error);
       toast({
         title: "Error",
-        description: "Failed to delete step",
+        description: error?.message || "Failed to delete step",
         variant: "destructive",
       });
+      setIsDeleteStepDialogOpen(false);
     },
   });
 

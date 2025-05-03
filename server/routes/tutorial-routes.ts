@@ -1,7 +1,7 @@
 import express from 'express';
 import { db } from '@db';
 import { checkPermission } from '../middleware/check-permission';
-import { eq, and, desc, asc, count } from 'drizzle-orm';
+import { eq, and, desc, asc, count, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { tutorials, tutorialSteps, userTutorialProgress } from '@db/schema';
 
