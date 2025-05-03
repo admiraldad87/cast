@@ -204,7 +204,8 @@ router.get('/status', async (req, res) => {
   }
 });
 
-// Get details of a specific tutorial with steps and stats
+// IMPORTANT: This route needs to be AFTER the /list route to prevent capturing 'list' as an ID
+// Get details of a specific tutorial with steps and stats 
 router.get('/:id', async (req, res) => {
   try {
     const tutorialId = Number(req.params.id);
@@ -774,6 +775,7 @@ router.post('/reset', async (req, res) => {
   }
 });
 
+// IMPORTANT: This route must be BEFORE the '/:id' route to prevent route conflicts
 // Get tutorials with pagination (for admin management)
 router.get('/list', async (req, res) => {
   try {
