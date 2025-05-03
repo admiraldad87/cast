@@ -190,6 +190,10 @@ export const comments = pgTable("comments", {
   castId: integer("cast_id")
     .references(() => casts.id)
     .notNull(),
+  parentId: integer("parent_id")
+    .references(() => comments.id),
+  isEdited: boolean("is_edited").default(false),
+  mentionedUsers: text("mentioned_users").array(),
   upvotes: integer("upvotes").default(0).notNull(),
   downvotes: integer("downvotes").default(0).notNull(),
   sortScore: decimal("sort_score", { precision: 10, scale: 4 }).default("0").notNull(), // For sorting algorithms
@@ -536,6 +540,11 @@ export const commentsRelations = relations(comments, ({ one, many }) => ({
     fields: [comments.castId],
     references: [casts.id],
   }),
+  parent: one(comments, {
+    fields: [comments.parentId],
+    references: [comments.id],
+  }),
+  replies: many(comments, { relationName: 'parent' }),
   votes: many(commentVotes),
 }));
 
