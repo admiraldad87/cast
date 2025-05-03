@@ -3529,6 +3529,98 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
 
     res.json(commentWithUser);
   });
+  
+  // Edit comment
+  app.patch("/api/comments/:id", async (req, res) => {
+    if (!req.user) {
+      return res.status(401).json({ error: "Unauthorized" });
+    }
+
+    const commentId = parseInt(req.params.id);
+    const { content } = req.body;
+    
+    if (!content) {
+      return res.status(400).json({ error: "Comment content is required" });
+    }
+
+    // Check if comment exists and belongs to the user
+    const comment = await db.query.comments.findFirst({
+      where: eq(comments.id, commentId)
+    });
+
+    if (!comment) {
+      return res.status(404).json({ error: "Comment not found" });
+    }
+
+    // Only allow users to edit their own comments (or admins)
+    if (comment.userId !== req.user.id && !req.user.isAdmin) {
+      return res.status(403).json({ error: "You can only edit your own comments" });
+    }
+
+    // Update the comment
+    const [updatedComment] = await db
+      .update(comments)
+      .set({ 
+        content,
+        isEdited: true 
+      })
+      .where(eq(comments.id, commentId))
+      .returning();
+
+    const commentWithUser = await db.query.comments.findFirst({
+      where: eq(comments.id, updatedComment.id),
+      with: {
+        owner: true,
+      },
+    });
+
+    res.json(commentWithUser);
+  });
+
+  // Delete comment
+  app.delete("/api/comments/:id", async (req, res) => {
+    if (!req.user) {
+      return res.status(401).json({ error: "Unauthorized" });
+    }
+
+    const commentId = parseInt(req.params.id);
+    
+    // Check if comment exists and belongs to the user
+    const comment = await db.query.comments.findFirst({
+      where: eq(comments.id, commentId)
+    });
+
+    if (!comment) {
+      return res.status(404).json({ error: "Comment not found" });
+    }
+
+    // Only allow users to delete their own comments (or admins)
+    if (comment.userId !== req.user.id && !req.user.isAdmin) {
+      return res.status(403).json({ error: "You can only delete your own comments" });
+    }
+
+    // Check if the comment was posted within the last 90 seconds for non-admin users
+    if (!req.user.isAdmin) {
+      const commentDate = new Date(comment.createdAt);
+      const now = new Date();
+      const timeDiff = now.getTime() - commentDate.getTime();
+      const secondsDiff = Math.floor(timeDiff / 1000);
+      
+      if (secondsDiff > 90) {
+        return res.status(403).json({ 
+          error: "Comment deletion time limit exceeded", 
+          message: "Comments can only be deleted within 90 seconds of posting"
+        });
+      }
+    }
+
+    // Delete the comment
+    await db
+      .delete(comments)
+      .where(eq(comments.id, commentId));
+
+    res.json({ success: true, message: "Comment deleted successfully" });
+  });
 
   // Add new profile routes
   app.get("/api/creators/profile", async (req, res) => {

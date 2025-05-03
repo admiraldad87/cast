@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Comment } from '@db/schema';
+import { useToast } from '@/hooks/use-toast';
 
 // Define the award interface
 interface Award {
@@ -17,6 +18,7 @@ interface Award {
 // Extend the Comment type to include awards
 interface CommentWithAwards extends Comment {
   awards?: Award[];
+  isEdited?: boolean;
 }
 
 interface CommentResponseData {
@@ -33,6 +35,7 @@ interface CommentResponseData {
 
 export function useComments(castId: number) {
   const queryClient = useQueryClient();
+  const { toast } = useToast();
 
   const { data: comments, isLoading, refetch } = useQuery<CommentWithAwards[]>({
     queryKey: [`/api/casts/${castId}/comments`],
@@ -91,13 +94,79 @@ export function useComments(castId: number) {
     },
   });
 
+  const editComment = useMutation({
+    mutationFn: async ({ commentId, content }: { commentId: number; content: string }) => {
+      const res = await fetch(`/api/comments/${commentId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content }),
+        credentials: 'include',
+      });
+      
+      if (!res.ok) {
+        throw new Error(await res.text());
+      }
+      
+      return res.json();
+    },
+    onSuccess: () => {
+      // Invalidate comments query to refresh the list
+      queryClient.invalidateQueries({ queryKey: [`/api/casts/${castId}/comments`] });
+      toast({
+        title: "Comment updated",
+        description: "Your comment has been successfully updated.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update comment. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteComment = useMutation({
+    mutationFn: async (commentId: number) => {
+      const res = await fetch(`/api/comments/${commentId}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+      
+      if (!res.ok) {
+        throw new Error(await res.text());
+      }
+      
+      return res.json();
+    },
+    onSuccess: () => {
+      // Invalidate comments query to refresh the list
+      queryClient.invalidateQueries({ queryKey: [`/api/casts/${castId}/comments`] });
+      toast({
+        title: "Comment deleted",
+        description: "Your comment has been successfully deleted.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to delete comment. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
   return {
     comments,
     isLoading,
     addComment: addComment.mutateAsync,
+    editComment: editComment.mutateAsync,
+    deleteComment: deleteComment.mutateAsync,
     userCommentStats,
-    // Expose if the mutation is currently in progress 
+    // Expose if the mutations are currently in progress 
     isAdding: addComment.isPending,
+    isEditing: editComment.isPending,
+    isDeleting: deleteComment.isPending,
     // Expose refetch function to manually refresh comments
     refetch
   };
