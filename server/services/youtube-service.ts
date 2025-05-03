@@ -8,7 +8,6 @@
 import axios from 'axios';
 import { logger } from '../utils/logger';
 
-// Types for YouTube API responses
 interface YouTubeChannelResponse {
   items: {
     id: string;
@@ -58,7 +57,6 @@ interface YouTubeVideoResponse {
   nextPageToken?: string;
 }
 
-// Extracted creator data type
 export interface YouTubeCreatorData {
   channelId: string;
   title: string;
@@ -70,7 +68,6 @@ export interface YouTubeCreatorData {
   viewCount: number;
 }
 
-// Extracted video data type
 export interface YouTubeVideoData {
   videoId: string;
   title: string;
@@ -89,11 +86,10 @@ class YouTubeService {
   private baseUrl = 'https://www.googleapis.com/youtube/v3';
 
   constructor() {
-    const apiKey = process.env.YOUTUBE_API_KEY;
-    if (!apiKey) {
-      throw new Error('YouTube API key is required but not provided');
+    if (!process.env.YOUTUBE_API_KEY) {
+      throw new Error('YOUTUBE_API_KEY environment variable must be set');
     }
-    this.apiKey = apiKey;
+    this.apiKey = process.env.YOUTUBE_API_KEY;
   }
 
   /**
@@ -101,42 +97,40 @@ class YouTubeService {
    * @param channelInput Channel ID, username, or URL
    */
   extractChannelId(channelInput: string): string {
-    // If it's already a channel ID format (starts with UC...)
-    if (/^UC[\w-]{21,24}$/.test(channelInput)) {
+    // If it's already a channel ID (starts with UC)
+    if (/^UC[\w-]{21}[AQgw]$/.test(channelInput)) {
       return channelInput;
     }
-    
-    // Handle different URL formats
+
     try {
-      const url = new URL(channelInput);
-      const pathname = url.pathname;
-      
-      // Handle channel URLs
-      if (pathname.includes('/channel/')) {
-        const match = pathname.match(/\/channel\/(UC[\w-]{21,24})/);
-        if (match && match[1]) return match[1];
+      // If it's a URL, parse it
+      if (channelInput.includes('youtube.com') || channelInput.includes('youtu.be')) {
+        const url = new URL(channelInput);
+        
+        // Handle channel URLs
+        if (url.pathname.startsWith('/channel/')) {
+          return url.pathname.split('/channel/')[1].split('/')[0];
+        }
+        
+        // Handle user URLs
+        if (url.pathname.startsWith('/user/') || url.pathname.startsWith('/c/')) {
+          // We'll need to make an API call to get the channel ID from username
+          return url.pathname.split('/')[2];
+        }
+        
+        // Handle @username URLs
+        if (url.pathname.startsWith('/@')) {
+          return url.pathname.substring(2);
+        }
       }
       
-      // Handle custom URLs
-      if (pathname.includes('/c/') || pathname.includes('/@')) {
-        // We'll need to do an API call to get the channel ID from the custom URL
-        // Just extract the username/custom name for now
-        const customName = pathname.replace(/^\/(c|@)\//, '');
-        return customName; // Will need further processing
-      }
-      
-      // Handle user URLs
-      if (pathname.includes('/user/')) {
-        const match = pathname.match(/\/user\/([^/]+)/);
-        if (match && match[1]) return match[1]; // Will need further processing
-      }
+      // If it's a username without URL (just return it for further processing)
+      return channelInput;
     } catch (error) {
-      // Not a URL, might be a username
+      logger.error('Error extracting channel ID:', error);
+      // Just return the input as is if we can't parse it
       return channelInput;
     }
-    
-    // Return as is if we couldn't parse
-    return channelInput;
   }
 
   /**
@@ -144,78 +138,52 @@ class YouTubeService {
    * @param channelId YouTube channel ID, username, or URL
    */
   async getChannelInfo(channelInput: string): Promise<YouTubeCreatorData> {
-    const channelId = this.extractChannelId(channelInput);
-    
     try {
-      // Try first assuming it's a channel ID
-      let response = await axios.get<YouTubeChannelResponse>(`${this.baseUrl}/channels`, {
-        params: {
+      const channelId = this.extractChannelId(channelInput);
+      let endpoint = '';
+      let params: Record<string, string> = {};
+      
+      // If it looks like a channel ID (starts with UC)
+      if (/^UC[\w-]{21}[AQgw]$/.test(channelId)) {
+        endpoint = `${this.baseUrl}/channels`;
+        params = {
           part: 'snippet,statistics',
           id: channelId,
           key: this.apiKey
-        }
-      });
-      
-      // If no items returned, try searching by username or custom URL name
-      if (response.data.items.length === 0) {
-        logger.info(`No channel found by ID, trying as a username: ${channelId}`);
-        
-        // Try as a forUsername parameter
-        response = await axios.get<YouTubeChannelResponse>(`${this.baseUrl}/channels`, {
-          params: {
-            part: 'snippet,statistics',
-            forUsername: channelId,
-            key: this.apiKey
-          }
-        });
-        
-        // If still no results, search for the custom URL
-        if (response.data.items.length === 0) {
-          logger.info(`No channel found by username, searching: ${channelId}`);
-          const searchResponse = await axios.get(`${this.baseUrl}/search`, {
-            params: {
-              part: 'snippet',
-              q: channelId,
-              type: 'channel',
-              maxResults: 1,
-              key: this.apiKey
-            }
-          });
-          
-          if (searchResponse.data.items.length > 0) {
-            const foundChannelId = searchResponse.data.items[0].id.channelId;
-            response = await axios.get<YouTubeChannelResponse>(`${this.baseUrl}/channels`, {
-              params: {
-                part: 'snippet,statistics',
-                id: foundChannelId,
-                key: this.apiKey
-              }
-            });
-          } else {
-            throw new Error(`No YouTube channel found for input: ${channelInput}`);
-          }
-        }
+        };
+      } 
+      // If it's a username (with @ or not)
+      else {
+        const formattedUsername = channelId.startsWith('@') ? channelId : `@${channelId}`;
+        endpoint = `${this.baseUrl}/channels`;
+        params = {
+          part: 'snippet,statistics',
+          forHandle: formattedUsername,
+          key: this.apiKey
+        };
       }
       
-      const channelData = response.data.items[0];
+      const response = await axios.get<YouTubeChannelResponse>(endpoint, { params });
       
-      if (!channelData) {
-        throw new Error(`No YouTube channel found for input: ${channelInput}`);
+      if (!response.data.items || response.data.items.length === 0) {
+        throw new Error(`No YouTube channel found for: ${channelInput}`);
       }
+      
+      const channel = response.data.items[0];
       
       return {
-        channelId: channelData.id,
-        title: channelData.snippet.title,
-        description: channelData.snippet.description,
-        customUrl: channelData.snippet.customUrl,
-        thumbnailUrl: channelData.snippet.thumbnails.high.url,
-        subscriberCount: parseInt(channelData.statistics.subscriberCount, 10),
-        videoCount: parseInt(channelData.statistics.videoCount, 10),
-        viewCount: parseInt(channelData.statistics.viewCount, 10)
+        channelId: channel.id,
+        title: channel.snippet.title,
+        description: channel.snippet.description,
+        customUrl: channel.snippet.customUrl,
+        thumbnailUrl: channel.snippet.thumbnails.high.url,
+        subscriberCount: parseInt(channel.statistics.subscriberCount),
+        videoCount: parseInt(channel.statistics.videoCount),
+        viewCount: parseInt(channel.statistics.viewCount)
       };
     } catch (error) {
-      logger.error('Error fetching YouTube channel info:', error);
-      throw new Error(`Failed to fetch YouTube channel information: ${error.message}`);
+      logger.error('Error fetching YouTube channel:', error);
+      throw new Error(`Failed to fetch YouTube channel: ${error.message}`);
     }
   }
 
@@ -226,8 +194,8 @@ class YouTubeService {
    */
   async getChannelVideos(channelId: string, maxResults = 10): Promise<YouTubeVideoData[]> {
     try {
-      // First, get the uploads playlist ID for the channel
-      const channelResponse = await axios.get<YouTubeChannelResponse>(`${this.baseUrl}/channels`, {
+      // Step 1: Get uploaded videos playlist ID
+      const channelResponse = await axios.get(`${this.baseUrl}/channels`, {
         params: {
           part: 'contentDetails',
           id: channelId,
@@ -235,35 +203,29 @@ class YouTubeService {
         }
       });
       
-      if (channelResponse.data.items.length === 0) {
-        throw new Error(`No channel found with ID: ${channelId}`);
+      if (!channelResponse.data.items || channelResponse.data.items.length === 0) {
+        throw new Error(`No YouTube channel found for ID: ${channelId}`);
       }
       
-      // Get the uploads playlist ID
-      const uploadsPlaylistId = channelResponse.data.items[0].contentDetails?.relatedPlaylists?.uploads;
+      const uploadsPlaylistId = channelResponse.data.items[0].contentDetails.relatedPlaylists.uploads;
       
-      if (!uploadsPlaylistId) {
-        throw new Error(`No uploads playlist found for channel: ${channelId}`);
-      }
-      
-      // Get videos from the uploads playlist
+      // Step 2: Get videos from the uploads playlist
       const playlistResponse = await axios.get(`${this.baseUrl}/playlistItems`, {
         params: {
           part: 'snippet',
           playlistId: uploadsPlaylistId,
-          maxResults: maxResults,
+          maxResults,
           key: this.apiKey
         }
       });
       
-      if (playlistResponse.data.items.length === 0) {
+      if (!playlistResponse.data.items || playlistResponse.data.items.length === 0) {
         return [];
       }
       
-      // Extract video IDs
+      // Step 3: Get detailed video information for each video
       const videoIds = playlistResponse.data.items.map(item => item.snippet.resourceId.videoId).join(',');
       
-      // Get detailed video information
       const videosResponse = await axios.get<YouTubeVideoResponse>(`${this.baseUrl}/videos`, {
         params: {
           part: 'snippet,statistics',
@@ -272,30 +234,38 @@ class YouTubeService {
         }
       });
       
-      // Map to our video data format
-      return videosResponse.data.items.map(video => {
-        const thumbnailUrl = 
-          video.snippet.thumbnails.maxres?.url || 
-          video.snippet.thumbnails.standard?.url ||
-          video.snippet.thumbnails.high?.url;
-        
-        return {
-          videoId: video.id,
-          title: video.snippet.title,
-          description: video.snippet.description,
-          thumbnailUrl,
-          publishedAt: video.snippet.publishedAt,
-          tags: video.snippet.tags || [],
-          viewCount: parseInt(video.statistics.viewCount, 10),
-          likeCount: parseInt(video.statistics.likeCount, 10),
-          channelId: video.snippet.channelId,
-          channelTitle: video.snippet.channelTitle
-        };
-      });
+      if (!videosResponse.data.items || videosResponse.data.items.length === 0) {
+        return [];
+      }
+      
+      // Process and return the video data
+      return videosResponse.data.items.map(item => ({
+        videoId: item.id,
+        title: item.snippet.title,
+        description: item.snippet.description,
+        thumbnailUrl: this.getBestThumbnail(item.snippet.thumbnails),
+        publishedAt: item.snippet.publishedAt,
+        tags: item.snippet.tags || [],
+        viewCount: parseInt(item.statistics.viewCount) || 0,
+        likeCount: parseInt(item.statistics.likeCount) || 0,
+        channelId: item.snippet.channelId,
+        channelTitle: item.snippet.channelTitle
+      }));
     } catch (error) {
-      logger.error('Error fetching YouTube channel videos:', error);
+      logger.error('Error fetching YouTube videos:', error);
       throw new Error(`Failed to fetch YouTube videos: ${error.message}`);
     }
+  }
+
+  /**
+   * Get the best quality thumbnail from available options
+   */
+  private getBestThumbnail(thumbnails: any): string {
+    if (thumbnails.maxres) return thumbnails.maxres.url;
+    if (thumbnails.standard) return thumbnails.standard.url;
+    if (thumbnails.high) return thumbnails.high.url;
+    if (thumbnails.medium) return thumbnails.medium.url;
+    return thumbnails.default.url;
   }
 
   /**

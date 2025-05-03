@@ -8,7 +8,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { creatorImportService } from '../services/creator-import-service';
 import { logger } from '../utils/logger';
-import { checkPermission } from '../middleware/permission-middleware';
+import { checkPermission } from '../middleware/check-permission';
 
 const router = Router();
 
