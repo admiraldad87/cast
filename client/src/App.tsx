@@ -34,6 +34,7 @@ import AdminFeaturedCastsPage from "@/pages/admin/featured-casts";
 import SiteNotificationsAdmin from "@/pages/admin/site-notifications";
 import CreatorTypeManager from "@/pages/admin/creator-types";
 import CreatorLevelManager from "@/pages/admin/creator-levels";
+import CreatorImportPage from "@/pages/admin/creator-import";
 import CreekDetailsPage from "@/pages/creek-details";
 import { getCreekIdFromSlug } from "@/utils/url-helpers";
 import EditCast from "@/pages/edit-cast";
@@ -541,6 +542,16 @@ function Router() {
           component={() => (
             <ProtectedRoute
               component={CreatorLevelManager}
+              requireAdmin
+              layout={AdminLayout}
+            />
+          )}
+        />
+        <Route
+          path="/admin/creator-import"
+          component={() => (
+            <ProtectedRoute
+              component={CreatorImportPage}
               requireAdmin
               layout={AdminLayout}
             />
