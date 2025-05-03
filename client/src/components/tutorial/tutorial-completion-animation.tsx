@@ -143,39 +143,18 @@ export function TutorialCompletionAnimation({
                 x: coin.x,
                 y: coin.y,
               }}
-              animate={[
-                // First appear in the center with the celebration
-                {
-                  opacity: 1,
-                  scale: 1,
-                  x: coin.x,
-                  y: coin.y,
-                  transition: {
-                    duration: 0.3,
-                    delay: coin.delay
-                  }
-                },
-                // Then fly to the bass coins display
-                {
-                  x: bassCoinsPosition.x - window.innerWidth/2,
-                  y: bassCoinsPosition.y - window.innerHeight/2,
-                  scale: 0.5,
-                  transition: {
-                    duration: 0.8,
-                    delay: coin.delay + 0.7,
-                    ease: [0.175, 0.885, 0.32, 1.275]
-                  }
-                },
-                // Finally disappear when reaching destination
-                {
-                  opacity: 0,
-                  scale: 0,
-                  transition: {
-                    duration: 0.2,
-                    delay: coin.delay + 1.5
-                  }
-                }
-              ]}
+              animate={{
+                opacity: [0, 1, 1, 0],
+                scale: [0, 1, 0.5, 0],
+                x: [coin.x, coin.x, bassCoinsPosition.x - window.innerWidth/2, bassCoinsPosition.x - window.innerWidth/2],
+                y: [coin.y, coin.y, bassCoinsPosition.y - window.innerHeight/2, bassCoinsPosition.y - window.innerHeight/2],
+              }}
+              transition={{
+                duration: 1.7,
+                delay: coin.delay,
+                times: [0, 0.2, 0.6, 1],
+                ease: "easeInOut"
+              }}
               className="absolute left-1/2 top-1/2 text-amber-500 transform"
             >
               <Coins className="h-6 w-6" />

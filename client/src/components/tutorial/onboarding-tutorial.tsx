@@ -15,6 +15,7 @@ import { apiRequest } from '@/lib/queryClient';
 import { useUser } from '@/hooks/use-user';
 import { useTutorial } from '@/hooks/use-tutorial';
 import { Loader2, ChevronLeft, ChevronRight, XCircle, Fish, Anchor, Compass, MapPin, Users, Lightbulb } from 'lucide-react';
+import { TutorialCompletionAnimation } from "./tutorial-completion-animation";
 
 // Default tutorial step illustration
 const DefaultIllustration = ({ step, index }: { step: TutorialStep; index: number }) => {
@@ -86,6 +87,8 @@ export function OnboardingTutorial({
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   const [skipped, setSkipped] = useState(false);
   const [isPending, startTransition] = useTransition();
+  const [showCompletionAnimation, setShowCompletionAnimation] = useState(false);
+  const [totalReward, setTotalReward] = useState(0);
   
   // Skip tutorial in specific routes
   const skipRoutes = ['/login', '/register'];
@@ -162,6 +165,14 @@ export function OnboardingTutorial({
     [onOpenChange, onClose]
   );
 
+  // Calculate total tutorial reward
+  useEffect(() => {
+    if (tutorialData?.steps) {
+      const reward = tutorialData.steps.reduce((total, step) => total + (parseFloat(step.stepReward.toString()) || 0), 0);
+      setTotalReward(reward);
+    }
+  }, [tutorialData?.steps]);
+
   // Handle event callbacks
   const handleNext = useCallback(() => {
     if (!steps.length) return;
@@ -170,10 +181,10 @@ export function OnboardingTutorial({
       const nextStepIndex = currentStepIndex + 1;
       const nextStepId = steps[nextStepIndex]?.id;
       
-      // If it's the last step, mark as completed and close
+      // If it's the last step, mark as completed and show animation
       if (nextStepIndex >= steps.length) {
         completeTutorialMutation.mutate();
-        setOpen(false);
+        setShowCompletionAnimation(true);
         return;
       }
       
@@ -185,7 +196,7 @@ export function OnboardingTutorial({
         updateStepMutation.mutate(nextStepId);
       }
     });
-  }, [steps, currentStepIndex, setOpen, completeTutorialMutation, updateStepMutation]);
+  }, [steps, currentStepIndex, completeTutorialMutation, updateStepMutation]);
 
   const handlePrevious = useCallback(() => {
     if (!steps.length) return;
@@ -271,83 +282,108 @@ export function OnboardingTutorial({
   // Create accessibility description
   const tutorialDescription = `${currentStep?.title || tutorialData?.title || "Tutorial"} - Step ${currentStepIndex + 1} of ${steps.length}`;
 
-  // Render the tutorial dialog
+  // Render the tutorial dialog and completion animation
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="sm:max-w-[500px]" aria-describedby="tutorial-description">
-        <DialogHeader>
-          <DialogTitle className="text-xl">
-            {currentStep?.title || tutorialData?.title || "Tutorial"}
-          </DialogTitle>
-          <DialogDescription id="tutorial-description">
-            Step {currentStepIndex + 1} of {steps.length}
-          </DialogDescription>
-        </DialogHeader>
-        
-        <Suspense fallback={<div className="py-8 flex justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>}>
-          <div className="py-4">
-            {currentStep && (
-              <DefaultIllustration step={currentStep} index={currentStepIndex} />
-            )}
-            
-            <p className="text-sm text-gray-700">{currentStep?.content}</p>
-            
-            {currentStep?.stepReward > 0 && (
-              <div className="mt-4 bg-yellow-50 border border-yellow-200 rounded-md p-3 text-sm flex items-center">
-                <div className="mr-2 text-yellow-500">💰</div>
-                <span>Complete this step to earn <strong>{currentStep.stepReward} Bass Coins</strong></span>
-              </div>
-            )}
-            
-            <div className="mt-6">
-              <Progress value={((currentStepIndex + 1) / steps.length) * 100} className="h-2" />
-            </div>
-          </div>
-        </Suspense>
-        
-        <DialogFooter className="flex justify-between items-center">
-          <div>
-            {canSkip && (
-              <Button 
-                variant="ghost" 
-                onClick={handleSkip}
-                className="text-gray-500"
-                disabled={isPending || skipTutorialMutation.isPending}
-              >
-                Skip Tutorial
-              </Button>
-            )}
-          </div>
-          <div className="flex gap-2">
-            {currentStepIndex > 0 && (
-              <Button 
-                variant="outline" 
-                onClick={handlePrevious}
-                disabled={isPending || updateStepMutation.isPending}
-              >
-                <ChevronLeft className="w-4 h-4 mr-1" />
-                Previous
-              </Button>
-            )}
-            <Button 
-              onClick={handleNext}
-              disabled={isPending || updateStepMutation.isPending || completeTutorialMutation.isPending}
-            >
-              {isPending || updateStepMutation.isPending || completeTutorialMutation.isPending ? (
-                <>
-                  <Loader2 className="w-4 h-4 mr-1 animate-spin" />
-                  {currentStepIndex === steps.length - 1 ? 'Finishing...' : 'Saving...'}
-                </>
-              ) : (
-                <>
-                  {currentStepIndex === steps.length - 1 ? 'Finish' : 'Next'}
-                  {currentStepIndex < steps.length - 1 && <ChevronRight className="w-4 h-4 ml-1" />}
-                </>
+    <>
+      {/* Tutorial Completion Animation */}
+      <TutorialCompletionAnimation 
+        show={showCompletionAnimation} 
+        rewardAmount={totalReward}
+        onComplete={() => {
+          setShowCompletionAnimation(false);
+          setOpen(false);
+          // Invalidate queries to refresh bass coins balance
+          queryClient.invalidateQueries({ queryKey: ["/api/user/bass-coins"] });
+        }}
+      />
+
+      {/* Tutorial Dialog */}
+      <Dialog open={open} onOpenChange={(value) => {
+        // Prevent closing the dialog while showing completion animation
+        if (!showCompletionAnimation) {
+          setOpen(value);
+        }
+      }}>
+        <DialogContent className="sm:max-w-[500px]" aria-describedby="tutorial-description">
+          <DialogHeader>
+            <DialogTitle className="text-xl">
+              {currentStep?.title || tutorialData?.title || "Tutorial"}
+            </DialogTitle>
+            <DialogDescription id="tutorial-description">
+              Step {currentStepIndex + 1} of {steps.length}
+            </DialogDescription>
+          </DialogHeader>
+          
+          <Suspense fallback={<div className="py-8 flex justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>}>
+            <div className="py-4">
+              {currentStep && (
+                <DefaultIllustration step={currentStep} index={currentStepIndex} />
               )}
-            </Button>
-          </div>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+              
+              <p className="text-sm text-gray-700">{currentStep?.content}</p>
+              
+              {currentStep?.stepReward > 0 && (
+                <div className="mt-4 bg-yellow-50 border border-yellow-200 rounded-md p-3 text-sm flex items-center">
+                  <div className="mr-2 text-yellow-500">💰</div>
+                  <span>Complete this step to earn <strong>{currentStep.stepReward} Bass Coins</strong></span>
+                </div>
+              )}
+              
+              <div className="mt-6">
+                <Progress value={((currentStepIndex + 1) / steps.length) * 100} className="h-2" />
+              </div>
+            </div>
+          </Suspense>
+          
+          <DialogFooter className="flex justify-between items-center">
+            <div>
+              {canSkip && (
+                <Button 
+                  variant="ghost" 
+                  onClick={handleSkip}
+                  className="text-gray-500"
+                  disabled={isPending || skipTutorialMutation.isPending || showCompletionAnimation}
+                >
+                  Skip Tutorial
+                </Button>
+              )}
+            </div>
+            <div className="flex gap-2">
+              {currentStepIndex > 0 && (
+                <Button 
+                  variant="outline" 
+                  onClick={handlePrevious}
+                  disabled={isPending || updateStepMutation.isPending || showCompletionAnimation}
+                >
+                  <ChevronLeft className="w-4 h-4 mr-1" />
+                  Previous
+                </Button>
+              )}
+              <Button 
+                onClick={handleNext}
+                disabled={
+                  isPending || 
+                  updateStepMutation.isPending || 
+                  completeTutorialMutation.isPending || 
+                  showCompletionAnimation
+                }
+              >
+                {isPending || updateStepMutation.isPending || completeTutorialMutation.isPending ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-1 animate-spin" />
+                    {currentStepIndex === steps.length - 1 ? 'Finishing...' : 'Saving...'}
+                  </>
+                ) : (
+                  <>
+                    {currentStepIndex === steps.length - 1 ? 'Finish' : 'Next'}
+                    {currentStepIndex < steps.length - 1 && <ChevronRight className="w-4 h-4 ml-1" />}
+                  </>
+                )}
+              </Button>
+            </div>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
