@@ -322,9 +322,18 @@ const TutorialManagement: React.FC = () => {
   // Delete tutorial mutation
   const deleteTutorialMutation = useMutation({
     mutationFn: async (id: number) => {
-      return await apiRequest(`/api/tutorials/${id}`, {
-        method: "DELETE",
-      });
+      try {
+        const response = await apiRequest(`/api/tutorials/${id}`, {
+          method: "DELETE",
+        });
+        if (!response?.success) {
+          throw new Error(response?.error || 'Failed to delete tutorial');
+        }
+        return response;
+      } catch (error) {
+        console.error('Error deleting tutorial:', error);
+        throw error;
+      }
     },
     onSuccess: () => {
       toast({
@@ -336,13 +345,14 @@ const TutorialManagement: React.FC = () => {
       setSelectedTutorial(null);
       queryClient.invalidateQueries({ queryKey: ["tutorials"] });
     },
-    onError: (error) => {
-      console.error("Failed to delete tutorial:", error);
+    onError: (error: any) => {
+      console.error('Error deleting tutorial:', error);
       toast({
         title: "Error",
-        description: "Failed to delete tutorial",
+        description: error?.message || "Failed to delete tutorial",
         variant: "destructive",
       });
+      setIsDeleteDialogOpen(false);
     },
   });
 
@@ -802,7 +812,7 @@ const TutorialManagement: React.FC = () => {
                   <TabsTrigger value="onboarding">Onboarding</TabsTrigger>
                 </TabsList>
               </Tabs>
-              
+
             </CardHeader>
             <CardContent>
               <ScrollArea className="h-[450px] pr-4">
@@ -1111,7 +1121,7 @@ const TutorialManagement: React.FC = () => {
                     {selectedTutorial.status}
                   </Badge>
                   {selectedTutorial.isOnboarding && (
-                                        <Badge variant="outline" className="bg-blue-100">
+                    <Badge variant="outline" className="bg-blue-100">
                       Onboarding
                     </Badge>
                   )}
@@ -1376,41 +1386,41 @@ const TutorialManagement: React.FC = () => {
                       </DragDropContext>
                     ) : (
                       <div>
-                      <div className="mb-4 p-4 border-2 border-blue-500 bg-gray-50 rounded-md overflow-auto max-h-[500px]">
-                        <h3 className="font-semibold mb-2 text-lg">Tutorial Steps Data</h3>
-                        <div className="bg-white p-4 rounded">
-                          {console.log('Selected Tutorial:', selectedTutorial)}
-                          <pre className="text-sm whitespace-pre-wrap">
-                            {selectedTutorial && selectedTutorial.steps ? 
-                              JSON.stringify(selectedTutorial.steps, null, 2) : 
-                              'No steps data available'}
-                          </pre>
-                        </div>
-                      </div>
-                      <div>
                         <div className="mb-4 p-4 border-2 border-blue-500 bg-gray-50 rounded-md overflow-auto max-h-[500px]">
-                          <h3 className="font-semibold mb-2 text-lg">Tutorial Data</h3>
+                          <h3 className="font-semibold mb-2 text-lg">Tutorial Steps Data</h3>
                           <div className="bg-white p-4 rounded">
+                            {console.log('Selected Tutorial:', selectedTutorial)}
                             <pre className="text-sm whitespace-pre-wrap">
-                              {JSON.stringify(selectedTutorial, null, 2)}
+                              {selectedTutorial && selectedTutorial.steps ? 
+                                JSON.stringify(selectedTutorial.steps, null, 2) : 
+                                'No steps data available'}
                             </pre>
                           </div>
                         </div>
-                        <div className="text-center py-8 border rounded-md">
-                          <HelpCircle className="h-10 w-10 mx-auto text-muted-foreground" />
-                          <p className="mt-2 text-muted-foreground">
-                            No steps have been created for this tutorial yet
-                          </p>
-                          <Button
-                            variant="outline"
-                            className="mt-4"
-                            onClick={handleAddStep}
-                          >
-                            <Plus className="h-4 w-4 mr-1" /> Add First Step
-                          </Button>
+                        <div>
+                          <div className="mb-4 p-4 border-2 border-blue-500 bg-gray-50 rounded-md overflow-auto max-h-[500px]">
+                            <h3 className="font-semibold mb-2 text-lg">Tutorial Data</h3>
+                            <div className="bg-white p-4 rounded">
+                              <pre className="text-sm whitespace-pre-wrap">
+                                {JSON.stringify(selectedTutorial, null, 2)}
+                              </pre>
+                            </div>
+                          </div>
+                          <div className="text-center py-8 border rounded-md">
+                            <HelpCircle className="h-10 w-10 mx-auto text-muted-foreground" />
+                            <p className="mt-2 text-muted-foreground">
+                              No steps have been created for this tutorial yet
+                            </p>
+                            <Button
+                              variant="outline"
+                              className="mt-4"
+                              onClick={handleAddStep}
+                            >
+                              <Plus className="h-4 w-4 mr-1" /> Add First Step
+                            </Button>
+                          </div>
                         </div>
                       </div>
-                    </div>
                     )}
                   </div>
                 )}
