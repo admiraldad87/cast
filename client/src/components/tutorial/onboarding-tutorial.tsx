@@ -271,20 +271,41 @@ export function OnboardingTutorial({
 
   // Handle completion of animation
   const handleCompletionFinished = () => {
+    console.log("Animation complete, closing dialog");
     setShowCompletionAnimation(false);
+    
+    // Force close the dialog immediately
     setOpen(false);
+    
+    // Clear any possible stuck states
+    setTimeout(() => {
+      setIsAwarding(false);
+    }, 100);
     
     // Update queries to refresh bass coins
     queryClient.invalidateQueries({ 
       queryKey: ["/api/user/bass-coins"],
-      exact: true
+      exact: true,
+      refetchType: 'all'
     });
     
     queryClient.invalidateQueries({ 
       queryKey: ["/api/user"],
-      exact: true
+      exact: true,
+      refetchType: 'all'
     });
   };
+
+  // Clean up state when component unmounts
+  useEffect(() => {
+    return () => {
+      // Clean up all states when component unmounts
+      setShowCompletionAnimation(false);
+      setIsAwarding(false);
+      
+      console.log("Tutorial component unmounting, cleaning up states");
+    };
+  }, []);
 
   // Auto-start tutorial if conditions met
   useEffect(() => {

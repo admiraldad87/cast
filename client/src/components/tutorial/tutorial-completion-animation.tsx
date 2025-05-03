@@ -71,6 +71,21 @@ export function TutorialCompletionAnimation({
     }
   }, [show, onComplete]);
   
+  // Immediately force close if needed after certain delay
+  useEffect(() => {
+    if (show) {
+      // Short hard timeout as a failsafe measure to ensure modal never gets stuck
+      const forceCloseTimer = setTimeout(() => {
+        if (onComplete) {
+          console.log("Force closing completion animation due to timeout");
+          onComplete();
+        }
+      }, 2000); // Force close after 2 seconds no matter what
+      
+      return () => clearTimeout(forceCloseTimer);
+    }
+  }, [show, onComplete]);
+  
   return (
     <AnimatePresence onExitComplete={() => {
       if (onComplete) onComplete();
@@ -82,7 +97,7 @@ export function TutorialCompletionAnimation({
             initial={{ opacity: 0 }}
             animate={{ opacity: 0.5 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.5 }}
+            transition={{ duration: 0.3 }}
             className="absolute inset-0 bg-black cursor-pointer"
             onClick={() => {
               if (onComplete) onComplete();
