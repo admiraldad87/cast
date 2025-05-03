@@ -851,12 +851,12 @@ router.get('/list', async (req, res) => {
       });
     }
 
-    // Fetch steps for only the current page's tutorials
-    const { rows: pageSteps } = await db.execute(`
+    // Fetch steps for only the current page's tutorials - make sure we have at least one ID
+    const { rows: pageSteps } = tutorialIds.length > 0 ? await db.execute(`
       SELECT * FROM "tutorial_steps" 
       WHERE "tutorialId" IN (${tutorialIds.join(',')})
       ORDER BY "tutorialId", "order" ASC
-    `);
+    `) : { rows: [] };
 
     // Organize steps by tutorial ID
     const stepsByTutorial: Record<number, any[]> = pageSteps.reduce((acc: Record<number, any[]>, step: any) => {
@@ -867,7 +867,7 @@ router.get('/list', async (req, res) => {
     }, {});
 
     // Get usage statistics for only the current page's tutorials
-    const { rows: statsRows } = await db.execute(`
+    const { rows: statsRows } = tutorialIds.length > 0 ? await db.execute(`
       SELECT 
         "tutorialId",
         COUNT(*) AS user_progress_count,
@@ -876,7 +876,7 @@ router.get('/list', async (req, res) => {
       FROM "user_tutorial_progress"
       WHERE "tutorialId" IN (${tutorialIds.join(',')})
       GROUP BY "tutorialId"
-    `);
+    `) : { rows: [] };
 
     // Create a map of tutorial ID to stats
     const statsMap: Record<number, {
