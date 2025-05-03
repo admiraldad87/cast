@@ -183,9 +183,12 @@ export function OnboardingTutorial({
       // Check using various creator flags that may be present in the system
       const isCreator = 
         // Check if user is marked as a creator directly
-        user.isCreator === true || 
+        (user as any).isCreator === true || 
         // Check if user has 'creator' role from server
-        (user.roles && typeof user.roles === 'object' && 'includes' in user.roles && user.roles.includes('creator'));
+        ((user as any).roles && 
+         typeof (user as any).roles === 'object' && 
+         'includes' in (user as any).roles && 
+         (user as any).roles.includes('creator'));
       
       return isCreator;
     }
@@ -203,8 +206,8 @@ export function OnboardingTutorial({
     tutorialId: tutorialData?.id,
     requiredRole: tutorialData?.requiredRole, 
     userIsAdmin: user?.isAdmin,
-    userIsCreator: user?.isCreator,
-    userRoles: user?.roles,
+    userIsCreator: (user as any)?.isCreator,
+    userRoles: (user as any)?.roles,
     hasRequiredRole: hasRequiredRole()
   });
   
@@ -230,10 +233,16 @@ export function OnboardingTutorial({
       } else {
         // User is logged in but still can't see the tutorial - check for role issues
         const requiredRole = tutorialData?.requiredRole || 'user';
+        // Skip type checking for debugging purposes
+        const userAny = user as any;
         console.log(`Tutorial not showing: User lacks required role (${requiredRole})`, {
           requiredRole,
           isAdmin: user?.isAdmin,
-          isCreator: user?.isCreator === true || (user?.roles && typeof user?.roles === 'object' && 'includes' in user?.roles && user?.roles.includes('creator'))
+          isCreator: userAny?.isCreator === true || 
+                     (userAny?.roles && 
+                      typeof userAny?.roles === 'object' && 
+                      'includes' in userAny?.roles && 
+                      userAny?.roles.includes('creator'))
         });
       }
     }
