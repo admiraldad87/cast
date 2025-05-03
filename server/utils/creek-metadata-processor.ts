@@ -320,6 +320,47 @@ export function extractFlowValues(metadata: USGSApiResponse | null): string[] {
 }
 
 /**
+ * Extracts historical flow values and dates from a year-long dataset
+ * @param metadata The historical creek metadata from USGS API
+ * @returns Array of objects with value and date properties
+ */
+export function extractHistoricalFlowValues(metadata: USGSApiResponse | null): Array<{value: number, date: string}> {
+  if (!metadata?.value?.timeSeries) {
+    return [];
+  }
+
+  try {
+    // Find the time series for discharge (flow)
+    const flowTimeSeries = metadata.value.timeSeries.find(
+      (ts) =>
+        ts.variable?.variableName?.toLowerCase().includes("discharge") ||
+        ts.variable?.variableDescription?.toLowerCase().includes("discharge") ||
+        ts.variable?.variableDescription?.toLowerCase().includes("flow"),
+    );
+
+    if (
+      !flowTimeSeries ||
+      !flowTimeSeries.values ||
+      !flowTimeSeries.values[0]?.value
+    ) {
+      return [];
+    }
+
+    // Extract the flow values with their dates
+    return flowTimeSeries.values[0].value
+      .filter((v) => v.value !== undefined && v.dateTime !== undefined)
+      .map((v) => ({
+        value: parseFloat(v.value as string),
+        date: v.dateTime as string
+      }))
+      .filter(item => !isNaN(item.value)); // Filter out any NaN values
+  } catch (error) {
+    logger.error("Error extracting historical flow values from metadata:", error);
+    return [];
+  }
+}
+
+/**
  * Extracts depth values from creek metadata
  * @param metadata The creek metadata from USGS API
  * @returns Array of depth values as strings
@@ -354,6 +395,50 @@ export function extractDepthValues(metadata: USGSApiResponse | null): string[] {
       .map((v) => v.value as string);
   } catch (error) {
     logger.error("Error extracting depth values from metadata:", error);
+    return [];
+  }
+}
+
+/**
+ * Extracts historical depth values and dates from a year-long dataset
+ * @param metadata The historical creek metadata from USGS API
+ * @returns Array of objects with value and date properties
+ */
+export function extractHistoricalDepthValues(metadata: USGSApiResponse | null): Array<{value: number, date: string}> {
+  if (!metadata?.value?.timeSeries) {
+    return [];
+  }
+
+  try {
+    // Find the time series for gage height (depth)
+    const depthTimeSeries = metadata.value.timeSeries.find(
+      (ts) =>
+        ts.variable?.variableName?.toLowerCase().includes("gage height") ||
+        ts.variable?.variableDescription
+          ?.toLowerCase()
+          .includes("gage height") ||
+        ts.variable?.variableDescription?.toLowerCase().includes("stage") ||
+        ts.variable?.variableDescription?.toLowerCase().includes("height")
+    );
+
+    if (
+      !depthTimeSeries ||
+      !depthTimeSeries.values ||
+      !depthTimeSeries.values[0]?.value
+    ) {
+      return [];
+    }
+
+    // Extract the depth values with their dates
+    return depthTimeSeries.values[0].value
+      .filter((v) => v.value !== undefined && v.dateTime !== undefined)
+      .map((v) => ({
+        value: parseFloat(v.value as string),
+        date: v.dateTime as string
+      }))
+      .filter(item => !isNaN(item.value)); // Filter out any NaN values
+  } catch (error) {
+    logger.error("Error extracting historical depth values from metadata:", error);
     return [];
   }
 }
@@ -420,4 +505,56 @@ export function clearMetadataCache() {
   logger.info(
     "Creek metadata cache cleared, will fetch fresh data from USGS API",
   );
+}
+
+/**
+ * Fetches one year of historical data for a creek from USGS API
+ * This is used for calculating true baselines based on long-term data
+ * 
+ * @param usgsId The USGS station ID
+ * @param parameterCd The parameter code(s) to fetch (default: 00060,00065 for flow and depth)
+ * @returns Promise resolving to the historical data
+ */
+export async function fetchOneYearHistoricalData(
+  usgsId: string,
+  parameterCd: string = '00060,00065'
+): Promise<USGSApiResponse> {
+  try {
+    logger.info(`Fetching one year historical data for creek ${usgsId}`);
+    
+    // Calculate date range for the past year (365 days)
+    const endDate = new Date();
+    const startDate = new Date();
+    startDate.setFullYear(endDate.getFullYear() - 1); // Go back one year
+    
+    // Format dates for USGS API (YYYY-MM-DD)
+    const startDateStr = startDate.toISOString().split('T')[0];
+    const endDateStr = endDate.toISOString().split('T')[0];
+    
+    // Construct USGS API URL with date range
+    // Using startDT and endDT params instead of period for a precise time range
+    const apiUrl = `https://waterservices.usgs.gov/nwis/dv/?format=json&sites=${usgsId}&parameterCd=${parameterCd}&startDT=${startDateStr}&endDT=${endDateStr}`;
+    
+    logger.info(`Fetching one year historical data for creek ${usgsId} from ${startDateStr} to ${endDateStr}`);
+    
+    // Fetch data from USGS API
+    const response = await fetch(apiUrl);
+    
+    if (!response.ok) {
+      throw new Error(`USGS API returned status ${response.status} for creek ${usgsId}`);
+    }
+    
+    const data = await response.json() as USGSApiResponse;
+    
+    // Check if we have time series data
+    if (!data?.value?.timeSeries || data.value.timeSeries.length === 0) {
+      logger.warn(`No historical data available for creek ${usgsId}`);
+      return { value: { timeSeries: [] } };
+    }
+    
+    return data;
+  } catch (error) {
+    logger.error(`Error fetching one year historical data for creek ${usgsId}:`, error);
+    throw error;
+  }
 }

@@ -15,6 +15,9 @@ import {
   refreshCreekMetadata,
   extractDepthValues,
   extractFlowValues,
+  extractHistoricalDepthValues,
+  extractHistoricalFlowValues,
+  fetchOneYearHistoricalData,
   getDepthUnit,
   getFlowUnit,
   USGSApiResponse,
@@ -100,59 +103,193 @@ export async function calculateBaselines() {
 }
 
 /**
- * Calculates baseline values for an individual creek
+ * Calculates long-term baseline values for an individual creek using historical data
  * @param creek The creek to calculate baselines for
  */
 async function calculateCreekBaseline(creek: CreekWithMetadata) {
   try {
-    logger.debug(`Calculating baseline for creek ${creek.usgsId} (${creek.name})`);
+    logger.debug(`Calculating long-term baseline for creek ${creek.usgsId} (${creek.name})`);
     
     if (!creek.metadata) {
       logger.warn(`Creek ${creek.usgsId} (${creek.name}) has no metadata, skipping baseline calculation`);
       return;
     }
     
-    // Extract depth and flow values from the metadata
-    const depthValues = extractDepthValues(creek.metadata);
-    const flowValues = extractFlowValues(creek.metadata);
+    // Fetch one year of historical data for more accurate baseline calculation
+    const historicalData = await fetchOneYearHistoricalData(creek.usgsId);
     
-    // Calculate the baseline values (most common value in the dataset)
-    const baselineDepth = calculateMostCommonValue(depthValues);
-    const baselineFlow = calculateMostCommonValue(flowValues);
+    // Extract historical depth and flow values
+    const historicalDepthValues = extractHistoricalDepthValues(historicalData);
+    const historicalFlowValues = extractHistoricalFlowValues(historicalData);
+    
+    // Calculate the baseline values from historical data
+    const baselineDepthData = calculateHistoricalDepthBaseline(historicalDepthValues);
+    const baselineFlowData = calculateHistoricalFlowBaseline(historicalFlowValues);
     
     // Get the units for display
     const depthUnit = getDepthUnit(creek.metadata);
     const flowUnit = getFlowUnit(creek.metadata);
     
+    // Format baseline values for storage
+    const baselineDepth = baselineDepthData?.mean?.toFixed(2) || null;
+    const baselineFlow = baselineFlowData?.mean?.toFixed(2) || null;
+    
+    // Include additional baseline data in the metadata
+    const baselineMetadata = {
+      depth: {
+        mean: baselineDepthData?.mean?.toFixed(2) || null,
+        min: baselineDepthData?.min?.toFixed(2) || null,
+        lowNormal: baselineDepthData?.lowNormal?.toFixed(2) || null,
+        median: baselineDepthData?.median?.toFixed(2) || null,
+        samplesAnalyzed: historicalDepthValues.length
+      },
+      flow: {
+        mean: baselineFlowData?.mean?.toFixed(2) || null,
+        min: baselineFlowData?.min?.toFixed(2) || null,
+        lowNormal: baselineFlowData?.lowNormal?.toFixed(2) || null,
+        median: baselineFlowData?.median?.toFixed(2) || null,
+        samplesAnalyzed: historicalFlowValues.length
+      },
+      calculationMethod: 'historical-1-year',
+      dateRange: {
+        start: historicalDepthValues.length > 0 ? historicalDepthValues[0].date : null,
+        end: historicalDepthValues.length > 0 ? historicalDepthValues[historicalDepthValues.length - 1].date : null
+      }
+    };
+    
     // Update the creek record with the baseline values
-    // Note: We're storing unit information in the metadata now since the schema doesn't have dedicated unit columns
     const [updatedCreek] = await db
       .update(creeks)
       .set({
-        baselineDepth: baselineDepth !== undefined ? baselineDepth : null,
-        baselineFlow: baselineFlow !== undefined ? baselineFlow : null,
+        baselineDepth: baselineDepth,
+        baselineFlow: baselineFlow,
         baselineLastUpdated: new Date(),
-        // Store units in metadata if it exists
+        // Store units and detailed baseline data in metadata
         metadata: creek.metadata ? {
           ...creek.metadata,
           baselineUnits: {
             depth: depthUnit,
             flow: flowUnit
-          }
+          },
+          baselineData: baselineMetadata
         } : null
       })
       .where(eq(creeks.id, creek.id))
       .returning();
     
     logger.info(
-      `Baseline updated for creek ${creek.usgsId} (${creek.name}): ` +
-      `depth=${baselineDepth || 'N/A'}${depthUnit}, flow=${baselineFlow || 'N/A'}${flowUnit}`
+      `Long-term baseline updated for creek ${creek.usgsId} (${creek.name}): ` +
+      `depth=${baselineDepth || 'N/A'}${depthUnit} (analyzed ${historicalDepthValues.length} samples), ` +
+      `flow=${baselineFlow || 'N/A'}${flowUnit} (analyzed ${historicalFlowValues.length} samples)`
     );
     
     return updatedCreek;
   } catch (error) {
-    logger.error(`Error calculating baseline for creek ${creek.usgsId}:`, error);
+    logger.error(`Error calculating long-term baseline for creek ${creek.usgsId}:`, error);
     throw error;
+  }
+}
+
+/**
+ * Calculates baseline statistics for historical depth values
+ * @param values Array of depth values with dates
+ * @returns Object with calculated baseline statistics
+ */
+function calculateHistoricalDepthBaseline(values: Array<{value: number, date: string}>) {
+  if (!values || values.length === 0) {
+    return null;
+  }
+  
+  try {
+    // Extract just the numeric values
+    const numericValues = values.map(v => v.value).filter(v => !isNaN(v));
+    
+    if (numericValues.length === 0) {
+      return null;
+    }
+    
+    // Sort values for calculations
+    numericValues.sort((a, b) => a - b);
+    
+    // Calculate statistics
+    const min = numericValues[0];
+    const max = numericValues[numericValues.length - 1];
+    const sum = numericValues.reduce((a, b) => a + b, 0);
+    const mean = sum / numericValues.length;
+    
+    // Calculate median
+    const mid = Math.floor(numericValues.length / 2);
+    const median = numericValues.length % 2 === 0 
+      ? (numericValues[mid - 1] + numericValues[mid]) / 2 
+      : numericValues[mid];
+    
+    // Calculate low normal (roughly 20th percentile)
+    // This gives a value that's above the absolute lowest but still represents low-normal conditions
+    const lowIndex = Math.floor(numericValues.length * 0.2);
+    const lowNormal = numericValues[lowIndex];
+    
+    return {
+      min,
+      max,
+      mean,
+      median,
+      lowNormal,
+      count: numericValues.length
+    };
+  } catch (error) {
+    logger.error('Error calculating historical depth baseline:', error);
+    return null;
+  }
+}
+
+/**
+ * Calculates baseline statistics for historical flow values
+ * @param values Array of flow values with dates
+ * @returns Object with calculated baseline statistics
+ */
+function calculateHistoricalFlowBaseline(values: Array<{value: number, date: string}>) {
+  if (!values || values.length === 0) {
+    return null;
+  }
+  
+  try {
+    // Extract just the numeric values
+    const numericValues = values.map(v => v.value).filter(v => !isNaN(v));
+    
+    if (numericValues.length === 0) {
+      return null;
+    }
+    
+    // Sort values for calculations
+    numericValues.sort((a, b) => a - b);
+    
+    // Calculate statistics
+    const min = numericValues[0];
+    const max = numericValues[numericValues.length - 1];
+    const sum = numericValues.reduce((a, b) => a + b, 0);
+    const mean = sum / numericValues.length;
+    
+    // Calculate median
+    const mid = Math.floor(numericValues.length / 2);
+    const median = numericValues.length % 2 === 0 
+      ? (numericValues[mid - 1] + numericValues[mid]) / 2 
+      : numericValues[mid];
+    
+    // Calculate low normal (roughly 20th percentile)
+    const lowIndex = Math.floor(numericValues.length * 0.2);
+    const lowNormal = numericValues[lowIndex];
+    
+    return {
+      min,
+      max,
+      mean,
+      median,
+      lowNormal,
+      count: numericValues.length
+    };
+  } catch (error) {
+    logger.error('Error calculating historical flow baseline:', error);
+    return null;
   }
 }
 
