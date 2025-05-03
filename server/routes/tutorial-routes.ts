@@ -1063,13 +1063,19 @@ router.delete('/:id', async (req, res) => {
       return res.status(403).json({ error: 'Admin permission required' });
     }
 
-    // Delete all steps first (due to foreign key constraints)
+    // Delete user progress first
+    await db.execute(`
+      DELETE FROM "user_tutorial_progress"
+      WHERE "tutorialId" = ${tutorialId}
+    `);
+
+    // Then delete steps
     await db.execute(`
       DELETE FROM "tutorial_steps"
       WHERE "tutorialId" = ${tutorialId}
     `);
 
-    // Delete the tutorial
+    // Finally delete the tutorial
     await db.execute(`
       DELETE FROM "tutorials"
       WHERE "id" = ${tutorialId}
