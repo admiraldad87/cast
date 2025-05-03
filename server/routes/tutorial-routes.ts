@@ -756,9 +756,47 @@ router.post('/progress', async (req, res) => {
       // Award BassCoins if completing tutorial
       if (completed === true) {
         try {
-          // Import the bassCoins types/functions
-          const { awardBassCoins } = require('../utils/bass-coins');
-          await awardBassCoins(userId, 'tutorial_completion', 50, `Completed tutorial: ${tutorialId}`);
+          // Try to award BassCoins, but don't fail if it doesn't work
+          // We'll just import from db directly and create balance entries instead
+          // since require() doesn't work with ESM modules
+          
+          console.log(`Awarding BassCoins for completing tutorial ${tutorialId} to user ${userId}`);
+          
+          // Get the current balance
+          const { rows: balanceRows } = await db.execute(`
+            SELECT bass_coin_balance FROM users
+            WHERE id = ${userId}
+          `);
+          
+          const currentBalance = parseFloat(balanceRows[0]?.bass_coin_balance || '0');
+          const awardAmount = 50; // Points for completing a tutorial
+          const newBalance = currentBalance + awardAmount;
+          
+          // Update the user's balance
+          await db.execute(`
+            UPDATE users 
+            SET bass_coin_balance = ${newBalance}
+            WHERE id = ${userId}
+          `);
+          
+          // Record the transaction
+          await db.execute(`
+            INSERT INTO bass_coin_transactions (
+              user_id, 
+              amount, 
+              transaction_type, 
+              description, 
+              created_at
+            ) VALUES (
+              ${userId}, 
+              ${awardAmount}, 
+              'tutorial_completion', 
+              'Completed tutorial: ${tutorialId}', 
+              '${new Date().toISOString()}'
+            )
+          `);
+          
+          console.log(`Successfully awarded ${awardAmount} BassCoins to user ${userId}`);
         } catch (coinError) {
           console.error('Error awarding BassCoins for tutorial completion:', coinError);
           // Continue even if BassCoins award fails
