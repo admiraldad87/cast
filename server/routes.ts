@@ -21,9 +21,9 @@ import seoRoutes from "./routes/seo-routes";
 import creatorTypesRoutes from "./routes/admin/creator-types";
 import creatorLevelsRoutes from "./routes/admin/creator-levels";
 import cmsRoutes from "./routes/cms-routes";
+import tutorialRoutes from "./routes/tutorial-routes";
 import { faqs, insertFaqSchema } from '@shared/schema';
 import { eq } from 'drizzle-orm';
-// Tutorial routes are now directly integrated in this file
 import {
   casts,
   creators,
@@ -7668,6 +7668,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   app.use('/api/seo', seoRoutes); // Add SEO management routes
   app.use('/api/cms', cmsRoutes); // Add custom CMS integration
   app.use('/', countyRoutes); // Add county filtering routes
+  app.use('/api/tutorials', tutorialRoutes); // Add tutorial routes
   
   // Add CMS Pages menu item (one-time endpoint)
   app.post("/api/add-cms-menu", async (req, res) => {
@@ -8356,104 +8357,5 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     }
   });
 
-  // Find tutorials for a specific page route
-  app.get('/api/tutorials/by-route', async (req, res) => {
-    try {
-      const route = req.query.route as string;
-      const userId = req.user?.id;
 
-      if (!userId) {
-        return res.status(401).json({ error: 'Authentication required' });
-      }
-
-      if (!route) {
-        return res.status(400).json({ error: 'Route parameter is required' });
-      }
-
-      console.log(`Looking for tutorials for route: ${route}`);
-
-      // Find tutorials that match the current route
-      const { rows: matchingTutorials } = await db.execute(`
-        SELECT t.*, s.id as step_id, s.title as step_title, s.content, s."stepType", s."stepReward", s."order"
-        FROM "tutorials" t
-        LEFT JOIN "tutorial_steps" s ON t.id = s."tutorialId"
-        WHERE t."triggerPage" = '${route.replace(/'/g, "''")}'
-        AND t."status" = 'published' 
-        AND t."autoStart" = true
-        ORDER BY s."order" ASC
-      `);
-
-      console.log('Found tutorials for route:', route, matchingTutorials.length > 0 ? 'Yes' : 'No');
-
-      if (!matchingTutorials || matchingTutorials.length === 0) {
-        return res.json({ tutorials: [] });
-      }
-
-      // Get tutorial IDs for the matched tutorials
-      const tutorialIds = [...new Set(matchingTutorials.map(t => Number(t.id)))];
-
-      // Check user progress for these tutorials
-      const { rows: userProgress } = await db.execute(`
-        SELECT * FROM "user_tutorial_progress"
-        WHERE "userId" = ${userId} AND "tutorialId" IN (${tutorialIds.join(',')})
-      `);
-
-      // Create a map of tutorial ID to progress
-      const progressMap = userProgress.reduce((map, progress) => {
-        map[progress.tutorialId] = progress;
-        return map;
-      }, {});
-
-      // Fetch steps for these tutorials
-      const { rows: steps } = await db.execute(`
-        SELECT * FROM "tutorial_steps"
-        WHERE "tutorialId" IN (${tutorialIds.join(',')})
-        ORDER BY "tutorialId", "order" ASC
-      `);
-
-      // Group steps by tutorial ID
-      const stepsByTutorial = steps.reduce((map, step) => {
-        if (!map[step.tutorialId]) {
-          map[step.tutorialId] = [];
-        }
-        map[step.tutorialId].push(step);
-        return map;
-      }, {});
-
-      // Transform the raw tutorial data
-      const tutorials = tutorialIds.map(id => {
-        const tutorial = matchingTutorials.find(t => Number(t.id) === id);
-        const progress = progressMap[id];
-        const tutorialSteps = stepsByTutorial[id] || [];
-        
-        return {
-          id: Number(tutorial.id),
-          title: tutorial.title,
-          description: tutorial.description,
-          icon: tutorial.icon,
-          totalReward: tutorial.totalReward,
-          requiredRole: tutorial.requiredRole,
-          status: tutorial.status,
-          isOnboarding: tutorial.isOnboarding,
-          autoStart: tutorial.autoStart,
-          skippable: tutorial.skippable,
-          triggerPage: tutorial.triggerPage,
-          createdAt: tutorial.createdAt,
-          updatedAt: tutorial.updatedAt,
-          steps: tutorialSteps,
-          progress: progress ? {
-            currentStep: progress.currentStep || 0,
-            completed: Boolean(progress.completed),
-            skipped: Boolean(progress.skipped)
-          } : null,
-          shouldAutoStart: Boolean(tutorial.autoStart) && (!progress || (!progress.completed && !progress.skipped))
-        };
-      });
-
-      res.json({ tutorials });
-    } catch (error) {
-      console.error('Error finding tutorials for route:', error);
-      res.status(500).json({ error: 'Failed to find tutorials for route' });
-    }
-  });
 }
