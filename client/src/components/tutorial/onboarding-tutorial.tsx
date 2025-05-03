@@ -470,13 +470,11 @@ export function OnboardingTutorial({
   // Special case: If open isn't true then don't even render the dialog
   // This is crucial to prevent the backdrop from showing when dialog should be closed
   if (!open) {
-    console.log("Dialog is not open at all, returning null");
     return null;
   }
 
   // Case 1: Loading state
   if (isLoading) {
-    console.log("Showing tutorial loading screen");
     dialogContent = (
       <>
         <div className="mb-6">
@@ -493,7 +491,6 @@ export function OnboardingTutorial({
   } 
   // Case 2: Admin preview when tutorial shouldn't show
   else if (!shouldShow && externalOpen) {
-    console.log("Admin preview mode");
     dialogContent = (
       <>
         <div className="mb-6">
@@ -510,7 +507,6 @@ export function OnboardingTutorial({
   } 
   // Case 3: Tutorial shouldn't show at all
   else if (!shouldShow) {
-    console.log("Tutorial shouldn't show at all (shouldShow is false), returning null");
     // Don't show any dialog
     return null;
   }
@@ -634,10 +630,7 @@ export function OnboardingTutorial({
           className="fixed inset-0 bg-background/80 backdrop-blur-sm transition-opacity animate-in fade-in" 
           onClick={() => {
             if (!showCompletionAnimation) {
-              console.log("Closing tutorial dialog from backdrop click");
               setOpen(false);
-            } else {
-              console.log("Ignoring backdrop click during animation");
             }
           }}
           data-testid="dialog-backdrop"
@@ -654,7 +647,6 @@ export function OnboardingTutorial({
               className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none"
               onClick={() => {
                 if (!showCompletionAnimation) {
-                  console.log("Closing tutorial dialog from X button");
                   setOpen(false);
                 }
               }}
@@ -673,23 +665,24 @@ export function OnboardingTutorial({
     );
   };
 
-  // Handle completion, with clear logging
+  // Handle completion quietly, without console logs
   const handleCompletionFinished = () => {
-    console.log("Tutorial completion animation finished");
     setShowCompletionAnimation(false);
     
     // First close the dialog to prevent backdrop issues
     setOpen(false);
     
     // Clean up the DOM completely to avoid any ghost elements
-    const dialogElements = document.querySelectorAll('.tutorial-dialog-container');
-    dialogElements.forEach(element => {
-      console.log("Removing tutorial dialog element from DOM");
-      element.remove();
-    });
+    try {
+      const dialogElements = document.querySelectorAll('.tutorial-dialog-container');
+      dialogElements.forEach(element => {
+        element.remove();
+      });
+    } catch (error) {
+      // Silently handle any DOM removal errors
+    }
     
     // Force refresh bass coins balance and user data
-    console.log("Invalidating user data queries");
     queryClient.invalidateQueries({ 
       queryKey: ["/api/user/bass-coins"],
       exact: true,
@@ -709,11 +702,8 @@ export function OnboardingTutorial({
     });
     
     // Force a refetch of the user data to ensure we have fresh data
-    console.log("Refetching user data");
     queryClient.refetchQueries({ queryKey: ["/api/user/bass-coins"] });
     queryClient.refetchQueries({ queryKey: ["/api/user"] });
-    
-    console.log("Tutorial completed! Refreshing bass coins balance data.");
   };
   
   // Render both the dialog and animation
