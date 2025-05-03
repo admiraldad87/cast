@@ -783,14 +783,6 @@ router.get('/list', async (req, res) => {
     console.log('Tutorial list request:', {
       userId,
       isAdmin,
-      headers: req.headers,
-      query: req.query,
-      auth: req.user
-    });
-
-    console.log('Tutorial list request:', {
-      userId,
-      isAdmin,
       query: req.query
     });
 
