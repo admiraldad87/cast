@@ -1,14 +1,14 @@
-import { useState, useEffect, useTransition, lazy, Suspense, useCallback } from 'react';
+import React, { useState, useEffect, useTransition, lazy, Suspense, useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useLocation } from 'wouter';
 import { 
-  Dialog, 
   DialogContent, 
   DialogHeader, 
   DialogTitle, 
   DialogDescription,
   DialogFooter
 } from '@/components/ui/dialog';
+import { useTutorialDialog } from './tutorial-dialog-provider';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { apiRequest } from '@/lib/queryClient';
@@ -645,6 +645,8 @@ export function OnboardingTutorial({
         rewardAmount={totalReward}
         onComplete={() => {
           setShowCompletionAnimation(false);
+          
+          // First close the dialog to prevent backdrop issues
           setOpen(false);
           
           // Force refresh bass coins balance and user data
@@ -675,25 +677,30 @@ export function OnboardingTutorial({
         }}
       />
 
-      {/* Single Dialog component with conditional content */}
-      <Dialog 
-        open={open} 
-        onOpenChange={(value) => {
-          console.log("Dialog onOpenChange:", value, "animation showing:", showCompletionAnimation);
-          // Prevent closing the dialog while showing completion animation
-          if (!showCompletionAnimation) {
-            setOpen(value);
-          } else {
-            console.log("Preventing dialog close while animation is showing");
-            // If trying to close while animation is showing, wait for animation to finish
-            if (!value) {
-              console.log("Manual close attempted during animation - let animation handle closing");
-            }
-          }
-        }}
-      >
-        {dialogContent}
-      </Dialog>
+      {/* Only render the dialog when it should be open */}
+      {open ? (
+        // When in this exact component, always create a fresh dialog
+        // Using React.createElement to prevent stale closures
+        React.createElement(
+          "div", 
+          {
+            key: `tutorial-dialog-${Math.random()}`,
+            className: "tutorial-dialog-wrapper"
+          },
+          <div className="fixed inset-0 z-50" onClick={() => setOpen(false)}>
+            <div 
+              className="fixed inset-0 bg-background/80 backdrop-blur-sm transition-opacity animate-in fade-in" 
+              onClick={() => setOpen(false)}
+            />
+            <div 
+              className="fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border bg-background p-6 shadow-lg duration-200 animate-in fade-in-90 slide-in-from-bottom-10 sm:rounded-lg md:w-full"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {dialogContent}
+            </div>
+          </div>
+        )
+      ) : null}
     </>
   );
 }
