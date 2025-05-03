@@ -1278,50 +1278,70 @@ router.delete('/:tutorialId/steps/:stepId', async (req, res) => {
       return res.status(403).json({ error: 'Admin permission required' });
     }
 
-    // Check if step exists
-    const { rows: existingRows } = await db.execute(`
-      SELECT * FROM "tutorial_steps" 
-      WHERE "id" = ${stepId} AND "tutorialId" = ${tutorialId}
-    `);
+    console.log(`Attempting to delete tutorial step with ID: ${stepId} from tutorial ${tutorialId}`);
 
-    if (existingRows.length === 0) {
+    // Check if step exists using Drizzle query
+    const existingStep = await db.query.tutorialSteps.findFirst({
+      where: and(
+        eq(tutorialSteps.id, stepId),
+        eq(tutorialSteps.tutorialId, tutorialId)
+      )
+    });
+
+    if (!existingStep) {
       return res.status(404).json({ error: 'Tutorial step not found' });
     }
 
-    // Delete step
-    await db.execute(`
-      DELETE FROM "tutorial_steps"
-      WHERE "id" = ${stepId} AND "tutorialId" = ${tutorialId}
-    `);
+    // Use transaction to ensure consistency
+    await db.transaction(async (tx) => {
+      // Delete step
+      await tx.delete(tutorialSteps)
+        .where(and(
+          eq(tutorialSteps.id, stepId),
+          eq(tutorialSteps.tutorialId, tutorialId)
+        ));
+      console.log(`Deleted step ${stepId} from tutorial ${tutorialId}`);
 
-    // Update the tutorial's totalReward
-    await db.execute(`
-      UPDATE "tutorials"
-      SET "totalReward" = (
-        SELECT COALESCE(SUM("stepReward"), 0)
-        FROM "tutorial_steps"
-        WHERE "tutorialId" = ${tutorialId}
-      )
-      WHERE "id" = ${tutorialId}
-    `);
+      // Sum the remaining steps' rewards and update the tutorial
+      const remainingSteps = await tx.query.tutorialSteps.findMany({
+        where: eq(tutorialSteps.tutorialId, tutorialId)
+      });
 
-    // Reorder remaining steps if needed
-    await db.execute(`
-      WITH ordered_steps AS (
-        SELECT id, ROW_NUMBER() OVER (ORDER BY "order") as new_order
-        FROM "tutorial_steps"
-        WHERE "tutorialId" = ${tutorialId}
-      )
-      UPDATE "tutorial_steps" 
-      SET "order" = ordered_steps.new_order
-      FROM ordered_steps
-      WHERE "tutorial_steps"."id" = ordered_steps.id
-    `);
+      // Calculate total reward from remaining steps
+      const totalReward = remainingSteps.reduce(
+        (sum, step) => sum + (typeof step.stepReward === 'string' 
+          ? parseFloat(step.stepReward) 
+          : (step.stepReward || 0)),
+        0
+      );
 
+      // Update the tutorial's totalReward
+      await tx.update(tutorials)
+        .set({ totalReward })
+        .where(eq(tutorials.id, tutorialId));
+      console.log(`Updated tutorial ${tutorialId} total reward to ${totalReward}`);
+
+      // Reorder remaining steps
+      // First get all steps ordered correctly
+      const orderedSteps = await tx.query.tutorialSteps.findMany({
+        where: eq(tutorialSteps.tutorialId, tutorialId),
+        orderBy: asc(tutorialSteps.order)
+      });
+
+      // Then update each step with its new order
+      for (let i = 0; i < orderedSteps.length; i++) {
+        await tx.update(tutorialSteps)
+          .set({ order: i + 1 })
+          .where(eq(tutorialSteps.id, orderedSteps[i].id));
+      }
+      console.log(`Reordered ${orderedSteps.length} remaining steps for tutorial ${tutorialId}`);
+    });
+
+    console.log(`Successfully deleted tutorial step ${stepId} from tutorial ${tutorialId}`);
     res.json({ success: true, message: 'Tutorial step deleted successfully' });
   } catch (error) {
     console.error('Error deleting tutorial step:', error);
-    res.status(500).json({ error: 'Failed to delete tutorial step' });
+    res.status(500).json({ error: 'Failed to delete tutorial step', details: error.message });
   }
 });
 
