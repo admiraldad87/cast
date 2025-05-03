@@ -428,6 +428,202 @@ router.post('/skip', async (req, res) => {
 });
 
 // Update current tutorial step
+// Universal progress endpoint that can handle step updates, completion, and skipping
+router.post('/progress', async (req, res) => {
+  try {
+    let { tutorialId, step, completed, skipped } = req.body;
+    
+    // If no tutorial ID provided, find the onboarding tutorial
+    if (!tutorialId) {
+      tutorialId = await findOnboardingTutorialId();
+      if (!tutorialId) {
+        return res.status(404).json({ error: 'No tutorial found' });
+      }
+    }
+
+    const userId = req.user?.id;
+
+    if (!userId) {
+      return res.status(401).json({ error: 'Authentication required' });
+    }
+    
+    // Handle guest users (userId = -1) by returning success without attempting DB operations
+    if (userId === -1) {
+      return res.json({ success: true, message: 'Tutorial progress acknowledged (guest mode)' });
+    }
+
+    // Use raw SQL to check if there's existing progress
+    const { rows } = await db.execute(`
+      SELECT * FROM "user_tutorial_progress" 
+      WHERE "userId" = ${userId} AND "tutorialId" = ${tutorialId}
+    `);
+
+    const existingProgress = rows.length > 0 ? rows[0] : null;
+    const now = new Date().toISOString();
+
+    try {
+      // Handle different types of progress updates
+      if (existingProgress) {
+        // Prepare update statements based on what was provided
+        let updates = [];
+        
+        if (step !== undefined) {
+          // Check what columns exist in the table
+          const { rows: columnInfo } = await db.execute(`
+            SELECT column_name 
+            FROM information_schema.columns 
+            WHERE table_name = 'user_tutorial_progress'
+          `);
+
+          const columns = columnInfo.map(col => ((col.column_name as string) || '').toLowerCase());
+          
+          // Determine correct column name for step
+          let stepColumnName = "currentStepId";
+          if (!columns.includes("currentstepid") && columns.includes("currentstep")) {
+            stepColumnName = "currentStep";
+          }
+          
+          updates.push(`"${stepColumnName}" = ${step}`);
+        }
+        
+        if (completed === true) {
+          updates.push(`"completed" = true`);
+          updates.push(`"completedAt" = '${now}'`);
+          // If marking as completed, also ensure it's not skipped
+          updates.push(`"skipped" = false`);
+        }
+        
+        if (skipped === true) {
+          updates.push(`"skipped" = true`);
+          updates.push(`"skippedAt" = '${now}'`);
+        }
+        
+        // Add updatedAt if it exists
+        const { rows: columnCheck } = await db.execute(`
+          SELECT column_name 
+          FROM information_schema.columns 
+          WHERE table_name = 'user_tutorial_progress' AND column_name = 'updatedAt'
+        `);
+        
+        if (columnCheck.length > 0) {
+          updates.push(`"updatedAt" = '${now}'`);
+        }
+        
+        // Only run update if we have something to update
+        if (updates.length > 0) {
+          await db.execute(`
+            UPDATE "user_tutorial_progress" 
+            SET ${updates.join(', ')}
+            WHERE "id" = ${existingProgress.id}
+          `);
+        }
+      } else {
+        // Create new progress record if none exists
+        // First check for valid steps
+        const { rows: stepsCheck } = await db.execute(`
+          SELECT id FROM "tutorial_steps" 
+          WHERE "tutorialId" = ${tutorialId}
+          ORDER BY "order" ASC
+          LIMIT 1
+        `);
+
+        const firstStepId = stepsCheck.length > 0 ? stepsCheck[0].id : null;
+        
+        // Build insert columns and values
+        let columns = ['"userId"', '"tutorialId"'];
+        let values = [`${userId}`, `${tutorialId}`];
+        
+        // Default values
+        let completedVal = completed === true;
+        let skippedVal = skipped === true;
+        
+        columns.push('"completed"');
+        values.push(completedVal ? 'true' : 'false');
+        
+        columns.push('"skipped"');
+        values.push(skippedVal ? 'true' : 'false');
+        
+        // Handle step
+        // Check what columns exist in the table
+        const { rows: columnInfo } = await db.execute(`
+          SELECT column_name 
+          FROM information_schema.columns 
+          WHERE table_name = 'user_tutorial_progress'
+        `);
+
+        const columns_list = columnInfo.map(col => ((col.column_name as string) || '').toLowerCase());
+        
+        // Determine correct column name for step
+        let stepColumnName = "currentStepId";
+        if (!columns_list.includes("currentstepid") && columns_list.includes("currentstep")) {
+          stepColumnName = "currentStep";
+        }
+        
+        // Add step if provided, otherwise use first step
+        if (step !== undefined) {
+          columns.push(`"${stepColumnName}"`);
+          values.push(`${step}`);
+        } else if (firstStepId !== null) {
+          columns.push(`"${stepColumnName}"`);
+          values.push(`${firstStepId}`);
+        }
+        
+        // Add timestamps as needed
+        if (completedVal) {
+          columns.push('"completedAt"');
+          values.push(`'${now}'`);
+        }
+        
+        if (skippedVal) {
+          columns.push('"skippedAt"');
+          values.push(`'${now}'`);
+        }
+        
+        // Check for createdAt and updatedAt columns
+        if (columns_list.includes("createdat")) {
+          columns.push('"createdAt"');
+          values.push(`'${now}'`);
+        }
+        
+        if (columns_list.includes("updatedat")) {
+          columns.push('"updatedAt"');
+          values.push(`'${now}'`);
+        }
+        
+        // Create new record
+        await db.execute(`
+          INSERT INTO "user_tutorial_progress" (${columns.join(', ')})
+          VALUES (${values.join(', ')})
+        `);
+      }
+      
+      // Award BassCoins if completing tutorial
+      if (completed === true) {
+        try {
+          // Import the bassCoins types/functions
+          const { awardBassCoins } = require('../utils/bass-coins');
+          await awardBassCoins(userId, 'tutorial_completion', 50, `Completed tutorial: ${tutorialId}`);
+        } catch (coinError) {
+          console.error('Error awarding BassCoins for tutorial completion:', coinError);
+          // Continue even if BassCoins award fails
+        }
+      }
+
+      res.json({ success: true, message: 'Tutorial progress updated' });
+    } catch (dbError: any) {
+      console.error("Database operation error:", dbError);
+      return res.status(500).json({ 
+        error: 'Failed to update tutorial progress', 
+        details: dbError?.message || "Unknown database error"
+      });
+    }
+  } catch (error) {
+    console.error('Error updating tutorial progress:', error);
+    res.status(500).json({ error: 'Failed to update tutorial progress' });
+  }
+});
+
+// Keeping the existing update-step endpoint for backward compatibility
 router.post('/update-step', async (req, res) => {
   try {
     let { tutorialId, step } = req.body;
