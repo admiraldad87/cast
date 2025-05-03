@@ -25,7 +25,9 @@ const CreekBaselineRecalculation = () => {
   // Mutation for triggering the baseline recalculation
   const recalculateMutation = useMutation({
     mutationFn: async () => {
-      return await apiRequest('POST', '/api/admin/creeks/recalculate-all-baselines');
+      return await apiRequest('/api/admin/creeks/recalculate-all-baselines', {
+        method: 'POST'
+      });
     },
     onMutate: () => {
       setIsInProgress(true);
@@ -83,8 +85,8 @@ const CreekBaselineRecalculation = () => {
         </div>
       </CardHeader>
       <CardContent>
-        <Alert variant="warning" className="mb-4">
-          <AlertTriangle className="h-4 w-4" />
+        <Alert className="mb-4 border-amber-500 bg-amber-50 dark:bg-amber-950/20">
+          <AlertTriangle className="h-4 w-4 text-amber-600" />
           <AlertTitle>Important</AlertTitle>
           <AlertDescription>
             This process will recalculate baselines for ALL creeks using one year of historical data.

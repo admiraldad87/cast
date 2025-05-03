@@ -517,6 +517,16 @@ function Router() {
           )}
         />
         <Route
+          path="/admin/creek-management"
+          component={() => (
+            <ProtectedRoute
+              component={CreekManagement}
+              requireAdmin
+              layout={AdminLayout}
+            />
+          )}
+        />
+        <Route
           path="/admin/creator-types"
           component={() => (
             <ProtectedRoute
@@ -721,7 +731,6 @@ import MainLayout from "@/components/layout/main-layout";
 import AdminUsers from "@/pages/admin/users";
 import AdminCasts from "@/pages/admin/casts";
 import AdminCreators from "@/pages/admin/creators";
-import CreekManagement from "@/components/admin/creek-management";
 import AdminCategories from "@/pages/admin/categories";
 import BlogCategories from "@/pages/admin/blog-categories";
 import PermissionsMatrix from "@/pages/admin/permissions";
@@ -735,6 +744,7 @@ import VerifyCreatorPage from "@/pages/verify-creator";
 import FAQPage from "@/pages/faq";
 import FAQManagement from "@/pages/admin/faq-management"; 
 import SEOManager from "@/pages/admin/seo-manager";
+import CreekManagement from "@/pages/admin/creek-management";
 
 
 export default App;
