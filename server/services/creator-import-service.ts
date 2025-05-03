@@ -9,7 +9,7 @@ import { db } from '../db';
 import { creators as creatorsTable, casts as castsTable } from '../../db/schema';
 import { eq } from 'drizzle-orm';
 import { youtubeService, YouTubeCreatorData, YouTubeVideoData } from './youtube-service';
-import { slugify } from '../utils/string-utils';
+import { toSlug } from '../utils/string-utils';
 import { logger } from '../utils/logger';
 
 // Interface for imported creator result
@@ -66,7 +66,7 @@ class CreatorImportService {
           .execute();
       } else {
         // Create a new creator
-        const creatorUsername = `@${slugify(channelInfo.title)}`;
+        const creatorUsername = `@${toSlug(channelInfo.title)}`;
         
         // Check if the username already exists
         const existingUsername = await db.select()
@@ -75,7 +75,7 @@ class CreatorImportService {
           .execute();
         
         const finalUsername = existingUsername.length > 0 
-          ? `@${slugify(channelInfo.title)}-${Date.now().toString().substring(8)}` 
+          ? `@${toSlug(channelInfo.title)}-${Date.now().toString().substring(8)}` 
           : creatorUsername;
         
         const [newCreator] = await db.insert(creatorsTable)

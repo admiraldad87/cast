@@ -60,17 +60,23 @@ export default function CreatorImport() {
     queryFn: async () => {
       if (!previewUrl) return null;
       try {
-        const res = await fetch(`/api/admin/creators/preview/youtube?url=${encodeURIComponent(previewUrl)}`);
-        const data = await res.json();
+        // Use apiRequest from queryClient which properly handles cookies for auth
+        const res = await apiRequest(`/api/admin/creators/preview/youtube?url=${encodeURIComponent(previewUrl)}`);
         
-        if (data.success && data.channelInfo) {
-          setChannelPreview(data.channelInfo);
-          return data.channelInfo;
+        if (res.success && res.channelInfo) {
+          setChannelPreview(res.channelInfo);
+          return res.channelInfo;
         }
+        
+        if (!res.success) {
+          console.error('Preview API error:', res.message);
+          throw new Error(res.message || 'Failed to preview channel');
+        }
+        
         return null;
       } catch (error) {
         console.error('Failed to fetch channel preview:', error);
-        return null;
+        throw error;
       }
     },
     enabled: !!previewUrl,
@@ -80,12 +86,22 @@ export default function CreatorImport() {
   // Import mutation
   const importMutation = useMutation({
     mutationFn: async (values: CreatorImportFormValues) => {
-      const res = await apiRequest('POST', '/api/admin/creators/import/youtube', values);
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.message || 'Failed to import creator');
+      try {
+        // Use modified apiRequest with correct signature
+        const data = await apiRequest('/api/admin/creators/import/youtube', {
+          method: 'POST',
+          data: values
+        });
+        
+        if (!data.success) {
+          throw new Error(data.message || 'Failed to import creator');
+        }
+        
+        return data.creator as ImportedCreator;
+      } catch (error) {
+        console.error('Import error:', error);
+        throw error;
       }
-      return data.creator as ImportedCreator;
     },
     onSuccess: (data) => {
       toast({
