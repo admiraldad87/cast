@@ -130,7 +130,11 @@ export function OnboardingTutorial({
   const steps = tutorialData?.steps?.sort((a, b) => a.order - b.order) || [];
   const currentStep = steps[currentStepIndex];
   const canSkip = tutorialData?.skippable !== false;
-  const shouldShow = !isLoading && tutorialData && steps.length > 0 && !shouldSkipOnRoute;
+  const shouldShow = !isLoading 
+    && tutorialData 
+    && steps.length > 0 
+    && !shouldSkipOnRoute 
+    && (user?.id && user.id !== -1); // Never show tutorials to guest users
   
   // Add debug logging to help diagnose tutorial display issues
   useEffect(() => {
@@ -143,9 +147,11 @@ export function OnboardingTutorial({
         console.log("Tutorial not showing: No steps found in tutorial");
       } else if (shouldSkipOnRoute) {
         console.log("Tutorial not showing: On a route where tutorials are skipped");
+      } else if (!user?.id || user.id === -1) {
+        console.log("Tutorial not showing: User is a guest (not logged in)");
       }
     }
-  }, [isLoading, tutorialData, steps.length, shouldSkipOnRoute, shouldShow]);
+  }, [isLoading, tutorialData, steps.length, shouldSkipOnRoute, shouldShow, user]);
   
   // Open state management
   const open = externalOpen !== undefined ? externalOpen : internalOpen;
@@ -245,9 +251,10 @@ export function OnboardingTutorial({
       return;
     }
     
-    // Only show tutorial to authenticated users who haven't completed it
+    // Only show tutorial to authenticated users (not guests) who haven't completed it
     if (
       user?.id && 
+      user.id !== -1 && // Never show tutorials to guest users (id = -1)
       tutorialStatus && 
       tutorialStatus.hasOwnProperty('completed') && 
       !tutorialStatus.completed && 
@@ -306,8 +313,15 @@ export function OnboardingTutorial({
         onComplete={() => {
           setShowCompletionAnimation(false);
           setOpen(false);
-          // Invalidate queries to refresh bass coins balance
+          // Invalidate queries to refresh bass coins balance and user data 
+          // (bass coins are part of the user object)
           queryClient.invalidateQueries({ queryKey: ["/api/user/bass-coins"] });
+          queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+          
+          // Also update any other related queries that might show the bass coins balance
+          queryClient.invalidateQueries({ queryKey: ["/api/user/stats"] });
+          
+          console.log("Tutorial completed! Refreshing bass coins balance data.");
         }}
       />
 
@@ -319,6 +333,17 @@ export function OnboardingTutorial({
         }
       }}>
         <DialogContent className="sm:max-w-[500px]" aria-describedby="tutorial-description">
+          <div className="absolute right-4 top-4">
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              onClick={() => setOpen(false)}
+              className="h-6 w-6 rounded-full"
+              aria-label="Close tutorial"
+            >
+              <XCircle className="h-4 w-4" />
+            </Button>
+          </div>
           <DialogHeader>
             <DialogTitle className="text-xl">
               {currentStep?.title || tutorialData?.title || "Tutorial"}
