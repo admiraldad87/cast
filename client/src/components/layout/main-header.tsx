@@ -189,7 +189,7 @@ export default function MainHeader() {
               )}
 
               <div className="flex items-center gap-2">
-                <BassCoinsDisplay />
+                <BassCoinsDisplay testTrigger={true} />
                 <div className="flex items-center gap-2">
                   <TooltipProvider>
                     <Tooltip>

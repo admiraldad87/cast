@@ -74,13 +74,13 @@ export function TutorialCompletionAnimation({
   // Immediately force close if needed after certain delay
   useEffect(() => {
     if (show) {
-      // Short hard timeout as a failsafe measure to ensure modal never gets stuck
+      // Very short hard timeout as a failsafe measure to ensure modal never gets stuck
       const forceCloseTimer = setTimeout(() => {
         if (onComplete) {
           console.log("Force closing completion animation due to timeout");
           onComplete();
         }
-      }, 2000); // Force close after 2 seconds no matter what
+      }, 1000); // Force close after 1 second no matter what
       
       return () => clearTimeout(forceCloseTimer);
     }
