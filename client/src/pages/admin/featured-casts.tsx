@@ -105,12 +105,50 @@ export default function AdminFeaturedCastsPage() {
 
     setDraftFeaturedCasts([...draftFeaturedCasts, newFeaturedCast]);
     setHasUnsavedChanges(true);
+    
+    // Update the isFeatured status in the casts list UI immediately
+    if (allCastsData) {
+      const updatedCasts = allCastsData.casts.map(c => 
+        c.id === castId ? { ...c, isFeatured: true } : c
+      );
+      
+      // Create a new object to trigger re-render
+      const updatedAllCastsData = {
+        ...allCastsData,
+        casts: updatedCasts
+      };
+      
+      // Update react-query cache with our modified data
+      queryClient.setQueryData(
+        ['/api/admin/featured-casts/all-casts', currentPage, 50, debouncedSearchTerm], 
+        updatedAllCastsData
+      );
+    }
   };
 
   // Handle removing a cast from featured
   const handleRemoveFromFeatured = (castId: number) => {
     setDraftFeaturedCasts(draftFeaturedCasts.filter(fc => fc.castId !== castId));
     setHasUnsavedChanges(true);
+    
+    // Update the isFeatured status in the casts list UI immediately
+    if (allCastsData) {
+      const updatedCasts = allCastsData.casts.map(c => 
+        c.id === castId ? { ...c, isFeatured: false } : c
+      );
+      
+      // Create a new object to trigger re-render
+      const updatedAllCastsData = {
+        ...allCastsData,
+        casts: updatedCasts
+      };
+      
+      // Update react-query cache with our modified data
+      queryClient.setQueryData(
+        ['/api/admin/featured-casts/all-casts', currentPage, 50, debouncedSearchTerm], 
+        updatedAllCastsData
+      );
+    }
   };
 
   // Handle saving changes
@@ -131,6 +169,7 @@ export default function AdminFeaturedCastsPage() {
       // Invalidate queries to refresh data
       queryClient.invalidateQueries({ queryKey: ['/api/admin/featured-casts'] });
       queryClient.invalidateQueries({ queryKey: ['/api/featured-casts'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/featured-casts/all-casts'] });
       
       toast({
         title: "Changes Saved",
