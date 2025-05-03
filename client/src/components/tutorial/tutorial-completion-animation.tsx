@@ -21,22 +21,16 @@ export function TutorialCompletionAnimation({
   // Get the current balance location
   useEffect(() => {
     if (show) {
-      console.log("Tutorial completion animation showing");
-      
       // Find the bass coins display in the header
       setTimeout(() => {
         const bassCoinsElement = document.querySelector("[data-bass-coins-display]");
-        console.log("Looking for bass coins element:", bassCoinsElement);
         
         if (bassCoinsElement) {
           const rect = bassCoinsElement.getBoundingClientRect();
-          console.log("Found bass coins position:", rect.left, rect.top);
           setBassCoinsPosition({
             x: rect.left + rect.width / 2,
             y: rect.top + rect.height / 2
           });
-        } else {
-          console.log("Bass coins display element not found in DOM");
         }
         
         // Generate celebration particles
@@ -53,7 +47,6 @@ export function TutorialCompletionAnimation({
   // Generate flying coins (in a separate effect to ensure we have position)
   useEffect(() => {
     if (show && bassCoinsPosition && rewardAmount > 0) {
-      console.log("Generating flying coins animation to", bassCoinsPosition);
       const numCoins = Math.min(10, Math.max(3, Math.floor(rewardAmount / 5)));
       const newCoins = Array.from({ length: numCoins }, (_, i) => ({
         x: (Math.random() - 0.5) * 100,
@@ -67,10 +60,8 @@ export function TutorialCompletionAnimation({
   // Add animation auto-close timer
   useEffect(() => {
     if (show) {
-      console.log("Setting auto-close timer for completion animation");
       // Auto-close after 5 seconds to ensure we don't get stuck
       const timer = setTimeout(() => {
-        console.log("Auto-closing animation");
         if (onComplete) {
           onComplete();
         }
@@ -82,7 +73,6 @@ export function TutorialCompletionAnimation({
   
   return (
     <AnimatePresence onExitComplete={() => {
-      console.log("Animation exit complete, calling onComplete");
       if (onComplete) onComplete();
     }}>
       {show && (
@@ -95,7 +85,6 @@ export function TutorialCompletionAnimation({
             transition={{ duration: 0.5 }}
             className="absolute inset-0 bg-black cursor-pointer"
             onClick={() => {
-              console.log("Overlay clicked, closing animation");
               if (onComplete) onComplete();
             }}
           />
