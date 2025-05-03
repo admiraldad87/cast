@@ -119,6 +119,22 @@ export function OnboardingTutorial({
       // This additional onSuccess handler ensures we update the UI
       // even if we don't use the callback in mutate()
       console.log('Tutorial marked as completed in the backend');
+      
+      // Ensure query cache is updated
+      queryClient.invalidateQueries({ 
+        queryKey: ["/api/user/bass-coins"],
+        exact: true,
+        refetchType: 'all'
+      });
+      
+      queryClient.invalidateQueries({ 
+        queryKey: ["/api/user"],
+        exact: true,
+        refetchType: 'all'
+      });
+    },
+    onError: (error) => {
+      console.error('Error completing tutorial:', error);
     }
   });
 
@@ -194,33 +210,64 @@ export function OnboardingTutorial({
       
       // If it's the last step, mark as completed and show animation
       if (nextStepIndex >= steps.length) {
+        console.log('On final step of tutorial - completing...');
+        
         // For authenticated users, call the API endpoint first
         if (user?.id && user.id !== -1) {
-          completeTutorialMutation.mutate(undefined, {
-            onSuccess: () => {
-              // Force refresh bass coins balance
-              queryClient.invalidateQueries({ 
-                queryKey: ["/api/user/bass-coins"],
-                exact: true,
-                refetchType: 'all'
-              });
-              
-              queryClient.invalidateQueries({ 
-                queryKey: ["/api/user"],
-                exact: true,
-                refetchType: 'all'
-              });
-              
-              // Force a refetch to ensure UI updates
-              queryClient.refetchQueries({ queryKey: ["/api/user/bass-coins"] });
-              queryClient.refetchQueries({ queryKey: ["/api/user"] });
-              
-              console.log('Tutorial completed! API updated successfully.');
-
-              // Always show completion animation after backend update
-              setShowCompletionAnimation(true);
-            }
-          });
+          console.log('Completing tutorial for authenticated user:', user.id);
+          
+          try {
+            completeTutorialMutation.mutate(undefined, {
+              onSuccess: () => {
+                console.log('Tutorial API completion successful');
+                
+                // Force refresh bass coins balance with maximum aggressiveness
+                queryClient.invalidateQueries({ 
+                  queryKey: ["/api/user/bass-coins"],
+                  exact: true,
+                  refetchType: 'all'
+                });
+                
+                queryClient.invalidateQueries({ 
+                  queryKey: ["/api/user"],
+                  exact: true,
+                  refetchType: 'all'
+                });
+                
+                queryClient.invalidateQueries({ 
+                  queryKey: ["/api/user/stats"],
+                  exact: true,
+                  refetchType: 'all'
+                });
+                
+                // Force immediate refetches
+                queryClient.refetchQueries({ 
+                  queryKey: ["/api/user/bass-coins"],
+                  exact: true
+                });
+                
+                queryClient.refetchQueries({ 
+                  queryKey: ["/api/user"],
+                  exact: true
+                });
+                
+                console.log('Show completion animation triggered after API completion');
+                // Show the completion animation
+                setTimeout(() => {
+                  setShowCompletionAnimation(true);
+                }, 100);
+              },
+              onError: (error) => {
+                console.error('Failed to complete tutorial:', error);
+                // Still show animation even if API fails
+                setShowCompletionAnimation(true);
+              }
+            });
+          } catch (error) {
+            console.error('Exception in completeTutorialMutation:', error);
+            // Fallback if mutation throws
+            setShowCompletionAnimation(true);
+          }
         } else {
           console.log('Guest user completed the tutorial - no server update needed');
           // For guests, just show animation without API call
@@ -230,6 +277,7 @@ export function OnboardingTutorial({
       }
       
       // Otherwise, move to the next step
+      console.log(`Moving to tutorial step ${nextStepIndex + 1} of ${steps.length}`);
       setCurrentStepIndex(nextStepIndex);
       
       // Update progress in the backend with the step ID for authenticated users only
@@ -371,13 +419,38 @@ export function OnboardingTutorial({
       />
 
       {/* Tutorial Dialog */}
-      <Dialog open={open} onOpenChange={(value) => {
-        // Prevent closing the dialog while showing completion animation
-        if (!showCompletionAnimation) {
-          setOpen(value);
-        }
-      }}>
-        <DialogContent className="sm:max-w-[500px]" aria-describedby="tutorial-description">
+      <Dialog 
+        open={open} 
+        onOpenChange={(value) => {
+          console.log("Dialog onOpenChange:", value, "animation showing:", showCompletionAnimation);
+          // Prevent closing the dialog while showing completion animation
+          if (!showCompletionAnimation) {
+            setOpen(value);
+          } else {
+            console.log("Preventing dialog close while animation is showing");
+            // If trying to close while animation is showing, wait for animation to finish
+            if (!value) {
+              console.log("Manual close attempted during animation - let animation handle closing");
+            }
+          }
+        }}
+      >
+        <DialogContent 
+          className="sm:max-w-[500px]" 
+          aria-describedby="tutorial-description"
+          onEscapeKeyDown={(e) => {
+            // Prevent Escape key from closing dialog during animation
+            if (showCompletionAnimation) {
+              e.preventDefault();
+            }
+          }}
+          onPointerDownOutside={(e) => {
+            // Prevent clicks outside from closing dialog during animation
+            if (showCompletionAnimation) {
+              e.preventDefault();
+            }
+          }}
+        >
           {/* DialogContent already has a close button - no need to add another */}
           <DialogHeader>
             <DialogTitle className="text-xl">

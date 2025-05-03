@@ -21,48 +21,83 @@ export function TutorialCompletionAnimation({
   // Get the current balance location
   useEffect(() => {
     if (show) {
+      console.log("Tutorial completion animation showing");
+      
       // Find the bass coins display in the header
-      const bassCoinsElement = document.querySelector("[data-bass-coins-display]");
-      if (bassCoinsElement) {
-        const rect = bassCoinsElement.getBoundingClientRect();
-        setBassCoinsPosition({
-          x: rect.left + rect.width / 2,
-          y: rect.top + rect.height / 2
-        });
-      }
-
-      // Generate celebration particles
-      const newParticles = Array.from({ length: 30 }, () => ({
-        x: (Math.random() - 0.5) * 200,
-        y: (Math.random() - 0.5) * 200,
-        color: ['#FFA500', '#FFD700', '#FF6B6B', '#4CAF50', '#3B82F6'][Math.floor(Math.random() * 5)]
-      }));
-      setParticles(newParticles);
-
-      // Generate flying coins (only if we have a valid bass coins position)
-      if (bassCoinsPosition && rewardAmount > 0) {
-        const numCoins = Math.min(10, Math.max(3, Math.floor(rewardAmount / 5)));
-        const newCoins = Array.from({ length: numCoins }, (_, i) => ({
-          x: (Math.random() - 0.5) * 100,
-          y: (Math.random() - 0.5) * 100,
-          delay: 0.5 + (i * 0.1)
+      setTimeout(() => {
+        const bassCoinsElement = document.querySelector("[data-bass-coins-display]");
+        console.log("Looking for bass coins element:", bassCoinsElement);
+        
+        if (bassCoinsElement) {
+          const rect = bassCoinsElement.getBoundingClientRect();
+          console.log("Found bass coins position:", rect.left, rect.top);
+          setBassCoinsPosition({
+            x: rect.left + rect.width / 2,
+            y: rect.top + rect.height / 2
+          });
+        } else {
+          console.log("Bass coins display element not found in DOM");
+        }
+        
+        // Generate celebration particles
+        const newParticles = Array.from({ length: 30 }, () => ({
+          x: (Math.random() - 0.5) * 200,
+          y: (Math.random() - 0.5) * 200,
+          color: ['#FFA500', '#FFD700', '#FF6B6B', '#4CAF50', '#3B82F6'][Math.floor(Math.random() * 5)]
         }));
-        setFlyingCoins(newCoins);
-      }
+        setParticles(newParticles);
+      }, 100); // Small delay to ensure DOM is updated
+    }
+  }, [show]);
+  
+  // Generate flying coins (in a separate effect to ensure we have position)
+  useEffect(() => {
+    if (show && bassCoinsPosition && rewardAmount > 0) {
+      console.log("Generating flying coins animation to", bassCoinsPosition);
+      const numCoins = Math.min(10, Math.max(3, Math.floor(rewardAmount / 5)));
+      const newCoins = Array.from({ length: numCoins }, (_, i) => ({
+        x: (Math.random() - 0.5) * 100,
+        y: (Math.random() - 0.5) * 100,
+        delay: 0.5 + (i * 0.1)
+      }));
+      setFlyingCoins(newCoins);
     }
   }, [show, bassCoinsPosition, rewardAmount]);
 
+  // Add animation auto-close timer
+  useEffect(() => {
+    if (show) {
+      console.log("Setting auto-close timer for completion animation");
+      // Auto-close after 5 seconds to ensure we don't get stuck
+      const timer = setTimeout(() => {
+        console.log("Auto-closing animation");
+        if (onComplete) {
+          onComplete();
+        }
+      }, 5000);
+      
+      return () => clearTimeout(timer);
+    }
+  }, [show, onComplete]);
+  
   return (
-    <AnimatePresence onExitComplete={onComplete}>
+    <AnimatePresence onExitComplete={() => {
+      console.log("Animation exit complete, calling onComplete");
+      if (onComplete) onComplete();
+    }}>
       {show && (
-        <div className="fixed inset-0 pointer-events-none overflow-hidden z-50 flex items-center justify-center">
-          {/* Dark overlay */}
+        <div className="fixed inset-0 pointer-events-auto overflow-hidden z-50 flex items-center justify-center">
+          {/* Dark overlay with click handler to dismiss */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 0.5 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.5 }}
-            className="absolute inset-0 bg-black"
+            className="absolute inset-0 bg-black cursor-pointer"
+            onClick={() => {
+              console.log("Overlay clicked, closing animation");
+              if (onComplete) onComplete();
+            }}
           />
           
           {/* Celebration container */}
