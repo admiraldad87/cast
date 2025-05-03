@@ -16,7 +16,10 @@ export function BassCoinsDisplay() {
 
   return (
     <BassCoinsTooltip content={BASS_COINS_TOOLTIPS.general}>
-      <div className="flex items-center gap-2 px-3 py-1.5 text-sm font-medium hover:bg-accent/50 rounded-full transition-colors cursor-help">
+      <div 
+        data-bass-coins-display 
+        className="flex items-center gap-2 px-3 py-1.5 text-sm font-medium hover:bg-accent/50 rounded-full transition-colors cursor-help"
+      >
         <Coins className="h-4 w-4" />
         <span>{Number(balance?.balance ?? 0).toFixed(2)}</span>
       </div>
