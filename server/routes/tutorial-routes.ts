@@ -5,6 +5,10 @@ import { eq, and, desc, asc, count } from 'drizzle-orm';
 import { z } from 'zod';
 import { tutorials, tutorialSteps, userTutorialProgress } from '@db/schema';
 
+// IMPORTANT: Route registration order matters in Express!
+// More specific routes must be registered BEFORE wildcard/parameter routes
+// Otherwise, Express will match the generic route first and never reach the specific ones
+
 const router = express.Router();
 
 // Find onboarding tutorial ID - now returns null to disable any automatic onboarding
@@ -204,7 +208,158 @@ router.get('/status', async (req, res) => {
   }
 });
 
-// IMPORTANT: This route needs to be AFTER the /list route to prevent capturing 'list' as an ID
+// IMPORTANT: Specific routes like /list must come before wildcard routes like /:id
+// Get tutorials with pagination (for admin management)
+router.get('/list', async (req, res) => {
+  try {
+    const userId = req.user?.id;
+    const isAdmin = req.user?.role === 'admin' || req.user?.isAdmin;
+
+    console.log('Tutorial list request:', {
+      userId,
+      isAdmin,
+      query: req.query
+    });
+
+    // Parse pagination parameters
+    const page = parseInt(req.query.page as string) || 1;
+    const pageSize = parseInt(req.query.pageSize as string) || 5;
+
+    if (!userId) {
+      return res.status(401).json({ error: 'Authentication required' });
+    }
+
+    if (!isAdmin) {
+      return res.status(403).json({ error: 'Admin permission required' });
+    }
+
+    // Get total count of tutorials
+    const { rows: countResult } = await db.execute(`
+      SELECT COUNT(*) as total FROM "tutorials"
+    `);
+
+    const totalTutorials = parseInt(countResult[0]?.total || '0');
+    const totalPages = Math.ceil(totalTutorials / pageSize);
+
+    // Calculate offset for pagination
+    const offset = (page - 1) * pageSize;
+
+    console.log('Fetching tutorials with params:', { page, pageSize, offset });
+
+    // Get paginated tutorials with error handling
+    const { rows: tutorials } = await db.execute(`
+      SELECT * FROM tutorials
+      ORDER BY "createdAt" DESC
+      LIMIT ${pageSize} OFFSET ${offset}
+    `).catch(err => {
+      console.error('Error fetching tutorials:', err);
+      return { rows: [] };
+    });
+
+    // Only proceed if we found tutorials
+    if (!tutorials || tutorials.length === 0) {
+      // Return early with pagination metadata if no tutorials found
+      return res.json({
+        tutorials: [],
+        pagination: {
+          page,
+          pageSize,
+          pages: totalPages,
+          total: totalTutorials
+        }
+      });
+    }
+
+    // Get tutorial IDs for the current page
+    const tutorialIds = tutorials.map(t => Number(t.id));
+
+    if (tutorialIds.length === 0) {
+      // Return early with pagination metadata if no tutorials found
+      return res.json({
+        tutorials: [],
+        pagination: {
+          page,
+          pageSize,
+          pages: totalPages,
+          total: totalTutorials
+        }
+      });
+    }
+
+    // Fetch steps for only the current page's tutorials - make sure we have at least one ID
+    const { rows: pageSteps } = tutorialIds.length > 0 ? await db.execute(`
+      SELECT * FROM "tutorial_steps" 
+      WHERE "tutorialId" IN (${tutorialIds.join(',')})
+      ORDER BY "tutorialId", "order" ASC
+    `) : { rows: [] };
+
+    // Organize steps by tutorial ID
+    const stepsByTutorial: Record<number, any[]> = pageSteps.reduce((acc: Record<number, any[]>, step: any) => {
+      const tutorialId = Number(step.tutorialId);
+      if (!acc[tutorialId]) acc[tutorialId] = [];
+      acc[tutorialId].push(step);
+      return acc;
+    }, {});
+
+    // Get usage statistics for only the current page's tutorials
+    const { rows: statsRows } = tutorialIds.length > 0 ? await db.execute(`
+      SELECT 
+        "tutorialId",
+        COUNT(*) AS user_progress_count,
+        SUM(CASE WHEN "completed" = true THEN 1 ELSE 0 END) AS completed_count,
+        SUM(CASE WHEN "skipped" = true THEN 1 ELSE 0 END) AS skipped_count
+      FROM "user_tutorial_progress"
+      WHERE "tutorialId" IN (${tutorialIds.join(',')})
+      GROUP BY "tutorialId"
+    `) : { rows: [] };
+
+    // Create a map of tutorial ID to stats
+    const statsMap: Record<number, {
+      userProgressCount: number;
+      completedCount: number;
+      skippedCount: number;
+    }> = statsRows.reduce((acc: Record<number, any>, stat: any) => {
+      const tutorialId = Number(stat.tutorialId || 0);
+      if (tutorialId > 0) {
+        acc[tutorialId] = {
+          userProgressCount: parseInt(stat.user_progress_count?.toString() || '0'),
+          completedCount: parseInt(stat.completed_count?.toString() || '0'),
+          skippedCount: parseInt(stat.skipped_count?.toString() || '0')
+        };
+      }
+      return acc;
+    }, {});
+
+    // Combine tutorials with their steps and stats
+    const tutorialsWithData = tutorials.map(tutorial => {
+      const tutorialId = Number(tutorial.id);
+      return {
+        ...tutorial,
+        steps: stepsByTutorial[tutorialId] || [],
+        userProgressCount: statsMap[tutorialId]?.userProgressCount || 0,
+        completedCount: statsMap[tutorialId]?.completedCount || 0,
+        skippedCount: statsMap[tutorialId]?.skippedCount || 0
+      };
+    });
+
+    // Return tutorials with pagination metadata
+    res.json({
+      tutorials: tutorialsWithData,
+      pagination: {
+        page,
+        pageSize,
+        pages: totalPages, // Changed from totalPages to pages to match frontend expectations
+        total: totalTutorials // Changed from totalItems to total to match frontend expectations
+      }
+    });
+  } catch (error) {
+    console.error('Error fetching tutorials list:', error);
+    res.status(500).json({ error: 'Failed to fetch tutorials' });
+  }
+});
+
+// This must be registered AFTER all specific routes like /list
+// Express matches routes in the order they are registered
 // Get details of a specific tutorial with steps and stats 
 router.get('/:id', async (req, res) => {
   try {
@@ -775,155 +930,8 @@ router.post('/reset', async (req, res) => {
   }
 });
 
-// IMPORTANT: This route must be BEFORE the '/:id' route to prevent route conflicts
-// Get tutorials with pagination (for admin management)
-router.get('/list', async (req, res) => {
-  try {
-    const userId = req.user?.id;
-    const isAdmin = req.user?.role === 'admin' || req.user?.isAdmin;
-
-    console.log('Tutorial list request:', {
-      userId,
-      isAdmin,
-      query: req.query
-    });
-
-    // Parse pagination parameters
-    const page = parseInt(req.query.page as string) || 1;
-    const pageSize = parseInt(req.query.pageSize as string) || 5;
-
-    if (!userId) {
-      return res.status(401).json({ error: 'Authentication required' });
-    }
-
-    if (!isAdmin) {
-      return res.status(403).json({ error: 'Admin permission required' });
-    }
-
-    // Get total count of tutorials
-    const { rows: countResult } = await db.execute(`
-      SELECT COUNT(*) as total FROM "tutorials"
-    `);
-
-    const totalTutorials = parseInt(countResult[0]?.total || '0');
-    const totalPages = Math.ceil(totalTutorials / pageSize);
-
-    // Calculate offset for pagination
-    const offset = (page - 1) * pageSize;
-
-    console.log('Fetching tutorials with params:', { page, pageSize, offset });
-
-    // Get paginated tutorials with error handling
-    const { rows: tutorials } = await db.execute(`
-      SELECT * FROM tutorials
-      ORDER BY "createdAt" DESC
-      LIMIT ${pageSize} OFFSET ${offset}
-    `).catch(err => {
-      console.error('Error fetching tutorials:', err);
-      return { rows: [] };
-    });
-
-    // Only proceed if we found tutorials
-    if (!tutorials || tutorials.length === 0) {
-      // Return early with pagination metadata if no tutorials found
-      return res.json({
-        tutorials: [],
-        pagination: {
-          page,
-          pageSize,
-          pages: totalPages,
-          total: totalTutorials
-        }
-      });
-    }
-
-    // Get tutorial IDs for the current page
-    const tutorialIds = tutorials.map(t => Number(t.id));
-
-    if (tutorialIds.length === 0) {
-      // Return early with pagination metadata if no tutorials found
-      return res.json({
-        tutorials: [],
-        pagination: {
-          page,
-          pageSize,
-          pages: totalPages,
-          total: totalTutorials
-        }
-      });
-    }
-
-    // Fetch steps for only the current page's tutorials - make sure we have at least one ID
-    const { rows: pageSteps } = tutorialIds.length > 0 ? await db.execute(`
-      SELECT * FROM "tutorial_steps" 
-      WHERE "tutorialId" IN (${tutorialIds.join(',')})
-      ORDER BY "tutorialId", "order" ASC
-    `) : { rows: [] };
-
-    // Organize steps by tutorial ID
-    const stepsByTutorial: Record<number, any[]> = pageSteps.reduce((acc: Record<number, any[]>, step: any) => {
-      const tutorialId = Number(step.tutorialId);
-      if (!acc[tutorialId]) acc[tutorialId] = [];
-      acc[tutorialId].push(step);
-      return acc;
-    }, {});
-
-    // Get usage statistics for only the current page's tutorials
-    const { rows: statsRows } = tutorialIds.length > 0 ? await db.execute(`
-      SELECT 
-        "tutorialId",
-        COUNT(*) AS user_progress_count,
-        SUM(CASE WHEN "completed" = true THEN 1 ELSE 0 END) AS completed_count,
-        SUM(CASE WHEN "skipped" = true THEN 1 ELSE 0 END) AS skipped_count
-      FROM "user_tutorial_progress"
-      WHERE "tutorialId" IN (${tutorialIds.join(',')})
-      GROUP BY "tutorialId"
-    `) : { rows: [] };
-
-    // Create a map of tutorial ID to stats
-    const statsMap: Record<number, {
-      userProgressCount: number;
-      completedCount: number;
-      skippedCount: number;
-    }> = statsRows.reduce((acc: Record<number, any>, stat: any) => {
-      const tutorialId = Number(stat.tutorialId || 0);
-      if (tutorialId > 0) {
-        acc[tutorialId] = {
-          userProgressCount: parseInt(stat.user_progress_count?.toString() || '0'),
-          completedCount: parseInt(stat.completed_count?.toString() || '0'),
-          skippedCount: parseInt(stat.skipped_count?.toString() || '0')
-        };
-      }
-      return acc;
-    }, {});
-
-    // Combine tutorials with their steps and stats
-    const tutorialsWithData = tutorials.map(tutorial => {
-      const tutorialId = Number(tutorial.id);
-      return {
-        ...tutorial,
-        steps: stepsByTutorial[tutorialId] || [],
-        userProgressCount: statsMap[tutorialId]?.userProgressCount || 0,
-        completedCount: statsMap[tutorialId]?.completedCount || 0,
-        skippedCount: statsMap[tutorialId]?.skippedCount || 0
-      };
-    });
-
-    // Return tutorials with pagination metadata
-    res.json({
-      tutorials: tutorialsWithData,
-      pagination: {
-        page,
-        pageSize,
-        pages: totalPages, // Changed from totalPages to pages to match frontend expectations
-        total: totalTutorials // Changed from totalItems to total to match frontend expectations
-      }
-    });
-  } catch (error) {
-    console.error('Error fetching tutorials list:', error);
-    res.status(500).json({ error: 'Failed to fetch tutorials' });
-  }
-});
+// DO NOT use another `/list` route here - already defined earlier in the file
+// Using a duplicate route would create conflicts
 
 // Create new tutorial
 router.post('/', async (req, res) => {
