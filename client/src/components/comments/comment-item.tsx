@@ -480,12 +480,12 @@ export default function CommentItem({ comment, onReply, level = 0 }: CommentItem
               </TooltipProvider>
             </div>
             
-            {/* Reply button */}
+            {/* Reply button - always visible when logged in */}
             {isLoggedIn && onReply && (
               <Button 
                 variant="ghost" 
                 size="sm" 
-                className="p-1 h-6 text-primary"
+                className="p-1 h-6 text-primary inline-flex items-center"
                 onClick={handleReply}
               >
                 <MessageSquareReply className="h-4 w-4 mr-1" />
