@@ -184,27 +184,50 @@ export function OnboardingTutorial({
       if (user?.id && user.id !== -1) {
         setIsAwarding(true);
         
+        // First, force an explicit refresh of the user's bass coins balance
+        // to ensure we have the latest value
+        fetch("/api/user/bass-coins")
+          .then(response => response.json())
+          .then(data => console.log("Current Bass Coins balance:", data.balance))
+          .catch(err => console.error("Error fetching current balance:", err));
+        
+        // Then complete the tutorial to earn the coins
         completeTutorialMutation.mutate(undefined, {
           onSuccess: () => {
-            // Invalidate queries to update bass coins
+            console.log("Tutorial completed successfully");
+            
+            // Invalidate queries to update bass coins with refetchType: 'all'
             queryClient.invalidateQueries({ 
               queryKey: ["/api/user/bass-coins"],
-              exact: true
+              exact: true,
+              refetchType: 'all'
             });
             
             queryClient.invalidateQueries({ 
               queryKey: ["/api/user"],
-              exact: true
+              exact: true,
+              refetchType: 'all'
             });
             
-            // Show the completion animation
-            setIsAwarding(false);
-            setShowCompletionAnimation(true);
+            // Explicitly force a refetch of bass coins
+            queryClient.refetchQueries({ 
+              queryKey: ["/api/user/bass-coins"]
+            });
+            
+            // Show a longer loading time before showing the animation
+            // This gives the API time to process the bass coins award
+            setTimeout(() => {
+              setIsAwarding(false);
+              setShowCompletionAnimation(true);
+            }, 2500); // 2.5 seconds loading time for better UX
           },
-          onError: () => {
+          onError: (error) => {
+            console.error("Error completing tutorial:", error);
             // Even if there's an error, still show completion
-            setIsAwarding(false);
-            setShowCompletionAnimation(true);
+            setTimeout(() => {
+              setIsAwarding(false);
+              setShowCompletionAnimation(true);
+            }, 1500);
           }
         });
       } else {

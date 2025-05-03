@@ -762,26 +762,13 @@ router.post('/progress', async (req, res) => {
           
           console.log(`Awarding BassCoins for completing tutorial ${tutorialId} to user ${userId}`);
           
-          // Get the current balance
-          const { rows: balanceRows } = await db.execute(`
-            SELECT bass_coin_balance FROM users
-            WHERE id = ${userId}
-          `);
-          
-          const currentBalance = parseFloat(balanceRows[0]?.bass_coin_balance || '0');
+          // Instead of updating a non-existent column, just record the transaction
+          // The balance is calculated dynamically by summing transactions
           const awardAmount = 50; // Points for completing a tutorial
-          const newBalance = currentBalance + awardAmount;
           
-          // Update the user's balance
+          // Record the transaction - use the correct table name bass_coins_transactions
           await db.execute(`
-            UPDATE users 
-            SET bass_coin_balance = ${newBalance}
-            WHERE id = ${userId}
-          `);
-          
-          // Record the transaction
-          await db.execute(`
-            INSERT INTO bass_coin_transactions (
+            INSERT INTO bass_coins_transactions (
               user_id, 
               amount, 
               transaction_type, 
