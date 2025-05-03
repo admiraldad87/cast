@@ -1076,8 +1076,26 @@ router.delete('/:id', async (req, res) => {
 
     console.log(`Tutorial found, beginning deletion process`);
 
-    // Use a simpler approach with SQL directly to avoid type issues
-    // First delete user progress
+    // First, get all the step IDs associated with this tutorial
+    const { rows: tutorialSteps } = await db.execute(`
+      SELECT id FROM tutorial_steps 
+      WHERE "tutorialId" = ${tutorialId}
+    `);
+    
+    const stepIds = tutorialSteps.map(step => step.id);
+    console.log(`Found ${stepIds.length} steps associated with tutorial ${tutorialId}`);
+    
+    // Clear references to any tutorial steps in user progress
+    if (stepIds.length > 0) {
+      await db.execute(`
+        UPDATE user_tutorial_progress
+        SET "currentStepId" = NULL
+        WHERE "currentStepId" IN (${stepIds.join(',')})
+      `);
+      console.log(`Cleared step references in user progress`);
+    }
+
+    // Now delete user progress
     await db.execute(`
       DELETE FROM user_tutorial_progress
       WHERE "tutorialId" = ${tutorialId}
@@ -1303,7 +1321,17 @@ router.delete('/:tutorialId/steps/:stepId', async (req, res) => {
 
     console.log(`Step found, beginning deletion process`);
 
-    // Delete the step
+    // CRITICAL FIX: First update any user_tutorial_progress records that reference this step
+    // This fixes the foreign key constraint violation error
+    console.log(`Clearing references to step ${stepId} in user_tutorial_progress table`);
+    await db.execute(`
+      UPDATE user_tutorial_progress
+      SET "currentStepId" = NULL
+      WHERE "currentStepId" = ${stepId}
+    `);
+    console.log(`References to step ${stepId} cleared`);
+
+    // Now it's safe to delete the step
     await db.execute(`
       DELETE FROM tutorial_steps
       WHERE id = ${stepId} AND "tutorialId" = ${tutorialId}
