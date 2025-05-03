@@ -1144,17 +1144,36 @@ router.post('/:tutorialId/steps', async (req, res) => {
       return res.status(403).json({ error: 'Admin permission required' });
     }
 
+    console.log('Received request to add step:', JSON.stringify(req.body));
+
+    // Use a more flexible schema with better error handling
     const stepSchema = z.object({
       title: z.string().min(2, "Title must be at least 2 characters"),
       content: z.string().min(5, "Content must be at least 5 characters"),
       stepType: z.string().default("text"),
-      stepReward: z.number().default(0),
-      order: z.number().min(1, "Order must be at least 1"),
+      stepReward: z.coerce.number().default(0), // Using coerce to handle string inputs
+      order: z.coerce.number().min(1, "Order must be at least 1"), // Using coerce to handle string inputs
     });
 
-    const validatedData = stepSchema.parse(req.body);
+    try {
+      var validatedData = stepSchema.parse(req.body);
+      console.log('Validated data:', validatedData);
+    } catch (validationError) {
+      console.error('Validation error:', validationError);
+      // If validation fails, return specific error messages
+      if (validationError instanceof z.ZodError) {
+        const errors = validationError.errors.map(err => ({
+          field: err.path.join('.'),
+          message: err.message
+        }));
+        return res.status(400).json({ 
+          error: 'Validation failed', 
+          details: errors 
+        });
+      }
+      throw validationError; // Re-throw if it's not a ZodError
+    }
 
-    //
     // Check if tutorial exists
     const { rows: existingRows } = await db.execute(`
       SELECT * FROM "tutorials" WHERE "id" = ${tutorialId}
@@ -1171,6 +1190,17 @@ router.post('/:tutorialId/steps', async (req, res) => {
     const escapedTitle = validatedData.title.replace(/'/g, "''");
     const escapedContent = validatedData.content.replace(/'/g, "''");
     const escapedStepType = validatedData.stepType.replace(/'/g, "''");
+
+    // Get the next available order number if not specified or invalid
+    if (!validatedData.order || validatedData.order < 1) {
+      const { rows: orderRows } = await db.execute(`
+        SELECT COALESCE(MAX("order"), 0) + 1 as next_order
+        FROM "tutorial_steps"
+        WHERE "tutorialId" = ${tutorialId}
+      `);
+      validatedData.order = orderRows[0].next_order || 1;
+      console.log(`Automatically assigned order: ${validatedData.order}`);
+    }
 
     const { rows } = await db.execute(`
       INSERT INTO "tutorial_steps" (
@@ -1197,6 +1227,7 @@ router.post('/:tutorialId/steps', async (req, res) => {
     `);
 
     const newStep = rows[0];
+    console.log('New step created:', newStep);
 
     // Update the tutorial's totalReward
     await db.execute(`
@@ -1212,7 +1243,12 @@ router.post('/:tutorialId/steps', async (req, res) => {
     res.status(201).json(newStep);
   } catch (error) {
     console.error('Error adding tutorial step:', error);
-    res.status(500).json({ error: 'Failed to add tutorial step' });
+    // Provide more detailed error information
+    let errorMessage = 'Failed to add tutorial step';
+    if (error instanceof Error) {
+      errorMessage = error.message;
+    }
+    res.status(500).json({ error: errorMessage });
   }
 });
 
@@ -1232,15 +1268,35 @@ router.patch('/:tutorialId/steps/:stepId', async (req, res) => {
       return res.status(403).json({ error: 'Admin permission required' });
     }
 
+    console.log('Received request to update step:', JSON.stringify(req.body));
+
+    // Use a more flexible schema with better error handling
     const stepSchema = z.object({
       title: z.string().min(2, "Title must be at least 2 characters"),
       content: z.string().min(5, "Content must be at least 5 characters"),
       stepType: z.string(),
-      stepReward: z.number(),
-      order: z.number().min(1, "Order must be at least 1"),
+      stepReward: z.coerce.number().default(0), // Using coerce to handle string inputs
+      order: z.coerce.number().min(1, "Order must be at least 1"), // Using coerce to handle string inputs
     });
 
-    const validatedData = stepSchema.parse(req.body);
+    try {
+      var validatedData = stepSchema.parse(req.body);
+      console.log('Validated data:', validatedData);
+    } catch (validationError) {
+      console.error('Validation error:', validationError);
+      // If validation fails, return specific error messages
+      if (validationError instanceof z.ZodError) {
+        const errors = validationError.errors.map(err => ({
+          field: err.path.join('.'),
+          message: err.message
+        }));
+        return res.status(400).json({ 
+          error: 'Validation failed', 
+          details: errors 
+        });
+      }
+      throw validationError; // Re-throw if it's not a ZodError
+    }
 
     // Check if step exists
     const { rows: existingRows } = await db.execute(`
@@ -1272,6 +1328,7 @@ router.patch('/:tutorialId/steps/:stepId', async (req, res) => {
     `);
 
     const updatedStep = rows[0];
+    console.log('Updated step:', updatedStep);
 
     // Update the tutorial's totalReward
     await db.execute(`
@@ -1287,7 +1344,12 @@ router.patch('/:tutorialId/steps/:stepId', async (req, res) => {
     res.json(updatedStep);
   } catch (error) {
     console.error('Error updating tutorial step:', error);
-    res.status(500).json({ error: 'Failed to update tutorial step' });
+    // Provide more detailed error information
+    let errorMessage = 'Failed to update tutorial step';
+    if (error instanceof Error) {
+      errorMessage = error.message;
+    }
+    res.status(500).json({ error: errorMessage });
   }
 });
 
