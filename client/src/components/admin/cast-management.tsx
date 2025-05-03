@@ -1609,6 +1609,34 @@ export default function CastManagement() {
                       </a>
                     </Button>
                     
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={async () => {
+                        const featuredCasts = await fetch('/api/admin/featured-casts', {
+                          method: 'POST',
+                          headers: {
+                            'Content-Type': 'application/json',
+                          },
+                          credentials: 'include',
+                          body: JSON.stringify({
+                            featuredCasts: [{castId: cast.id}]
+                          })
+                        });
+                        
+                        if (featuredCasts.ok) {
+                          toast({
+                            title: "Success",
+                            description: "Cast featured status updated",
+                          });
+                          refetch();
+                        }
+                      }}
+                    >
+                      <Video className={`h-3.5 w-3.5 mr-1 ${cast.isFeatured ? 'text-primary' : 'text-gray-400'}`} />
+                      Feature
+                    </Button>
+                    
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
                         <Button variant="ghost" size="sm" className="text-destructive">
