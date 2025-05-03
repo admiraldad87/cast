@@ -164,11 +164,47 @@ export function OnboardingTutorial({
   const steps = tutorialData?.steps?.sort((a, b) => a.order - b.order) || [];
   const currentStep = steps[currentStepIndex];
   const canSkip = tutorialData?.skippable !== false;
+  
+  // Function to check if user has appropriate role to view the tutorial
+  const hasRequiredRole = () => {
+    if (!user || !tutorialData) return false;
+    
+    // Guest users cannot view any tutorials
+    if (user.id === -1) return false;
+    
+    // Admin users can view any tutorial
+    if (user.isAdmin) return true;
+    
+    // Check the role requirement
+    const requiredRole = tutorialData.requiredRole || 'user';
+    
+    // For creator-level tutorials, check if user is a creator
+    if (requiredRole === 'creator') {
+      return user.hasCreatorProfile === true;
+    }
+    
+    // For admin-level tutorials, only admins can view (already checked above)
+    if (requiredRole === 'admin') {
+      return false; // Only admins can view, and we already checked for admin above
+    }
+    
+    // For user-level tutorials, any logged-in user can view
+    return true;
+  };
+  
+  console.log('Tutorial role check:', { 
+    tutorialId: tutorialData?.id,
+    requiredRole: tutorialData?.requiredRole, 
+    userIsAdmin: user?.isAdmin,
+    userIsCreator: user?.hasCreatorProfile,
+    hasRequiredRole: hasRequiredRole()
+  });
+  
   const shouldShow = !isLoading 
     && tutorialData 
     && steps.length > 0 
     && !shouldSkipOnRoute 
-    && ((user?.id && user.id !== -1) || user?.isAdmin); // Allow for admin users regardless of ID check
+    && hasRequiredRole();
   
   // Add debug logging to help diagnose tutorial display issues
   useEffect(() => {
@@ -183,6 +219,14 @@ export function OnboardingTutorial({
         console.log("Tutorial not showing: On a route where tutorials are skipped");
       } else if (!user?.id || user.id === -1) {
         console.log("Tutorial not showing: User is a guest (not logged in)");
+      } else {
+        // User is logged in but still can't see the tutorial - check for role issues
+        const requiredRole = tutorialData?.requiredRole || 'user';
+        console.log(`Tutorial not showing: User lacks required role (${requiredRole})`, {
+          requiredRole,
+          isAdmin: user?.isAdmin,
+          isCreator: user?.hasCreatorProfile
+        });
       }
     }
   }, [isLoading, tutorialData, steps.length, shouldSkipOnRoute, shouldShow, user]);
