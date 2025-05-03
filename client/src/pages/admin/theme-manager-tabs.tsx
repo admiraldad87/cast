@@ -20,6 +20,17 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
+import {
   Form,
   FormControl,
   FormDescription,
@@ -38,7 +49,7 @@ import { ThemeColors, ThemeType, ThemeData } from '@/hooks/use-theme';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { AlertCircle, CheckCircle, CircleX, Edit, Plus, Trash2 } from 'lucide-react';
+import { AlertCircle, CheckCircle, CircleX, Edit, Loader2, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import {
   Select,
@@ -101,6 +112,7 @@ const ThemeManager = () => {
   const [selectedTheme, setSelectedTheme] = useState<ThemeData | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
+  const [isResetUsersConfirmOpen, setIsResetUsersConfirmOpen] = useState(false);
   const [cssTab, setCssTab] = useState<string>('desktop');
   const [colorTab, setColorTab] = useState<string>('main');
 
@@ -290,6 +302,28 @@ const ThemeManager = () => {
       });
     }
   });
+  
+  // Reset all users to default theme mutation
+  const resetAllUsersMutation = useMutation({
+    mutationFn: async () => {
+      return await apiRequest('/api/themes/reset-all-users', { method: 'POST' });
+    },
+    onSuccess: () => {
+      toast({
+        title: 'Users reset',
+        description: 'All users have been reset to the default theme.'
+      });
+      setIsResetUsersConfirmOpen(false);
+    },
+    onError: (error: any) => {
+      toast({
+        title: 'Error resetting users',
+        description: error.message || 'Failed to reset users to the default theme.',
+        variant: 'destructive'
+      });
+      setIsResetUsersConfirmOpen(false);
+    }
+  });
 
   // When a theme is selected for editing, set the form values
   useEffect(() => {
@@ -368,6 +402,21 @@ const ThemeManager = () => {
   const handleDeleteCancel = () => {
     setIsDeleteConfirmOpen(false);
   };
+  
+  // Handle reset all users button click
+  const handleResetUsersClick = () => {
+    setIsResetUsersConfirmOpen(true);
+  };
+  
+  // Handle reset all users confirmation
+  const handleResetUsersConfirm = () => {
+    resetAllUsersMutation.mutate();
+  };
+  
+  // Handle reset users dialog close
+  const handleResetUsersCancel = () => {
+    setIsResetUsersConfirmOpen(false);
+  };
 
   // CSS preview colors for the theme cards
   const getColorPreview = (colors: ThemeColors) => {
@@ -436,6 +485,52 @@ const ThemeManager = () => {
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+  
+  // Render reset all users confirmation dialog
+  const renderResetUsersConfirmDialog = () => (
+    <AlertDialog open={isResetUsersConfirmOpen} onOpenChange={setIsResetUsersConfirmOpen}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Reset All Users' Theme</AlertDialogTitle>
+          <AlertDialogDescription>
+            This will reset all users to the default theme. Are you sure you want to continue?
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <div className="flex items-center space-x-2 pt-4">
+          <AlertCircle className="h-10 w-10 text-amber-500" />
+          <div>
+            <h3 className="font-medium">Global Change</h3>
+            <p className="text-sm text-muted-foreground">
+              All users will have their theme preferences reset to the site default theme.
+              They will need to manually select a new theme if they prefer something else.
+            </p>
+          </div>
+        </div>
+        <AlertDialogFooter>
+          <AlertDialogCancel onClick={handleResetUsersCancel}>
+            Cancel
+          </AlertDialogCancel>
+          <AlertDialogAction 
+            onClick={handleResetUsersConfirm}
+            className="bg-primary hover:bg-primary/90"
+            disabled={resetAllUsersMutation.isPending}
+          >
+            {resetAllUsersMutation.isPending ? (
+              <>
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                Resetting...
+              </>
+            ) : (
+              <>
+                <RefreshCw className="h-4 w-4 mr-2" />
+                Reset All Users
+              </>
+            )}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 
   // Render color picker fields for each component type
@@ -633,10 +728,16 @@ const ThemeManager = () => {
           <h1 className="text-3xl font-bold tracking-tight">Theme Manager</h1>
           <p className="text-muted-foreground">Create and manage site themes</p>
         </div>
-        <Button onClick={() => setIsDialogOpen(true)}>
-          <Plus className="h-4 w-4 mr-2" />
-          New Theme
-        </Button>
+        <div className="flex gap-2">
+          <Button onClick={handleResetUsersClick} variant="outline">
+            <RefreshCw className="h-4 w-4 mr-2" />
+            Reset All Users
+          </Button>
+          <Button onClick={() => setIsDialogOpen(true)}>
+            <Plus className="h-4 w-4 mr-2" />
+            New Theme
+          </Button>
+        </div>
       </div>
 
       {/* Grid of theme cards */}
