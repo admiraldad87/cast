@@ -322,60 +322,33 @@ const TutorialManagement: React.FC = () => {
   // Delete tutorial mutation
   const deleteTutorialMutation = useMutation({
     mutationFn: async (id: number) => {
-      try {
-        console.log(`Client: Attempting to delete tutorial with ID: ${id}`);
-        // Direct fetch to see raw response
-        const response = await fetch(`/api/tutorials/${id}`, {
-          method: "DELETE",
-          headers: {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json',
-          },
-          credentials: 'include'
-        });
-        
-        console.log(`Client: Delete tutorial response status: ${response.status}`);
-        
-        // Check if the response can be parsed as JSON
-        let data;
-        const contentType = response.headers.get('content-type');
-        if (contentType && contentType.includes('application/json')) {
-          data = await response.json();
-          console.log('Client: Delete tutorial response data:', data);
-        } else {
-          console.log('Client: Delete tutorial response is not JSON');
-          data = { success: response.ok };
-        }
-        
-        if (!response.ok || !data.success) {
-          throw new Error(data?.error || `Failed to delete tutorial (Status: ${response.status})`);
-        }
-        
-        return data;
-      } catch (error) {
-        console.error('Client: Error deleting tutorial:', error);
-        throw error;
-      }
+      return await apiRequest(`/api/tutorials/${id}`, {
+        method: "DELETE"
+      });
     },
-    onSuccess: (data) => {
-      console.log('Client: Tutorial deletion succeeded:', data);
+    onMutate: () => {
+      // Immediately close dialog and clear selection
+      setIsDeleteDialogOpen(false);
+      setDeleteItemId(null);
+      setSelectedTutorial(null);
+    },
+    onSuccess: () => {
       toast({
         title: "Success",
         description: "Tutorial deleted successfully",
       });
-      setIsDeleteDialogOpen(false);
-      setDeleteItemId(null);
-      setSelectedTutorial(null);
-      queryClient.invalidateQueries({ queryKey: ["tutorials"] });
+      // Selectively invalidate only necessary queries
+      queryClient.invalidateQueries({ 
+        queryKey: ["tutorials"],
+        exact: true
+      });
     },
     onError: (error: any) => {
-      console.error('Client: Error in deletion mutation:', error);
       toast({
         title: "Error",
         description: error?.message || "Failed to delete tutorial",
         variant: "destructive",
       });
-      setIsDeleteDialogOpen(false);
     },
   });
 
