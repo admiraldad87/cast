@@ -612,32 +612,31 @@ router.delete('/api/creek-comments/:id', checkPermission('manage-creek-comments'
 // Baseline calculations routes (admin only)
 
 // Manually trigger baseline calculations for all creeks
-router.post('/api/creeks/calculate-baselines', async (req, res) => {
+router.post('/api/creeks/calculate-baselines', checkPermission('manage-creek-data'), async (req, res) => {
   try {
-    // TEMPORARY: Allow testing without admin access
-    // When deploying to production, uncomment the permission check
-    // if (!req.user?.isAdmin) {
-    //   return res.status(403).json({ error: 'Admin access required' });
-    // }
+    // Require admin access
+    if (!req.user?.isAdmin) {
+      return res.status(403).json({ error: 'Admin access required' });
+    }
     
-    // Start the baseline calculation process (async)
-    logger.info('Manual baseline calculation requested by user:', req.user?.username || 'test-user');
+    // Start the long-term baseline calculation process (async)
+    logger.info('Manual long-term baseline calculation requested by admin:', req.user?.username);
     
     // Run the calculation in the background
     calculateBaselines().then(results => {
-      logger.info('Baseline calculation completed successfully:', results);
+      logger.info('Long-term baseline calculation completed successfully:', results);
     }).catch(error => {
-      logger.error('Error in manual baseline calculation:', error);
+      logger.error('Error in manual long-term baseline calculation:', error);
     });
     
     // Return immediately with a success message
     res.json({ 
       success: true, 
-      message: 'Baseline calculation started. This process runs asynchronously and may take several minutes to complete.'
+      message: 'Long-term baseline calculation started using one year of historical data. This process runs asynchronously and may take several minutes to complete.'
     });
   } catch (error) {
-    logger.error('Error triggering baseline calculations:', error);
-    res.status(500).json({ error: 'Failed to trigger baseline calculations' });
+    logger.error('Error triggering long-term baseline calculations:', error);
+    res.status(500).json({ error: 'Failed to trigger long-term baseline calculations' });
   }
 });
 
@@ -661,21 +660,21 @@ router.post('/api/creeks/:id/refresh-baseline', checkPermission('manage-creek-da
       return res.status(404).json({ error: 'Creek not found' });
     }
     
-    logger.info(`Manual baseline refresh requested for creek ${creek.usgsId} by admin user:`, req.user?.username);
+    logger.info(`Manual long-term baseline refresh requested for creek ${creek.usgsId} by admin user:`, req.user?.username);
     
     // Run the refresh and calculation in the background
     refreshAndCalculateBaseline(creekId).catch(error => {
-      logger.error(`Error in manual baseline refresh for creek ${creek.usgsId}:`, error);
+      logger.error(`Error in manual long-term baseline refresh for creek ${creek.usgsId}:`, error);
     });
     
     // Return immediately with a success message
     res.json({ 
       success: true, 
-      message: 'Creek metadata refresh and baseline recalculation started. This process runs asynchronously.'
+      message: 'Creek metadata refresh and long-term baseline recalculation started using one year of historical data. This process runs asynchronously.'
     });
   } catch (error) {
-    logger.error('Error refreshing creek baseline:', error);
-    res.status(500).json({ error: 'Failed to refresh creek baseline' });
+    logger.error('Error refreshing creek long-term baseline:', error);
+    res.status(500).json({ error: 'Failed to refresh creek long-term baseline' });
   }
 });
 

@@ -95,7 +95,9 @@ export async function fetchCreekMetadata(
       logger.warn(`No hourly data available for creek ${usgsId}, falling back to daily data`);
       apiUrl = `https://waterservices.usgs.gov/nwis/iv/?format=json&sites=${usgsId}&parameterCd=00060,00065&period=P1D`;
       response = await fetch(apiUrl);
-      data = await response.json();
+      const dailyData = await response.json();
+      // Safely cast and set cached property
+      data = dailyData as USGSApiResponse;
       data.cached = true;
     }
 
@@ -544,15 +546,17 @@ export async function fetchOneYearHistoricalData(
       throw new Error(`USGS API returned status ${response.status} for creek ${usgsId}`);
     }
     
-    const data = await response.json() as USGSApiResponse;
+    // Check if we have time series data first with a basic object
+    const responseData = await response.json();
+    const emptyResponse: USGSApiResponse = { value: { timeSeries: [] } };
     
-    // Check if we have time series data
-    if (!data?.value?.timeSeries || data.value.timeSeries.length === 0) {
+    if (!responseData || !responseData.value || !responseData.value.timeSeries || responseData.value.timeSeries.length === 0) {
       logger.warn(`No historical data available for creek ${usgsId}`);
-      return { value: { timeSeries: [] } };
+      return emptyResponse;
     }
     
-    return data;
+    // Now we know the data has the right structure, cast it
+    return responseData as USGSApiResponse;
   } catch (error) {
     logger.error(`Error fetching one year historical data for creek ${usgsId}:`, error);
     throw error;
