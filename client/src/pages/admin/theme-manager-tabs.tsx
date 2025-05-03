@@ -1076,6 +1076,9 @@ const ThemeManager = () => {
 
       {/* Delete confirmation dialog */}
       {renderDeleteConfirmDialog()}
+      
+      {/* Reset all users confirmation dialog */}
+      {renderResetUsersConfirmDialog()}
     </div>
   );
 };

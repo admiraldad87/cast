@@ -237,12 +237,12 @@ router.post('/reset-all-users', requireAdmin, async (req, res) => {
     
     // Clear localStorage for all users (we can't do this server-side, but we can reset the DB values)
     // Update all users with theme_id to the default theme
-    const { users } = db.schema;
+    const { users } = await import('@shared/schema');
     
     // Reset their database theme setting
     const result = await db.update(users)
       .set({ 
-        theme_id: defaultTheme.id,
+        themeId: defaultTheme.id,
         updatedAt: new Date()
       });
     
