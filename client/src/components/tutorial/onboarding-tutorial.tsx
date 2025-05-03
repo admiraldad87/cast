@@ -89,6 +89,7 @@ export function OnboardingTutorial({
   const [isPending, startTransition] = useTransition();
   const [showCompletionAnimation, setShowCompletionAnimation] = useState(false);
   const [totalReward, setTotalReward] = useState(0);
+  const [isAwarding, setIsAwarding] = useState(false);
   
   // Skip tutorial in specific routes
   const skipRoutes = ['/login', '/register'];
@@ -215,6 +216,7 @@ export function OnboardingTutorial({
         // For authenticated users, call the API endpoint first
         if (user?.id && user.id !== -1) {
           console.log('Completing tutorial for authenticated user:', user.id);
+          setIsAwarding(true);
           
           try {
             completeTutorialMutation.mutate(undefined, {
@@ -254,6 +256,7 @@ export function OnboardingTutorial({
                 console.log('Show completion animation triggered after API completion');
                 // Show the completion animation
                 setTimeout(() => {
+                  setIsAwarding(false);
                   setShowCompletionAnimation(true);
                 }, 100);
               },
@@ -436,7 +439,7 @@ export function OnboardingTutorial({
         }}
       >
         <DialogContent 
-          className="sm:max-w-[500px]" 
+          className="sm:max-w-[500px] relative" 
           aria-describedby="tutorial-description"
           onEscapeKeyDown={(e) => {
             // Prevent Escape key from closing dialog during animation
@@ -451,6 +454,14 @@ export function OnboardingTutorial({
             }
           }}
         >
+          {isAwarding && (
+            <div className="absolute inset-0 bg-background/80 backdrop-blur-sm flex items-center justify-center z-50">
+              <div className="flex flex-col items-center gap-2">
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                <p className="text-sm font-medium">Awarding your Bass Coins...</p>
+              </div>
+            </div>
+          )}
           {/* DialogContent already has a close button - no need to add another */}
           <DialogHeader>
             <DialogTitle className="text-xl">
