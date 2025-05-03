@@ -183,20 +183,27 @@ export function OnboardingTutorial({
       
       // If it's the last step, mark as completed and show animation
       if (nextStepIndex >= steps.length) {
-        completeTutorialMutation.mutate();
+        // Always show completion animation, regardless of user state
         setShowCompletionAnimation(true);
+        
+        // For authenticated users, also call the API endpoint
+        if (user?.id && user.id !== -1) {
+          completeTutorialMutation.mutate();
+        } else {
+          console.log('Guest user completed the tutorial - no server update needed');
+        }
         return;
       }
       
       // Otherwise, move to the next step
       setCurrentStepIndex(nextStepIndex);
       
-      // Update progress in the backend with the step ID
-      if (nextStepId) {
+      // Update progress in the backend with the step ID for authenticated users only
+      if (nextStepId && user?.id && user.id !== -1) {
         updateStepMutation.mutate(nextStepId);
       }
     });
-  }, [steps, currentStepIndex, completeTutorialMutation, updateStepMutation]);
+  }, [steps, currentStepIndex, completeTutorialMutation, updateStepMutation, user]);
 
   const handlePrevious = useCallback(() => {
     if (!steps.length) return;
@@ -207,21 +214,28 @@ export function OnboardingTutorial({
       
       setCurrentStepIndex(prevStepIndex);
       
-      if (prevStepId) {
+      // Only update for authenticated users
+      if (prevStepId && user?.id && user.id !== -1) {
         updateStepMutation.mutate(prevStepId);
       }
     });
-  }, [steps, currentStepIndex, updateStepMutation]);
+  }, [steps, currentStepIndex, updateStepMutation, user]);
 
   const handleSkip = useCallback(() => {
     if (tutorialData?.skippable !== false) {
       startTransition(() => {
         setSkipped(true);
         setOpen(false);
-        skipTutorialMutation.mutate();
+        
+        // Only call the API if a logged-in user
+        if (user?.id && user.id !== -1) {
+          skipTutorialMutation.mutate();
+        } else {
+          console.log('Guest user skipped the tutorial - no server update needed');
+        }
       });
     }
-  }, [tutorialData, setOpen, skipTutorialMutation]);
+  }, [tutorialData, setOpen, skipTutorialMutation, user]);
 
   // Set up tutorial auto-opening effect
   useEffect(() => {
