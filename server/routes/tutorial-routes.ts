@@ -1063,28 +1063,40 @@ router.delete('/:id', async (req, res) => {
       return res.status(403).json({ error: 'Admin permission required' });
     }
 
-    // Delete user progress first
-    await db.execute(`
-      DELETE FROM "user_tutorial_progress"
-      WHERE "tutorialId" = ${tutorialId}
-    `);
+    console.log(`Attempting to delete tutorial with ID: ${tutorialId}`);
 
-    // Then delete steps
-    await db.execute(`
-      DELETE FROM "tutorial_steps"
-      WHERE "tutorialId" = ${tutorialId}
-    `);
+    // Validate tutorial exists before deletion
+    const tutorialExists = await db.query.tutorials.findFirst({
+      where: eq(tutorials.id, tutorialId)
+    });
 
-    // Finally delete the tutorial
-    await db.execute(`
-      DELETE FROM "tutorials"
-      WHERE "id" = ${tutorialId}
-    `);
+    if (!tutorialExists) {
+      return res.status(404).json({ error: 'Tutorial not found' });
+    }
 
+    // Use transaction to ensure all operations succeed or fail together
+    await db.transaction(async (tx) => {
+      // Delete user progress first
+      await tx.delete(userTutorialProgress)
+        .where(eq(userTutorialProgress.tutorialId, tutorialId));
+      console.log(`Deleted user progress for tutorial ${tutorialId}`);
+      
+      // Then delete steps
+      await tx.delete(tutorialSteps)
+        .where(eq(tutorialSteps.tutorialId, tutorialId));
+      console.log(`Deleted steps for tutorial ${tutorialId}`);
+      
+      // Finally delete the tutorial
+      await tx.delete(tutorials)
+        .where(eq(tutorials.id, tutorialId));
+      console.log(`Deleted tutorial ${tutorialId}`);
+    });
+
+    console.log(`Successfully deleted tutorial with ID: ${tutorialId}`);
     res.json({ success: true, message: 'Tutorial deleted successfully' });
   } catch (error) {
     console.error('Error deleting tutorial:', error);
-    res.status(500).json({ error: 'Failed to delete tutorial' });
+    res.status(500).json({ error: 'Failed to delete tutorial', details: error.message });
   }
 });
 
