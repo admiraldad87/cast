@@ -6,18 +6,11 @@ import { motion, useAnimationControls, AnimatePresence } from "framer-motion";
 
 // Simple animated counter component
 function AnimatedCounter({ value, duration = 0.5 }: { value: number, duration?: number }) {
-  const controls = useAnimationControls();
   const [animatedValue, setAnimatedValue] = useState(value);
   const prevValueRef = useRef(value);
   
   useEffect(() => {
     if (value !== prevValueRef.current) {
-      controls.start({
-        scale: [1, 1.2, 1],
-        color: ["#f59e0b", "#f59e0b", "currentColor"],
-        transition: { duration: 0.5 }
-      });
-      
       // Animate the count up (or down) from previous value to new value
       const start = prevValueRef.current;
       const end = value;
@@ -45,10 +38,16 @@ function AnimatedCounter({ value, duration = 0.5 }: { value: number, duration?: 
       requestAnimationFrame(animateCount);
       prevValueRef.current = value;
     }
-  }, [value, controls, duration]);
+  }, [value, duration]);
   
   return (
-    <motion.span animate={controls}>
+    <motion.span
+      animate={{
+        scale: value !== prevValueRef.current ? [1, 1.2, 1] : 1,
+      }}
+      transition={{ duration: 0.5 }}
+      className="text-amber-500 font-medium"
+    >
       {animatedValue.toFixed(2)}
     </motion.span>
   );
@@ -101,9 +100,10 @@ function CelebrationEffect() {
   );
 }
 
-export function BassCoinsDisplay({ testTrigger = false }: { testTrigger?: boolean }) {
+export function BassCoinsDisplay() {
   const { data: balance, isLoading } = useQuery({
     queryKey: ["/api/user/bass-coins"],
+    refetchInterval: 5000, // Check every 5 seconds for balance changes
     queryFn: async () => {
       const response = await fetch("/api/user/bass-coins");
       if (!response.ok) throw new Error("Failed to fetch Bass Coins balance");
@@ -113,20 +113,6 @@ export function BassCoinsDisplay({ testTrigger = false }: { testTrigger?: boolea
   
   const [prevBalance, setPrevBalance] = useState<number | null>(null);
   const [showCelebration, setShowCelebration] = useState(false);
-  
-  // For testing: if testTrigger is true, manually trigger animation on click
-  const triggerAnimation = () => {
-    if (!balance) return;
-    
-    // Simulate balance increase for testing
-    console.log("Triggering Bass Coins animation manually");
-    setShowCelebration(true);
-    
-    // Hide celebration after animation finishes
-    setTimeout(() => {
-      setShowCelebration(false);
-    }, 1000);
-  };
   
   useEffect(() => {
     if (balance && prevBalance !== null) {
@@ -157,8 +143,6 @@ export function BassCoinsDisplay({ testTrigger = false }: { testTrigger?: boolea
       <div 
         data-bass-coins-display 
         className="flex items-center gap-2 px-3 py-1.5 text-sm font-medium hover:bg-accent/50 rounded-full transition-colors cursor-help relative"
-        onClick={testTrigger ? triggerAnimation : undefined}
-        style={testTrigger ? { cursor: 'pointer' } : undefined}
       >
         <motion.div
           animate={{ 
