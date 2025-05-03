@@ -157,6 +157,18 @@ export default function CastManagement() {
     onSuccess: (data) => {
       console.log('Received data from API:', data);
       console.log(`Current page: ${page}, Total pages: ${data.totalPages}, Items: ${data.casts.length}, Total: ${data.total}`);
+      
+      // Sort casts with featured ones at the top
+      if (data.casts) {
+        data.casts.sort((a, b) => {
+          // Featured casts come first
+          if (a.isFeatured && !b.isFeatured) return -1;
+          if (!a.isFeatured && b.isFeatured) return 1;
+          
+          // Then follow the normal sort order (which has already been applied by the backend)
+          return 0;
+        });
+      }
     },
     onError: (error) => {
       console.error('Error fetching casts:', error);
