@@ -262,12 +262,16 @@ export function OnboardingTutorial({
               },
               onError: (error) => {
                 console.error('Failed to complete tutorial:', error);
+                // Make sure to reset the awarding state
+                setIsAwarding(false);
                 // Still show animation even if API fails
                 setShowCompletionAnimation(true);
               }
             });
           } catch (error) {
             console.error('Exception in completeTutorialMutation:', error);
+            // Make sure to reset the awarding state
+            setIsAwarding(false);
             // Fallback if mutation throws
             setShowCompletionAnimation(true);
           }
@@ -362,13 +366,40 @@ export function OnboardingTutorial({
     }
   }, [tutorialApiLoading, tutorialData]);
 
+  // Show loading state during tutorial data loading
+  if (isLoading && (open || externalOpen)) {
+    console.log("Showing tutorial loading screen");
+    return (
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="sm:max-w-[500px]">
+          <DialogHeader>
+            <DialogTitle className="text-xl">
+              Loading Tutorial
+            </DialogTitle>
+          </DialogHeader>
+          <div className="py-8 flex justify-center">
+            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          </div>
+        </DialogContent>
+      </Dialog>
+    );
+  }
+  
   // Don't render anything if we shouldn't show the tutorial
   if (!shouldShow) {
-    // Show loading state if in admin preview mode
+    // Show more specific loading state if in admin preview mode
     if (externalOpen) {
       return (
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogContent className="sm:max-w-[500px]">
+            <DialogHeader>
+              <DialogTitle className="text-xl">
+                Tutorial Preview
+              </DialogTitle>
+              <DialogDescription>
+                Loading tutorial content...
+              </DialogDescription>
+            </DialogHeader>
             <div className="py-8 flex justify-center">
               <Loader2 className="h-8 w-8 animate-spin text-primary" />
             </div>
