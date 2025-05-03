@@ -1086,7 +1086,35 @@ router.patch('/:id', async (req, res) => {
   }
 });
 
-// Delete tutorial
+// Reset tutorial for all users
+router.post('/:id/reset-all', async (req, res) => {
+  try {
+    const tutorialId = Number(req.params.id);
+    const userId = req.user?.id;
+    const isAdmin = req.user?.role === 'admin' || req.user?.isAdmin;
+
+    if (!userId) {
+      return res.status(401).json({ error: 'Authentication required' });
+    }
+
+    if (!isAdmin) {
+      return res.status(403).json({ error: 'Admin permission required' });
+    }
+
+    // Delete all progress for this tutorial
+    await db.execute(`
+      DELETE FROM user_tutorial_progress
+      WHERE "tutorialId" = ${tutorialId}
+    `);
+
+    res.json({ success: true, message: 'Tutorial progress reset for all users' });
+  } catch (error) {
+    console.error('Error resetting tutorial for all users:', error);
+    res.status(500).json({ error: 'Failed to reset tutorial progress' });
+  }
+});
+
+// Delete tutorial  
 router.delete('/:id', async (req, res) => {
   try {
     const tutorialId = Number(req.params.id);

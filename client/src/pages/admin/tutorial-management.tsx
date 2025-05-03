@@ -440,9 +440,9 @@ const TutorialManagement: React.FC = () => {
           },
           credentials: 'include'
         });
-        
+
         console.log(`Client: Delete step response status: ${response.status}`);
-        
+
         // Check if the response can be parsed as JSON
         let data;
         const contentType = response.headers.get('content-type');
@@ -453,11 +453,11 @@ const TutorialManagement: React.FC = () => {
           console.log('Client: Delete step response is not JSON');
           data = { success: response.ok };
         }
-        
+
         if (!response.ok || !data.success) {
           throw new Error(data?.error || `Failed to delete step (Status: ${response.status})`);
         }
-        
+
         return data;
       } catch (error) {
         console.error('Client: Error deleting step:', error);
@@ -1105,15 +1105,43 @@ const TutorialManagement: React.FC = () => {
                 </div>
               </CardContent>
               <CardFooter className="flex justify-between">
-                <Button variant="outline" onClick={handleCancelEdit}>
-                  Cancel
-                </Button>
-                <Button
-                  onClick={handleTutorialSubmit}
-                  disabled={!tutorialFormData.title}
-                >
-                  {isAddingTutorial ? "Create" : "Save Changes"}
-                </Button>
+                <div className="flex gap-2">
+                      <Button variant="outline" onClick={handleCancelEdit}>
+                        Cancel
+                      </Button>
+                      <Button
+                        onClick={handleTutorialSubmit}
+                        disabled={!tutorialFormData.title}
+                      >
+                        {isAddingTutorial ? "Create" : "Save Changes"}
+                      </Button>
+                      {!isAddingTutorial && (
+                        <Button 
+                          variant="secondary"
+                          onClick={async () => {
+                            if (confirm("This will reset the tutorial progress for ALL users. Continue?")) {
+                              try {
+                                await apiRequest(`/api/tutorials/${selectedTutorial?.id}/reset-all`, {
+                                  method: 'POST'
+                                });
+                                toast({
+                                  title: "Success",
+                                  description: "Tutorial reset for all users"
+                                });
+                              } catch (error) {
+                                toast({
+                                  title: "Error",
+                                  description: "Failed to reset tutorial",
+                                  variant: "destructive"
+                                });
+                              }
+                            }
+                          }}
+                        >
+                          Reset for Everyone
+                        </Button>
+                      )}
+                    </div>
               </CardFooter>
             </Card>
           ) : selectedTutorial ? (
