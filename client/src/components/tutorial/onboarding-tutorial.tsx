@@ -1,13 +1,8 @@
 import React, { useState, useEffect, useTransition, lazy, Suspense, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useLocation } from 'wouter';
-import { 
-  DialogContent, 
-  DialogHeader, 
-  DialogTitle, 
-  DialogDescription,
-  DialogFooter
-} from '@/components/ui/dialog';
+// We don't need the Dialog components from shadcn anymore since we're building our own
 import { useTutorialDialog } from './tutorial-dialog-provider';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
@@ -469,7 +464,7 @@ export function OnboardingTutorial({
     }
   }, [tutorialApiLoading, tutorialData]);
 
-  // Determine what to show - this is the content we'll put in the single Dialog
+  // Determine what to show - we'll generate the dialog content ourselves
   let dialogContent: React.ReactNode = null;
   
   // Special case: If open isn't true then don't even render the dialog
@@ -483,38 +478,34 @@ export function OnboardingTutorial({
   if (isLoading) {
     console.log("Showing tutorial loading screen");
     dialogContent = (
-      <DialogContent className="sm:max-w-[500px]" aria-describedby="loading-description">
-        <DialogHeader>
-          <DialogTitle className="text-xl">
-            Loading Tutorial
-          </DialogTitle>
-          <DialogDescription id="loading-description">
+      <>
+        <div className="mb-6">
+          <h2 className="text-xl font-semibold">Loading Tutorial</h2>
+          <p className="text-sm text-gray-500" id="loading-description">
             Please wait while the tutorial content loads...
-          </DialogDescription>
-        </DialogHeader>
+          </p>
+        </div>
         <div className="py-8 flex justify-center">
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
         </div>
-      </DialogContent>
+      </>
     );
   } 
   // Case 2: Admin preview when tutorial shouldn't show
   else if (!shouldShow && externalOpen) {
     console.log("Admin preview mode");
     dialogContent = (
-      <DialogContent className="sm:max-w-[500px]" aria-describedby="preview-description">
-        <DialogHeader>
-          <DialogTitle className="text-xl">
-            Tutorial Preview
-          </DialogTitle>
-          <DialogDescription id="preview-description">
+      <>
+        <div className="mb-6">
+          <h2 className="text-xl font-semibold">Tutorial Preview</h2>
+          <p className="text-sm text-gray-500" id="preview-description">
             Loading tutorial content...
-          </DialogDescription>
-        </DialogHeader>
+          </p>
+        </div>
         <div className="py-8 flex justify-center">
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
         </div>
-      </DialogContent>
+      </>
     );
   } 
   // Case 3: Tutorial shouldn't show at all
@@ -530,22 +521,7 @@ export function OnboardingTutorial({
   // Case 4: Normal tutorial content (when not loading and should show)
   if (!isLoading && shouldShow && !dialogContent) {
     dialogContent = (
-      <DialogContent 
-        className="sm:max-w-[500px] relative" 
-        aria-describedby="tutorial-description"
-        onEscapeKeyDown={(e) => {
-          // Prevent Escape key from closing dialog during animation
-          if (showCompletionAnimation) {
-            e.preventDefault();
-          }
-        }}
-        onPointerDownOutside={(e) => {
-          // Prevent clicks outside from closing dialog during animation
-          if (showCompletionAnimation) {
-            e.preventDefault();
-          }
-        }}
-      >
+      <div className="relative">
         {isAwarding && (
           <div className="absolute inset-0 bg-background/80 backdrop-blur-sm flex items-center justify-center z-50">
             <div className="flex flex-col items-center gap-2">
@@ -555,14 +531,14 @@ export function OnboardingTutorial({
           </div>
         )}
         
-        <DialogHeader>
-          <DialogTitle className="text-xl">
+        <div className="mb-6">
+          <h2 className="text-xl font-semibold">
             {currentStep?.title || tutorialData?.title || "Tutorial"}
-          </DialogTitle>
-          <DialogDescription id="tutorial-description">
+          </h2>
+          <p className="text-sm text-gray-500" id="tutorial-description">
             Step {currentStepIndex + 1} of {steps.length}
-          </DialogDescription>
-        </DialogHeader>
+          </p>
+        </div>
         
         <Suspense fallback={<div className="py-8 flex justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>}>
           <div className="py-4">
@@ -585,7 +561,7 @@ export function OnboardingTutorial({
           </div>
         </Suspense>
         
-        <DialogFooter className="flex justify-between items-center">
+        <div className="mt-6 flex justify-between items-center">
           <div>
             {canSkip && (
               <Button 
@@ -631,76 +607,127 @@ export function OnboardingTutorial({
               )}
             </Button>
           </div>
-        </DialogFooter>
-      </DialogContent>
+        </div>
+      </div>
     );
   }
 
-  // Render the tutorial dialog and completion animation
+  // We'll use createPortal to ensure our dialog is properly rendered
+  // in the DOM hierarchy outside of our component tree
+  const renderDialog = () => {
+    if (!open) return null;
+    
+    // Generate a completely unique key for this dialog to prevent any stale state issues
+    // This ensures React treats it as a completely new component on each render
+    const dialogKey = `tutorial-dialog-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
+    
+    return createPortal(
+      <div 
+        className="tutorial-dialog-container"
+        key={dialogKey}
+        role="dialog"
+        aria-modal="true"
+        style={{ position: 'fixed', zIndex: 9999, inset: 0 }}
+      >
+        {/* Backdrop */}
+        <div 
+          className="fixed inset-0 bg-background/80 backdrop-blur-sm transition-opacity animate-in fade-in" 
+          onClick={() => {
+            if (!showCompletionAnimation) {
+              console.log("Closing tutorial dialog from backdrop click");
+              setOpen(false);
+            } else {
+              console.log("Ignoring backdrop click during animation");
+            }
+          }}
+          data-testid="dialog-backdrop"
+        />
+        
+        {/* Dialog Content */}
+        <div 
+          className="fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border bg-background p-6 shadow-lg duration-200 animate-in fade-in-90 slide-in-from-bottom-10 sm:rounded-lg md:w-full"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {/* Close button */}
+          {canSkip && (
+            <button
+              className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none"
+              onClick={() => {
+                if (!showCompletionAnimation) {
+                  console.log("Closing tutorial dialog from X button");
+                  setOpen(false);
+                }
+              }}
+              disabled={showCompletionAnimation}
+            >
+              <XCircle className="h-4 w-4" />
+              <span className="sr-only">Close</span>
+            </button>
+          )}
+          
+          {/* Actual dialog content from generateDialogContent */}
+          {dialogContent}
+        </div>
+      </div>,
+      document.body
+    );
+  };
+
+  // Handle completion, with clear logging
+  const handleCompletionFinished = () => {
+    console.log("Tutorial completion animation finished");
+    setShowCompletionAnimation(false);
+    
+    // First close the dialog to prevent backdrop issues
+    setOpen(false);
+    
+    // Clean up the DOM completely to avoid any ghost elements
+    const dialogElements = document.querySelectorAll('.tutorial-dialog-container');
+    dialogElements.forEach(element => {
+      console.log("Removing tutorial dialog element from DOM");
+      element.remove();
+    });
+    
+    // Force refresh bass coins balance and user data
+    console.log("Invalidating user data queries");
+    queryClient.invalidateQueries({ 
+      queryKey: ["/api/user/bass-coins"],
+      exact: true,
+      refetchType: 'all'
+    });
+    
+    queryClient.invalidateQueries({ 
+      queryKey: ["/api/user"],
+      exact: true,
+      refetchType: 'all'
+    });
+    
+    queryClient.invalidateQueries({ 
+      queryKey: ["/api/user/stats"],
+      exact: true,
+      refetchType: 'all'
+    });
+    
+    // Force a refetch of the user data to ensure we have fresh data
+    console.log("Refetching user data");
+    queryClient.refetchQueries({ queryKey: ["/api/user/bass-coins"] });
+    queryClient.refetchQueries({ queryKey: ["/api/user"] });
+    
+    console.log("Tutorial completed! Refreshing bass coins balance data.");
+  };
+  
+  // Render both the dialog and animation
   return (
     <>
       {/* Tutorial Completion Animation */}
       <TutorialCompletionAnimation 
         show={showCompletionAnimation} 
         rewardAmount={totalReward}
-        onComplete={() => {
-          setShowCompletionAnimation(false);
-          
-          // First close the dialog to prevent backdrop issues
-          setOpen(false);
-          
-          // Force refresh bass coins balance and user data
-          // Use direct invalidation with exact match to ensure cache is cleared
-          queryClient.invalidateQueries({ 
-            queryKey: ["/api/user/bass-coins"],
-            exact: true,
-            refetchType: 'all'
-          });
-          
-          queryClient.invalidateQueries({ 
-            queryKey: ["/api/user"],
-            exact: true,
-            refetchType: 'all'
-          });
-          
-          queryClient.invalidateQueries({ 
-            queryKey: ["/api/user/stats"],
-            exact: true,
-            refetchType: 'all'
-          });
-          
-          // Force a refetch of the user data to ensure we have fresh data
-          queryClient.refetchQueries({ queryKey: ["/api/user/bass-coins"] });
-          queryClient.refetchQueries({ queryKey: ["/api/user"] });
-          
-          console.log("Tutorial completed! Refreshing bass coins balance data.");
-        }}
+        onComplete={handleCompletionFinished}
       />
-
-      {/* Only render the dialog when it should be open */}
-      {open ? (
-        // When in this exact component, always create a fresh dialog
-        // Using React.createElement to prevent stale closures
-        React.createElement(
-          "div", 
-          {
-            key: `tutorial-dialog-${Math.random()}`,
-            className: "tutorial-dialog-wrapper"
-          },
-          <div className="fixed inset-0 z-50" onClick={() => setOpen(false)}>
-            <div 
-              className="fixed inset-0 bg-background/80 backdrop-blur-sm transition-opacity animate-in fade-in" 
-              onClick={() => setOpen(false)}
-            />
-            <div 
-              className="fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border bg-background p-6 shadow-lg duration-200 animate-in fade-in-90 slide-in-from-bottom-10 sm:rounded-lg md:w-full"
-              onClick={(e) => e.stopPropagation()}
-            >
-              {dialogContent}
-            </div>
-          </div>
-        )
-      ) : null}
+      
+      {/* Dialog */}
+      {renderDialog()}
     </>
   );
 }
