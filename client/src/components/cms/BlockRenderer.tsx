@@ -833,7 +833,193 @@ function SpacerBlockRenderer({ block, readOnly, onUpdate }: { block: SpacerBlock
 }
 
 function ColumnsBlockRenderer({ block, readOnly, onUpdate }: { block: ColumnsBlock; readOnly?: boolean; onUpdate: (updatedBlock: Block) => void }) {
-  return <div className="my-4">Columns block (implementation pending)</div>;
+  const [isEditing, setIsEditing] = useState(false);
+  
+  const getColumnClass = () => {
+    switch (block.columnCount) {
+      case 2:
+        return "md:grid-cols-2";
+      case 3:
+        return "md:grid-cols-3";
+      case 4:
+        return "md:grid-cols-4";
+      default:
+        return "md:grid-cols-2";
+    }
+  };
+
+  // Add a new column
+  const addColumn = () => {
+    if (block.columnCount >= 4) return; // Maximum 4 columns
+    
+    const newColumns = [...block.columns, {
+      id: crypto.randomUUID(),
+      content: []
+    }];
+    
+    const newColumnCount = block.columnCount < 3 ? 
+      (block.columnCount === 2 ? 3 : 2) : 
+      4;
+      
+    onUpdate({
+      ...block,
+      columns: newColumns,
+      columnCount: newColumnCount as 2 | 3 | 4
+    });
+  };
+  
+  // Remove a column
+  const removeColumn = (columnId: string) => {
+    if (block.columnCount <= 1) return; // Minimum 1 column
+    
+    const newColumns = block.columns.filter(col => col.id !== columnId);
+    
+    const newColumnCount = block.columnCount > 3 ? 
+      3 : (block.columnCount > 2 ? 2 : 2);
+      
+    onUpdate({
+      ...block,
+      columns: newColumns,
+      columnCount: newColumnCount as 2 | 3 | 4
+    });
+  };
+
+  // Update column count
+  const handleColumnCountChange = (count: string) => {
+    const columnCount = parseInt(count);
+    let columns = [...block.columns];
+    
+    // Add columns if needed
+    while (columns.length < columnCount) {
+      columns.push({
+        id: crypto.randomUUID(),
+        content: []
+      });
+    }
+    
+    // Remove columns if needed
+    if (columns.length > columnCount) {
+      columns = columns.slice(0, columnCount);
+    }
+    
+    // Map the number to valid columnCount type
+    let validColumnCount: 2 | 3 | 4;
+    if (columnCount === 2 || columnCount === 3 || columnCount === 4) {
+      validColumnCount = columnCount;
+    } else {
+      validColumnCount = 2; // Default to 2 columns for invalid values
+    }
+    
+    onUpdate({
+      ...block,
+      columns,
+      columnCount: validColumnCount
+    });
+  };
+
+  if (readOnly) {
+    return (
+      <div
+        className={cn(
+          "my-6 grid gap-6 grid-cols-1",
+          getColumnClass()
+        )}
+      >
+        {block.columns.map((column) => (
+          <div key={column.id} className="space-y-4">
+            {column.content.map((nestedBlock) => (
+              <BlockRenderer 
+                key={nestedBlock.id} 
+                block={nestedBlock}
+                index={0}
+                readOnly={true}
+                onUpdate={() => {}}
+              />
+            ))}
+          </div>
+        ))}
+      </div>
+    );
+  }
+  
+  return (
+    <div className="block-columns group my-6">
+      {isEditing ? (
+        <div className="space-y-4">
+          <div className="grid gap-4">
+            <div className="flex items-center justify-between">
+              <Label htmlFor="column-count">Column Layout</Label>
+              <Select
+                value={block.columnCount.toString()}
+                onValueChange={handleColumnCountChange}
+              >
+                <SelectTrigger id="column-count" className="w-24">
+                  <SelectValue placeholder="2" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="1">1 Column</SelectItem>
+                  <SelectItem value="2">2 Columns</SelectItem>
+                  <SelectItem value="3">3 Columns</SelectItem>
+                  <SelectItem value="4">4 Columns</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <Button size="sm" onClick={() => setIsEditing(false)}>
+            Done
+          </Button>
+        </div>
+      ) : (
+        <div 
+          className={cn(
+            "border border-gray-200 rounded-md p-4",
+            "cursor-pointer hover:border-gray-300"
+          )}
+          onClick={() => setIsEditing(true)}
+        >
+          <div className="flex items-center justify-between mb-4">
+            <Badge variant="outline">
+              {block.columnCount} Column Layout
+            </Badge>
+            <Button size="sm" variant="ghost" onClick={(e) => {
+              e.stopPropagation();
+              setIsEditing(true);
+            }}>
+              Edit Layout
+            </Button>
+          </div>
+          
+          <div className={cn(
+            "grid gap-6 grid-cols-1",
+            getColumnClass()
+          )}>
+            {block.columns.map((column, columnIndex) => (
+              <div key={column.id} className="space-y-4 border border-dashed border-gray-200 rounded-md p-4">
+                <div className="text-center text-muted-foreground text-sm mb-2">
+                  Column {columnIndex + 1}
+                </div>
+                {column.content.length > 0 ? (
+                  column.content.map((nestedBlock) => (
+                    <BlockRenderer 
+                      key={nestedBlock.id} 
+                      block={nestedBlock}
+                      index={0}
+                      readOnly={false}
+                      onUpdate={() => {}}
+                    />
+                  ))
+                ) : (
+                  <div className="text-center p-4 text-muted-foreground">
+                    Empty column. Add content by clicking "Add Block".
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>  
+      )}
+    </div>
+  );
 }
 
 function EmbedBlockRenderer({ 
