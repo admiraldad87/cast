@@ -904,8 +904,12 @@ function ColumnsBlockRenderer({ block, readOnly, onUpdate }: { block: ColumnsBlo
     
     // Map the number to valid columnCount type
     let validColumnCount: 2 | 3 | 4;
-    if (columnCount === 2 || columnCount === 3 || columnCount === 4) {
-      validColumnCount = columnCount;
+    if (columnCount === 2) {
+      validColumnCount = 2;
+    } else if (columnCount === 3) {
+      validColumnCount = 3;
+    } else if (columnCount === 4) {
+      validColumnCount = 4;
     } else {
       validColumnCount = 2; // Default to 2 columns for invalid values
     }
