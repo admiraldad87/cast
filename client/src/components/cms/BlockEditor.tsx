@@ -5,6 +5,7 @@ import { Block, BlockEditorProps } from "./types";
 import { BlockSelector } from "./BlockSelector";
 import { BlockRenderer } from "./BlockRenderer";
 import { BlockControls } from "./BlockControls";
+import { BlockImporter } from "./BlockImporter";
 
 export function BlockEditor({ blocks, onChange, readOnly = false }: BlockEditorProps) {
   const [showBlockSelector, setShowBlockSelector] = useState(false);
@@ -222,6 +223,15 @@ export function BlockEditor({ blocks, onChange, readOnly = false }: BlockEditorP
       onClick={(e) => e.stopPropagation()}
       onKeyDown={(e) => e.key === 'Enter' && e.stopPropagation()}
     >
+      {!readOnly && (
+        <div className="mb-4 flex justify-end">
+          <BlockImporter 
+            onImport={onChange}
+            currentBlocks={blocks}
+          />
+        </div>
+      )}
+      
       {blocks.length === 0 ? (
         <div className="text-center py-12 border-2 border-dashed rounded-md">
           <p className="text-muted-foreground mb-4">No content blocks yet</p>

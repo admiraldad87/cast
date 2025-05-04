@@ -41,6 +41,7 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { BlockEditor } from "@/components/cms/BlockEditor";
 import { Block, PageData } from "@/components/cms/types";
+import { PrivacyPageTemplate } from "@/components/cms/PrivacyPageTemplate";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 
@@ -385,6 +386,17 @@ export default function PageEditorPage({ editId }: PageEditorProps = {}) {
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
+                  <div className="mb-4 flex justify-between items-center">
+                    <h3 className="text-sm font-medium">Page Builder</h3>
+                    <div className="flex space-x-2">
+                      {/* Import templates */}
+                      {blocks.length === 0 && (
+                        <div className="flex space-x-2">
+                          <PrivacyPageTemplate onImport={setBlocks} />
+                        </div>
+                      )}
+                    </div>
+                  </div>
                   <BlockEditor
                     blocks={blocks}
                     onChange={setBlocks}
