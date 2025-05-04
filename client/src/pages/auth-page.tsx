@@ -265,20 +265,53 @@ export default function AuthPage() {
     );
   };
 
+  // Use the auth status API to check which services are configured
+  const { data: authStatus, isLoading: isLoadingAuthStatus } = useQuery<{
+    services: {
+      google?: { configured: boolean, enabled: boolean, loginUrl: string };
+      tiktok?: { configured: boolean, enabled: boolean, loginUrl: string };
+    }
+  }>({
+    queryKey: ['/api/auth/status'],
+    refetchOnWindowFocus: false
+  });
+
+  const googleConfigured = authStatus?.services?.google?.configured || false;
+  const tiktokConfigured = authStatus?.services?.tiktok?.configured || false;
+
+  // Helper function to save the current redirect URL to the session before redirecting
+  const handleSocialRedirect = (loginUrl: string) => {
+    // Save the redirectUrl to session storage before redirecting
+    sessionStorage.setItem('redirectUrl', redirectUrl);
+    window.location.href = loginUrl;
+  };
+  
   // Helper function to render the login and register form
   const renderLoginRegisterForm = () => (
     <>
       {/* Social Login Buttons */}
       <div className="space-y-3 mb-4">
-        <Button 
-          variant="outline" 
-          className="w-full" 
-          disabled
-        >
-          <SiGoogle className="mr-2 h-4 w-4" />
-          Continue with Google
-          <span className="text-xs ml-2 text-muted-foreground">(Coming Soon)</span>
-        </Button>
+        {googleConfigured ? (
+          <Button 
+            variant="outline" 
+            className="w-full bg-[#4285F4] text-white hover:bg-[#2A75F3]" 
+            onClick={() => handleSocialRedirect(authStatus?.services?.google?.loginUrl || '/auth/google')}
+            disabled={isLoadingAuthStatus}
+          >
+            <SiGoogle className="mr-2 h-4 w-4" />
+            {isLoadingAuthStatus ? 'Loading...' : 'Continue with Google'}
+          </Button>
+        ) : (
+          <Button 
+            variant="outline" 
+            className="w-full" 
+            disabled
+          >
+            <SiGoogle className="mr-2 h-4 w-4" />
+            Continue with Google
+            <span className="text-xs ml-2 text-muted-foreground">(Coming Soon)</span>
+          </Button>
+        )}
         <Button 
           variant="outline" 
           className="w-full" 
