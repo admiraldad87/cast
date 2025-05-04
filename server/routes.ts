@@ -3,6 +3,7 @@ import { type Server } from "http";
 import { createServer, type Server as HTTPServer } from "http";
 import { db } from "@db";
 import { sendPushNotification, broadcastNotification } from "./utils/websocket-manager";
+import { EmailService, getApplicationUrl } from "./utils/email-service";
 import roadmapRoutes from "./routes/roadmap";
 import adminEmailRoutes from "./routes/admin-email";
 import authRoutes from "./routes/auth";
@@ -4230,8 +4231,13 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
         verificationToken: token.toString()
       };
       
+      // Save original environment settings
+      const originalNodeEnv = process.env.NODE_ENV;
+      const originalAppUrl = process.env.APP_URL;
+      const originalAppProtocol = process.env.APP_PROTOCOL;
+      
       // Create simulation of different environments
-      let developmentUrl, productionUrl, replicatedUrl;
+      let developmentUrl, productionUrl, simulatedEnvUrl;
       
       // Development URL (localhost)
       const localHost = 'localhost:5000';
@@ -4243,22 +4249,53 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
       const prodProtocol = 'https';
       productionUrl = `${prodProtocol}://${prodHost}/verify-email?token=${user.verificationToken}`;
       
-      // URL that would be generated with our utility (in the real case)
-      // This should match either development or production depending on environment
-      const { getApplicationUrl } = EmailService;
-      const generatedUrl = getApplicationUrl('/verify-email', { token: user.verificationToken });
+      // Get URL with current environment
+      const currentEnvUrl = getApplicationUrl('/verify-email', { token: user.verificationToken });
+      
+      // Test with simulated environment if specified
+      if (env) {
+        // Temporarily change environment for testing
+        process.env.NODE_ENV = env.toString();
+        if (env.toString() === 'production') {
+          process.env.APP_URL = prodHost;
+          process.env.APP_PROTOCOL = prodProtocol;
+        } else {
+          process.env.APP_URL = localHost;
+          process.env.APP_PROTOCOL = localProtocol;
+        }
+        
+        // Generate URL with temporarily modified environment
+        simulatedEnvUrl = getApplicationUrl('/verify-email', { token: user.verificationToken });
+        
+        // Reset environment variables
+        process.env.NODE_ENV = originalNodeEnv;
+        process.env.APP_URL = originalAppUrl;
+        process.env.APP_PROTOCOL = originalAppProtocol;
+      }
+      
+      // Test verification email function itself
+      const verificationHtml = EmailService.generateThemedEmail('Test Email', `
+        <h2>Email verification test</h2>
+        <p>This is a test of the email verification system.</p>
+        <p>The verification link would be: ${currentEnvUrl}</p>
+      `);
       
       // Return all test URLs
       res.json({
         user,
-        currentEnvironment: process.env.NODE_ENV || 'development',
+        currentEnvironment: originalNodeEnv || 'development',
         developmentUrl,
         productionUrl,
-        generatedUrl,
+        currentEnvUrl,
+        simulatedEnvUrl: simulatedEnvUrl || null,
+        requestedEnv: env ? env.toString() : null,
         environment: {
-          NODE_ENV: process.env.NODE_ENV,
-          APP_URL: process.env.APP_URL,
-          APP_PROTOCOL: process.env.APP_PROTOCOL
+          NODE_ENV: originalNodeEnv || 'development',
+          APP_URL: originalAppUrl,
+          APP_PROTOCOL: originalAppProtocol
+        },
+        emailService: {
+          isConfigured: EmailService.isConfigured()
         }
       });
     } catch (error) {
