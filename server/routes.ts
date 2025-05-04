@@ -6621,22 +6621,28 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     }
     
     try {
-      // Get top users for leaderboard
+      // Get top users for leaderboard, excluding those marked for exclusion
       const leaderboard = await db.query.bassCoinsLeaderboard.findMany({
         with: {
           owner: {
             columns: {
               id: true,
               username: true,
-              avatarUrl: true
+              avatarUrl: true,
+              excludeFromLeaderboard: true
             }
           }
         },
         orderBy: (board, { desc }) => [
           desc(board.totalEarned)
         ],
-        limit: 50
+        limit: 100 // Fetch more than we need since we'll filter some out
       });
+      
+      // Filter out users that should be excluded from leaderboard
+      const filteredLeaderboard = leaderboard.filter(entry => 
+        !entry.owner?.excludeFromLeaderboard
+      ).slice(0, 50); // Take only the top 50 after filtering
       
       // Find the user's rank
       const [userRankResult] = await db.execute(sql`
@@ -6652,7 +6658,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
       const userRank = parseInt(userRankResult.rows[0]?.rank || "0");
       
       // Format the leaderboard data
-      const formattedLeaderboard = leaderboard.map((entry, index) => ({
+      const formattedLeaderboard = filteredLeaderboard.map((entry, index) => ({
         userId: entry.owner.id,
         username: entry.owner.username,
         avatarUrl: entry.owner.avatarUrl,
@@ -6660,9 +6666,23 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
         rank: index + 1
       }));
       
+      // Also update the user rank query to exclude users who are excluded from leaderboard
+      const [userRankWithExclusion] = await db.execute(sql`
+        SELECT COUNT(*) + 1 as rank
+        FROM bass_coins_leaderboard b
+        JOIN users u ON b.user_id = u.id
+        WHERE b.total_earned > (
+          SELECT COALESCE(total_earned, 0)
+          FROM bass_coins_leaderboard
+          WHERE user_id = ${req.user.id}
+        ) AND u.exclude_from_leaderboard = FALSE
+      `);
+      
+      const userRankFiltered = parseInt(userRankWithExclusion.rows[0]?.rank || "0");
+      
       res.json({
         leaderboard: formattedLeaderboard,
-        userRank
+        userRank: userRankFiltered
       });
     } catch (error) {
       console.error("Error fetching Bass Coins leaderboard:", error);

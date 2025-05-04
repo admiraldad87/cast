@@ -52,6 +52,7 @@ const updateUserSchema = z.object({
   username: z.string().min(3, "Username must be at least 3 characters"),
   email: z.string().email("Invalid email address"),
   memos: z.string().optional(),
+  excludeFromLeaderboard: z.boolean().optional(),
 });
 
 const resetPasswordSchema = z.object({
@@ -299,6 +300,7 @@ export default function UserManagement() {
         username: data.username,
         email: data.email,
         memos: data.memos,
+        excludeFromLeaderboard: data.excludeFromLeaderboard
       }
     });
   };
@@ -327,6 +329,7 @@ export default function UserManagement() {
         username: editingUser.username,
         email: editingUser.email,
         memos: editingUser.memos || '',
+        excludeFromLeaderboard: editingUser.excludeFromLeaderboard || false,
       });
     }
   }, [editingUser, updateForm]);
