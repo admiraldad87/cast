@@ -68,6 +68,7 @@ export default function UserManagement() {
   const [perPage, setPerPage] = useState('10');
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [resetPasswordUser, setResetPasswordUser] = useState<User | null>(null);
+  const [userToDelete, setUserToDelete] = useState<User | null>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -602,64 +603,59 @@ export default function UserManagement() {
                           <Key className="h-4 w-4" />
                         </Button>
                       </DialogTrigger>
+                    </Dialog>
+                    <Dialog>
+                      <DialogTrigger asChild>
+                        <Button 
+                          variant="ghost" 
+                          size="icon"
+                          className="text-red-600"
+                          onClick={() => setUserToDelete(user)}
+                          title="Delete User"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </DialogTrigger>
                       <DialogContent>
                         <DialogHeader>
-                          <DialogTitle>Reset User Password</DialogTitle>
+                          <DialogTitle>Delete User</DialogTitle>
                           <DialogDescription>
-                            Set a new password for {resetPasswordUser?.username}.
-                            This will reset the user's current password immediately.
+                            Are you sure you want to delete {userToDelete?.username}?
+                            This action cannot be undone.
                           </DialogDescription>
                         </DialogHeader>
-                        <form onSubmit={resetPasswordForm.handleSubmit(handleResetPassword)} className="space-y-4">
-                          <div className="grid w-full items-center gap-4">
-                            <div className="flex flex-col space-y-1.5">
-                              <Label htmlFor="password">New Password</Label>
-                              <Input 
-                                id="password"
-                                type="password"
-                                {...resetPasswordForm.register("password")}
-                              />
-                              {resetPasswordForm.formState.errors.password && (
-                                <p className="text-sm text-destructive">
-                                  {resetPasswordForm.formState.errors.password.message}
-                                </p>
-                              )}
-                            </div>
-                            <div className="flex flex-col space-y-1.5">
-                              <Label htmlFor="confirmPassword">Confirm Password</Label>
-                              <Input 
-                                id="confirmPassword"
-                                type="password"
-                                {...resetPasswordForm.register("confirmPassword")}
-                              />
-                              {resetPasswordForm.formState.errors.confirmPassword && (
-                                <p className="text-sm text-destructive">
-                                  {resetPasswordForm.formState.errors.confirmPassword.message}
-                                </p>
-                              )}
-                            </div>
-                          </div>
-                          <DialogFooter>
-                            <Button 
-                              type="submit" 
-                              variant="destructive"
-                              disabled={resetPasswordMutation.isPending}
-                            >
-                              {resetPasswordMutation.isPending ? "Resetting..." : "Reset Password"}
-                            </Button>
-                          </DialogFooter>
-                        </form>
+                        <div className="pt-4">
+                          <p className="text-sm text-muted-foreground mb-4">
+                            Deleting this user will remove all their data from the system, including:
+                            <ul className="list-disc pl-5 mt-2 space-y-1">
+                              <li>User account information</li>
+                              <li>Comments and interactions</li>
+                              <li>Reports and contributions</li>
+                            </ul>
+                          </p>
+                        </div>
+                        <DialogFooter>
+                          <Button
+                            variant="outline"
+                            onClick={() => setUserToDelete(null)}
+                          >
+                            Cancel
+                          </Button>
+                          <Button 
+                            variant="destructive"
+                            onClick={() => {
+                              if (userToDelete) {
+                                deleteUserMutation.mutate(userToDelete.id);
+                                setUserToDelete(null);
+                              }
+                            }}
+                            disabled={deleteUserMutation.isPending}
+                          >
+                            {deleteUserMutation.isPending ? "Deleting..." : "Delete User"}
+                          </Button>
+                        </DialogFooter>
                       </DialogContent>
                     </Dialog>
-                    <Button 
-                      variant="ghost" 
-                      size="icon"
-                      className="text-red-600"
-                      onClick={() => handleDeleteUser(user.id)}
-                      title="Delete User"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
                   </div>
                 </TableCell>
               </TableRow>
