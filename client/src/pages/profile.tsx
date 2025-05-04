@@ -6,19 +6,33 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Key, Upload, Users, BarChart3 } from 'lucide-react';
+import { Loader2, Key, Upload, Users, BarChart3, AlertTriangle, Trash2 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import type { User } from '@db/schema';
-import { useQueryClient, useQuery } from '@tanstack/react-query';
+import { useQueryClient, useQuery, useMutation } from '@tanstack/react-query';
 import { ThemeSelector } from '@/components/ui/theme-selector';
 import { useLocation } from 'wouter';
 import { SocialLoginButtons } from '@/components/auth/SocialLoginButtons';
+import { 
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogFooter,
+  DialogClose
+} from '@/components/ui/dialog';
+import { useMemo, useState } from 'react';
+import { apiRequest } from '@/lib/queryClient';
 
 export default function ProfilePage() {
-  const { user, isLoading } = useUser();
+  const { user, isLoading, logout } = useUser();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [, navigate] = useLocation();
+  const [deleteConfirmText, setDeleteConfirmText] = useState("");
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   
   // Fetch creator profile if user has one
   const { data: creatorProfile, isLoading: creatorProfileLoading } = useQuery({
@@ -292,8 +306,141 @@ export default function ProfilePage() {
               </Button>
             </form>
           </Form>
+
+          {/* Delete Account Section */}
+          <div className="mt-8 pt-6 border-t">
+            <h3 className="text-lg font-medium mb-4 flex items-center gap-2 text-destructive">
+              <Trash2 className="h-5 w-5" />
+              Delete Account
+            </h3>
+            <p className="text-sm text-muted-foreground mb-4">
+              Once you delete your account, all your personal information will be permanently removed. 
+              This action cannot be undone.
+            </p>
+            <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+              <DialogTrigger asChild>
+                <Button variant="destructive" className="gap-2">
+                  <Trash2 className="h-4 w-4" />
+                  Delete Account
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-md">
+                <DialogHeader>
+                  <DialogTitle className="flex items-center gap-2">
+                    <AlertTriangle className="h-5 w-5 text-destructive" />
+                    Delete Your Account
+                  </DialogTitle>
+                  <DialogDescription>
+                    This action is permanent and cannot be undone. All your personal data, comments, 
+                    and interactions will be removed.
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="space-y-4 py-2">
+                  <p className="text-sm font-medium">
+                    To confirm, please type "{(user as any)?.username}" in the field below:
+                  </p>
+                  <Input 
+                    type="text" 
+                    value={deleteConfirmText}
+                    onChange={(e) => setDeleteConfirmText(e.target.value)}
+                    placeholder="Type your username to confirm"
+                    className="w-full"
+                  />
+                </div>
+                <DialogFooter className="flex gap-2 sm:justify-between">
+                  <DialogClose asChild>
+                    <Button type="button" variant="secondary">
+                      Cancel
+                    </Button>
+                  </DialogClose>
+                  
+                  <DeleteAccountButton 
+                    user={user as any} 
+                    confirmText={deleteConfirmText} 
+                    onSuccess={() => {
+                      setShowDeleteDialog(false);
+                      logout();
+                      navigate('/auth');
+                    }}
+                  />
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          </div>
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+// Separate component for the delete account functionality
+function DeleteAccountButton({ 
+  user, 
+  confirmText, 
+  onSuccess 
+}: { 
+  user: { username: string, id: number, isAdmin: boolean },
+  confirmText: string,
+  onSuccess: () => void
+}) {
+  const { toast } = useToast();
+  
+  // Mutation for deleting the account
+  const deleteAccountMutation = useMutation({
+    mutationFn: async () => {
+      const response = await fetch('/api/user/delete-account', {
+        method: 'DELETE',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || 'Failed to delete account');
+      }
+      
+      return response.json();
+    },
+    onSuccess: (data) => {
+      toast({
+        title: 'Account Deleted',
+        description: 'Your account has been successfully deleted.',
+      });
+      onSuccess();
+    },
+    onError: (error: any) => {
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to delete account. Please try again.',
+        variant: 'destructive',
+      });
+    },
+  });
+
+  const isConfirmed = confirmText === user?.username;
+  const isAdmin = user?.isAdmin;
+  
+  return (
+    <Button 
+      type="button" 
+      variant="destructive"
+      disabled={!isConfirmed || deleteAccountMutation.isPending || isAdmin}
+      onClick={() => deleteAccountMutation.mutate()}
+      className="gap-1"
+    >
+      {deleteAccountMutation.isPending ? (
+        <>
+          <Loader2 className="h-4 w-4 animate-spin" />
+          Deleting...
+        </>
+      ) : (
+        <>
+          <Trash2 className="h-4 w-4" />
+          Delete Permanently
+        </>
+      )}
+    </Button>
   );
 }
