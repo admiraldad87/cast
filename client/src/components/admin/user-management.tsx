@@ -18,6 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Plus, Search, Pencil, Shield, ShieldOff, CheckCircle2, Key, Trash2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
