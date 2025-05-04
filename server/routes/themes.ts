@@ -280,20 +280,25 @@ router.post('/reset-all-users', requireAdmin, async (req, res) => {
 router.get('/default', async (req, res) => {
   try {
     console.log('Getting default theme...');
-    try {
-      const [defaultTheme] = await db.select().from(themes).where(eq(themes.isDefault, true));
-      
-      if (!defaultTheme) {
-        console.log('No default theme found');
-        return res.status(404).json({ error: 'No default theme found' });
-      }
-      
-      console.log('Default theme found:', defaultTheme);
-      res.json(defaultTheme);
-    } catch (e) {
-      console.error('Error in db query:', e);
-      throw e;
+    
+    // Use raw SQL query for safer extraction of default theme
+    const result = await db.execute(`
+      SELECT * FROM themes 
+      WHERE is_default = true 
+      LIMIT 1
+    `);
+    
+    console.log('Default theme query result:', result);
+    
+    if (!result || !result.rows || result.rows.length === 0) {
+      console.log('No default theme found');
+      return res.status(404).json({ error: 'No default theme found' });
     }
+    
+    const defaultTheme = result.rows[0];
+    console.log('Default theme found:', defaultTheme.name, 'ID:', defaultTheme.id);
+    
+    res.json(defaultTheme);
   } catch (error) {
     console.error('Error fetching default theme:', error);
     res.status(500).json({ error: 'Failed to fetch default theme' });
