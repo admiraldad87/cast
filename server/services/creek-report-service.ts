@@ -7,7 +7,7 @@ import { eq, and, count, gt, sql, desc } from 'drizzle-orm';
 import { webSocketService } from './websocket-service';
 import { notificationService } from './notification-service';
 import { bassCoinsService } from './bass-coin-service';
-import { WeatherService } from './weather-service';
+import { weatherService } from './weather-service';
 import { creeks } from '../../db/schema';
 
 /**
@@ -17,13 +17,13 @@ export class CreekReportService {
   private websocketService: any; // Using any type to resolve type issues
   private notificationService: any; // Using any type to resolve type issues
   private bassCoinsService: any; // Using any type to resolve type issues
-  private weatherService: WeatherService;
+  private weatherService: any; // Using any type to resolve type issues
   
   constructor() {
     this.websocketService = webSocketService;
     this.notificationService = notificationService;
     this.bassCoinsService = bassCoinsService;
-    this.weatherService = new WeatherService();
+    this.weatherService = weatherService;
   }
   
   /**
@@ -465,3 +465,6 @@ export class CreekReportService {
     return reports;
   }
 }
+
+// Create a singleton instance
+export const creekReportService = new CreekReportService();

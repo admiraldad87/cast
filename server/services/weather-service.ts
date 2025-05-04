@@ -184,3 +184,6 @@ export class WeatherService {
     };
   }
 }
+
+// Create a singleton instance
+export const weatherService = new WeatherService();
