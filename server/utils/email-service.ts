@@ -13,6 +13,48 @@ if (process.env.SENDGRID_API_KEY) {
 // Environment detection for URLs
 const isDevelopment = process.env.NODE_ENV !== 'production';
 
+/**
+ * Generate a properly formatted application URL with full protocol and domain
+ * @param path Path to append after domain (should start with /)
+ * @param queryParams Optional query parameters to append
+ * @returns Complete URL string
+ */
+export function getApplicationUrl(path: string, queryParams?: Record<string, string>): string {
+  // Get host and protocol from environment variables or use defaults based on environment
+  const host = process.env.APP_URL || (isDevelopment ? 'localhost:5000' : 'ourcasts.com');
+  const protocol = process.env.APP_PROTOCOL || (isDevelopment ? 'http' : 'https');
+  
+  // If host already includes protocol, extract it correctly
+  let finalHost = host;
+  let finalProtocol = protocol;
+  
+  if (host.startsWith('http://') || host.startsWith('https://')) {
+    try {
+      const url = new URL(host);
+      finalProtocol = url.protocol.replace(':', '');
+      finalHost = url.host;
+    } catch (err) {
+      console.error(`Invalid URL format for host: ${host}`, err);
+    }
+  }
+  
+  // Ensure path starts with '/'
+  const safePath = path.startsWith('/') ? path : `/${path}`;
+  
+  // Build query string if params provided
+  let queryString = '';
+  if (queryParams && Object.keys(queryParams).length > 0) {
+    const params = new URLSearchParams();
+    Object.entries(queryParams).forEach(([key, value]) => {
+      params.append(key, value);
+    });
+    queryString = `?${params.toString()}`;
+  }
+  
+  // Create the full URL
+  return `${finalProtocol}://${finalHost}${safePath}${queryString}`;
+}
+
 // Email Templates
 export interface EmailTemplate {
   subject: string;
@@ -290,22 +332,8 @@ export class EmailService {
    * Send an email verification email
    */
   static async sendVerificationEmail(user: { email: string, username: string, verificationToken: string }): Promise<boolean> {
-    // Generate the verification URL using environment variables or defaults
-    const host = process.env.APP_URL || (process.env.NODE_ENV !== 'production' ? 'localhost:5000' : 'ourcasts.com');
-    const protocol = process.env.APP_PROTOCOL || (process.env.NODE_ENV !== 'production' ? 'http' : 'https');
-    
-    // If host includes protocol, extract it correctly
-    let finalHost = host;
-    let finalProtocol = protocol;
-    
-    if (host.startsWith('http://') || host.startsWith('https://')) {
-      const url = new URL(host);
-      finalProtocol = url.protocol.replace(':', '');
-      finalHost = url.host;
-    }
-    
-    // Create the full URL for the verification link
-    const verificationUrl = `${finalProtocol}://${finalHost}/verify-email?token=${user.verificationToken}`;
+    // Create the verification URL using our utility function
+    const verificationUrl = getApplicationUrl('/verify-email', { token: user.verificationToken });
     
     console.log(`Generating email verification link: ${verificationUrl}`);
     
@@ -345,22 +373,8 @@ export class EmailService {
    * Send a password reset email
    */
   static async sendPasswordResetEmail(user: { email: string, username: string, resetToken: string }): Promise<boolean> {
-    // Generate the reset URL using environment variables or defaults
-    const host = process.env.APP_URL || (process.env.NODE_ENV !== 'production' ? 'localhost:5000' : 'ourcasts.com');
-    const protocol = process.env.APP_PROTOCOL || (process.env.NODE_ENV !== 'production' ? 'http' : 'https');
-    
-    // If host includes protocol, extract it correctly
-    let finalHost = host;
-    let finalProtocol = protocol;
-    
-    if (host.startsWith('http://') || host.startsWith('https://')) {
-      const url = new URL(host);
-      finalProtocol = url.protocol.replace(':', '');
-      finalHost = url.host;
-    }
-    
-    // Create the full URL for the reset link
-    const resetUrl = `${finalProtocol}://${finalHost}/reset-password?token=${user.resetToken}`;
+    // Create the reset URL using our utility function
+    const resetUrl = getApplicationUrl('/reset-password', { token: user.resetToken });
     
     console.log(`Generating password reset link: ${resetUrl}`);
     
