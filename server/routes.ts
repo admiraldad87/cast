@@ -4203,7 +4203,8 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
         })
         .where(eq(users.id, user.id));
 
-      res.redirect("https://ourcasts.com/login?verified=true");
+      // Redirect to frontend login page with verification success
+      res.redirect("/login?verified=true");
     } catch (error) {
       console.error("Error verifying email:", error);
       res.status(500).send("Failed to verify email");

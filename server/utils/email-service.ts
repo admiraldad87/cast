@@ -292,7 +292,8 @@ export class EmailService {
     // Generate the verification URL with special handling for development vs production
     const host = process.env.NODE_ENV !== 'production' ? 'localhost:5000' : 'ourcasts.com';
     const protocol = process.env.NODE_ENV !== 'production' ? 'http' : 'https';
-    const verificationUrl = `${protocol}://${host}/verify-email?token=${user.verificationToken}`;
+    // Use relative URL for better dev/prod compatibility
+    const verificationUrl = `/verify-email?token=${user.verificationToken}`;
     
     console.log(`Generating email verification link: ${verificationUrl}`);
     
@@ -335,7 +336,8 @@ export class EmailService {
     // Generate the reset URL with special handling for development vs production
     const host = process.env.NODE_ENV !== 'production' ? 'localhost:5000' : 'ourcasts.com';
     const protocol = process.env.NODE_ENV !== 'production' ? 'http' : 'https';
-    const resetUrl = `${protocol}://${host}/reset-password?token=${user.resetToken}`;
+    // Use relative URL for better dev/prod compatibility
+    const resetUrl = `/reset-password?token=${user.resetToken}`;
     
     console.log(`Generating password reset link: ${resetUrl}`);
     

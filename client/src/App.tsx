@@ -49,6 +49,7 @@ import CreekImport from "@/pages/admin/creek-import";
 import PurposePage from "@/pages/purpose";
 import BlogPage from "@/pages/blog";
 import BlogPostPage from "@/pages/blog-post";
+import EmailVerificationPage from "@/pages/email-verification";
 // CMS Pages
 import CmsPagesAdmin from "@/pages/admin/pages";
 import PageEditorPage from "@/pages/admin/pages/new";
@@ -56,6 +57,7 @@ import CMSPageView from "@/pages/cms-page";
 // Removed TrendingLocationsPage import
 // Removed WordPressPage import - replaced with custom CMS
 
+import MainLayout from "@/components/layout/main-layout";
 
 function LayoutWrapper({
   component: Component,
@@ -162,6 +164,7 @@ function Router() {
       <Switch>
         <Route path="/login" component={AuthPage} />
         <Route path="/maintenance" component={MaintenancePage} />
+        <Route path="/verify-email" component={EmailVerificationPage} />
 
         <Route
           path="/admin"
@@ -749,7 +752,7 @@ function App() {
   );
 }
 
-import MainLayout from "@/components/layout/main-layout";
+// MainLayout is already imported above
 import AdminUsers from "@/pages/admin/users";
 import AdminCasts from "@/pages/admin/casts";
 import AdminCreators from "@/pages/admin/creators";
