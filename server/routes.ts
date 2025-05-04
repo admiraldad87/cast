@@ -6557,14 +6557,13 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     }
     
     try {
-      const [balanceResult] = await db.execute(sql`
-        SELECT COALESCE(SUM(amount), 0) as balance
-        FROM bass_coins_transactions
-        WHERE user_id = ${req.user.id}
-      `);
+      // Use raw SQL query which is more reliable
+      const result = await db.execute(
+        sql`SELECT COALESCE(SUM(amount), 0) as balance FROM bass_coins_transactions WHERE user_id = ${req.user.id}`
+      );
       
-      const balance = balanceResult.rows[0]?.balance ?? "0";
-      res.json({ balance });
+      const balance = parseFloat(result.rows[0]?.balance || "0");
+      res.json({ balance: balance.toFixed(2) });
     } catch (error) {
       console.error("Error fetching Bass Coins balance:", error);
       res.status(500).send("Failed to fetch balance");

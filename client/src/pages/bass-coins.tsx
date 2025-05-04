@@ -140,7 +140,7 @@ const BassCoinsPage: React.FC = () => {
             <CardDescription>You need to sign in to view your Bass Coins</CardDescription>
           </CardHeader>
           <CardFooter>
-            <Button onClick={() => setLocation('/auth')} className="w-full">Sign In</Button>
+            <Button onClick={() => setLocation('/login')} className="w-full">Sign In</Button>
           </CardFooter>
         </Card>
       </div>
