@@ -558,6 +558,21 @@ export default function UserManagement() {
                                 {...updateForm.register("memos")}
                               />
                             </div>
+                            <div className="flex items-center justify-between space-y-1.5 pt-4 border-t">
+                              <div className="space-y-0.5">
+                                <Label htmlFor="excludeFromLeaderboard">Exclude from Leaderboard</Label>
+                                <p className="text-sm text-muted-foreground">
+                                  When enabled, this user will not appear in any public leaderboards.
+                                </p>
+                              </div>
+                              <Switch
+                                id="excludeFromLeaderboard"
+                                checked={updateForm.watch("excludeFromLeaderboard")}
+                                onCheckedChange={(checked) => 
+                                  updateForm.setValue("excludeFromLeaderboard", checked)
+                                }
+                              />
+                            </div>
                           </div>
                           <DialogFooter>
                             <Button 
