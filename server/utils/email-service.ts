@@ -204,7 +204,8 @@ export class EmailService {
             err.field === 'from');
             
           if (senderErrors.length > 0) {
-            console.error(`\nSUGGESTION: The sender email (${fromEmail}) may not be verified in your SendGrid account.`);
+            const configuredEmail = process.env.SENDGRID_FROM_EMAIL || 'info@ourcasts.com';
+            console.error(`\nSUGGESTION: The sender email (${configuredEmail}) may not be verified in your SendGrid account.`);
             console.error(`Please verify this sender in your SendGrid dashboard or use a different verified sender.`);
           }
         }
@@ -292,8 +293,8 @@ export class EmailService {
     // Generate the verification URL with special handling for development vs production
     const host = process.env.NODE_ENV !== 'production' ? 'localhost:5000' : 'ourcasts.com';
     const protocol = process.env.NODE_ENV !== 'production' ? 'http' : 'https';
-    // Use relative URL for better dev/prod compatibility
-    const verificationUrl = `/verify-email?token=${user.verificationToken}`;
+    // Create the full URL for the verification link
+    const verificationUrl = `${protocol}://${host}/verify-email?token=${user.verificationToken}`;
     
     console.log(`Generating email verification link: ${verificationUrl}`);
     
@@ -336,8 +337,8 @@ export class EmailService {
     // Generate the reset URL with special handling for development vs production
     const host = process.env.NODE_ENV !== 'production' ? 'localhost:5000' : 'ourcasts.com';
     const protocol = process.env.NODE_ENV !== 'production' ? 'http' : 'https';
-    // Use relative URL for better dev/prod compatibility
-    const resetUrl = `/reset-password?token=${user.resetToken}`;
+    // Create the full URL for the reset link
+    const resetUrl = `${protocol}://${host}/reset-password?token=${user.resetToken}`;
     
     console.log(`Generating password reset link: ${resetUrl}`);
     
