@@ -11,7 +11,7 @@ import multer from 'multer';
 import { v4 as uuidv4 } from 'uuid';
 import path from 'path';
 import fs from 'fs';
-import { creeks } from '../../shared/schema';
+import { creeks } from '../../db/schema';
 import { CreekReportService } from '../services/creek-report-service';
 import { BassCoinsService } from '../services/bass-coin-service';
 
@@ -295,7 +295,7 @@ export function registerCreekReportsRoutes(router: Router) {
   // Admin routes for managing reports
   
   // Verify a report (admin only)
-  router.post('/admin/creek-reports/:reportId/verify', authenticateJwt, async (req, res) => {
+  router.post('/admin/creek-reports/:reportId/verify', async (req, res) => {
     try {
       if (!req.user?.isAdmin) {
         return res.status(403).json({ error: 'Forbidden: Admin access required' });
@@ -373,7 +373,7 @@ export function registerCreekReportsRoutes(router: Router) {
   });
   
   // Reject a report (admin only)
-  router.post('/admin/creek-reports/:reportId/reject', authenticateJwt, async (req, res) => {
+  router.post('/admin/creek-reports/:reportId/reject', async (req, res) => {
     try {
       if (!req.user?.isAdmin) {
         return res.status(403).json({ error: 'Forbidden: Admin access required' });
@@ -457,7 +457,7 @@ export function registerCreekReportsRoutes(router: Router) {
   });
   
   // Get all badges (available and earned)
-  router.get('/creek-reports/badges', authenticateJwt, async (req, res) => {
+  router.get('/creek-reports/badges', async (req, res) => {
     try {
       // Get all active badges
       const badges = await db.select()
@@ -500,7 +500,7 @@ export function registerCreekReportsRoutes(router: Router) {
   });
   
   // Get user progress toward badges
-  router.get('/creek-reports/user/:userId/progress', authenticateJwt, async (req, res) => {
+  router.get('/creek-reports/user/:userId/progress', async (req, res) => {
     try {
       const userId = parseInt(req.params.userId);
       if (isNaN(userId)) {

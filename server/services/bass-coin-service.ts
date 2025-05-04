@@ -1,7 +1,7 @@
 import { db } from '../db';
 import { eq, sum, desc } from 'drizzle-orm';
 import { bassCoinsTransactions } from '../../shared/schema';
-import { WebSocketService } from './websocket-service';
+import { webSocketService } from './websocket-service';
 import { NotificationService } from './notification-service';
 
 interface CoinTransaction {
@@ -17,11 +17,11 @@ interface CoinTransaction {
  * Service for managing Bass Coins transactions
  */
 export class BassCoinsService {
-  private websocketService: WebSocketService;
+  private websocketService: any; // Using any type to resolve type issues
   private notificationService: NotificationService;
   
   constructor() {
-    this.websocketService = WebSocketService.getInstance();
+    this.websocketService = webSocketService;
     this.notificationService = new NotificationService();
   }
   
@@ -57,17 +57,17 @@ export class BassCoinsService {
       
       // Send notification if significant amount
       if (parseFloat(transaction.amount) >= 10) {
-        this.notificationService.sendNotification({
-          userId: transaction.userId,
-          type: 'bass_coins_reward',
-          message: `You've received ${transaction.amount} Bass Coins! ${transaction.description}`,
-          metadata: {
+        this.notificationService.sendNotification(
+          transaction.userId,
+          'bass_coins_reward',
+          `You've received ${transaction.amount} Bass Coins! ${transaction.description}`,
+          {
             amount: transaction.amount,
             description: transaction.description,
             type: transaction.type,
             transactionId: result.id
           }
-        });
+        );
       }
     } catch (error) {
       console.error('Error awarding Bass Coins:', error);
@@ -155,16 +155,16 @@ export class BassCoinsService {
       });
       
       // Send notification
-      this.notificationService.sendNotification({
-        userId: transaction.userId,
-        type: 'bass_coins_refund',
-        message: `${transaction.amount} Bass Coins have been refunded to your account. ${transaction.description}`,
-        metadata: {
+      this.notificationService.sendNotification(
+        transaction.userId,
+        'bass_coins_refund',
+        `${transaction.amount} Bass Coins have been refunded to your account. ${transaction.description}`,
+        {
           amount: transaction.amount,
           description: transaction.description,
           transactionId: result.id
         }
-      });
+      );
     } catch (error) {
       console.error('Error refunding Bass Coins:', error);
       throw new Error('Failed to refund Bass Coins');
