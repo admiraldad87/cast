@@ -651,6 +651,15 @@ export default function UserManagement() {
                         </form>
                       </DialogContent>
                     </Dialog>
+                    <Button 
+                      variant="ghost" 
+                      size="icon"
+                      className="text-red-600"
+                      onClick={() => handleDeleteUser(user.id)}
+                      title="Delete User"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
                   </div>
                 </TableCell>
               </TableRow>
