@@ -27,17 +27,25 @@ const EmailVerificationPage: React.FC = () => {
         // Call the verification API
         const response = await fetch(`/api/verify-email?token=${token}`);
         
+        let data;
+        try {
+          data = await response.json(); // Parse JSON response
+        } catch (err) {
+          // Handle case where response might not be valid JSON
+          console.error('Failed to parse response as JSON:', err);
+          data = { success: false, message: 'Invalid response from server' }; 
+        }
+        
         if (response.ok) {
           setStatus('success');
           toast({
             title: 'Email Verified!',
-            description: 'Your email has been successfully verified. You can now log in.',
+            description: data.message || 'Your email has been successfully verified. You can now log in.',
             variant: 'default',
           });
         } else {
-          const data = await response.text();
           setStatus('error');
-          setErrorMessage(data || 'Failed to verify email. The verification link may have expired or is invalid.');
+          setErrorMessage(data.message || 'Failed to verify email. The verification link may have expired or is invalid.');
         }
       } catch (error) {
         console.error('Email verification error:', error);

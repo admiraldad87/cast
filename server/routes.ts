@@ -4182,7 +4182,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
       const { token } = req.query;
 
       if (!token) {
-        return res.status(400).send("Verification token is required");
+        return res.status(400).json({ success: false, message: "Verification token is required" });
       }
 
       const [user] = await db
@@ -4192,7 +4192,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
         .limit(1);
 
       if (!user) {
-        return res.status(400).send("Invalid verification token");
+        return res.status(400).json({ success: false, message: "Invalid verification token" });
       }
 
       await db
@@ -4203,11 +4203,11 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
         })
         .where(eq(users.id, user.id));
 
-      // Redirect to frontend login page with verification success
-      res.redirect("/login?verified=true");
+      // Return success message for the client-side component to handle
+      res.status(200).json({ success: true, message: "Email verification successful" });
     } catch (error) {
       console.error("Error verifying email:", error);
-      res.status(500).send("Failed to verify email");
+      res.status(500).json({ success: false, message: "Failed to verify email" });
     }
   });
 
