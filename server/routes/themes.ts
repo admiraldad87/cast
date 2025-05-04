@@ -240,23 +240,18 @@ router.post('/reset-all-users', requireAdmin, async (req, res) => {
     
     console.log('Default theme found:', defaultTheme.name, 'ID:', defaultTheme.id);
     
-    // Clear localStorage for all users (we can't do this server-side, but we can reset the DB values)
-    // Update all users with theme_id to the default theme
-    const { users } = await import('@shared/schema');
-    
-    console.log('Users schema imported successfully');
-    
+    // Using raw SQL query for simplicity
     try {
-      // Reset their database theme setting
       console.log('Attempting to update users table with theme ID:', defaultTheme.id);
       
-      const result = await db.update(users)
-        .set({ 
-          themeId: defaultTheme.id,
-          updatedAt: new Date()
-        });
-        
-      console.log('Update result:', result);
+      // Execute raw SQL to update all users - this is more direct
+      const result = await db.execute(`
+        UPDATE users 
+        SET theme_id = ${defaultTheme.id}, 
+            updated_at = NOW() 
+      `);
+      
+      console.log('Update successful via raw SQL');
       
       res.json({ 
         success: true, 
