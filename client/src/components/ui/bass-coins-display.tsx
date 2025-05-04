@@ -3,6 +3,7 @@ import { Coins } from "lucide-react";
 import { BassCoinsTooltip, BASS_COINS_TOOLTIPS } from "./bass-coins-tooltip";
 import { useEffect, useState, useRef } from "react";
 import { motion, useAnimationControls, AnimatePresence } from "framer-motion";
+import { useUser } from "@/hooks/use-user";
 
 // Simple animated counter component
 function AnimatedCounter({ value, duration = 0.5 }: { value: number, duration?: number }) {
@@ -101,9 +102,12 @@ function CelebrationEffect() {
 }
 
 export function BassCoinsDisplay() {
+  const { isLoggedIn } = useUser();
+  
   const { data: balance, isLoading } = useQuery({
     queryKey: ["/api/users/me/balance"],
     refetchInterval: 5000, // Check every 5 seconds for balance changes
+    enabled: isLoggedIn,
   });
   
   const [prevBalance, setPrevBalance] = useState<number | null>(null);

@@ -11,7 +11,7 @@ import { Progress } from '@/components/ui/progress';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
-import { useAuth } from '@/hooks/use-auth';
+import { useUser } from '@/hooks/use-user';
 import { useLocation } from 'wouter';
 
 // Define types
@@ -49,7 +49,7 @@ interface LeaderboardEntry {
 }
 
 const BassCoinsPage: React.FC = () => {
-  const { user } = useAuth();
+  const { user, isLoggedIn } = useUser();
   const [location, setLocation] = useLocation();
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState('overview');
@@ -57,25 +57,25 @@ const BassCoinsPage: React.FC = () => {
   // Fetch balance
   const { data: balanceData, isLoading: isLoadingBalance } = useQuery({
     queryKey: ['/api/users/me/balance'],
-    enabled: !!user,
+    enabled: isLoggedIn,
   });
 
   // Fetch transactions
   const { data: transactionsData, isLoading: isLoadingTransactions } = useQuery({
     queryKey: ['/api/bass-coins/transactions'],
-    enabled: !!user,
+    enabled: isLoggedIn,
   });
 
   // Fetch achievements
   const { data: achievementsData, isLoading: isLoadingAchievements } = useQuery({
     queryKey: ['/api/bass-coins/achievements'],
-    enabled: !!user,
+    enabled: isLoggedIn,
   });
 
   // Fetch leaderboard
   const { data: leaderboardData, isLoading: isLoadingLeaderboard } = useQuery({
     queryKey: ['/api/bass-coins/leaderboard/enhanced'],
-    enabled: activeTab === 'leaderboard' && !!user,
+    enabled: activeTab === 'leaderboard' && isLoggedIn,
   });
 
   // Format number for display
@@ -131,7 +131,7 @@ const BassCoinsPage: React.FC = () => {
     }
   };
 
-  if (!user) {
+  if (!isLoggedIn) {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen p-4">
         <Card className="w-full max-w-md shadow-md">
