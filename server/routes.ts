@@ -4218,7 +4218,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   // Test endpoint for email link generation
   app.get("/api/test-email-link", (req, res) => {
     try {
-      const { email, token } = req.query;
+      const { email, token, env } = req.query;
       
       if (!email || !token) {
         return res.status(400).json({ error: 'Missing required parameters', required: ['email', 'token'] });
@@ -4230,32 +4230,35 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
         verificationToken: token.toString()
       };
       
-      // Generate verification URL using the same logic as in EmailService
-      const host = process.env.APP_URL || (process.env.NODE_ENV !== 'production' ? 'localhost:5000' : 'ourcasts.com');
-      const protocol = process.env.APP_PROTOCOL || (process.env.NODE_ENV !== 'production' ? 'http' : 'https');
+      // Create simulation of different environments
+      let developmentUrl, productionUrl, replicatedUrl;
       
-      // If host includes protocol, extract it correctly
-      let finalHost = host;
-      let finalProtocol = protocol;
+      // Development URL (localhost)
+      const localHost = 'localhost:5000';
+      const localProtocol = 'http';
+      developmentUrl = `${localProtocol}://${localHost}/verify-email?token=${user.verificationToken}`;
       
-      if (host.startsWith('http://') || host.startsWith('https://')) {
-        const url = new URL(host);
-        finalProtocol = url.protocol.replace(':', '');
-        finalHost = url.host;
-      }
+      // Production URL
+      const prodHost = 'ourcasts.com';
+      const prodProtocol = 'https';
+      productionUrl = `${prodProtocol}://${prodHost}/verify-email?token=${user.verificationToken}`;
       
-      // Create the full URL for the verification link
-      const verificationUrl = `${finalProtocol}://${finalHost}/verify-email?token=${user.verificationToken}`;
+      // URL that would be generated with our utility (in the real case)
+      // This should match either development or production depending on environment
+      const { getApplicationUrl } = EmailService;
+      const generatedUrl = getApplicationUrl('/verify-email', { token: user.verificationToken });
       
+      // Return all test URLs
       res.json({
         user,
-        verificationUrl,
+        currentEnvironment: process.env.NODE_ENV || 'development',
+        developmentUrl,
+        productionUrl,
+        generatedUrl,
         environment: {
           NODE_ENV: process.env.NODE_ENV,
           APP_URL: process.env.APP_URL,
-          APP_PROTOCOL: process.env.APP_PROTOCOL,
-          host: finalHost,
-          protocol: finalProtocol
+          APP_PROTOCOL: process.env.APP_PROTOCOL
         }
       });
     } catch (error) {
