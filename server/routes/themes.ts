@@ -228,33 +228,56 @@ router.delete('/:id', requireAdmin, async (req, res) => {
 // Reset all users to default theme (admin only)
 router.post('/reset-all-users', requireAdmin, async (req, res) => {
   try {
+    console.log('Reset all users to default theme request received');
+    
     // Find default theme
     const [defaultTheme] = await db.select().from(themes).where(eq(themes.isDefault, true));
     
     if (!defaultTheme) {
+      console.log('No default theme found');
       return res.status(404).json({ error: 'No default theme found' });
     }
+    
+    console.log('Default theme found:', defaultTheme.name, 'ID:', defaultTheme.id);
     
     // Clear localStorage for all users (we can't do this server-side, but we can reset the DB values)
     // Update all users with theme_id to the default theme
     const { users } = await import('@shared/schema');
     
-    // Reset their database theme setting
-    const result = await db.update(users)
-      .set({ 
-        themeId: defaultTheme.id,
-        updatedAt: new Date()
-      });
+    console.log('Users schema imported successfully');
     
-    res.json({ 
-      success: true, 
-      message: `All users have been reset to the default theme: ${defaultTheme.displayName}`,
-      defaultThemeId: defaultTheme.id,
-      defaultThemeName: defaultTheme.name
-    });
+    try {
+      // Reset their database theme setting
+      console.log('Attempting to update users table with theme ID:', defaultTheme.id);
+      
+      const result = await db.update(users)
+        .set({ 
+          themeId: defaultTheme.id,
+          updatedAt: new Date()
+        });
+        
+      console.log('Update result:', result);
+      
+      res.json({ 
+        success: true, 
+        message: `All users have been reset to the default theme: ${defaultTheme.displayName}`,
+        defaultThemeId: defaultTheme.id,
+        defaultThemeName: defaultTheme.name
+      });
+    } catch (updateError) {
+      console.error('Error in update operation:', updateError);
+      throw updateError;
+    }
   } catch (error) {
     console.error('Error resetting user themes:', error);
-    res.status(500).json({ error: 'Failed to reset user themes' });
+    
+    // More detailed error response
+    let errorMessage = 'Failed to reset user themes';
+    if (error instanceof Error) {
+      errorMessage = `${errorMessage}: ${error.message}`;
+    }
+    
+    res.status(500).json({ error: errorMessage });
   }
 });
 
