@@ -245,10 +245,10 @@ router.post('/reset-all-users', requireAdmin, async (req, res) => {
       console.log('Attempting to update users table with theme ID:', defaultTheme.id);
       
       // Execute raw SQL to update all users - this is more direct
+      // Note: The users table does not have an updated_at column
       const result = await db.execute(`
         UPDATE users 
-        SET theme_id = ${defaultTheme.id}, 
-            updated_at = NOW() 
+        SET theme_id = ${defaultTheme.id}
       `);
       
       console.log('Update successful via raw SQL');
@@ -279,13 +279,21 @@ router.post('/reset-all-users', requireAdmin, async (req, res) => {
 // Get default theme
 router.get('/default', async (req, res) => {
   try {
-    const [defaultTheme] = await db.select().from(themes).where(eq(themes.isDefault, true));
-    
-    if (!defaultTheme) {
-      return res.status(404).json({ error: 'No default theme found' });
+    console.log('Getting default theme...');
+    try {
+      const [defaultTheme] = await db.select().from(themes).where(eq(themes.isDefault, true));
+      
+      if (!defaultTheme) {
+        console.log('No default theme found');
+        return res.status(404).json({ error: 'No default theme found' });
+      }
+      
+      console.log('Default theme found:', defaultTheme);
+      res.json(defaultTheme);
+    } catch (e) {
+      console.error('Error in db query:', e);
+      throw e;
     }
-    
-    res.json(defaultTheme);
   } catch (error) {
     console.error('Error fetching default theme:', error);
     res.status(500).json({ error: 'Failed to fetch default theme' });
