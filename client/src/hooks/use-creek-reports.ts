@@ -57,14 +57,12 @@ export interface AddReactionData {
 export function useCreekReports(creekId: number | null) {
   return useQuery({
     queryKey: ['/api/creek-reports/creek', creekId],
-    queryFn: async ({ signal }) => {
+    queryFn: async () => {
       if (!creekId) return [];
-      const response = await apiRequest(
-        'GET',
-        `/api/creek-reports/creek/${creekId}`,
-        undefined,
-        { signal }
-      );
+      const response = await fetch(`/api/creek-reports/creek/${creekId}`);
+      if (!response.ok) {
+        throw new Error('Failed to fetch creek reports');
+      }
       const data = await response.json();
       return data;
     },
@@ -78,14 +76,12 @@ export function useCreekReports(creekId: number | null) {
 export function useCreekReport(reportId: number | null) {
   return useQuery({
     queryKey: ['/api/creek-reports', reportId],
-    queryFn: async ({ signal }) => {
+    queryFn: async () => {
       if (!reportId) return null;
-      const response = await apiRequest(
-        'GET',
-        `/api/creek-reports/${reportId}`,
-        undefined,
-        { signal }
-      );
+      const response = await fetch(`/api/creek-reports/${reportId}`);
+      if (!response.ok) {
+        throw new Error('Failed to fetch creek report');
+      }
       const data = await response.json();
       return data;
     },
@@ -129,11 +125,13 @@ export function useSubmitCreekReport() {
 export function useReactToCreekReport() {
   return useMutation({
     mutationFn: async (data: AddReactionData) => {
-      const response = await apiRequest(
-        'POST',
-        `/api/creek-reports/${data.reportId}/react`,
-        data
-      );
+      const response = await fetch(`/api/creek-reports/${data.reportId}/react`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(data),
+      });
       return await response.json();
     },
     onSuccess: (data, variables) => {
@@ -153,15 +151,13 @@ export function useReactToCreekReport() {
 export function useCreekReportBadgeProgress(userId: number | undefined) {
   return useQuery({
     queryKey: ['/api/creek-reports/badges/progress', userId],
-    queryFn: async ({ signal }) => {
+    queryFn: async () => {
       if (!userId) return null;
       
-      const response = await apiRequest(
-        'GET',
-        `/api/creek-reports/badges/progress/${userId}`,
-        undefined,
-        { signal }
-      );
+      const response = await fetch(`/api/creek-reports/badges/progress/${userId}`);
+      if (!response.ok) {
+        throw new Error('Failed to fetch badge progress');
+      }
       
       return await response.json();
     },
@@ -175,13 +171,11 @@ export function useCreekReportBadgeProgress(userId: number | undefined) {
 export function useRecentVerifiedReports(limit: number = 5) {
   return useQuery({
     queryKey: ['/api/creek-reports/recent-verified', limit],
-    queryFn: async ({ signal }) => {
-      const response = await apiRequest(
-        'GET',
-        `/api/creek-reports/recent-verified?limit=${limit}`,
-        undefined,
-        { signal }
-      );
+    queryFn: async () => {
+      const response = await fetch(`/api/creek-reports/recent-verified?limit=${limit}`);
+      if (!response.ok) {
+        throw new Error('Failed to fetch recent verified reports');
+      }
       
       return await response.json();
     },

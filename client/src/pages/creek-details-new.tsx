@@ -15,6 +15,8 @@ import USGSChart from '@/components/creeks/usgs-chart';
 import CreekWeatherIcon from '@/components/creeks/creek-weather-icon';
 import CreekCalculations from '@/components/creeks/creek-calculations';
 import CreekLoading from '@/components/creeks/creek-loading';
+import CreekReportList from '@/components/creeks/creek-report-list';
+import CreekReportForm from '@/components/creeks/creek-report-form';
 import { useUser } from '@/hooks/use-user';
 import { getCreekIdFromSlug, trackCreekSlug, slugify } from '@/utils/url-helpers';
 
@@ -619,95 +621,147 @@ export default function CreekDetailsNewPage() {
           {/* Fishability Component */}
           <CreekCalculations creek={creek} />
           
-          {/* Creek Comments Card */}
+          {/* Creek Community Tabs (Comments and Reports) */}
           <Card className="mt-6">
             <CardHeader>
               <CardTitle className="flex items-center">
                 <MessageCircle className="h-5 w-5 mr-2" />
-                Creek Comments
+                Creek Community
               </CardTitle>
               <CardDescription>
-                Community information and tips about this creek
+                Community information, reports and tips about this creek
               </CardDescription>
             </CardHeader>
             <CardContent>
-              {isCommentsLoading ? (
-                <div className="space-y-4">
-                  <Skeleton className="h-24 w-full" />
-                  <Skeleton className="h-24 w-full" />
-                </div>
-              ) : comments && comments.length > 0 ? (
-                <div className="space-y-4">
-                  {comments.map((comment: CreekComment) => (
-                    <Card key={comment.id} className="bg-muted/50">
-                      <CardContent className="p-4">
-                        <div className="flex justify-between items-start">
-                          <div className="font-medium">{comment.username || 'Anonymous'}</div>
-                          <div className="text-xs text-muted-foreground">
-                            {new Date(comment.createdAt).toLocaleDateString()}
-                          </div>
-                        </div>
-                        <p className="text-sm mt-2">{comment.content}</p>
+              <Tabs defaultValue="comments" className="space-y-4">
+                <TabsList className="grid w-full grid-cols-2">
+                  <TabsTrigger value="comments">Comments</TabsTrigger>
+                  <TabsTrigger value="reports">Creek Reports</TabsTrigger>
+                </TabsList>
+                
+                {/* Comments Tab */}
+                <TabsContent value="comments" className="space-y-4">
+                  {isCommentsLoading ? (
+                    <div className="space-y-4">
+                      <Skeleton className="h-24 w-full" />
+                      <Skeleton className="h-24 w-full" />
+                    </div>
+                  ) : comments && comments.length > 0 ? (
+                    <div className="space-y-4">
+                      {comments.map((comment: CreekComment) => (
+                        <Card key={comment.id} className="bg-muted/50">
+                          <CardContent className="p-4">
+                            <div className="flex justify-between items-start">
+                              <div className="font-medium">{comment.username || 'Anonymous'}</div>
+                              <div className="text-xs text-muted-foreground">
+                                {new Date(comment.createdAt).toLocaleDateString()}
+                              </div>
+                            </div>
+                            <p className="text-sm mt-2">{comment.content}</p>
+                            
+                            {comment.isOwnComment && (
+                              <div className="mt-2 flex justify-end">
+                                <Button 
+                                  variant="ghost" 
+                                  size="sm"
+                                  onClick={() => handleDeleteComment(comment.id)}
+                                  disabled={deleteComment.isPending}
+                                  className="text-xs h-6 text-muted-foreground hover:text-destructive"
+                                >
+                                  Delete
+                                </Button>
+                              </div>
+                            )}
+                          </CardContent>
+                        </Card>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-center py-6 text-muted-foreground">
+                      <p>No comments yet.</p>
+                      <p className="text-sm mt-2">Be the first to comment!</p>
+                    </div>
+                  )}
+                  
+                  <div className="mt-6">
+                    <form onSubmit={handleCommentSubmit}>
+                      <div className="space-y-4">
+                        <Textarea 
+                          placeholder="Add a comment..." 
+                          value={comment}
+                          onChange={(e) => setComment(e.target.value)}
+                          className="min-h-[100px]"
+                        />
                         
-                        {comment.isOwnComment && (
-                          <div className="mt-2 flex justify-end">
-                            <Button 
-                              variant="ghost" 
-                              size="sm"
-                              onClick={() => handleDeleteComment(comment.id)}
-                              disabled={deleteComment.isPending}
-                              className="text-xs h-6 text-muted-foreground hover:text-destructive"
-                            >
-                              Delete
-                            </Button>
-                          </div>
+                        {isLoggedIn ? (
+                          <Button 
+                            type="submit" 
+                            disabled={!comment.trim() || addComment.isPending}
+                            className="w-full"
+                          >
+                            {addComment.isPending ? 'Posting...' : 'Post Comment'}
+                          </Button>
+                        ) : (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => {
+                              const currentPath = window.location.pathname;
+                              setLocation(`/login?ref=${encodeURIComponent(currentPath)}`);
+                            }}
+                            className="w-full"
+                          >
+                            <LogIn className="h-4 w-4 mr-2" />
+                            Login to Comment
+                          </Button>
                         )}
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              ) : (
-                <div className="text-center py-6 text-muted-foreground">
-                  <p>No comments yet.</p>
-                  <p className="text-sm mt-2">Be the first to comment!</p>
-                </div>
-              )}
-              
-              <div className="mt-6">
-                <form onSubmit={handleCommentSubmit}>
-                  <div className="space-y-4">
-                    <Textarea 
-                      placeholder="Add a comment..." 
-                      value={comment}
-                      onChange={(e) => setComment(e.target.value)}
-                      className="min-h-[100px]"
-                    />
-                    
-                    {isLoggedIn ? (
-                      <Button 
-                        type="submit" 
-                        disabled={!comment.trim() || addComment.isPending}
-                        className="w-full"
-                      >
-                        {addComment.isPending ? 'Posting...' : 'Post Comment'}
-                      </Button>
-                    ) : (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => {
-                          const currentPath = window.location.pathname;
-                          setLocation(`/login?ref=${encodeURIComponent(currentPath)}`);
-                        }}
-                        className="w-full"
-                      >
-                        <LogIn className="h-4 w-4 mr-2" />
-                        Login to Comment
-                      </Button>
-                    )}
+                      </div>
+                    </form>
                   </div>
-                </form>
-              </div>
+                </TabsContent>
+                
+                {/* Creek Reports Tab */}
+                <TabsContent value="reports" className="space-y-4">
+                  {creek && (
+                    <div className="space-y-6">
+                      {/* Recent Reports List */}
+                      <div className="mb-6">
+                        <h3 className="text-lg font-medium mb-4">Recent Creek Reports</h3>
+                        <CreekReportList creekId={creek.id} />
+                      </div>
+                      
+                      {/* Submit New Report Section */}
+                      <div>
+                        <h3 className="text-lg font-medium mb-4">Submit a Creek Report</h3>
+                        {isLoggedIn ? (
+                          <CreekReportForm 
+                            creekId={creek.id} 
+                            onSuccess={() => toast({
+                              title: "Report Submitted",
+                              description: "Your creek report has been submitted and is pending review."
+                            })}
+                          />
+                        ) : (
+                          <Card className="bg-muted/30">
+                            <CardContent className="py-6 text-center">
+                              <p className="mb-4">You must be logged in to submit creek reports</p>
+                              <Button
+                                onClick={() => {
+                                  const currentPath = window.location.pathname;
+                                  setLocation(`/login?ref=${encodeURIComponent(currentPath)}`);
+                                }}
+                              >
+                                <LogIn className="h-4 w-4 mr-2" />
+                                Login to Submit Report
+                              </Button>
+                            </CardContent>
+                          </Card>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </TabsContent>
+              </Tabs>
             </CardContent>
           </Card>
         </div>
