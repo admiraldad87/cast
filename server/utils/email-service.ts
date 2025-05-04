@@ -290,11 +290,22 @@ export class EmailService {
    * Send an email verification email
    */
   static async sendVerificationEmail(user: { email: string, username: string, verificationToken: string }): Promise<boolean> {
-    // Generate the verification URL with special handling for development vs production
-    const host = process.env.NODE_ENV !== 'production' ? 'localhost:5000' : 'ourcasts.com';
-    const protocol = process.env.NODE_ENV !== 'production' ? 'http' : 'https';
+    // Generate the verification URL using environment variables or defaults
+    const host = process.env.APP_URL || (process.env.NODE_ENV !== 'production' ? 'localhost:5000' : 'ourcasts.com');
+    const protocol = process.env.APP_PROTOCOL || (process.env.NODE_ENV !== 'production' ? 'http' : 'https');
+    
+    // If host includes protocol, extract it correctly
+    let finalHost = host;
+    let finalProtocol = protocol;
+    
+    if (host.startsWith('http://') || host.startsWith('https://')) {
+      const url = new URL(host);
+      finalProtocol = url.protocol.replace(':', '');
+      finalHost = url.host;
+    }
+    
     // Create the full URL for the verification link
-    const verificationUrl = `${protocol}://${host}/verify-email?token=${user.verificationToken}`;
+    const verificationUrl = `${finalProtocol}://${finalHost}/verify-email?token=${user.verificationToken}`;
     
     console.log(`Generating email verification link: ${verificationUrl}`);
     
@@ -334,11 +345,22 @@ export class EmailService {
    * Send a password reset email
    */
   static async sendPasswordResetEmail(user: { email: string, username: string, resetToken: string }): Promise<boolean> {
-    // Generate the reset URL with special handling for development vs production
-    const host = process.env.NODE_ENV !== 'production' ? 'localhost:5000' : 'ourcasts.com';
-    const protocol = process.env.NODE_ENV !== 'production' ? 'http' : 'https';
+    // Generate the reset URL using environment variables or defaults
+    const host = process.env.APP_URL || (process.env.NODE_ENV !== 'production' ? 'localhost:5000' : 'ourcasts.com');
+    const protocol = process.env.APP_PROTOCOL || (process.env.NODE_ENV !== 'production' ? 'http' : 'https');
+    
+    // If host includes protocol, extract it correctly
+    let finalHost = host;
+    let finalProtocol = protocol;
+    
+    if (host.startsWith('http://') || host.startsWith('https://')) {
+      const url = new URL(host);
+      finalProtocol = url.protocol.replace(':', '');
+      finalHost = url.host;
+    }
+    
     // Create the full URL for the reset link
-    const resetUrl = `${protocol}://${host}/reset-password?token=${user.resetToken}`;
+    const resetUrl = `${finalProtocol}://${finalHost}/reset-password?token=${user.resetToken}`;
     
     console.log(`Generating password reset link: ${resetUrl}`);
     
