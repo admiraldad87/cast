@@ -1,185 +1,259 @@
-/**
- * Bass Coin Service
- * 
- * This service manages bass coins rewards, transactions, and balance calculations
- */
-
 import { db } from '../db';
-import { bassCoinsTransactions } from '@db/schema';
-import { eq, and, desc, or, sql } from 'drizzle-orm';
+import { eq, sum, desc } from 'drizzle-orm';
+import { bassCoinsTransactions } from '../../shared/schema';
+import { WebSocketService } from './websocket-service';
+import { NotificationService } from './notification-service';
 
-export class BassCoinService {
+interface CoinTransaction {
+  userId: number;
+  amount: string;
+  description: string;
+  type: 'earned' | 'spent' | 'awarded' | 'deducted';
+  metadata?: Record<string, any>;
+  grantedBy?: number;
+}
+
+/**
+ * Service for managing Bass Coins transactions
+ */
+export class BassCoinsService {
+  private websocketService: WebSocketService;
+  private notificationService: NotificationService;
+  
+  constructor() {
+    this.websocketService = WebSocketService.getInstance();
+    this.notificationService = new NotificationService();
+  }
+  
   /**
    * Award Bass Coins to a user
    */
-  async awardBassCoin(
-    userId: number,
-    amount: number,
-    transactionType: string = 'earned',
-    description: string
-  ) {
+  async awardCoins(transaction: CoinTransaction): Promise<void> {
     try {
-      const [transaction] = await db.insert(bassCoinsTransactions).values({
-        userId,
-        description,
-        amount: amount.toString(), // Convert to string for DB storage
-        transactionType,
-        createdAt: new Date(),
-      }).returning();
+      // Insert transaction record
+      const [result] = await db.insert(bassCoinsTransactions)
+        .values({
+          userId: transaction.userId,
+          amount: transaction.amount,
+          description: transaction.description,
+          type: transaction.type as any, // Type casting as the enum is not matching
+          metadata: transaction.metadata || {},
+          grantedBy: transaction.grantedBy
+        })
+        .returning();
       
-      return transaction;
+      // Get updated balance
+      const balance = await this.getUserBalance(transaction.userId);
+      
+      // Send websocket notification
+      this.websocketService.sendToUser(transaction.userId, {
+        type: 'bass_coins_update',
+        transactionId: result.id,
+        amount: transaction.amount,
+        description: transaction.description,
+        balance,
+        transactionType: transaction.type
+      });
+      
+      // Send notification if significant amount
+      if (parseFloat(transaction.amount) >= 10) {
+        this.notificationService.sendNotification({
+          userId: transaction.userId,
+          type: 'bass_coins_reward',
+          message: `You've received ${transaction.amount} Bass Coins! ${transaction.description}`,
+          metadata: {
+            amount: transaction.amount,
+            description: transaction.description,
+            type: transaction.type,
+            transactionId: result.id
+          }
+        });
+      }
     } catch (error) {
       console.error('Error awarding Bass Coins:', error);
-      throw error;
+      throw new Error('Failed to award Bass Coins');
     }
   }
   
   /**
-   * Get user's Bass Coins balance
+   * Deduct Bass Coins from a user
    */
-  async getBalance(userId: number): Promise<number> {
+  async deductCoins(transaction: CoinTransaction): Promise<boolean> {
     try {
-      const balanceResult = await db.execute(sql`
-        SELECT COALESCE(SUM(CASE 
-          WHEN transaction_type = 'awarded' OR transaction_type = 'earned' THEN amount::numeric
-          WHEN transaction_type = 'spent' THEN -amount::numeric
-          ELSE 0
-        END), 0) as sum
-        FROM bass_coins_transactions
-        WHERE user_id = ${userId}
-      `);
+      // Check if user has enough balance
+      const currentBalance = await this.getUserBalance(transaction.userId);
+      const deductAmount = parseFloat(transaction.amount);
       
-      // PostgreSQL returns rows, access them safely with fallbacks
-      return parseFloat(
-        balanceResult.rows && balanceResult.rows[0] ? 
-        balanceResult.rows[0].sum || '0' : '0'
-      );
+      if (parseFloat(currentBalance) < deductAmount) {
+        return false; // Insufficient funds
+      }
+      
+      // Insert deduction transaction
+      const [result] = await db.insert(bassCoinsTransactions)
+        .values({
+          userId: transaction.userId,
+          amount: transaction.amount,
+          description: transaction.description,
+          type: 'spent', // Override to ensure it's a deduction
+          metadata: transaction.metadata || {},
+          grantedBy: transaction.grantedBy
+        })
+        .returning();
+      
+      // Get updated balance
+      const newBalance = await this.getUserBalance(transaction.userId);
+      
+      // Send websocket notification
+      this.websocketService.sendToUser(transaction.userId, {
+        type: 'bass_coins_update',
+        transactionId: result.id,
+        amount: `-${transaction.amount}`,
+        description: transaction.description,
+        balance: newBalance,
+        transactionType: 'spent'
+      });
+      
+      return true;
     } catch (error) {
-      console.error('Error getting bass coins balance:', error);
-      return 0; // Default to 0 in case of error
+      console.error('Error deducting Bass Coins:', error);
+      throw new Error('Failed to deduct Bass Coins');
     }
   }
   
   /**
-   * Check if user has enough Bass Coins
+   * Refund Bass Coins to a user (for canceled transactions)
    */
-  async hasEnoughCoins(userId: number, amount: number): Promise<boolean> {
-    const balance = await this.getBalance(userId);
-    return balance >= amount;
+  async refundCoins(transaction: CoinTransaction): Promise<void> {
+    try {
+      // Insert refund transaction
+      const [result] = await db.insert(bassCoinsTransactions)
+        .values({
+          userId: transaction.userId,
+          amount: transaction.amount,
+          description: transaction.description,
+          type: 'earned', // Use 'earned' for refunds as they add back to the balance
+          metadata: {
+            ...transaction.metadata || {},
+            isRefund: true,
+            originalTransactionType: 'refunded'
+          },
+          grantedBy: transaction.grantedBy
+        })
+        .returning();
+      
+      // Get updated balance
+      const balance = await this.getUserBalance(transaction.userId);
+      
+      // Send websocket notification
+      this.websocketService.sendToUser(transaction.userId, {
+        type: 'bass_coins_update',
+        transactionId: result.id,
+        amount: transaction.amount,
+        description: transaction.description,
+        balance,
+        transactionType: 'refund'
+      });
+      
+      // Send notification
+      this.notificationService.sendNotification({
+        userId: transaction.userId,
+        type: 'bass_coins_refund',
+        message: `${transaction.amount} Bass Coins have been refunded to your account. ${transaction.description}`,
+        metadata: {
+          amount: transaction.amount,
+          description: transaction.description,
+          transactionId: result.id
+        }
+      });
+    } catch (error) {
+      console.error('Error refunding Bass Coins:', error);
+      throw new Error('Failed to refund Bass Coins');
+    }
   }
   
   /**
-   * Get user's Bass Coins transactions with pagination
+   * Get user's current Bass Coins balance
    */
-  async getTransactions(userId: number, page: number = 1, limit: number = 10): Promise<any[]> {
+  async getUserBalance(userId: number): Promise<string> {
+    try {
+      // Calculate balance by summing all transactions
+      // Earned/awarded transactions add to balance, spent/deducted subtract
+      const result = await db
+        .select({
+          balance: sum(
+            db.case()
+              .when(
+                eq(bassCoinsTransactions.type, 'earned'),
+                db.sql`CAST(${bassCoinsTransactions.amount} AS DECIMAL)`
+              )
+              .when(
+                eq(bassCoinsTransactions.type, 'awarded'),
+                db.sql`CAST(${bassCoinsTransactions.amount} AS DECIMAL)`
+              )
+              .when(
+                eq(bassCoinsTransactions.type, 'spent'),
+                db.sql`-CAST(${bassCoinsTransactions.amount} AS DECIMAL)`
+              )
+              .when(
+                eq(bassCoinsTransactions.type, 'deducted'),
+                db.sql`-CAST(${bassCoinsTransactions.amount} AS DECIMAL)`
+              )
+              .else(0)
+          )
+        })
+        .from(bassCoinsTransactions)
+        .where(eq(bassCoinsTransactions.userId, userId));
+      
+      // Format balance to 2 decimal places
+      const balance = result[0]?.balance ?? 0;
+      return balance.toFixed(2);
+    } catch (error) {
+      console.error('Error getting Bass Coins balance:', error);
+      return '0.00'; // Default to zero on error
+    }
+  }
+  
+  /**
+   * Get user's transaction history with pagination
+   */
+  async getUserTransactions(userId: number, page: number = 1, limit: number = 10): Promise<any> {
     try {
       const offset = (page - 1) * limit;
       
-      const transactions = await db.select()
+      // Get transactions
+      const transactions = await db
+        .select()
         .from(bassCoinsTransactions)
         .where(eq(bassCoinsTransactions.userId, userId))
         .orderBy(desc(bassCoinsTransactions.createdAt))
         .limit(limit)
         .offset(offset);
       
-      return transactions;
-    } catch (error) {
-      console.error('Error getting transactions:', error);
-      return [];
-    }
-  }
-  
-  /**
-   * Spend Bass Coins
-   */
-  async spendCoins(userId: number, amount: number, description: string): Promise<boolean> {
-    try {
-      // Check if user has enough coins
-      const hasEnough = await this.hasEnoughCoins(userId, amount);
-      if (!hasEnough) {
-        return false;
-      }
+      // Get total count
+      const countResult = await db
+        .select({ count: db.fn.count() })
+        .from(bassCoinsTransactions)
+        .where(eq(bassCoinsTransactions.userId, userId));
       
-      // Record transaction
-      await db.insert(bassCoinsTransactions).values({
-        userId,
-        amount: amount.toString(),
-        transactionType: 'spent',
-        description,
-        createdAt: new Date()
-      });
+      // Format amounts based on transaction type
+      const formattedTransactions = transactions.map(t => ({
+        ...t,
+        formattedAmount: (t.type === 'spent' || t.type === 'deducted') ? 
+          `-${t.amount}` : t.amount
+      }));
       
-      return true;
+      return {
+        data: formattedTransactions,
+        pagination: {
+          page,
+          limit,
+          totalItems: Number(countResult[0]?.count ?? 0),
+          totalPages: Math.ceil(Number(countResult[0]?.count ?? 0) / limit)
+        }
+      };
     } catch (error) {
-      console.error('Error spending coins:', error);
-      return false;
-    }
-  }
-  
-  /**
-   * Refund Bass Coins
-   */
-  async refundCoins(userId: number, amount: number, description: string): Promise<boolean> {
-    try {
-      // Record refund transaction
-      await db.insert(bassCoinsTransactions).values({
-        userId,
-        amount: amount.toString(),
-        transactionType: 'refunded',
-        description: `Refund: ${description}`,
-        createdAt: new Date()
-      });
-      
-      return true;
-    } catch (error) {
-      console.error('Error refunding coins:', error);
-      return false;
-    }
-  }
-  
-  /**
-   * Get total Bass Coins earned by a user
-   */
-  async getTotalEarned(userId: number): Promise<number> {
-    try {
-      const result = await db.execute(sql`
-        SELECT COALESCE(SUM(amount::numeric), 0) as sum
-        FROM bass_coins_transactions
-        WHERE user_id = ${userId} 
-        AND (transaction_type = 'awarded' OR transaction_type = 'earned')
-      `);
-      
-      return parseFloat(
-        result.rows && result.rows[0] ? 
-        result.rows[0].sum || '0' : '0'
-      );
-    } catch (error) {
-      console.error('Error getting total earned:', error);
-      return 0;
-    }
-  }
-  
-  /**
-   * Get total Bass Coins spent by a user
-   */
-  async getTotalSpent(userId: number): Promise<number> {
-    try {
-      const result = await db.execute(sql`
-        SELECT COALESCE(SUM(amount::numeric), 0) as sum
-        FROM bass_coins_transactions
-        WHERE user_id = ${userId} AND transaction_type = 'spent'
-      `);
-      
-      return parseFloat(
-        result.rows && result.rows[0] ? 
-        result.rows[0].sum || '0' : '0'
-      );
-    } catch (error) {
-      console.error('Error getting total spent:', error);
-      return 0;
+      console.error('Error getting Bass Coins transactions:', error);
+      throw new Error('Failed to get Bass Coins transactions');
     }
   }
 }
-
-// Export a singleton instance
-export const bassCoinService = new BassCoinService();

@@ -1,554 +1,557 @@
-import express from 'express';
-import multer from 'multer';
-import { creekReportService } from '../services/creek-report-service';
-import { bassCoinService } from '../services/bass-coin-service';
+import { Router } from 'express';
 import { db } from '../db';
-import { creekReports, creekReportReactions, creekReportBadges, userCreekReportBadges } from '../../db/creek-reports-schema';
+import { 
+  creekReports, creekReportReactions, userCreekReportBadges, creekReportBadges,
+  selectCreekReportSchema, insertCreekReportSchema
+} from '../../db/creek-reports-schema';
+// Use Express authenticated session checks instead of middleware
+// JWT authentication is handled by the main auth system
 import { eq, and, desc } from 'drizzle-orm';
-import { z } from 'zod';
-import jwt from 'jsonwebtoken';
+import multer from 'multer';
+import { v4 as uuidv4 } from 'uuid';
+import path from 'path';
+import fs from 'fs';
+import { creeks } from '../../shared/schema';
+import { CreekReportService } from '../services/creek-report-service';
+import { BassCoinsService } from '../services/bass-coin-service';
 
-// Custom middleware for checking authentication
-const isAuthenticated = (req: any, res: any, next: any) => {
-  if (!req.user) {
-    return res.status(401).json({ error: 'Authentication required' });
-  }
-  next();
-};
-
-// Custom authentication middleware
-const authenticateJWT = (req: any, res: any, next: any) => {
-  // Get token from Authorization header or cookie
-  const authHeader = req.headers.authorization;
-  const token = authHeader && authHeader.split(' ')[1];
-  
-  if (token) {
-    try {
-      // Verify token
-      const decoded = jwt.verify(token, process.env.JWT_SECRET || 'secret') as any;
-      req.user = decoded;
-    } catch (error) {
-      console.error('JWT verification error:', error);
+// Configure multer for image uploads
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    const uploadDir = path.join(process.cwd(), 'public', 'uploads', 'creek-reports');
+    // Create directory if it doesn't exist
+    if (!fs.existsSync(uploadDir)) {
+      fs.mkdirSync(uploadDir, { recursive: true });
     }
-  }
-  
-  // Continue to next middleware even if no token or invalid token
-  next();
-};
-
-const router = express.Router();
-
-// Configure multer for memory storage (for image processing)
-const upload = multer({ 
-  storage: multer.memoryStorage(),
-  limits: {
-    fileSize: 10 * 1024 * 1024, // 10MB limit
+    cb(null, uploadDir);
   },
+  filename: (req, file, cb) => {
+    const uniqueFilename = `${uuidv4()}${path.extname(file.originalname)}`;
+    cb(null, uniqueFilename);
+  }
 });
 
-// Schema for creek report submission validation
-const creekReportSubmissionSchema = z.object({
-  creekId: z.number(),
-  waterLevel: z.enum(['very_low', 'low', 'normal', 'high', 'very_high', 'flooding']),
-  waterClarity: z.enum(['crystal_clear', 'clear', 'slightly_murky', 'murky', 'very_murky', 'opaque']),
-  flowRate: z.enum(['stagnant', 'very_slow', 'slow', 'moderate', 'fast', 'very_fast', 'rapid']),
-  debris: z.enum(['none', 'minimal', 'moderate', 'significant', 'heavy']),
-  fishActivity: z.enum(['none', 'low', 'moderate', 'high', 'jumping']).optional(),
-  wildlifePresence: z.enum(['none', 'birds', 'small_mammals', 'large_mammals', 'reptiles', 'multiple']).optional(),
-  pollutionObserved: z.enum(['none', 'trash', 'chemical', 'algae_bloom', 'other']).optional(),
-  notes: z.string().optional(),
-  locationData: z.object({
-    latitude: z.string(),
-    longitude: z.string(),
-  }).optional(),
+const upload = multer({
+  storage,
+  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
+  fileFilter: (req, file, cb) => {
+    const filetypes = /jpeg|jpg|png|webp/;
+    const mimetype = filetypes.test(file.mimetype);
+    const extname = filetypes.test(path.extname(file.originalname).toLowerCase());
+    
+    if (mimetype && extname) {
+      return cb(null, true);
+    }
+    cb(new Error('Only image files (jpeg, jpg, png, webp) are allowed'));
+  }
 });
 
-// Submit a creek report with image
-router.post('/submit', 
-  authenticateJWT, 
-  isAuthenticated, 
-  upload.single('image'), 
-  async (req, res) => {
+// Create service instances
+const creekReportService = new CreekReportService();
+const bassCoinsService = new BassCoinsService();
+
+export function registerCreekReportsRoutes(router: Router) {
+  // Get all creek reports with pagination
+  router.get('/creek-reports', async (req, res) => {
     try {
-      if (!req.user || !req.user.id) {
-        return res.status(401).json({ error: 'User not authenticated' });
-      }
-
-      // Validate request body
-      const validationResult = creekReportSubmissionSchema.safeParse(req.body);
+      const page = parseInt(req.query.page as string) || 1;
+      const limit = parseInt(req.query.limit as string) || 10;
+      const offset = (page - 1) * limit;
       
-      if (!validationResult.success) {
-        return res.status(400).json({ 
-          error: 'Invalid request data', 
-          details: validationResult.error.format() 
-        });
-      }
+      const reports = await db.select()
+        .from(creekReports)
+        .limit(limit)
+        .offset(offset)
+        .orderBy(desc(creekReports.createdAt));
       
-      // Check if image is provided
-      if (!req.file) {
-        return res.status(400).json({ error: 'Image is required for creek report' });
-      }
+      const totalCount = await db
+        .select({ count: db.fn.count() })
+        .from(creekReports);
       
-      // Submit report
-      const report = await creekReportService.submitCreekReport(
-        req.user.id,
-        validationResult.data,
-        req.file
-      );
-      
-      res.status(201).json(report);
+      res.status(200).json({
+        data: reports,
+        pagination: {
+          page,
+          limit,
+          totalItems: Number(totalCount[0].count),
+          totalPages: Math.ceil(Number(totalCount[0].count) / limit)
+        }
+      });
     } catch (error) {
-      console.error('Error submitting creek report:', error);
-      res.status(500).json({ error: 'Failed to submit creek report' });
+      console.error('Error fetching creek reports:', error);
+      res.status(500).json({ error: 'Failed to fetch creek reports' });
     }
-});
-
-// Get all reports for a creek with pagination
-router.get('/creek/:creekId', async (req, res) => {
-  try {
-    const creekId = parseInt(req.params.creekId);
-    const page = parseInt(req.query.page as string) || 1;
-    const perPage = parseInt(req.query.perPage as string) || 10;
-    
-    const reports = await creekReportService.getCreekReports(creekId, page, perPage);
-    
-    // Count total reports for pagination
-    const [{ count }] = await db.select({ 
-      count: db.fn.count()
-    })
-    .from(creekReports)
-    .where(
-      and(
-        eq(creekReports.creekId, creekId),
-        eq(creekReports.status, 'verified')
-      )
-    );
-    
-    res.json({
-      reports,
-      pagination: {
-        page,
-        perPage,
-        totalReports: Number(count),
-        totalPages: Math.ceil(Number(count) / perPage)
+  });
+  
+  // Get reports for a specific creek
+  router.get('/creek-reports/creek/:creekId', async (req, res) => {
+    try {
+      const creekId = parseInt(req.params.creekId);
+      if (isNaN(creekId)) {
+        return res.status(400).json({ error: 'Invalid creek ID' });
       }
-    });
-  } catch (error) {
-    console.error('Error getting creek reports:', error);
-    res.status(500).json({ error: 'Failed to get creek reports' });
-  }
-});
-
-// Get a specific report by ID
-router.get('/:reportId', async (req, res) => {
-  try {
-    const reportId = parseInt(req.params.reportId);
-    const report = await creekReportService.getReportById(reportId);
-    
-    if (!report) {
-      return res.status(404).json({ error: 'Report not found' });
+      
+      const reports = await db.select()
+        .from(creekReports)
+        .where(eq(creekReports.creekId, creekId))
+        .orderBy(desc(creekReports.createdAt));
+      
+      res.status(200).json(reports);
+    } catch (error) {
+      console.error('Error fetching creek reports:', error);
+      res.status(500).json({ error: 'Failed to fetch creek reports' });
     }
-    
-    res.json(report);
-  } catch (error) {
-    console.error('Error getting report:', error);
-    res.status(500).json({ error: 'Failed to get report' });
-  }
-});
-
-// Get all reports by a user
-router.get('/user/:userId', authenticateJWT, async (req, res) => {
-  try {
-    // Check if user is requesting their own reports or if they are an admin
-    const userId = parseInt(req.params.userId);
-    if (req.user?.id !== userId && !req.user?.isAdmin) {
-      return res.status(403).json({ error: 'Unauthorized to view these reports' });
-    }
-    
-    const page = parseInt(req.query.page as string) || 1;
-    const perPage = parseInt(req.query.perPage as string) || 10;
-    
-    const reports = await creekReportService.getUserReports(userId, page, perPage);
-    
-    // Count total reports for pagination
-    const [{ count }] = await db.select({ 
-      count: db.fn.count()
-    })
-    .from(creekReports)
-    .where(eq(creekReports.userId, userId));
-    
-    res.json({
-      reports,
-      pagination: {
-        page,
-        perPage,
-        totalReports: Number(count),
-        totalPages: Math.ceil(Number(count) / perPage)
+  });
+  
+  // Get reports submitted by a specific user
+  router.get('/creek-reports/user/:userId', async (req, res) => {
+    try {
+      const userId = parseInt(req.params.userId);
+      if (isNaN(userId)) {
+        return res.status(400).json({ error: 'Invalid user ID' });
       }
-    });
-  } catch (error) {
-    console.error('Error getting user reports:', error);
-    res.status(500).json({ error: 'Failed to get user reports' });
-  }
-});
-
-// React to a report (like, mark as helpful, etc.)
-router.post('/:reportId/react', authenticateJWT, isAuthenticated, async (req, res) => {
-  try {
-    const reportId = parseInt(req.params.reportId);
-    const userId = req.user!.id;
-    
-    // Validate reaction type
-    const { reactionType } = req.body;
-    if (!['like', 'helpful', 'accurate', 'inaccurate'].includes(reactionType)) {
-      return res.status(400).json({ error: 'Invalid reaction type' });
+      
+      const reports = await db.select()
+        .from(creekReports)
+        .where(eq(creekReports.userId, userId))
+        .orderBy(desc(creekReports.createdAt));
+      
+      res.status(200).json(reports);
+    } catch (error) {
+      console.error('Error fetching user creek reports:', error);
+      res.status(500).json({ error: 'Failed to fetch user creek reports' });
     }
-    
-    // Check if report exists
-    const report = await creekReportService.getReportById(reportId);
-    if (!report) {
-      return res.status(404).json({ error: 'Report not found' });
-    }
-    
-    // Check if user already reacted
-    const existingReaction = await db.select()
-      .from(creekReportReactions)
-      .where(
-        and(
-          eq(creekReportReactions.reportId, reportId),
-          eq(creekReportReactions.userId, userId),
-          eq(creekReportReactions.reactionType, reactionType)
-        )
-      );
-    
-    if (existingReaction.length > 0) {
-      // Remove reaction (toggle behavior)
-      await db.delete(creekReportReactions)
-        .where(eq(creekReportReactions.id, existingReaction[0].id));
-        
-      // Update reaction count
-      await db.update(creekReports)
-        .set({ reactionCount: report.reactionCount! - 1 })
+  });
+  
+  // Get a specific report by ID
+  router.get('/creek-reports/:reportId', async (req, res) => {
+    try {
+      const reportId = parseInt(req.params.reportId);
+      if (isNaN(reportId)) {
+        return res.status(400).json({ error: 'Invalid report ID' });
+      }
+      
+      const [report] = await db.select()
+        .from(creekReports)
         .where(eq(creekReports.id, reportId));
       
-      res.json({ message: 'Reaction removed', reactionType });
-    } else {
-      // Add reaction
-      await db.insert(creekReportReactions).values({
-        reportId,
-        userId,
-        reactionType,
+      if (!report) {
+        return res.status(404).json({ error: 'Report not found' });
+      }
+      
+      // Get creek details
+      const [creek] = await db.select()
+        .from(creeks)
+        .where(eq(creeks.id, report.creekId));
+      
+      // Get reactions count
+      const reactionCounts = await db
+        .select({
+          reactionType: creekReportReactions.reactionType,
+          count: db.fn.count()
+        })
+        .from(creekReportReactions)
+        .where(eq(creekReportReactions.reportId, reportId))
+        .groupBy(creekReportReactions.reactionType);
+      
+      res.status(200).json({
+        ...report,
+        creek,
+        reactions: reactionCounts
+      });
+    } catch (error) {
+      console.error('Error fetching creek report:', error);
+      res.status(500).json({ error: 'Failed to fetch creek report' });
+    }
+  });
+  
+  // Submit a new creek report (requires authentication)
+  router.post(
+    '/creek-reports',
+    upload.single('image'),
+    async (req, res) => {
+      try {
+        if (!req.user) {
+          return res.status(401).json({ error: 'Authentication required' });
+        }
+        
+        if (!req.file) {
+          return res.status(400).json({ error: 'Image is required' });
+        }
+        
+        const imageUrl = `/uploads/creek-reports/${req.file.filename}`;
+        
+        // Parse and validate request body
+        const creekId = parseInt(req.body.creekId);
+        if (isNaN(creekId)) {
+          return res.status(400).json({ error: 'Invalid creek ID' });
+        }
+        
+        // Check if the creek exists
+        const [creek] = await db.select().from(creeks).where(eq(creeks.id, creekId));
+        if (!creek) {
+          return res.status(404).json({ error: 'Creek not found' });
+        }
+        
+        // Prepare report data
+        const reportData = {
+          userId: req.user.id,
+          creekId,
+          imageUrl,
+          waterLevel: req.body.waterLevel,
+          waterClarity: req.body.waterClarity,
+          flowRate: req.body.flowRate,
+          debris: req.body.debris,
+          fishActivity: req.body.fishActivity || null,
+          wildlifePresence: req.body.wildlifePresence || null,
+          pollutionObserved: req.body.pollutionObserved || null,
+          notes: req.body.notes || null,
+          locationData: req.body.locationData ? JSON.parse(req.body.locationData) : null
+        };
+        
+        // Submit report using service (handle verification, rewards, etc.)
+        const result = await creekReportService.submitReport(reportData);
+        
+        res.status(201).json(result);
+      } catch (error) {
+        console.error('Error submitting creek report:', error);
+        res.status(500).json({ error: 'Failed to submit creek report' });
+      }
+    }
+  );
+  
+  // React to a creek report (like, mark as helpful, etc.)
+  router.post('/creek-reports/:reportId/react', async (req, res) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+      
+      const reportId = parseInt(req.params.reportId);
+      if (isNaN(reportId)) {
+        return res.status(400).json({ error: 'Invalid report ID' });
+      }
+      
+      const { reactionType } = req.body;
+      if (!reactionType) {
+        return res.status(400).json({ error: 'Reaction type is required' });
+      }
+      
+      // Check if the report exists
+      const [report] = await db.select()
+        .from(creekReports)
+        .where(eq(creekReports.id, reportId));
+      
+      if (!report) {
+        return res.status(404).json({ error: 'Report not found' });
+      }
+      
+      // Check if user already reacted with this type
+      const [existingReaction] = await db.select()
+        .from(creekReportReactions)
+        .where(
+          and(
+            eq(creekReportReactions.reportId, reportId),
+            eq(creekReportReactions.userId, req.user.id),
+            eq(creekReportReactions.reactionType, reactionType)
+          )
+        );
+      
+      if (existingReaction) {
+        // Remove the reaction (toggle)
+        await db.delete(creekReportReactions)
+          .where(eq(creekReportReactions.id, existingReaction.id));
+        
+        // Update reaction and helpful counts
+        await creekReportService.updateReactionCounts(reportId);
+        
+        return res.status(200).json({ message: 'Reaction removed', reaction: null });
+      }
+      
+      // Add new reaction
+      const newReaction = await db.insert(creekReportReactions)
+        .values({
+          reportId,
+          userId: req.user.id,
+          reactionType
+        })
+        .returning();
+      
+      // Update reaction and helpful counts
+      await creekReportService.updateReactionCounts(reportId);
+      
+      // Check if this is a "helpful" reaction and process badge progress
+      if (reactionType === 'helpful') {
+        await creekReportService.checkHelpfulBadgeProgress(report.userId);
+      }
+      
+      res.status(201).json({ message: 'Reaction added', reaction: newReaction[0] });
+    } catch (error) {
+      console.error('Error reacting to creek report:', error);
+      res.status(500).json({ error: 'Failed to react to creek report' });
+    }
+  });
+  
+  // Admin routes for managing reports
+  
+  // Verify a report (admin only)
+  router.post('/admin/creek-reports/:reportId/verify', authenticateJwt, async (req, res) => {
+    try {
+      if (!req.user?.isAdmin) {
+        return res.status(403).json({ error: 'Forbidden: Admin access required' });
+      }
+      
+      const reportId = parseInt(req.params.reportId);
+      if (isNaN(reportId)) {
+        return res.status(400).json({ error: 'Invalid report ID' });
+      }
+      
+      const { accuracyScore } = req.body;
+      if (typeof accuracyScore !== 'number' || accuracyScore < 0 || accuracyScore > 100) {
+        return res.status(400).json({ error: 'Valid accuracy score (0-100) is required' });
+      }
+      
+      // Check if the report exists and is in pending state
+      const [report] = await db.select()
+        .from(creekReports)
+        .where(eq(creekReports.id, reportId));
+      
+      if (!report) {
+        return res.status(404).json({ error: 'Report not found' });
+      }
+      
+      if (report.status !== 'pending') {
+        return res.status(400).json({ error: `Report is already in ${report.status} state` });
+      }
+      
+      // Verify the report
+      await db.update(creekReports)
+        .set({
+          status: 'verified',
+          accuracyScore,
+          verificationDetails: {
+            verifiedByAdmin: req.user.id,
+            verifiedAt: new Date().toISOString(),
+            notes: req.body.notes || null
+          }
+        })
+        .where(eq(creekReports.id, reportId));
+      
+      // Process reward if accurate enough (score >= 70)
+      if (accuracyScore >= 70) {
+        // Check if reward has already been granted
+        if (!report.rewardGranted) {
+          const rewardAmount = 10; // Default reward amount
+          
+          // Grant Bass Coins reward
+          await bassCoinsService.awardCoins({
+            userId: report.userId,
+            amount: rewardAmount.toString(),
+            description: `Reward for accurate creek report #${reportId}`,
+            type: 'earned'
+          });
+          
+          // Update report to mark reward as granted
+          await db.update(creekReports)
+            .set({
+              rewardGranted: true,
+              rewardAmount: rewardAmount,
+              rewardDate: new Date()
+            })
+            .where(eq(creekReports.id, reportId));
+          
+          // Check if user earned verified report badges
+          await creekReportService.checkVerifiedBadgeProgress(report.userId);
+        }
+      }
+      
+      res.status(200).json({ message: 'Report verified successfully' });
+    } catch (error) {
+      console.error('Error verifying creek report:', error);
+      res.status(500).json({ error: 'Failed to verify creek report' });
+    }
+  });
+  
+  // Reject a report (admin only)
+  router.post('/admin/creek-reports/:reportId/reject', authenticateJwt, async (req, res) => {
+    try {
+      if (!req.user?.isAdmin) {
+        return res.status(403).json({ error: 'Forbidden: Admin access required' });
+      }
+      
+      const reportId = parseInt(req.params.reportId);
+      if (isNaN(reportId)) {
+        return res.status(400).json({ error: 'Invalid report ID' });
+      }
+      
+      // Check if the report exists and is in pending state
+      const [report] = await db.select()
+        .from(creekReports)
+        .where(eq(creekReports.id, reportId));
+      
+      if (!report) {
+        return res.status(404).json({ error: 'Report not found' });
+      }
+      
+      if (report.status !== 'pending') {
+        return res.status(400).json({ error: `Report is already in ${report.status} state` });
+      }
+      
+      // Reject the report
+      await db.update(creekReports)
+        .set({
+          status: 'rejected',
+          verificationDetails: {
+            verifiedByAdmin: req.user.id,
+            verifiedAt: new Date().toISOString(),
+            notes: req.body.notes || null
+          }
+        })
+        .where(eq(creekReports.id, reportId));
+      
+      res.status(200).json({ message: 'Report rejected successfully' });
+    } catch (error) {
+      console.error('Error rejecting creek report:', error);
+      res.status(500).json({ error: 'Failed to reject creek report' });
+    }
+  });
+  
+  // Get user badges
+  router.get('/creek-reports/user/:userId/badges', async (req, res) => {
+    try {
+      const userId = parseInt(req.params.userId);
+      if (isNaN(userId)) {
+        return res.status(400).json({ error: 'Invalid user ID' });
+      }
+      
+      // Get user badges with badge details
+      const userBadges = await db.select({
+        id: userCreekReportBadges.id,
+        userId: userCreekReportBadges.userId,
+        badgeId: userCreekReportBadges.badgeId,
+        awardedAt: userCreekReportBadges.awardedAt,
+        bassCoinsAwarded: userCreekReportBadges.bassCoinsAwarded,
+        badge: {
+          id: creekReportBadges.id,
+          name: creekReportBadges.name,
+          description: creekReportBadges.description,
+          imageUrl: creekReportBadges.imageUrl,
+          reportType: creekReportBadges.reportType,
+          requiredReports: creekReportBadges.requiredReports,
+          bassCoinsReward: creekReportBadges.bassCoinsReward
+        }
+      })
+      .from(userCreekReportBadges)
+      .innerJoin(
+        creekReportBadges,
+        eq(userCreekReportBadges.badgeId, creekReportBadges.id)
+      )
+      .where(eq(userCreekReportBadges.userId, userId))
+      .orderBy(userCreekReportBadges.awardedAt);
+      
+      res.status(200).json(userBadges);
+    } catch (error) {
+      console.error('Error fetching user badges:', error);
+      res.status(500).json({ error: 'Failed to fetch user badges' });
+    }
+  });
+  
+  // Get all badges (available and earned)
+  router.get('/creek-reports/badges', authenticateJwt, async (req, res) => {
+    try {
+      // Get all active badges
+      const badges = await db.select()
+        .from(creekReportBadges)
+        .where(eq(creekReportBadges.isActive, true));
+      
+      // If user is authenticated, get their earned badges
+      let earnedBadges = [];
+      if (req.user) {
+        earnedBadges = await db.select({
+          badgeId: userCreekReportBadges.badgeId,
+          awardedAt: userCreekReportBadges.awardedAt
+        })
+        .from(userCreekReportBadges)
+        .where(eq(userCreekReportBadges.userId, req.user.id));
+      }
+      
+      // Maps badges with earned status
+      const badgesWithStatus = badges.map(badge => {
+        const earned = earnedBadges.find(eb => eb.badgeId === badge.id);
+        return {
+          ...badge,
+          earned: !!earned,
+          awardedAt: earned ? earned.awardedAt : null
+        };
       });
       
-      // Update reaction count
-      await db.update(creekReports)
-        .set({ reactionCount: (report.reactionCount || 0) + 1 })
-        .where(eq(creekReports.id, reportId));
+      // Group badges by type
+      const groupedBadges = {
+        total: badgesWithStatus.filter(b => b.reportType === 'total'),
+        verified: badgesWithStatus.filter(b => b.reportType === 'verified'),
+        helpful: badgesWithStatus.filter(b => b.reportType === 'helpful')
+      };
       
-      // If reaction is 'helpful', increment helpfulCount
-      if (reactionType === 'helpful') {
-        await db.update(creekReports)
-          .set({ helpfulCount: (report.helpfulCount || 0) + 1 })
-          .where(eq(creekReports.id, reportId));
+      res.status(200).json(groupedBadges);
+    } catch (error) {
+      console.error('Error fetching badges:', error);
+      res.status(500).json({ error: 'Failed to fetch badges' });
+    }
+  });
+  
+  // Get user progress toward badges
+  router.get('/creek-reports/user/:userId/progress', authenticateJwt, async (req, res) => {
+    try {
+      const userId = parseInt(req.params.userId);
+      if (isNaN(userId)) {
+        return res.status(400).json({ error: 'Invalid user ID' });
       }
       
-      res.json({ message: 'Reaction added', reactionType });
-    }
-  } catch (error) {
-    console.error('Error reacting to report:', error);
-    res.status(500).json({ error: 'Failed to react to report' });
-  }
-});
-
-// Check if user has reacted to a report
-router.get('/:reportId/reactions', authenticateJWT, async (req, res) => {
-  try {
-    const reportId = parseInt(req.params.reportId);
-    
-    if (!req.user) {
-      return res.json({ reactions: {} });
-    }
-    
-    const userId = req.user.id;
-    
-    // Get all user's reactions to this report
-    const userReactions = await db.select()
-      .from(creekReportReactions)
-      .where(
-        and(
-          eq(creekReportReactions.reportId, reportId),
-          eq(creekReportReactions.userId, userId)
-        )
-      );
-    
-    // Format as an object of reaction types
-    const reactions = userReactions.reduce((acc, reaction) => {
-      acc[reaction.reactionType] = true;
-      return acc;
-    }, {} as Record<string, boolean>);
-    
-    res.json({ reactions });
-  } catch (error) {
-    console.error('Error getting user reactions:', error);
-    res.status(500).json({ error: 'Failed to get user reactions' });
-  }
-});
-
-// Get earned badges for a user
-router.get('/badges/user/:userId', authenticateJWT, async (req, res) => {
-  try {
-    const userId = parseInt(req.params.userId);
-    
-    // Check if user is requesting their own badges or if they are an admin
-    if (req.user?.id !== userId && !req.user?.isAdmin) {
-      return res.status(403).json({ error: 'Unauthorized to view these badges' });
-    }
-    
-    // Get all badges earned by user with badge details
-    const userBadges = await db.select({
-      id: userCreekReportBadges.id,
-      userId: userCreekReportBadges.userId,
-      badgeId: userCreekReportBadges.badgeId,
-      awardedAt: userCreekReportBadges.awardedAt,
-      bassCoinsAwarded: userCreekReportBadges.bassCoinsAwarded,
-      badge: {
-        id: creekReportBadges.id,
-        name: creekReportBadges.name,
-        description: creekReportBadges.description,
-        imageUrl: creekReportBadges.imageUrl,
-        requiredReports: creekReportBadges.requiredReports,
-        reportType: creekReportBadges.reportType,
-        bassCoinsReward: creekReportBadges.bassCoinsReward,
+      // Check authorization - user can only see their own progress
+      if (req.user?.id !== userId && !req.user?.isAdmin) {
+        return res.status(403).json({ error: 'Forbidden: Can only access your own progress' });
       }
-    })
-    .from(userCreekReportBadges)
-    .innerJoin(creekReportBadges, eq(userCreekReportBadges.badgeId, creekReportBadges.id))
-    .where(eq(userCreekReportBadges.userId, userId))
-    .orderBy(desc(userCreekReportBadges.awardedAt));
-    
-    res.json({ badges: userBadges });
-  } catch (error) {
-    console.error('Error getting user badges:', error);
-    res.status(500).json({ error: 'Failed to get user badges' });
-  }
-});
-
-// Get available badges
-router.get('/badges/available', async (req, res) => {
-  try {
-    const badges = await db.select()
-      .from(creekReportBadges)
-      .where(eq(creekReportBadges.isActive, true));
-    
-    res.json({ badges });
-  } catch (error) {
-    console.error('Error getting available badges:', error);
-    res.status(500).json({ error: 'Failed to get available badges' });
-  }
-});
-
-// Admin endpoints for badge management
-router.post('/badges', authenticateJWT, async (req, res) => {
-  try {
-    if (!req.user?.isAdmin) {
-      return res.status(403).json({ error: 'Unauthorized to manage badges' });
+      
+      // Get user progress information
+      const progress = await creekReportService.getUserBadgeProgress(userId);
+      
+      res.status(200).json(progress);
+    } catch (error) {
+      console.error('Error fetching user progress:', error);
+      res.status(500).json({ error: 'Failed to fetch user progress' });
     }
-    
-    const { name, description, imageUrl, requiredReports, reportType, bassCoinsReward } = req.body;
-    
-    // Create badge
-    const [badge] = await db.insert(creekReportBadges).values({
-      name,
-      description,
-      imageUrl,
-      requiredReports,
-      reportType,
-      bassCoinsReward,
-      isActive: true,
-    }).returning();
-    
-    res.status(201).json(badge);
-  } catch (error) {
-    console.error('Error creating badge:', error);
-    res.status(500).json({ error: 'Failed to create badge' });
-  }
-});
-
-router.put('/badges/:badgeId', authenticateJWT, async (req, res) => {
-  try {
-    if (!req.user?.isAdmin) {
-      return res.status(403).json({ error: 'Unauthorized to manage badges' });
-    }
-    
-    const badgeId = parseInt(req.params.badgeId);
-    const { name, description, imageUrl, requiredReports, reportType, bassCoinsReward, isActive } = req.body;
-    
-    // Update badge
-    const [badge] = await db.update(creekReportBadges)
-      .set({
-        name,
-        description,
-        imageUrl,
-        requiredReports,
-        reportType,
-        bassCoinsReward,
-        isActive,
+  });
+  
+  // Get recent verified reports for home page
+  router.get('/creek-reports/recent-verified', async (req, res) => {
+    try {
+      const limit = parseInt(req.query.limit as string) || 5;
+      
+      const reports = await db.select({
+        id: creekReports.id,
+        creekId: creekReports.creekId,
+        userId: creekReports.userId,
+        createdAt: creekReports.createdAt,
+        imageUrl: creekReports.imageUrl,
+        waterLevel: creekReports.waterLevel,
+        waterClarity: creekReports.waterClarity,
+        flowRate: creekReports.flowRate,
+        helpfulCount: creekReports.helpfulCount,
+        creekName: creeks.name,
+        creekState: creeks.state
       })
-      .where(eq(creekReportBadges.id, badgeId))
-      .returning();
-    
-    if (!badge) {
-      return res.status(404).json({ error: 'Badge not found' });
-    }
-    
-    res.json(badge);
-  } catch (error) {
-    console.error('Error updating badge:', error);
-    res.status(500).json({ error: 'Failed to update badge' });
-  }
-});
-
-// Admin endpoint to verify a report manually
-router.post('/:reportId/verify', authenticateJWT, async (req, res) => {
-  try {
-    if (!req.user?.isAdmin) {
-      return res.status(403).json({ error: 'Unauthorized to verify reports' });
-    }
-    
-    const reportId = parseInt(req.params.reportId);
-    
-    // Get the report
-    const report = await creekReportService.getReportById(reportId);
-    if (!report) {
-      return res.status(404).json({ error: 'Report not found' });
-    }
-    
-    // Update report
-    const { status, verifiedByAdmin } = req.body;
-    
-    // If verifying
-    if (status === 'verified' && verifiedByAdmin) {
-      // Check if user already received a reward for this creek today
-      const canReceiveReward = await creekReportService.canUserReceiveRewardForCreek(
-        report.userId,
-        report.creekId
-      );
+      .from(creekReports)
+      .innerJoin(creeks, eq(creekReports.creekId, creeks.id))
+      .where(eq(creekReports.status, 'verified'))
+      .orderBy(desc(creekReports.createdAt))
+      .limit(limit);
       
-      // Update report
-      await db.update(creekReports)
-        .set({
-          status,
-          verifiedByAdmin,
-          verifiedByUserId: req.user.id,
-          verifiedAt: new Date(),
-          accuracyScore: 100, // Admin verification is considered 100% accurate
-          rewardGranted: canReceiveReward,
-          rewardAmount: canReceiveReward ? 15 : 0, // Fixed amount for admin verification
-          rewardDate: canReceiveReward ? new Date() : null,
-        })
-        .where(eq(creekReports.id, reportId));
-      
-      // Award Bass Coins if eligible
-      if (canReceiveReward) {
-        await bassCoinService.awardBassCoin(
-          report.userId,
-          15,
-          'earned',
-          `Admin verified creek report for Creek #${report.creekId}`
-        );
-      }
-    } else {
-      // Just update status
-      await db.update(creekReports)
-        .set({
-          status,
-          verifiedByAdmin,
-          verifiedByUserId: req.user.id,
-          verifiedAt: new Date(),
-        })
-        .where(eq(creekReports.id, reportId));
+      res.status(200).json(reports);
+    } catch (error) {
+      console.error('Error fetching recent verified reports:', error);
+      res.status(500).json({ error: 'Failed to fetch recent verified reports' });
     }
-    
-    res.json({ message: 'Report verification updated' });
-  } catch (error) {
-    console.error('Error verifying report:', error);
-    res.status(500).json({ error: 'Failed to verify report' });
-  }
-});
-
-// Get statistics about user's creek reports
-router.get('/stats/user/:userId', authenticateJWT, async (req, res) => {
-  try {
-    const userId = parseInt(req.params.userId);
-    
-    // Check if user is requesting their own stats or if they are an admin
-    if (req.user?.id !== userId && !req.user?.isAdmin) {
-      return res.status(403).json({ error: 'Unauthorized to view these statistics' });
-    }
-    
-    // Total reports submitted
-    const [{ totalReports }] = await db.select({ 
-      totalReports: db.fn.count() 
-    })
-    .from(creekReports)
-    .where(eq(creekReports.userId, userId));
-    
-    // Verified reports
-    const [{ verifiedReports }] = await db.select({ 
-      verifiedReports: db.fn.count() 
-    })
-    .from(creekReports)
-    .where(
-      and(
-        eq(creekReports.userId, userId),
-        eq(creekReports.status, 'verified')
-      )
-    );
-    
-    // Total Bass Coins earned from creek reports
-    const [{ totalBassCoins }] = await db.select({ 
-      totalBassCoins: db.sql`COALESCE(SUM(${creekReports.rewardAmount}), 0)` 
-    })
-    .from(creekReports)
-    .where(
-      and(
-        eq(creekReports.userId, userId),
-        eq(creekReports.rewardGranted, true)
-      )
-    );
-    
-    // Number of badges earned
-    const [{ totalBadges }] = await db.select({ 
-      totalBadges: db.fn.count() 
-    })
-    .from(userCreekReportBadges)
-    .where(eq(userCreekReportBadges.userId, userId));
-    
-    // Average accuracy score
-    const [{ averageAccuracy }] = await db.select({ 
-      averageAccuracy: db.sql`COALESCE(AVG(${creekReports.accuracyScore}), 0)` 
-    })
-    .from(creekReports)
-    .where(
-      and(
-        eq(creekReports.userId, userId),
-        eq(creekReports.status, 'verified')
-      )
-    );
-    
-    // Response
-    res.json({
-      totalReports: Number(totalReports),
-      verifiedReports: Number(verifiedReports),
-      verificationRate: Number(totalReports) > 0 ? (Number(verifiedReports) / Number(totalReports)) * 100 : 0,
-      totalBassCoins: Number(totalBassCoins),
-      totalBadges: Number(totalBadges),
-      averageAccuracy: Number(averageAccuracy),
-    });
-  } catch (error) {
-    console.error('Error getting user creek report statistics:', error);
-    res.status(500).json({ error: 'Failed to get statistics' });
-  }
-});
-
-export default router;
+  });
+  
+  return router;
+}
