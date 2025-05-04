@@ -237,6 +237,10 @@ if (isProduction) {
       // Start the background job to refresh the cache periodically
       startCreekCacheJob();
       
+      // Initialize default badges for creek report gamification
+      console.log('Initializing default badges for creek reports...');
+      await initializeDefaultBadges();
+      
       // Initialize the scheduler for baseline calculations
       console.log('Initializing background job scheduler...');
       initScheduler();
