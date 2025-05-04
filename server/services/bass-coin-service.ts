@@ -1,6 +1,12 @@
-import { db } from "../db";
-import { bassCoinsTransactions } from "../../shared/schema";
-import { and, eq, sql, desc, sum } from "drizzle-orm";
+/**
+ * Bass Coin Service
+ * 
+ * This service manages bass coins rewards, transactions, and balance calculations
+ */
+
+import { db } from '../db';
+import { bassCoinsTransactions } from '@db/schema';
+import { eq, and, desc, or, sql } from 'drizzle-orm';
 
 export class BassCoinService {
   /**
@@ -9,21 +15,21 @@ export class BassCoinService {
   async awardBassCoin(
     userId: number,
     amount: number,
-    type: "earned" | "awarded" | "spent" | "refunded",
+    transactionType: string = 'earned',
     description: string
-  ): Promise<void> {
+  ) {
     try {
-      // Add Bass Coins transaction
-      await db.insert(bassCoinsTransactions).values({
+      const [transaction] = await db.insert(bassCoinsTransactions).values({
         userId,
-        amount,
-        type,
         description,
-      });
+        amount: amount.toString(), // Convert to string for DB storage
+        transactionType,
+        createdAt: new Date(),
+      }).returning();
       
-      console.log(`${amount} Bass Coins ${type} for user ${userId}: ${description}`);
+      return transaction;
     } catch (error) {
-      console.error("Error awarding Bass Coins:", error);
+      console.error('Error awarding Bass Coins:', error);
       throw error;
     }
   }
@@ -33,24 +39,24 @@ export class BassCoinService {
    */
   async getBalance(userId: number): Promise<number> {
     try {
-      // Calculate balance from transactions
-      const result = await db
-        .select({
-          balance: sql<number>`COALESCE(SUM(CASE 
-            WHEN ${bassCoinsTransactions.type} = 'earned' THEN ${bassCoinsTransactions.amount}
-            WHEN ${bassCoinsTransactions.type} = 'awarded' THEN ${bassCoinsTransactions.amount}
-            WHEN ${bassCoinsTransactions.type} = 'refunded' THEN ${bassCoinsTransactions.amount}
-            WHEN ${bassCoinsTransactions.type} = 'spent' THEN -${bassCoinsTransactions.amount}
-            ELSE 0 
-          END), 0)`,
-        })
-        .from(bassCoinsTransactions)
-        .where(eq(bassCoinsTransactions.userId, userId));
+      const balanceResult = await db.execute(sql`
+        SELECT COALESCE(SUM(CASE 
+          WHEN transaction_type = 'awarded' OR transaction_type = 'earned' THEN amount::numeric
+          WHEN transaction_type = 'spent' THEN -amount::numeric
+          ELSE 0
+        END), 0) as sum
+        FROM bass_coins_transactions
+        WHERE user_id = ${userId}
+      `);
       
-      return result[0]?.balance || 0;
+      // PostgreSQL returns rows, access them safely with fallbacks
+      return parseFloat(
+        balanceResult.rows && balanceResult.rows[0] ? 
+        balanceResult.rows[0].sum || '0' : '0'
+      );
     } catch (error) {
-      console.error("Error getting Bass Coins balance:", error);
-      return 0;
+      console.error('Error getting bass coins balance:', error);
+      return 0; // Default to 0 in case of error
     }
   }
   
@@ -69,15 +75,16 @@ export class BassCoinService {
     try {
       const offset = (page - 1) * limit;
       
-      return await db
-        .select()
+      const transactions = await db.select()
         .from(bassCoinsTransactions)
         .where(eq(bassCoinsTransactions.userId, userId))
         .orderBy(desc(bassCoinsTransactions.createdAt))
         .limit(limit)
         .offset(offset);
+      
+      return transactions;
     } catch (error) {
-      console.error("Error getting Bass Coins transactions:", error);
+      console.error('Error getting transactions:', error);
       return [];
     }
   }
@@ -89,17 +96,22 @@ export class BassCoinService {
     try {
       // Check if user has enough coins
       const hasEnough = await this.hasEnoughCoins(userId, amount);
-      
       if (!hasEnough) {
-        console.error(`User ${userId} does not have enough Bass Coins to spend ${amount}`);
         return false;
       }
       
-      // Add Bass Coins transaction
-      await this.awardBassCoin(userId, amount, "spent", description);
+      // Record transaction
+      await db.insert(bassCoinsTransactions).values({
+        userId,
+        amount: amount.toString(),
+        transactionType: 'spent',
+        description,
+        createdAt: new Date()
+      });
+      
       return true;
     } catch (error) {
-      console.error("Error spending Bass Coins:", error);
+      console.error('Error spending coins:', error);
       return false;
     }
   }
@@ -109,11 +121,18 @@ export class BassCoinService {
    */
   async refundCoins(userId: number, amount: number, description: string): Promise<boolean> {
     try {
-      // Add Bass Coins transaction
-      await this.awardBassCoin(userId, amount, "refunded", description);
+      // Record refund transaction
+      await db.insert(bassCoinsTransactions).values({
+        userId,
+        amount: amount.toString(),
+        transactionType: 'refunded',
+        description: `Refund: ${description}`,
+        createdAt: new Date()
+      });
+      
       return true;
     } catch (error) {
-      console.error("Error refunding Bass Coins:", error);
+      console.error('Error refunding coins:', error);
       return false;
     }
   }
@@ -123,21 +142,19 @@ export class BassCoinService {
    */
   async getTotalEarned(userId: number): Promise<number> {
     try {
-      const result = await db
-        .select({
-          total: sql<number>`COALESCE(SUM(${bassCoinsTransactions.amount}), 0)`,
-        })
-        .from(bassCoinsTransactions)
-        .where(
-          and(
-            eq(bassCoinsTransactions.userId, userId),
-            eq(bassCoinsTransactions.type, "earned")
-          )
-        );
+      const result = await db.execute(sql`
+        SELECT COALESCE(SUM(amount::numeric), 0) as sum
+        FROM bass_coins_transactions
+        WHERE user_id = ${userId} 
+        AND (transaction_type = 'awarded' OR transaction_type = 'earned')
+      `);
       
-      return result[0]?.total || 0;
+      return parseFloat(
+        result.rows && result.rows[0] ? 
+        result.rows[0].sum || '0' : '0'
+      );
     } catch (error) {
-      console.error("Error getting total Bass Coins earned:", error);
+      console.error('Error getting total earned:', error);
       return 0;
     }
   }
@@ -147,25 +164,22 @@ export class BassCoinService {
    */
   async getTotalSpent(userId: number): Promise<number> {
     try {
-      const result = await db
-        .select({
-          total: sql<number>`COALESCE(SUM(${bassCoinsTransactions.amount}), 0)`,
-        })
-        .from(bassCoinsTransactions)
-        .where(
-          and(
-            eq(bassCoinsTransactions.userId, userId),
-            eq(bassCoinsTransactions.type, "spent")
-          )
-        );
+      const result = await db.execute(sql`
+        SELECT COALESCE(SUM(amount::numeric), 0) as sum
+        FROM bass_coins_transactions
+        WHERE user_id = ${userId} AND transaction_type = 'spent'
+      `);
       
-      return result[0]?.total || 0;
+      return parseFloat(
+        result.rows && result.rows[0] ? 
+        result.rows[0].sum || '0' : '0'
+      );
     } catch (error) {
-      console.error("Error getting total Bass Coins spent:", error);
+      console.error('Error getting total spent:', error);
       return 0;
     }
   }
 }
 
-// Singleton instance
+// Export a singleton instance
 export const bassCoinService = new BassCoinService();

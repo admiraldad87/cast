@@ -22,6 +22,7 @@ import creatorTypesRoutes from "./routes/admin/creator-types";
 import creatorLevelsRoutes from "./routes/admin/creator-levels";
 import cmsRoutes from "./routes/cms-routes";
 import tutorialRoutes from "./routes/tutorial-routes";
+import creekReportsRoutes from "./routes/creek-reports-routes";
 import { registerCreatorImportRoutes } from "./routes/creator-import-routes";
 import { faqs, insertFaqSchema } from '@shared/schema';
 import { eq } from 'drizzle-orm';
@@ -7833,6 +7834,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   app.use('/', creekRoutes);
   app.use('/', siteNotificationRoutes);
   app.use('/', weatherRoutes);
+  app.use('/api/creek-reports', creekReportsRoutes);
   
   // Tournament management system (admin only)
   app.use('/api/tournaments', tournamentRoutes);

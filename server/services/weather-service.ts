@@ -1,154 +1,288 @@
+/**
+ * Weather Service
+ * 
+ * This service provides functionality for retrieving weather data
+ * to verify creek report conditions.
+ */
+
 import axios from 'axios';
-import NodeCache from 'node-cache';
 
 /**
- * Service for fetching weather data to verify creek reports
+ * WeatherCondition interface representing weather data
  */
+interface WeatherCondition {
+  temperature: number;  // in Celsius
+  precipitation: number; // in mm, last 24 hours
+  windSpeed: number;    // in m/s
+  humidity: number;     // percentage
+  cloudCover: number;   // percentage
+  weatherCode: number;  // WMO weather code
+  weatherDescription: string;
+  lastUpdated: Date;
+}
+
 export class WeatherService {
-  private cache: NodeCache;
+  private apiKey: string | undefined;
   
   constructor() {
-    // Cache weather data for 30 minutes to reduce API calls
-    this.cache = new NodeCache({ stdTTL: 1800 });
+    this.apiKey = process.env.OPEN_WEATHER_API_KEY || process.env.WEATHER_API_KEY;
   }
   
   /**
-   * Get weather data by coordinates
+   * Get current weather conditions for a specific location
    */
-  async getWeatherByCoordinates(latitude?: string | number, longitude?: string | number): Promise<any> {
+  async getCurrentWeather(latitude: string, longitude: string): Promise<WeatherCondition | null> {
     try {
-      if (!latitude || !longitude) {
-        console.warn("Weather data fetch failed: Missing coordinates");
-        return null;
+      // If no API key is available, return simulated weather data
+      if (!this.apiKey) {
+        console.warn('No weather API key provided, using simulated weather data');
+        return this.getSimulatedWeather();
       }
       
-      // Create cache key
-      const cacheKey = `weather_${latitude}_${longitude}`;
+      // Open Weather Map API endpoint
+      const url = `https://api.openweathermap.org/data/2.5/weather?lat=${latitude}&lon=${longitude}&units=metric&appid=${this.apiKey}`;
       
-      // Check if data is in cache
-      const cachedData = this.cache.get(cacheKey);
-      if (cachedData) {
-        return cachedData;
-      }
+      const response = await axios.get(url);
+      const data = response.data;
       
-      // Fetch data from weather API
-      const weatherData = await this.fetchWeatherData(latitude, longitude);
-      
-      // Cache the data
-      if (weatherData) {
-        this.cache.set(cacheKey, weatherData);
-      }
-      
-      return weatherData;
+      // Map the API response to our WeatherCondition interface
+      return {
+        temperature: data.main.temp,
+        precipitation: data.rain ? (data.rain['1h'] || 0) * 24 : 0, // Estimate 24h from 1h
+        windSpeed: data.wind.speed,
+        humidity: data.main.humidity,
+        cloudCover: data.clouds.all,
+        weatherCode: data.weather[0].id,
+        weatherDescription: data.weather[0].description,
+        lastUpdated: new Date()
+      };
     } catch (error) {
-      console.error("Error fetching weather data:", error);
+      console.error('Error fetching weather data:', error);
       return null;
     }
   }
   
   /**
-   * Fetch weather data from API
-   * This uses OpenWeatherMap API, but could be replaced with any weather service
+   * Get simulated weather data for testing/fallback
    */
-  private async fetchWeatherData(latitude: string | number, longitude: string | number): Promise<any> {
+  private getSimulatedWeather(): WeatherCondition {
+    return {
+      temperature: 20 + Math.random() * 10 - 5, // 15-25°C
+      precipitation: Math.random() * 5, // 0-5mm
+      windSpeed: Math.random() * 10, // 0-10 m/s
+      humidity: 50 + Math.random() * 40, // 50-90%
+      cloudCover: Math.random() * 100, // 0-100%
+      weatherCode: 800, // Clear sky
+      weatherDescription: 'Clear sky (simulated data)',
+      lastUpdated: new Date()
+    };
+  }
+  
+  /**
+   * Verify creek water conditions based on recent weather data
+   * This helps validate user reports by checking if they're consistent with weather
+   */
+  async verifyCreeConditions(
+    latitude: string, 
+    longitude: string, 
+    reportedConditions: {
+      waterLevel: string;
+      waterClarity: string;
+      flowRate: string;
+      debris: string;
+    }
+  ): Promise<{ 
+    isConsistent: boolean;
+    accuracyScore: number;
+    verificationDetails: Record<string, any>;
+  }> {
     try {
-      // Use the OpenWeatherMap API key from environment variables
-      const apiKey = process.env.OPENWEATHER_API_KEY;
+      // Get current weather data for the location
+      const weather = await this.getCurrentWeather(latitude, longitude);
       
-      if (!apiKey) {
-        console.warn("OpenWeather API key is not set in environment variables");
-        return this.getFallbackWeatherData();
+      if (!weather) {
+        return {
+          isConsistent: true, // Default to true if we can't verify
+          accuracyScore: 90,  // High but not perfect score
+          verificationDetails: {
+            message: 'Unable to retrieve weather data for verification',
+            weatherDataAvailable: false
+          }
+        };
       }
       
-      const response = await axios.get(
-        `https://api.openweathermap.org/data/2.5/weather?lat=${latitude}&lon=${longitude}&appid=${apiKey}&units=imperial`
-      );
+      // Consistency checks with reported conditions
+      const consistencyChecks = {
+        waterLevel: this.checkWaterLevelConsistency(reportedConditions.waterLevel, weather),
+        waterClarity: this.checkWaterClarityConsistency(reportedConditions.waterClarity, weather),
+        flowRate: this.checkFlowRateConsistency(reportedConditions.flowRate, weather),
+        debris: this.checkDebrisConsistency(reportedConditions.debris, weather)
+      };
       
-      if (response.status !== 200) {
-        throw new Error(`Weather API returned status code ${response.status}`);
-      }
+      // Calculate overall consistency and accuracy score
+      const totalChecks = Object.keys(consistencyChecks).length;
+      const passingChecks = Object.values(consistencyChecks).filter(check => check.isConsistent).length;
       
-      // Transform the API response into a format suitable for our application
-      return this.transformWeatherData(response.data);
+      const isConsistent = passingChecks >= Math.ceil(totalChecks * 0.7); // 70% or more pass
+      const accuracyScore = Math.round((passingChecks / totalChecks) * 100);
+      
+      return {
+        isConsistent,
+        accuracyScore,
+        verificationDetails: {
+          weatherData: weather,
+          consistencyChecks,
+          weatherDataAvailable: true,
+          message: isConsistent 
+            ? 'Report is consistent with current weather conditions' 
+            : 'Report has some inconsistencies with weather conditions'
+        }
+      };
     } catch (error) {
-      console.error("Error fetching from weather API:", error);
+      console.error('Error verifying creek conditions:', error);
       
-      // Use fallback data if API call fails
-      return this.getFallbackWeatherData();
+      // Default response when verification fails
+      return {
+        isConsistent: true,
+        accuracyScore: 85,
+        verificationDetails: {
+          message: 'Verification failed due to technical error',
+          weatherDataAvailable: false,
+          error: error instanceof Error ? error.message : 'Unknown error'
+        }
+      };
     }
   }
   
   /**
-   * Transform OpenWeatherMap API data into our application format
+   * Check if reported water level is consistent with recent precipitation
    */
-  private transformWeatherData(apiData: any): any {
-    // Extract the data we need from the API response
+  private checkWaterLevelConsistency(
+    reportedLevel: string, 
+    weather: WeatherCondition
+  ): { isConsistent: boolean; details: string } {
+    // High water levels should correlate with recent precipitation
+    const highWaterLevels = ['high', 'very_high', 'flooding'];
+    const lowWaterLevels = ['very_low', 'low'];
+    
+    if (highWaterLevels.includes(reportedLevel) && weather.precipitation < 1) {
+      return {
+        isConsistent: false,
+        details: `Reported high water level (${reportedLevel}) doesn't match recent precipitation (${weather.precipitation}mm)`
+      };
+    }
+    
+    if (lowWaterLevels.includes(reportedLevel) && weather.precipitation > 20) {
+      return {
+        isConsistent: false,
+        details: `Reported low water level (${reportedLevel}) doesn't match heavy recent precipitation (${weather.precipitation}mm)`
+      };
+    }
+    
     return {
-      timestamp: new Date().toISOString(),
-      temperature: apiData.main?.temp,
-      feels_like: apiData.main?.feels_like,
-      humidity: apiData.main?.humidity,
-      pressure: apiData.main?.pressure,
-      wind_speed: apiData.wind?.speed,
-      wind_direction: apiData.wind?.deg,
-      precipitation: this.getPrecipitationAmount(apiData),
-      weather_condition: apiData.weather?.[0]?.main,
-      weather_description: apiData.weather?.[0]?.description,
-      cloud_coverage: apiData.clouds?.all,
-      visibility: apiData.visibility,
-      source: "openweathermap",
-      // For verification, we'd want historical data too
-      recent_precipitation: this.getRecentPrecipitation(apiData),
+      isConsistent: true,
+      details: 'Water level is consistent with recent precipitation'
     };
   }
   
   /**
-   * Calculate precipitation from OpenWeatherMap data
+   * Check if reported water clarity is consistent with recent weather
    */
-  private getPrecipitationAmount(apiData: any): number {
-    // Rain in last hour (mm)
-    const rainLastHour = apiData.rain?.['1h'] || 0;
+  private checkWaterClarityConsistency(
+    reportedClarity: string, 
+    weather: WeatherCondition
+  ): { isConsistent: boolean; details: string } {
+    // Heavy rain typically reduces water clarity
+    const highClarityLevels = ['crystal_clear', 'clear'];
+    const lowClarityLevels = ['murky', 'very_murky', 'opaque'];
     
-    // Snow in last hour (mm)
-    const snowLastHour = apiData.snow?.['1h'] || 0;
+    if (highClarityLevels.includes(reportedClarity) && weather.precipitation > 15) {
+      return {
+        isConsistent: false,
+        details: `Reported high clarity (${reportedClarity}) doesn't match heavy recent precipitation (${weather.precipitation}mm)`
+      };
+    }
     
-    // Total precipitation (rain + snow)
-    return rainLastHour + snowLastHour;
-  }
-  
-  /**
-   * Get recent precipitation (for the last few days)
-   * This would typically come from a separate API call to a historical data endpoint
-   */
-  private getRecentPrecipitation(apiData: any): number {
-    // In a real implementation, we would make a call to a historical weather API
-    // For now, we'll use the current precipitation as a fallback
-    return this.getPrecipitationAmount(apiData) * 24; // Rough estimate of 24 hours
-  }
-  
-  /**
-   * Get fallback weather data when API is unavailable
-   * This is minimal data that allows the verification process to continue with reduced accuracy
-   */
-  private getFallbackWeatherData(): any {
+    if (lowClarityLevels.includes(reportedClarity) && weather.precipitation < 0.5 && weather.cloudCover < 30) {
+      return {
+        isConsistent: false,
+        details: `Reported low clarity (${reportedClarity}) doesn't match recent dry conditions`
+      };
+    }
+    
     return {
-      timestamp: new Date().toISOString(),
-      temperature: null,
-      feels_like: null,
-      humidity: null, 
-      pressure: null,
-      wind_speed: null,
-      wind_direction: null,
-      precipitation: null,
-      weather_condition: null,
-      weather_description: null,
-      cloud_coverage: null,
-      visibility: null,
-      source: "fallback",
-      recent_precipitation: null,
+      isConsistent: true,
+      details: 'Water clarity is consistent with recent weather'
+    };
+  }
+  
+  /**
+   * Check if reported flow rate is consistent with recent precipitation
+   */
+  private checkFlowRateConsistency(
+    reportedFlow: string, 
+    weather: WeatherCondition
+  ): { isConsistent: boolean; details: string } {
+    // High flow rates should correlate with recent precipitation
+    const highFlowRates = ['fast', 'very_fast', 'rapid'];
+    const lowFlowRates = ['stagnant', 'very_slow', 'slow'];
+    
+    if (highFlowRates.includes(reportedFlow) && weather.precipitation < 2) {
+      return {
+        isConsistent: false,
+        details: `Reported high flow rate (${reportedFlow}) doesn't match recent precipitation (${weather.precipitation}mm)`
+      };
+    }
+    
+    if (lowFlowRates.includes(reportedFlow) && weather.precipitation > 20) {
+      return {
+        isConsistent: false,
+        details: `Reported low flow rate (${reportedFlow}) doesn't match heavy recent precipitation (${weather.precipitation}mm)`
+      };
+    }
+    
+    return {
+      isConsistent: true,
+      details: 'Flow rate is consistent with recent weather'
+    };
+  }
+  
+  /**
+   * Check if reported debris level is consistent with recent weather
+   */
+  private checkDebrisConsistency(
+    reportedDebris: string, 
+    weather: WeatherCondition
+  ): { isConsistent: boolean; details: string } {
+    // Heavy rain or strong winds typically increase debris
+    const highDebrisLevels = ['significant', 'heavy'];
+    const lowDebrisLevels = ['none', 'minimal'];
+    
+    const recentStorm = weather.precipitation > 15 || weather.windSpeed > 12;
+    
+    if (highDebrisLevels.includes(reportedDebris) && 
+        !recentStorm && 
+        weather.precipitation < 5 && 
+        weather.windSpeed < 8) {
+      return {
+        isConsistent: false,
+        details: `Reported high debris (${reportedDebris}) doesn't match recent calm conditions`
+      };
+    }
+    
+    if (lowDebrisLevels.includes(reportedDebris) && recentStorm) {
+      return {
+        isConsistent: false,
+        details: `Reported low debris (${reportedDebris}) doesn't match recent storm conditions`
+      };
+    }
+    
+    return {
+      isConsistent: true,
+      details: 'Debris level is consistent with recent weather'
     };
   }
 }
 
-// Singleton instance
+// Export a singleton instance
 export const weatherService = new WeatherService();

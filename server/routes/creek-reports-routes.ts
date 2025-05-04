@@ -6,7 +6,35 @@ import { db } from '../db';
 import { creekReports, creekReportReactions, creekReportBadges, userCreekReportBadges } from '../../db/creek-reports-schema';
 import { eq, and, desc } from 'drizzle-orm';
 import { z } from 'zod';
-import { authenticateJWT, isAuthenticated } from '../auth';
+import jwt from 'jsonwebtoken';
+
+// Custom middleware for checking authentication
+const isAuthenticated = (req: any, res: any, next: any) => {
+  if (!req.user) {
+    return res.status(401).json({ error: 'Authentication required' });
+  }
+  next();
+};
+
+// Custom authentication middleware
+const authenticateJWT = (req: any, res: any, next: any) => {
+  // Get token from Authorization header or cookie
+  const authHeader = req.headers.authorization;
+  const token = authHeader && authHeader.split(' ')[1];
+  
+  if (token) {
+    try {
+      // Verify token
+      const decoded = jwt.verify(token, process.env.JWT_SECRET || 'secret') as any;
+      req.user = decoded;
+    } catch (error) {
+      console.error('JWT verification error:', error);
+    }
+  }
+  
+  // Continue to next middleware even if no token or invalid token
+  next();
+};
 
 const router = express.Router();
 
