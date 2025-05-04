@@ -4215,6 +4215,55 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     }
   });
 
+  // Test endpoint for email link generation
+  app.get("/api/test-email-link", (req, res) => {
+    try {
+      const { email, token } = req.query;
+      
+      if (!email || !token) {
+        return res.status(400).json({ error: 'Missing required parameters', required: ['email', 'token'] });
+      }
+      
+      const user = {
+        email: email.toString(),
+        username: 'test-user',
+        verificationToken: token.toString()
+      };
+      
+      // Generate verification URL using the same logic as in EmailService
+      const host = process.env.APP_URL || (process.env.NODE_ENV !== 'production' ? 'localhost:5000' : 'ourcasts.com');
+      const protocol = process.env.APP_PROTOCOL || (process.env.NODE_ENV !== 'production' ? 'http' : 'https');
+      
+      // If host includes protocol, extract it correctly
+      let finalHost = host;
+      let finalProtocol = protocol;
+      
+      if (host.startsWith('http://') || host.startsWith('https://')) {
+        const url = new URL(host);
+        finalProtocol = url.protocol.replace(':', '');
+        finalHost = url.host;
+      }
+      
+      // Create the full URL for the verification link
+      const verificationUrl = `${finalProtocol}://${finalHost}/verify-email?token=${user.verificationToken}`;
+      
+      res.json({
+        user,
+        verificationUrl,
+        environment: {
+          NODE_ENV: process.env.NODE_ENV,
+          APP_URL: process.env.APP_URL,
+          APP_PROTOCOL: process.env.APP_PROTOCOL,
+          host: finalHost,
+          protocol: finalProtocol
+        }
+      });
+    } catch (error) {
+      console.error("Error in test email link:", error);
+      res.status(500).json({ error: "Server error generating test link" });
+    }
+  });
+
   app.get("/api/verify-email", async (req, res) => {
     try {
       const { token } = req.query;
