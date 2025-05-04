@@ -6547,6 +6547,130 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     }
   });
   
+  // User Bass Coins Balance Endpoint
+  app.get("/api/users/me/balance", async (req, res) => {
+    if (!req.user?.id || req.user.id === -1) {
+      return res.status(401).json({
+        error: "Authentication Required",
+        message: "Please sign in to view your Bass Coins balance"
+      });
+    }
+    
+    try {
+      const [balanceResult] = await db.execute(sql`
+        SELECT COALESCE(SUM(amount), 0) as balance
+        FROM bass_coins_transactions
+        WHERE user_id = ${req.user.id}
+      `);
+      
+      const balance = balanceResult.rows[0]?.balance ?? "0";
+      res.json({ balance });
+    } catch (error) {
+      console.error("Error fetching Bass Coins balance:", error);
+      res.status(500).send("Failed to fetch balance");
+    }
+  });
+  
+  // User Bass Coins Transactions Endpoint
+  app.get("/api/bass-coins/transactions", async (req, res) => {
+    if (!req.user?.id || req.user.id === -1) {
+      return res.status(401).json({
+        error: "Authentication Required",
+        message: "Please sign in to view your Bass Coins transactions"
+      });
+    }
+    
+    try {
+      const transactions = await db.query.bassCoinsTransactions.findMany({
+        where: eq(bassCoinsTransactions.userId, req.user.id),
+        orderBy: [desc(bassCoinsTransactions.createdAt)],
+        with: {
+          feature: {
+            columns: {
+              id: true,
+              name: true,
+              description: true
+            }
+          }
+        }
+      });
+      
+      const formattedTransactions = transactions.map(t => ({
+        id: t.id,
+        amount: t.amount.toString(),
+        description: t.description,
+        type: t.transactionType,
+        createdAt: t.createdAt,
+        metadata: t.metadata,
+        feature: t.feature
+      }));
+      
+      res.json({ transactions: formattedTransactions });
+    } catch (error) {
+      console.error("Error fetching Bass Coins transactions:", error);
+      res.status(500).send("Failed to fetch transactions");
+    }
+  });
+  
+  // Enhanced Leaderboard Endpoint for the Bass Coins Dashboard
+  app.get("/api/bass-coins/leaderboard/enhanced", async (req, res) => {
+    if (!req.user?.id || req.user.id === -1) {
+      return res.status(401).json({
+        error: "Authentication Required",
+        message: "Please sign in to view the Bass Coins leaderboard"
+      });
+    }
+    
+    try {
+      // Get top users for leaderboard
+      const leaderboard = await db.query.bassCoinsLeaderboard.findMany({
+        with: {
+          owner: {
+            columns: {
+              id: true,
+              username: true,
+              avatarUrl: true
+            }
+          }
+        },
+        orderBy: (board, { desc }) => [
+          desc(board.totalEarned)
+        ],
+        limit: 50
+      });
+      
+      // Find the user's rank
+      const [userRankResult] = await db.execute(sql`
+        SELECT COUNT(*) + 1 as rank
+        FROM bass_coins_leaderboard
+        WHERE total_earned > (
+          SELECT COALESCE(total_earned, 0)
+          FROM bass_coins_leaderboard
+          WHERE user_id = ${req.user.id}
+        )
+      `);
+      
+      const userRank = parseInt(userRankResult.rows[0]?.rank || "0");
+      
+      // Format the leaderboard data
+      const formattedLeaderboard = leaderboard.map((entry, index) => ({
+        userId: entry.owner.id,
+        username: entry.owner.username,
+        avatarUrl: entry.owner.avatarUrl,
+        totalEarned: entry.totalEarned.toString(),
+        rank: index + 1
+      }));
+      
+      res.json({
+        leaderboard: formattedLeaderboard,
+        userRank
+      });
+    } catch (error) {
+      console.error("Error fetching Bass Coins leaderboard:", error);
+      res.status(500).send("Failed to fetch leaderboard");
+    }
+  });
+  
   // Admin Achievement Management Routes
   // Admin verification request routes
   app.get("/api/admin/verification-requests", checkPermission('feature', 'manage-verification-requests'), async (req, res) => {
