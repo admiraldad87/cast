@@ -12,7 +12,7 @@ import { Separator } from '@/components/ui/separator';
 import { motion } from 'framer-motion';
 import { Loader2 } from 'lucide-react';
 import { useLocation } from 'wouter';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/queryClient';
 
 interface AuthFormData {
