@@ -3875,6 +3875,83 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
 
   app.use("/uploads", express.static("uploads"));
 
+  // User deletion endpoint
+  app.delete("/api/user/delete-account", async (req, res) => {
+    if (!req.user?.id || req.user.id === -1) {
+      return res.status(401).json({
+        error: "Authentication Required",
+        message: "Please sign in to delete your account"
+      });
+    }
+
+    try {
+      // Prevent admin accounts from being deleted through this endpoint for safety
+      if (req.user.isAdmin) {
+        return res.status(403).json({
+          error: "Operation Not Permitted",
+          message: "Admin accounts cannot be deleted through this endpoint"
+        });
+      }
+
+      // Begin transaction
+      const result = await db.transaction(async (tx) => {
+        // Delete related data first - using the transaction to ensure atomicity
+        
+        // 1. Delete user-related preferences and settings
+        await tx.delete(db.better.userNotificationPreferences)
+          .where(eq(db.better.userNotificationPreferences.userId, req.user.id));
+        
+        // 2. Delete bass coins transactions for this user
+        await tx.delete(db.better.bassCoinsTransactions)
+          .where(eq(db.better.bassCoinsTransactions.userId, req.user.id));
+          
+        // 3. Delete user tutorial progress
+        await tx.delete(db.better.userTutorialProgress)
+          .where(eq(db.better.userTutorialProgress.userId, req.user.id));
+          
+        // 4. Delete comments made by the user
+        await tx.delete(db.better.comments)
+          .where(eq(db.better.comments.userId, req.user.id));
+          
+        // 5. Delete user's creek favorites
+        await tx.delete(db.better.userCreekFavorites)
+          .where(eq(db.better.userCreekFavorites.userId, req.user.id));
+          
+        // 6. Delete user's cast likes
+        await tx.delete(db.better.userCastLikes)
+          .where(eq(db.better.userCastLikes.userId, req.user.id));
+          
+        // 7. Delete user's cast collections
+        await tx.delete(db.better.userCastCollections)
+          .where(eq(db.better.userCastCollections.userId, req.user.id));
+        
+        // 8. Finally delete the user record
+        await tx.delete(users)
+          .where(eq(users.id, req.user.id));
+        
+        return true;
+      });
+      
+      // Log the user out after successful deletion
+      req.logout((err) => {
+        if (err) {
+          console.error("Error logging out after account deletion:", err);
+        }
+      });
+      
+      res.json({ 
+        success: true, 
+        message: "Your account has been successfully deleted. You have been logged out."
+      });
+    } catch (error) {
+      console.error("Error deleting user account:", error);
+      res.status(500).json({ 
+        error: "Internal Server Error", 
+        message: "Failed to delete account. Please contact support."
+      });
+    }
+  });
+  
   // Bass Coins feature routes
   // Get balance endpoint
   app.get("/api/user/bass-coins", async (req, res) => {
