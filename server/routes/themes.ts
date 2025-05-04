@@ -33,11 +33,48 @@ router.get('/', async (req, res) => {
   }
 });
 
+// Get default theme - MUST come before /:id route to avoid parameter confusion
+router.get('/default', async (req, res) => {
+  try {
+    console.log('Getting default theme...');
+    
+    // Use raw SQL query for safer extraction of default theme
+    const result = await db.execute(`
+      SELECT * FROM themes 
+      WHERE is_default = true 
+      LIMIT 1
+    `);
+    
+    console.log('Default theme query result:', result);
+    
+    if (!result || !result.rows || result.rows.length === 0) {
+      console.log('No default theme found');
+      return res.status(404).json({ error: 'No default theme found' });
+    }
+    
+    const defaultTheme = result.rows[0];
+    console.log('Default theme found:', defaultTheme.name, 'ID:', defaultTheme.id);
+    
+    res.json(defaultTheme);
+  } catch (error) {
+    console.error('Error fetching default theme:', error);
+    res.status(500).json({ error: 'Failed to fetch default theme' });
+  }
+});
+
 // Get a specific theme by ID
 router.get('/:id', async (req, res) => {
   try {
     const { id } = req.params;
-    const [theme] = await db.select().from(themes).where(eq(themes.id, parseInt(id)));
+    
+    // Check if id is a valid number to avoid NaN errors
+    const themeId = Number(id);
+    if (isNaN(themeId)) {
+      console.error(`Invalid theme ID format: ${id}`);
+      return res.status(400).json({ error: 'Invalid theme ID format' });
+    }
+    
+    const [theme] = await db.select().from(themes).where(eq(themes.id, themeId));
     
     if (!theme) {
       return res.status(404).json({ error: 'Theme not found' });
@@ -276,33 +313,6 @@ router.post('/reset-all-users', requireAdmin, async (req, res) => {
   }
 });
 
-// Get default theme
-router.get('/default', async (req, res) => {
-  try {
-    console.log('Getting default theme...');
-    
-    // Use raw SQL query for safer extraction of default theme
-    const result = await db.execute(`
-      SELECT * FROM themes 
-      WHERE is_default = true 
-      LIMIT 1
-    `);
-    
-    console.log('Default theme query result:', result);
-    
-    if (!result || !result.rows || result.rows.length === 0) {
-      console.log('No default theme found');
-      return res.status(404).json({ error: 'No default theme found' });
-    }
-    
-    const defaultTheme = result.rows[0];
-    console.log('Default theme found:', defaultTheme.name, 'ID:', defaultTheme.id);
-    
-    res.json(defaultTheme);
-  } catch (error) {
-    console.error('Error fetching default theme:', error);
-    res.status(500).json({ error: 'Failed to fetch default theme' });
-  }
-});
+// This route was moved up before the /:id route to prevent conflicts
 
 export default router;
