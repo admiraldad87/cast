@@ -2,7 +2,7 @@ import { db } from '../db';
 import { eq, sum, desc } from 'drizzle-orm';
 import { bassCoinsTransactions } from '../../shared/schema';
 import { webSocketService } from './websocket-service';
-import { NotificationService } from './notification-service';
+import { notificationService } from './notification-service';
 
 interface CoinTransaction {
   userId: number;
@@ -18,11 +18,11 @@ interface CoinTransaction {
  */
 export class BassCoinsService {
   private websocketService: any; // Using any type to resolve type issues
-  private notificationService: NotificationService;
+  private notificationService: any; // Using any type to resolve type issues
   
   constructor() {
     this.websocketService = webSocketService;
-    this.notificationService = new NotificationService();
+    this.notificationService = notificationService;
   }
   
   /**
@@ -257,3 +257,6 @@ export class BassCoinsService {
     }
   }
 }
+
+// Create a singleton instance
+export const bassCoinsService = new BassCoinsService();

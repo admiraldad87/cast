@@ -6,7 +6,7 @@ import {
 import { eq, and, count, gt, sql, desc } from 'drizzle-orm';
 import { webSocketService } from './websocket-service';
 import { notificationService } from './notification-service';
-import { BassCoinsService } from './bass-coin-service';
+import { bassCoinsService } from './bass-coin-service';
 import { WeatherService } from './weather-service';
 import { creeks } from '../../db/schema';
 
@@ -16,13 +16,13 @@ import { creeks } from '../../db/schema';
 export class CreekReportService {
   private websocketService: any; // Using any type to resolve type issues
   private notificationService: any; // Using any type to resolve type issues
-  private bassCoinsService: BassCoinsService;
+  private bassCoinsService: any; // Using any type to resolve type issues
   private weatherService: WeatherService;
   
   constructor() {
     this.websocketService = webSocketService;
     this.notificationService = notificationService;
-    this.bassCoinsService = new BassCoinsService();
+    this.bassCoinsService = bassCoinsService;
     this.weatherService = new WeatherService();
   }
   
