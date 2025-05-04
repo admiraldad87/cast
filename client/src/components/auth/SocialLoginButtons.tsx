@@ -1,6 +1,8 @@
 import React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { TikTokAuthButton } from './TikTokAuthButton';
+import { GoogleAuthButton } from './GoogleAuthButton';
+import { useQuery } from '@tanstack/react-query';
 
 interface SocialLoginButtonsProps {
   title?: string;
@@ -15,10 +17,24 @@ export function SocialLoginButtons({
   className = '',
   showCard = true
 }: SocialLoginButtonsProps) {
+  // Check if Google auth is configured
+  const { data: authStatus } = useQuery<{
+    services: {
+      google?: { configured: boolean, enabled: boolean };
+      tiktok?: { configured: boolean, enabled: boolean };
+    }
+  }>({
+    queryKey: ['/api/auth/status'],
+    refetchOnWindowFocus: false
+  });
+
+  const googleConfigured = authStatus?.services?.google?.configured || false;
+  const tiktokConfigured = authStatus?.services?.tiktok?.configured || false;
+
   const buttons = (
     <div className="flex flex-col gap-3">
-      <TikTokAuthButton />
-      {/* Add more social login buttons here as they are implemented */}
+      {googleConfigured && <GoogleAuthButton />}
+      {tiktokConfigured && <TikTokAuthButton />}
     </div>
   );
 

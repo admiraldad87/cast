@@ -58,6 +58,11 @@ export async function setupAuthentication(app: express.Express) {
   app.get('/api/auth/status', (req: express.Request, res: express.Response) => {
     res.json({
       services: {
+        google: {
+          configured: googleConfigured,
+          enabled: googleConfigured,
+          loginUrl: '/auth/google'
+        },
         tiktok: {
           configured: tiktokConfigured,
           enabled: tiktokConfigured,
