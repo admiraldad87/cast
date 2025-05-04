@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ThumbsUp, Award, AlertTriangle, Clock } from 'lucide-react';
+import { ThumbsUp, Award, AlertTriangle, Clock, Camera, RefreshCw } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { useUser } from '@/hooks/use-user';
@@ -68,8 +68,8 @@ const CreekReportList = ({ creekId }: CreekReportListProps) => {
     );
   }
 
-  // Render error state
-  if (error) {
+  // Render error state - only show error UI if we're sure it's not just empty data
+  if (error && !(error instanceof Error && error.message === "Failed to fetch creek reports")) {
     return (
       <Card className="bg-destructive/10 border-destructive">
         <CardHeader>
@@ -80,6 +80,17 @@ const CreekReportList = ({ creekId }: CreekReportListProps) => {
         </CardHeader>
         <CardContent>
           <p>We couldn't load the creek reports. Please try again later.</p>
+          <div className="mt-4 flex justify-end">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => window.location.reload()}
+              className="flex items-center"
+            >
+              <RefreshCw className="mr-2 h-4 w-4" />
+              Retry
+            </Button>
+          </div>
         </CardContent>
       </Card>
     );
@@ -95,6 +106,19 @@ const CreekReportList = ({ creekId }: CreekReportListProps) => {
             Be the first to report conditions for this creek!
           </CardDescription>
         </CardHeader>
+        <CardContent className="text-center text-muted-foreground">
+          <p>Submit a creek report with water conditions and earn Bass Coins for accurate reports.</p>
+          <div className="flex justify-center mt-4">
+            <Button
+              variant="outline"
+              onClick={() => document.getElementById('reports-tab')?.click()}
+              className="flex items-center"
+            >
+              <Camera className="mr-2 h-4 w-4" />
+              Add First Report
+            </Button>
+          </div>
+        </CardContent>
       </Card>
     );
   }

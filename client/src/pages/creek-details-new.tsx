@@ -636,7 +636,7 @@ export default function CreekDetailsNewPage() {
               <Tabs defaultValue="comments" className="space-y-4">
                 <TabsList className="grid w-full grid-cols-2">
                   <TabsTrigger value="comments">Comments</TabsTrigger>
-                  <TabsTrigger value="reports">Creek Reports</TabsTrigger>
+                  <TabsTrigger id="reports-tab" value="reports">Creek Reports</TabsTrigger>
                 </TabsList>
                 
                 {/* Comments Tab */}
