@@ -102,13 +102,8 @@ function CelebrationEffect() {
 
 export function BassCoinsDisplay() {
   const { data: balance, isLoading } = useQuery({
-    queryKey: ["/api/user/bass-coins"],
+    queryKey: ["/api/users/me/balance"],
     refetchInterval: 5000, // Check every 5 seconds for balance changes
-    queryFn: async () => {
-      const response = await fetch("/api/user/bass-coins");
-      if (!response.ok) throw new Error("Failed to fetch Bass Coins balance");
-      return response.json();
-    },
   });
   
   const [prevBalance, setPrevBalance] = useState<number | null>(null);
