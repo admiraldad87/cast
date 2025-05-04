@@ -1,107 +1,97 @@
 import sgMail from '@sendgrid/mail';
-import { logger } from '../utils/logger';
 
-class EmailService {
+interface EmailParams {
+  to: string;
+  subject: string;
+  text?: string;
+  html?: string;
+  from?: string;
+}
+
+export class EmailService {
   private initialized: boolean = false;
-
+  
   constructor() {
+    this.initialize();
+  }
+  
+  /**
+   * Initialize SendGrid client
+   */
+  private initialize(): void {
     const apiKey = process.env.SENDGRID_API_KEY;
     
-    if (apiKey) {
-      try {
-        sgMail.setApiKey(apiKey);
-        this.initialized = true;
-        logger.info('SendGrid client initialized successfully');
-      } catch (error) {
-        logger.error('Failed to initialize SendGrid client:', error);
-        this.initialized = false;
-      }
-    } else {
-      logger.warn('SendGrid API key not found, email functionality disabled');
-      this.initialized = false;
+    if (!apiKey) {
+      console.warn('SendGrid API key not found in environment variables');
+      return;
+    }
+    
+    try {
+      sgMail.setApiKey(apiKey);
+      this.initialized = true;
+      console.log('SendGrid client initialized');
+    } catch (error) {
+      console.error('Error initializing SendGrid client:', error);
     }
   }
-
+  
   /**
-   * Sends an email notification
-   * @param to Recipient email address
-   * @param subject Email subject
-   * @param htmlContent HTML content of the email
-   * @param textContent Plain text content (fallback for non-HTML email clients)
-   * @returns Promise that resolves when email is sent
+   * Send email
    */
-  async sendEmail(
-    to: string,
-    subject: string,
-    htmlContent: string,
-    textContent?: string
-  ): Promise<boolean> {
-    // If SendGrid is not initialized, log warning and return false
+  async sendEmail(params: EmailParams): Promise<boolean> {
     if (!this.initialized) {
-      logger.warn('Attempted to send email but SendGrid is not configured');
+      console.warn('SendGrid client not initialized. Email not sent.');
       return false;
     }
-
+    
+    // Default from address from environment or use a default
+    const from = params.from || process.env.EMAIL_FROM || 'noreply@ourcasts.com';
+    
     try {
-      // Validate email address format
-      if (!this.isValidEmail(to)) {
-        logger.warn(`Invalid email address format: ${to}`);
-        return false;
-      }
-
-      const fromEmail = process.env.SENDGRID_FROM_EMAIL || 'no-reply@ourcasts.com';
-      const fromName = process.env.SENDGRID_FROM_NAME || 'Creek Notifications';
-
-      const msg = {
-        to: to,
-        from: {
-          email: fromEmail,
-          name: fromName
-        },
-        subject: subject,
-        text: textContent || this.stripHtml(htmlContent),
-        html: htmlContent,
-      };
-
-      await sgMail.send(msg);
-      logger.info(`Email sent to ${to}`);
+      await sgMail.send({
+        to: params.to,
+        from,
+        subject: params.subject,
+        text: params.text,
+        html: params.html,
+      });
+      
+      console.log(`Email sent to ${params.to}`);
       return true;
     } catch (error) {
-      logger.error('Failed to send email:', error);
+      console.error('Error sending email:', error);
       return false;
     }
   }
-
+  
   /**
-   * Validates email address format
-   * @param email Email address to validate
-   * @returns Boolean indicating if email is valid
+   * Send email with template
    */
-  private isValidEmail(email: string): boolean {
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    return emailRegex.test(email);
-  }
-
-  /**
-   * Strips HTML tags from content for plain text version
-   * @param html HTML content
-   * @returns Plain text content
-   */
-  private stripHtml(html: string): string {
-    return html
-      .replace(/<[^>]*>/g, '') // Remove HTML tags
-      .replace(/\s+/g, ' ') // Replace multiple spaces with a single space
-      .trim();
-  }
-
-  /**
-   * Checks if email service is available
-   * @returns Boolean indicating if email service is available
-   */
-  isAvailable(): boolean {
-    return this.initialized;
+  async sendTemplateEmail(params: EmailParams & { templateId: string, dynamicTemplateData: any }): Promise<boolean> {
+    if (!this.initialized) {
+      console.warn('SendGrid client not initialized. Template email not sent.');
+      return false;
+    }
+    
+    const from = params.from || process.env.EMAIL_FROM || 'noreply@ourcasts.com';
+    
+    try {
+      await sgMail.send({
+        to: params.to,
+        from,
+        subject: params.subject,
+        templateId: params.templateId,
+        dynamicTemplateData: params.dynamicTemplateData,
+      });
+      
+      console.log(`Template email sent to ${params.to}`);
+      return true;
+    } catch (error) {
+      console.error('Error sending template email:', error);
+      return false;
+    }
   }
 }
 
-// Export singleton instance
+// Singleton instance
 export const emailService = new EmailService();
