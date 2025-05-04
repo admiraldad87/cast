@@ -154,14 +154,79 @@ router.get('/:id', async (req: Request, res: Response) => {
   }
 });
 
+// GET /api/cms/slug?slug=xxx
+// Alternative convenience route to get a page by slug via query parameter
+router.get('/slug', async (req: Request, res: Response) => {
+  try {
+    const { slug } = req.query;
+    
+    if (!slug || typeof slug !== 'string') {
+      return res.status(400).json({ error: 'Slug parameter is required' });
+    }
+    
+    const pages = await db.select().from(cmsPages)
+      .where(eq(cmsPages.slug, slug));
+    
+    const [page] = pages;
+    
+    if (!page) {
+      return res.status(404).json({ error: 'Page not found' });
+    }
+    
+    // Get page permissions
+    const [permissions] = await db.select().from(cmsPagePermissions)
+      .where(eq(cmsPagePermissions.pageId, page.id));
+    
+    // Get page metadata
+    const [metadata] = await db.select().from(cmsPageMetadata)
+      .where(eq(cmsPageMetadata.pageId, page.id));
+    
+    // Check if user has access to this page
+    const userIsAuthenticated = req.isAuthenticated();
+    const userIsAdmin = userIsAuthenticated && req.user?.isAdmin;
+    const userIsCreator = userIsAuthenticated && req.user?.role === 'creator';
+    
+    if (
+      !userIsAdmin && 
+      !page.isActive && 
+      !(permissions?.guestAccess || 
+        (userIsAuthenticated && permissions?.userAccess) ||
+        (userIsCreator && permissions?.creatorAccess))
+    ) {
+      return res.status(403).json({ error: 'You do not have permission to view this page' });
+    }
+    
+    // Update view count if not admin or creator
+    if (!userIsAdmin && !userIsCreator) {
+      await db.update(cmsPages)
+        .set({ 
+          viewCount: (page.viewCount || 0) + 1,
+          lastViewedAt: new Date()
+        })
+        .where(eq(cmsPages.id, page.id));
+    }
+    
+    return res.json({
+      ...page,
+      permissions,
+      metadata
+    });
+  } catch (error) {
+    console.error('Error fetching CMS page by slug:', error);
+    return res.status(500).json({ error: 'Failed to fetch CMS page' });
+  }
+});
+
 // GET /api/cms/slug/:slug
 // Get a page by slug
 router.get('/slug/:slug', async (req: Request, res: Response) => {
   try {
     const { slug } = req.params;
     
-    const [page] = await db.select().from(cmsPages)
+    const pages = await db.select().from(cmsPages)
       .where(eq(cmsPages.slug, slug));
+      
+    const [page] = pages;
     
     if (!page) {
       return res.status(404).json({ error: 'Page not found' });
@@ -231,8 +296,8 @@ router.post('/', checkPermission('feature', 'manage-cms'), async (req: Request, 
           pageBlocks: validatedData.pageBlocks ? JSON.stringify(validatedData.pageBlocks) : null,
           publishedAt: validatedData.publishedAt ? new Date(validatedData.publishedAt) : null,
           expiresAt: validatedData.expiresAt ? new Date(validatedData.expiresAt) : null,
-          createdBy: req.user.id,
-          updatedBy: req.user.id,
+          createdBy: req.user?.id || 0, // Default to 0 if user is not authenticated (should not happen due to permission check)
+          updatedBy: req.user?.id || 0,
         })
         .returning();
       
@@ -274,7 +339,7 @@ router.post('/', checkPermission('feature', 'manage-cms'), async (req: Request, 
           content: validatedData.content,
           pageBlocks: validatedData.pageBlocks ? JSON.stringify(validatedData.pageBlocks) : null,
           revisionNumber: 1,
-          createdBy: req.user.id,
+          createdBy: req.user?.id || 0,
           comment: 'Initial version',
         });
       

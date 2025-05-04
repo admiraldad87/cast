@@ -56,8 +56,9 @@ export default function CMSPageView() {
   const [, params] = useRoute<{ slug: string }>("/p/:slug");
   const slug = params?.slug;
 
+  // Using the /:slug style url for better REST convention
   const { data: pageResponse, isLoading, error } = useQuery<CMSPageResponse>({
-    queryKey: ["/api/cms/slug", slug],
+    queryKey: [`/api/cms/slug/${slug}`],
     enabled: !!slug,
   });
   
