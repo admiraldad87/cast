@@ -67,8 +67,12 @@ export default function CMSPageView() {
     id: pageResponse.id,
     title: pageResponse.title,
     slug: pageResponse.slug,
-    // Parse the JSON string of blocks or use empty array as fallback
-    blocks: pageResponse.pageBlocks ? JSON.parse(pageResponse.pageBlocks) : [],
+    // Handle both string and object formats for pageBlocks
+    blocks: pageResponse.pageBlocks 
+      ? (typeof pageResponse.pageBlocks === 'string' 
+          ? JSON.parse(pageResponse.pageBlocks) 
+          : pageResponse.pageBlocks)
+      : [],
     status: pageResponse.status,
     createdAt: pageResponse.createdAt,
     updatedAt: pageResponse.updatedAt,
