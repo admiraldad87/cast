@@ -12,8 +12,8 @@ import { v4 as uuidv4 } from 'uuid';
 import path from 'path';
 import fs from 'fs';
 import { creeks } from '../../db/schema';
-import { CreekReportService } from '../services/creek-report-service';
-import { BassCoinsService } from '../services/bass-coin-service';
+import { creekReportService } from '../services/creek-report-service';
+import { bassCoinsService } from '../services/bass-coin-service';
 
 // Configure multer for image uploads
 const storage = multer.diskStorage({
@@ -46,9 +46,7 @@ const upload = multer({
   }
 });
 
-// Create service instances
-const creekReportService = new CreekReportService();
-const bassCoinsService = new BassCoinsService();
+// Using singleton service instances imported at the top of the file
 
 export function registerCreekReportsRoutes(router: Router) {
   // Get all creek reports with pagination
