@@ -316,10 +316,9 @@ export default function UserManagement() {
     });
   };
   
+  // Deletion is now handled through the dialog with the userToDelete state
   const handleDeleteUser = (userId: number) => {
-    if (window.confirm("Are you sure you want to delete this user? This action cannot be undone.")) {
-      deleteUserMutation.mutate(userId);
-    }
+    deleteUserMutation.mutate(userId);
   };
 
   useEffect(() => {
