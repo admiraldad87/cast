@@ -4126,6 +4126,31 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
       res.status(500).send("Internal server error");
     }
   });
+  
+  // Delete a user
+  app.delete("/api/admin/users/:id", checkPermission("feature", "manage-users"), async (req, res) => {
+    const userId = parseInt(req.params.id);
+    if (isNaN(userId)) {
+      return res.status(400).send("Invalid user ID");
+    }
+    
+    // Prevent deleting own account
+    if (req.user?.id === userId) {
+      return res.status(400).send("Cannot delete your own account");
+    }
+
+    try {
+      // Delete the user
+      await db
+        .delete(users)
+        .where(eq(users.id, userId));
+
+      res.status(200).json({ success: true, message: "User deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting user:", error);
+      res.status(500).send("Internal server error");
+    }
+  });
 
   app.post("/api/admin/users", checkPermission("feature", "manage-users"), async (req, res) => {
     try {
