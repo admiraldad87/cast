@@ -1,0 +1,163 @@
+/**
+ * Google Authentication Conditional Setup
+ *
+ * This module sets up Google authentication only if the required environment
+ * variables are available.
+ */
+
+import passport from 'passport';
+import express from 'express';
+import { Strategy as GoogleStrategy } from 'passport-google-oauth20';
+import { users } from '@db/schema';
+import { db } from '@db';
+import { eq } from 'drizzle-orm';
+import { randomBytes } from 'crypto';
+import { crypto } from '../auth';
+
+export async function setupGoogleAuth(app: express.Express): Promise<boolean> {
+  // Check if Google credentials are configured
+  const googleConfigured = Boolean(
+    process.env.GOOGLE_CLIENT_ID && 
+    process.env.GOOGLE_CLIENT_SECRET
+  );
+
+  if (!googleConfigured) {
+    console.log('Google authentication credentials not available - Google auth disabled');
+    return false;
+  }
+
+  console.log('Setting up Google authentication with available credentials');
+
+  // Configure the Google OAuth strategy
+  const callbackURL = process.env.NODE_ENV === 'production'
+    ? `https://${process.env.REPL_SLUG}.replit.app/auth/google/callback`
+    : 'http://localhost:5000/auth/google/callback';
+  
+  passport.use(new GoogleStrategy({
+    clientID: process.env.GOOGLE_CLIENT_ID!,
+    clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
+    callbackURL,
+    scope: ['profile', 'email']
+  }, async (accessToken, refreshToken, profile, done) => {
+    try {
+      console.log('Google authentication successful, profile:', profile);
+      
+      // Check if the user already exists by Google ID
+      const [existingUserByGoogleId] = await db
+        .select()
+        .from(users)
+        .where(eq(users.googleId, profile.id))
+        .limit(1);
+        
+      if (existingUserByGoogleId) {
+        // User exists, update their Google information
+        await db
+          .update(users)
+          .set({
+            googleProfileUrl: profile._json.picture || null,
+            avatarUrl: existingUserByGoogleId.avatarUrl || profile._json.picture || null
+          })
+          .where(eq(users.id, existingUserByGoogleId.id));
+          
+        const [updatedUser] = await db
+          .select()
+          .from(users)
+          .where(eq(users.id, existingUserByGoogleId.id))
+          .limit(1);
+          
+        return done(null, {
+          id: updatedUser.id,
+          username: updatedUser.username,
+          email: updatedUser.email,
+          isAdmin: updatedUser.isAdmin || false,
+          avatarUrl: updatedUser.avatarUrl,
+          emailVerified: updatedUser.emailVerified,
+          googleId: updatedUser.googleId,
+          googleProfileUrl: updatedUser.googleProfileUrl
+        });
+      }
+      
+      // Check if user exists with the same email
+      if (profile.emails && profile.emails[0]?.value) {
+        const [existingUserByEmail] = await db
+          .select()
+          .from(users)
+          .where(eq(users.email, profile.emails[0].value))
+          .limit(1);
+          
+        if (existingUserByEmail) {
+          // Link Google account to existing user
+          await db
+            .update(users)
+            .set({
+              googleId: profile.id,
+              googleProfileUrl: profile._json.picture || null,
+              avatarUrl: existingUserByEmail.avatarUrl || profile._json.picture || null,
+              emailVerified: true // Auto-verify email for Google accounts
+            })
+            .where(eq(users.id, existingUserByEmail.id));
+            
+          const [updatedUser] = await db
+            .select()
+            .from(users)
+            .where(eq(users.id, existingUserByEmail.id))
+            .limit(1);
+            
+          return done(null, {
+            id: updatedUser.id,
+            username: updatedUser.username,
+            email: updatedUser.email,
+            isAdmin: updatedUser.isAdmin || false,
+            avatarUrl: updatedUser.avatarUrl,
+            emailVerified: updatedUser.emailVerified,
+            googleId: updatedUser.googleId,
+            googleProfileUrl: updatedUser.googleProfileUrl
+          });
+        }
+      }
+      
+      // Create a new user if they don't exist
+      // Use email or part of email as username if available, or use unique Google ID
+      let username = profile.displayName?.replace(/\s+/g, '') || '';
+      if (profile.emails && profile.emails[0]?.value) {
+        username = profile.emails[0].value.split('@')[0];
+      }
+      
+      // Make sure username is unique by adding Google ID
+      username = `${username}_g${profile.id.substring(0, 6)}`;
+      
+      // Generate a random password for the new user
+      const generatedPassword = randomBytes(16).toString('hex');
+      const hashedPassword = await crypto.hash(generatedPassword);
+      
+      const [newUser] = await db
+        .insert(users)
+        .values({
+          username,
+          password: hashedPassword,
+          email: profile.emails?.[0]?.value || `${username}@google.placeholder.com`,
+          googleId: profile.id,
+          googleProfileUrl: profile._json.picture || null,
+          avatarUrl: profile._json.picture || null,
+          emailVerified: true // Auto-verify for Google logins
+        })
+        .returning();
+        
+      return done(null, {
+        id: newUser.id,
+        username: newUser.username,
+        email: newUser.email,
+        isAdmin: newUser.isAdmin || false,
+        avatarUrl: newUser.avatarUrl,
+        emailVerified: newUser.emailVerified,
+        googleId: newUser.googleId,
+        googleProfileUrl: newUser.googleProfileUrl
+      });
+    } catch (err) {
+      console.error('Google authentication error:', err);
+      return done(err);
+    }
+  }));
+
+  return true;
+}

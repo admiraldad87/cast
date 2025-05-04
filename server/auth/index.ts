@@ -8,13 +8,15 @@
 import passport from 'passport';
 import express from 'express';
 import { setupTikTokAuth } from './tiktok-conditional';
+import { setupGoogleAuth } from './google-conditional';
 
 export async function setupAuthentication(app: express.Express) {
   // Initialize passport
   app.use(passport.initialize());
 
-  // Setup TikTok authentication (only if configuration is available)
+  // Setup authentication strategies (only if configuration is available)
   const tiktokConfigured = await setupTikTokAuth(app);
+  const googleConfigured = await setupGoogleAuth(app);
 
   // Setup TikTok auth routes
   if (tiktokConfigured) {
@@ -73,7 +75,71 @@ export async function setupAuthentication(app: express.Express) {
     });
   });
 
+  // Setup Google auth routes
+  if (googleConfigured) {
+    // Google login route
+    app.get('/auth/google', passport.authenticate('google', {
+      scope: ['profile', 'email']
+    }));
+
+    // Google callback route
+    app.get('/auth/google/callback', 
+      passport.authenticate('google', { 
+        failureRedirect: '/auth?mode=login',
+        session: true
+      }),
+      (req: express.Request, res: express.Response) => {
+        // Handle successful authentication
+        // Redirect to app or saved redirect URL
+        const redirectUrl = req.session.redirectUrl || '/';
+        delete req.session.redirectUrl;
+        res.redirect(redirectUrl);
+      }
+    );
+
+    // Google auth status endpoint
+    app.get('/api/auth/google/status', (req: express.Request, res: express.Response) => {
+      if (!req.isAuthenticated()) {
+        return res.json({ 
+          authenticated: false,
+          googleConnected: false
+        });
+      }
+      
+      const user = req.user as Express.User;
+      return res.json({
+        authenticated: true,
+        googleConnected: !!user.googleId,
+        googleProfileUrl: user.googleProfileUrl || null
+      });
+    });
+  } else {
+    // Add dummy routes for Google auth to prevent 404 errors
+    app.get('/auth/google', (req: express.Request, res: express.Response) => {
+      res.status(503).json({
+        error: 'Google authentication is not configured',
+        message: 'Please configure GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET environment variables'
+      });
+    });
+
+    app.get('/auth/google/callback', (req: express.Request, res: express.Response) => {
+      res.status(503).json({
+        error: 'Google authentication is not configured',
+        message: 'Please configure GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET environment variables'
+      });
+    });
+
+    app.get('/api/auth/google/status', (req: express.Request, res: express.Response) => {
+      res.json({ 
+        authenticated: false,
+        googleConnected: false,
+        configured: false
+      });
+    });
+  }
+
   return {
-    tiktokConfigured
+    tiktokConfigured,
+    googleConfigured
   };
 }
