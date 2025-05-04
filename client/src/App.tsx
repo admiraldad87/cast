@@ -50,6 +50,7 @@ import PurposePage from "@/pages/purpose";
 import BlogPage from "@/pages/blog";
 import BlogPostPage from "@/pages/blog-post";
 import EmailVerificationPage from "@/pages/email-verification";
+import BassCoinsPage from "@/pages/bass-coins";
 // CMS Pages
 import CmsPagesAdmin from "@/pages/admin/pages";
 import PageEditorPage from "@/pages/admin/pages/new";
@@ -396,6 +397,10 @@ function Router() {
         <Route
           path="/profile"
           component={() => <ProtectedRoute component={Profile} />}
+        />
+        <Route
+          path="/bass-coins"
+          component={() => <ProtectedRoute component={BassCoinsPage} />}
         />
         <Route
           path="/edit-creator"

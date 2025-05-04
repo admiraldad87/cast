@@ -354,12 +354,8 @@ export class EmailService {
     const htmlContent = `
       <h2>Hello ${user.username},</h2>
       <p>Thank you for creating an account with OurCasts.com!</p>
-      <p>Please verify your email address by clicking the button below:</p>
-      <p style="text-align: center;">
-        <a href="${verificationUrl}" class="button">Verify Email Address</a>
-      </p>
-      <p>If the button doesn't work, you can also copy and paste the following link into your browser:</p>
-      <p style="word-break: break-all;">${verificationUrl}</p>
+      <p>Please verify your email address by clicking the link below:</p>
+      <p style="word-break: break-all;"><a href="${verificationUrl}">${verificationUrl}</a></p>
       <p>If you did not create an account, please ignore this email.</p>
       <p>Thank you,<br>The OurCasts.com Team</p>
     `;
