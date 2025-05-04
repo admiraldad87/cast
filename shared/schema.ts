@@ -27,6 +27,9 @@ export const users = pgTable("users", {
   tiktokRefreshToken: text("tiktok_refresh_token"),
   tiktokProfileUrl: text("tiktok_profile_url"),
   tiktokVerified: boolean("tiktok_verified").default(false),
+  // Google Authentication
+  googleId: text("google_id"),
+  googleProfileUrl: text("google_profile_url"),
   // Admin memos for user records
   memos: text("memos"),
   // User theme preference
