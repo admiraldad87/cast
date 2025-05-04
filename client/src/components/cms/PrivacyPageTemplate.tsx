@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button } from "@/components/ui/button";
 import { FileText } from "lucide-react";
-import { Block } from './types';
+import { Block, ListBlock, ListItem } from './types';
 import { useToast } from '@/hooks/use-toast';
 
 const privacyPolicyTemplate: Block[] = [
@@ -327,17 +327,24 @@ export function PrivacyPageTemplate({ onImport }: PrivacyPageTemplateProps) {
 
   const handleImportPrivacyPolicy = () => {
     // Generate new IDs for each block to ensure uniqueness
-    const blocksWithNewIds = privacyPolicyTemplate.map(block => ({
-      ...block,
-      id: generateId(),
-      // For blocks with items (like lists), regenerate IDs for items too
-      ...(block.items && { 
-        items: block.items.map(item => ({
-          ...item,
-          id: generateId()
-        }))
-      })
-    }));
+    const blocksWithNewIds = privacyPolicyTemplate.map(block => {
+      const newBlock = { ...block, id: generateId() };
+      
+      // Special handling for list blocks which have items
+      if (block.type === 'list' && 'items' in block) {
+        // Cast to specific block type for proper typing
+        const listBlock = block as ListBlock;
+        return {
+          ...newBlock,
+          items: listBlock.items.map((item: ListItem) => ({
+            ...item,
+            id: generateId()
+          }))
+        } as ListBlock;
+      }
+      
+      return newBlock;
+    });
     
     onImport(blocksWithNewIds);
     setLoaded(true);
