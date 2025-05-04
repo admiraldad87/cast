@@ -18,6 +18,7 @@ import { initializeCreekCache } from './utils/creek-cache';
 import { startCreekCacheJob } from './cron/creek-cache-job';
 import { initScheduler, stopScheduler } from './utils/scheduler';
 import { initializeWebSocketServer } from './utils/websocket-manager';
+import { initializeDefaultBadges } from './services/initial-badges';
 
 // Run scoring every 15 days at midnight
 new CronJob('0 0 */15 * *', calculateCreatorScores, null, true);
