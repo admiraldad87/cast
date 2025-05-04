@@ -33,7 +33,9 @@ export const users = pgTable("users", {
   // Admin memos for user records
   memos: text("memos"),
   // User theme preference
-  themeId: integer("theme_id").references(() => themes.id)
+  themeId: integer("theme_id").references(() => themes.id),
+  // Leaderboard settings
+  excludeFromLeaderboard: boolean("exclude_from_leaderboard").default(false),
 });
 
 // Permissions table definition
