@@ -29,29 +29,12 @@ export async function setupGoogleAuth(app: express.Express): Promise<boolean> {
   console.log('Setting up Google authentication with available credentials');
 
   // Configure the Google OAuth strategy
-  // In production, use the stable deployed URL
-  // In development, we'll use a dynamic URL that matches the current Replit environment
-  const isProduction = process.env.NODE_ENV === 'production';
+  // In all environments, only use the production URL
+  // For Google OAuth callback to work properly, it must be registered in Google Console
+  const callbackURL = `https://${process.env.REPL_SLUG || 'ourcasts'}.replit.app/auth/google/callback`;
   
-  // For callback URL, use production URL in production mode, or the current Replit URL in development
-  let callbackURL = '';
-  
-  if (isProduction) {
-    callbackURL = `https://${process.env.REPL_SLUG}.replit.app/auth/google/callback`;
-  } else {
-    // In development, use the current Replit domain
-    // This will work for the current session but won't be stable across sessions
-    callbackURL = `https://${process.env.REPL_SLUG || '3910f50e-4493-4eae-aa25-18297b465783-00-mfg2ofrohbc2.picard'}.replit.dev/auth/google/callback`;
-    console.log('Using development callback URL:', callbackURL);
-    console.log('WARNING: Google auth may not work properly in development due to changing URLs');
-    console.log('For full functionality, deploy to production environment');
-    
-    // Even in development mode, we'll set up a fallback route handler
-    // Let's register a minimal route handler for the callback
-    app.get('/auth/google/callback', (req, res) => {
-      res.redirect('/login?msg=google-auth-dev-mode');
-    });
-  }
+  console.log('Using production callback URL for Google auth:', callbackURL);
+  console.log('This URL must be registered in Google Cloud Console as an authorized redirect URI');
   
   passport.use(new GoogleStrategy({
     clientID: process.env.GOOGLE_CLIENT_ID!,

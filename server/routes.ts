@@ -297,6 +297,46 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     setupAuth(app);
   });
   
+  // Add a fallback route handler for Google auth callback in case the auth modules fail to register it
+  app.get('/auth/google/callback', (req, res) => {
+    console.log('Fallback Google auth callback route triggered');
+    
+    // Check if the user is already authenticated through the callback
+    if (req.isAuthenticated && req.isAuthenticated() && req.user) {
+      console.log('User already authenticated in fallback route');
+      res.redirect('/');
+      return;
+    }
+    
+    // If there's an error or code in the query parameters, it means Google redirected here
+    if (req.query.error || req.query.code) {
+      console.log('Google auth callback received with params:', req.query);
+      
+      // Development environment - show a friendly message
+      if (process.env.NODE_ENV !== 'production') {
+        res.send(`
+          <html>
+            <head><title>Google Authentication</title></head>
+            <body style="font-family: sans-serif; padding: 2rem; max-width: 600px; margin: 0 auto;">
+              <h1>Google Authentication in Development Mode</h1>
+              <p>Google authentication callback received, but this feature is only fully enabled in production.</p>
+              <p>In development, the callback URL changes with each Replit session, which prevents stable Google Auth.</p>
+              <p><a href="/login">Return to login page</a></p>
+            </body>
+          </html>
+        `);
+        return;
+      }
+      
+      // In production, redirect to login page with error
+      res.redirect('/login?error=google_auth_failed');
+      return;
+    }
+    
+    // Default fallback - should never reach here if auth is properly set up
+    res.redirect('/login?error=callback_not_configured');
+  });
+  
   // Note: WebSocket server is now initialized in server/index.ts
   // We don't need to initialize it here to avoid duplicate initialization
   
