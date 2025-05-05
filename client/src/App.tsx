@@ -741,6 +741,7 @@ import { ThemeProvider } from "@/hooks/use-theme";
 import { OnboardingTutorial } from "@/components/tutorial/onboarding-tutorial";
 import { RouteTutorialHandler } from "@/components/tutorial/route-tutorial-handler";
 import ClearMenuCache from "./clear-menu-cache";
+import { BackgroundRefresher } from "@/components/utils/background-refresher";
 
 function App() {
   return (
@@ -750,6 +751,7 @@ function App() {
           <Router />
           <RouteTutorialHandler />
           <ClearMenuCache /> {/* Add this to clear the menu cache */}
+          <BackgroundRefresher /> {/* Automatically refresh data every 70 seconds */}
           <Toaster />
         </WebSocketProvider>
       </ThemeProvider>
