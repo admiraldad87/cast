@@ -406,38 +406,24 @@ function LeaderboardExclusionToggle({
   const updatePreferencesMutation = useMutation({
     mutationFn: async (excludeFromLeaderboard: boolean) => {
       try {
-        // Using the apiRequest utility with proper headers
-        const response = await fetch('/api/user/preferences', {
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json',
-            'X-Requested-With': 'XMLHttpRequest',
-            'X-API-Request': 'true'
-          },
-          credentials: 'include',
-          body: JSON.stringify({ excludeFromLeaderboard })
-        });
+        // Use the standardized apiRequest utility
+        const response = await apiRequest(
+          'PUT', 
+          '/api/user/preferences', 
+          { excludeFromLeaderboard }
+        );
         
-        if (!response.ok) {
-          console.error('Error response headers:', Object.fromEntries([...response.headers.entries()]));
-          console.error('Error response status:', response.status, response.statusText);
-          
-          const contentType = response.headers.get('Content-Type') || '';
-          
-          // Handle different response types
-          if (contentType.includes('application/json')) {
-            const errorData = await response.json().catch(() => ({}));
-            throw new Error(errorData.message || `Error ${response.status}: ${response.statusText}`);
-          } else {
-            // If we got HTML or other non-JSON response
-            const text = await response.text().catch(() => 'Unknown error');
-            console.error('Non-JSON error response:', text.substring(0, 200) + '...');
-            throw new Error(`Server returned invalid response format. Status: ${response.status}`);
+        console.log('Preference update response:', response);
+        
+        // Parse the response if it's a Response object
+        if (response instanceof Response) {
+          if (response.status === 204 || response.headers.get('content-length') === '0') {
+            return null;
           }
+          return await response.json();
         }
         
-        return await response.json();
+        return response;
       } catch (error) {
         console.error('Preference update error:', error);
         throw error;
@@ -502,37 +488,20 @@ function DeleteAccountButton({
   const deleteAccountMutation = useMutation({
     mutationFn: async () => {
       try {
-        // Using direct fetch with proper headers
-        const response = await fetch('/api/user/delete-account', {
-          method: 'DELETE',
-          headers: {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json',
-            'X-Requested-With': 'XMLHttpRequest',
-            'X-API-Request': 'true'
-          },
-          credentials: 'include'
-        });
+        // Using standardized apiRequest utility
+        const response = await apiRequest('DELETE', '/api/user/delete-account');
         
-        if (!response.ok) {
-          console.error('Error response headers:', Object.fromEntries([...response.headers.entries()]));
-          console.error('Error response status:', response.status, response.statusText);
-          
-          const contentType = response.headers.get('Content-Type') || '';
-          
-          // Handle different response types
-          if (contentType.includes('application/json')) {
-            const errorData = await response.json().catch(() => ({}));
-            throw new Error(errorData.message || 'Failed to delete account');
-          } else {
-            // If we got HTML or other non-JSON response
-            const text = await response.text().catch(() => 'Unknown error');
-            console.error('Non-JSON error response:', text.substring(0, 200) + '...');
-            throw new Error(`Server returned invalid response format. Status: ${response.status}`);
+        console.log('Account deletion response:', response);
+        
+        // Parse the response if it's a Response object
+        if (response instanceof Response) {
+          if (response.status === 204 || response.headers.get('content-length') === '0') {
+            return null;
           }
+          return await response.json();
         }
         
-        return await response.json();
+        return response;
       } catch (error) {
         console.error('Account deletion error:', error);
         throw error;
