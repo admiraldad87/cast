@@ -229,6 +229,24 @@ export default function ProfilePage() {
           </div>
           
           <div className="mb-6 pb-6 border-b">
+            <h3 className="text-lg font-medium mb-4 flex items-center gap-2">
+              <Shield className="h-5 w-5" />
+              Privacy Settings
+            </h3>
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h4 className="font-medium">Exclude from Leaderboards</h4>
+                  <p className="text-sm text-muted-foreground">
+                    When enabled, your account will not appear in Bass Coins leaderboards
+                  </p>
+                </div>
+                <LeaderboardExclusionToggle user={user as any} />
+              </div>
+            </div>
+          </div>
+          
+          <div className="mb-6 pb-6 border-b">
             <h3 className="text-lg font-medium mb-4">Social Media Accounts</h3>
             <SocialLoginButtons 
               title="Connect Accounts" 

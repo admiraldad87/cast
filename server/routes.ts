@@ -3954,6 +3954,55 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     }
   });
   
+  // User preferences API endpoint
+  app.put("/api/user/preferences", async (req, res) => {
+    if (!req.user?.id || req.user.id === -1) {
+      return res.status(401).json({
+        error: "Authentication Required",
+        message: "Please sign in to update your preferences"
+      });
+    }
+
+    try {
+      const { excludeFromLeaderboard } = req.body;
+      
+      if (excludeFromLeaderboard === undefined) {
+        return res.status(400).json({
+          error: "Bad Request",
+          message: "Missing preference values"
+        });
+      }
+      
+      // Update user preferences using the database storage
+      const updatedUser = await dbStorage.updateUserPreferences(req.user.id, {
+        excludeFromLeaderboard: Boolean(excludeFromLeaderboard)
+      });
+      
+      if (!updatedUser) {
+        return res.status(500).json({
+          error: "Internal Server Error",
+          message: "Failed to update preferences"
+        });
+      }
+      
+      res.json({
+        success: true,
+        message: "Preferences updated successfully",
+        user: {
+          id: updatedUser.id,
+          username: updatedUser.username,
+          excludeFromLeaderboard: updatedUser.excludeFromLeaderboard
+        }
+      });
+    } catch (error) {
+      console.error("Error updating user preferences:", error);
+      res.status(500).json({
+        error: "Internal Server Error",
+        message: "Failed to update preferences. Please try again."
+      });
+    }
+  });
+  
   // Bass Coins feature routes
   // Get balance endpoint
   app.get("/api/user/bass-coins", async (req, res) => {
