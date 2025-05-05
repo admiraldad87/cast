@@ -3956,6 +3956,9 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   
   // User preferences API endpoint
   app.put("/api/user/preferences", async (req, res) => {
+    // Set content type to JSON for API response
+    res.setHeader('Content-Type', 'application/json');
+    
     if (!req.user?.id || req.user.id === -1) {
       return res.status(401).json({
         error: "Authentication Required",
@@ -3973,6 +3976,8 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
         });
       }
       
+      console.log("[API] Updating user preferences for user ID:", req.user.id, "excludeFromLeaderboard:", excludeFromLeaderboard);
+      
       // Update user preferences using the database storage
       const updatedUser = await dbStorage.updateUserPreferences(req.user.id, {
         excludeFromLeaderboard: Boolean(excludeFromLeaderboard)
@@ -3984,6 +3989,8 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
           message: "Failed to update preferences"
         });
       }
+      
+      console.log("[API] Successfully updated user preferences for user ID:", req.user.id);
       
       res.json({
         success: true,
