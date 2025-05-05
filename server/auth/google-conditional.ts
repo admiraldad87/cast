@@ -29,9 +29,8 @@ export async function setupGoogleAuth(app: express.Express): Promise<boolean> {
   console.log('Setting up Google authentication with available credentials');
 
   // Configure the Google OAuth strategy
-  const callbackURL = process.env.NODE_ENV === 'production'
-    ? `https://${process.env.REPL_SLUG}.replit.app/auth/google/callback`
-    : 'http://localhost:5000/auth/google/callback';
+  // Use a dynamic URL based on the current environment to ensure it matches the authorized redirect URIs in Google Cloud Console
+  const callbackURL = `https://${process.env.REPL_SLUG || '3910f50e-4493-4eae-aa25-18297b465783-00-mfg2ofrohbc2.picard'}.replit.dev/auth/google/callback`;
   
   passport.use(new GoogleStrategy({
     clientID: process.env.GOOGLE_CLIENT_ID!,
