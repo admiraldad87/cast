@@ -120,6 +120,8 @@ export default function CreatorDashboard() {
   const totalCasts = creatorCasts?.length || 0;
   const totalViews = creatorCasts?.reduce((sum, cast) => sum + (cast.views || 0), 0) || 0;
   const totalLikes = creatorCasts?.reduce((sum, cast) => sum + (cast.likes || 0), 0) || 0;
+  // Calculate total click-throughs
+  const totalClickThroughs = creatorCasts?.reduce((sum, cast) => sum + (cast.clickThroughs || 0), 0) || 0;
   // Some casts might not have a comment count field yet
   const totalComments = creatorCasts?.reduce((sum, cast) => {
     // Use an estimated comment count if the actual count is not available
@@ -132,6 +134,10 @@ export default function CreatorDashboard() {
   const avgViewsPerCast = totalCasts ? Math.round(totalViews / totalCasts) : 0;
   const avgLikesPerCast = totalCasts ? Math.round(totalLikes / totalCasts) : 0;
   const avgCommentsPerCast = totalCasts ? Math.round(totalComments / totalCasts) : 0;
+  const avgClickThroughsPerCast = totalCasts ? Math.round(totalClickThroughs / totalCasts) : 0;
+  
+  // Calculate click-through rate (CTR)
+  const clickThroughRate = totalViews > 0 ? Math.round((totalClickThroughs / totalViews) * 100) : 0;
   
   // Content quality score
   const qualityScore = creator.content_quality_score || 0;
@@ -364,6 +370,50 @@ export default function CreatorDashboard() {
             </Card>
           </div>
           
+          {/* Click-Through Stats */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Card>
+              <CardContent className="p-6">
+                <div className="flex justify-between items-start">
+                  <div>
+                    <p className="text-sm font-medium text-muted-foreground">Total Click-Throughs</p>
+                    <h3 className="text-2xl font-bold mt-1">{totalClickThroughs.toLocaleString()}</h3>
+                    <p className="text-xs text-muted-foreground mt-1">Viewers who clicked to watch content</p>
+                  </div>
+                  <div className="bg-amber-50 p-2 rounded-full dark:bg-amber-900/20">
+                    <Share2 className="h-5 w-5 text-amber-500" />
+                  </div>
+                </div>
+                <div className="mt-3">
+                  <p className="text-xs font-medium">Average per cast: {avgClickThroughsPerCast.toLocaleString()}</p>
+                </div>
+              </CardContent>
+            </Card>
+            
+            <Card>
+              <CardContent className="p-6">
+                <div className="flex justify-between items-start">
+                  <div>
+                    <p className="text-sm font-medium text-muted-foreground">Click-Through Rate (CTR)</p>
+                    <h3 className="text-2xl font-bold mt-1">{clickThroughRate}%</h3>
+                    <p className="text-xs text-muted-foreground mt-1">Percentage of viewers who clicked through</p>
+                  </div>
+                  <div className="bg-indigo-50 p-2 rounded-full dark:bg-indigo-900/20">
+                    <BarChart3 className="h-5 w-5 text-indigo-500" />
+                  </div>
+                </div>
+                <div className="mt-3">
+                  <div className="w-full bg-muted rounded-full h-2.5">
+                    <div 
+                      className="bg-indigo-500 h-2.5 rounded-full" 
+                      style={{ width: `${Math.min(clickThroughRate, 100)}%` }}
+                    ></div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+          
           {/* Content Quality Score */}
           <Card>
             <CardHeader className="pb-2">
@@ -419,6 +469,10 @@ export default function CreatorDashboard() {
                         <div className="flex items-center gap-1">
                           <Eye className="h-3.5 w-3.5" />
                           <span>{cast.views?.toLocaleString() || 0} views</span>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <Share2 className="h-3.5 w-3.5 text-amber-500" />
+                          <span>{cast.clickThroughs?.toLocaleString() || 0} clicks</span>
                         </div>
                         <div className="flex items-center gap-1">
                           <Heart className="h-3.5 w-3.5" />
@@ -521,6 +575,10 @@ export default function CreatorDashboard() {
                           <div className="flex items-center gap-1">
                             <Eye className="h-3.5 w-3.5" />
                             <span>{cast.views?.toLocaleString() || 0} views</span>
+                          </div>
+                          <div className="flex items-center gap-1">
+                            <Share2 className="h-3.5 w-3.5 text-amber-500" />
+                            <span>{cast.clickThroughs?.toLocaleString() || 0} clicks</span>
                           </div>
                           <div className="flex items-center gap-1">
                             <Heart className="h-3.5 w-3.5" />
