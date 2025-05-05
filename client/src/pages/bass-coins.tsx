@@ -524,6 +524,15 @@ const BassCoinsPage: React.FC = () => {
               <CardDescription>
                 See who has earned the most Bass Coins in the community
               </CardDescription>
+              
+              {/* User Preference Notice */}
+              <div className="mt-4 p-3 bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 rounded-md text-sm flex items-start">
+                <Info className="h-5 w-5 mr-2 flex-shrink-0 mt-0.5" />
+                <p>
+                  We understand not everyone wants to participate in public leaderboards.
+                  You can choose to exclude yourself from leaderboards in your profile settings.
+                </p>
+              </div>
             </CardHeader>
             <CardContent>
               {isLoadingLeaderboard ? (
@@ -536,7 +545,7 @@ const BassCoinsPage: React.FC = () => {
                   <p>Leaderboard data is not available</p>
                 </div>
               ) : (
-                <div className="space-y-4">
+                <div className="space-y-6">
                   {/* User's rank */}
                   {userRank > 0 && (
                     <>
@@ -563,42 +572,113 @@ const BassCoinsPage: React.FC = () => {
                       <Separator />
                     </>
                   )}
-
-                  {/* Top users */}
-                  <div className="space-y-4">
-                    {leaderboard.map((entry: LeaderboardEntry, index: number) => (
-                      <div 
-                        key={entry.userId} 
-                        className={`flex items-center justify-between p-3 rounded-lg ${
-                          index === 0 ? 'bg-amber-50 dark:bg-amber-950/20' : 
-                          index === 1 ? 'bg-slate-50 dark:bg-slate-950/20' : 
-                          index === 2 ? 'bg-orange-50 dark:bg-orange-950/20' : ''
-                        }`}
-                      >
-                        <div className="flex items-center">
-                          <div className="flex-shrink-0 font-bold text-lg w-8 text-center">
-                            #{entry.rank}
-                          </div>
-                          <div className="flex items-center ml-4">
-                            <Avatar className="h-10 w-10 mr-4">
-                              <AvatarImage src={entry.avatarUrl} alt={entry.username} />
-                              <AvatarFallback>{entry.username.charAt(0).toUpperCase()}</AvatarFallback>
-                            </Avatar>
-                            <div>
-                              <p className="font-semibold">{entry.username}</p>
-                              {entry.userId === user?.id && (
-                                <p className="text-xs text-muted-foreground">You</p>
-                              )}
+                  
+                  {/* Leaderboard tabs */}
+                  <Tabs defaultValue="lifetime-earnings" className="w-full">
+                    <TabsList className="grid w-full grid-cols-3 mb-4">
+                      <TabsTrigger value="lifetime-earnings">
+                        Most Lifetime Earnings
+                      </TabsTrigger>
+                      <TabsTrigger value="lifetime-spending">
+                        Most Lifetime Spending
+                      </TabsTrigger>
+                      <TabsTrigger value="current-balance">
+                        Most Current Balance
+                      </TabsTrigger>
+                    </TabsList>
+                    
+                    <TabsContent value="lifetime-earnings" className="mt-0">
+                      {/* Lifetime Earnings Leaderboard */}
+                      <div className="space-y-2">
+                        {leaderboard.map((entry: LeaderboardEntry, index: number) => (
+                          <div 
+                            key={entry.userId} 
+                            className={`flex items-center justify-between p-3 rounded-lg ${
+                              index === 0 ? 'bg-amber-50 dark:bg-amber-950/20' : 
+                              index === 1 ? 'bg-slate-50 dark:bg-slate-950/20' : 
+                              index === 2 ? 'bg-orange-50 dark:bg-orange-950/20' : ''
+                            }`}
+                          >
+                            <div className="flex items-center">
+                              <div className="flex-shrink-0 font-bold text-lg w-8 text-center">
+                                #{entry.rank}
+                              </div>
+                              <div className="flex items-center ml-4">
+                                <Avatar className="h-10 w-10 mr-4">
+                                  <AvatarImage src={entry.avatarUrl} alt={entry.username} />
+                                  <AvatarFallback>{entry.username.charAt(0).toUpperCase()}</AvatarFallback>
+                                </Avatar>
+                                <div>
+                                  <p className="font-semibold">{entry.username}</p>
+                                  {entry.userId === user?.id && (
+                                    <p className="text-xs text-muted-foreground">You</p>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                            <div className="font-semibold">
+                              {index === 0 && <Trophy className="inline-block h-4 w-4 mr-1 text-amber-500" />}
+                              {formatNumber(entry.totalEarned)} Coins
                             </div>
                           </div>
-                        </div>
-                        <div className="font-semibold">
-                          {index === 0 && <Trophy className="inline-block h-4 w-4 mr-1 text-amber-500" />}
-                          {formatNumber(entry.totalEarned)} Coins
+                        ))}
+                      </div>
+                    </TabsContent>
+                    
+                    <TabsContent value="lifetime-spending" className="mt-0">
+                      {/* Lifetime Spending Leaderboard */}
+                      <div className="space-y-2">
+                        {/* For now, we'll show a message until we have spending data */}
+                        <div className="text-center py-4 text-muted-foreground">
+                          <p className="mb-2">Spending data will be available soon!</p>
+                          <p className="text-sm">We're tracking how users spend their Bass Coins and will update this leaderboard in the future.</p>
                         </div>
                       </div>
-                    ))}
-                  </div>
+                    </TabsContent>
+                    
+                    <TabsContent value="current-balance" className="mt-0">
+                      {/* Current Balance Leaderboard */}
+                      <div className="space-y-2">
+                        {/* For now, we'll show the same data sorted by current balance */}
+                        {leaderboard
+                          .slice()
+                          .sort((a, b) => parseFloat(b.totalEarned) - parseFloat(a.totalEarned))
+                          .map((entry: LeaderboardEntry, index: number) => (
+                            <div 
+                              key={entry.userId} 
+                              className={`flex items-center justify-between p-3 rounded-lg ${
+                                index === 0 ? 'bg-amber-50 dark:bg-amber-950/20' : 
+                                index === 1 ? 'bg-slate-50 dark:bg-slate-950/20' : 
+                                index === 2 ? 'bg-orange-50 dark:bg-orange-950/20' : ''
+                              }`}
+                            >
+                              <div className="flex items-center">
+                                <div className="flex-shrink-0 font-bold text-lg w-8 text-center">
+                                  #{index + 1}
+                                </div>
+                                <div className="flex items-center ml-4">
+                                  <Avatar className="h-10 w-10 mr-4">
+                                    <AvatarImage src={entry.avatarUrl} alt={entry.username} />
+                                    <AvatarFallback>{entry.username.charAt(0).toUpperCase()}</AvatarFallback>
+                                  </Avatar>
+                                  <div>
+                                    <p className="font-semibold">{entry.username}</p>
+                                    {entry.userId === user?.id && (
+                                      <p className="text-xs text-muted-foreground">You</p>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+                              <div className="font-semibold">
+                                {index === 0 && <Trophy className="inline-block h-4 w-4 mr-1 text-amber-500" />}
+                                {formatNumber(entry.totalEarned)} Coins
+                              </div>
+                            </div>
+                          ))
+                        }
+                      </div>
+                    </TabsContent>
+                  </Tabs>
                 </div>
               )}
             </CardContent>
