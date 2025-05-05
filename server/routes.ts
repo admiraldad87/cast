@@ -6621,41 +6621,124 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     }
     
     try {
+      console.log("[DEBUG] Bass Coins Leaderboard request received from user:", req.user.id);
+      
       // Get top users for leaderboard, excluding those marked for exclusion
-      const leaderboard = await db.query.bassCoinsLeaderboard.findMany({
-        with: {
-          owner: {
-            columns: {
-              id: true,
-              username: true,
-              avatarUrl: true,
-              excludeFromLeaderboard: true
+      console.log("[DEBUG] Fetching leaderboard data");
+      let leaderboard;
+      
+      try {
+        leaderboard = await db.query.bassCoinsLeaderboard.findMany({
+          with: {
+            owner: {
+              columns: {
+                id: true,
+                username: true,
+                avatarUrl: true,
+                excludeFromLeaderboard: true
+              }
             }
+          },
+          orderBy: (board, { desc }) => [
+            desc(board.totalEarned)
+          ],
+          limit: 100 // Fetch more than we need since we'll filter some out
+        });
+        console.log("[DEBUG] Leaderboard data fetched:", leaderboard.length, "entries");
+      } catch (err) {
+        console.error("[DEBUG] Error fetching leaderboard data:", err);
+        // If the table doesn't exist yet, create it with a simple query
+        console.log("[DEBUG] Attempting to check if bass_coins_leaderboard table exists");
+        try {
+          const tableCheck = await db.execute(sql`
+            SELECT EXISTS (
+              SELECT FROM information_schema.tables 
+              WHERE table_schema = 'public'
+              AND table_name = 'bass_coins_leaderboard'
+            );
+          `);
+          const tableExists = tableCheck.rows[0]?.exists || false;
+          console.log("[DEBUG] bass_coins_leaderboard table exists:", tableExists);
+          
+          if (!tableExists) {
+            console.log("[DEBUG] Table doesn't exist, returning empty data");
+            return res.json({
+              leaderboard: [],
+              userRank: 0
+            });
           }
-        },
-        orderBy: (board, { desc }) => [
-          desc(board.totalEarned)
-        ],
-        limit: 100 // Fetch more than we need since we'll filter some out
-      });
+        } catch (tableErr) {
+          console.error("[DEBUG] Error checking table existence:", tableErr);
+        }
+        
+        // Fall back to a direct SQL query if schema querying fails
+        console.log("[DEBUG] Falling back to direct SQL query");
+        try {
+          const directResult = await db.execute(sql`
+            SELECT u.id, u.username, u.avatar_url as "avatarUrl", 
+                  COALESCE(b.total_earned, 0) as "totalEarned",
+                  u.exclude_from_leaderboard as "excludeFromLeaderboard"
+            FROM users u
+            LEFT JOIN bass_coins_leaderboard b ON u.id = b.user_id
+            WHERE b.total_earned > 0
+            ORDER BY b.total_earned DESC
+            LIMIT 100
+          `);
+          leaderboard = directResult.rows.map(row => ({
+            userId: row.id,
+            owner: {
+              id: row.id,
+              username: row.username,
+              avatarUrl: row.avatarUrl,
+              excludeFromLeaderboard: row.excludeFromLeaderboard
+            },
+            totalEarned: row.totalEarned
+          }));
+          console.log("[DEBUG] Direct query result:", leaderboard.length, "entries");
+        } catch (directErr) {
+          console.error("[DEBUG] Direct query failed:", directErr);
+          // Return empty data if all methods fail
+          return res.json({
+            leaderboard: [],
+            userRank: 0
+          });
+        }
+      }
+      
+      if (!leaderboard || leaderboard.length === 0) {
+        console.log("[DEBUG] No leaderboard data found, returning empty result");
+        return res.json({
+          leaderboard: [],
+          userRank: 0
+        });
+      }
       
       // Filter out users that should be excluded from leaderboard
       const filteredLeaderboard = leaderboard.filter(entry => 
         !entry.owner?.excludeFromLeaderboard
       ).slice(0, 50); // Take only the top 50 after filtering
       
-      // Find the user's rank
-      const [userRankResult] = await db.execute(sql`
-        SELECT COUNT(*) + 1 as rank
-        FROM bass_coins_leaderboard
-        WHERE total_earned > (
-          SELECT COALESCE(total_earned, 0)
-          FROM bass_coins_leaderboard
-          WHERE user_id = ${req.user.id}
-        )
-      `);
+      console.log("[DEBUG] Filtered leaderboard data:", filteredLeaderboard.length, "entries");
       
-      const userRank = parseInt(userRankResult.rows[0]?.rank || "0");
+      // Find the user's rank
+      console.log("[DEBUG] Fetching user rank");
+      let userRank = 0;
+      try {
+        const [userRankResult] = await db.execute(sql`
+          SELECT COUNT(*) + 1 as rank
+          FROM bass_coins_leaderboard
+          WHERE total_earned > (
+            SELECT COALESCE(total_earned, 0)
+            FROM bass_coins_leaderboard
+            WHERE user_id = ${req.user.id}
+          )
+        `);
+        
+        userRank = parseInt(userRankResult.rows[0]?.rank || "0");
+        console.log("[DEBUG] User rank:", userRank);
+      } catch (rankErr) {
+        console.error("[DEBUG] Error fetching user rank:", rankErr);
+      }
       
       // Format the leaderboard data
       const formattedLeaderboard = filteredLeaderboard.map((entry, index) => ({
@@ -6667,18 +6750,26 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
       }));
       
       // Also update the user rank query to exclude users who are excluded from leaderboard
-      const [userRankWithExclusion] = await db.execute(sql`
-        SELECT COUNT(*) + 1 as rank
-        FROM bass_coins_leaderboard b
-        JOIN users u ON b.user_id = u.id
-        WHERE b.total_earned > (
-          SELECT COALESCE(total_earned, 0)
-          FROM bass_coins_leaderboard
-          WHERE user_id = ${req.user.id}
-        ) AND u.exclude_from_leaderboard = FALSE
-      `);
+      let userRankFiltered = userRank;
+      try {
+        const [userRankWithExclusion] = await db.execute(sql`
+          SELECT COUNT(*) + 1 as rank
+          FROM bass_coins_leaderboard b
+          JOIN users u ON b.user_id = u.id
+          WHERE b.total_earned > (
+            SELECT COALESCE(total_earned, 0)
+            FROM bass_coins_leaderboard
+            WHERE user_id = ${req.user.id}
+          ) AND u.exclude_from_leaderboard = FALSE
+        `);
+        
+        userRankFiltered = parseInt(userRankWithExclusion.rows[0]?.rank || "0");
+        console.log("[DEBUG] Filtered user rank:", userRankFiltered);
+      } catch (filteredRankErr) {
+        console.error("[DEBUG] Error fetching filtered user rank:", filteredRankErr);
+      }
       
-      const userRankFiltered = parseInt(userRankWithExclusion.rows[0]?.rank || "0");
+      console.log("[DEBUG] Sending response with", formattedLeaderboard.length, "entries");
       
       res.json({
         leaderboard: formattedLeaderboard,
