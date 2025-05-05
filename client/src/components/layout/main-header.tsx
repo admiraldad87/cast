@@ -89,174 +89,31 @@ export default function MainHeader() {
       }`}
     >
       <div className="w-full flex px-4 items-center">
-        {/* Mobile menu button - only show for authenticated users */}
-        {isLoggedIn && (
-          <Sheet>
-            <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className="mr-4 md:hidden">
-                <Menu className="h-6 w-6" />
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="left" className="w-full sm:w-[540px] p-0">
-              <MobileMenu />
-            </SheetContent>
-          </Sheet>
-        )}
+        {/* Mobile view - simplified */}
+        {isMobile ? (
+          <>
+            {/* Mobile menu button - only show for authenticated users */}
+            {isLoggedIn && (
+              <Sheet>
+                <SheetTrigger asChild>
+                  <Button variant="ghost" size="icon" className="mr-4">
+                    <Menu className="h-6 w-6" />
+                  </Button>
+                </SheetTrigger>
+                <SheetContent side="left" className="w-full sm:w-[540px] p-0">
+                  <MobileMenu />
+                </SheetContent>
+              </Sheet>
+            )}
 
-        {/* Logo */}
-        <div className="flex items-center gap-2 mr-4">
-          <Logo size="large" className="py-2" />
-        </div>
-
-        {/* Header Menu Items - Dynamic from database */}
-        <div className="flex items-center gap-4">
-          {headerMenuItems?.map((item) => {
-            // Try to find the icon in various icon libraries
-            let IconComponent = null;
-            
-            if (item.icon) {
-              // Try Lucide Icons first (most common)
-              if ((LucideIcons as any)[item.icon]) {
-                IconComponent = (LucideIcons as any)[item.icon];
-              } 
-              // Try Bootstrap Icons (Bs prefix)
-              else if (item.icon.startsWith('Bs') && (BsIcons as any)[item.icon]) {
-                IconComponent = (BsIcons as any)[item.icon];
-              }
-              // Try Font Awesome Icons (Fa prefix)
-              else if (item.icon.startsWith('Fa') && (FaIcons as any)[item.icon]) {
-                IconComponent = (FaIcons as any)[item.icon];
-              }
-              // Try Simple Icons (Si prefix)
-              else if (item.icon.startsWith('Si') && (SiIcons as any)[item.icon]) {
-                IconComponent = (SiIcons as any)[item.icon];
-              }
-              // Try Remix Icons (Ri prefix)
-              else if (item.icon.startsWith('Ri') && (RiIcons as any)[item.icon]) {
-                IconComponent = (RiIcons as any)[item.icon];
-              }
-              // Try Ionicons (Io prefix)
-              else if (item.icon.startsWith('Io') && (IoIcons as any)[item.icon]) {
-                IconComponent = (IoIcons as any)[item.icon];
-              }
-              // Try Ant Design Icons (Ai prefix)
-              else if (item.icon.startsWith('Ai') && (AiIcons as any)[item.icon]) {
-                IconComponent = (AiIcons as any)[item.icon];
-              }
-              // Try Tabler Icons (Tb prefix)
-              else if (item.icon.startsWith('Tb') && (TbIcons as any)[item.icon]) {
-                IconComponent = (TbIcons as any)[item.icon];
-              }
-            }
-            
-            return (
-              <Link key={item.id} href={item.url}>
-                <Button variant="ghost" className="gap-2">
-                  {IconComponent ? <IconComponent className="h-4 w-4" /> : null}
-                  {item.label}
-                </Button>
-              </Link>
-            );
-          })}
-
-          {/* Notifications - only visible to logged-in users */}
-          {isLoggedIn && (
-            <div className="relative">
-              <NotificationsDropdown />
+            {/* Logo - centered for mobile */}
+            <div className="flex-1 flex justify-center">
+              <Logo size="medium" className="py-2" />
             </div>
-          )}
 
-          {/* Search Bar (collapsed into icon on smaller screens) */}
-          <div className="hidden sm:flex items-center relative">
-            <Button variant="ghost" className="h-9 w-9 p-0" size="icon">
-              <LucideIcons.Search className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
-
-        {/* User section - two different versions:
-            1. For logged in users - full profile view
-            2. For guests - just login button */}
-        <div className="flex items-center gap-4 ml-auto">
-          {isLoggedIn ? (
-            <>
-              {profile && (
-                <div className="hidden md:flex items-center gap-2 px-3 py-1.5 bg-orange-100/40 rounded-full">
-                  <span className="text-sm font-medium text-green-700">
-                    Creator
-                  </span>
-                </div>
-              )}
-
-              <div className="flex items-center gap-2">
-                <BassCoinsDisplay />
-                <div className="flex items-center gap-2">
-                  <TooltipProvider>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-6 w-6 hover:bg-destructive/10"
-                          onClick={handleLogout}
-                        >
-                          <LogOut className="h-4 w-4 text-muted-foreground" />
-                        </Button>
-                      </TooltipTrigger>
-                      <TooltipContent>
-                        <p>Logout</p>
-                      </TooltipContent>
-                    </Tooltip>
-
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Link href="/profile">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-6 w-6 hover:bg-primary/10"
-                          >
-                            <Settings className="h-4 w-4 text-muted-foreground" />
-                          </Button>
-                        </Link>
-                      </TooltipTrigger>
-                      <TooltipContent>
-                        <p>Account Settings</p>
-                      </TooltipContent>
-                    </Tooltip>
-
-                    {user && user.isAdmin && (
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Link href="/admin">
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-6 w-6 hover:bg-amber-100"
-                            >
-                              <ShieldAlert className="h-4 w-4 text-amber-600" />
-                            </Button>
-                          </Link>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          <p>Admin Panel</p>
-                        </TooltipContent>
-                      </Tooltip>
-                    )}
-                  </TooltipProvider>
-
-                  <div className="text-right">
-                    <p className="text-sm font-medium leading-none">
-                      {user && user.username}
-                    </p>
-                    {profile && (
-                      <p className="text-xs text-muted-foreground mt-1">
-                        {profile.creator_channel_name}
-                      </p>
-                    )}
-                  </div>
-                </div>
-
+            {/* Mobile avatar or login - right side */}
+            <div className="flex items-center">
+              {isLoggedIn ? (
                 <Link href="/profile">
                   <Avatar className="h-8 w-8 transition-transform hover:scale-105 shadow-md">
                     <AvatarImage
@@ -267,32 +124,227 @@ export default function MainHeader() {
                     </AvatarFallback>
                   </Avatar>
                 </Link>
-              </div>
-            </>
-          ) : (
-            // Guest header - simplified with just the login button
-            <div className="ml-auto flex items-center gap-2">
-              <Link href={`/login?mode=register&ref=${encodeURIComponent(window.location.pathname)}`}>
-                <Button
-                  variant="outline"
-                  className="mr-2"
-                >
-                  Register
-                </Button>
-              </Link>
-              <Link
-                href={`/login?ref=${encodeURIComponent(window.location.pathname)}`}
-              >
-                <Button
-                  variant="default"
-                  className="bg-orange-100/40 text-green-700 hover:bg-orange-200/40 hover:text-green-800"
-                >
-                  Log In
-                </Button>
-              </Link>
+              ) : (
+                <Link href={`/login?ref=${encodeURIComponent(window.location.pathname)}`}>
+                  <Button
+                    variant="default"
+                    size="sm"
+                    className="bg-orange-100/40 text-green-700 hover:bg-orange-200/40 hover:text-green-800"
+                  >
+                    Log In
+                  </Button>
+                </Link>
+              )}
             </div>
-          )}
-        </div>
+          </>
+        ) : (
+          <>
+            {/* Desktop menu button - only show for authenticated users */}
+            {isLoggedIn && (
+              <Sheet>
+                <SheetTrigger asChild>
+                  <Button variant="ghost" size="icon" className="mr-4 md:hidden">
+                    <Menu className="h-6 w-6" />
+                  </Button>
+                </SheetTrigger>
+                <SheetContent side="left" className="w-full sm:w-[540px] p-0">
+                  <MobileMenu />
+                </SheetContent>
+              </Sheet>
+            )}
+
+            {/* Logo */}
+            <div className="flex items-center gap-2 mr-4">
+              <Logo size="large" className="py-2" />
+            </div>
+
+            {/* Header Menu Items - Dynamic from database */}
+            <div className="flex items-center gap-4">
+              {headerMenuItems?.map((item) => {
+                // Try to find the icon in various icon libraries
+                let IconComponent = null;
+                
+                if (item.icon) {
+                  // Try Lucide Icons first (most common)
+                  if ((LucideIcons as any)[item.icon]) {
+                    IconComponent = (LucideIcons as any)[item.icon];
+                  } 
+                  // Try Bootstrap Icons (Bs prefix)
+                  else if (item.icon.startsWith('Bs') && (BsIcons as any)[item.icon]) {
+                    IconComponent = (BsIcons as any)[item.icon];
+                  }
+                  // Try Font Awesome Icons (Fa prefix)
+                  else if (item.icon.startsWith('Fa') && (FaIcons as any)[item.icon]) {
+                    IconComponent = (FaIcons as any)[item.icon];
+                  }
+                  // Try Simple Icons (Si prefix)
+                  else if (item.icon.startsWith('Si') && (SiIcons as any)[item.icon]) {
+                    IconComponent = (SiIcons as any)[item.icon];
+                  }
+                  // Try Remix Icons (Ri prefix)
+                  else if (item.icon.startsWith('Ri') && (RiIcons as any)[item.icon]) {
+                    IconComponent = (RiIcons as any)[item.icon];
+                  }
+                  // Try Ionicons (Io prefix)
+                  else if (item.icon.startsWith('Io') && (IoIcons as any)[item.icon]) {
+                    IconComponent = (IoIcons as any)[item.icon];
+                  }
+                  // Try Ant Design Icons (Ai prefix)
+                  else if (item.icon.startsWith('Ai') && (AiIcons as any)[item.icon]) {
+                    IconComponent = (AiIcons as any)[item.icon];
+                  }
+                  // Try Tabler Icons (Tb prefix)
+                  else if (item.icon.startsWith('Tb') && (TbIcons as any)[item.icon]) {
+                    IconComponent = (TbIcons as any)[item.icon];
+                  }
+                }
+                
+                return (
+                  <Link key={item.id} href={item.url}>
+                    <Button variant="ghost" className="gap-2">
+                      {IconComponent ? <IconComponent className="h-4 w-4" /> : null}
+                      {item.label}
+                    </Button>
+                  </Link>
+                );
+              })}
+
+              {/* Notifications - only visible to logged-in users */}
+              {isLoggedIn && (
+                <div className="relative">
+                  <NotificationsDropdown />
+                </div>
+              )}
+
+              {/* Search Bar (collapsed into icon on smaller screens) */}
+              <div className="hidden sm:flex items-center relative">
+                <Button variant="ghost" className="h-9 w-9 p-0" size="icon">
+                  <LucideIcons.Search className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+
+            {/* User section - two different versions:
+                1. For logged in users - full profile view
+                2. For guests - just login button */}
+            <div className="flex items-center gap-4 ml-auto">
+              {isLoggedIn ? (
+                <>
+                  {profile && (
+                    <div className="hidden md:flex items-center gap-2 px-3 py-1.5 bg-orange-100/40 rounded-full">
+                      <span className="text-sm font-medium text-green-700">
+                        Creator
+                      </span>
+                    </div>
+                  )}
+
+                  <div className="flex items-center gap-2">
+                    <BassCoinsDisplay />
+                    <div className="flex items-center gap-2">
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-6 w-6 hover:bg-destructive/10"
+                              onClick={handleLogout}
+                            >
+                              <LogOut className="h-4 w-4 text-muted-foreground" />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p>Logout</p>
+                          </TooltipContent>
+                        </Tooltip>
+
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Link href="/profile">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-6 w-6 hover:bg-primary/10"
+                              >
+                                <Settings className="h-4 w-4 text-muted-foreground" />
+                              </Button>
+                            </Link>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p>Account Settings</p>
+                          </TooltipContent>
+                        </Tooltip>
+
+                        {user && user.isAdmin && (
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Link href="/admin">
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-6 w-6 hover:bg-amber-100"
+                                >
+                                  <ShieldAlert className="h-4 w-4 text-amber-600" />
+                                </Button>
+                              </Link>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              <p>Admin Panel</p>
+                            </TooltipContent>
+                          </Tooltip>
+                        )}
+                      </TooltipProvider>
+
+                      <div className="text-right">
+                        <p className="text-sm font-medium leading-none">
+                          {user && user.username}
+                        </p>
+                        {profile && (
+                          <p className="text-xs text-muted-foreground mt-1">
+                            {profile.creator_channel_name}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <Link href="/profile">
+                      <Avatar className="h-8 w-8 transition-transform hover:scale-105 shadow-md">
+                        <AvatarImage
+                          src={(user && user.avatarUrl) || profile?.avatarUrl || undefined}
+                        />
+                        <AvatarFallback className="bg-orange-100/40 text-green-700">
+                          {user && user.username ? user.username[0]?.toUpperCase() : 'G'}
+                        </AvatarFallback>
+                      </Avatar>
+                    </Link>
+                  </div>
+                </>
+              ) : (
+                // Guest header - simplified with just the login button
+                <div className="ml-auto flex items-center gap-2">
+                  <Link href={`/login?mode=register&ref=${encodeURIComponent(window.location.pathname)}`}>
+                    <Button
+                      variant="outline"
+                      className="mr-2"
+                    >
+                      Register
+                    </Button>
+                  </Link>
+                  <Link
+                    href={`/login?ref=${encodeURIComponent(window.location.pathname)}`}
+                  >
+                    <Button
+                      variant="default"
+                      className="bg-orange-100/40 text-green-700 hover:bg-orange-200/40 hover:text-green-800"
+                    >
+                      Log In
+                    </Button>
+                  </Link>
+                </div>
+              )}
+            </div>
+          </>
+        )}
       </div>
     </header>
   );
