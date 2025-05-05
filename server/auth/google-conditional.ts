@@ -55,9 +55,9 @@ export async function setupGoogleAuth(app: express.Express): Promise<boolean> {
 
   console.log('Setting up Google authentication for production environment');
 
-  // In production, use the stable production callback URL
-  // This URL must be registered in Google Cloud Console
-  const callbackURL = `https://${process.env.REPL_SLUG || 'ourcasts'}.replit.app/auth/google/callback`;
+  // Use the custom domain for callbacks in production
+  // This URL must be registered in Google Cloud Console as an authorized redirect URI
+  const callbackURL = 'https://ourcasts.com/auth/google/callback';
   
   console.log('Using production callback URL for Google auth:', callbackURL);
   console.log('This URL must be registered in Google Cloud Console as an authorized redirect URI');
