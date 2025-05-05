@@ -159,29 +159,53 @@ export async function setupGoogleAuth(app: express.Express): Promise<boolean> {
       const generatedPassword = randomBytes(16).toString('hex');
       const hashedPassword = await crypto.hash(generatedPassword);
       
-      // Create a user object with all the required fields
+      // Define the basic properties that are guaranteed to exist in schema
       const userValues = {
         username,
         password: hashedPassword,
         email: profile.emails?.[0]?.value || `${username}@google.placeholder.com`,
-        googleId: profile.id,
-        googleProfileUrl: profile._json.picture || null,
+        emailVerified: true, // Auto-verify for Google logins
         avatarUrl: profile._json.picture || null,
-        emailVerified: true // Auto-verify for Google logins
       };
       
+      // Log user creation attempt but without sensitive information
       console.log('Creating new Google user with values:', {
         ...userValues,
         password: '[REDACTED]' // Don't log the actual password
       });
       
-      // Insert the user with proper error handling
+      // First insert the basic user
       const [newUser] = await db
         .insert(users)
         .values(userValues)
         .returning();
         
-      console.log('Successfully created Google user with ID:', newUser.id);
+      // Then update with Google-specific info in a separate query
+      if (newUser && newUser.id) {
+        await db
+          .update(users)
+          .set({
+            googleId: profile.id,
+            googleProfileUrl: profile._json.picture || null
+          })
+          .where(eq(users.id, newUser.id));
+          
+        // Retrieve the updated user with Google info
+        const [updatedUser] = await db
+          .select()
+          .from(users)
+          .where(eq(users.id, newUser.id))
+          .limit(1);
+          
+        console.log('Successfully created and updated Google user with ID:', updatedUser.id);
+        
+        // Use the updated user for the rest of the function
+        return done(null, updatedUser);
+      }
+      
+      // If for some reason we couldn't update the user with Google info,
+      // still return the basic user so login works
+      console.log('Created basic user (without Google info) with ID:', newUser.id);
       
       return done(null, {
         id: newUser.id,
@@ -189,9 +213,7 @@ export async function setupGoogleAuth(app: express.Express): Promise<boolean> {
         email: newUser.email,
         isAdmin: newUser.isAdmin || false,
         avatarUrl: newUser.avatarUrl,
-        emailVerified: newUser.emailVerified,
-        googleId: newUser.googleId,
-        googleProfileUrl: newUser.googleProfileUrl
+        emailVerified: newUser.emailVerified
       });
     } catch (err) {
       console.error('Google authentication error:', err);
@@ -218,5 +240,25 @@ export async function setupGoogleAuth(app: express.Express): Promise<boolean> {
     }
   }));
 
+  // Setup Google auth routes
+  app.get('/auth/google', 
+    passport.authenticate('google', { 
+      scope: ['profile', 'email'],
+      prompt: 'select_account' // Always show account selector
+    })
+  );
+
+  app.get('/auth/google/callback', 
+    passport.authenticate('google', { 
+      failureRedirect: '/login?error=google-auth-failed',
+      session: true 
+    }),
+    (req, res) => {
+      // Successful authentication, redirect to home or a success page
+      res.redirect('/');
+    }
+  );
+  
+  console.log('Google authentication routes configured successfully');
   return true;
 }
