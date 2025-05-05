@@ -405,21 +405,27 @@ function LeaderboardExclusionToggle({
   // Mutation for updating user preferences
   const updatePreferencesMutation = useMutation({
     mutationFn: async (excludeFromLeaderboard: boolean) => {
-      const response = await fetch('/api/user/preferences', {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-          'X-Requested-With': 'XMLHttpRequest',
-          'X-API-Request': 'true'
-        },
-        credentials: 'include',
-        body: JSON.stringify({ excludeFromLeaderboard })
+      // Using the apiRequest utility with proper headers for JSON request/response
+      const response = await apiRequest('PUT', '/api/user/preferences', { 
+        excludeFromLeaderboard 
       });
       
       if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.message || `Error ${response.status}: ${response.statusText}`);
+        console.error('Error response headers:', Object.fromEntries([...response.headers.entries()]));
+        console.error('Error response status:', response.status, response.statusText);
+        
+        const contentType = response.headers.get('Content-Type') || '';
+        
+        // Handle different response types
+        if (contentType.includes('application/json')) {
+          const errorData = await response.json().catch(() => ({}));
+          throw new Error(errorData.message || `Error ${response.status}: ${response.statusText}`);
+        } else {
+          // If we got HTML or other non-JSON response
+          const text = await response.text().catch(() => 'Unknown error');
+          console.error('Non-JSON error response:', text.substring(0, 200) + '...');
+          throw new Error(`Server returned invalid response format. Status: ${response.status}`);
+        }
       }
       
       return response.json();
@@ -482,17 +488,25 @@ function DeleteAccountButton({
   // Mutation for deleting the account
   const deleteAccountMutation = useMutation({
     mutationFn: async () => {
-      const response = await fetch('/api/user/delete-account', {
-        method: 'DELETE',
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json'
-        }
-      });
+      // Using the apiRequest utility with proper headers
+      const response = await apiRequest('DELETE', '/api/user/delete-account');
       
       if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.message || 'Failed to delete account');
+        console.error('Error response headers:', Object.fromEntries([...response.headers.entries()]));
+        console.error('Error response status:', response.status, response.statusText);
+        
+        const contentType = response.headers.get('Content-Type') || '';
+        
+        // Handle different response types
+        if (contentType.includes('application/json')) {
+          const errorData = await response.json().catch(() => ({}));
+          throw new Error(errorData.message || 'Failed to delete account');
+        } else {
+          // If we got HTML or other non-JSON response
+          const text = await response.text().catch(() => 'Unknown error');
+          console.error('Non-JSON error response:', text.substring(0, 200) + '...');
+          throw new Error(`Server returned invalid response format. Status: ${response.status}`);
+        }
       }
       
       return response.json();

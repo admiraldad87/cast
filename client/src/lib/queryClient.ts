@@ -9,15 +9,54 @@ interface ApiRequestOptions {
 
 /**
  * Make an API request to the server
- * @param url The URL to make the request to
- * @param options Request options
- * @returns The response JSON
+ * @param methodOrUrl The HTTP method or URL
+ * @param urlOrData The URL (if method specified) or request data
+ * @param dataOrOptions The request data (if method and URL specified) or options
+ * @returns The response or response JSON
  */
-export async function apiRequest(url: string, options: ApiRequestOptions = {}) {
+export async function apiRequest(
+  methodOrUrl: string, 
+  urlOrData?: string | ApiRequestOptions | any,
+  dataOrOptions?: ApiRequestOptions | any
+): Promise<Response> {
+  let method: string = 'GET';
+  let url: string = '';
+  let options: ApiRequestOptions = {};
+  let data: any = undefined;
+  
+  // Handle different function signatures:
+  // 1. apiRequest(url, options)
+  // 2. apiRequest(method, url, data)
+  // 3. apiRequest(method, url, options)
+  
+  // If first parameter is a valid HTTP method
+  if (['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].includes(methodOrUrl.toUpperCase())) {
+    method = methodOrUrl.toUpperCase();
+    url = urlOrData as string;
+    
+    // Check if third parameter is options object or data
+    if (dataOrOptions && typeof dataOrOptions === 'object') {
+      if ('headers' in dataOrOptions || 'credentials' in dataOrOptions) {
+        // It's options with possibly data included
+        options = dataOrOptions;
+        data = dataOrOptions.data;
+      } else {
+        // It's just data
+        data = dataOrOptions;
+        options = {};
+      }
+    }
+  } else {
+    // First parameter is URL
+    url = methodOrUrl;
+    options = (urlOrData as ApiRequestOptions) || {};
+    method = options.method || 'GET';
+    data = options.data;
+  }
+  
+  // Extract options
   const { 
-    method = 'GET', 
     headers = {}, 
-    data = undefined, 
     credentials = 'include' 
   } = options;
 
