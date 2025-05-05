@@ -112,7 +112,13 @@ export default function MainHeader() {
             </div>
 
             {/* Mobile avatar or login - right side */}
-            <div className="flex items-center">
+            <div className="flex items-center gap-2">
+              {isLoggedIn && (
+                <Link href="/bass-coins">
+                  <BassCoinsDisplay compact={true} />
+                </Link>
+              )}
+              
               {isLoggedIn ? (
                 <Link href="/profile">
                   <Avatar className="h-8 w-8 transition-transform hover:scale-105 shadow-md">

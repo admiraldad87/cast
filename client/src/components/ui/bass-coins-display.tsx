@@ -101,7 +101,11 @@ function CelebrationEffect() {
   );
 }
 
-export function BassCoinsDisplay() {
+interface BassCoinsDisplayProps {
+  compact?: boolean;
+}
+
+export function BassCoinsDisplay({ compact = false }: BassCoinsDisplayProps) {
   const { isLoggedIn } = useUser();
   
   const { data: balance, isLoading } = useQuery({
@@ -137,6 +141,35 @@ export function BassCoinsDisplay() {
   
   const currentBalance = Number(balance?.balance ?? 0);
 
+  // Compact version for mobile header
+  if (compact) {
+    return (
+      <BassCoinsTooltip content={BASS_COINS_TOOLTIPS.general}>
+        <div 
+          data-bass-coins-display 
+          className="flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-full transition-colors cursor-help relative bg-amber-100/30"
+        >
+          <motion.div
+            animate={{ 
+              rotate: showCelebration ? [0, 15, -15, 0] : 0,
+              scale: showCelebration ? [1, 1.3, 1] : 1
+            }}
+            transition={{ duration: 0.5 }}
+          >
+            <Coins className="h-3 w-3 text-amber-500" />
+          </motion.div>
+          
+          <span className="text-amber-500 font-medium">
+            {currentBalance.toFixed(0)}
+          </span>
+          
+          {showCelebration && <CelebrationEffect />}
+        </div>
+      </BassCoinsTooltip>
+    );
+  }
+
+  // Regular version
   return (
     <BassCoinsTooltip content={BASS_COINS_TOOLTIPS.general}>
       <div 
