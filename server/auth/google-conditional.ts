@@ -26,40 +26,30 @@ export async function setupGoogleAuth(app: express.Express): Promise<boolean> {
     return false;
   }
 
-  // In development mode, just set up a placeholder route that shows a message
+  // For this fix, we'll enable Google auth in all environments
+  // Previously we had disabled it in development mode
   const isProduction = process.env.NODE_ENV === 'production';
-  if (!isProduction) {
-    console.log('Google authentication disabled in development mode - will only work in production');
-    
-    // Add placeholder routes that explain why Google auth is disabled in dev
-    app.get('/auth/google', (req, res) => {
-      res.send(`
-        <html>
-          <head><title>Google Auth Disabled in Development</title></head>
-          <body style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 2rem;">
-            <h1>Google Authentication is Disabled in Development</h1>
-            <p>Google login is only enabled in the production environment.</p>
-            <p>For development testing, please use regular username/password login.</p>
-            <p><a href="/login">Return to Login Page</a></p>
-          </body>
-        </html>
-      `);
-    });
-    
-    app.get('/auth/google/callback', (req, res) => {
-      res.redirect('/login?msg=google-auth-dev-disabled');
-    });
-    
-    return false;
-  }
+  console.log('Google authentication environment check:', {
+    environment: process.env.NODE_ENV || 'undefined',
+    isProduction,
+    clientIdExists: !!process.env.GOOGLE_CLIENT_ID,
+    clientSecretExists: !!process.env.GOOGLE_CLIENT_SECRET
+  });
 
   console.log('Setting up Google authentication for production environment');
 
-  // Use the custom domain for callbacks in production
-  // This URL must be registered in Google Cloud Console as an authorized redirect URI
-  const callbackURL = 'https://ourcasts.com/auth/google/callback';
+  // Determine the appropriate callback URL based on environment
+  // For Replit development environment, we use the Replit URL
+  // For production, we use the OurCasts domain
+  let callbackURL = '/auth/google/callback'; // Relative URL works for most environments
   
-  console.log('Using production callback URL for Google auth:', callbackURL);
+  // If we have an explicit domain set in env vars, use that
+  if (process.env.APP_DOMAIN) {
+    const protocol = process.env.NODE_ENV === 'production' ? 'https' : 'http';
+    callbackURL = `${protocol}://${process.env.APP_DOMAIN}/auth/google/callback`;
+  }
+  
+  console.log('Using callback URL for Google auth:', callbackURL);
   console.log('This URL must be registered in Google Cloud Console as an authorized redirect URI');
   
   passport.use(new GoogleStrategy({
@@ -176,11 +166,17 @@ export async function setupGoogleAuth(app: express.Express): Promise<boolean> {
         });
         
         // First insert the basic user with raw SQL query to ensure column names match exactly
-        const createUserResult = await db.execute`
+        const createUserResult = await db.execute(`
           INSERT INTO users (username, password, email, email_verified, avatar_url) 
-          VALUES (${userValues.username}, ${userValues.password}, ${userValues.email}, ${userValues.email_verified}, ${userValues.avatar_url}) 
+          VALUES ($1, $2, $3, $4, $5) 
           RETURNING *
-        `;
+        `, [
+          userValues.username, 
+          userValues.password, 
+          userValues.email, 
+          userValues.email_verified, 
+          userValues.avatar_url
+        ]);
         
         if (!createUserResult || !createUserResult.rows || createUserResult.rows.length === 0) {
           throw new Error('Failed to create user - no rows returned');
@@ -190,12 +186,16 @@ export async function setupGoogleAuth(app: express.Express): Promise<boolean> {
         console.log('Successfully created basic user with ID:', newUser.id);
         
         // Update with Google-specific info using raw SQL to ensure column names match DB exactly
-        const googleUpdateResult = await db.execute`
+        const googleUpdateResult = await db.execute(`
           UPDATE users 
-          SET google_id = ${profile.id}, google_profile_url = ${profile._json.picture || null} 
-          WHERE id = ${newUser.id} 
+          SET google_id = $1, google_profile_url = $2 
+          WHERE id = $3 
           RETURNING *
-        `;
+        `, [
+          profile.id,
+          profile._json.picture || null,
+          newUser.id
+        ]);
         
         if (!googleUpdateResult || !googleUpdateResult.rows || googleUpdateResult.rows.length === 0) {
           console.warn('Failed to update Google fields, using basic user');
@@ -205,14 +205,20 @@ export async function setupGoogleAuth(app: express.Express): Promise<boolean> {
         const updatedUser = googleUpdateResult.rows[0];
         console.log('Successfully updated user with Google info, ID:', updatedUser.id);
         
+        // Add additional logging about the user format being returned
+        console.log('Returning Google auth user to passport:', {
+          id: updatedUser.id,
+          username: updatedUser.username,
+          email: updatedUser.email,
+          // Don't log the full user object as it contains sensitive data
+        });
+        
         // Use the updated user for the rest of the function
         return done(null, updatedUser);
       } catch (insertError) {
         console.error('Error creating new Google user:', insertError);
         return done(new Error('Failed to create user account with Google authentication'));
       }
-      
-      // This part is now handled inside the try/catch block above
     } catch (err) {
       console.error('Google authentication error:', err);
       
@@ -239,54 +245,94 @@ export async function setupGoogleAuth(app: express.Express): Promise<boolean> {
   }));
 
   // Setup Google auth routes
-  app.get('/auth/google', 
+  app.get('/auth/google', (req, res, next) => {
+    console.log('Google auth initial request received');
+    
+    // Add extensive logging of the request
+    console.log('Google auth request headers:', {
+      host: req.headers.host,
+      referer: req.headers.referer,
+      origin: req.headers.origin
+    });
+    
     passport.authenticate('google', { 
       scope: ['profile', 'email'],
       prompt: 'select_account' // Always show account selector
-    })
-  );
+    })(req, res, next);
+  });
 
-  app.get('/auth/google/callback', 
-    passport.authenticate('google', { 
-      failureRedirect: '/login?error=google-auth-failed',
-      session: true 
-    }),
-    (req, res) => {
-      // Check if authentication was successful
-      if (!req.user) {
-        console.error('Google auth callback: Authentication successful but no user object');
-        return res.redirect('/login?error=missing-user');
+  app.get('/auth/google/callback', (req, res, next) => {
+    console.log('Google auth callback received');
+    
+    // Log information about the request 
+    console.log('Callback request headers:', {
+      host: req.headers.host,
+      referer: req.headers.referer
+    });
+    
+    passport.authenticate('google', { session: true }, (err, user, info) => {
+      if (err) {
+        console.error('Google auth callback error:', err);
+        return res.redirect('/login?error=google-auth-failed&msg=' + encodeURIComponent(err.message));
       }
       
-      // Get the JWT sign function from JWT auth
-      const jwt = require('jsonwebtoken');
-      const JWT_SECRET = process.env.JWT_SECRET || process.env.REPL_ID || 'fishing-app-jwt-secret';
+      if (!user) {
+        console.error('Google auth callback: No user returned from Google');
+        console.error('Info from Google:', info);
+        return res.redirect('/login?error=google-auth-failed&reason=no-user');
+      }
       
-      // Create a JWT token with the user information
-      const token = jwt.sign({ 
-        id: req.user.id, 
-        username: req.user.username,
-        isAdmin: !!req.user.isAdmin
-      }, JWT_SECRET, { 
-        expiresIn: '7d' // Token expires in 7 days
+      console.log('Google user data received:', {
+        id: user.id,
+        username: user.username
       });
       
-      // Set the token as a cookie for future requests
-      res.cookie('token', token, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
+      // Manually log in the user
+      req.login(user, (loginErr) => {
+        if (loginErr) {
+          console.error('Google auth session login error:', loginErr);
+          return res.redirect('/login?error=session-error&msg=' + encodeURIComponent(loginErr.message));
+        }
+        
+        // Continue with JWT token creation and cookie setting
+        console.log('Google auth callback: User logged in successfully via session');
+        
+        // Check if authentication was successful
+        if (!req.user) {
+          console.error('Google auth callback: Session login successful but no user object in request');
+          return res.redirect('/login?error=missing-user');
+        }
+        
+        // Get the JWT sign function from JWT auth
+        const jwt = require('jsonwebtoken');
+        const JWT_SECRET = process.env.JWT_SECRET || process.env.REPL_ID || 'fishing-app-jwt-secret';
+        
+        // Create a JWT token with the user information
+        const token = jwt.sign({ 
+          id: req.user.id, 
+          username: req.user.username,
+          isAdmin: !!req.user.isAdmin
+        }, JWT_SECRET, { 
+          expiresIn: '7d' // Token expires in 7 days
+        });
+        
+        // Set the token as a cookie for future requests
+        res.cookie('token', token, {
+          httpOnly: true,
+          secure: process.env.NODE_ENV === 'production',
+          maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
+        });
+        
+        console.log('Google authentication successful for user:', { 
+          id: req.user.id, 
+          username: req.user.username 
+        });
+        
+        // Successful authentication, redirect to home or a success page
+        res.redirect('/');
       });
-      
-      console.log('Google authentication successful for user:', { 
-        id: req.user.id, 
-        username: req.user.username 
-      });
-      
-      // Successful authentication, redirect to home or a success page
-      res.redirect('/');
-    }
-  );
+    })(req, res, next);
+  });
   
   console.log('Google authentication routes configured successfully');
   return true;
