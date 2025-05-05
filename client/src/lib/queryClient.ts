@@ -18,7 +18,7 @@ export async function apiRequest(
   methodOrUrl: string, 
   urlOrData?: string | ApiRequestOptions | any,
   dataOrOptions?: ApiRequestOptions | any
-): Promise<Response> {
+): Promise<Response | any> {
   let method: string = 'GET';
   let url: string = '';
   let options: ApiRequestOptions = {};
@@ -100,11 +100,8 @@ export async function apiRequest(
   }
 
   // For DELETE requests that don't return content
-  if (response.status === 204 || response.headers.get('content-length') === '0') {
-    return null;
-  }
-
-  return response.json();
+  // Return the Response object directly for more flexibility
+  return response;
 }
 
 export const queryClient = new QueryClient({
@@ -133,7 +130,17 @@ export const queryClient = new QueryClient({
           console.log('Fetching with URL:', url);
         }
 
-        return apiRequest(url);
+        const response = await apiRequest(url);
+        
+        // If the response is a Response object, parse its JSON
+        if (response instanceof Response) {
+          if (response.status === 204 || response.headers.get('content-length') === '0') {
+            return null;
+          }
+          return await response.json();
+        }
+        
+        return response;
       },
       refetchInterval: false,
       refetchOnWindowFocus: false,
