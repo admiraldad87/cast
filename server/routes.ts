@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { type Server } from "http";
 import { createServer, type Server as HTTPServer } from "http";
 import { db } from "@db";
-import { storage as dbStorage } from "./storage";
+import { storage } from "./storage";
 import { sendPushNotification, broadcastNotification } from "./utils/websocket-manager";
 import { EmailService, getApplicationUrl } from "./utils/email-service";
 import roadmapRoutes from "./routes/roadmap";
@@ -175,7 +175,7 @@ async function getBassCoinsBalance(userId: number): Promise<number> {
 }
 
 // Configure multer for handling file uploads
-const storage = multer.diskStorage({
+const multerStorage = multer.diskStorage({
   destination: "uploads/",
   filename: (_req, file, cb) => {
     const uniqueSuffix = randomBytes(16).toString("hex");
@@ -3979,7 +3979,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
       console.log("[API] Updating user preferences for user ID:", req.user.id, "excludeFromLeaderboard:", excludeFromLeaderboard);
       
       // Update user preferences using the database storage
-      const updatedUser = await dbStorage.updateUserPreferences(req.user.id, {
+      const updatedUser = await storage.updateUserPreferences(req.user.id, {
         excludeFromLeaderboard: Boolean(excludeFromLeaderboard)
       });
       
@@ -6546,14 +6546,43 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   // Bass Coins Management Routes
   app.get("/api/bass-coins/leaderboard", async (req, res) => {
     try {
+      const type = (req.query.type as string) || 'earned';
+      console.log('[API] Fetching leaderboard with type:', type);
+      
+      // First get all users who have opted out of leaderboards
+      const excludedUsers = await db
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.excludeFromLeaderboard, true));
+      
+      const excludedUserIds = excludedUsers.map(user => user.id);
+      console.log('[API] Excluding users from leaderboard:', excludedUserIds);
+      
+      // Order by the appropriate column based on the requested type
+      let orderByColumns;
+      switch (type) {
+        case 'spent':
+          orderByColumns = (board, { desc }) => [desc(board.totalSpent), desc(board.streak)];
+          break;
+        case 'current':
+          orderByColumns = (board, { desc }) => [desc(board.currentBalance), desc(board.streak)];
+          break;
+        case 'earned':
+        default:
+          orderByColumns = (board, { desc }) => [desc(board.totalEarned), desc(board.streak)];
+          break;
+      }
+      
+      // Fetch leaderboard, filtering out excluded users
       const leaderboard = await db.query.bassCoinsLeaderboard.findMany({
         with: {
           owner: true,
         },
-        orderBy: (board, { desc }) => [
-          desc(board.totalEarned),
-          desc(board.streak),
-        ],
+        where: (board, { not, inArray }) => 
+          excludedUserIds.length > 0 
+            ? not(inArray(board.userId, excludedUserIds)) 
+            : undefined,
+        orderBy: orderByColumns,
         limit: 100,
       });
 
