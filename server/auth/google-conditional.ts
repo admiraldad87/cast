@@ -159,19 +159,30 @@ export async function setupGoogleAuth(app: express.Express): Promise<boolean> {
       const generatedPassword = randomBytes(16).toString('hex');
       const hashedPassword = await crypto.hash(generatedPassword);
       
+      // Create a user object with all the required fields
+      const userValues = {
+        username,
+        password: hashedPassword,
+        email: profile.emails?.[0]?.value || `${username}@google.placeholder.com`,
+        googleId: profile.id,
+        googleProfileUrl: profile._json.picture || null,
+        avatarUrl: profile._json.picture || null,
+        emailVerified: true // Auto-verify for Google logins
+      };
+      
+      console.log('Creating new Google user with values:', {
+        ...userValues,
+        password: '[REDACTED]' // Don't log the actual password
+      });
+      
+      // Insert the user with proper error handling
       const [newUser] = await db
         .insert(users)
-        .values({
-          username,
-          password: hashedPassword,
-          email: profile.emails?.[0]?.value || `${username}@google.placeholder.com`,
-          googleId: profile.id,
-          googleProfileUrl: profile._json.picture || null,
-          avatarUrl: profile._json.picture || null,
-          emailVerified: true // Auto-verify for Google logins
-        })
+        .values(userValues)
         .returning();
         
+      console.log('Successfully created Google user with ID:', newUser.id);
+      
       return done(null, {
         id: newUser.id,
         username: newUser.username,
@@ -184,7 +195,26 @@ export async function setupGoogleAuth(app: express.Express): Promise<boolean> {
       });
     } catch (err) {
       console.error('Google authentication error:', err);
-      return done(err);
+      
+      // Log more detailed error information for debugging SQL issues
+      if (err instanceof Error) {
+        console.error('Error details:', {
+          message: err.message,
+          stack: err.stack,
+          name: err.name
+        });
+        
+        // Log specific SQL error information if available
+        if ('code' in err) {
+          console.error('SQL error code:', (err as any).code);
+        }
+        if ('detail' in err) {
+          console.error('SQL error detail:', (err as any).detail);
+        }
+      }
+      
+      // Pass a more user-friendly error to the callback
+      return done(new Error('Authentication failed. Please try again or contact support.'));
     }
   }));
 
