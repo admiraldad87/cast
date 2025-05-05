@@ -105,33 +105,54 @@ export async function setupGoogleAuth(app: express.Express): Promise<boolean> {
           .limit(1);
           
         if (existingUserByEmail) {
-          // Link Google account to existing user
-          await db
-            .update(users)
-            .set({
-              googleId: profile.id,
-              googleProfileUrl: profile._json.picture || null,
-              avatarUrl: existingUserByEmail.avatarUrl || profile._json.picture || null,
-              emailVerified: true // Auto-verify email for Google accounts
-            })
-            .where(eq(users.id, existingUserByEmail.id));
+          console.log(`Found existing account with email ${profile.emails[0].value}, linking with Google ID ${profile.id}`);
+          
+          try {
+            // Link Google account to existing user
+            // Use raw SQL query to ensure column names match exactly
+            const linkGoogleResult = await db.execute(`
+              UPDATE users 
+              SET google_id = $1, google_profile_url = $2, avatar_url = $3, email_verified = true 
+              WHERE id = $4 
+              RETURNING *
+            `, [
+              profile.id,
+              profile._json.picture || null,
+              existingUserByEmail.avatar_url || profile._json.picture || null,
+              existingUserByEmail.id
+            ]);
             
-          const [updatedUser] = await db
-            .select()
-            .from(users)
-            .where(eq(users.id, existingUserByEmail.id))
-            .limit(1);
+            if (!linkGoogleResult || !linkGoogleResult.rows || linkGoogleResult.rows.length === 0) {
+              console.error('Failed to link Google account to existing user');
+              return done(new Error('Failed to link Google account to your existing email account. Please try again or contact support.'));
+            }
             
-          return done(null, {
-            id: updatedUser.id,
-            username: updatedUser.username,
-            email: updatedUser.email,
-            isAdmin: updatedUser.isAdmin || false,
-            avatarUrl: updatedUser.avatarUrl,
-            emailVerified: updatedUser.emailVerified,
-            googleId: updatedUser.googleId,
-            googleProfileUrl: updatedUser.googleProfileUrl
-          });
+            const updatedUser = linkGoogleResult.rows[0];
+            console.log('Successfully linked Google account to existing user with ID:', updatedUser.id);
+            
+            return done(null, {
+              id: updatedUser.id,
+              username: updatedUser.username,
+              email: updatedUser.email,
+              isAdmin: updatedUser.is_admin || false,
+              avatarUrl: updatedUser.avatar_url,
+              emailVerified: updatedUser.email_verified,
+              googleId: updatedUser.google_id,
+              googleProfileUrl: updatedUser.google_profile_url
+            });
+          } catch (linkError) {
+            console.error('Error linking Google account to existing user:', linkError);
+            
+            // Provide more specific error messaging for users with existing accounts
+            if (linkError instanceof Error) {
+              console.error('Link error details:', {
+                message: linkError.message,
+                stack: linkError.stack
+              });
+            }
+            
+            return done(new Error('We found an existing account with your email. There was an issue linking your Google account to it. Please try logging in with your password first.'));
+          }
         }
       }
       
@@ -270,9 +291,23 @@ export async function setupGoogleAuth(app: express.Express): Promise<boolean> {
       referer: req.headers.referer
     });
     
+    // Check for email-exists error case in query params - this indicates a known issue
+    const emailExists = req.query.error === 'email-exists';
+    if (emailExists) {
+      const email = req.query.email || '(unknown)';
+      console.log(`User attempted to sign in with Google using email ${email} that already exists in system`);
+      return res.redirect('/login?error=email-exists&email=' + encodeURIComponent(String(email)));
+    }
+    
     passport.authenticate('google', { session: true }, (err, user, info) => {
       if (err) {
         console.error('Google auth callback error:', err);
+        
+        // Check for specific error about existing email account
+        if (err.message && err.message.includes('existing account with your email')) {
+          return res.redirect('/login?error=email-exists&msg=' + encodeURIComponent(err.message));
+        }
+        
         return res.redirect('/login?error=google-auth-failed&msg=' + encodeURIComponent(err.message));
       }
       
