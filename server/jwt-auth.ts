@@ -262,9 +262,25 @@ export function setupJwtAuth(app: any) {
   
   // Add a route to check the current token
   app.get('/api/auth/status', (req: Request, res: Response) => {
+    const googleConfigured = process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET;
+    const tiktokConfigured = process.env.TIKTOK_CLIENT_ID && process.env.TIKTOK_CLIENT_SECRET && process.env.TIKTOK_CALLBACK_URL;
+
     return res.json({
       authenticated: req.isAuthenticated(),
-      user: req.isAuthenticated() ? req.user : null
+      user: req.isAuthenticated() ? req.user : null,
+      services: {
+        google: {
+          configured: !!googleConfigured,
+          enabled: !!googleConfigured,
+          loginUrl: '/auth/google'
+        },
+        tiktok: {
+          configured: !!tiktokConfigured,
+          enabled: !!tiktokConfigured,
+          loginUrl: '/api/auth/tiktok'
+        }
+      },
+      version: '1.0.0'
     });
   });
   
