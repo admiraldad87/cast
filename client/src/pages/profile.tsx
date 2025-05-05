@@ -405,9 +405,24 @@ function LeaderboardExclusionToggle({
   // Mutation for updating user preferences
   const updatePreferencesMutation = useMutation({
     mutationFn: async (excludeFromLeaderboard: boolean) => {
-      return apiRequest('PUT', '/api/user/preferences', {
-        excludeFromLeaderboard
+      const response = await fetch('/api/user/preferences', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest',
+          'X-API-Request': 'true'
+        },
+        credentials: 'include',
+        body: JSON.stringify({ excludeFromLeaderboard })
       });
+      
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || `Error ${response.status}: ${response.statusText}`);
+      }
+      
+      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/user'] });
