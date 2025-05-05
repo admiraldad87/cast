@@ -262,8 +262,12 @@ export function setupJwtAuth(app: any) {
   
   // Add a route to check the current token
   app.get('/api/auth/status', (req: Request, res: Response) => {
+    const isProduction = process.env.NODE_ENV === 'production';
     const googleConfigured = process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET;
     const tiktokConfigured = process.env.TIKTOK_CLIENT_ID && process.env.TIKTOK_CLIENT_SECRET && process.env.TIKTOK_CALLBACK_URL;
+
+    // Google auth is only enabled in production to ensure stable callback URLs
+    const googleEnabled = isProduction && !!googleConfigured;
 
     return res.json({
       authenticated: req.isAuthenticated(),
@@ -271,7 +275,7 @@ export function setupJwtAuth(app: any) {
       services: {
         google: {
           configured: !!googleConfigured,
-          enabled: !!googleConfigured,
+          enabled: googleEnabled,
           loginUrl: '/auth/google'
         },
         tiktok: {
