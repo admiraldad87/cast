@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Key, Upload, Users, BarChart3, AlertTriangle, Trash2 } from 'lucide-react';
+import { Loader2, Key, Upload, Users, BarChart3, AlertTriangle, Trash2, Shield } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import type { User } from '@db/schema';
 import { useQueryClient, useQuery, useMutation } from '@tanstack/react-query';
@@ -23,6 +23,7 @@ import {
   DialogFooter,
   DialogClose
 } from '@/components/ui/dialog';
+import { Switch } from '@/components/ui/switch';
 import { useMemo, useState } from 'react';
 import { apiRequest } from '@/lib/queryClient';
 
@@ -387,6 +388,66 @@ export default function ProfilePage() {
           </div>
         </CardContent>
       </Card>
+    </div>
+  );
+}
+
+// Component for toggling leaderboard exclusion preference
+function LeaderboardExclusionToggle({
+  user
+}: {
+  user: { id: number, excludeFromLeaderboard?: boolean, username: string }
+}) {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [checked, setChecked] = useState(user?.excludeFromLeaderboard || false);
+
+  // Mutation for updating user preferences
+  const updatePreferencesMutation = useMutation({
+    mutationFn: async (excludeFromLeaderboard: boolean) => {
+      return apiRequest('PUT', '/api/user/preferences', {
+        excludeFromLeaderboard
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/user'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/bass-coins/leaderboard'] });
+      
+      toast({
+        title: 'Preferences Updated',
+        description: checked 
+          ? 'You have been excluded from Bass Coins leaderboards.' 
+          : 'You will now appear in Bass Coins leaderboards.',
+      });
+    },
+    onError: (error: any) => {
+      // Revert the UI state on error
+      setChecked(!checked);
+      
+      toast({
+        title: 'Failed to Update Preferences',
+        description: error.message || 'An error occurred while updating your preferences.',
+        variant: 'destructive',
+      });
+    }
+  });
+
+  const handleToggleChange = async (value: boolean) => {
+    setChecked(value);
+    updatePreferencesMutation.mutate(value);
+  };
+
+  return (
+    <div className="flex items-center space-x-2">
+      <Switch 
+        id="leaderboard-exclusion"
+        checked={checked}
+        onCheckedChange={handleToggleChange}
+        disabled={updatePreferencesMutation.isPending}
+      />
+      {updatePreferencesMutation.isPending && (
+        <Loader2 className="h-4 w-4 animate-spin text-muted-foreground ml-2" />
+      )}
     </div>
   );
 }
