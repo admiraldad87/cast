@@ -159,62 +159,60 @@ export async function setupGoogleAuth(app: express.Express): Promise<boolean> {
       const generatedPassword = randomBytes(16).toString('hex');
       const hashedPassword = await crypto.hash(generatedPassword);
       
-      // Define the basic properties that are guaranteed to exist in schema
-      const userValues = {
-        username,
-        password: hashedPassword,
-        email: profile.emails?.[0]?.value || `${username}@google.placeholder.com`,
-        emailVerified: true, // Auto-verify for Google logins
-        avatarUrl: profile._json.picture || null,
-      };
-      
-      // Log user creation attempt but without sensitive information
-      console.log('Creating new Google user with values:', {
-        ...userValues,
-        password: '[REDACTED]' // Don't log the actual password
-      });
-      
-      // First insert the basic user
-      const [newUser] = await db
-        .insert(users)
-        .values(userValues)
-        .returning();
+      try {
+        // Define the basic properties that are guaranteed to exist in schema
+        const userValues = {
+          username,
+          password: hashedPassword,
+          email: profile.emails?.[0]?.value || `${username}@google.placeholder.com`,
+          email_verified: true, // Auto-verify for Google logins
+          avatar_url: profile._json.picture || null,
+        };
         
-      // Then update with Google-specific info in a separate query
-      if (newUser && newUser.id) {
-        await db
-          .update(users)
-          .set({
-            googleId: profile.id,
-            googleProfileUrl: profile._json.picture || null
-          })
-          .where(eq(users.id, newUser.id));
-          
-        // Retrieve the updated user with Google info
-        const [updatedUser] = await db
-          .select()
-          .from(users)
-          .where(eq(users.id, newUser.id))
-          .limit(1);
-          
-        console.log('Successfully created and updated Google user with ID:', updatedUser.id);
+        // Log user creation attempt but without sensitive information
+        console.log('Creating new Google user with values:', {
+          ...userValues,
+          password: '[REDACTED]' // Don't log the actual password
+        });
+        
+        // First insert the basic user with raw SQL query to ensure column names match exactly
+        const createUserResult = await db.execute`
+          INSERT INTO users (username, password, email, email_verified, avatar_url) 
+          VALUES (${userValues.username}, ${userValues.password}, ${userValues.email}, ${userValues.email_verified}, ${userValues.avatar_url}) 
+          RETURNING *
+        `;
+        
+        if (!createUserResult || !createUserResult.rows || createUserResult.rows.length === 0) {
+          throw new Error('Failed to create user - no rows returned');
+        }
+        
+        const newUser = createUserResult.rows[0];
+        console.log('Successfully created basic user with ID:', newUser.id);
+        
+        // Update with Google-specific info using raw SQL to ensure column names match DB exactly
+        const googleUpdateResult = await db.execute`
+          UPDATE users 
+          SET google_id = ${profile.id}, google_profile_url = ${profile._json.picture || null} 
+          WHERE id = ${newUser.id} 
+          RETURNING *
+        `;
+        
+        if (!googleUpdateResult || !googleUpdateResult.rows || googleUpdateResult.rows.length === 0) {
+          console.warn('Failed to update Google fields, using basic user');
+          return done(null, newUser);
+        }
+        
+        const updatedUser = googleUpdateResult.rows[0];
+        console.log('Successfully updated user with Google info, ID:', updatedUser.id);
         
         // Use the updated user for the rest of the function
         return done(null, updatedUser);
+      } catch (insertError) {
+        console.error('Error creating new Google user:', insertError);
+        return done(new Error('Failed to create user account with Google authentication'));
       }
       
-      // If for some reason we couldn't update the user with Google info,
-      // still return the basic user so login works
-      console.log('Created basic user (without Google info) with ID:', newUser.id);
-      
-      return done(null, {
-        id: newUser.id,
-        username: newUser.username,
-        email: newUser.email,
-        isAdmin: newUser.isAdmin || false,
-        avatarUrl: newUser.avatarUrl,
-        emailVerified: newUser.emailVerified
-      });
+      // This part is now handled inside the try/catch block above
     } catch (err) {
       console.error('Google authentication error:', err);
       
@@ -254,6 +252,37 @@ export async function setupGoogleAuth(app: express.Express): Promise<boolean> {
       session: true 
     }),
     (req, res) => {
+      // Check if authentication was successful
+      if (!req.user) {
+        console.error('Google auth callback: Authentication successful but no user object');
+        return res.redirect('/login?error=missing-user');
+      }
+      
+      // Get the JWT sign function from JWT auth
+      const jwt = require('jsonwebtoken');
+      const JWT_SECRET = process.env.JWT_SECRET || process.env.REPL_ID || 'fishing-app-jwt-secret';
+      
+      // Create a JWT token with the user information
+      const token = jwt.sign({ 
+        id: req.user.id, 
+        username: req.user.username,
+        isAdmin: !!req.user.isAdmin
+      }, JWT_SECRET, { 
+        expiresIn: '7d' // Token expires in 7 days
+      });
+      
+      // Set the token as a cookie for future requests
+      res.cookie('token', token, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
+      });
+      
+      console.log('Google authentication successful for user:', { 
+        id: req.user.id, 
+        username: req.user.username 
+      });
+      
       // Successful authentication, redirect to home or a success page
       res.redirect('/');
     }
