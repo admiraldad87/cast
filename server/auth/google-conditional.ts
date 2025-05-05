@@ -26,11 +26,37 @@ export async function setupGoogleAuth(app: express.Express): Promise<boolean> {
     return false;
   }
 
-  console.log('Setting up Google authentication with available credentials');
+  // In development mode, just set up a placeholder route that shows a message
+  const isProduction = process.env.NODE_ENV === 'production';
+  if (!isProduction) {
+    console.log('Google authentication disabled in development mode - will only work in production');
+    
+    // Add placeholder routes that explain why Google auth is disabled in dev
+    app.get('/auth/google', (req, res) => {
+      res.send(`
+        <html>
+          <head><title>Google Auth Disabled in Development</title></head>
+          <body style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 2rem;">
+            <h1>Google Authentication is Disabled in Development</h1>
+            <p>Google login is only enabled in the production environment.</p>
+            <p>For development testing, please use regular username/password login.</p>
+            <p><a href="/login">Return to Login Page</a></p>
+          </body>
+        </html>
+      `);
+    });
+    
+    app.get('/auth/google/callback', (req, res) => {
+      res.redirect('/login?msg=google-auth-dev-disabled');
+    });
+    
+    return false;
+  }
 
-  // Configure the Google OAuth strategy
-  // In all environments, only use the production URL
-  // For Google OAuth callback to work properly, it must be registered in Google Console
+  console.log('Setting up Google authentication for production environment');
+
+  // In production, use the stable production callback URL
+  // This URL must be registered in Google Cloud Console
   const callbackURL = `https://${process.env.REPL_SLUG || 'ourcasts'}.replit.app/auth/google/callback`;
   
   console.log('Using production callback URL for Google auth:', callbackURL);
