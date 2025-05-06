@@ -349,14 +349,14 @@ if (isProduction) {
     try {
       // In Replit environment, we need port 5000 for the workflow
       const preferredPort = 5000;
-      console.log(`Trying to start server on preferred port ${preferredPort}...`);
+      console.log(`Trying to start server on port ${preferredPort}...`);
       
       // Attempt to start the server directly on the preferred port
       server.once('error', (err: NodeJS.ErrnoException) => {
         if (err.code === 'EADDRINUSE') {
           console.error(`Port ${preferredPort} is already in use. Finding alternative port...`);
           
-          // Find an available port
+          // Find an available port starting at 3000
           findPort(3000)
             .then(availablePort => {
               console.log(`Starting server on alternative port ${availablePort}...`);
@@ -378,7 +378,7 @@ if (isProduction) {
         process.env.PORT = address.port.toString();
       });
       
-      // First try to listen on preferred port
+      // Listen on preferred port
       server.listen(preferredPort, '0.0.0.0');
     } catch (error) {
       console.error('Error starting server:', error);

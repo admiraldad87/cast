@@ -8,7 +8,8 @@
 import passport from 'passport';
 import express from 'express';
 import { setupTikTokAuth } from './tiktok-conditional';
-import { setupGoogleAuth } from './google-conditional';
+// Import the fixed Google authentication implementation
+import { setupGoogleAuth } from './fix-google-auth';
 
 export async function setupAuthentication(app: express.Express) {
   // Initialize passport

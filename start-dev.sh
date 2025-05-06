@@ -1,9 +1,13 @@
 #!/bin/bash
-# Custom startup script for OurCasts development environment
 
-# Set environment variables
-export PORT=5001
+# Start the proxy in the background
+echo "🔄 Starting port proxy (5000 -> 5001)..."
+node replit-proxy-5001.cjs &
+PROXY_PID=$!
 
-# Start the application
-echo "Starting OurCasts on port $PORT..."
+# Start the server 
+echo "🚀 Starting main application server..."
 npm run dev
+
+# If the main server exits, also kill the proxy
+kill $PROXY_PID

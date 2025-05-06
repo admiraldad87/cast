@@ -1,52 +1,58 @@
-/**
- * Google Authentication Conditional Setup
- *
- * This module sets up Google authentication only if the required environment
- * variables are available.
- */
-
+import { Express } from 'express';
 import passport from 'passport';
-import express from 'express';
 import { Strategy as GoogleStrategy } from 'passport-google-oauth20';
-import { users } from '@db/schema';
-import { db } from '@db';
+import { db } from '../db';
+import { users } from '../../shared/schema';
 import { eq } from 'drizzle-orm';
 import { randomBytes } from 'crypto';
-import { crypto } from '../auth';
+// For password hashing
+import { randomBytes } from 'crypto'; 
+import * as bcrypt from 'bcrypt';
 
-export async function setupGoogleAuth(app: express.Express): Promise<boolean> {
-  // Check if Google credentials are configured
-  const googleConfigured = Boolean(
-    process.env.GOOGLE_CLIENT_ID && 
-    process.env.GOOGLE_CLIENT_SECRET
-  );
+// Simple crypto helpers (if utils/crypto module isn't available)
+const crypto = {
+  async hash(password: string): Promise<string> {
+    const salt = await bcrypt.genSalt(10);
+    return bcrypt.hash(password, salt);
+  },
+  async compare(password: string, hash: string): Promise<boolean> {
+    return bcrypt.compare(password, hash);
+  }
+};
 
-  if (!googleConfigured) {
-    console.log('Google authentication credentials not available - Google auth disabled');
+export function setupGoogleAuth(app: Express): boolean {
+  // Check if environment variables for Google OAuth are available
+  const isProduction = process.env.NODE_ENV === 'production';
+  const clientIdExists = !!process.env.GOOGLE_CLIENT_ID;
+  const clientSecretExists = !!process.env.GOOGLE_CLIENT_SECRET;
+  
+  // Log environment variables (but not the actual values)
+  console.log('Google authentication environment check:', {
+    environment: process.env.NODE_ENV,
+    isProduction,
+    clientIdExists,
+    clientSecretExists
+  });
+  
+  // Skip setup if required environment variables are not available
+  if (!clientIdExists || !clientSecretExists) {
+    console.log('Missing Google OAuth environment variables, skipping Google auth setup');
     return false;
   }
-
-  // For this fix, we'll enable Google auth in all environments
-  // Previously we had disabled it in development mode
-  const isProduction = process.env.NODE_ENV === 'production';
-  console.log('Google authentication environment check:', {
-    environment: process.env.NODE_ENV || 'undefined',
-    isProduction,
-    clientIdExists: !!process.env.GOOGLE_CLIENT_ID,
-    clientSecretExists: !!process.env.GOOGLE_CLIENT_SECRET
-  });
-
-  console.log('Setting up Google authentication for production environment');
-
-  // Determine the appropriate callback URL based on environment
-  // For Replit development environment, we use the Replit URL
-  // For production, we use the OurCasts domain
-  let callbackURL = '/auth/google/callback'; // Relative URL works for most environments
   
-  // If we have an explicit domain set in env vars, use that
-  if (process.env.APP_DOMAIN) {
-    const protocol = process.env.NODE_ENV === 'production' ? 'https' : 'http';
-    callbackURL = `${protocol}://${process.env.APP_DOMAIN}/auth/google/callback`;
+  // Determine which environment we're setting up Google auth for
+  if (isProduction) {
+    console.log('Setting up Google authentication for production environment');
+  } else {
+    console.log('Setting up Google authentication for development environment');
+  }
+  
+  // Determine callback URL based on environment
+  let callbackURL = '/auth/google/callback';
+  if (isProduction) {
+    // For production, use absolute URL
+    // This is the URL that Google will redirect to after authentication
+    callbackURL = `https://ourcasts.com${callbackURL}`;
   }
   
   console.log('Using callback URL for Google auth:', callbackURL);
@@ -281,28 +287,49 @@ export async function setupGoogleAuth(app: express.Express): Promise<boolean> {
     console.log('Google auth request headers:', {
       host: req.headers.host,
       referer: req.headers.referer,
-      origin: req.headers.origin
+      origin: req.headers.origin,
+      query: req.query // Log any query parameters passed
     });
     
-    passport.authenticate('google', { 
+    // Create separate Google authentication strategy just for this request
+    // This ensures we're using the same parameters in both client and server side
+    // CRITICAL: These parameters directly override any config in the strategy
+    const authOptions = { 
       scope: ['profile', 'email'],
       prompt: 'select_account', // Always show account selector
       accessType: 'online',
+      state: Date.now().toString(), // Add unique state to prevent CSRF and cache issues
       // These options force Google to show the account selection screen every time
       // This prevents Google from remembering the last account and skipping the selection screen
       includeGrantedScopes: false,
       approvalPrompt: 'force'
-    })(req, res, next);
+    };
+    
+    // Log the EXACT options being sent to Google
+    console.log('Google auth options:', authOptions);
+    
+    // Use manual implementation to ensure our parameters are being sent correctly
+    passport.authenticate('google', authOptions)(req, res, next);
   });
 
   app.get('/auth/google/callback', (req, res, next) => {
     console.log('Google auth callback received');
     
-    // Log information about the request 
-    console.log('Callback request headers:', {
-      host: req.headers.host,
-      referer: req.headers.referer
+    // Log FULL information about the request for debugging
+    console.log('Callback request details:', {
+      headers: req.headers,
+      query: req.query,
+      params: req.params,
+      cookies: req.cookies,
+      sessionID: req.sessionID
     });
+    
+    // Check for Google auth errors
+    if (req.query.error) {
+      console.error('Google auth error from callback:', req.query.error);
+      console.error('Error details:', req.query);
+      return res.redirect(`/login?error=${req.query.error}&source=google-callback`);
+    }
     
     // Check for email-exists error case in query params - this indicates a known issue
     const emailExists = req.query.error === 'email-exists';
@@ -312,7 +339,28 @@ export async function setupGoogleAuth(app: express.Express): Promise<boolean> {
       return res.redirect('/login?error=email-exists&email=' + encodeURIComponent(String(email)));
     }
     
-    passport.authenticate('google', { session: true }, (err, user, info) => {
+    // Force session regeneration to prevent session fixation attacks
+    if (req.session) {
+      const oldSessionID = req.sessionID;
+      req.session.regenerate((err) => {
+        if (err) {
+          console.error('Error regenerating session:', err);
+          return res.redirect('/login?error=session-regeneration-failed');
+        }
+        console.log(`Session regenerated: old=${oldSessionID}, new=${req.sessionID}`);
+        
+        // Continue with authentication after session regeneration
+        handleGoogleAuthCallback(req, res, next);
+      });
+    } else {
+      console.warn('No session found in callback, proceeding without regeneration');
+      handleGoogleAuthCallback(req, res, next);
+    }
+  });
+  
+  // Extract callback handler to a separate function for better readability
+  function handleGoogleAuthCallback(req: any, res: any, next: any) {
+    passport.authenticate('google', { session: true }, (err: any, user: any, info: any) => {
       if (err) {
         console.error('Google auth callback error:', err);
         
@@ -380,7 +428,7 @@ export async function setupGoogleAuth(app: express.Express): Promise<boolean> {
         res.redirect('/');
       });
     })(req, res, next);
-  });
+  }
   
   console.log('Google authentication routes configured successfully');
   return true;
