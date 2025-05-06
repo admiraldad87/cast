@@ -8,8 +8,8 @@
 import passport from 'passport';
 import express from 'express';
 import { setupTikTokAuth } from './tiktok-conditional';
-// Import the fixed Google authentication implementation
-import { setupGoogleAuth } from './fix-google-auth';
+// Import the COMPLETELY rewritten Google authentication implementation
+import { setupGoogleAuth } from './google-auth-fixed';
 
 export async function setupAuthentication(app: express.Express) {
   // Initialize passport
@@ -76,48 +76,10 @@ export async function setupAuthentication(app: express.Express) {
     });
   });
 
-  // Setup Google auth routes
+  // Setup Google auth routes - now implemented directly in google-auth-fixed.ts
   if (googleConfigured) {
-    // Google login route
-    app.get('/auth/google', passport.authenticate('google', {
-      scope: ['profile', 'email']
-    }));
-
-    // Google callback route
-    app.get('/auth/google/callback', 
-      passport.authenticate('google', { 
-        failureRedirect: '/auth?mode=login',
-        session: true
-      }),
-      (req: express.Request, res: express.Response) => {
-        // Handle successful authentication and create JWT
-        if (req.user) {
-          // Import the JWT sign function from jwt-auth
-          const jwt = require('jsonwebtoken');
-          const JWT_SECRET = process.env.JWT_SECRET || process.env.REPL_ID || 'fishing-app-jwt-secret';
-          
-          // Create JWT token
-          const token = jwt.sign({ 
-            id: req.user.id, 
-            username: req.user.username 
-          }, JWT_SECRET, { expiresIn: '7d' });
-
-          // Set both cookie and session
-          res.cookie('token', token, {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === 'production',
-            maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
-          });
-          
-          // Redirect to app or saved redirect URL
-          const redirectUrl = req.session.redirectUrl || '/';
-          delete req.session.redirectUrl;
-          res.redirect(redirectUrl);
-        } else {
-          res.redirect('/auth?mode=login&error=authentication_failed');
-        }
-      }
-    );
+    // Routes are already set up in the google-auth-fixed.ts module
+    console.log('Google authentication routes configured via specialized module');
 
     // Google auth status endpoint
     app.get('/api/auth/google/status', (req: express.Request, res: express.Response) => {

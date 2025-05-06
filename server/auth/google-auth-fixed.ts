@@ -1,0 +1,256 @@
+/**
+ * COMPLETELY REWRITTEN Google Authentication Strategy
+ * 
+ * This implementation resolves issues with:
+ * 1. Google account selection not appearing
+ * 2. Authentication failing for both new and existing accounts
+ * 3. Inconsistent user account linking with Google identities
+ */
+
+import express from 'express';
+import passport from 'passport';
+import { Strategy as GoogleStrategy } from 'passport-google-oauth20';
+import { db } from '../db';
+import { users } from '../../shared/schema';
+import { eq } from 'drizzle-orm';
+import * as bcrypt from 'bcrypt';
+import { randomBytes } from 'crypto';
+
+// Crypto utilities for password handling
+const crypto = {
+  async hash(password: string): Promise<string> {
+    const salt = await bcrypt.genSalt(10);
+    return bcrypt.hash(password, salt);
+  }
+};
+
+/**
+ * Sets up Google Authentication strategy and routes
+ */
+export function setupGoogleAuth(app: express.Express): boolean {
+  console.log('Initializing fixed Google authentication...');
+  
+  // Check if required environment variables exist
+  if (!process.env.GOOGLE_CLIENT_ID || !process.env.GOOGLE_CLIENT_SECRET) {
+    console.error('Missing Google OAuth credentials - GOOGLE_CLIENT_ID or GOOGLE_CLIENT_SECRET not set');
+    return false;
+  }
+  
+  // Configure callback URL based on environment
+  const isProduction = process.env.NODE_ENV === 'production';
+  const baseCallbackUrl = '/auth/google/callback';
+  const callbackURL = isProduction 
+    ? `https://ourcasts.com${baseCallbackUrl}`
+    : baseCallbackUrl;
+  
+  console.log(`Google Auth: Using callback URL: ${callbackURL}`);
+  
+  // Setup Google strategy with carefully selected options
+  passport.use(new GoogleStrategy({
+    clientID: process.env.GOOGLE_CLIENT_ID,
+    clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+    callbackURL,
+    scope: ['profile', 'email'],
+    
+    // Critical options for ensuring account selection screen shows
+    prompt: 'select_account',
+    accessType: 'offline',
+    includeGrantedScopes: false,
+    
+    // Pass the request to the callback
+    passReqToCallback: true
+  }, async (req, accessToken, refreshToken, profile, done) => {
+    console.log(`Google Auth: Processing authentication for profile ID ${profile.id}`);
+    
+    try {
+      // STEP 1: Check if user already exists with this Google ID
+      const existingGoogleUsers = await db
+        .select()
+        .from(users)
+        .where(eq(users.googleId, profile.id));
+      
+      if (existingGoogleUsers.length > 0) {
+        console.log(`Google Auth: Found existing user with Google ID ${profile.id}`);
+        const user = existingGoogleUsers[0];
+        
+        // Update profile picture if needed
+        if (profile._json?.picture && profile._json.picture !== user.googleProfileUrl) {
+          await db
+            .update(users)
+            .set({ 
+              googleProfileUrl: profile._json.picture,
+              avatarUrl: user.avatarUrl || profile._json.picture
+            })
+            .where(eq(users.id, user.id));
+        }
+        
+        return done(null, user);
+      }
+      
+      // STEP 2: If no match by Google ID, try to find user by email
+      if (profile.emails && profile.emails.length > 0) {
+        const email = profile.emails[0].value;
+        console.log(`Google Auth: Checking for existing user with email ${email}`);
+        
+        const existingEmailUsers = await db
+          .select()
+          .from(users)
+          .where(eq(users.email, email));
+        
+        if (existingEmailUsers.length > 0) {
+          const user = existingEmailUsers[0];
+          console.log(`Google Auth: Found existing user with email ${email}, linking Google account`);
+          
+          // Link this Google account to the existing user
+          await db
+            .update(users)
+            .set({ 
+              googleId: profile.id,
+              googleProfileUrl: profile._json?.picture || null,
+              avatarUrl: user.avatarUrl || profile._json?.picture || null,
+              emailVerified: true
+            })
+            .where(eq(users.id, user.id));
+          
+          return done(null, user);
+        }
+      }
+      
+      // STEP 3: No existing user found, create a new account
+      console.log(`Google Auth: Creating new user for Google profile ${profile.id}`);
+      
+      // Create a username based on email or name
+      let username = '';
+      
+      if (profile.emails && profile.emails.length > 0) {
+        // Use part before @ in email
+        username = profile.emails[0].value.split('@')[0];
+      } else if (profile.displayName) {
+        // Use display name with spaces removed
+        username = profile.displayName.replace(/\s+/g, '');
+      } else {
+        // Last resort, use a timestamp
+        username = `user_${Date.now()}`;
+      }
+      
+      // Add a Google-specific suffix to ensure uniqueness
+      username = `${username}_g${profile.id.substring(0, 6)}`;
+      
+      // Get email from profile
+      const email = profile.emails && profile.emails.length > 0
+        ? profile.emails[0].value
+        : `${username}@placeholder.com`;
+      
+      // Generate a random secure password
+      const randomPassword = randomBytes(16).toString('hex');
+      const hashedPassword = await crypto.hash(randomPassword);
+      
+      // Insert the new user
+      const insertedUsers = await db
+        .insert(users)
+        .values({
+          username,
+          email,
+          password: hashedPassword,
+          googleId: profile.id,
+          googleProfileUrl: profile._json?.picture || null,
+          avatarUrl: profile._json?.picture || null,
+          emailVerified: true
+        })
+        .returning();
+      
+      if (!insertedUsers || insertedUsers.length === 0) {
+        return done(new Error('Failed to create new user account'));
+      }
+      
+      const newUser = insertedUsers[0];
+      console.log(`Google Auth: Successfully created new user with ID ${newUser.id}`);
+      
+      return done(null, newUser);
+      
+    } catch (error) {
+      console.error('Google Auth Error:', error);
+      return done(error);
+    }
+  }));
+  
+  // Initial Google authentication route with force-selection options
+  app.get('/auth/google', (req, res, next) => {
+    console.log('Google Auth: Initiating authentication flow');
+    
+    const options = {
+      scope: ['profile', 'email'],
+      prompt: 'select_account',
+      accessType: 'offline',
+      includeGrantedScopes: false,
+      // Using a unique state with timestamp helps prevent caching issues
+      state: `auth_${Date.now()}`,
+      hd: '*' // Allow all hosted domains
+    };
+    
+    passport.authenticate('google', options)(req, res, next);
+  });
+  
+  // Google callback processing route
+  app.get('/auth/google/callback', (req, res, next) => {
+    console.log('Google Auth: Processing callback');
+    
+    // Check for Google-provided errors
+    if (req.query.error) {
+      console.error(`Google Auth: Received error: ${req.query.error}`);
+      return res.redirect(`/login?error=${req.query.error}`);
+    }
+    
+    // Use a custom authentication handler
+    passport.authenticate('google', { session: false }, (err, user, info) => {
+      if (err) {
+        console.error('Google Auth: Authentication error:', err);
+        return res.redirect('/login?error=google_auth_error');
+      }
+      
+      if (!user) {
+        console.error('Google Auth: No user returned from Google');
+        return res.redirect('/login?error=no_user_returned');
+      }
+      
+      // Log in the user
+      req.login(user, { session: true }, (loginErr) => {
+        if (loginErr) {
+          console.error('Google Auth: Login error:', loginErr);
+          return res.redirect('/login?error=login_failed');
+        }
+        
+        console.log(`Google Auth: Successfully logged in user ${user.id}`);
+        
+        // Create JWT token for API authentication
+        const jwt = require('jsonwebtoken');
+        const JWT_SECRET = process.env.JWT_SECRET || process.env.REPL_ID || 'ourcasts-jwt-secret';
+        
+        const token = jwt.sign({
+          id: user.id,
+          username: user.username,
+          isAdmin: !!user.isAdmin
+        }, JWT_SECRET, { expiresIn: '7d' });
+        
+        // Set JWT cookie
+        res.cookie('token', token, {
+          httpOnly: true,
+          secure: process.env.NODE_ENV === 'production',
+          maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
+        });
+        
+        // Redirect to home page or intended destination
+        let redirectUrl = '/';
+        if (req.session && typeof req.session === 'object' && 'redirectUrl' in req.session) {
+          redirectUrl = req.session.redirectUrl as string || '/';
+          delete (req.session as any).redirectUrl;
+        }
+        
+        res.redirect(redirectUrl);
+      });
+    })(req, res, next);
+  });
+  
+  console.log('Google Auth: Authentication routes configured successfully');
+  return true;
+}
