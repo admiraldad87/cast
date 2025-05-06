@@ -15,6 +15,8 @@ import { users } from '../../shared/schema';
 import { eq } from 'drizzle-orm';
 import * as bcrypt from 'bcrypt';
 import { randomBytes } from 'crypto';
+import * as fs from 'fs';
+import * as path from 'path';
 
 // Crypto utilities for password handling
 const crypto = {
@@ -27,6 +29,44 @@ const crypto = {
 /**
  * Sets up Google Authentication strategy and routes
  */
+// Function to check and fix missing updated_at column on startup
+async function ensureUpdatedAtColumnExists() {
+  try {
+    console.log('Google Auth: Checking for updated_at column in users table...');
+    
+    // Check if updated_at column exists
+    const columnCheckResult = await db.execute(`
+      SELECT column_name 
+      FROM information_schema.columns 
+      WHERE table_name = 'users' AND column_name = 'updated_at'
+    `);
+    
+    if (!columnCheckResult.rows || columnCheckResult.rows.length === 0) {
+      console.log('Google Auth: updated_at column does not exist in users table, adding it now...');
+      
+      try {
+        await db.execute(`
+          ALTER TABLE users 
+          ADD COLUMN updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+        `);
+        console.log('Google Auth: Successfully added updated_at column to users table');
+        
+        // Write successful fix to a log file
+        const logMessage = `[${new Date().toISOString()}] Successfully added updated_at column to users table\n`;
+        fs.appendFileSync(path.join(process.cwd(), 'schema-fixes.log'), logMessage);
+      } catch (alterError: any) {
+        console.error('Google Auth: Error adding updated_at column:', alterError.message);
+        // Still continue, as our code is designed to work without it
+      }
+    } else {
+      console.log('Google Auth: updated_at column already exists in users table');
+    }
+  } catch (error: any) {
+    console.error('Google Auth: Error checking database schema:', error.message);
+    // Continue anyway, as our implementation works without the column
+  }
+}
+
 export function setupGoogleAuth(app: express.Express): boolean {
   console.log('Initializing fixed Google authentication...');
   
@@ -35,6 +75,11 @@ export function setupGoogleAuth(app: express.Express): boolean {
     console.error('Missing Google OAuth credentials - GOOGLE_CLIENT_ID or GOOGLE_CLIENT_SECRET not set');
     return false;
   }
+  
+  // Check database schema and fix if needed
+  ensureUpdatedAtColumnExists().catch(error => {
+    console.error('Google Auth: Error during schema check:', error);
+  });
   
   // Configure callback URL based on environment
   const isProduction = process.env.NODE_ENV === 'production';
