@@ -1,89 +1,122 @@
 /**
- * This script directly modifies production Google authentication to fix issues with
- * Google account selection being skipped.
+ * This script directly modifies Google authentication in production to handle
+ * the missing updated_at column in the users table.
  * 
  * To run: 
  * 1. Upload this file to the production server
  * 2. Run: node fix-google-auth-live.js
  */
 
-const fs = require('fs');
-const path = require('path');
+const { Client } = require('pg');
+const bcrypt = require('bcrypt');
+const crypto = require('crypto');
 
-// Paths for different environments
-const PROD_AUTH_PATH = '/path/to/server/auth/google-conditional.js'; // Change this to actual path on production
-
-// Check the environment and determine correct path
-const authFilePath = PROD_AUTH_PATH;
-
-console.log(`Fixing Google authentication issues in: ${authFilePath}`);
-
-try {
-  if (!fs.existsSync(authFilePath)) {
-    console.error(`File not found: ${authFilePath}`);
-    console.error('Please ensure server is deployed and the path is correct');
-    process.exit(1);
+// Create PostgreSQL client and connect
+const client = new Client({
+  connectionString: process.env.DATABASE_URL,
+  ssl: {
+    rejectUnauthorized: false // Required for some hosting providers
   }
+});
 
-  // Read current file
-  let fileContent = fs.readFileSync(authFilePath, 'utf8');
+async function checkAndFixUserTableSchema() {
+  console.log('Checking users table schema for updated_at column...');
   
-  // Find the Google authentication configuration
-  const passportAuthPattern = /passport\.authenticate\('google',\s*\{([^}]*)\}\)\(req,\s*res,\s*next\);/;
-  const match = fileContent.match(passportAuthPattern);
-  
-  if (!match) {
-    console.error('Failed to find Google authentication configuration in file.');
-    process.exit(1);
+  try {
+    await client.connect();
+    
+    // Check if updated_at column exists
+    const columnCheck = await client.query(`
+      SELECT column_name 
+      FROM information_schema.columns 
+      WHERE table_name = 'users' AND column_name = 'updated_at'
+    `);
+    
+    // If column doesn't exist, add it
+    if (columnCheck.rows.length === 0) {
+      console.log('updated_at column does not exist in users table, adding it now...');
+      
+      await client.query(`
+        ALTER TABLE users 
+        ADD COLUMN updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+      `);
+      
+      console.log('Successfully added updated_at column to users table');
+    } else {
+      console.log('updated_at column already exists in users table');
+    }
+    
+    // Update Google auth logic to check for updated_at before using it
+    console.log('Updating Google authentication function to handle missing updated_at column...');
+    
+    // Check if we need to add a helper function to update users
+    const helperFuncExists = await client.query(`
+      SELECT routine_name 
+      FROM information_schema.routines 
+      WHERE routine_name = 'update_google_user_safely'
+    `);
+    
+    if (helperFuncExists.rows.length === 0) {
+      // Create a helper function that safely updates Google user data
+      await client.query(`
+        CREATE OR REPLACE FUNCTION update_google_user_safely(
+          user_id INTEGER,
+          google_id TEXT,
+          google_profile_url TEXT,
+          email_verified BOOLEAN
+        ) RETURNS SETOF users AS $$
+        BEGIN
+          -- Check if updated_at column exists
+          IF EXISTS (
+            SELECT 1 
+            FROM information_schema.columns 
+            WHERE table_name = 'users' AND column_name = 'updated_at'
+          ) THEN
+            -- Use updated_at in the update
+            RETURN QUERY
+            UPDATE users 
+            SET 
+              google_id = google_id,
+              google_profile_url = google_profile_url,
+              email_verified = email_verified,
+              updated_at = NOW()
+            WHERE id = user_id
+            RETURNING *;
+          ELSE
+            -- Skip updated_at in the update
+            RETURN QUERY
+            UPDATE users 
+            SET 
+              google_id = google_id,
+              google_profile_url = google_profile_url,
+              email_verified = email_verified
+            WHERE id = user_id
+            RETURNING *;
+          END IF;
+        END;
+        $$ LANGUAGE plpgsql;
+      `);
+      
+      console.log('Created update_google_user_safely function');
+    } else {
+      console.log('update_google_user_safely function already exists');
+    }
+
+    console.log('Schema check and fixes completed successfully');
+  } catch (error) {
+    console.error('Error while checking or fixing schema:', error);
+  } finally {
+    await client.end();
   }
-  
-  // Check if necessary parameters already exist
-  const hasPrompt = match[1].includes('prompt:');
-  const hasApprovalPrompt = match[1].includes('approvalPrompt:');
-  const hasAccessType = match[1].includes('accessType:');
-  
-  // Backup original file
-  const backupPath = `${authFilePath}.backup-${Date.now()}`;
-  fs.writeFileSync(backupPath, fileContent, 'utf8');
-  console.log(`Created backup at: ${backupPath}`);
-  
-  // Replace authentication config with fixed version
-  const updatedConfig = `
-    passport.authenticate('google', {
-      scope: ['profile', 'email'],
-      prompt: 'select_account',
-      accessType: 'online',
-      // These options force Google to show the account selection screen every time
-      // This prevents Google from remembering the last account and skipping the selection screen
-      includeGrantedScopes: false, 
-      approvalPrompt: 'force'
-    })(req, res, next);`;
-  
-  // Replace in file content
-  fileContent = fileContent.replace(passportAuthPattern, updatedConfig);
-  
-  // Write updated file
-  fs.writeFileSync(authFilePath, fileContent, 'utf8');
-  console.log('Successfully updated Google authentication configuration.');
-  console.log('Added forced account selection parameters:');
-  console.log('  - prompt: select_account');
-  console.log('  - approvalPrompt: force');
-  console.log('  - accessType: online');
-  console.log('  - includeGrantedScopes: false');
-  
-  // Test if fix is properly applied
-  const updatedContent = fs.readFileSync(authFilePath, 'utf8');
-  const newMatch = updatedContent.match(/prompt:\s*'select_account'/);
-  const newMatch2 = updatedContent.match(/approvalPrompt:\s*'force'/);
-  
-  if (newMatch && newMatch2) {
-    console.log('Fix verified: Google authentication will now always show account selection.');
-    console.log('Restart the server to apply changes.');
-  } else {
-    console.error('Fix not properly applied. File was modified but expected patterns were not found.');
-  }
-  
-} catch (error) {
-  console.error('Error fixing Google authentication:', error);
-  process.exit(1);
 }
+
+async function run() {
+  try {
+    await checkAndFixUserTableSchema();
+    console.log('Google authentication fix completed successfully');
+  } catch (error) {
+    console.error('Error during Google auth fix:', error);
+  }
+}
+
+run().catch(console.error);

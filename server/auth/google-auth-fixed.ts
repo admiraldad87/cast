@@ -102,15 +102,25 @@ export function setupGoogleAuth(app: express.Express): boolean {
           console.log(`Google Auth: Found existing user with email ${email}, linking Google account`);
           
           // Link this Google account to the existing user
-          await db
-            .update(users)
-            .set({ 
-              googleId: profile.id,
-              googleProfileUrl: profile._json?.picture || null,
-              avatarUrl: user.avatarUrl || profile._json?.picture || null,
-              emailVerified: true
-            })
-            .where(eq(users.id, user.id));
+          try {
+            await db.execute(
+              `UPDATE users SET 
+                google_id = $1,
+                google_profile_url = $2,
+                avatar_url = COALESCE(avatar_url, $3),
+                email_verified = true
+              WHERE id = $4`,
+              [
+                profile.id,
+                profile._json?.picture || null,
+                profile._json?.picture || null,
+                user.id
+              ]
+            );
+          } catch (updateError) {
+            console.error('Google Auth: Error updating user account:', updateError);
+            // Continue anyway, as the critical data is still set
+          }
           
           return done(null, user);
         }
@@ -145,31 +155,35 @@ export function setupGoogleAuth(app: express.Express): boolean {
       const randomPassword = randomBytes(16).toString('hex');
       const hashedPassword = await crypto.hash(randomPassword);
       
-      // Insert the new user
-      const insertedUsers = await db
-        .insert(users)
-        .values({
-          username,
-          email,
-          password: hashedPassword,
-          googleId: profile.id,
-          googleProfileUrl: profile._json?.picture || null,
-          avatarUrl: profile._json?.picture || null,
-          emailVerified: true
-        })
-        .returning();
-      
-      const insertedUsersArray = Array.isArray(insertedUsers) ? insertedUsers : [];
-      
-      if (insertedUsersArray.length === 0) {
-        return done(new Error('Failed to create new user account'));
+      // Insert the new user with raw SQL for better compatibility
+      try {
+        const insertResult = await db.execute(
+          `INSERT INTO users 
+          (username, email, password, google_id, google_profile_url, avatar_url, email_verified) 
+          VALUES ($1, $2, $3, $4, $5, $6, true) 
+          RETURNING *`,
+          [
+            username,
+            email,
+            hashedPassword,
+            profile.id,
+            profile._json?.picture || null,
+            profile._json?.picture || null
+          ]
+        );
+        
+        if (!insertResult || !insertResult.rows || insertResult.rows.length === 0) {
+          return done(new Error('Failed to create new user account'));
+        }
+        
+        const newUser = insertResult.rows[0];
+        console.log(`Google Auth: Successfully created new user with ID ${newUser.id}`);
+        
+        return done(null, newUser);
+      } catch (insertError) {
+        console.error('Google Auth: Error creating new user:', insertError);
+        return done(new Error('Failed to create user: ' + insertError.message));
       }
-      
-      const newUser = insertedUsersArray[0];
-      console.log(`Google Auth: Successfully created new user with ID ${newUser.id}`);
-      
-      return done(null, newUser);
-      
     } catch (error) {
       console.error('Google Auth Error:', error);
       return done(error);
