@@ -37,18 +37,57 @@ export class DatabaseStorage implements IStorage {
 
   async updateUserPreferences(userId: number, preferences: Partial<User>): Promise<User | undefined> {
     try {
-      const [updatedUser] = await db
-        .update(users)
-        .set({
-          ...preferences,
-          updatedAt: new Date()
-        })
-        .where(eq(users.id, userId))
-        .returning();
-      return updatedUser;
+      // Check if updatedAt column exists to avoid errors
+      const hasUpdatedAt = await this.checkColumnExists('users', 'updated_at');
+      
+      if (hasUpdatedAt) {
+        // Use ORM with updatedAt field
+        const [updatedUser] = await db
+          .update(users)
+          .set({
+            ...preferences,
+            updatedAt: new Date()
+          })
+          .where(eq(users.id, userId))
+          .returning();
+        return updatedUser;
+      } else {
+        // Fall back to raw SQL without updatedAt for compatibility
+        const result = await db.execute(
+          `UPDATE users 
+           SET ${Object.entries(preferences)
+              .map(([key, _], i) => {
+                // Convert camelCase to snake_case for SQL
+                const snakeKey = key.replace(/[A-Z]/g, letter => `_${letter.toLowerCase()}`);
+                return `${snakeKey} = $${i + 1}`;
+              })
+              .join(', ')}
+           WHERE id = $${Object.keys(preferences).length + 1}
+           RETURNING *`,
+          [...Object.values(preferences), userId]
+        );
+        
+        return result.rows?.[0];
+      }
     } catch (error) {
       console.error("Error updating user preferences:", error);
       return undefined;
+    }
+  }
+  
+  // Helper method to check if a column exists in a table
+  private async checkColumnExists(tableName: string, columnName: string): Promise<boolean> {
+    try {
+      const result = await db.execute(`
+        SELECT column_name 
+        FROM information_schema.columns 
+        WHERE table_name = $1 AND column_name = $2
+      `, [tableName, columnName]);
+      
+      return !!result.rows && result.rows.length > 0;
+    } catch (error) {
+      console.error(`Error checking for column ${columnName} in ${tableName}:`, error);
+      return false;
     }
   }
 }
