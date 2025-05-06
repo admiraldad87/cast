@@ -59,7 +59,7 @@ export function setupGoogleAuth(app: express.Express): boolean {
     
     // Pass the request to the callback
     passReqToCallback: true
-  }, async (req, accessToken, refreshToken, profile, done) => {
+  }, async (req: express.Request, accessToken: string, refreshToken: string, profile: any, done: (error: any, user?: any) => void) => {
     console.log(`Google Auth: Processing authentication for profile ID ${profile.id}`);
     
     try {
@@ -159,11 +159,13 @@ export function setupGoogleAuth(app: express.Express): boolean {
         })
         .returning();
       
-      if (!insertedUsers || insertedUsers.length === 0) {
+      const insertedUsersArray = Array.isArray(insertedUsers) ? insertedUsers : [];
+      
+      if (insertedUsersArray.length === 0) {
         return done(new Error('Failed to create new user account'));
       }
       
-      const newUser = insertedUsers[0];
+      const newUser = insertedUsersArray[0];
       console.log(`Google Auth: Successfully created new user with ID ${newUser.id}`);
       
       return done(null, newUser);
@@ -202,7 +204,7 @@ export function setupGoogleAuth(app: express.Express): boolean {
     }
     
     // Use a custom authentication handler
-    passport.authenticate('google', { session: false }, (err, user, info) => {
+    passport.authenticate('google', { session: false }, (err: any, user: any, info: any) => {
       if (err) {
         console.error('Google Auth: Authentication error:', err);
         return res.redirect('/login?error=google_auth_error');
@@ -214,7 +216,7 @@ export function setupGoogleAuth(app: express.Express): boolean {
       }
       
       // Log in the user
-      req.login(user, { session: true }, (loginErr) => {
+      req.login(user, { session: true }, (loginErr: any) => {
         if (loginErr) {
           console.error('Google Auth: Login error:', loginErr);
           return res.redirect('/login?error=login_failed');
