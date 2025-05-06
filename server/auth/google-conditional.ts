@@ -278,7 +278,12 @@ export async function setupGoogleAuth(app: express.Express): Promise<boolean> {
     
     passport.authenticate('google', { 
       scope: ['profile', 'email'],
-      prompt: 'select_account' // Always show account selector
+      prompt: 'select_account', // Always show account selector
+      accessType: 'online',
+      // These options force Google to show the account selection screen every time
+      // This prevents Google from remembering the last account and skipping the selection screen
+      includeGrantedScopes: false,
+      approvalPrompt: 'force'
     })(req, res, next);
   });
 
