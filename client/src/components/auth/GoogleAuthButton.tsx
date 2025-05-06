@@ -28,8 +28,9 @@ export function GoogleAuthButton({
   });
 
   const handleGoogleAuth = () => {
-    // Redirect to Google auth endpoint
-    window.location.href = '/auth/google';
+    // Redirect to Google auth endpoint with force parameters
+    // These parameters ensure Google always shows the account selection screen
+    window.location.href = '/auth/google?prompt=select_account&approval_prompt=force&include_granted_scopes=false&access_type=online';
   };
 
   // If already connected, show a "Connected" button

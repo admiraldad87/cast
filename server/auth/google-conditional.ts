@@ -56,8 +56,16 @@ export async function setupGoogleAuth(app: express.Express): Promise<boolean> {
     clientID: process.env.GOOGLE_CLIENT_ID!,
     clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
     callbackURL,
-    scope: ['profile', 'email']
-  }, async (accessToken, refreshToken, profile, done) => {
+    scope: ['profile', 'email'],
+    // Force Google to always show the account selection screen
+    // This is critical for allowing users to select different accounts
+    prompt: 'select_account',
+    accessType: 'online',
+    passReqToCallback: true, // Allows us to log additional request info
+  }, async (req, accessToken, refreshToken, profile, done) => {
+    // Log additional request information for debugging
+    console.log('Google Strategy callback triggered from IP:', req.ip);
+    console.log('User Agent:', req.headers['user-agent']);
     try {
       console.log('Google authentication successful, profile:', profile);
       
