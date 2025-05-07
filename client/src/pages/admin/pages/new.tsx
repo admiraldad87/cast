@@ -395,6 +395,8 @@ export default function PageEditorPage({ editId }: PageEditorProps = {}) {
                       {blocks.length === 0 && (
                         <div className="flex space-x-2">
                           <TermsOfServiceTemplate onImport={setBlocks} />
+                          <PrivacyPageTemplate onImport={setBlocks} />
+                          <ChildSafetyTemplate onImport={setBlocks} />
                         </div>
                       )}
                     </div>
