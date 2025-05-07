@@ -43,6 +43,7 @@ import { BlockEditor } from "@/components/cms/BlockEditor";
 import { Block, PageData } from "@/components/cms/types";
 import { PrivacyPageTemplate } from "@/components/cms/PrivacyPageTemplate";
 import { ChildSafetyTemplate } from "@/components/cms/ChildSafetyTemplate";
+import { TermsOfServiceTemplate } from "@/components/cms/TermsOfServiceTemplate";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 
@@ -393,8 +394,7 @@ export default function PageEditorPage({ editId }: PageEditorProps = {}) {
                       {/* Import templates */}
                       {blocks.length === 0 && (
                         <div className="flex space-x-2">
-                          <PrivacyPageTemplate onImport={setBlocks} />
-                          <ChildSafetyTemplate onImport={setBlocks} />
+                          <TermsOfServiceTemplate onImport={setBlocks} />
                         </div>
                       )}
                     </div>
