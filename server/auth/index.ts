@@ -10,6 +10,8 @@ import express from 'express';
 import { setupTikTokAuth } from './tiktok-conditional';
 // Import the COMPLETELY rewritten Google authentication implementation
 import { setupGoogleAuth } from './google-auth-fixed';
+// Import Facebook authentication implementation
+import { setupFacebookAuth } from './facebook-auth';
 
 export async function setupAuthentication(app: express.Express) {
   // Initialize passport
@@ -18,6 +20,7 @@ export async function setupAuthentication(app: express.Express) {
   // Setup authentication strategies (only if configuration is available)
   const tiktokConfigured = await setupTikTokAuth(app);
   const googleConfigured = await setupGoogleAuth(app);
+  const facebookConfigured = await setupFacebookAuth(app);
 
   // Setup TikTok auth routes
   if (tiktokConfigured) {
@@ -65,6 +68,11 @@ export async function setupAuthentication(app: express.Express) {
           configured: googleConfigured,
           enabled: googleConfigured,
           loginUrl: '/auth/google'
+        },
+        facebook: {
+          configured: facebookConfigured,
+          enabled: facebookConfigured,
+          loginUrl: '/auth/facebook'
         },
         tiktok: {
           configured: tiktokConfigured,
@@ -124,6 +132,7 @@ export async function setupAuthentication(app: express.Express) {
 
   return {
     tiktokConfigured,
-    googleConfigured
+    googleConfigured,
+    facebookConfigured
   };
 }
