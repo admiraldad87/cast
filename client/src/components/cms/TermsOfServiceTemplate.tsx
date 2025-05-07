@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { Block, ListBlock, ListItem } from "./types";
+import { Block } from "./types";
 import { FileText } from "lucide-react";
 
 interface TermsOfServiceTemplateProps {
@@ -13,46 +13,30 @@ export function TermsOfServiceTemplate({ onImport }: TermsOfServiceTemplateProps
   const [loaded, setLoaded] = useState(false);
 
   const handleImportTermsOfService = () => {
-    try {
-      // Generate new IDs for each block to ensure uniqueness
-      const blocksWithNewIds = termsOfServiceTemplate.map(block => {
-        // Generate a unique ID
-        const newId = generateId();
-        
-        // Special handling for list blocks
-        if (block.type === 'list') {
-          const listBlock = block as ListBlock;
-          return {
-            ...block,
-            id: newId,
-            items: listBlock.items.map(item => ({
-              ...item,
-              id: generateId()
-            }))
-          };
-        }
-        
+    const blocksWithNewIds = termsOfServiceTemplate.map(block => {
+      if (block.type === 'list' && 'items' in block) {
         return {
           ...block,
-          id: newId
+          id: crypto.randomUUID(),
+          items: block.items.map(item => ({
+            ...item,
+            id: crypto.randomUUID()
+          }))
         };
-      });
-      
-      onImport(blocksWithNewIds);
-      setLoaded(true);
-      
-      toast({
-        title: "Terms of Service Template Imported",
-        description: "The Terms of Service template has been successfully imported.",
-      });
-    } catch (error) {
-      console.error("Error importing Terms of Service template:", error);
-      toast({
-        title: "Import Failed",
-        description: "There was an error importing the Terms of Service template.",
-        variant: "destructive",
-      });
-    }
+      }
+      return {
+        ...block,
+        id: crypto.randomUUID()
+      };
+    });
+    
+    onImport(blocksWithNewIds);
+    setLoaded(true);
+    
+    toast({
+      title: "Terms of Service Template Imported",
+      description: "The Terms of Service template has been successfully imported.",
+    });
   };
 
   return (
@@ -66,10 +50,6 @@ export function TermsOfServiceTemplate({ onImport }: TermsOfServiceTemplateProps
       {loaded ? "Terms of Service Loaded" : "Load Terms of Service Template"}
     </Button>
   );
-}
-
-function generateId() {
-  return Math.random().toString(36).substring(2, 15);
 }
 
 // Terms of Service template data
