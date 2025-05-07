@@ -49,6 +49,7 @@
     "@types/jsonwebtoken": "^9.0.9",
     "@types/multer": "^1.4.12",
     "@types/nodemailer": "^6.4.17",
+    "@types/passport-facebook": "^3.0.3",
     "@types/passport-oauth2": "^1.4.17",
     "@types/react-beautiful-dnd": "^13.1.8",
     "@types/react-helmet": "^6.1.11",
