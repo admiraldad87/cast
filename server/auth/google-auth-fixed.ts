@@ -10,9 +10,9 @@
 import express from 'express';
 import passport from 'passport';
 import { Strategy as GoogleStrategy } from 'passport-google-oauth20';
-import { db } from '../db';
+import { db, pool } from '../db';
 import { users } from '../../shared/schema';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import * as bcrypt from 'bcrypt';
 import { randomBytes } from 'crypto';
 import * as fs from 'fs';
@@ -35,7 +35,7 @@ async function ensureUpdatedAtColumnExists() {
     console.log('Google Auth: Checking for updated_at column in users table...');
     
     // Check if updated_at column exists
-    const columnCheckResult = await db.execute(`
+    const columnCheckResult = await db.execute(sql`
       SELECT column_name 
       FROM information_schema.columns 
       WHERE table_name = 'users' AND column_name = 'updated_at'
@@ -45,7 +45,7 @@ async function ensureUpdatedAtColumnExists() {
       console.log('Google Auth: updated_at column does not exist in users table, adding it now...');
       
       try {
-        await db.execute(`
+        await db.execute(sql`
           ALTER TABLE users 
           ADD COLUMN updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
         `);
@@ -201,26 +201,21 @@ export function setupGoogleAuth(app: express.Express): boolean {
       const randomPassword = randomBytes(16).toString('hex');
       const hashedPassword = await crypto.hash(randomPassword);
       
-      // Insert the new user with raw SQL for better compatibility
+      // Insert the new user with safe SQL tagged template
       try {
-        const insertResult = await db.execute(`
+        // Use SQL tagged template for type-safe queries
+        const result = await db.execute(sql`
           INSERT INTO users 
           (username, email, password, google_id, google_profile_url, avatar_url, email_verified, role, facebook_id, facebook_profile_url) 
-          VALUES ($1, $2, $3, $4, $5, $6, true, $7, NULL, NULL) 
+          VALUES (${username}, ${email}, ${hashedPassword}, ${profile.id}, 
+          ${profile._json?.picture || null}, 
+          ${profile._json?.picture || null}, 
+          true, ${'user'}, NULL, NULL) 
           RETURNING *
-        `, [
-          username,
-          email,
-          hashedPassword,
-          profile.id,
-          profile._json?.picture || null,
-          profile._json?.picture || null,
-          'user'
-        ]);
+        `);
         
-        // Handle the result safely with type assertion
-        // @ts-ignore - We're working around a type issue
-        const newUser = insertResult.rows && insertResult.rows.length > 0 ? insertResult.rows[0] : null;
+        // Handle the result safely 
+        const newUser = result.rows?.[0];
         
         if (!newUser) {
           return done(new Error('Failed to create new user account'));
