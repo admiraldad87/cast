@@ -33,12 +33,13 @@ Since the automatic import script requires administrative permissions, here's a 
    - Paste it into the import dialog and confirm
 
    **Option 2: If you need to use the visual editor:**
-   - Use the block editor to add each section:
-     - Add Heading blocks for the main title and each section heading
-     - Add Paragraph blocks for the text content
-     - Add List blocks for the bulleted lists
-     - Add Callout blocks for the highlighted information
-   - Follow the structure provided in the JSON template
+   - Use the block editor to add each section by clicking the "+" button:
+     - Add "Heading" blocks for the main title and each section heading
+     - Add "Paragraph" blocks for the text content
+     - Add "List" blocks for the bulleted lists
+     - Add "Callout" blocks for the highlighted information
+   - Follow the structure provided in the tos-template.json file
+   - Remember that "Terms of Service" should be an H1 heading, while section titles should be H2
 
 5. **Set page permissions**
    - Under the permissions section, ensure:
@@ -64,8 +65,11 @@ Since the automatic import script requires administrative permissions, here's a 
 Once the page is created, make sure to link to it from appropriate locations:
 
 1. Add a link in the website footer
-2. Include a reference to it during the user registration process
+2. Include a reference to it during the user registration process:
+   - In the registration form, add text like: "By clicking Register, you agree to our [Terms of Service](/p/tos)"
+   - Make "Terms of Service" a clickable link to `/p/tos`
 3. Link to it from your Privacy Policy page
+4. Add it to the main navigation footer menu
 
 ## Notes
 

@@ -16,8 +16,8 @@
   },
   "pageBlocks": [
     {
-      "id": "header-1",
-      "type": "header",
+      "id": "heading-1",
+      "type": "heading",
       "data": {
         "text": "Terms of Service",
         "level": 1
@@ -31,8 +31,8 @@
       }
     },
     {
-      "id": "header-effective-date",
-      "type": "header",
+      "id": "heading-effective-date",
+      "type": "heading",
       "data": {
         "text": "Effective Date",
         "level": 3
@@ -46,8 +46,8 @@
       }
     },
     {
-      "id": "header-acceptance",
-      "type": "header",
+      "id": "heading-acceptance",
+      "type": "heading",
       "data": {
         "text": "1. Acceptance of Terms",
         "level": 2
@@ -61,8 +61,8 @@
       }
     },
     {
-      "id": "header-privacy",
-      "type": "header",
+      "id": "heading-privacy",
+      "type": "heading",
       "data": {
         "text": "2. Privacy and Location Data",
         "level": 2
@@ -91,6 +91,13 @@
       }
     },
     {
+      "id": "paragraph-location-privacy",
+      "type": "paragraph",
+      "data": {
+        "text": "We understand that anglers value their fishing spots as treasured discoveries. OurCasts is designed to let you share your experiences while maintaining control over exactly how much location detail you reveal. From general area descriptions to exact coordinates, you decide what others can see."
+      }
+    },
+    {
       "id": "paragraph-privacy-policy",
       "type": "paragraph",
       "data": {
@@ -98,8 +105,8 @@
       }
     },
     {
-      "id": "header-account",
-      "type": "header",
+      "id": "heading-account",
+      "type": "heading",
       "data": {
         "text": "3. Account Creation and Security",
         "level": 2
@@ -120,8 +127,8 @@
       }
     },
     {
-      "id": "header-user-content",
-      "type": "header",
+      "id": "heading-user-content",
+      "type": "heading",
       "data": {
         "text": "4. User Content and Conduct",
         "level": 2
@@ -152,13 +159,15 @@
           "Harass or harm other users or their reputation",
           "Use the Service to spam or for any illegal activities",
           "Attempt to access private fishing spots or location data of other users without permission",
+          "Try to determine exact locations of fishing spots when users have chosen not to share precise locations",
+          "Share or publish another user's private fishing locations without explicit permission",
           "Scrape or collect user data without explicit consent"
         ]
       }
     },
     {
-      "id": "header-bass-coins",
-      "type": "header",
+      "id": "heading-bass-coins",
+      "type": "heading",
       "data": {
         "text": "5. Bass Coins and Virtual Economy",
         "level": 2
@@ -179,8 +188,8 @@
       }
     },
     {
-      "id": "header-creek-data",
-      "type": "header",
+      "id": "heading-creek-data",
+      "type": "heading",
       "data": {
         "text": "6. Creek Information and Reporting",
         "level": 2
@@ -209,8 +218,8 @@
       }
     },
     {
-      "id": "header-modifications",
-      "type": "header",
+      "id": "heading-modifications",
+      "type": "heading",
       "data": {
         "text": "7. Modifications to Service and Terms",
         "level": 2
@@ -231,8 +240,8 @@
       }
     },
     {
-      "id": "header-termination",
-      "type": "header",
+      "id": "heading-termination",
+      "type": "heading",
       "data": {
         "text": "8. Termination",
         "level": 2
@@ -253,8 +262,8 @@
       }
     },
     {
-      "id": "header-disclaimer",
-      "type": "header",
+      "id": "heading-disclaimer",
+      "type": "heading",
       "data": {
         "text": "9. Disclaimer of Warranties",
         "level": 2
@@ -275,8 +284,8 @@
       }
     },
     {
-      "id": "header-limitation",
-      "type": "header",
+      "id": "heading-limitation",
+      "type": "heading",
       "data": {
         "text": "10. Limitation of Liability",
         "level": 2
@@ -290,8 +299,8 @@
       }
     },
     {
-      "id": "header-indemnification",
-      "type": "header",
+      "id": "heading-indemnification",
+      "type": "heading",
       "data": {
         "text": "11. Indemnification",
         "level": 2
@@ -305,8 +314,8 @@
       }
     },
     {
-      "id": "header-governing-law",
-      "type": "header",
+      "id": "heading-governing-law",
+      "type": "heading",
       "data": {
         "text": "12. Governing Law",
         "level": 2
@@ -320,8 +329,8 @@
       }
     },
     {
-      "id": "header-contact",
-      "type": "header",
+      "id": "heading-contact",
+      "type": "heading",
       "data": {
         "text": "13. Contact Us",
         "level": 2
