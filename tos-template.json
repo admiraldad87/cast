@@ -2,7 +2,19 @@
   "title": "Terms of Service",
   "slug": "tos",
   "description": "Official Terms of Service for OurCasts - Where every cast tells a story",
-  "blocks": [
+  "status": "published",
+  "isActive": true,
+  "permissions": {
+    "adminAccess": true,
+    "creatorAccess": true,
+    "userAccess": true,
+    "guestAccess": true
+  },
+  "metadata": {
+    "metaTitle": "Terms of Service | OurCasts",
+    "metaDescription": "Official Terms of Service for OurCasts - the platform where every cast tells a story."
+  },
+  "pageBlocks": [
     {
       "id": "header-1",
       "type": "header",

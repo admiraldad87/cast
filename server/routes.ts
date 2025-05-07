@@ -23,6 +23,7 @@ import seoRoutes from "./routes/seo-routes";
 import creatorTypesRoutes from "./routes/admin/creator-types";
 import creatorLevelsRoutes from "./routes/admin/creator-levels";
 import cmsRoutes from "./routes/cms-routes";
+import { createTosPage } from "../create-tos-page";
 import tutorialRoutes from "./routes/tutorial-routes";
 import { registerCreekReportsRoutes } from "./routes/creek-reports-routes";
 import { registerCreatorImportRoutes } from "./routes/creator-import-routes";
