@@ -265,6 +265,7 @@ export function setupJwtAuth(app: any) {
     const isProduction = process.env.NODE_ENV === 'production';
     const googleConfigured = process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET;
     const tiktokConfigured = process.env.TIKTOK_CLIENT_ID && process.env.TIKTOK_CLIENT_SECRET && process.env.TIKTOK_CALLBACK_URL;
+    const facebookConfigured = process.env.FACEBOOK_APP_ID && process.env.FACEBOOK_APP_SECRET;
 
     // Google auth is only enabled in production to ensure stable callback URLs
     const googleEnabled = isProduction && !!googleConfigured;
@@ -277,6 +278,11 @@ export function setupJwtAuth(app: any) {
           configured: !!googleConfigured,
           enabled: googleEnabled,
           loginUrl: '/auth/google'
+        },
+        facebook: {
+          configured: !!facebookConfigured,
+          enabled: !!facebookConfigured,
+          loginUrl: '/auth/facebook'
         },
         tiktok: {
           configured: !!tiktokConfigured,
