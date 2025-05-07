@@ -269,6 +269,7 @@ export default function AuthPage() {
   const { data: authStatus, isLoading: isLoadingAuthStatus } = useQuery<{
     services: {
       google?: { configured: boolean, enabled: boolean, loginUrl: string };
+      facebook?: { configured: boolean, enabled: boolean, loginUrl: string };
       tiktok?: { configured: boolean, enabled: boolean, loginUrl: string };
     }
   }>({
@@ -276,7 +277,9 @@ export default function AuthPage() {
     refetchOnWindowFocus: false
   });
 
-  const googleConfigured = authStatus?.services?.google?.configured || false;
+  // Explicitly disable Google authentication, add Facebook
+  const googleConfigured = false; // Disable Google auth completely
+  const facebookConfigured = authStatus?.services?.facebook?.configured || false;
   const tiktokConfigured = authStatus?.services?.tiktok?.configured || false;
 
   // Helper function to save the current redirect URL to the session before redirecting
