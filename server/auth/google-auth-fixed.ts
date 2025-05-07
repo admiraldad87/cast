@@ -81,12 +81,8 @@ export function setupGoogleAuth(app: express.Express): boolean {
     console.error('Google Auth: Error during schema check:', error);
   });
   
-  // Configure callback URL based on environment
-  const isProduction = process.env.NODE_ENV === 'production';
-  const baseCallbackUrl = '/auth/google/callback';
-  const callbackURL = isProduction 
-    ? `https://ourcasts.com${baseCallbackUrl}`
-    : baseCallbackUrl;
+  // Configure callback URL - use relative URL to avoid domain mismatches
+  const callbackURL = '/auth/google/callback';
   
   console.log(`Google Auth: Using callback URL: ${callbackURL}`);
   
