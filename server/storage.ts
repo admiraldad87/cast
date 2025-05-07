@@ -78,15 +78,80 @@ export class DatabaseStorage implements IStorage {
   // Helper method to check if a column exists in a table
   private async checkColumnExists(tableName: string, columnName: string): Promise<boolean> {
     try {
-      const result = await db.execute(`
-        SELECT column_name 
-        FROM information_schema.columns 
-        WHERE table_name = $1 AND column_name = $2
-      `, [tableName, columnName]);
-      
-      return !!result.rows && result.rows.length > 0;
+      // First try checking with ORM
+      try {
+        const result = await db.execute(`
+          SELECT column_name 
+          FROM information_schema.columns 
+          WHERE table_name = $1 AND column_name = $2
+        `, [tableName, columnName]);
+        
+        return !!result.rows && result.rows.length > 0;
+      } catch (ormError) {
+        console.error(`ORM error checking for column ${columnName}, trying raw query:`, ormError);
+        
+        // If ORM fails, try raw SQL as a fallback
+        // Connect directly to PostgreSQL without ORM
+        const { Client } = require('pg');
+        if (!process.env.DATABASE_URL) {
+          console.error('DATABASE_URL not set, cannot check column existence');
+          return false;
+        }
+        
+        const client = new Client({
+          connectionString: process.env.DATABASE_URL,
+          ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false
+        });
+        
+        try {
+          await client.connect();
+          const rawResult = await client.query(`
+            SELECT column_name 
+            FROM information_schema.columns 
+            WHERE table_name = $1 AND column_name = $2
+          `, [tableName, columnName]);
+          
+          await client.end();
+          return !!rawResult.rows && rawResult.rows.length > 0;
+        } catch (rawError) {
+          console.error(`Raw query error checking for column ${columnName}:`, rawError);
+          return false;
+        } finally {
+          try {
+            await client.end();
+          } catch (err) {} // Ignore error if already disconnected
+        }
+      }
     } catch (error) {
       console.error(`Error checking for column ${columnName} in ${tableName}:`, error);
+      return false;
+    }
+  }
+  
+  // Helper to add a missing column if needed
+  private async addColumnIfMissing(tableName: string, columnName: string, columnType: string, defaultValue: string): Promise<boolean> {
+    try {
+      const columnExists = await this.checkColumnExists(tableName, columnName);
+      
+      if (!columnExists) {
+        console.log(`Adding missing column ${columnName} to ${tableName} table`);
+        
+        try {
+          await db.execute(`
+            ALTER TABLE ${tableName} 
+            ADD COLUMN ${columnName} ${columnType} DEFAULT ${defaultValue}
+          `);
+          console.log(`Successfully added ${columnName} column to ${tableName}`);
+          return true;
+        } catch (alterError) {
+          console.error(`Failed to add column ${columnName}:`, alterError);
+          return false;
+        }
+      }
+      
+      return true; // Column exists or was successfully added
+    } catch (error) {
+      console.error(`Error in addColumnIfMissing for ${columnName}:`, error);
       return false;
     }
   }

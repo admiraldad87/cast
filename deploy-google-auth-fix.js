@@ -1,13 +1,18 @@
 /**
- * PRODUCTION DEPLOYMENT SCRIPT
+ * PRODUCTION DEPLOYMENT SCRIPT - COMPREHENSIVE FIX WITH ROLE SUPPORT
  * 
- * This script fixes Google authentication issues in the live environment by:
- * 1. Adding the missing updated_at column to the users table
+ * This script fixes ALL Google authentication issues in the live environment by:
+ * 1. Adding ALL missing columns to the users table (updated_at, role, etc.)
  * 2. Creating helper functions for safer user updates
  * 3. Modifying any Google-authenticated user records to ensure compatibility
+ * 4. Special handling for the 'role' column that was causing errors
  * 
  * This script is designed to be run directly on the production server.
  * No arguments needed - just run with Node.js.
+ * 
+ * IMPORTANT: This script handles the "column does not exist" errors including both
+ * the original "updated_at" column issue and the new "role" column issue that was
+ * causing the "Failed to create user: there is no parameter $1" error.
  */
 
 const { Client } = require('pg');
@@ -53,29 +58,58 @@ async function fixGoogleAuth() {
     await client.connect();
     log('Successfully connected to database');
     
-    // 1. Check if updated_at column exists in users table
-    log('Checking for updated_at column in users table...');
-    const columnCheck = await client.query(`
+    // 1. Check if all required columns exist in users table
+    log('Checking for all required columns in users table...');
+    
+    // Define all the columns that should be in the users table
+    // based on your schema.ts file
+    const requiredColumns = [
+      { name: 'updated_at', type: 'TIMESTAMP WITH TIME ZONE', default: 'NOW()' },
+      { name: 'role', type: 'TEXT', default: "'user'" },
+      { name: 'first_collection_bonus_received', type: 'BOOLEAN', default: 'false' },
+      { name: 'phone_number', type: 'TEXT', default: 'NULL' },
+      { name: 'phone_verified', type: 'BOOLEAN', default: 'false' },
+      { name: 'tiktok_id', type: 'TEXT', default: 'NULL' },
+      { name: 'tiktok_username', type: 'TEXT', default: 'NULL' },
+      { name: 'tiktok_access_token', type: 'TEXT', default: 'NULL' },
+      { name: 'tiktok_refresh_token', type: 'TEXT', default: 'NULL' },
+      { name: 'tiktok_profile_url', type: 'TEXT', default: 'NULL' },
+      { name: 'tiktok_verified', type: 'BOOLEAN', default: 'false' },
+      { name: 'google_id', type: 'TEXT', default: 'NULL' },
+      { name: 'google_profile_url', type: 'TEXT', default: 'NULL' },
+      { name: 'memos', type: 'TEXT', default: 'NULL' },
+      { name: 'theme_id', type: 'INTEGER', default: 'NULL' },
+      { name: 'exclude_from_leaderboard', type: 'BOOLEAN', default: 'false' },
+    ];
+    
+    // Get existing columns in the users table
+    const existingColumnsResult = await client.query(`
       SELECT column_name 
       FROM information_schema.columns 
-      WHERE table_name = 'users' AND column_name = 'updated_at'
+      WHERE table_name = 'users'
     `);
     
-    if (columnCheck.rows.length === 0) {
-      log('updated_at column does not exist in users table, adding it now...');
-      
-      try {
-        await client.query(`
-          ALTER TABLE users 
-          ADD COLUMN updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-        `);
-        log('Successfully added updated_at column to users table');
-      } catch (alterError) {
-        log(`Error adding updated_at column: ${alterError.message}`);
-        log('Continuing with fix process anyway...');
+    const existingColumns = existingColumnsResult.rows.map(row => row.column_name);
+    log(`Existing columns in users table: ${existingColumns.join(', ')}`);
+    
+    // Add missing columns
+    for (const column of requiredColumns) {
+      if (!existingColumns.includes(column.name)) {
+        log(`Missing column '${column.name}' detected. Adding it now...`);
+        
+        try {
+          await client.query(`
+            ALTER TABLE users 
+            ADD COLUMN ${column.name} ${column.type} DEFAULT ${column.default}
+          `);
+          log(`Successfully added ${column.name} column to users table`);
+        } catch (alterError) {
+          log(`Error adding ${column.name} column: ${alterError.message}`);
+          log('Continuing with fix process anyway...');
+        }
+      } else {
+        log(`Column '${column.name}' already exists in users table`);
       }
-    } else {
-      log('updated_at column already exists in users table');
     }
     
     // 2. Create helper function for safe user updates
@@ -93,6 +127,18 @@ async function fixGoogleAuth() {
         is_admin BOOLEAN
       ) AS $$
       BEGIN
+        -- First ensure role is set if it exists as a column
+        IF EXISTS (
+          SELECT 1 
+          FROM information_schema.columns 
+          WHERE table_name = 'users' AND column_name = 'role'
+        ) THEN
+          UPDATE users
+          SET role = COALESCE(role, 'user')
+          WHERE id = update_google_user_safely.user_id AND role IS NULL;
+        END IF;
+        
+        -- Then do the main update with or without updated_at
         IF EXISTS (
           SELECT 1 
           FROM information_schema.columns 
@@ -134,24 +180,51 @@ async function fixGoogleAuth() {
     
     log(`Found ${googleUsers.rows.length} users with Google authentication`);
     
-    // 4. Fix any potential issues with existing Google user records
+    // 4. Fix any potential issues with existing users
+    log('Ensuring all user records have required fields set...');
+    
+    // First fix all Google users
     if (googleUsers.rows.length > 0) {
-      log('Ensuring Google user records are properly set up...');
+      log('Fixing Google-authenticated users...');
       
       for (const user of googleUsers.rows) {
         try {
           // Make sure email_verified is set for Google users
           await client.query(`
             UPDATE users
-            SET email_verified = true
-            WHERE id = $1 AND (email_verified IS NULL OR email_verified = false)
+            SET 
+              email_verified = true,
+              role = COALESCE(role, 'user')
+            WHERE id = $1 AND (email_verified IS NULL OR email_verified = false OR role IS NULL)
           `, [user.id]);
           
-          log(`Updated user ${user.id} (${user.username}) Google authentication record`);
+          log(`Updated Google user ${user.id} (${user.username})`);
         } catch (userError) {
-          log(`Error updating user ${user.id}: ${userError.message}`);
+          log(`Error updating Google user ${user.id}: ${userError.message}`);
         }
       }
+    }
+    
+    // Now fix all users that might be missing the role
+    log('Fixing users with missing role field...');
+    try {
+      const result = await client.query(`
+        UPDATE users
+        SET role = 'user'
+        WHERE role IS NULL
+        RETURNING id, username
+      `);
+      
+      const updatedCount = result.rows.length;
+      log(`Fixed role for ${updatedCount} users`);
+      
+      if (updatedCount > 0) {
+        result.rows.forEach(user => {
+          log(`  - Set role='user' for user ${user.id} (${user.username})`);
+        });
+      }
+    } catch (roleError) {
+      log(`Error fixing user roles: ${roleError.message}`);
     }
     
     // 5. Create a trigger for automatically updating the updated_at column

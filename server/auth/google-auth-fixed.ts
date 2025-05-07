@@ -153,7 +153,8 @@ export function setupGoogleAuth(app: express.Express): boolean {
                 google_id = $1,
                 google_profile_url = $2,
                 avatar_url = COALESCE(avatar_url, $3),
-                email_verified = true
+                email_verified = true,
+                role = COALESCE(role, 'user')
               WHERE id = $4`,
               [
                 profile.id,
@@ -204,8 +205,8 @@ export function setupGoogleAuth(app: express.Express): boolean {
       try {
         const insertResult = await db.execute(
           `INSERT INTO users 
-          (username, email, password, google_id, google_profile_url, avatar_url, email_verified) 
-          VALUES ($1, $2, $3, $4, $5, $6, true) 
+          (username, email, password, google_id, google_profile_url, avatar_url, email_verified, role) 
+          VALUES ($1, $2, $3, $4, $5, $6, true, $7) 
           RETURNING *`,
           [
             username,
@@ -213,7 +214,8 @@ export function setupGoogleAuth(app: express.Express): boolean {
             hashedPassword,
             profile.id,
             profile._json?.picture || null,
-            profile._json?.picture || null
+            profile._json?.picture || null,
+            'user' // Set default role
           ]
         );
         
