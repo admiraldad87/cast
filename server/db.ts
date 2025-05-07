@@ -48,6 +48,8 @@ export async function validateDatabaseSchema() {
       { name: 'tiktok_verified', type: 'BOOLEAN', default: 'false' },
       { name: 'google_id', type: 'TEXT', default: 'NULL' },
       { name: 'google_profile_url', type: 'TEXT', default: 'NULL' },
+      { name: 'facebook_id', type: 'TEXT', default: 'NULL' },
+      { name: 'facebook_profile_url', type: 'TEXT', default: 'NULL' },
       { name: 'memos', type: 'TEXT', default: 'NULL' },
       { name: 'theme_id', type: 'INTEGER', default: 'NULL' },
       { name: 'exclude_from_leaderboard', type: 'BOOLEAN', default: 'false' },

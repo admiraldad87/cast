@@ -124,7 +124,10 @@ export function setupGoogleAuth(app: express.Express): boolean {
             .update(users)
             .set({ 
               googleProfileUrl: profile._json.picture,
-              avatarUrl: user.avatarUrl || profile._json.picture
+              avatarUrl: user.avatarUrl || profile._json.picture,
+              // Make sure we preserve Facebook ID fields if they exist
+              facebookId: user.facebookId,
+              facebookProfileUrl: user.facebookProfileUrl
             })
             .where(eq(users.id, user.id));
         }
@@ -146,23 +149,20 @@ export function setupGoogleAuth(app: express.Express): boolean {
           const user = existingEmailUsers[0];
           console.log(`Google Auth: Found existing user with email ${email}, linking Google account`);
           
-          // Link this Google account to the existing user
+          // Link this Google account to the existing user with Drizzle ORM
           try {
-            await db.execute(
-              `UPDATE users SET 
-                google_id = $1,
-                google_profile_url = $2,
-                avatar_url = COALESCE(avatar_url, $3),
-                email_verified = true,
-                role = COALESCE(role, 'user')
-              WHERE id = $4`,
-              [
-                profile.id,
-                profile._json?.picture || null,
-                profile._json?.picture || null,
-                user.id
-              ]
-            );
+            await db.update(users)
+              .set({
+                googleId: profile.id,
+                googleProfileUrl: profile._json?.picture || null,
+                avatarUrl: user.avatarUrl || profile._json?.picture || null,
+                emailVerified: true,
+                role: user.role || 'user',
+                // Explicitly maintain Facebook fields if they exist or set to null
+                facebookId: user.facebookId || null,
+                facebookProfileUrl: user.facebookProfileUrl || null
+              })
+              .where(eq(users.id, user.id));
           } catch (updateError) {
             console.error('Google Auth: Error updating user account:', updateError);
             // Continue anyway, as the critical data is still set
@@ -203,33 +203,35 @@ export function setupGoogleAuth(app: express.Express): boolean {
       
       // Insert the new user with raw SQL for better compatibility
       try {
-        const insertResult = await db.execute(
-          `INSERT INTO users 
-          (username, email, password, google_id, google_profile_url, avatar_url, email_verified, role) 
-          VALUES ($1, $2, $3, $4, $5, $6, true, $7) 
-          RETURNING *`,
-          [
-            username,
-            email,
-            hashedPassword,
-            profile.id,
-            profile._json?.picture || null,
-            profile._json?.picture || null,
-            'user' // Set default role
-          ]
-        );
+        const insertResult = await db.execute(`
+          INSERT INTO users 
+          (username, email, password, google_id, google_profile_url, avatar_url, email_verified, role, facebook_id, facebook_profile_url) 
+          VALUES ($1, $2, $3, $4, $5, $6, true, $7, NULL, NULL) 
+          RETURNING *
+        `, [
+          username,
+          email,
+          hashedPassword,
+          profile.id,
+          profile._json?.picture || null,
+          profile._json?.picture || null,
+          'user'
+        ]);
         
-        if (!insertResult || !insertResult.rows || insertResult.rows.length === 0) {
+        // Handle the result safely with type assertion
+        // @ts-ignore - We're working around a type issue
+        const newUser = insertResult.rows && insertResult.rows.length > 0 ? insertResult.rows[0] : null;
+        
+        if (!newUser) {
           return done(new Error('Failed to create new user account'));
         }
         
-        const newUser = insertResult.rows[0];
         console.log(`Google Auth: Successfully created new user with ID ${newUser.id}`);
         
         return done(null, newUser);
-      } catch (insertError) {
-        console.error('Google Auth: Error creating new user:', insertError);
-        return done(new Error('Failed to create user: ' + insertError.message));
+      } catch (error: any) {
+        console.error('Google Auth: Error creating new user:', error);
+        return done(new Error('Failed to create user: ' + error.message));
       }
     } catch (error) {
       console.error('Google Auth Error:', error);
