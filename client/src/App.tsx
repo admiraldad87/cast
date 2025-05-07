@@ -10,6 +10,7 @@ import AddCast from "@/pages/add-cast";
 import Creator from "@/pages/creator";
 import Creators from "@/pages/creators";
 import AuthPage from "@/pages/auth-page";
+import AuthTestPage from "@/pages/auth-test";
 import Profile from "@/pages/profile";
 import Collections from "@/pages/collections";
 import EditCreator from "@/pages/edit-creator";
@@ -164,6 +165,7 @@ function Router() {
     <MaintenanceCheck>
       <Switch>
         <Route path="/login" component={AuthPage} />
+        <Route path="/auth-test" component={() => <PublicRoute component={AuthTestPage} />} />
         <Route path="/maintenance" component={MaintenancePage} />
         <Route path="/verify-email" component={EmailVerificationPage} />
 
