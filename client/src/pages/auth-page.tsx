@@ -324,15 +324,26 @@ export default function AuthPage() {
           Continue with Apple
           <span className="text-xs ml-2 text-muted-foreground">(Coming Soon)</span>
         </Button>
-        <Button 
-          variant="outline" 
-          className="w-full" 
-          disabled
-        >
-          <SiFacebook className="mr-2 h-4 w-4" />
-          Continue with Facebook
-          <span className="text-xs ml-2 text-muted-foreground">(Coming Soon)</span>
-        </Button>
+        {facebookConfigured ? (
+          <Button 
+            variant="outline" 
+            className="w-full bg-[#1877F2] text-white hover:bg-[#166FE5]" 
+            onClick={() => handleSocialRedirect(authStatus?.services?.facebook?.loginUrl || '/auth/facebook')}
+            disabled={isLoadingAuthStatus}
+          >
+            <SiFacebook className="mr-2 h-4 w-4" />
+            {isLoadingAuthStatus ? 'Loading...' : 'Continue with Facebook'}
+          </Button>
+        ) : (
+          <Button 
+            variant="outline" 
+            className="w-full bg-[#1877F2] text-white hover:bg-[#166FE5]"
+            onClick={() => handleSocialRedirect('/auth/facebook')}
+          >
+            <SiFacebook className="mr-2 h-4 w-4" />
+            Continue with Facebook
+          </Button>
+        )}
       </div>
 
       <div className="relative mb-4">

@@ -30,6 +30,9 @@ export const users = pgTable("users", {
   // Google Authentication
   googleId: text("google_id"),
   googleProfileUrl: text("google_profile_url"),
+  // Facebook Authentication
+  facebookId: text("facebook_id"),
+  facebookProfileUrl: text("facebook_profile_url"),
   // Admin memos for user records
   memos: text("memos"),
   // User theme preference

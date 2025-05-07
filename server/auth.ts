@@ -10,6 +10,7 @@ import { db } from "@db";
 import { eq, and, or, isNull } from "drizzle-orm";
 import { Strategy as TikTokStrategy } from "passport-tiktok-auth";
 import { Strategy as GoogleStrategy } from "passport-google-oauth20";
+import { Strategy as FacebookStrategy } from "passport-facebook";
 
 const scryptAsync = promisify(scrypt);
 
@@ -67,9 +68,12 @@ declare global {
       tiktokId?: string | null;
       tiktokUsername?: string | null;
       tiktokVerified?: boolean;
-      // Google related fields
+      // Google related fields 
       googleId?: string | null;
       googleProfileUrl?: string | null;
+      // Facebook related fields
+      facebookId?: string | null;
+      facebookProfileUrl?: string | null;
     }
   }
 }
@@ -111,6 +115,12 @@ export function setupAuth(app: Express) {
   const hasGoogleConfig = Boolean(
     process.env.GOOGLE_CLIENT_ID && 
     process.env.GOOGLE_CLIENT_SECRET
+  );
+  
+  // Setup Facebook authentication if credentials are available
+  const hasFacebookConfig = Boolean(
+    process.env.FACEBOOK_APP_ID && 
+    process.env.FACEBOOK_APP_SECRET
   );
   
   // Configure Google OAuth strategy
@@ -248,6 +258,149 @@ export function setupAuth(app: Express) {
     }));
   } else {
     console.log('Google authentication credentials not available - Google auth disabled');
+  }
+  
+  // Configure Facebook OAuth strategy
+  if (hasFacebookConfig) {
+    console.log('Setting up Facebook authentication with available credentials');
+    
+    const callbackURL = process.env.NODE_ENV === 'production'
+      ? `https://${process.env.REPL_SLUG}.replit.app/auth/facebook/callback`
+      : 'http://localhost:5000/auth/facebook/callback';
+    
+    passport.use(new FacebookStrategy({
+      clientID: process.env.FACEBOOK_APP_ID!,
+      clientSecret: process.env.FACEBOOK_APP_SECRET!,
+      callbackURL,
+      profileFields: ['id', 'displayName', 'email', 'photos']
+    }, async (accessToken, refreshToken, profile, done) => {
+      try {
+        console.log('Facebook authentication successful, profile:', profile);
+        
+        // Check if the user already exists by Facebook ID
+        const [existingUserByFacebookId] = await db
+          .select()
+          .from(users)
+          .where(eq(users.facebookId, profile.id))
+          .limit(1);
+          
+        if (existingUserByFacebookId) {
+          // User exists, update their Facebook information
+          const profilePicture = profile.photos && profile.photos[0] ? profile.photos[0].value : null;
+          
+          await db
+            .update(users)
+            .set({
+              facebookProfileUrl: profilePicture,
+              avatarUrl: existingUserByFacebookId.avatarUrl || profilePicture
+            })
+            .where(eq(users.id, existingUserByFacebookId.id));
+            
+          const [updatedUser] = await db
+            .select()
+            .from(users)
+            .where(eq(users.id, existingUserByFacebookId.id))
+            .limit(1);
+            
+          return done(null, {
+            id: updatedUser.id,
+            username: updatedUser.username,
+            email: updatedUser.email,
+            isAdmin: updatedUser.isAdmin || false,
+            avatarUrl: updatedUser.avatarUrl,
+            emailVerified: updatedUser.emailVerified,
+            facebookId: updatedUser.facebookId,
+            facebookProfileUrl: updatedUser.facebookProfileUrl
+          });
+        }
+        
+        // Check if user exists with the same email
+        if (profile.emails && profile.emails[0]?.value) {
+          const [existingUserByEmail] = await db
+            .select()
+            .from(users)
+            .where(eq(users.email, profile.emails[0].value))
+            .limit(1);
+            
+          if (existingUserByEmail) {
+            // Link Facebook account to existing user
+            const profilePicture = profile.photos && profile.photos[0] ? profile.photos[0].value : null;
+            
+            await db
+              .update(users)
+              .set({
+                facebookId: profile.id,
+                facebookProfileUrl: profilePicture,
+                avatarUrl: existingUserByEmail.avatarUrl || profilePicture,
+                emailVerified: true // Auto-verify email for Facebook accounts
+              })
+              .where(eq(users.id, existingUserByEmail.id));
+              
+            const [updatedUser] = await db
+              .select()
+              .from(users)
+              .where(eq(users.id, existingUserByEmail.id))
+              .limit(1);
+              
+            return done(null, {
+              id: updatedUser.id,
+              username: updatedUser.username,
+              email: updatedUser.email,
+              isAdmin: updatedUser.isAdmin || false,
+              avatarUrl: updatedUser.avatarUrl,
+              emailVerified: updatedUser.emailVerified,
+              facebookId: updatedUser.facebookId,
+              facebookProfileUrl: updatedUser.facebookProfileUrl
+            });
+          }
+        }
+        
+        // Create a new user if they don't exist
+        // Use displayName as username if available, or use unique Facebook ID
+        let username = profile.displayName?.replace(/\s+/g, '') || '';
+        if (profile.emails && profile.emails[0]?.value) {
+          username = profile.emails[0].value.split('@')[0];
+        }
+        
+        // Make sure username is unique by adding Facebook ID
+        username = `${username}_fb${profile.id.substring(0, 6)}`;
+        
+        // Generate a random password for the new user
+        const generatedPassword = randomBytes(16).toString('hex');
+        const hashedPassword = await crypto.hash(generatedPassword);
+        
+        const profilePicture = profile.photos && profile.photos[0] ? profile.photos[0].value : null;
+        
+        const [newUser] = await db
+          .insert(users)
+          .values({
+            username,
+            password: hashedPassword,
+            email: profile.emails?.[0]?.value || `${username}@facebook.placeholder.com`,
+            facebookId: profile.id,
+            facebookProfileUrl: profilePicture,
+            avatarUrl: profilePicture,
+            emailVerified: true // Auto-verify for Facebook logins
+          })
+          .returning();
+          
+        return done(null, {
+          id: newUser.id,
+          username: newUser.username,
+          email: newUser.email,
+          isAdmin: newUser.isAdmin || false,
+          avatarUrl: newUser.avatarUrl,
+          emailVerified: newUser.emailVerified,
+          facebookId: newUser.facebookId,
+          facebookProfileUrl: newUser.facebookProfileUrl
+        });
+      } catch (err) {
+        console.error('Facebook authentication error:', err);
+        return done(err);
+      }
+    }));
+  } else {
+    console.log('Facebook authentication credentials not available - Facebook auth disabled');
   }
   
   if (hasTikTokConfig) {
