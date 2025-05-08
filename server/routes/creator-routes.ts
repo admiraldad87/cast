@@ -1,0 +1,107 @@
+import { Router } from 'express';
+import { db } from '@db';
+import { sql } from 'drizzle-orm';
+import { creators } from '@shared/schema';
+
+const router = Router();
+
+// Get random creators
+router.get('/api/creators/random', async (req, res) => {
+  try {
+    const limit = parseInt(req.query.limit as string) || 5;
+    
+    // Get random creators with their basic info
+    const randomCreators = await db.query.creators.findMany({
+      with: {
+        owner: {
+          columns: {
+            id: true,
+            username: true,
+            avatarUrl: true,
+          }
+        },
+        // Get a count of casts
+        casts: {
+          columns: {
+            id: true,
+          }
+        },
+        // Get a count of followers
+        followerRelations: {
+          columns: {
+            id: true,
+          }
+        }
+      },
+      limit,
+      orderBy: () => [sql`RANDOM()`], // Random ordering
+    });
+
+    // Transform the result to include calculated fields
+    const transformedCreators = randomCreators.map(creator => ({
+      id: creator.id,
+      creator_channel_name: creator.creator_channel_name,
+      creator_channel_description: creator.creator_channel_description,
+      creator_type: creator.creator_type,
+      avatarUrl: creator.avatarUrl,
+      level: creator.level,
+      followerCount: creator.followerRelations?.length || 0,
+      castCount: creator.casts?.length || 0,
+      owner: creator.owner ? {
+        id: creator.owner.id,
+        username: creator.owner.username,
+        avatarUrl: creator.owner.avatarUrl,
+      } : null,
+    }));
+
+    res.json(transformedCreators);
+  } catch (error) {
+    console.error('Error fetching random creators:', error);
+    res.status(500).json({ error: 'Failed to fetch random creators' });
+  }
+});
+
+// Get featured or top creators
+router.get('/api/creators/top', async (req, res) => {
+  try {
+    const limit = parseInt(req.query.limit as string) || 5;
+    
+    // Get top creators based on follower count
+    const topCreators = await db.query.creators.findMany({
+      with: {
+        owner: {
+          columns: {
+            id: true,
+            username: true,
+            avatarUrl: true,
+          }
+        },
+        followerRelations: true,
+      },
+      limit,
+    });
+
+    // Sort by follower count
+    const sortedCreators = [...topCreators].sort((a, b) => 
+      (b.followerRelations?.length || 0) - (a.followerRelations?.length || 0)
+    );
+
+    // Transform the results
+    const transformedCreators = sortedCreators.map(creator => ({
+      id: creator.id,
+      creator_channel_name: creator.creator_channel_name,
+      creator_channel_description: creator.creator_channel_description,
+      creator_type: creator.creator_type,
+      avatarUrl: creator.avatarUrl,
+      level: creator.level,
+      followerCount: creator.followerRelations?.length || 0,
+    }));
+
+    res.json(transformedCreators);
+  } catch (error) {
+    console.error('Error fetching top creators:', error);
+    res.status(500).json({ error: 'Failed to fetch top creators' });
+  }
+});
+
+export default router;
