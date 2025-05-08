@@ -11,7 +11,7 @@ import authRoutes from "./routes/auth";
 import emailDiagnosticsRoutes from "./routes/email-diagnostics";
 import creekRoutes from "./routes/creek-routes";
 import { setupFacebookDebugRoutes } from "./routes/facebook-debug";
-import { setupFacebookUrlDebugRoutes } from "./routes/debug-facebook-url";
+import { setupFacebookUrlDebugRoutes } from "./routes/facebook-debug-url";
 import weatherRoutes from "./routes/weather-routes";
 import featuredCastsRoutes from "./routes/featured-casts";
 import siteNotificationRoutes from "./routes/site-notifications";

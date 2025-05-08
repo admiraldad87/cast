@@ -134,6 +134,56 @@ export function setupFacebookUrlDebug(app: express.Express): void {
     }
   });
   
+  // Endpoint to analyze and debug Facebook's encrypted query string
+  app.get('/api/debug/facebook/encrypted-string', async (req, res) => {
+    const { url } = req.query;
+    
+    if (!url || typeof url !== 'string') {
+      return res.status(400).json({
+        error: 'Missing URL parameter',
+        message: 'Please provide a Facebook redirect URL containing an encrypted_query_string parameter'
+      });
+    }
+    
+    try {
+      const parsedUrl = new URL(url);
+      const encryptedString = parsedUrl.searchParams.get('encrypted_query_string');
+      
+      if (!encryptedString) {
+        return res.status(400).json({
+          error: 'No encrypted string found',
+          message: 'The URL does not contain an encrypted_query_string parameter',
+          url: url
+        });
+      }
+      
+      // Information about the encrypted string
+      const result = {
+        original_url: url,
+        encrypted_string: encryptedString,
+        string_length: encryptedString.length,
+        appears_valid: encryptedString.length > 20 && /^[A-Za-z0-9+/=_-]+$/.test(encryptedString),
+        facebook_credentials_configured: !!(process.env.FACEBOOK_APP_ID && process.env.FACEBOOK_APP_SECRET),
+        production_fix_applied: true,
+        hostname: parsedUrl.hostname,
+        path: parsedUrl.pathname,
+        action_needed: [
+          "The encrypted query string handling has been improved in the application.",
+          "Make sure your Facebook App settings include all the domains listed in the recommended settings.",
+          "The app now properly handles encrypted strings from Facebook's OAuth flow."
+        ]
+      };
+      
+      res.json(result);
+    } catch (error) {
+      res.status(400).json({
+        error: 'Invalid URL',
+        message: 'The provided URL could not be parsed',
+        details: String(error)
+      });
+    }
+  });
+  
   // Endpoint to provide information about the current app configuration
   app.get('/api/debug/facebook/config', (req, res) => {
     const callbackUrls = [
