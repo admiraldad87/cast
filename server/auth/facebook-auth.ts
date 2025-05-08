@@ -11,9 +11,17 @@ import { Strategy as FacebookStrategy } from 'passport-facebook';
 import { randomBytes } from 'crypto';
 import { db } from '@db';
 import { users } from '@db/schema';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { crypto } from '../auth';
 import jwt from 'jsonwebtoken';
+import { SessionData } from 'express-session';
+
+// Extend SessionData to include our redirect URL
+declare module 'express-session' {
+  interface SessionData {
+    redirectUrl?: string;
+  }
+}
 
 // JWT secret for token generation
 const JWT_SECRET = process.env.JWT_SECRET || process.env.REPL_ID || 'facebook-auth-secret';
@@ -33,8 +41,15 @@ export async function setupFacebookAuth(app: express.Express): Promise<boolean> 
   try {
     console.log('Setting up Facebook authentication with available credentials');
     
-    // Explicitly set the callback URL to the production domain
-    const callbackURL = 'https://ourcasts.com/auth/facebook/callback';
+    // Use a universal approach to callback URL
+    // Option 1: Use a relative URL (works in Facebook Canvas apps and when domain is properly configured)
+    const callbackURL = '/auth/facebook/callback';
+    
+    // Option 2: Use a fully qualified callback URL for the current environment
+    // const productionDomain = 'ourcasts.com';
+    // const callbackURL = process.env.NODE_ENV === 'production' 
+    //   ? `https://${productionDomain}/auth/facebook/callback`
+    //   : 'http://localhost:5000/auth/facebook/callback';
     
     console.log(`Facebook Auth: Using callback URL: ${callbackURL}`);
     
@@ -174,9 +189,78 @@ export async function setupFacebookAuth(app: express.Express): Promise<boolean> 
     // Configure Facebook auth routes
     
     // Main Facebook login route
-    app.get('/auth/facebook', passport.authenticate('facebook', { 
-      scope: ['email'] 
-    }));
+    app.get('/auth/facebook', (req, res, next) => {
+      // Detect if we're in development mode - this helps bypass the domain validation issues
+      if (process.env.NODE_ENV !== 'production' && process.env.BYPASS_FACEBOOK_OAUTH === 'true') {
+        console.log('Facebook Auth: Using development bypass mode');
+        // In development, we'll bypass the OAuth flow and use a direct authentication method
+        // This mock approach will create a "mocked" successful Facebook authentication
+        const mockFacebookId = 'dev_fb_12345';
+        const mockFacebookProfile = {
+          id: mockFacebookId,
+          displayName: 'Development User',
+          emails: [{ value: 'dev-user@example.com' }],
+          photos: [{ value: 'https://via.placeholder.com/150' }]
+        };
+        
+        // Try to find if a user with this Facebook ID already exists
+        db.select()
+          .from(users)
+          .where(sql`facebook_id = ${mockFacebookId}`)
+          .limit(1)
+          .then(async (existingUsers) => {
+            try {
+              let user;
+              
+              // Create a user if one doesn't exist already
+              if (existingUsers.length === 0) {
+                console.log('Facebook Auth: Creating mock development user');
+                
+                const hashedPassword = await crypto.hash('devpassword123');
+                
+                // Use raw SQL to avoid TypeScript errors with missing columns
+                const result = await db.execute(sql`
+                  INSERT INTO users 
+                  (username, email, password, facebook_id, facebook_profile_url, avatar_url, email_verified) 
+                  VALUES 
+                  ('devuser_fb', 'dev-user@example.com', ${hashedPassword}, ${mockFacebookId}, 
+                  'https://via.placeholder.com/150', 'https://via.placeholder.com/150', true)
+                  RETURNING *
+                `);
+                
+                user = result.rows?.[0];
+              } else {
+                user = existingUsers[0];
+              }
+              
+              // Log in the user
+              req.login(user, (err) => {
+                if (err) {
+                  console.error('Facebook Auth: Dev mode login error:', err);
+                  return next(err);
+                }
+                
+                // Redirect to success page
+                const redirectUrl = req.session.redirectUrl || '/';
+                delete req.session.redirectUrl;
+                res.redirect(redirectUrl);
+              });
+            } catch (error) {
+              console.error('Facebook Auth: Dev mode error:', error);
+              res.redirect('/login?error=dev-facebook-auth-failed');
+            }
+          })
+          .catch(error => {
+            console.error('Facebook Auth: Dev mode database error:', error);
+            res.redirect('/login?error=dev-facebook-db-error');
+          });
+      } else {
+        // In production, use the normal Facebook authentication flow
+        passport.authenticate('facebook', { 
+          scope: ['email'] 
+        })(req, res, next);
+      }
+    });
 
     // Facebook callback route
     app.get('/auth/facebook/callback', 
