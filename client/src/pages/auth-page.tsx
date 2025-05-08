@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -75,9 +75,23 @@ export default function AuthPage() {
     return decodeURIComponent(ref);
   });
   
-  const { login, register } = useUser();
+  const { user, login, register } = useUser();
   const { toast } = useToast();
   const [, setLocation] = useLocation();
+  
+  // Redirect logged-in users away from the auth page
+  // Only exceptions are for password reset flow or if explicitly forced to stay
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const forceStay = params.get('force') === 'true';
+    const isPasswordReset = mode === 'reset-password' && !!resetToken;
+    
+    // If user is logged in (not the guest user with id -1) and no exceptions apply
+    if (user && user.id !== -1 && !isPasswordReset && !forceStay) {
+      // Redirect to intended path or home
+      setTimeout(() => setLocation(redirectUrl || '/'), 100);
+    }
+  }, [user, mode, resetToken, redirectUrl, setLocation]);
 
   // Form for login/register
   const form = useForm<AuthFormData>({
@@ -265,8 +279,7 @@ export default function AuthPage() {
     );
   };
 
-  // Get current user to check if they're an admin
-  const { user } = useUser();
+  // Check if user is an admin
   const isAdmin = user?.isAdmin || false;
 
   // Use the auth status API to check which services are configured
