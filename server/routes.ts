@@ -355,6 +355,9 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   // Register push notification test routes
   registerPushNotificationRoutes(app);
   
+  // Register creator routes
+  app.use(creatorRoutes);
+  
   // API endpoint for testing push notifications to current user
   app.post('/api/push-notification/test', async (req, res) => {
     try {
