@@ -11,6 +11,7 @@ import authRoutes from "./routes/auth";
 import emailDiagnosticsRoutes from "./routes/email-diagnostics";
 import creekRoutes from "./routes/creek-routes";
 import { setupFacebookDebugRoutes } from "./routes/facebook-debug";
+import { setupFacebookUrlDebugRoutes } from "./routes/debug-facebook-url";
 import weatherRoutes from "./routes/weather-routes";
 import featuredCastsRoutes from "./routes/featured-casts";
 import siteNotificationRoutes from "./routes/site-notifications";
@@ -345,6 +346,10 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   // Setup Facebook debugging routes
   console.log('Setting up Facebook diagnostics endpoints');
   setupFacebookDebugRoutes(app);
+  
+  // Setup special URL debugging tools for Facebook
+  console.log('Setting up Facebook URL debug endpoints');
+  setupFacebookUrlDebugRoutes(app);
   
   // Register push notification test routes
   registerPushNotificationRoutes(app);
