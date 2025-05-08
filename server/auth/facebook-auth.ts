@@ -10,11 +10,13 @@ import express from 'express';
 import { Strategy as FacebookStrategy } from 'passport-facebook';
 import { randomBytes } from 'crypto';
 import { db } from '@db';
-import { users } from '@db/schema';
+import { users } from '@shared/schema';
 import { eq, sql } from 'drizzle-orm';
 import { crypto } from '../auth';
 import jwt from 'jsonwebtoken';
 import { SessionData } from 'express-session';
+import { setupFacebookDiagnostics } from './facebook-diagnostic';
+import { setupFacebookProductionAuth } from './facebook-production';
 
 // Extend SessionData to include our redirect URL
 declare module 'express-session' {
@@ -41,15 +43,13 @@ export async function setupFacebookAuth(app: express.Express): Promise<boolean> 
   try {
     console.log('Setting up Facebook authentication with available credentials');
     
-    // Use a universal approach to callback URL
-    // Option 1: Use a relative URL (works in Facebook Canvas apps and when domain is properly configured)
-    const callbackURL = '/auth/facebook/callback';
+    // Always use a fully qualified HTTPS callback URL for Facebook
+    // This is crucial as Facebook requires secure connections
+    const productionDomain = 'ourcasts.com';
+    const callbackURL = `https://${productionDomain}/auth/facebook/callback`;
     
-    // Option 2: Use a fully qualified callback URL for the current environment
-    // const productionDomain = 'ourcasts.com';
-    // const callbackURL = process.env.NODE_ENV === 'production' 
-    //   ? `https://${productionDomain}/auth/facebook/callback`
-    //   : 'http://localhost:5000/auth/facebook/callback';
+    // For local development, we'll rely on our bypass mechanism
+    // so the actual callback URL isn't as important
     
     console.log(`Facebook Auth: Using callback URL: ${callbackURL}`);
     
@@ -297,6 +297,9 @@ export async function setupFacebookAuth(app: express.Express): Promise<boolean> 
         facebookProfileUrl: user.facebookProfileUrl || null
       });
     });
+    
+    // Set up diagnostic endpoints to help troubleshoot Facebook auth issues
+    setupFacebookDiagnostics(app);
 
     return true;
   } catch (error) {
