@@ -294,12 +294,165 @@ export default function AdminFeaturedCastsPage() {
           </div>
         </>
       ) : (
-        <div className="mb-8">
-          <h2 className="text-2xl font-semibold mb-4">Featured Cast Promotion Settings</h2>
-          <p className="text-gray-600 mb-6">
-            Configure settings for user-paid featured cast promotions using Bass Coins.
-          </p>
-        </div>
+        <>
+          <div className="mb-8">
+            <h2 className="text-2xl font-semibold mb-4">Featured Cast Promotion Settings</h2>
+            <p className="text-gray-600 mb-6">
+              Configure settings for user-paid featured cast promotions using Bass Coins.
+            </p>
+          </div>
+          
+          {isLoadingSettings ? (
+            <div className="flex justify-center items-center h-48">
+              <Spinner size="lg" />
+            </div>
+          ) : (
+            <div className="grid md:grid-cols-2 gap-8">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Pricing Configuration</CardTitle>
+                  <CardDescription>
+                    Set pricing tiers for featuring casts with Bass Coins
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="hours24Price">24 Hours Price (Bass Coins)</Label>
+                    <Input
+                      id="hours24Price"
+                      type="number"
+                      value={formSettings.hours24Price}
+                      onChange={(e) => setFormSettings({
+                        ...formSettings,
+                        hours24Price: parseInt(e.target.value) || 0
+                      })}
+                    />
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="hours48Price">48 Hours Price (Bass Coins)</Label>
+                    <Input
+                      id="hours48Price"
+                      type="number"
+                      value={formSettings.hours48Price}
+                      onChange={(e) => setFormSettings({
+                        ...formSettings,
+                        hours48Price: parseInt(e.target.value) || 0
+                      })}
+                    />
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="hours72Price">72 Hours Price (Bass Coins)</Label>
+                    <Input
+                      id="hours72Price"
+                      type="number"
+                      value={formSettings.hours72Price}
+                      onChange={(e) => setFormSettings({
+                        ...formSettings,
+                        hours72Price: parseInt(e.target.value) || 0
+                      })}
+                    />
+                  </div>
+                </CardContent>
+              </Card>
+              
+              <Card>
+                <CardHeader>
+                  <CardTitle>System Configuration</CardTitle>
+                  <CardDescription>
+                    Control feature availability and limits
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor="isActive">Enable Promotion Feature</Label>
+                    <Switch
+                      id="isActive"
+                      checked={formSettings.isActive}
+                      onCheckedChange={(checked) => setFormSettings({
+                        ...formSettings,
+                        isActive: checked
+                      })}
+                    />
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="maxFeaturedCasts">Maximum Featured Casts</Label>
+                    <Input
+                      id="maxFeaturedCasts"
+                      type="number"
+                      value={formSettings.maxFeaturedCasts}
+                      onChange={(e) => setFormSettings({
+                        ...formSettings,
+                        maxFeaturedCasts: parseInt(e.target.value) || 0
+                      })}
+                    />
+                    <p className="text-sm text-gray-500">Maximum number of casts that can be featured at the same time</p>
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="maxUserFeaturedCasts">Maximum Per User</Label>
+                    <Input
+                      id="maxUserFeaturedCasts"
+                      type="number"
+                      value={formSettings.maxUserFeaturedCasts}
+                      onChange={(e) => setFormSettings({
+                        ...formSettings,
+                        maxUserFeaturedCasts: parseInt(e.target.value) || 0
+                      })}
+                    />
+                    <p className="text-sm text-gray-500">Maximum number of casts a single user can feature at the same time</p>
+                  </div>
+                </CardContent>
+                <CardFooter>
+                  <Button 
+                    className="w-full" 
+                    onClick={handleSavePromotionSettings}
+                    disabled={updateSettings.isPending}
+                  >
+                    {updateSettings.isPending ? (
+                      <>
+                        <Spinner className="mr-2 h-4 w-4" /> 
+                        Saving...
+                      </>
+                    ) : "Save Settings"}
+                  </Button>
+                </CardFooter>
+              </Card>
+              
+              {promotionSettings && (
+                <Card className="md:col-span-2">
+                  <CardHeader>
+                    <CardTitle>Current Status</CardTitle>
+                    <CardDescription>
+                      Information about the current promotion system status
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div className="p-4 bg-gray-50 rounded-lg">
+                        <p className="text-sm font-medium text-gray-500">Featured Casts</p>
+                        <p className="text-2xl font-bold">{promotionSettings.currentPaidCount} / {formSettings.maxFeaturedCasts}</p>
+                      </div>
+                      
+                      <div className="p-4 bg-gray-50 rounded-lg">
+                        <p className="text-sm font-medium text-gray-500">Status</p>
+                        <p className="text-2xl font-bold">{formSettings.isActive ? 'Active' : 'Disabled'}</p>
+                      </div>
+                      
+                      <div className="p-4 bg-gray-50 rounded-lg">
+                        <p className="text-sm font-medium text-gray-500">Last Updated</p>
+                        <p className="text-2xl font-bold">{promotionSettings?.updatedAt ? 
+                          new Date(promotionSettings.updatedAt).toLocaleDateString() : 'Never'}</p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+            </div>
+          )}
+        </>
       )}
 
       {selectedTab === 'current' ? (
