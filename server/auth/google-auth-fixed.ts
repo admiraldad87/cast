@@ -17,6 +17,14 @@ import * as bcrypt from 'bcrypt';
 import { randomBytes } from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
+import { SessionData } from 'express-session';
+
+// Ensure session type consistency across auth providers
+declare module 'express-session' {
+  interface SessionData {
+    redirectUrl?: string;
+  }
+}
 
 // Crypto utilities for password handling
 const crypto = {
@@ -234,17 +242,94 @@ export function setupGoogleAuth(app: express.Express): boolean {
   app.get('/auth/google', (req, res, next) => {
     console.log('Google Auth: Initiating authentication flow');
     
-    const options = {
-      scope: ['profile', 'email'],
-      prompt: 'select_account',
-      accessType: 'offline',
-      includeGrantedScopes: false,
-      // Using a unique state with timestamp helps prevent caching issues
-      state: `auth_${Date.now()}`,
-      hd: '*' // Allow all hosted domains
-    };
-    
-    passport.authenticate('google', options)(req, res, next);
+    // Detect if we're in development mode with bypass enabled
+    if (process.env.NODE_ENV !== 'production' && process.env.BYPASS_GOOGLE_OAUTH === 'true') {
+      console.log('Google Auth: Using development bypass mode');
+      // In development, we'll bypass the OAuth flow and create a mock successful authentication
+      const mockGoogleId = 'dev_google_12345';
+      
+      // Try to find if a user with this Google ID already exists
+      db.select()
+        .from(users)
+        .where(eq(users.googleId, mockGoogleId))
+        .limit(1)
+        .then(async (existingUsers) => {
+          try {
+            let user;
+            
+            // Create a user if one doesn't exist already
+            if (existingUsers.length === 0) {
+              console.log('Google Auth: Creating mock development user');
+              
+              const hashedPassword = await crypto.hash('devpassword123');
+              
+              // Use raw SQL to avoid TypeScript errors with missing columns
+              const result = await db.execute(sql`
+                INSERT INTO users 
+                (username, email, password, google_id, google_profile_url, avatar_url, email_verified, role) 
+                VALUES 
+                ('devuser_google', 'dev-google@example.com', ${hashedPassword}, ${mockGoogleId}, 
+                'https://via.placeholder.com/150', 'https://via.placeholder.com/150', true, 'user')
+                RETURNING *
+              `);
+              
+              user = result.rows?.[0];
+            } else {
+              user = existingUsers[0];
+            }
+            
+            // Log in the user
+            req.login(user, (err) => {
+              if (err) {
+                console.error('Google Auth: Dev mode login error:', err);
+                return next(err);
+              }
+              
+              // Create JWT token for API authentication
+              const jwt = require('jsonwebtoken');
+              const JWT_SECRET = process.env.JWT_SECRET || process.env.REPL_ID || 'ourcasts-jwt-secret';
+              
+              const token = jwt.sign({
+                id: user.id,
+                username: user.username,
+                isAdmin: !!user.isAdmin
+              }, JWT_SECRET, { expiresIn: '7d' });
+              
+              // Set JWT cookie
+              res.cookie('token', token, {
+                httpOnly: true,
+                secure: process.env.NODE_ENV === 'production',
+                maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
+              });
+              
+              // Redirect to success page
+              const redirectUrl = req.session.redirectUrl || '/';
+              delete req.session.redirectUrl;
+              res.redirect(redirectUrl);
+            });
+          } catch (error) {
+            console.error('Google Auth: Dev mode error:', error);
+            res.redirect('/login?error=dev-google-auth-failed');
+          }
+        })
+        .catch(error => {
+          console.error('Google Auth: Dev mode database error:', error);
+          res.redirect('/login?error=dev-google-db-error');
+        });
+    } else {
+      // In production, use the normal Google authentication flow
+      const options = {
+        scope: ['profile', 'email'],
+        prompt: 'select_account',
+        accessType: 'offline',
+        includeGrantedScopes: false,
+        // Using a unique state with timestamp helps prevent caching issues
+        state: `auth_${Date.now()}`,
+        hd: '*' // Allow all hosted domains
+      };
+      
+      passport.authenticate('google', options)(req, res, next);
+    }
   });
   
   // Google callback processing route
