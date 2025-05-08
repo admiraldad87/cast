@@ -10,6 +10,7 @@ import adminEmailRoutes from "./routes/admin-email";
 import authRoutes from "./routes/auth";
 import emailDiagnosticsRoutes from "./routes/email-diagnostics";
 import creekRoutes from "./routes/creek-routes";
+import { setupFacebookDebugRoutes } from "./routes/facebook-debug";
 import weatherRoutes from "./routes/weather-routes";
 import featuredCastsRoutes from "./routes/featured-casts";
 import siteNotificationRoutes from "./routes/site-notifications";
@@ -340,6 +341,10 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   
   // Note: WebSocket server is now initialized in server/index.ts
   // We don't need to initialize it here to avoid duplicate initialization
+  
+  // Setup Facebook debugging routes
+  console.log('Setting up Facebook diagnostics endpoints');
+  setupFacebookDebugRoutes(app);
   
   // Register push notification test routes
   registerPushNotificationRoutes(app);
