@@ -33,10 +33,8 @@ export async function setupFacebookAuth(app: express.Express): Promise<boolean> 
   try {
     console.log('Setting up Facebook authentication with available credentials');
     
-    // Configure callback URL based on environment
-    const callbackURL = process.env.NODE_ENV === 'production'
-      ? 'https://ourcasts.com/auth/facebook/callback'
-      : '/auth/facebook/callback';
+    // Explicitly set the callback URL to the production domain
+    const callbackURL = 'https://ourcasts.com/auth/facebook/callback';
     
     console.log(`Facebook Auth: Using callback URL: ${callbackURL}`);
     
