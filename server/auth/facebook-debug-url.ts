@@ -83,7 +83,7 @@ export function setupFacebookUrlDebug(app: express.Express): void {
       res.status(400).json({
         error: 'Invalid URL',
         message: 'The provided URL could not be parsed',
-        details: error.message
+        details: String(error)
       });
     }
   });
@@ -92,20 +92,30 @@ export function setupFacebookUrlDebug(app: express.Express): void {
   app.get('/api/debug/facebook/connectivity', async (req, res) => {
     try {
       // Try to reach Facebook Graph API
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 5000);
+      
       const graphResponse = await fetch('https://graph.facebook.com/v17.0/app', {
         headers: {
           'User-Agent': 'OurCasts-Connectivity-Test/1.0'
         },
-        timeout: 5000
+        signal: controller.signal
       });
       
+      clearTimeout(timeoutId);
+      
       // Try to reach Facebook login page
+      const loginController = new AbortController();
+      const loginTimeoutId = setTimeout(() => loginController.abort(), 5000);
+      
       const loginResponse = await fetch('https://www.facebook.com/v17.0/dialog/oauth', {
         headers: {
           'User-Agent': 'OurCasts-Connectivity-Test/1.0'
         },
-        timeout: 5000
+        signal: loginController.signal
       });
+      
+      clearTimeout(loginTimeoutId);
       
       res.json({
         can_reach_facebook: true,
@@ -124,7 +134,7 @@ export function setupFacebookUrlDebug(app: express.Express): void {
     } catch (error) {
       res.status(500).json({
         can_reach_facebook: false,
-        error: error.message,
+        error: String(error),
         recommendations: [
           'Check network connectivity to Facebook servers',
           'Verify that outbound connections to Facebook are not blocked',
