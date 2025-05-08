@@ -18,10 +18,11 @@ import { SessionData } from 'express-session';
 import { setupFacebookDiagnostics } from './facebook-diagnostic';
 import { setupFacebookProductionAuth } from './facebook-production';
 
-// Extend SessionData to include our redirect URL
+// Extend SessionData to include our redirect URL and callback URL
 declare module 'express-session' {
   interface SessionData {
     redirectUrl?: string;
+    facebookCallbackUrl?: string;
   }
 }
 
@@ -43,13 +44,31 @@ export async function setupFacebookAuth(app: express.Express): Promise<boolean> 
   try {
     console.log('Setting up Facebook authentication with available credentials');
     
-    // Always use a fully qualified HTTPS callback URL for Facebook
-    // This is crucial as Facebook requires secure connections
-    const productionDomain = 'ourcasts.com';
-    const callbackURL = `https://${productionDomain}/auth/facebook/callback`;
+    // For production, use ourcasts.com domain
+    // For development, dynamically detect the domain
+    // This gives us more flexibility across different environments
+    const isDevelopment = process.env.NODE_ENV !== 'production';
+    const preferredDomain = process.env.FACEBOOK_AUTH_DOMAIN || 'ourcasts.com';
     
-    // For local development, we'll rely on our bypass mechanism
-    // so the actual callback URL isn't as important
+    // Set a function that will determine the domain based on the request
+    // This will be called for each authentication attempt
+    const getDynamicCallbackUrl = (req: express.Request): string => {
+      // Always use HTTPS for production and the main domain
+      if (!isDevelopment) {
+        return `https://${preferredDomain}/auth/facebook/callback`;
+      }
+      
+      // In development, try to use the request host if available
+      // This helps with different Replit environments
+      const host = req.headers.host || req.hostname || preferredDomain;
+      const protocol = (req.headers['x-forwarded-proto'] === 'https' || req.secure) ? 'https' : 'http';
+      
+      console.log(`Facebook Auth: Dynamically generated callback URL for ${host} using ${protocol}`);
+      return `${protocol}://${host}/auth/facebook/callback`;
+    };
+    
+    // For initial setup we'll use the production domain, but the dynamic URL will be used during auth
+    const callbackURL = `https://${preferredDomain}/auth/facebook/callback`;
     
     console.log(`Facebook Auth: Using callback URL: ${callbackURL}`);
     
@@ -190,6 +209,13 @@ export async function setupFacebookAuth(app: express.Express): Promise<boolean> 
     
     // Main Facebook login route
     app.get('/auth/facebook', (req, res, next) => {
+      // Store the dynamic callback URL in session
+      // Passport will use this for verification later
+      const dynamicCallbackUrl = getDynamicCallbackUrl(req);
+      req.session.facebookCallbackUrl = dynamicCallbackUrl;
+
+      console.log(`Facebook Auth: Using dynamic callback URL for this request: ${dynamicCallbackUrl}`);
+      
       // Detect if we're in development mode - this helps bypass the domain validation issues
       if (process.env.NODE_ENV !== 'production' && process.env.BYPASS_FACEBOOK_OAUTH === 'true') {
         console.log('Facebook Auth: Using development bypass mode');
@@ -255,31 +281,82 @@ export async function setupFacebookAuth(app: express.Express): Promise<boolean> 
             res.redirect('/login?error=dev-facebook-db-error');
           });
       } else {
-        // In production, use the normal Facebook authentication flow
-        passport.authenticate('facebook', { 
+        // In production, use the normal Facebook authentication flow with dynamic callback
+        // Create a modified strategy just for this request with the correct callback URL
+        // We need to use the same verification function as the main strategy
+        const facebookStrategy = passport._strategies.facebook as any;
+        const verifyFn = facebookStrategy?._verify || 
+          ((accessToken: any, refreshToken: any, profile: any, done: any) => {
+            console.error('Facebook Auth: Fallback verify function used - this should not happen');
+            return done(new Error('Facebook strategy verify function not found'));
+          });
+          
+        const dynamicStrategy = new FacebookStrategy({
+          clientID: process.env.FACEBOOK_APP_ID!,
+          clientSecret: process.env.FACEBOOK_APP_SECRET!,
+          callbackURL: dynamicCallbackUrl,
+          profileFields: ['id', 'displayName', 'email', 'photos']
+        }, verifyFn);
+        
+        // Use the dynamic strategy for this request
+        passport.authenticate(dynamicStrategy, { 
           scope: ['email'] 
         })(req, res, next);
       }
     });
 
     // Facebook callback route
-    app.get('/auth/facebook/callback', 
-      passport.authenticate('facebook', { 
-        failureRedirect: '/login?error=facebook-auth-failed',
-        session: true
-      }),
-      (req, res) => {
-        // Handle successful authentication
-        console.log('Facebook authentication successful, redirecting user');
+    app.get('/auth/facebook/callback', (req, res, next) => {
+      // Get the stored dynamic callback URL from session
+      const storedCallbackUrl = req.session.facebookCallbackUrl;
+      
+      // If we have a stored URL, create a custom strategy with it
+      if (storedCallbackUrl) {
+        console.log(`Facebook Auth: Using stored callback URL from session: ${storedCallbackUrl}`);
         
-        // Check if there was a redirect URL stored in the session
-        const redirectUrl = req.session.redirectUrl || '/';
-        delete req.session.redirectUrl;
+        // Create a modified strategy just for this callback with the correct callback URL
+        // We need to use the same verification function as the main strategy
+        const facebookCallbackStrategy = passport._strategies.facebook as any;
+        const callbackVerifyFn = facebookCallbackStrategy?._verify || 
+          ((accessToken: any, refreshToken: any, profile: any, done: any) => {
+            console.error('Facebook Auth: Fallback verify function used - this should not happen');
+            return done(new Error('Facebook strategy verify function not found'));
+          });
+          
+        const callbackStrategy = new FacebookStrategy({
+          clientID: process.env.FACEBOOK_APP_ID!,
+          clientSecret: process.env.FACEBOOK_APP_SECRET!,
+          callbackURL: storedCallbackUrl,
+          profileFields: ['id', 'displayName', 'email', 'photos']
+        }, callbackVerifyFn);
         
-        // Redirect to the original URL or home page
-        res.redirect(redirectUrl);
+        // Use the custom strategy for this callback
+        passport.authenticate(callbackStrategy, {
+          failureRedirect: '/login?error=facebook-auth-failed',
+          session: true
+        })(req, res, next);
+      } else {
+        // Fall back to the default strategy if no stored URL
+        console.log('Facebook Auth: No stored callback URL found, using default strategy');
+        passport.authenticate('facebook', { 
+          failureRedirect: '/login?error=facebook-auth-failed',
+          session: true
+        })(req, res, next);
       }
-    );
+    }, (req, res) => {
+      // Handle successful authentication
+      console.log('Facebook authentication successful, redirecting user');
+      
+      // Clean up the callback URL from session
+      delete req.session.facebookCallbackUrl;
+      
+      // Check if there was a redirect URL stored in the session
+      const redirectUrl = req.session.redirectUrl || '/';
+      delete req.session.redirectUrl;
+      
+      // Redirect to the original URL or home page
+      res.redirect(redirectUrl);
+    });
 
     // Facebook auth status endpoint
     app.get('/api/auth/facebook/status', (req, res) => {

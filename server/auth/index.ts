@@ -11,8 +11,8 @@ import { setupTikTokAuth } from './tiktok-conditional';
 // Import the COMPLETELY rewritten Google authentication implementation
 import { setupGoogleAuth } from './google-auth-fixed';
 // Import Facebook authentication implementations
-import { setupFacebookAuth } from './facebook-auth';
-import { setupFacebookProductionAuth } from './facebook-production';
+// Using the fixed version with dynamic callback URL detection
+import { setupFacebookAuth } from './facebook-auth-fixed';
 
 export async function setupAuthentication(app: express.Express) {
   // Initialize passport
@@ -22,15 +22,9 @@ export async function setupAuthentication(app: express.Express) {
   const tiktokConfigured = await setupTikTokAuth(app);
   const googleConfigured = await setupGoogleAuth(app);
   
-  // Use production-optimized Facebook auth in production, development version otherwise
-  let facebookConfigured;
-  if (process.env.NODE_ENV === 'production') {
-    console.log('Using production-optimized Facebook authentication');
-    facebookConfigured = await setupFacebookProductionAuth(app);
-  } else {
-    console.log('Using development Facebook authentication');
-    facebookConfigured = await setupFacebookAuth(app);
-  }
+  // Use the new fixed Facebook auth with dynamic callback URL generation
+  console.log('Using enhanced Facebook authentication with dynamic callback URLs');
+  const facebookConfigured = await setupFacebookAuth(app);
 
   // Setup TikTok auth routes
   if (tiktokConfigured) {
