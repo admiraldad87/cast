@@ -840,6 +840,21 @@ export const bassCoinsSettings = pgTable("bass_coins_settings", {
     .notNull(),
 });
 
+export const featuredCastPromotionSettings = pgTable("featured_cast_promotion_settings", {
+  id: serial("id").primaryKey(),
+  hours24Price: decimal("hours_24_price", { precision: 10, scale: 2 }).default("700.00").notNull(),
+  hours48Price: decimal("hours_48_price", { precision: 10, scale: 2 }).default("1200.00").notNull(),
+  hours72Price: decimal("hours_72_price", { precision: 10, scale: 2 }).default("1900.00").notNull(),
+  isActive: boolean("is_active").default(true).notNull(),
+  maxFeaturedCasts: integer("max_featured_casts").default(10).notNull(),
+  maxUserFeaturedCasts: integer("max_user_featured_casts").default(3).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+  updatedBy: integer("updated_by")
+    .references(() => users.id)
+    .notNull(),
+});
+
 export const bassCoinsFeatureRewards = pgTable("bass_coins_feature_rewards", {
   id: serial("id").primaryKey(),
   featureId: integer("feature_id")
@@ -891,11 +906,16 @@ export const selectBassCoinsSettingsSchema = createSelectSchema(bassCoinsSetting
 export const insertBassCoinsFeatureRewardSchema = createInsertSchema(bassCoinsFeatureRewards);
 export const selectBassCoinsFeatureRewardSchema = createSelectSchema(bassCoinsFeatureRewards);
 
+// Add Zod schemas for the featured cast promotion settings
+export const insertFeaturedCastPromotionSettingsSchema = createInsertSchema(featuredCastPromotionSettings);
+export const selectFeaturedCastPromotionSettingsSchema = createSelectSchema(featuredCastPromotionSettings);
+
 // Add types for the new tables
 export type BassCoinsBalance = typeof bassCoinsBalance.$inferSelect;
 export type BassCoinsTransaction = typeof bassCoinsTransactions.$inferSelect;
 export type BassCoinsSettings = typeof bassCoinsSettings.$inferSelect;
 export type BassCoinsFeatureReward = typeof bassCoinsFeatureRewards.$inferSelect;
+export type FeaturedCastPromotionSettings = typeof featuredCastPromotionSettings.$inferSelect;
 
 // Creator verification system
 export const creatorVerificationRequests = pgTable("creator_verification_requests", {
@@ -1079,6 +1099,11 @@ export const featuredCasts = pgTable("featured_casts", {
   id: serial("id").primaryKey(),
   castId: integer("cast_id").notNull().references(() => casts.id, { onDelete: 'cascade' }),
   position: integer("position").notNull(),
+  isPaid: boolean("is_paid").default(false),
+  paidBy: integer("paid_by").references(() => users.id),
+  paidAmount: decimal("paid_amount", { precision: 10, scale: 2 }),
+  featuredHours: integer("featured_hours"),
+  expiresAt: timestamp("expires_at"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow()
 });
@@ -1087,6 +1112,10 @@ export const featuredCastsRelations = relations(featuredCasts, ({ one }) => ({
   cast: one(casts, {
     fields: [featuredCasts.castId],
     references: [casts.id]
+  }),
+  payer: one(users, {
+    fields: [featuredCasts.paidBy],
+    references: [users.id]
   })
 }));
 

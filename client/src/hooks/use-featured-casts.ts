@@ -1,4 +1,5 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation } from '@tanstack/react-query';
+import { queryClient } from '@/lib/queryClient';
 import axios from 'axios';
 
 export interface FeaturedCast {
@@ -120,4 +121,96 @@ export function useUpdateFeaturedCasts() {
     });
     return response.data;
   };
+}
+
+// Featured Cast Promotion Settings
+export interface PromotionSettings {
+  id: number;
+  hours24Price: number;
+  hours48Price: number;
+  hours72Price: number;
+  isActive: boolean;
+  maxFeaturedCasts: number;
+  maxUserFeaturedCasts: number;
+  createdAt: string;
+  updatedAt: string;
+  updatedBy: number;
+}
+
+export interface AdminPromotionSettings extends PromotionSettings {
+  currentPaidCount: number;
+}
+
+// Hook for public promotion settings
+export function usePromotionSettings() {
+  return useQuery({
+    queryKey: ['/api/featured-casts/promotion-settings'],
+    queryFn: async () => {
+      const response = await axios.get<PromotionSettings>('/api/featured-casts/promotion-settings');
+      return response.data;
+    },
+    // Might not be available if not active
+    retry: false
+  });
+}
+
+// Hook for admin promotion settings
+export function useAdminPromotionSettings() {
+  return useQuery({
+    queryKey: ['/api/admin/featured-casts/promotion-settings'],
+    queryFn: async () => {
+      const response = await axios.get<AdminPromotionSettings>('/api/admin/featured-casts/promotion-settings');
+      return response.data;
+    }
+  });
+}
+
+// Hook for updating promotion settings
+export function useUpdatePromotionSettings() {
+  return useMutation({
+    mutationFn: async (settings: Partial<PromotionSettings>) => {
+      const response = await axios.put('/api/admin/featured-casts/promotion-settings', settings);
+      return response.data;
+    },
+    onSuccess: () => {
+      // Invalidate relevant queries
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/featured-casts/promotion-settings'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/featured-casts/promotion-settings'] });
+    }
+  });
+}
+
+// Hook for promoting a cast with Bass Coins
+export interface PromoteCastParams {
+  castId: number;
+  hours: 24 | 48 | 72;
+}
+
+export interface PromoteCastResponse {
+  success: boolean;
+  message: string;
+  featuredCast: {
+    id: number;
+    castId: number;
+    position: number;
+    isPaid: boolean;
+    paidAmount: number;
+    featuredHours: number;
+    expiresAt: string;
+    createdAt: string;
+  };
+}
+
+export function usePromoteCast() {
+  return useMutation({
+    mutationFn: async (params: PromoteCastParams) => {
+      const response = await axios.post<PromoteCastResponse>('/api/featured-casts/promote', params);
+      return response.data;
+    },
+    onSuccess: () => {
+      // Invalidate relevant queries
+      queryClient.invalidateQueries({ queryKey: ['/api/featured-casts'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/user/bass-coins'] }); // Balance will change
+    }
+  });
 }

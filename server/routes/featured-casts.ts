@@ -5,9 +5,13 @@ import {
   featuredCasts, 
   creators, 
   categories,
-  users
+  users,
+  featuredCastPromotionSettings,
+  bassCoinsBalance,
+  bassCoinsTransactions
 } from '@db/schema';
-import { eq, sql, desc, asc, like, and, or, inArray, isNull } from 'drizzle-orm';
+import { eq, sql, desc, asc, like, and, or, inArray, isNull, lt, gt, gte } from 'drizzle-orm';
+import { isAuthenticated } from '../middleware/auth';
 import { checkPermission } from '../middleware/check-permission';
 
 const router = express.Router();
@@ -385,5 +389,329 @@ router.post('/api/admin/featured-casts', checkPermission('feature', 'manage-cont
     res.status(500).json({ error: 'Failed to update featured casts' });
   }
 });
+
+//
+// Featured Cast Promotion Routes
+//
+
+// Get promotion settings for public display
+router.get('/api/featured-casts/promotion-settings', async (req, res) => {
+  try {
+    const [settings] = await db
+      .select({
+        hours24Price: featuredCastPromotionSettings.hours24Price,
+        hours48Price: featuredCastPromotionSettings.hours48Price,
+        hours72Price: featuredCastPromotionSettings.hours72Price,
+        isActive: featuredCastPromotionSettings.isActive,
+        maxFeaturedCasts: featuredCastPromotionSettings.maxFeaturedCasts
+      })
+      .from(featuredCastPromotionSettings)
+      .where(eq(featuredCastPromotionSettings.isActive, true))
+      .limit(1);
+
+    if (!settings) {
+      return res.status(404).json({ error: 'Promotion settings not found' });
+    }
+
+    res.json(settings);
+  } catch (error) {
+    console.error('Error fetching promotion settings:', error);
+    res.status(500).json({ error: 'Failed to fetch promotion settings' });
+  }
+});
+
+// Admin: Get promotion settings
+router.get('/api/admin/featured-casts/promotion-settings', checkPermission('feature', 'manage-content'), async (req, res) => {
+  try {
+    const [settings] = await db
+      .select()
+      .from(featuredCastPromotionSettings)
+      .limit(1);
+
+    if (!settings) {
+      return res.status(404).json({ error: 'Promotion settings not found' });
+    }
+
+    // Get count of current paid featured casts
+    const currentPaidCount = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(featuredCasts)
+      .where(and(
+        eq(featuredCasts.isPaid, true),
+        gt(featuredCasts.expiresAt, new Date())
+      ));
+
+    res.json({
+      ...settings,
+      currentPaidCount: Number(currentPaidCount[0].count) || 0
+    });
+  } catch (error) {
+    console.error('Error fetching promotion settings:', error);
+    res.status(500).json({ error: 'Failed to fetch promotion settings' });
+  }
+});
+
+// Admin: Update promotion settings
+router.put('/api/admin/featured-casts/promotion-settings', checkPermission('feature', 'manage-content'), async (req, res) => {
+  try {
+    const {
+      hours24Price,
+      hours48Price,
+      hours72Price,
+      isActive,
+      maxFeaturedCasts,
+      maxUserFeaturedCasts
+    } = req.body;
+
+    // Validation
+    if (hours24Price <= 0 || hours48Price <= 0 || hours72Price <= 0) {
+      return res.status(400).json({ error: 'Prices must be greater than zero' });
+    }
+
+    if (maxFeaturedCasts < 1 || maxUserFeaturedCasts < 1) {
+      return res.status(400).json({ error: 'Maximum values must be at least 1' });
+    }
+
+    // Get first settings record or create if it doesn't exist
+    const [existingSettings] = await db
+      .select({ id: featuredCastPromotionSettings.id })
+      .from(featuredCastPromotionSettings)
+      .limit(1);
+
+    if (existingSettings) {
+      // Update existing settings
+      await db
+        .update(featuredCastPromotionSettings)
+        .set({
+          hours24Price,
+          hours48Price,
+          hours72Price,
+          isActive,
+          maxFeaturedCasts,
+          maxUserFeaturedCasts,
+          updatedAt: new Date(),
+          updatedBy: req.user.id
+        })
+        .where(eq(featuredCastPromotionSettings.id, existingSettings.id));
+    } else {
+      // Create new settings
+      await db
+        .insert(featuredCastPromotionSettings)
+        .values({
+          hours24Price,
+          hours48Price,
+          hours72Price,
+          isActive,
+          maxFeaturedCasts,
+          maxUserFeaturedCasts,
+          updatedBy: req.user.id
+        });
+    }
+
+    // Return updated settings
+    const [settings] = await db
+      .select()
+      .from(featuredCastPromotionSettings)
+      .limit(1);
+
+    res.json(settings);
+  } catch (error) {
+    console.error('Error updating promotion settings:', error);
+    res.status(500).json({ error: 'Failed to update promotion settings' });
+  }
+});
+
+// User: Feature a cast with Bass Coins payment
+router.post('/api/featured-casts/promote', isAuthenticated, async (req, res) => {
+  try {
+    const { castId, hours } = req.body;
+    const userId = req.user.id;
+
+    // Validate hours parameter (must be 24, 48, or 72)
+    if (![24, 48, 72].includes(hours)) {
+      return res.status(400).json({ error: 'Hours must be 24, 48, or 72' });
+    }
+
+    // Check if cast exists and belongs to the user
+    const [castData] = await db
+      .select()
+      .from(casts)
+      .where(eq(casts.id, castId));
+
+    if (!castData) {
+      return res.status(404).json({ error: 'Cast not found' });
+    }
+
+    // Verify the user owns the cast or is the creator of the cast
+    if (castData.userId !== userId && (!castData.creatorId || !(await isUserCreator(userId, castData.creatorId)))) {
+      return res.status(403).json({ error: 'You do not have permission to feature this cast' });
+    }
+
+    // Get promotion settings
+    const [settings] = await db
+      .select()
+      .from(featuredCastPromotionSettings)
+      .where(eq(featuredCastPromotionSettings.isActive, true))
+      .limit(1);
+
+    if (!settings) {
+      return res.status(404).json({ error: 'Promotion feature is not currently available' });
+    }
+
+    // Check if max number of featured casts has been reached
+    const currentFeaturedCount = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(featuredCasts)
+      .where(and(
+        eq(featuredCasts.isPaid, true),
+        gt(featuredCasts.expiresAt, new Date())
+      ));
+
+    if (Number(currentFeaturedCount[0].count) >= settings.maxFeaturedCasts) {
+      return res.status(400).json({ error: 'Maximum number of featured casts has been reached' });
+    }
+
+    // Check if user has reached their max featured casts
+    const userFeaturedCount = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(featuredCasts)
+      .where(and(
+        eq(featuredCasts.isPaid, true),
+        eq(featuredCasts.paidBy, userId),
+        gt(featuredCasts.expiresAt, new Date())
+      ));
+
+    if (Number(userFeaturedCount[0].count) >= settings.maxUserFeaturedCasts) {
+      return res.status(400).json({ error: `You have reached your limit of ${settings.maxUserFeaturedCasts} featured casts` });
+    }
+
+    // Check if cast is already featured
+    const [existingFeature] = await db
+      .select()
+      .from(featuredCasts)
+      .where(and(
+        eq(featuredCasts.castId, castId),
+        gt(featuredCasts.expiresAt, new Date())
+      ));
+
+    if (existingFeature) {
+      return res.status(400).json({ error: 'This cast is already featured' });
+    }
+
+    // Determine price based on hours
+    let price = 0;
+    if (hours === 24) {
+      price = Number(settings.hours24Price);
+    } else if (hours === 48) {
+      price = Number(settings.hours48Price);
+    } else if (hours === 72) {
+      price = Number(settings.hours72Price);
+    }
+
+    // Check if user has enough Bass Coins
+    const [userBalance] = await db
+      .select()
+      .from(bassCoinsBalance)
+      .where(eq(bassCoinsBalance.userId, userId));
+
+    if (!userBalance || Number(userBalance.balance) < price) {
+      return res.status(400).json({ error: 'Insufficient Bass Coins balance' });
+    }
+
+    // Calculate expiration time
+    const expiresAt = new Date();
+    expiresAt.setHours(expiresAt.getHours() + hours);
+
+    // Get the highest position number
+    const [maxPosition] = await db
+      .select({ max: sql<number>`MAX(${featuredCasts.position})` })
+      .from(featuredCasts);
+
+    const position = (maxPosition.max || 0) + 1;
+
+    // Transaction to process payment and feature cast
+    await db.transaction(async (tx) => {
+      // Deduct Bass Coins from user balance
+      await tx
+        .update(bassCoinsBalance)
+        .set({
+          balance: sql`${bassCoinsBalance.balance} - ${price}`,
+          updatedAt: new Date()
+        })
+        .where(eq(bassCoinsBalance.userId, userId));
+
+      // Record transaction
+      await tx
+        .insert(bassCoinsTransactions)
+        .values({
+          userId,
+          amount: -price,
+          transactionType: 'feature_purchase',
+          description: `Featured cast payment for ${hours} hours`,
+          transactionDate: new Date(),
+          featureId: null, // No feature ID for this transaction type
+          metadata: JSON.stringify({
+            castId,
+            hours,
+            expiresAt
+          })
+        });
+
+      // Add cast to featured casts
+      await tx
+        .insert(featuredCasts)
+        .values({
+          castId,
+          position,
+          isPaid: true,
+          paidBy: userId,
+          paidAmount: price,
+          featuredHours: hours,
+          expiresAt,
+          createdAt: new Date(),
+          updatedAt: new Date()
+        });
+    });
+
+    // Return success response with cast details
+    const [featuredCast] = await db
+      .select({
+        id: featuredCasts.id,
+        castId: featuredCasts.castId,
+        position: featuredCasts.position,
+        isPaid: featuredCasts.isPaid,
+        paidAmount: featuredCasts.paidAmount,
+        featuredHours: featuredCasts.featuredHours,
+        expiresAt: featuredCasts.expiresAt,
+        createdAt: featuredCasts.createdAt
+      })
+      .from(featuredCasts)
+      .where(eq(featuredCasts.castId, castId))
+      .orderBy(desc(featuredCasts.createdAt))
+      .limit(1);
+
+    res.json({
+      success: true,
+      message: `Cast successfully featured for ${hours} hours`,
+      featuredCast
+    });
+  } catch (error) {
+    console.error('Error featuring cast:', error);
+    res.status(500).json({ error: 'Failed to feature cast' });
+  }
+});
+
+// Helper function to check if a user is the owner of a creator profile
+async function isUserCreator(userId, creatorId) {
+  const [creator] = await db
+    .select()
+    .from(creators)
+    .where(and(
+      eq(creators.id, creatorId),
+      eq(creators.userId, userId)
+    ));
+  
+  return !!creator;
+}
 
 export default router;

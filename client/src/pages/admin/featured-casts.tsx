@@ -1,27 +1,55 @@
 import React, { useState, useEffect } from 'react';
-import { useAdminFeaturedCasts, useAllCastsForFeaturing, useUpdateFeaturedCasts, FeaturedCast } from '@/hooks/use-featured-casts';
+import { 
+  useAdminFeaturedCasts, 
+  useAllCastsForFeaturing, 
+  useUpdateFeaturedCasts, 
+  useAdminPromotionSettings,
+  useUpdatePromotionSettings,
+  FeaturedCast 
+} from '@/hooks/use-featured-casts';
 import { Spinner } from '@/components/ui/spinner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { FeaturedCastsPagination } from '@/components/ui/pagination';
 import { useToast } from '@/hooks/use-toast';
 import { DragDropContext, Droppable, Draggable, DropResult } from 'react-beautiful-dnd';
 import { queryClient } from '@/lib/queryClient';
 import { Link, useLocation } from 'wouter';
 import { useUser } from '@/hooks/use-user';
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
+import { 
+  Tabs, 
+  TabsContent, 
+  TabsList, 
+  TabsTrigger 
+} from '@/components/ui/tabs';
 
 export default function AdminFeaturedCastsPage() {
   const { data: featuredCasts, isLoading: isLoadingFeatured } = useAdminFeaturedCasts();
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
+  const [selectedTabMode, setSelectedTabMode] = useState<'regular' | 'settings'>('regular');
   const [selectedTab, setSelectedTab] = useState<'current' | 'manage'>('current');
   const [draftFeaturedCasts, setDraftFeaturedCasts] = useState<FeaturedCast[]>([]);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const updateFeaturedCasts = useUpdateFeaturedCasts();
+  const { data: promotionSettings, isLoading: isLoadingSettings } = useAdminPromotionSettings();
+  const updateSettings = useUpdatePromotionSettings();
   const { toast } = useToast();
   const { user } = useUser();
   const [, navigate] = useLocation();
+  
+  // Promotion settings form state
+  const [formSettings, setFormSettings] = useState({
+    hours24Price: 700,
+    hours48Price: 1200,
+    hours72Price: 1900,
+    isActive: true,
+    maxFeaturedCasts: 5,
+    maxUserFeaturedCasts: 2
+  });
 
   // Search 0.5 seconds after user stops typing
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState(searchTerm);
@@ -43,6 +71,20 @@ export default function AdminFeaturedCastsPage() {
       setDraftFeaturedCasts([...featuredCasts]);
     }
   }, [featuredCasts]);
+  
+  // Initialize promotion settings form when data loads
+  useEffect(() => {
+    if (promotionSettings) {
+      setFormSettings({
+        hours24Price: promotionSettings.hours24Price,
+        hours48Price: promotionSettings.hours48Price,
+        hours72Price: promotionSettings.hours72Price,
+        isActive: promotionSettings.isActive,
+        maxFeaturedCasts: promotionSettings.maxFeaturedCasts,
+        maxUserFeaturedCasts: promotionSettings.maxUserFeaturedCasts
+      });
+    }
+  }, [promotionSettings]);
 
   // Redirect if not admin
   useEffect(() => {
@@ -198,29 +240,67 @@ export default function AdminFeaturedCastsPage() {
     return null; // Will redirect due to useEffect
   }
 
+  // Handler for saving promotion settings
+  const handleSavePromotionSettings = async () => {
+    try {
+      await updateSettings.mutateAsync(formSettings);
+      toast({
+        title: "Settings Updated",
+        description: "Promotion settings have been updated successfully.",
+        variant: "default"
+      });
+    } catch (error) {
+      console.error('Error updating promotion settings:', error);
+      toast({
+        title: "Error",
+        description: "There was a problem saving the promotion settings.",
+        variant: "destructive"
+      });
+    }
+  };
+
   return (
     <div className="container mx-auto px-4 py-8">
       <div className="flex flex-row justify-between items-center mb-8">
         <h1 className="text-3xl font-bold">Manage Featured Casts</h1>
-        <Button asChild variant="outline">
-          <Link href="/featured-casts">View Public Page</Link>
-        </Button>
+        <div className="flex gap-4">
+          <Button 
+            variant="outline" 
+            onClick={() => setSelectedTabMode(selectedTabMode === 'regular' ? 'settings' : 'regular')}
+          >
+            {selectedTabMode === 'regular' ? 'Promotion Settings' : 'Featured Casts'}
+          </Button>
+          <Button asChild variant="outline">
+            <Link href="/featured-casts">View Public Page</Link>
+          </Button>
+        </div>
       </div>
 
-      <div className="flex border-b mb-8">
-        <button
-          className={`pb-4 px-6 ${selectedTab === 'current' ? 'border-b-2 border-primary font-semibold' : 'text-gray-500'}`}
-          onClick={() => setSelectedTab('current')}
-        >
-          Current Featured
-        </button>
-        <button
-          className={`pb-4 px-6 ${selectedTab === 'manage' ? 'border-b-2 border-primary font-semibold' : 'text-gray-500'}`}
-          onClick={() => setSelectedTab('manage')}
-        >
-          Add New
-        </button>
-      </div>
+      {selectedTabMode === 'regular' ? (
+        <>
+          <div className="flex border-b mb-8">
+            <button
+              className={`pb-4 px-6 ${selectedTab === 'current' ? 'border-b-2 border-primary font-semibold' : 'text-gray-500'}`}
+              onClick={() => setSelectedTab('current')}
+            >
+              Current Featured
+            </button>
+            <button
+              className={`pb-4 px-6 ${selectedTab === 'manage' ? 'border-b-2 border-primary font-semibold' : 'text-gray-500'}`}
+              onClick={() => setSelectedTab('manage')}
+            >
+              Add New
+            </button>
+          </div>
+        </>
+      ) : (
+        <div className="mb-8">
+          <h2 className="text-2xl font-semibold mb-4">Featured Cast Promotion Settings</h2>
+          <p className="text-gray-600 mb-6">
+            Configure settings for user-paid featured cast promotions using Bass Coins.
+          </p>
+        </div>
+      )}
 
       {selectedTab === 'current' ? (
         <div>
