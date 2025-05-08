@@ -14,6 +14,7 @@ import { users } from '@shared/schema';
 import { eq, sql } from 'drizzle-orm';
 import { crypto } from '../auth';
 import { setupFacebookDiagnostics } from './facebook-diagnostic';
+import { setupFacebookUrlDebug } from './facebook-debug-url';
 
 // Extend SessionData to include our redirect URL and callback URL
 declare module 'express-session' {
@@ -296,10 +297,33 @@ export async function setupFacebookAuth(app: express.Express): Promise<boolean> 
       }
     });
 
-    // Facebook callback route
+    // Facebook callback route - enhanced to handle encrypted query string issues 
     app.get('/auth/facebook/callback', (req, res, next) => {
+      console.log('Facebook Auth: Callback received with query params:', req.query);
+      
       // Get the stored dynamic callback URL from session
       const storedCallbackUrl = req.session.facebookCallbackUrl;
+      
+      // Check for error from Facebook
+      if (req.query.error) {
+        console.error(`Facebook Auth: Error returned from Facebook: ${req.query.error}`);
+        console.error(`Facebook Auth: Error reason: ${req.query.error_reason}`);
+        console.error(`Facebook Auth: Error description: ${req.query.error_description}`);
+        
+        // Log data for debugging
+        console.log(`Facebook Auth: Stored callback: ${storedCallbackUrl}`);
+        console.log(`Facebook Auth: Current host: ${req.headers.host}`);
+        console.log(`Facebook Auth: Protocol: ${req.protocol}`);
+        
+        // Redirect with specific error
+        return res.redirect(`/login?error=facebook-${req.query.error}`);
+      }
+      
+      // Check for encrypted query string - specific to Facebook's security mechanism
+      const encryptedQueryString = req.query.encrypted_query_string;
+      if (encryptedQueryString) {
+        console.log('Facebook Auth: Detected encrypted query string, this is expected with Facebook OAuth');
+      }
       
       // If we have a stored URL, create a custom strategy with it
       if (storedCallbackUrl) {
@@ -310,7 +334,9 @@ export async function setupFacebookAuth(app: express.Express): Promise<boolean> 
           clientID: process.env.FACEBOOK_APP_ID!,
           clientSecret: process.env.FACEBOOK_APP_SECRET!,
           callbackURL: storedCallbackUrl,
-          profileFields: ['id', 'displayName', 'email', 'photos']
+          profileFields: ['id', 'displayName', 'email', 'photos'],
+          // Add state parameter to help with CSRF protection and debugging
+          state: true
         }, facebookVerifyCallback);
         
         // Use the custom strategy for this callback
@@ -320,8 +346,19 @@ export async function setupFacebookAuth(app: express.Express): Promise<boolean> 
         })(req, res, next);
       } else {
         // Fall back to the default strategy if no stored URL
-        console.log('Facebook Auth: No stored callback URL found, using default strategy');
-        passport.authenticate('facebook', { 
+        console.log('Facebook Auth: No stored callback URL found, using live domain strategy');
+        
+        // Create a temporary strategy with the live domain
+        const liveDomainStrategy = new FacebookStrategy({
+          clientID: process.env.FACEBOOK_APP_ID!,
+          clientSecret: process.env.FACEBOOK_APP_SECRET!,
+          callbackURL: `https://ourcasts.com/auth/facebook/callback`,
+          profileFields: ['id', 'displayName', 'email', 'photos'],
+          // Add state parameter to help with CSRF protection and debugging
+          state: true
+        }, facebookVerifyCallback);
+        
+        passport.authenticate(liveDomainStrategy, { 
           failureRedirect: '/login?error=facebook-auth-failed',
           session: true
         })(req, res, next);
@@ -360,6 +397,11 @@ export async function setupFacebookAuth(app: express.Express): Promise<boolean> 
     
     // Set up diagnostic endpoints to help troubleshoot Facebook auth issues
     setupFacebookDiagnostics(app);
+    
+    // Set up URL debugging tools to analyze Facebook OAuth URL issues
+    setupFacebookUrlDebug(app);
+    
+    console.log('Facebook Auth: Debugging endpoints enabled');
 
     return true;
   } catch (error) {
