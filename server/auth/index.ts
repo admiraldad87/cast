@@ -10,8 +10,9 @@ import express from 'express';
 import { setupTikTokAuth } from './tiktok-conditional';
 // Import the COMPLETELY rewritten Google authentication implementation
 import { setupGoogleAuth } from './google-auth-fixed';
-// Import Facebook authentication implementation
+// Import Facebook authentication implementations
 import { setupFacebookAuth } from './facebook-auth';
+import { setupFacebookProductionAuth } from './facebook-production';
 
 export async function setupAuthentication(app: express.Express) {
   // Initialize passport
@@ -20,7 +21,16 @@ export async function setupAuthentication(app: express.Express) {
   // Setup authentication strategies (only if configuration is available)
   const tiktokConfigured = await setupTikTokAuth(app);
   const googleConfigured = await setupGoogleAuth(app);
-  const facebookConfigured = await setupFacebookAuth(app);
+  
+  // Use production-optimized Facebook auth in production, development version otherwise
+  let facebookConfigured;
+  if (process.env.NODE_ENV === 'production') {
+    console.log('Using production-optimized Facebook authentication');
+    facebookConfigured = await setupFacebookProductionAuth(app);
+  } else {
+    console.log('Using development Facebook authentication');
+    facebookConfigured = await setupFacebookAuth(app);
+  }
 
   // Setup TikTok auth routes
   if (tiktokConfigured) {
