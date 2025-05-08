@@ -265,6 +265,10 @@ export default function AuthPage() {
     );
   };
 
+  // Get current user to check if they're an admin
+  const { user } = useUser();
+  const isAdmin = user?.isAdmin || false;
+
   // Use the auth status API to check which services are configured
   const { data: authStatus, isLoading: isLoadingAuthStatus } = useQuery<{
     services: {
@@ -278,9 +282,10 @@ export default function AuthPage() {
   });
 
   // Explicitly disable Google authentication, add Facebook
+  // Only admins can see social login buttons (temporary restriction)
   const googleConfigured = false; // Disable Google auth completely
-  const facebookConfigured = authStatus?.services?.facebook?.configured || false;
-  const tiktokConfigured = authStatus?.services?.tiktok?.configured || false;
+  const facebookConfigured = (authStatus?.services?.facebook?.configured && isAdmin) || false;
+  const tiktokConfigured = (authStatus?.services?.tiktok?.configured && isAdmin) || false;
 
   // Helper function to save the current redirect URL to the session before redirecting
   const handleSocialRedirect = (loginUrl: string) => {
@@ -292,70 +297,74 @@ export default function AuthPage() {
   // Helper function to render the login and register form
   const renderLoginRegisterForm = () => (
     <>
-      {/* Social Login Buttons */}
-      <div className="space-y-3 mb-4">
-        {googleConfigured ? (
-          <Button 
-            variant="outline" 
-            className="w-full bg-[#4285F4] text-white hover:bg-[#2A75F3]" 
-            onClick={() => handleSocialRedirect(authStatus?.services?.google?.loginUrl || '/auth/google')}
-            disabled={isLoadingAuthStatus}
-          >
-            <SiGoogle className="mr-2 h-4 w-4" />
-            {isLoadingAuthStatus ? 'Loading...' : 'Continue with Google'}
-          </Button>
-        ) : (
-          <Button 
-            variant="outline" 
-            className="w-full" 
-            disabled
-          >
-            <SiGoogle className="mr-2 h-4 w-4" />
-            Continue with Google
-            <span className="text-xs ml-2 text-muted-foreground">(Coming Soon)</span>
-          </Button>
-        )}
-        <Button 
-          variant="outline" 
-          className="w-full" 
-          disabled
-        >
-          <SiApple className="mr-2 h-4 w-4" />
-          Continue with Apple
-          <span className="text-xs ml-2 text-muted-foreground">(Coming Soon)</span>
-        </Button>
-        {facebookConfigured ? (
-          <Button 
-            variant="outline" 
-            className="w-full bg-[#1877F2] text-white hover:bg-[#166FE5]" 
-            onClick={() => handleSocialRedirect(authStatus?.services?.facebook?.loginUrl || '/auth/facebook')}
-            disabled={isLoadingAuthStatus}
-          >
-            <SiFacebook className="mr-2 h-4 w-4" />
-            {isLoadingAuthStatus ? 'Loading...' : 'Continue with Facebook'}
-          </Button>
-        ) : (
-          <Button 
-            variant="outline" 
-            className="w-full bg-[#1877F2] text-white hover:bg-[#166FE5]"
-            onClick={() => handleSocialRedirect('/auth/facebook')}
-          >
-            <SiFacebook className="mr-2 h-4 w-4" />
-            Continue with Facebook
-          </Button>
-        )}
-      </div>
+      {/* Social Login Buttons - Only visible for admins */}
+      {isAdmin && (
+        <>
+          <div className="space-y-3 mb-4">
+            {googleConfigured ? (
+              <Button 
+                variant="outline" 
+                className="w-full bg-[#4285F4] text-white hover:bg-[#2A75F3]" 
+                onClick={() => handleSocialRedirect(authStatus?.services?.google?.loginUrl || '/auth/google')}
+                disabled={isLoadingAuthStatus}
+              >
+                <SiGoogle className="mr-2 h-4 w-4" />
+                {isLoadingAuthStatus ? 'Loading...' : 'Continue with Google'}
+              </Button>
+            ) : (
+              <Button 
+                variant="outline" 
+                className="w-full" 
+                disabled
+              >
+                <SiGoogle className="mr-2 h-4 w-4" />
+                Continue with Google
+                <span className="text-xs ml-2 text-muted-foreground">(Coming Soon)</span>
+              </Button>
+            )}
+            <Button 
+              variant="outline" 
+              className="w-full" 
+              disabled
+            >
+              <SiApple className="mr-2 h-4 w-4" />
+              Continue with Apple
+              <span className="text-xs ml-2 text-muted-foreground">(Coming Soon)</span>
+            </Button>
+            {facebookConfigured ? (
+              <Button 
+                variant="outline" 
+                className="w-full bg-[#1877F2] text-white hover:bg-[#166FE5]" 
+                onClick={() => handleSocialRedirect(authStatus?.services?.facebook?.loginUrl || '/auth/facebook')}
+                disabled={isLoadingAuthStatus}
+              >
+                <SiFacebook className="mr-2 h-4 w-4" />
+                {isLoadingAuthStatus ? 'Loading...' : 'Continue with Facebook'}
+              </Button>
+            ) : (
+              <Button 
+                variant="outline" 
+                className="w-full bg-[#1877F2] text-white hover:bg-[#166FE5]"
+                onClick={() => handleSocialRedirect('/auth/facebook')}
+              >
+                <SiFacebook className="mr-2 h-4 w-4" />
+                Continue with Facebook
+              </Button>
+            )}
 
-      <div className="relative mb-4">
-        <div className="absolute inset-0 flex items-center">
-          <Separator className="w-full" />
-        </div>
-        <div className="relative flex justify-center text-xs uppercase">
-          <span className="bg-background px-2 text-muted-foreground">
-            Or continue with
-          </span>
-        </div>
-      </div>
+            <div className="relative mb-4">
+              <div className="absolute inset-0 flex items-center">
+                <Separator className="w-full" />
+              </div>
+              <div className="relative flex justify-center text-xs uppercase">
+                <span className="bg-background px-2 text-muted-foreground">
+                  Or continue with
+                </span>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
 
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">

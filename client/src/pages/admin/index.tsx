@@ -104,6 +104,28 @@ export default function AdminPage() {
     <div className="p-6 space-y-6">
       <h2 className="text-3xl font-bold mb-8">Analytics Dashboard</h2>
       
+      {/* Social Login Restriction Notice */}
+      <Card className="bg-amber-50 border-amber-300 mb-8">
+        <CardHeader className="pb-2">
+          <CardTitle className="text-amber-800 flex items-center">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-2">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+              <line x1="12" y1="9" x2="12" y2="13"></line>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+            Temporary Social Login Restriction in Place
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="text-amber-700 mb-2">
+            Social login buttons (Google, Facebook) are currently hidden from regular users and only visible to administrators.
+          </p>
+          <p className="text-amber-700 mb-2">
+            This is a temporary measure as requested. Remember to remove this restriction when appropriate by updating the auth-page.tsx file.
+          </p>
+        </CardContent>
+      </Card>
+      
       {/* Main Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <Card className="bg-white/50 backdrop-blur">
