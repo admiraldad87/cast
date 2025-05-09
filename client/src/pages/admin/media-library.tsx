@@ -27,6 +27,9 @@ export default function MediaLibrary() {
     mutationFn: async (file: File) => {
       const formData = new FormData();
       formData.append('file', file);
+      formData.append('title', file.name.split('.')[0]); // Default title from filename
+      formData.append('rel', 'image');
+      formData.append('slug', file.name.split('.')[0].toLowerCase().replace(/[^a-z0-9]/g, '-'));
       const res = await fetch('/api/admin/media/upload', {
         method: 'POST',
         body: formData
@@ -138,6 +141,28 @@ export default function MediaLibrary() {
                   onClick={() => copyToClipboard(item.filename)}
                 >
                   <Copy className="h-4 w-4" />
+                </Button>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => {
+                    const url = `${window.location.origin}/uploads/media/${item.filename}`;
+                    if (navigator.share) {
+                      navigator.share({
+                        title: item.title || item.original_name,
+                        text: item.caption || '',
+                        url: url
+                      }).catch(console.error);
+                    } else {
+                      navigator.clipboard.writeText(url);
+                      toast({
+                        title: "URL Copied",
+                        description: "Image URL has been copied to clipboard"
+                      });
+                    }
+                  }}
+                >
+                  <Share className="h-4 w-4" />
                 </Button>
                 <Button
                   size="sm"

@@ -8,5 +8,8 @@ CREATE TABLE IF NOT EXISTS media_library (
   uploaded_by INTEGER REFERENCES users(id),
   uploaded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   alt_text TEXT,
-  caption TEXT
+  caption TEXT,
+  title TEXT,
+  rel TEXT,
+  slug TEXT UNIQUE
 );

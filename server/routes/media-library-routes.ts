@@ -64,13 +64,19 @@ router.post('/api/admin/media/upload', checkPermission('admin'), upload.single('
         original_name,
         mime_type,
         file_size,
-        uploaded_by
+        uploaded_by,
+        title,
+        rel,
+        slug
       ) VALUES (
         ${req.file.filename},
         ${req.file.originalname},
         ${req.file.mimetype},
         ${req.file.size},
-        ${req.user.id}
+        ${req.user.id},
+        ${req.body.title},
+        ${req.body.rel},
+        ${req.body.slug}
       ) RETURNING *
     `);
 
