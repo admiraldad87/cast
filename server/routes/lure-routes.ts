@@ -6,7 +6,11 @@ import {
   lureBrands, 
   lureImages, 
   lureReviews,
-  lureFavorites
+  lureFavorites,
+  lurePrices,
+  lurePriceHistory,
+  lureSources,
+  userPriceAlerts
 } from '@shared/schema';
 import { eq, desc, and, count, sql, asc, like, ilike, inArray } from 'drizzle-orm';
 import { isAuthenticated, isAdmin } from '../middleware/auth';
@@ -175,6 +179,73 @@ router.get('/:slug', async (req, res) => {
       .set({ viewCount: (lure.viewCount || 0) + 1 })
       .where(eq(lures.id, lure.id));
     
+    // Get price tracking data
+    const prices = await db
+      .select({
+        price: lurePrices.price,
+        url: lurePrices.url,
+        inStock: lurePrices.inStock,
+        lastCheckedAt: lurePrices.lastCheckedAt,
+        lowestPriceEver: lurePrices.lowestPriceEver,
+        sourceId: lurePrices.sourceId,
+        sourceName: lureSources.name,
+        sourceLogo: lureSources.logoUrl
+      })
+      .from(lurePrices)
+      .innerJoin(lureSources, eq(lurePrices.sourceId, lureSources.id))
+      .where(eq(lurePrices.lureId, lure.id))
+      .orderBy(asc(lurePrices.price));
+    
+    // Get price history
+    const history = await db
+      .select({
+        price: lurePriceHistory.price,
+        recordedAt: lurePriceHistory.recordedAt,
+        inStock: lurePriceHistory.inStock,
+        sourceId: lurePriceHistory.sourceId,
+        sourceName: lureSources.name
+      })
+      .from(lurePriceHistory)
+      .innerJoin(lureSources, eq(lurePriceHistory.sourceId, lureSources.id))
+      .where(eq(lurePriceHistory.lureId, lure.id))
+      .orderBy(desc(lurePriceHistory.recordedAt))
+      .limit(100); // Limit to most recent 100 records
+    
+    // Calculate the lowest price ever
+    const lowestPrice = prices.length > 0 
+      ? prices.reduce((min, p) => (Number(p.price) < min ? Number(p.price) : min), Number(prices[0].price))
+      : null;
+    
+    // Calculate the highest price ever
+    const highestPrice = prices.length > 0 && history.length > 0
+      ? Math.max(
+          ...prices.map(p => Number(p.price)),
+          ...history.map(h => Number(h.price))
+        )
+      : null;
+    
+    // Group price history by source for charting
+    const historyBySource = {};
+    
+    history.forEach(record => {
+      const sourceName = record.sourceName;
+      if (!historyBySource[sourceName]) {
+        historyBySource[sourceName] = [];
+      }
+      
+      historyBySource[sourceName].push({
+        date: record.recordedAt.toISOString(),
+        price: Number(record.price)
+      });
+    });
+    
+    // Sort each source's history by date
+    Object.keys(historyBySource).forEach(source => {
+      historyBySource[source].sort((a, b) => 
+        new Date(a.date).getTime() - new Date(b.date).getTime()
+      );
+    });
+
     // Combine all details
     const lureDetails = {
       ...lure,
@@ -185,6 +256,14 @@ router.get('/:slug', async (req, res) => {
       reviewCount: reviewStats?.reviewCount || 0,
       averageRating: reviewStats?.averageRating || 0,
       favoriteCount: favoriteStats?.favoriteCount || 0,
+      // Price tracking data
+      prices,
+      currentLowestPrice: prices.length > 0 ? prices[0] : null,
+      lowestPriceEver: lowestPrice,
+      highestPriceEver: highestPrice,
+      priceHistory: history,
+      historyBySource,
+      hasPriceData: prices.length > 0
     };
     
     res.status(200).json(lureDetails);
@@ -255,6 +334,73 @@ router.get('/by-id/:id', async (req, res) => {
       .set({ viewCount: (lure.viewCount || 0) + 1 })
       .where(eq(lures.id, lureId));
 
+    // Get price tracking data
+    const prices = await db
+      .select({
+        price: lurePrices.price,
+        url: lurePrices.url,
+        inStock: lurePrices.inStock,
+        lastCheckedAt: lurePrices.lastCheckedAt,
+        lowestPriceEver: lurePrices.lowestPriceEver,
+        sourceId: lurePrices.sourceId,
+        sourceName: lureSources.name,
+        sourceLogo: lureSources.logoUrl
+      })
+      .from(lurePrices)
+      .innerJoin(lureSources, eq(lurePrices.sourceId, lureSources.id))
+      .where(eq(lurePrices.lureId, lureId))
+      .orderBy(asc(lurePrices.price));
+    
+    // Get price history
+    const history = await db
+      .select({
+        price: lurePriceHistory.price,
+        recordedAt: lurePriceHistory.recordedAt,
+        inStock: lurePriceHistory.inStock,
+        sourceId: lurePriceHistory.sourceId,
+        sourceName: lureSources.name
+      })
+      .from(lurePriceHistory)
+      .innerJoin(lureSources, eq(lurePriceHistory.sourceId, lureSources.id))
+      .where(eq(lurePriceHistory.lureId, lureId))
+      .orderBy(desc(lurePriceHistory.recordedAt))
+      .limit(100); // Limit to most recent 100 records
+    
+    // Calculate the lowest price ever
+    const lowestPrice = prices.length > 0 
+      ? prices.reduce((min, p) => (Number(p.price) < min ? Number(p.price) : min), Number(prices[0].price))
+      : null;
+    
+    // Calculate the highest price ever
+    const highestPrice = prices.length > 0 && history.length > 0
+      ? Math.max(
+          ...prices.map(p => Number(p.price)),
+          ...history.map(h => Number(h.price))
+        )
+      : null;
+    
+    // Group price history by source for charting
+    const historyBySource = {};
+    
+    history.forEach(record => {
+      const sourceName = record.sourceName;
+      if (!historyBySource[sourceName]) {
+        historyBySource[sourceName] = [];
+      }
+      
+      historyBySource[sourceName].push({
+        date: record.recordedAt.toISOString(),
+        price: Number(record.price)
+      });
+    });
+    
+    // Sort each source's history by date
+    Object.keys(historyBySource).forEach(source => {
+      historyBySource[source].sort((a, b) => 
+        new Date(a.date).getTime() - new Date(b.date).getTime()
+      );
+    });
+
     // Combine all details
     const lureDetails = {
       ...lure,
@@ -265,8 +411,16 @@ router.get('/by-id/:id', async (req, res) => {
       reviewCount: reviewStats?.reviewCount || 0,
       averageRating: reviewStats?.averageRating || 0,
       favoriteCount: favoriteStats?.favoriteCount || 0,
+      // Price tracking data
+      prices,
+      currentLowestPrice: prices.length > 0 ? prices[0] : null,
+      lowestPriceEver: lowestPrice,
+      highestPriceEver: highestPrice,
+      priceHistory: history,
+      historyBySource,
+      hasPriceData: prices.length > 0
     };
-
+    
     res.status(200).json(lureDetails);
   } catch (error) {
     console.error('Error fetching lure details:', error);
@@ -312,6 +466,19 @@ router.get('/related/:id', async (req, res) => {
     const [category] = await db.select().from(lureCategories)
       .where(eq(lureCategories.id, currentLure.categoryId));
 
+    // Get price data for related lures
+    const prices = lureIds.length > 0 
+      ? await db
+          .select({
+            lureId: lurePrices.lureId,
+            minPrice: sql`MIN(${lurePrices.price})`,
+            sourcesCount: sql`COUNT(DISTINCT ${lurePrices.sourceId})`
+          })
+          .from(lurePrices)
+          .where(inArray(lurePrices.lureId, lureIds))
+          .groupBy(lurePrices.lureId)
+      : [];
+
     // Combine details for all related lures
     const relatedWithDetails = relatedLures.map(lure => {
       const lureImages = images.filter(img => img.lureId === lure.id);
@@ -320,10 +487,16 @@ router.get('/related/:id', async (req, res) => {
         primaryImage.imageUrl : 
         (lureImages.length > 0 ? lureImages[0].imageUrl : null);
 
+      // Get price data
+      const priceData = prices.find(p => p.lureId === lure.id);
+
       return {
         ...lure,
         categoryName: category?.name || null,
         featuredImage,
+        minPrice: priceData?.minPrice || null,
+        sourcesCount: priceData?.sourcesCount || 0,
+        hasPriceData: !!priceData
       };
     });
 
@@ -424,6 +597,19 @@ router.get('/favorites/user', isAuthenticated, async (req, res) => {
         .where(inArray(lureImages.lureId, lureIds));
     }
 
+    // Get price data for favorite lures
+    const prices = lureIds.length > 0 
+      ? await db
+          .select({
+            lureId: lurePrices.lureId,
+            minPrice: sql`MIN(${lurePrices.price})`,
+            sourcesCount: sql`COUNT(DISTINCT ${lurePrices.sourceId})`
+          })
+          .from(lurePrices)
+          .where(inArray(lurePrices.lureId, lureIds))
+          .groupBy(lurePrices.lureId)
+      : [];
+
     // Combine details
     const luresWithDetails = favoriteLures.map(lure => {
       const category = lure.categoryId 
@@ -436,12 +622,19 @@ router.get('/favorites/user', isAuthenticated, async (req, res) => {
         primaryImage.imageUrl : 
         (lureImageList.length > 0 ? lureImageList[0].imageUrl : null);
 
+      // Get price data
+      const priceData = prices.find(p => p.lureId === lure.id);
+
       return {
         ...lure,
         categoryName: category ? category.name : null,
         featuredImage,
         images: lureImageList.map(img => img.imageUrl),
         favoriteDate: favorites.find(fav => fav.lureId === lure.id)?.createdAt,
+        // Price data
+        minPrice: priceData?.minPrice || null,
+        sourcesCount: priceData?.sourcesCount || 0,
+        hasPriceData: !!priceData
       };
     });
 
@@ -641,6 +834,171 @@ router.delete('/images/:imageId', isAdmin, async (req, res) => {
   } catch (error) {
     console.error('Error deleting lure image:', error);
     res.status(500).json({ error: 'Failed to delete lure image' });
+  }
+});
+
+// PRICE ALERT ROUTES (Merged from price-tracker)
+
+// Create a price alert for a lure
+router.post('/:id/price-alert', isAuthenticated, async (req, res) => {
+  try {
+    const lureId = parseInt(req.params.id);
+    const userId = req.user!.id;
+    const { 
+      targetPrice, 
+      specificSourceId = null,
+      emailAlert = true,
+      smsAlert = false,
+      pushAlert = true,
+      anySource = true
+    } = req.body;
+
+    // Validate required fields
+    if (!targetPrice) {
+      return res.status(400).json({ error: 'Target price is required' });
+    }
+
+    // Check if lure exists
+    const [lure] = await db.select().from(lures).where(eq(lures.id, lureId));
+    if (!lure) {
+      return res.status(404).json({ error: 'Lure not found' });
+    }
+
+    // Check if alert already exists
+    const [existingAlert] = await db.select().from(userPriceAlerts)
+      .where(and(
+        eq(userPriceAlerts.userId, userId),
+        eq(userPriceAlerts.lureId, lureId)
+      ));
+
+    if (existingAlert) {
+      // Update existing alert
+      const [updatedAlert] = await db.update(userPriceAlerts)
+        .set({
+          targetPrice: targetPrice.toString(),
+          specificSourceId: specificSourceId ? parseInt(specificSourceId) : null,
+          emailAlert,
+          smsAlert,
+          pushAlert,
+          anySource: anySource || !specificSourceId,
+          updatedAt: new Date(),
+        })
+        .where(and(
+          eq(userPriceAlerts.userId, userId),
+          eq(userPriceAlerts.lureId, lureId)
+        ))
+        .returning();
+
+      res.status(200).json(updatedAlert);
+    } else {
+      // Create new alert
+      const [newAlert] = await db.insert(userPriceAlerts).values({
+        userId,
+        lureId,
+        targetPrice: targetPrice.toString(),
+        specificSourceId: specificSourceId ? parseInt(specificSourceId) : null,
+        emailAlert,
+        smsAlert,
+        pushAlert,
+        anySource: anySource || !specificSourceId,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      }).returning();
+
+      res.status(201).json(newAlert);
+    }
+  } catch (error) {
+    console.error('Error creating price alert:', error);
+    res.status(500).json({ error: 'Failed to create price alert' });
+  }
+});
+
+// Get user's price alerts
+router.get('/price-alerts', isAuthenticated, async (req, res) => {
+  try {
+    const userId = req.user!.id;
+
+    // Get the user's price alerts
+    const alerts = await db.select({
+      id: userPriceAlerts.id,
+      lureId: userPriceAlerts.lureId,
+      targetPrice: userPriceAlerts.targetPrice,
+      specificSourceId: userPriceAlerts.specificSourceId,
+      emailAlert: userPriceAlerts.emailAlert,
+      smsAlert: userPriceAlerts.smsAlert,
+      pushAlert: userPriceAlerts.pushAlert,
+      anySource: userPriceAlerts.anySource,
+      createdAt: userPriceAlerts.createdAt,
+      updatedAt: userPriceAlerts.updatedAt,
+      lureName: lures.name,
+      lureSlug: lures.slug,
+      lureImage: lureImages.imageUrl,
+    })
+    .from(userPriceAlerts)
+    .innerJoin(lures, eq(userPriceAlerts.lureId, lures.id))
+    .leftJoin(lureImages, and(
+      eq(lureImages.lureId, lures.id),
+      eq(lureImages.isPrimary, true)
+    ))
+    .where(eq(userPriceAlerts.userId, userId))
+    .orderBy(desc(userPriceAlerts.createdAt));
+
+    // Get source details for alerts with specific sources
+    const sourceIds = alerts
+      .filter(alert => alert.specificSourceId !== null)
+      .map(alert => alert.specificSourceId as number);
+
+    let sources: any[] = [];
+    if (sourceIds.length > 0) {
+      sources = await db.select().from(lureSources)
+        .where(inArray(lureSources.id, sourceIds));
+    }
+
+    // Combine all data
+    const alertsWithDetails = alerts.map(alert => {
+      const source = alert.specificSourceId 
+        ? sources.find(s => s.id === alert.specificSourceId) 
+        : null;
+
+      return {
+        ...alert,
+        sourceName: source?.name || null,
+        sourceLogo: source?.logoUrl || null,
+      };
+    });
+
+    res.status(200).json(alertsWithDetails);
+  } catch (error) {
+    console.error('Error fetching price alerts:', error);
+    res.status(500).json({ error: 'Failed to fetch price alerts' });
+  }
+});
+
+// Delete a price alert
+router.delete('/price-alerts/:alertId', isAuthenticated, async (req, res) => {
+  try {
+    const alertId = parseInt(req.params.alertId);
+    const userId = req.user!.id;
+
+    // Check if alert exists and belongs to user
+    const [alert] = await db.select().from(userPriceAlerts)
+      .where(and(
+        eq(userPriceAlerts.id, alertId),
+        eq(userPriceAlerts.userId, userId)
+      ));
+
+    if (!alert) {
+      return res.status(404).json({ error: 'Price alert not found' });
+    }
+
+    // Delete alert
+    await db.delete(userPriceAlerts)
+      .where(eq(userPriceAlerts.id, alertId));
+
+    res.status(200).json({ success: true, message: 'Price alert deleted successfully' });
+  } catch (error) {
+    console.error('Error deleting price alert:', error);
+    res.status(500).json({ error: 'Failed to delete price alert' });
   }
 });
 

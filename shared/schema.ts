@@ -1144,6 +1144,9 @@ export const luresRelations = relations(lures, ({ many, one }) => ({
   favorites: many(lureFavorites),
   images: many(lureImages),
   tips: many(lureTips),
+  prices: many(lurePrices), // Add relationship to lure prices
+  priceAlerts: many(userPriceAlerts), // Add relationship to user price alerts
+  priceHistory: many(lurePriceHistory), // Add relationship to price history
   createdByUser: one(users, {
     fields: [lures.createdBy],
     references: [users.id],
