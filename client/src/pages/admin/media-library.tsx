@@ -1,8 +1,7 @@
-
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Upload, Trash2, Copy } from 'lucide-react';
-import { toast } from '@/components/ui/use-toast';
+import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
@@ -30,7 +29,7 @@ export default function MediaLibrary() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries(['media']);
-      toast({ title: 'Image uploaded successfully' });
+      useToast({ title: 'Image uploaded successfully' });
     }
   });
 
@@ -39,7 +38,7 @@ export default function MediaLibrary() {
       fetch(`/api/admin/media/${id}`, { method: 'DELETE' }).then(res => res.json()),
     onSuccess: () => {
       queryClient.invalidateQueries(['media']);
-      toast({ title: 'Image deleted successfully' });
+      useToast({ title: 'Image deleted successfully' });
     }
   });
 
@@ -57,7 +56,7 @@ export default function MediaLibrary() {
 
   const copyToClipboard = (path: string) => {
     navigator.clipboard.writeText(`/uploads/media/${path}`);
-    toast({ title: 'Path copied to clipboard' });
+    useToast({ title: 'Path copied to clipboard' });
   };
 
   return (
