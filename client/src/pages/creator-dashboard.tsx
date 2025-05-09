@@ -215,13 +215,17 @@ export default function CreatorDashboard() {
         </div>
         
         {/* Action Buttons */}
-        <div className="flex gap-3 self-center md:self-start">
+        <div className="flex flex-wrap gap-3 self-center md:self-start">
           <Button variant="outline" onClick={() => navigate(`/creator/${creatorId}`)}>
             View Public Page
           </Button>
           <Button onClick={() => navigate(`/edit-creator?id=${creatorId}`)}>
             <Edit className="w-4 h-4 mr-2" />
             Edit Profile
+          </Button>
+          <Button variant="outline" onClick={() => navigate(`/admin/featured-casts`)}>
+            <Star className="w-4 h-4 mr-2" />
+            Promotion Settings
           </Button>
         </div>
       </div>

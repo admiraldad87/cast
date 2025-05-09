@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useUser } from "./use-user";
+import { useProfile } from "./use-profile";
 
 export type MenuItem = {
   id: number;
@@ -20,9 +21,11 @@ export type MenuItem = {
 
 export function useMenu(menuType: "main" | "header" | "admin" = "main") {
   const { user, isLoggedIn } = useUser();
+  const { profile } = useProfile();
   
   // Create derived values to use in filtering
   const isGuestUser = !isLoggedIn;
+  const hasCreatorProfile = !!profile;
   
   return useQuery<MenuItem[]>({
     queryKey: ["/api/menu", menuType],
@@ -38,8 +41,12 @@ export function useMenu(menuType: "main" | "header" | "admin" = "main") {
           if (!item.active) return false;
           
           // For guest users and permissions, we need very explicit checking
-          const hasCreatorProfile = false; // We don't have a direct way to check creators
           const isAdmin = isLoggedIn && user ? !!user.isAdmin : false;
+          
+          // Special handling for My Casts menu item
+          if (item.label === "My Casts" && !hasCreatorProfile && !isAdmin) {
+            return false; // Hide "My Casts" if user doesn't have a creator profile
+          }
           
           // Special handling for guest permissions - ensures they're visible to everyone
           if (item.permissionLevel === "guest") {
