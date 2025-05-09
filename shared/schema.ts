@@ -1238,6 +1238,176 @@ export const insertUserFavoriteLureSchema = createInsertSchema(userFavoriteLures
 export const insertLureFavoriteSchema = createInsertSchema(lureFavorites);
 
 // Insert types for lure database tables
+export type InsertLureBrand = typeof lureBrands.$inferInsert;
+export type InsertLureCategory = typeof lureCategories.$inferInsert;
+export type InsertLure = typeof lures.$inferInsert;
+export type InsertLureReview = typeof lureReviews.$inferInsert;
+export type InsertLureImage = typeof lureImages.$inferInsert;
+export type InsertLureTip = typeof lureTips.$inferInsert;
+export type InsertUserFavoriteLure = typeof userFavoriteLures.$inferInsert;
+export type InsertLureFavorite = typeof lureFavorites.$inferInsert;
+
+// Price tracking system tables
+export const lureSources = pgTable("lure_sources", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  url: text("url").notNull(),
+  logoUrl: text("logo_url"),
+  description: text("description"),
+  isActive: boolean("is_active").default(true),
+  apiKey: text("api_key"),
+  apiEndpoint: text("api_endpoint"),
+  affiliation: boolean("affiliation").default(false),
+  affiliateCode: text("affiliate_code"),
+  parseInstructions: json("parse_instructions"),
+  lastScrapedAt: timestamp("last_scraped_at"),
+  scrapingFrequencyHours: integer("scraping_frequency_hours").default(12),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+  createdBy: integer("created_by").references(() => users.id),
+});
+
+export const lurePrices = pgTable("lure_prices", {
+  id: serial("id").primaryKey(),
+  lureId: integer("lure_id").references(() => lures.id, { onDelete: "cascade" }).notNull(),
+  sourceId: integer("source_id").references(() => lureSources.id, { onDelete: "cascade" }).notNull(),
+  price: numeric("price", { precision: 10, scale: 2 }).notNull(),
+  currencyCode: text("currency_code").default("USD").notNull(),
+  url: text("url").notNull(),
+  inStock: boolean("in_stock").default(true),
+  lastCheckedAt: timestamp("last_checked_at").defaultNow().notNull(),
+  lowestPriceEver: boolean("lowest_price_ever").default(false),
+  externalId: text("external_id"),
+  metadata: json("metadata"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (t) => ({
+  // Ensure each lure has only one price entry per source
+  unq: unique().on(t.lureId, t.sourceId),
+}));
+
+export const lurePriceHistory = pgTable("lure_price_history", {
+  id: serial("id").primaryKey(),
+  lureId: integer("lure_id").references(() => lures.id, { onDelete: "cascade" }).notNull(),
+  sourceId: integer("source_id").references(() => lureSources.id, { onDelete: "cascade" }).notNull(),
+  price: numeric("price", { precision: 10, scale: 2 }).notNull(),
+  currencyCode: text("currency_code").default("USD").notNull(),
+  inStock: boolean("in_stock").default(true),
+  recordedAt: timestamp("recorded_at").defaultNow().notNull(),
+});
+
+export const userPriceAlerts = pgTable("user_price_alerts", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id, { onDelete: "cascade" }).notNull(),
+  lureId: integer("lure_id").references(() => lures.id, { onDelete: "cascade" }).notNull(),
+  targetPrice: numeric("target_price", { precision: 10, scale: 2 }).notNull(),
+  isActive: boolean("is_active").default(true),
+  emailAlert: boolean("email_alert").default(true),
+  smsAlert: boolean("sms_alert").default(false),
+  pushAlert: boolean("push_alert").default(true),
+  anySource: boolean("any_source").default(true),
+  specificSourceId: integer("specific_source_id").references(() => lureSources.id),
+  lastTriggeredAt: timestamp("last_triggered_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (t) => ({
+  // One active alert per user per lure
+  unq: unique().on(t.userId, t.lureId),
+}));
+
+export const lureScrapingLogs = pgTable("lure_scraping_logs", {
+  id: serial("id").primaryKey(),
+  sourceId: integer("source_id").references(() => lureSources.id, { onDelete: "cascade" }).notNull(),
+  startTime: timestamp("start_time").defaultNow().notNull(),
+  endTime: timestamp("end_time"),
+  status: text("status", { enum: ["started", "completed", "failed"] }).default("started").notNull(),
+  luresScraped: integer("lures_scraped").default(0),
+  pricesUpdated: integer("prices_updated").default(0),
+  errorMessage: text("error_message"),
+  logDetails: json("log_details"),
+});
+
+// Relations
+export const lureSourcesRelations = relations(lureSources, ({ many, one }) => ({
+  prices: many(lurePrices),
+  priceHistory: many(lurePriceHistory),
+  createdByUser: one(users, {
+    fields: [lureSources.createdBy],
+    references: [users.id],
+  }),
+}));
+
+export const lurePricesRelations = relations(lurePrices, ({ one }) => ({
+  lure: one(lures, {
+    fields: [lurePrices.lureId],
+    references: [lures.id],
+  }),
+  source: one(lureSources, {
+    fields: [lurePrices.sourceId],
+    references: [lureSources.id],
+  }),
+}));
+
+export const lurePriceHistoryRelations = relations(lurePriceHistory, ({ one }) => ({
+  lure: one(lures, {
+    fields: [lurePriceHistory.lureId],
+    references: [lures.id],
+  }),
+  source: one(lureSources, {
+    fields: [lurePriceHistory.sourceId],
+    references: [lureSources.id],
+  }),
+}));
+
+export const userPriceAlertsRelations = relations(userPriceAlerts, ({ one }) => ({
+  user: one(users, {
+    fields: [userPriceAlerts.userId],
+    references: [users.id],
+  }),
+  lure: one(lures, {
+    fields: [userPriceAlerts.lureId],
+    references: [lures.id],
+  }),
+  specificSource: one(lureSources, {
+    fields: [userPriceAlerts.specificSourceId],
+    references: [lureSources.id],
+  }),
+}));
+
+export const lureScrapingLogsRelations = relations(lureScrapingLogs, ({ one }) => ({
+  source: one(lureSources, {
+    fields: [lureScrapingLogs.sourceId],
+    references: [lureSources.id],
+  }),
+}));
+
+// Types for price tracking system tables
+export type LureSource = typeof lureSources.$inferSelect;
+export type LurePrice = typeof lurePrices.$inferSelect;
+export type LurePriceHistory = typeof lurePriceHistory.$inferSelect;
+export type UserPriceAlert = typeof userPriceAlerts.$inferSelect;
+export type LureScrapingLog = typeof lureScrapingLogs.$inferSelect;
+
+// Insert types for price tracking system tables
+export type InsertLureSource = typeof lureSources.$inferInsert;
+export type InsertLurePrice = typeof lurePrices.$inferInsert;
+export type InsertLurePriceHistory = typeof lurePriceHistory.$inferInsert;
+export type InsertUserPriceAlert = typeof userPriceAlerts.$inferInsert;
+export type InsertLureScrapingLog = typeof lureScrapingLogs.$inferInsert;
+
+// Insert schemas for price tracking system tables
+export const insertLureSourceSchema = createInsertSchema(lureSources);
+export const insertLurePriceSchema = createInsertSchema(lurePrices);
+export const insertLurePriceHistorySchema = createInsertSchema(lurePriceHistory);
+export const insertUserPriceAlertSchema = createInsertSchema(userPriceAlerts);
+export const insertLureScrapingLogSchema = createInsertSchema(lureScrapingLogs);
+
+// Select schemas for price tracking system tables
+export const selectLureSourceSchema = createSelectSchema(lureSources);
+export const selectLurePriceSchema = createSelectSchema(lurePrices);
+export const selectLurePriceHistorySchema = createSelectSchema(lurePriceHistory);
+export const selectUserPriceAlertSchema = createSelectSchema(userPriceAlerts);
+export const selectLureScrapingLogSchema = createSelectSchema(lureScrapingLogs);
 export type InsertLureBrand = z.infer<typeof insertLureBrandSchema>;
 export type InsertLureCategory = z.infer<typeof insertLureCategorySchema>;
 export type InsertLure = z.infer<typeof insertLureSchema>;
