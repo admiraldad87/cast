@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo } from "react";
 import {
   LineChart,
   Line,
@@ -7,156 +7,237 @@ import {
   CartesianGrid,
   Tooltip,
   Legend,
-  ResponsiveContainer
-} from 'recharts';
-import { format, parseISO, subDays } from 'date-fns';
+  ResponsiveContainer,
+  Label
+} from "recharts";
+import { format, parseISO } from "date-fns";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useState } from "react";
 
-// Define the types for our chart data
-interface PriceHistoryPoint {
+export interface PriceHistoryPoint {
   date: string;
   price: number;
+  source?: string;
 }
 
-interface ChartProps {
+export interface ChartProps {
   historyData: Record<string, PriceHistoryPoint[]>;
+  title?: string;
+  isLoading?: boolean;
 }
 
-// Define chart colors by source index
-const CHART_COLORS = [
-  '#2563eb', // blue-600
-  '#16a34a', // green-600
-  '#dc2626', // red-600
-  '#9333ea', // purple-600
-  '#ea580c', // orange-600
-  '#0891b2', // cyan-600
-  '#6366f1', // indigo-600
-  '#ec4899', // pink-600
-];
-
-const LurePriceChart: React.FC<ChartProps> = ({ historyData }) => {
-  // Process data for the chart
-  const chartData = useMemo(() => {
-    // Collect all unique dates from all sources
-    const allDates = new Set<string>();
-    
-    // Collect source data
-    const sourceDataMap: { [sourceId: string]: { [date: string]: number } } = {};
-    
-    // Get all sources and their data
-    Object.entries(historyData).forEach(([sourceName, dataPoints]) => {
-      sourceDataMap[sourceName] = {};
-      
-      dataPoints.forEach(point => {
-        const date = point.date;
-        allDates.add(date);
-        sourceDataMap[sourceName][date] = point.price;
-      });
-    });
-    
-    // Sort dates
-    const sortedDates = Array.from(allDates).sort((a, b) => {
-      return new Date(a).getTime() - new Date(b).getTime();
-    });
-    
-    // Generate chart data with all sources for each date
-    return sortedDates.map(date => {
-      const dataPoint: any = {
-        date: format(parseISO(date), 'MMM dd'),
-        fullDate: date, // Keep the full date for tooltip
-      };
-      
-      // Add price data for each source
-      Object.entries(sourceDataMap).forEach(([sourceName, dateMap]) => {
-        dataPoint[sourceName] = dateMap[date] || null;
-      });
-      
-      return dataPoint;
-    });
-  }, [historyData]);
-
-  // Calculate domain for Y axis (min and max price)
-  const { minPrice, maxPrice } = useMemo(() => {
-    let min = Number.MAX_VALUE;
-    let max = Number.MIN_VALUE;
-    
-    Object.values(historyData).forEach(dataPoints => {
-      dataPoints.forEach(point => {
-        min = Math.min(min, point.price);
-        max = Math.max(max, point.price);
-      });
-    });
-    
-    // Add 10% padding to the range
-    const padding = (max - min) * 0.1;
-    return {
-      minPrice: Math.max(0, min - padding),
-      maxPrice: max + padding
-    };
-  }, [historyData]);
-
-  // Sources for chart legend
-  const sources = Object.keys(historyData);
-
-  // Custom tooltip
-  const CustomTooltip = ({ active, payload, label }: any) => {
-    if (active && payload && payload.length) {
-      const fullDate = payload[0]?.payload?.fullDate;
-      return (
-        <div className="bg-background border rounded-md shadow-sm p-2 text-sm">
-          <p className="font-medium">{fullDate ? format(parseISO(fullDate), 'MMMM d, yyyy') : label}</p>
-          {payload.map((entry: any, index: number) => (
-            entry.value !== null && (
-              <div key={index} className="flex items-center gap-2 mt-1">
-                <span
-                  className="inline-block w-3 h-3 rounded-full"
-                  style={{ backgroundColor: entry.color }}
-                />
-                <span>{entry.name}: ${entry.value.toFixed(2)}</span>
-              </div>
-            )
-          ))}
-        </div>
-      );
-    }
-    return null;
-  };
-
-  return (
-    <ResponsiveContainer width="100%" height="100%">
-      <LineChart
-        data={chartData}
-        margin={{ top: 5, right: 5, left: 0, bottom: 5 }}
-      >
-        <CartesianGrid strokeDasharray="3 3" stroke="#374151" opacity={0.2} />
-        <XAxis 
-          dataKey="date" 
-          tick={{ fontSize: 12 }}
-          stroke="#6b7280"
-        />
-        <YAxis 
-          domain={[minPrice, maxPrice]}
-          tick={{ fontSize: 12 }}
-          tickFormatter={(value) => `$${value}`}
-          stroke="#6b7280"
-        />
-        <Tooltip content={<CustomTooltip />} />
-        <Legend />
-        {sources.map((source, index) => (
-          <Line
-            key={source}
-            type="monotone"
-            dataKey={source}
-            stroke={CHART_COLORS[index % CHART_COLORS.length]}
-            activeDot={{ r: 6 }}
-            strokeWidth={2}
-            dot={{ r: 3 }}
-            name={source}
-            connectNulls
-          />
-        ))}
-      </LineChart>
-    </ResponsiveContainer>
-  );
+const formatCurrency = (value: number) => {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: 2
+  }).format(value);
 };
 
-export default LurePriceChart;
+const formatDate = (dateStr: string) => {
+  try {
+    const date = parseISO(dateStr);
+    return format(date, 'MMM d, yyyy');
+  } catch (error) {
+    return dateStr;
+  }
+};
+
+const COLORS = [
+  "#2563eb", // Blue
+  "#16a34a", // Green
+  "#dc2626", // Red
+  "#9333ea", // Purple
+  "#ea580c", // Orange
+  "#0891b2", // Cyan
+  "#4f46e5", // Indigo
+  "#65a30d", // Lime
+  "#be123c", // Rose
+  "#0284c7", // Light Blue
+];
+
+export default function LurePriceChart({ historyData, title = "Price History", isLoading = false }: ChartProps) {
+  const [timeRange, setTimeRange] = useState<string>("all");
+  
+  const sources = useMemo(() => {
+    return Object.keys(historyData || {});
+  }, [historyData]);
+
+  const chartData = useMemo(() => {
+    if (!historyData || Object.keys(historyData).length === 0) {
+      return [];
+    }
+
+    // Create a mapping of dates to prices from different sources
+    const dateMap: Record<string, Record<string, number>> = {};
+    
+    Object.entries(historyData).forEach(([source, points]) => {
+      points.forEach((point) => {
+        if (!dateMap[point.date]) {
+          dateMap[point.date] = {};
+        }
+        dateMap[point.date][source] = point.price;
+      });
+    });
+
+    // Convert to array for chart
+    let data = Object.entries(dateMap).map(([date, prices]) => {
+      return {
+        date,
+        formattedDate: formatDate(date),
+        ...prices
+      };
+    });
+
+    // Sort by date
+    data = data.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+
+    // Apply time range filter
+    const now = new Date();
+    if (timeRange === "1m") {
+      const oneMonthAgo = new Date();
+      oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
+      data = data.filter(item => new Date(item.date) >= oneMonthAgo);
+    } else if (timeRange === "3m") {
+      const threeMonthsAgo = new Date();
+      threeMonthsAgo.setMonth(threeMonthsAgo.getMonth() - 3);
+      data = data.filter(item => new Date(item.date) >= threeMonthsAgo);
+    } else if (timeRange === "6m") {
+      const sixMonthsAgo = new Date();
+      sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
+      data = data.filter(item => new Date(item.date) >= sixMonthsAgo);
+    } else if (timeRange === "1y") {
+      const oneYearAgo = new Date();
+      oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1);
+      data = data.filter(item => new Date(item.date) >= oneYearAgo);
+    }
+
+    return data;
+  }, [historyData, timeRange]);
+
+  // Find min and max prices across all sources
+  const { minPrice, maxPrice } = useMemo(() => {
+    if (!chartData.length) return { minPrice: 0, maxPrice: 0 };
+    
+    let min = Number.POSITIVE_INFINITY;
+    let max = Number.NEGATIVE_INFINITY;
+    
+    chartData.forEach(dataPoint => {
+      Object.entries(dataPoint).forEach(([key, value]) => {
+        if (key !== 'date' && key !== 'formattedDate' && typeof value === 'number') {
+          min = Math.min(min, value);
+          max = Math.max(max, value);
+        }
+      });
+    });
+    
+    // Add 10% padding to min/max for better visualization
+    const padding = (max - min) * 0.1;
+    return { 
+      minPrice: Math.max(0, min - padding), 
+      maxPrice: max + padding 
+    };
+  }, [chartData]);
+
+  if (isLoading) {
+    return (
+      <Card className="w-full">
+        <CardHeader>
+          <CardTitle className="text-lg">Price History</CardTitle>
+          <CardDescription>Loading price data...</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Skeleton className="h-[300px] w-full" />
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (!historyData || Object.keys(historyData).length === 0 || !chartData.length) {
+    return (
+      <Card className="w-full">
+        <CardHeader>
+          <CardTitle className="text-lg">{title}</CardTitle>
+          <CardDescription>No price history available</CardDescription>
+        </CardHeader>
+        <CardContent className="flex items-center justify-center h-[300px] text-muted-foreground">
+          Price tracking data will appear here once available
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <Card className="w-full">
+      <CardHeader className="flex flex-row items-center justify-between pb-2">
+        <div>
+          <CardTitle className="text-lg">{title}</CardTitle>
+          <CardDescription>Prices from multiple sources</CardDescription>
+        </div>
+        <Select value={timeRange} onValueChange={setTimeRange}>
+          <SelectTrigger className="w-[120px]">
+            <SelectValue placeholder="Time Range" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Time</SelectItem>
+            <SelectItem value="1m">1 Month</SelectItem>
+            <SelectItem value="3m">3 Months</SelectItem>
+            <SelectItem value="6m">6 Months</SelectItem>
+            <SelectItem value="1y">1 Year</SelectItem>
+          </SelectContent>
+        </Select>
+      </CardHeader>
+      <CardContent>
+        <div className="h-[350px] w-full">
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart
+              data={chartData}
+              margin={{ top: 10, right: 30, left: 0, bottom: 30 }}
+            >
+              <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+              <XAxis 
+                dataKey="formattedDate" 
+                tick={{ fontSize: 12 }}
+                angle={-45}
+                textAnchor="end"
+                height={70}
+              />
+              <YAxis 
+                domain={[minPrice, maxPrice]}
+                tickFormatter={formatCurrency}
+                tick={{ fontSize: 12 }}
+                width={80}
+              >
+                <Label
+                  value="Price (USD)"
+                  angle={-90}
+                  position="insideLeft"
+                  style={{ textAnchor: 'middle', fontSize: 12 }}
+                />
+              </YAxis>
+              <Tooltip 
+                formatter={(value) => [formatCurrency(value as number), "Price"]}
+                labelFormatter={(label) => `Date: ${label}`}
+              />
+              <Legend />
+              {sources.map((source, index) => (
+                <Line
+                  key={source}
+                  type="monotone"
+                  dataKey={source}
+                  stroke={COLORS[index % COLORS.length]}
+                  activeDot={{ r: 6 }}
+                  strokeWidth={2}
+                  name={source}
+                  connectNulls
+                />
+              ))}
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}

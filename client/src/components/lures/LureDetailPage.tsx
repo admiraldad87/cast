@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useLures } from '@/hooks/use-unified-lures';
-import { useParams, Link } from 'wouter';
+import { Link } from 'wouter';
 import { Loader2, Heart, HeartOff, Share2, Clock, DollarSign, TrendingUp, Info, ShoppingCart, Bell, BellOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -15,11 +15,17 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
 import { useAuth } from '@/hooks/use-auth';
-import LurePriceChart from './LurePriceChart';
+import LurePriceChart, { PriceHistoryPoint } from './LurePriceChart';
 import { toast } from '@/hooks/use-toast';
+import type { Lure } from '@shared/schema';
 
-const LureDetailPage = () => {
-  const { slug } = useParams<{ slug: string }>();
+interface LureDetailPageProps {
+  slug?: string;
+}
+
+const LureDetailPage = ({ slug: propSlug }: LureDetailPageProps = {}) => {
+  const { slug: paramSlug } = useParams<{ slug: string }>();
+  const slug = propSlug || paramSlug || '';
   const { user } = useAuth();
   const isAuthenticated = !!user && user.id > 0;
   
