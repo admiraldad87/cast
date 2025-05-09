@@ -1,0 +1,125 @@
+
+import React, { useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Upload, Trash2, Copy } from 'lucide-react';
+import { toast } from '@/components/ui/use-toast';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { Card, CardContent } from '@/components/ui/card';
+
+export default function MediaLibrary() {
+  const [isUploading, setIsUploading] = useState(false);
+  const [selectedImage, setSelectedImage] = useState(null);
+  const queryClient = useQueryClient();
+
+  const { data: media = [] } = useQuery({
+    queryKey: ['media'],
+    queryFn: () => fetch('/api/admin/media').then(res => res.json())
+  });
+
+  const uploadMutation = useMutation({
+    mutationFn: async (file: File) => {
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await fetch('/api/admin/media/upload', {
+        method: 'POST',
+        body: formData
+      });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries(['media']);
+      toast({ title: 'Image uploaded successfully' });
+    }
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: number) => 
+      fetch(`/api/admin/media/${id}`, { method: 'DELETE' }).then(res => res.json()),
+    onSuccess: () => {
+      queryClient.invalidateQueries(['media']);
+      toast({ title: 'Image deleted successfully' });
+    }
+  });
+
+  const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsUploading(true);
+    try {
+      await uploadMutation.mutateAsync(file);
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const copyToClipboard = (path: string) => {
+    navigator.clipboard.writeText(`/uploads/media/${path}`);
+    toast({ title: 'Path copied to clipboard' });
+  };
+
+  return (
+    <div className="container mx-auto p-6">
+      <div className="flex justify-between items-center mb-6">
+        <h1 className="text-2xl font-bold">Media Library</h1>
+        <div className="relative">
+          <Input
+            type="file"
+            className="absolute inset-0 opacity-0 cursor-pointer"
+            onChange={handleUpload}
+            accept="image/*"
+            disabled={isUploading}
+          />
+          <Button disabled={isUploading}>
+            <Upload className="h-4 w-4 mr-2" />
+            Upload Image
+          </Button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-4 gap-4">
+        {media.map((item: any) => (
+          <Card key={item.id} className="overflow-hidden">
+            <CardContent className="p-0 relative group">
+              <img
+                src={`/uploads/media/${item.filename}`}
+                alt={item.original_name}
+                className="w-full h-48 object-cover"
+                onClick={() => setSelectedImage(item)}
+              />
+              <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => copyToClipboard(item.filename)}
+                >
+                  <Copy className="h-4 w-4" />
+                </Button>
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  onClick={() => deleteMutation.mutate(item.id)}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      <Dialog open={!!selectedImage} onOpenChange={() => setSelectedImage(null)}>
+        <DialogContent className="max-w-2xl">
+          <DialogTitle>{selectedImage?.original_name}</DialogTitle>
+          <img
+            src={selectedImage ? `/uploads/media/${selectedImage.filename}` : ''}
+            alt={selectedImage?.original_name}
+            className="w-full h-auto"
+          />
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
