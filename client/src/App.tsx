@@ -41,9 +41,9 @@ import { getCreekIdFromSlug } from "@/utils/url-helpers";
 import EditCast from "@/pages/edit-cast";
 import TournamentsPage from "@/pages/admin/tournaments";
 import LuresPage from "@/pages/lures";
-import LureDetailsPage from "@/pages/lure-details";
 import AdminLuresPage from "@/pages/admin/lures";
 import LureFormPage from "@/pages/admin/lure-form";
+import LurePriceTrackerPage from "@/pages/lures/price-tracker";
 import ThemeManager from "@/pages/admin/theme-manager";
 import ThemeManagementPage from "@/pages/admin/theme-management";
 import CreekImport from "@/pages/admin/creek-import";
@@ -463,8 +463,12 @@ function Router() {
           component={() => <PublicRoute component={LuresPage} />}
         />
         <Route
+          path="/lures/price-tracker"
+          component={() => <PublicRoute component={LurePriceTrackerPage} />}
+        />
+        <Route
           path="/lures/:id"
-          component={() => <PublicRoute component={LureDetailsPage} />}
+          component={() => <PublicRoute component={lazy(() => import("@/pages/lures/[id]"))} />}
         />
         <Route
           path="/admin/featured-casts"

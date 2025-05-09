@@ -1,574 +1,618 @@
 import React, { useState } from 'react';
-import { useLocation } from 'wouter';
-import { useLurePrices } from '@/hooks/use-lure-prices';
-import { useUser } from '@/hooks/use-user';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { 
-  Card, 
-  CardContent, 
-  CardDescription, 
-  CardFooter, 
-  CardHeader, 
-  CardTitle 
-} from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { Helmet } from 'react-helmet';
+import { useLures } from '@/hooks/use-unified-lures';
+import { Link } from 'wouter';
+import { Loader2, Search, FilterIcon, Bell, DollarSign, TrendingDown, TrendingUp, Percent, Info } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Switch } from '@/components/ui/switch';
+import { Card, CardContent } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { 
-  AlertCircle, 
-  Bell, 
-  BellOff, 
-  Check, 
-  ChevronDown, 
-  ExternalLink, 
-  Mail, 
-  Phone, 
-  Search, 
-  Trash2 
-} from 'lucide-react';
-import { 
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { Switch } from '@/components/ui/switch';
 import {
   Pagination,
   PaginationContent,
-  PaginationEllipsis,
   PaginationItem,
   PaginationLink,
   PaginationNext,
   PaginationPrevious,
 } from '@/components/ui/pagination';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Separator } from '@/components/ui/separator';
-import { formatDistanceToNow } from 'date-fns';
-import type { Lure } from '@shared/schema';
 
-export default function PriceTrackerPage() {
-  const { isLoggedIn } = useUser();
-  const [location, navigate] = useLocation();
-  const { 
-    sources, 
-    sourcesLoading, 
-    alerts, 
-    alertsLoading, 
-    refetchAlerts,
-    deleteAlert,
-    updateAlert
-  } = useLurePrices();
-  
-  const [activeTab, setActiveTab] = useState('my-alerts');
+const PriceTrackerPage = () => {
+  // States for filtering and pagination
   const [searchQuery, setSearchQuery] = useState('');
-  const [searchResults, setSearchResults] = useState<Lure[]>([]);
-  const [isSearching, setIsSearching] = useState(false);
-
-  // Handle search for lures
-  const handleSearch = async () => {
-    if (!searchQuery.trim()) return;
+  const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [selectedBrand, setSelectedBrand] = useState<string>('all');
+  const [sortBy, setSortBy] = useState<string>('price-low');
+  const [inStockOnly, setInStockOnly] = useState(false);
+  const [withDealsOnly, setWithDealsOnly] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 16;
+  
+  // State for bulk price alert
+  const [bulkAlertOpen, setBulkAlertOpen] = useState(false);
+  const [selectedLures, setSelectedLures] = useState<number[]>([]);
+  const [discountPercentage, setDiscountPercentage] = useState(10);
+  const [emailAlert, setEmailAlert] = useState(true);
+  const [smsAlert, setSmsAlert] = useState(false);
+  const [pushAlert, setPushAlert] = useState(true);
+  
+  // Get lures data
+  const {
+    lures,
+    categories,
+    brands,
+    isLoadingLures,
+    isLoadingCategories,
+    isLoadingBrands,
+    isLureFavorited,
+    hasLurePriceAlert,
+    setPriceAlert,
+  } = useLures();
+  
+  // Filter lures
+  const filteredLures = lures.filter(lure => {
+    // Skip lures without price data if we're in price tracker mode
+    if (!lure.hasPriceData) return false;
     
-    setIsSearching(true);
-    try {
-      const response = await fetch(`/api/lures/search?q=${encodeURIComponent(searchQuery)}`);
-      if (!response.ok) throw new Error('Search failed');
-      
-      const data = await response.json();
-      setSearchResults(data);
-    } catch (error) {
-      console.error('Error searching lures:', error);
-      setSearchResults([]);
-    } finally {
-      setIsSearching(false);
+    // Apply search filter
+    if (searchQuery && !lure.name.toLowerCase().includes(searchQuery.toLowerCase())) {
+      return false;
+    }
+    
+    // Apply category filter
+    if (selectedCategory !== 'all' && lure.categoryId !== parseInt(selectedCategory)) {
+      return false;
+    }
+    
+    // Apply brand filter
+    if (selectedBrand !== 'all' && lure.brandId !== parseInt(selectedBrand)) {
+      return false;
+    }
+    
+    // Apply in-stock filter
+    if (inStockOnly && (!lure.prices || !lure.prices.some(price => price.inStock))) {
+      return false;
+    }
+    
+    // Apply deals filter
+    if (withDealsOnly && (!lure.lowestPriceEver || !lure.currentLowestPrice || 
+        parseFloat(lure.currentLowestPrice.price) >= parseFloat(lure.currentLowestPrice.lowestPriceEver || '0'))) {
+      return false;
+    }
+    
+    return true;
+  });
+  
+  // Sort lures
+  const sortedLures = [...filteredLures].sort((a, b) => {
+    switch (sortBy) {
+      case 'price-low':
+        return (a.currentLowestPrice?.price ? parseFloat(a.currentLowestPrice.price) : Infinity) - 
+               (b.currentLowestPrice?.price ? parseFloat(b.currentLowestPrice.price) : Infinity);
+      case 'price-high':
+        return (b.currentLowestPrice?.price ? parseFloat(b.currentLowestPrice.price) : 0) - 
+               (a.currentLowestPrice?.price ? parseFloat(a.currentLowestPrice.price) : 0);
+      case 'discount':
+        const aDiscount = a.currentLowestPrice?.lowestPriceEver && a.currentLowestPrice?.price ? 
+          (parseFloat(a.currentLowestPrice.lowestPriceEver) - parseFloat(a.currentLowestPrice.price)) / 
+          parseFloat(a.currentLowestPrice.lowestPriceEver) : 0;
+        const bDiscount = b.currentLowestPrice?.lowestPriceEver && b.currentLowestPrice?.price ? 
+          (parseFloat(b.currentLowestPrice.lowestPriceEver) - parseFloat(b.currentLowestPrice.price)) / 
+          parseFloat(b.currentLowestPrice.lowestPriceEver) : 0;
+        return bDiscount - aDiscount;
+      case 'name-asc':
+        return a.name.localeCompare(b.name);
+      case 'name-desc':
+        return b.name.localeCompare(a.name);
+      default:
+        return 0;
+    }
+  });
+  
+  // Paginate lures
+  const totalPages = Math.ceil(sortedLures.length / pageSize);
+  const currentLures = sortedLures.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+  
+  // Handle select all lures for bulk alert
+  const handleSelectAllLures = () => {
+    if (selectedLures.length === currentLures.length) {
+      setSelectedLures([]);
+    } else {
+      setSelectedLures(currentLures.map(lure => lure.id));
     }
   };
-
-  // Handle deletion of an alert
-  const handleDeleteAlert = async (alertId: number) => {
-    try {
-      await deleteAlert(alertId);
-      await refetchAlerts();
-    } catch (error) {
-      console.error('Error deleting alert:', error);
+  
+  // Handle select individual lure for bulk alert
+  const handleSelectLure = (lureId: number) => {
+    if (selectedLures.includes(lureId)) {
+      setSelectedLures(selectedLures.filter(id => id !== lureId));
+    } else {
+      setSelectedLures([...selectedLures, lureId]);
     }
   };
-
-  // Handle toggling alert status
-  const handleToggleAlert = async (alertId: number, isActive: boolean) => {
-    try {
-      await updateAlert({ id: alertId, isActive: !isActive });
-      await refetchAlerts();
-    } catch (error) {
-      console.error('Error toggling alert:', error);
-    }
+  
+  // Handle set bulk price alerts
+  const handleSetBulkAlerts = () => {
+    selectedLures.forEach(lureId => {
+      const lure = lures.find(l => l.id === lureId);
+      if (lure?.currentLowestPrice) {
+        const currentPrice = parseFloat(lure.currentLowestPrice.price);
+        const targetPrice = currentPrice * (1 - (discountPercentage / 100));
+        
+        setPriceAlert.mutate({
+          lureId,
+          targetPrice,
+          emailAlert,
+          smsAlert,
+          pushAlert,
+          anySource: true,
+        });
+      }
+    });
+    
+    setBulkAlertOpen(false);
+    setSelectedLures([]);
   };
-
-  // Handle toggling notification channels
-  const handleToggleNotification = async (
-    alertId: number, 
-    channel: 'emailAlert' | 'smsAlert' | 'pushAlert', 
-    currentValue: boolean
-  ) => {
-    try {
-      await updateAlert({ id: alertId, [channel]: !currentValue });
-      await refetchAlerts();
-    } catch (error) {
-      console.error(`Error toggling ${channel}:`, error);
-    }
+  
+  // Format price for display
+  const formatPrice = (price: string | null) => {
+    if (!price) return 'N/A';
+    return `$${parseFloat(price).toFixed(2)}`;
   };
-
-  return (
-    <div className="container py-6 space-y-6">
-      <div className="flex flex-col space-y-2">
-        <h1 className="text-3xl font-bold tracking-tight">Lure Price Tracker</h1>
-        <p className="text-muted-foreground">
-          Track prices across multiple stores and set alerts for the best deals on fishing lures
-        </p>
+  
+  // Calculate percent savings
+  const calculateSavings = (currentPrice: string | null, originalPrice: string | null) => {
+    if (!currentPrice || !originalPrice) return null;
+    const current = parseFloat(currentPrice);
+    const original = parseFloat(originalPrice);
+    if (original <= 0) return null;
+    
+    const savingsPercent = ((original - current) / original) * 100;
+    return savingsPercent > 0 ? savingsPercent.toFixed(0) : null;
+  };
+  
+  // Loading state
+  if (isLoadingLures || isLoadingCategories || isLoadingBrands) {
+    return (
+      <div className="container py-12">
+        <div className="flex flex-col items-center justify-center min-h-[400px]">
+          <Loader2 className="h-10 w-10 animate-spin text-primary mb-4" />
+          <p className="text-muted-foreground">Loading lures and price data...</p>
+        </div>
       </div>
-
-      <div className="flex flex-col md:flex-row gap-4">
-        <div className="flex-1">
-          <Card className="bg-card">
-            <CardHeader className="pb-3">
-              <div className="flex items-center gap-2">
-                <Search className="h-5 w-5" />
-                <CardTitle>Find Lures</CardTitle>
-              </div>
-              <CardDescription>
-                Search for lures to track or view price history
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="flex w-full items-center space-x-2">
-                <Input
-                  type="text"
-                  placeholder="Search lures by name, brand, etc."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
-                />
-                <Button 
-                  onClick={handleSearch} 
-                  disabled={isSearching || !searchQuery.trim()}
-                >
-                  {isSearching ? 'Searching...' : 'Search'}
-                </Button>
-              </div>
-              
-              {isSearching ? (
-                <div className="mt-4 space-y-4">
-                  <Skeleton className="h-[60px] w-full" />
-                  <Skeleton className="h-[60px] w-full" />
-                  <Skeleton className="h-[60px] w-full" />
-                </div>
-              ) : searchResults.length > 0 ? (
-                <div className="mt-4">
-                  <div className="text-sm text-muted-foreground mb-2">
-                    Found {searchResults.length} lures
-                  </div>
-                  <div className="space-y-3">
-                    {searchResults.map((lure) => (
-                      <Card key={lure.id} className="overflow-hidden">
-                        <div className="flex items-center p-2">
-                          <div className="h-12 w-12 rounded-md overflow-hidden mr-3 bg-muted">
-                            {lure.imageUrl ? (
-                              <img 
-                                src={lure.imageUrl} 
-                                alt={lure.name} 
-                                className="h-full w-full object-cover"
-                              />
-                            ) : (
-                              <div className="h-full w-full flex items-center justify-center bg-muted">
-                                <span className="text-xs text-muted-foreground">No image</span>
-                              </div>
-                            )}
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="font-medium truncate">{lure.name}</div>
-                            <div className="text-sm text-muted-foreground">
-                              {lure.manufacturer || 'Unknown manufacturer'}
-                            </div>
-                          </div>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => navigate(`/lures/${lure.id}`)}
-                          >
-                            View Details
-                          </Button>
-                        </div>
-                      </Card>
-                    ))}
-                  </div>
-                </div>
-              ) : (
-                searchQuery.trim() && (
-                  <div className="mt-4 text-center py-8 text-muted-foreground">
-                    {searchResults.length === 0 && !isSearching ? (
-                      <>No lures found matching your search.</>
-                    ) : (
-                      <>Search for lures to view prices and set alerts.</>
-                    )}
-                  </div>
-                )
-              )}
-            </CardContent>
-          </Card>
+    );
+  }
+  
+  return (
+    <>
+      <Helmet>
+        <title>Price Tracker | OurCasts Lures</title>
+        <meta name="description" content="Track lure prices from multiple retailers, get alerts for price drops, and find the best deals." />
+      </Helmet>
+      
+      <div className="container py-8">
+        <div className="flex flex-col space-y-4 md:flex-row md:justify-between md:items-center md:space-y-0 mb-8">
+          <div>
+            <h1 className="text-3xl font-bold">Lure Price Tracker</h1>
+            <p className="text-muted-foreground mt-1">
+              Track prices for your favorite lures across multiple retailers
+            </p>
+          </div>
+          
+          <div className="flex flex-col sm:flex-row gap-2">
+            {selectedLures.length > 0 && (
+              <Button 
+                variant="outline" 
+                className="gap-2"
+                onClick={() => setBulkAlertOpen(true)}
+              >
+                <Bell className="h-4 w-4" />
+                Set Alerts ({selectedLures.length})
+              </Button>
+            )}
+            
+            <Button asChild>
+              <Link href="/lures" className="gap-2">
+                View All Lures
+              </Link>
+            </Button>
+          </div>
         </div>
         
-        <div className="w-full md:w-96">
-          <Card>
-            <CardHeader className="pb-3">
-              <div className="flex items-center gap-2">
-                <Bell className="h-5 w-5" />
-                <CardTitle>Price Alerts</CardTitle>
+        {/* Filters */}
+        <div className="bg-card rounded-lg p-4 mb-8">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div>
+              <Label htmlFor="search" className="mb-2 block">Search</Label>
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  id="search"
+                  placeholder="Search lures..."
+                  className="pl-9"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
               </div>
-              <CardDescription>
-                Get notified when prices drop below your target
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {!isLoggedIn ? (
-                <div className="text-center py-4">
-                  <p className="text-muted-foreground mb-3">
-                    Sign in to set up and manage price alerts
-                  </p>
-                  <Button onClick={() => navigate('/auth')}>
-                    Sign In / Register
-                  </Button>
-                </div>
-              ) : alertsLoading ? (
-                <div className="space-y-2">
-                  <Skeleton className="h-[40px] w-full" />
-                  <Skeleton className="h-[40px] w-full" />
-                </div>
-              ) : alerts && alerts.length > 0 ? (
-                <div className="space-y-2">
-                  {alerts.slice(0, 3).map(alert => (
-                    <div key={alert.id} className="flex items-center justify-between p-2 border rounded-md">
-                      <div className="flex-1 min-w-0">
-                        <div className="font-medium truncate">{alert.lureName}</div>
-                        <div className="text-sm">
-                          Target: <span className="font-semibold">${alert.targetPrice.toFixed(2)}</span>
-                          {alert.currentBestPrice && (
-                            <span className={`ml-2 ${alert.priceReached ? 'text-green-500' : 'text-muted-foreground'}`}>
-                              Current: ${alert.currentBestPrice.toFixed(2)}
+            </div>
+            
+            <div>
+              <Label htmlFor="category" className="mb-2 block">Category</Label>
+              <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+                <SelectTrigger id="category">
+                  <SelectValue placeholder="All categories" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All categories</SelectItem>
+                  {categories.map((category) => (
+                    <SelectItem key={category.id} value={category.id.toString()}>
+                      {category.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            
+            <div>
+              <Label htmlFor="brand" className="mb-2 block">Brand</Label>
+              <Select value={selectedBrand} onValueChange={setSelectedBrand}>
+                <SelectTrigger id="brand">
+                  <SelectValue placeholder="All brands" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All brands</SelectItem>
+                  {brands.map((brand) => (
+                    <SelectItem key={brand.id} value={brand.id.toString()}>
+                      {brand.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            
+            <div>
+              <Label htmlFor="sortBy" className="mb-2 block">Sort by</Label>
+              <Select value={sortBy} onValueChange={setSortBy}>
+                <SelectTrigger id="sortBy">
+                  <SelectValue placeholder="Sort by" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="price-low">Price: Low to High</SelectItem>
+                  <SelectItem value="price-high">Price: High to Low</SelectItem>
+                  <SelectItem value="discount">Biggest Discount</SelectItem>
+                  <SelectItem value="name-asc">Name: A to Z</SelectItem>
+                  <SelectItem value="name-desc">Name: Z to A</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          
+          <div className="flex flex-wrap gap-4 mt-4">
+            <div className="flex items-center space-x-2">
+              <Checkbox 
+                id="inStock" 
+                checked={inStockOnly}
+                onCheckedChange={(checked) => setInStockOnly(checked as boolean)}
+              />
+              <Label htmlFor="inStock">In stock only</Label>
+            </div>
+            
+            <div className="flex items-center space-x-2">
+              <Checkbox 
+                id="withDeals" 
+                checked={withDealsOnly}
+                onCheckedChange={(checked) => setWithDealsOnly(checked as boolean)}
+              />
+              <Label htmlFor="withDeals">Deals only</Label>
+            </div>
+            
+            <div className="flex items-center space-x-2">
+              <Checkbox 
+                id="selectAll" 
+                checked={selectedLures.length === currentLures.length && currentLures.length > 0}
+                onCheckedChange={handleSelectAllLures}
+              />
+              <Label htmlFor="selectAll">Select all on this page</Label>
+            </div>
+          </div>
+        </div>
+        
+        {/* Results count */}
+        <div className="mb-6">
+          <p className="text-sm text-muted-foreground">
+            Showing {currentLures.length} of {filteredLures.length} lures
+            {selectedLures.length > 0 && ` (${selectedLures.length} selected)`}
+          </p>
+        </div>
+        
+        {/* Lures grid */}
+        {currentLures.length === 0 ? (
+          <div className="flex flex-col items-center justify-center bg-card rounded-lg p-12 text-center">
+            <FilterIcon className="h-12 w-12 text-muted-foreground mb-4" />
+            <h2 className="text-xl font-bold mb-2">No matching lures found</h2>
+            <p className="text-muted-foreground mb-4">
+              Try adjusting your filters or search term to see more results.
+            </p>
+            <Button onClick={() => {
+              setSearchQuery('');
+              setSelectedCategory('all');
+              setSelectedBrand('all');
+              setInStockOnly(false);
+              setWithDealsOnly(false);
+            }}>
+              Clear all filters
+            </Button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-8">
+            {currentLures.map((lure) => (
+              <Card key={lure.id} className="overflow-hidden h-full flex flex-col">
+                <div className="relative">
+                  <div className="aspect-square bg-muted relative overflow-hidden">
+                    {lure.featuredImage ? (
+                      <img 
+                        src={lure.featuredImage} 
+                        alt={lure.name} 
+                        className="w-full h-full object-cover transition-transform hover:scale-105 duration-300"
+                      />
+                    ) : (
+                      <div className="flex items-center justify-center h-full">
+                        <Info className="h-12 w-12 text-muted-foreground" />
+                      </div>
+                    )}
+                    
+                    {/* Price badge */}
+                    {lure.currentLowestPrice && (
+                      <div className="absolute bottom-0 left-0 right-0 bg-background/80 backdrop-blur-sm p-3">
+                        <div className="flex justify-between items-center">
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-lg font-bold">
+                              {formatPrice(lure.currentLowestPrice.price)}
                             </span>
-                          )}
+                            
+                            {lure.currentLowestPrice.lowestPriceEver && 
+                              calculateSavings(lure.currentLowestPrice.price, lure.currentLowestPrice.lowestPriceEver) && (
+                              <Badge className="bg-green-600 text-xs">
+                                {calculateSavings(lure.currentLowestPrice.price, lure.currentLowestPrice.lowestPriceEver)}% off
+                              </Badge>
+                            )}
+                          </div>
+                          
+                          {/* Selection checkbox */}
+                          <Checkbox 
+                            checked={selectedLures.includes(lure.id)}
+                            onCheckedChange={() => handleSelectLure(lure.id)}
+                            className="h-5 w-5"
+                            onClick={(e) => e.stopPropagation()}
+                          />
                         </div>
                       </div>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => handleToggleAlert(alert.id, alert.isActive)}
-                      >
-                        {alert.isActive ? <Bell className="h-4 w-4" /> : <BellOff className="h-4 w-4" />}
-                      </Button>
-                    </div>
-                  ))}
+                    )}
+                  </div>
+                </div>
+                
+                <CardContent className="flex flex-col flex-grow p-4">
+                  <Link href={`/lures/${lure.slug}`} className="hover:underline">
+                    <h3 className="font-semibold text-lg mb-1 line-clamp-1">{lure.name}</h3>
+                  </Link>
                   
-                  {alerts.length > 3 && (
-                    <Button 
-                      variant="link" 
-                      className="w-full" 
-                      onClick={() => setActiveTab('my-alerts')}
-                    >
-                      View all {alerts.length} alerts
-                    </Button>
+                  {(lure.brandName || lure.categoryName) && (
+                    <div className="text-sm text-muted-foreground mb-3 line-clamp-1">
+                      {lure.brandName && <span>{lure.brandName}</span>}
+                      {lure.brandName && lure.categoryName && <span> • </span>}
+                      {lure.categoryName && <span>{lure.categoryName}</span>}
+                    </div>
                   )}
-                </div>
-              ) : (
-                <div className="text-center py-4 text-muted-foreground">
-                  You don't have any price alerts yet.
-                </div>
-              )}
-            </CardContent>
-          </Card>
-          
-          <Card className="mt-4">
-            <CardHeader className="pb-3">
-              <div className="flex items-center gap-2">
-                <Search className="h-5 w-5" />
-                <CardTitle>Tracked Sources</CardTitle>
-              </div>
-              <CardDescription>
-                Stores we search for the best prices
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {sourcesLoading ? (
-                <div className="space-y-2">
-                  <Skeleton className="h-[30px] w-full" />
-                  <Skeleton className="h-[30px] w-full" />
-                  <Skeleton className="h-[30px] w-full" />
-                </div>
-              ) : sources && sources.length > 0 ? (
-                <div className="space-y-2">
-                  {sources.map(source => (
-                    <div key={source.id} className="flex items-center">
-                      <div className="h-6 w-6 rounded-md overflow-hidden mr-3 bg-background flex-shrink-0">
-                        {source.logoUrl ? (
-                          <img 
-                            src={source.logoUrl} 
-                            alt={source.name} 
-                            className="h-full w-full object-contain"
-                          />
+                  
+                  {/* Price details */}
+                  {lure.currentLowestPrice && (
+                    <div className="mt-auto">
+                      <div className="flex items-center text-sm text-muted-foreground mb-1">
+                        {lure.currentLowestPrice.inStock ? (
+                          <Badge variant="outline" className="text-green-600 border-green-600 text-xs">
+                            In Stock
+                          </Badge>
                         ) : (
-                          <div className="h-full w-full flex items-center justify-center">
-                            <span className="text-xs">{source.name.charAt(0)}</span>
-                          </div>
+                          <Badge variant="outline" className="text-red-600 border-red-600 text-xs">
+                            Out of Stock
+                          </Badge>
+                        )}
+                        
+                        {lure.prices && lure.prices.length > 1 && (
+                          <span className="ml-auto">
+                            {lure.prices.length} retailers
+                          </span>
                         )}
                       </div>
-                      <div className="text-sm flex-1">{source.name}</div>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        asChild
-                      >
-                        <a href={source.url} target="_blank" rel="noopener noreferrer">
-                          <ExternalLink className="h-4 w-4" />
-                        </a>
-                      </Button>
+                      
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <Avatar className="h-6 w-6">
+                            <AvatarImage src={lure.currentLowestPrice.sourceLogo || ''} alt={lure.currentLowestPrice.sourceName} />
+                            <AvatarFallback>{lure.currentLowestPrice.sourceName.substring(0, 1)}</AvatarFallback>
+                          </Avatar>
+                          <span className="text-xs truncate max-w-[120px]">{lure.currentLowestPrice.sourceName}</span>
+                        </div>
+                        
+                        <div className="flex gap-1">
+                          {hasLurePriceAlert(lure.id) ? (
+                            <Badge variant="outline" className="text-xs flex items-center gap-1">
+                              <Bell className="h-3 w-3" />
+                              Alert Set
+                            </Badge>
+                          ) : null}
+                        </div>
+                      </div>
+                      
+                      {lure.lowestPriceEver !== null && lure.highestPriceEver !== null && (
+                        <div className="flex items-center justify-between text-xs mt-3">
+                          <span className="flex items-center text-green-600">
+                            <TrendingDown className="h-3 w-3 mr-1" />
+                            ${lure.lowestPriceEver}
+                          </span>
+                          <span className="text-muted-foreground">Price Range</span>
+                          <span className="flex items-center text-red-600">
+                            <TrendingUp className="h-3 w-3 mr-1" />
+                            ${lure.highestPriceEver}
+                          </span>
+                        </div>
+                      )}
                     </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="text-center py-4 text-muted-foreground">
-                  No price sources configured yet.
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </div>
+                  )}
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+        
+        {/* Pagination */}
+        {totalPages > 1 && (
+          <Pagination>
+            <PaginationContent>
+              <PaginationItem>
+                <PaginationPrevious 
+                  href="#" 
+                  onClick={(e) => {
+                    e.preventDefault();
+                    setCurrentPage(Math.max(1, currentPage - 1));
+                  }}
+                  className={currentPage === 1 ? 'pointer-events-none opacity-50' : ''}
+                />
+              </PaginationItem>
+              
+              {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                let pageNum;
+                
+                if (totalPages <= 5) {
+                  pageNum = i + 1;
+                } else if (currentPage <= 3) {
+                  pageNum = i + 1;
+                } else if (currentPage >= totalPages - 2) {
+                  pageNum = totalPages - 4 + i;
+                } else {
+                  pageNum = currentPage - 2 + i;
+                }
+                
+                return (
+                  <PaginationItem key={i}>
+                    <PaginationLink 
+                      href="#" 
+                      onClick={(e) => {
+                        e.preventDefault();
+                        setCurrentPage(pageNum);
+                      }}
+                      isActive={currentPage === pageNum}
+                    >
+                      {pageNum}
+                    </PaginationLink>
+                  </PaginationItem>
+                );
+              })}
+              
+              <PaginationItem>
+                <PaginationNext 
+                  href="#" 
+                  onClick={(e) => {
+                    e.preventDefault();
+                    setCurrentPage(Math.min(totalPages, currentPage + 1));
+                  }}
+                  className={currentPage === totalPages ? 'pointer-events-none opacity-50' : ''}
+                />
+              </PaginationItem>
+            </PaginationContent>
+          </Pagination>
+        )}
       </div>
       
-      {isLoggedIn && (
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="mt-6">
-          <TabsList>
-            <TabsTrigger value="my-alerts">My Price Alerts</TabsTrigger>
-            <TabsTrigger value="popular-lures">Popular Lures</TabsTrigger>
-            <TabsTrigger value="price-drops">Recent Price Drops</TabsTrigger>
-          </TabsList>
+      {/* Bulk Price Alert Dialog */}
+      <Dialog open={bulkAlertOpen} onOpenChange={setBulkAlertOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Set Price Alerts for Multiple Lures</DialogTitle>
+            <DialogDescription>
+              Set price alerts for {selectedLures.length} selected lures. We'll notify you when prices drop below your target.
+            </DialogDescription>
+          </DialogHeader>
           
-          <TabsContent value="my-alerts" className="mt-4">
-            <Card>
-              <CardHeader>
-                <CardTitle>Your Price Alerts</CardTitle>
-                <CardDescription>
-                  Manage your price alerts and notification preferences
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                {alertsLoading ? (
-                  <div className="space-y-4">
-                    <Skeleton className="h-[60px] w-full" />
-                    <Skeleton className="h-[60px] w-full" />
-                    <Skeleton className="h-[60px] w-full" />
-                  </div>
-                ) : alerts && alerts.length > 0 ? (
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Lure</TableHead>
-                        <TableHead>Target Price</TableHead>
-                        <TableHead>Current Price</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead>Notifications</TableHead>
-                        <TableHead>Actions</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {alerts.map(alert => (
-                        <TableRow key={alert.id}>
-                          <TableCell>
-                            <div className="flex items-center gap-2">
-                              <div className="h-8 w-8 rounded-md overflow-hidden mr-2 bg-muted">
-                                {alert.lureImage ? (
-                                  <img 
-                                    src={alert.lureImage} 
-                                    alt={alert.lureName} 
-                                    className="h-full w-full object-cover"
-                                  />
-                                ) : (
-                                  <div className="h-full w-full flex items-center justify-center">
-                                    <span className="text-xs text-muted-foreground">No img</span>
-                                  </div>
-                                )}
-                              </div>
-                              <div>
-                                <div className="font-medium">{alert.lureName}</div>
-                                <div className="text-xs text-muted-foreground">
-                                  {alert.sourceCount} sources tracked
-                                </div>
-                              </div>
-                            </div>
-                          </TableCell>
-                          <TableCell>
-                            <div className="font-medium">${alert.targetPrice.toFixed(2)}</div>
-                          </TableCell>
-                          <TableCell>
-                            {alert.currentBestPrice ? (
-                              <div className={alert.priceReached ? 'text-green-500 font-medium' : ''}>
-                                ${alert.currentBestPrice.toFixed(2)}
-                              </div>
-                            ) : (
-                              <div className="text-muted-foreground">N/A</div>
-                            )}
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex items-center">
-                              <Switch
-                                checked={alert.isActive}
-                                onCheckedChange={() => handleToggleAlert(alert.id, alert.isActive)}
-                                aria-label="Toggle alert"
-                              />
-                              <span className="ml-2 text-sm">
-                                {alert.isActive ? 'Active' : 'Paused'}
-                              </span>
-                            </div>
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex space-x-2">
-                              <Button
-                                variant={alert.emailAlert ? 'default' : 'outline'}
-                                size="icon"
-                                className="h-7 w-7"
-                                onClick={() => handleToggleNotification(alert.id, 'emailAlert', alert.emailAlert)}
-                                title="Email notifications"
-                              >
-                                <Mail className="h-3.5 w-3.5" />
-                              </Button>
-                              <Button
-                                variant={alert.smsAlert ? 'default' : 'outline'}
-                                size="icon"
-                                className="h-7 w-7"
-                                onClick={() => handleToggleNotification(alert.id, 'smsAlert', alert.smsAlert)}
-                                title="SMS notifications"
-                              >
-                                <Phone className="h-3.5 w-3.5" />
-                              </Button>
-                              <Button
-                                variant={alert.pushAlert ? 'default' : 'outline'}
-                                size="icon"
-                                className="h-7 w-7"
-                                onClick={() => handleToggleNotification(alert.id, 'pushAlert', alert.pushAlert)}
-                                title="Push notifications"
-                              >
-                                <Bell className="h-3.5 w-3.5" />
-                              </Button>
-                            </div>
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex items-center space-x-2">
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-8 w-8"
-                                onClick={() => navigate(`/lures/${alert.lureId}`)}
-                              >
-                                <ExternalLink className="h-4 w-4" />
-                              </Button>
-                              <Dialog>
-                                <DialogTrigger asChild>
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-8 w-8 text-destructive"
-                                  >
-                                    <Trash2 className="h-4 w-4" />
-                                  </Button>
-                                </DialogTrigger>
-                                <DialogContent>
-                                  <DialogHeader>
-                                    <DialogTitle>Delete Price Alert</DialogTitle>
-                                    <DialogDescription>
-                                      Are you sure you want to delete your price alert for "{alert.lureName}"?
-                                    </DialogDescription>
-                                  </DialogHeader>
-                                  <DialogFooter>
-                                    <Button variant="outline" onClick={() => {}}>Cancel</Button>
-                                    <Button 
-                                      variant="destructive"
-                                      onClick={() => handleDeleteAlert(alert.id)}
-                                    >
-                                      Delete Alert
-                                    </Button>
-                                  </DialogFooter>
-                                </DialogContent>
-                              </Dialog>
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                ) : (
-                  <div className="text-center py-12 space-y-4">
-                    <AlertCircle className="mx-auto h-12 w-12 text-muted-foreground" />
-                    <div>
-                      <h3 className="text-lg font-medium">No price alerts set</h3>
-                      <p className="text-muted-foreground mt-1">
-                        Search for lures and set price targets to get notified about deals
-                      </p>
-                    </div>
-                    <Button onClick={() => setActiveTab('popular-lures')}>
-                      Browse Popular Lures
-                    </Button>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
-          
-          <TabsContent value="popular-lures" className="mt-4">
-            <Card>
-              <CardHeader>
-                <CardTitle>Popular Lures</CardTitle>
-                <CardDescription>
-                  The most viewed and tracked lures on OurCasts
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="text-center py-12">
-                  <p className="text-muted-foreground">
-                    Popular lures data is currently being loaded...
-                  </p>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="discountPercentage">Target Discount Percentage</Label>
+              <div className="flex items-center space-x-4">
+                <div className="relative flex-1">
+                  <Percent className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    id="discountPercentage"
+                    type="number"
+                    min="1"
+                    max="90"
+                    className="pl-9"
+                    value={discountPercentage}
+                    onChange={(e) => setDiscountPercentage(parseInt(e.target.value))}
+                  />
                 </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
-          
-          <TabsContent value="price-drops" className="mt-4">
-            <Card>
-              <CardHeader>
-                <CardTitle>Recent Price Drops</CardTitle>
-                <CardDescription>
-                  Lures with recent price decreases
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="text-center py-12">
-                  <p className="text-muted-foreground">
-                    Price drop data is currently being loaded...
-                  </p>
+                
+                <ToggleGroup type="single" value={discountPercentage.toString()} onValueChange={(value) => setDiscountPercentage(parseInt(value))}>
+                  <ToggleGroupItem value="5">5%</ToggleGroupItem>
+                  <ToggleGroupItem value="10">10%</ToggleGroupItem>
+                  <ToggleGroupItem value="25">25%</ToggleGroupItem>
+                  <ToggleGroupItem value="50">50%</ToggleGroupItem>
+                </ToggleGroup>
+              </div>
+              <p className="text-xs text-muted-foreground mt-1">
+                We'll alert you when prices drop {discountPercentage}% below current prices
+              </p>
+            </div>
+            
+            <div className="space-y-2">
+              <Label>Notification Methods</Label>
+              <div className="space-y-2">
+                <div className="flex items-center space-x-2">
+                  <Switch
+                    checked={emailAlert}
+                    onCheckedChange={setEmailAlert}
+                    id="email-alert"
+                  />
+                  <Label htmlFor="email-alert">Email</Label>
                 </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
-        </Tabs>
-      )}
-    </div>
+                <div className="flex items-center space-x-2">
+                  <Switch
+                    checked={smsAlert}
+                    onCheckedChange={setSmsAlert}
+                    id="sms-alert"
+                  />
+                  <Label htmlFor="sms-alert">SMS</Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Switch
+                    checked={pushAlert}
+                    onCheckedChange={setPushAlert}
+                    id="push-alert"
+                  />
+                  <Label htmlFor="push-alert">Push Notification</Label>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setBulkAlertOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleSetBulkAlerts}>
+              Set {selectedLures.length} Alerts
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
-}
+};
+
+export default PriceTrackerPage;
