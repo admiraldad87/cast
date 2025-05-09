@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useLures } from '@/hooks/use-unified-lures';
-import { Link } from 'wouter';
+import { Link, useParams } from 'wouter';
 import { Loader2, Heart, HeartOff, Share2, Clock, DollarSign, TrendingUp, Info, ShoppingCart, Bell, BellOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
