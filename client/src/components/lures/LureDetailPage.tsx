@@ -122,9 +122,7 @@ const LureDetailPage = ({
     data: fetchedLure, 
     isLoading: isLoadingLure, 
     error 
-  } = getLureBySlug(slug || '', {
-    enabled: !propLure && !!slug
-  });
+  } = getLureBySlug(slug || '');
 
   // Use prop lure if provided, otherwise use fetched lure
   const lure = propLure || fetchedLure;
@@ -134,9 +132,7 @@ const LureDetailPage = ({
   const { 
     data: relatedLures = [], 
     isLoading: isLoadingRelated 
-  } = getRelatedLures(lure?.id || 0, {
-    enabled: !!lure?.id
-  });
+  } = getRelatedLures(lure?.id || 0);
   
   // Handle favorite toggle
   const handleFavoriteToggle = () => {
@@ -263,6 +259,17 @@ const LureDetailPage = ({
   const isFavorited = isLureFavorited(lure.id);
   const hasPriceAlert = hasLurePriceAlert(lure.id);
   const isPriceTrackingTab = activeTab === 'price-tracking';
+  
+  // Get minimum price from all available prices
+  const calculateMinPrice = (lureData?: Lure): string | null => {
+    if (!lureData?.prices || lureData.prices.length === 0) return null;
+    
+    const minPriceObj = lureData.prices.reduce((min, current) => {
+      return Number(current.price) < Number(min.price) ? current : min;
+    }, lureData.prices[0]);
+    
+    return minPriceObj.price;
+  };
   
   return (
     <div className="container py-8">
@@ -687,11 +694,16 @@ const LureDetailPage = ({
                       <div className="absolute bottom-0 left-0 right-0 bg-background/80 backdrop-blur-sm p-2">
                         <div className="flex justify-between items-center">
                           <Badge variant="outline" className="text-xs">
-                            From {formatPrice(related.minPrice)}
+                            {related.currentLowestPrice 
+                              ? `From ${formatPrice(related.currentLowestPrice.price)}`
+                              : related.prices && related.prices.length > 0
+                                ? `From ${formatPrice(calculateMinPrice(related))}`
+                                : 'Price tracked'
+                            }
                           </Badge>
-                          {related.sourcesCount > 0 && (
+                          {related.prices && related.prices.length > 0 && (
                             <span className="text-xs text-muted-foreground">
-                              {related.sourcesCount} source{related.sourcesCount !== 1 ? 's' : ''}
+                              {related.prices.length} source{related.prices.length !== 1 ? 's' : ''}
                             </span>
                           )}
                         </div>
