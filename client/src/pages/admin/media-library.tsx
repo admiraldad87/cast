@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Upload, Trash2, Copy } from 'lucide-react';
@@ -6,15 +7,20 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Card, CardContent } from '@/components/ui/card';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 
 export default function MediaLibrary() {
   const [isUploading, setIsUploading] = useState(false);
-  const [selectedImage, setSelectedImage] = useState(null);
+  const [selectedImage, setSelectedImage] = useState<any>(null);
+  const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: media = [] } = useQuery({
+  const { data: media = [], isError, error } = useQuery({
     queryKey: ['media'],
-    queryFn: () => fetch('/api/admin/media').then(res => res.json())
+    queryFn: () => fetch('/api/admin/media').then(res => {
+      if (!res.ok) throw new Error('Failed to fetch media');
+      return res.json();
+    })
   });
 
   const uploadMutation = useMutation({
@@ -25,20 +31,44 @@ export default function MediaLibrary() {
         method: 'POST',
         body: formData
       });
+      if (!res.ok) throw new Error('Failed to upload file');
       return res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries(['media']);
-      useToast({ title: 'Image uploaded successfully' });
+      toast({
+        title: 'Success',
+        description: 'Image uploaded successfully'
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: 'Error',
+        description: error instanceof Error ? error.message : 'Failed to upload image',
+        variant: 'destructive'
+      });
     }
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: number) => 
-      fetch(`/api/admin/media/${id}`, { method: 'DELETE' }).then(res => res.json()),
+      fetch(`/api/admin/media/${id}`, { method: 'DELETE' }).then(res => {
+        if (!res.ok) throw new Error('Failed to delete media');
+        return res.json();
+      }),
     onSuccess: () => {
       queryClient.invalidateQueries(['media']);
-      useToast({ title: 'Image deleted successfully' });
+      toast({
+        title: 'Success',
+        description: 'Image deleted successfully'
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: 'Error',
+        description: error instanceof Error ? error.message : 'Failed to delete image',
+        variant: 'destructive'
+      });
     }
   });
 
@@ -56,8 +86,21 @@ export default function MediaLibrary() {
 
   const copyToClipboard = (path: string) => {
     navigator.clipboard.writeText(`/uploads/media/${path}`);
-    useToast({ title: 'Path copied to clipboard' });
+    toast({
+      title: 'Success',
+      description: 'Path copied to clipboard'
+    });
   };
+
+  if (isError) {
+    return (
+      <Alert variant="destructive">
+        <AlertDescription>
+          Failed to load media: {error instanceof Error ? error.message : 'Unknown error'}
+        </AlertDescription>
+      </Alert>
+    );
+  }
 
   return (
     <div className="container mx-auto p-6">
@@ -73,13 +116,13 @@ export default function MediaLibrary() {
           />
           <Button disabled={isUploading}>
             <Upload className="h-4 w-4 mr-2" />
-            Upload Image
+            {isUploading ? 'Uploading...' : 'Upload Image'}
           </Button>
         </div>
       </div>
 
-      <div className="grid grid-cols-4 gap-4">
-        {media.map((item: any) => (
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        {Array.isArray(media) && media.map((item: any) => (
           <Card key={item.id} className="overflow-hidden">
             <CardContent className="p-0 relative group">
               <img
