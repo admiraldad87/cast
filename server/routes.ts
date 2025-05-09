@@ -18,6 +18,7 @@ import siteNotificationRoutes from "./routes/site-notifications";
 import notificationRoutes from "./routes/notification-routes";
 import tournamentRoutes from "./routes/tournament-routes";
 import lureRoutes from "./routes/lure-routes";
+import lurePricesRoutes from "./routes/lure-prices-routes"; // New route for lure price tracking
 import themesRoutes from "./routes/themes";
 import adminRoutes from "./routes/admin-routes";
 import countyRoutes from "./routes/county-routes";
@@ -8421,6 +8422,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   
   // Lure catalog system
   app.use('/api/lures', lureRoutes);
+  app.use('/api/lure-prices', lurePricesRoutes); // Add lure price tracking system
   app.use('/api/themes', themesRoutes);
   app.use('/api/notifications', notificationRoutes);
   app.use('/api/seo', seoRoutes); // Add SEO management routes

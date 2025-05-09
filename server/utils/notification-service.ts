@@ -1,287 +1,200 @@
-import { db } from '../db';
-import { users, userNotificationPreferences } from '@shared/schema';
-import { eq } from 'drizzle-orm';
-import sgMail from '@sendgrid/mail';
-import twilio from 'twilio';
-import WebSocket from 'ws';
-
-// Initialize SendGrid for email notifications
-if (process.env.SENDGRID_API_KEY) {
-  sgMail.setApiKey(process.env.SENDGRID_API_KEY);
-}
-
-// Initialize Twilio for SMS notifications
-let twilioClient: any = null;
-if (process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN) {
-  twilioClient = twilio(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN);
-}
-
-// WebSocket connections for push notifications
-// This assumes there's a wss server set up in server/routes.ts
-const wsConnections: Map<number, WebSocket[]> = new Map();
-
-// Register a WebSocket connection for a user
-export function registerWebSocketConnection(userId: number, ws: WebSocket): void {
-  if (!wsConnections.has(userId)) {
-    wsConnections.set(userId, []);
-  }
-  wsConnections.get(userId)?.push(ws);
-  
-  // Remove connection when it closes
-  ws.on('close', () => {
-    const connections = wsConnections.get(userId);
-    if (connections) {
-      const index = connections.indexOf(ws);
-      if (index !== -1) {
-        connections.splice(index, 1);
-      }
-      if (connections.length === 0) {
-        wsConnections.delete(userId);
-      }
-    }
-  });
-}
-
-interface NotificationOptions {
-  userId: number;
-  type: string;
-  message: string;
-  subject?: string;
-  channel?: 'email' | 'sms' | 'push' | 'all';
-  data?: any;
-}
+import { db } from "../db";
+import { sendPushNotification } from "./websocket-manager";
+import { users } from "@shared/schema";
+import { notifications } from "@db/schema";
+import { eq } from "drizzle-orm";
 
 /**
- * Send a notification to a user through the specified channel(s)
+ * Service for sending notifications through various channels
  */
-export async function sendNotification(options: NotificationOptions): Promise<boolean> {
-  try {
-    const { userId, type, message, subject, channel = 'all', data = {} } = options;
-    
-    // Get user details
-    const [user] = await db
-      .select()
-      .from(users)
-      .where(eq(users.id, userId));
-    
-    if (!user) {
-      console.error(`User not found for notification: ${userId}`);
+export class NotificationService {
+  /**
+   * Send a push notification to a user
+   */
+  async sendPushNotification(userId: number, notification: any): Promise<boolean> {
+    try {
+      // Use the websocket manager to send the notification
+      const result = sendPushNotification(userId, notification);
+      return !!result;
+    } catch (error) {
+      console.error(`Error sending push notification to user ${userId}:`, error);
       return false;
     }
-    
-    // Get user notification preferences
-    const [preferences] = await db
-      .select()
-      .from(userNotificationPreferences)
-      .where(eq(userNotificationPreferences.userId, userId));
-    
-    // Create default preferences if none exist
-    const prefs = preferences || {
-      emailNotificationsEnabled: true,
-      smsNotificationsEnabled: false,
-      inAppNotificationsEnabled: true,
-      // All specific notification types default to true
-      emailCreekUpdates: true,
-      emailFavoriteCreekUpdates: true,
-      emailSystemAnnouncements: true,
-      smsCreekUpdates: false,
-      smsFavoriteCreekUpdates: false,
-      smsSystemAnnouncements: false,
-      inAppCreekUpdates: true,
-      inAppFavoriteCreekUpdates: true,
-      inAppSystemAnnouncements: true,
-    };
-    
-    let success = false;
-    
-    // Send email notification
-    if ((channel === 'all' || channel === 'email') && 
-        prefs.emailNotificationsEnabled && 
-        user.email) {
-      // Check type-specific preference
-      const emailEnabled = getTypeSpecificPreference('email', type, prefs);
-      
-      if (emailEnabled) {
-        const emailSuccess = await sendEmail(user.email, subject || 'Notification', message, data);
-        success = success || emailSuccess;
+  }
+
+  /**
+   * Send an email notification
+   */
+  async sendEmail(emailData: {
+    to: string;
+    subject: string;
+    templateId?: string;
+    data?: any;
+    text?: string;
+    html?: string;
+  }): Promise<boolean> {
+    try {
+      // Check for SendGrid API key
+      if (!process.env.SENDGRID_API_KEY) {
+        console.warn('SendGrid API key not configured. Email would have been sent with data:', emailData);
+        return false;
       }
+
+      // Import SendGrid mail service
+      const { MailService } = await import('@sendgrid/mail');
+      const mailService = new MailService();
+      mailService.setApiKey(process.env.SENDGRID_API_KEY);
+
+      // Prepare email data
+      const msg = {
+        to: emailData.to,
+        from: 'notifications@ourcasts.com', // Use verified sender
+        subject: emailData.subject,
+        templateId: emailData.templateId,
+        dynamicTemplateData: emailData.data,
+        text: emailData.text,
+        html: emailData.html
+      };
+
+      // Send email
+      await mailService.send(msg);
+      console.log(`Email sent to ${emailData.to}`);
+      return true;
+    } catch (error) {
+      console.error('Error sending email notification:', error);
+      return false;
     }
-    
-    // Send SMS notification
-    if ((channel === 'all' || channel === 'sms') && 
-        prefs.smsNotificationsEnabled && 
-        user.phoneNumber && 
-        twilioClient) {
-      // Check type-specific preference
-      const smsEnabled = getTypeSpecificPreference('sms', type, prefs);
-      
-      if (smsEnabled) {
-        const smsSuccess = await sendSMS(user.phoneNumber, message);
-        success = success || smsSuccess;
+  }
+
+  /**
+   * Send an SMS notification
+   */
+  async sendSms(phoneNumber: string, message: string): Promise<boolean> {
+    try {
+      // Check for Twilio credentials
+      if (!process.env.TWILIO_ACCOUNT_SID || !process.env.TWILIO_AUTH_TOKEN || !process.env.TWILIO_PHONE_NUMBER) {
+        console.warn('Twilio credentials not configured. SMS would have been sent:', { phoneNumber, message });
+        return false;
       }
+
+      // Import Twilio client
+      const twilio = await import('twilio');
+      const client = twilio.default(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN);
+
+      // Send SMS
+      const result = await client.messages.create({
+        body: message,
+        from: process.env.TWILIO_PHONE_NUMBER,
+        to: phoneNumber
+      });
+
+      console.log(`SMS sent to ${phoneNumber}, SID: ${result.sid}`);
+      return true;
+    } catch (error) {
+      console.error('Error sending SMS notification:', error);
+      return false;
     }
-    
-    // Send push notification
-    if ((channel === 'all' || channel === 'push') && 
-        prefs.inAppNotificationsEnabled) {
-      // Check type-specific preference
-      const pushEnabled = getTypeSpecificPreference('push', type, prefs);
-      
-      if (pushEnabled) {
-        const pushSuccess = sendPushNotification(userId, type, message, data);
-        success = success || pushSuccess;
+  }
+
+  /**
+   * Save a notification to the database for later viewing
+   */
+  async saveNotification(userId: number, notification: {
+    type: string;
+    message: string;
+    metadata?: any;
+  }): Promise<boolean> {
+    try {
+      // Check if we have a notifications table in the schema
+      if (!notifications) {
+        console.warn('Notifications table not defined in schema');
+        return false;
       }
-    }
-    
-    return success;
-  } catch (error) {
-    console.error('Error sending notification:', error);
-    return false;
-  }
-}
 
-/**
- * Determine if a specific notification type is enabled for a channel
- */
-function getTypeSpecificPreference(channel: 'email' | 'sms' | 'push', type: string, prefs: any): boolean {
-  // Map notification types to specific preference properties
-  const prefixMap = {
-    email: 'email',
-    sms: 'sms',
-    push: 'inApp'
-  };
-  
-  const prefix = prefixMap[channel];
-  
-  // Map notification types to preference suffixes
-  switch (type) {
-    case 'creek_update':
-      return prefs[`${prefix}CreekUpdates`] !== false;
-    case 'creek_favorite':
-    case 'creek_favorite_added':
-      return prefs[`${prefix}FavoriteCreekUpdates`] !== false;
-    case 'price_alert':
-      return true; // Price alerts are always enabled if the channel is enabled
-    case 'system_announcement':
-      return prefs[`${prefix}SystemAnnouncements`] !== false;
-    default:
-      return true; // Default to enabled for unknown types
-  }
-}
+      // Insert notification into database
+      await db.insert(notifications).values({
+        userId,
+        type: notification.type,
+        message: notification.message,
+        metadata: notification.metadata,
+        isRead: false,
+        createdAt: new Date()
+      });
 
-/**
- * Send an email via SendGrid
- */
-async function sendEmail(to: string, subject: string, message: string, data: any = {}): Promise<boolean> {
-  if (!process.env.SENDGRID_API_KEY) {
-    console.error('SendGrid API key not configured');
-    return false;
-  }
-  
-  try {
-    // Format the email
-    const msg = {
-      to,
-      from: process.env.EMAIL_FROM || 'notifications@ourcasts.com',
-      subject,
-      text: message,
-      html: formatEmailHtml(message, data),
-    };
-    
-    await sgMail.send(msg);
-    return true;
-  } catch (error) {
-    console.error('Error sending email:', error);
-    return false;
-  }
-}
-
-/**
- * Format HTML email content
- */
-function formatEmailHtml(message: string, data: any = {}): string {
-  // Basic email template
-  let html = `
-    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-      <div style="background-color: #1a91da; color: white; padding: 20px; text-align: center;">
-        <h1>OurCasts Notification</h1>
-      </div>
-      <div style="padding: 20px; border: 1px solid #ddd; border-top: none;">
-        <p>${message}</p>
-  `;
-  
-  // Add action button for price alerts
-  if (data.url && data.lureName) {
-    html += `
-        <div style="margin: 20px 0; text-align: center;">
-          <a href="${data.url}" style="background-color: #1a91da; color: white; padding: 10px 20px; text-decoration: none; border-radius: 4px; display: inline-block;">
-            View Deal
-          </a>
-        </div>
-    `;
-  }
-  
-  // Add footer
-  html += `
-      </div>
-      <div style="padding: 10px; text-align: center; font-size: 12px; color: #666;">
-        <p>© ${new Date().getFullYear()} OurCasts. All rights reserved.</p>
-        <p>You received this email because you set up price alerts for fishing lures.</p>
-      </div>
-    </div>
-  `;
-  
-  return html;
-}
-
-/**
- * Send an SMS via Twilio
- */
-async function sendSMS(to: string, message: string): Promise<boolean> {
-  if (!twilioClient || !process.env.TWILIO_PHONE_NUMBER) {
-    console.error('Twilio not properly configured');
-    return false;
-  }
-  
-  try {
-    await twilioClient.messages.create({
-      body: message,
-      from: process.env.TWILIO_PHONE_NUMBER,
-      to
-    });
-    return true;
-  } catch (error) {
-    console.error('Error sending SMS:', error);
-    return false;
-  }
-}
-
-/**
- * Send a push notification via WebSocket
- */
-function sendPushNotification(userId: number, type: string, message: string, data: any = {}): boolean {
-  const connections = wsConnections.get(userId) || [];
-  
-  if (connections.length === 0) {
-    // No active connections for this user
-    return false;
-  }
-  
-  const notification = {
-    type,
-    message,
-    data,
-    timestamp: new Date().toISOString()
-  };
-  
-  // Send to all active connections for this user
-  let success = false;
-  for (const ws of connections) {
-    if (ws.readyState === WebSocket.OPEN) {
-      ws.send(JSON.stringify(notification));
-      success = true;
+      return true;
+    } catch (error) {
+      console.error('Error saving notification to database:', error);
+      return false;
     }
   }
-  
-  return success;
+
+  /**
+   * Send a notification through all available channels
+   */
+  async notifyUser(userId: number, notification: {
+    type: string;
+    message: string;
+    emailSubject?: string;
+    emailTemplate?: string;
+    emailData?: any;
+    pushData?: any;
+    useSms?: boolean;
+    metadata?: any;
+  }): Promise<void> {
+    try {
+      // Get user details
+      const [user] = await db
+        .select({
+          email: users.email,
+          phone: users.phone,
+          emailNotifications: users.emailNotifications,
+          smsNotifications: users.smsNotifications,
+          pushNotifications: users.pushNotifications
+        })
+        .from(users)
+        .where(eq(users.id, userId));
+
+      if (!user) {
+        console.error(`User ${userId} not found for notification`);
+        return;
+      }
+
+      // Save notification in database
+      await this.saveNotification(userId, {
+        type: notification.type,
+        message: notification.message,
+        metadata: notification.metadata
+      });
+
+      // Send push notification if enabled
+      if (user.pushNotifications !== false) {
+        await this.sendPushNotification(userId, {
+          type: notification.type,
+          message: notification.message,
+          data: notification.pushData || notification.metadata
+        });
+      }
+
+      // Send email if enabled and we have an email address
+      if (user.emailNotifications !== false && user.email) {
+        await this.sendEmail({
+          to: user.email,
+          subject: notification.emailSubject || notification.message,
+          templateId: notification.emailTemplate,
+          data: notification.emailData || notification.metadata,
+          text: !notification.emailTemplate ? notification.message : undefined
+        });
+      }
+
+      // Send SMS if enabled, requested, and we have a phone number
+      if (notification.useSms && user.smsNotifications !== false && user.phone) {
+        await this.sendSms(user.phone, notification.message);
+      }
+    } catch (error) {
+      console.error('Error sending multi-channel notification:', error);
+    }
+  }
 }
+
+// Import users from shared/schema and notifications from db/schema
+// If you get import errors, make sure notifications is properly defined in db/schema.ts

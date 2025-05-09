@@ -1,614 +1,745 @@
-import axios from 'axios';
-import cheerio from 'cheerio';
-import { db } from '../db';
+import { db } from "../db";
+import * as cheerio from "cheerio";
+import axios from "axios";
 import { 
+  users,
+  lures, 
   lureSources, 
   lurePrices, 
   lurePriceHistory, 
-  lureScrapingLogs, 
-  lures,
   userPriceAlerts
-} from '@shared/schema';
-import { eq, and, lt } from 'drizzle-orm';
-import { sendNotification } from './notification-service';
-import type { LureSource, Lure, LurePrice } from '@shared/schema';
+} from "@shared/schema";
+import { eq, and, lt, gte, or } from "drizzle-orm";
+import { NotificationService } from "./notification-service";
+import { format } from "date-fns";
 
 /**
- * Price scraper service for lures
- * - Scrapes prices from configured sources
- * - Updates current prices and price history
- * - Triggers price alerts when conditions are met
+ * PriceScraper class handles scraping price data from various sources
+ * and updating the database with the latest price information.
  */
 export class PriceScraper {
-  /**
-   * Initialize a price scraping job for a specific source
-   * @param sourceId - The source to scrape prices from
-   */
-  static async scrapeSource(sourceId: number): Promise<void> {
-    // Create a log entry for this scraping job
-    const [log] = await db.insert(lureScrapingLogs).values({
-      sourceId,
-      status: 'started',
-      startTime: new Date(),
-    }).returning();
+  private static notificationService = new NotificationService();
 
+  /**
+   * Scrape a specific lure source for price data
+   * @param sourceId The ID of the source to scrape
+   */
+  public static async scrapeSource(sourceId: number): Promise<void> {
     try {
-      // Get the source details
+      // Get source details
       const [source] = await db
         .select()
         .from(lureSources)
         .where(eq(lureSources.id, sourceId));
 
-      if (!source || !source.isActive) {
-        throw new Error(`Source with ID ${sourceId} not found or inactive`);
+      if (!source) {
+        throw new Error(`Source ${sourceId} not found`);
       }
 
-      // Get all active lures to check
-      const activeLures = await db
-        .select()
-        .from(lures)
-        .where(eq(lures.isActive, true));
-
-      // Update the log with the count of lures to scrape
-      await db
-        .update(lureScrapingLogs)
-        .set({ luresScraped: activeLures.length })
-        .where(eq(lureScrapingLogs.id, log.id));
-
-      // Track how many prices were updated
-      let pricesUpdated = 0;
-      const logDetails: any[] = [];
-
-      // Process each lure
-      for (const lure of activeLures) {
-        try {
-          const priceData = await this.fetchLurePrice(source, lure);
-          
-          if (priceData) {
-            // Update existing price or create new price entry
-            const updatedPrice = await this.updateLurePrice(lure.id, source.id, priceData);
-            if (updatedPrice) {
-              pricesUpdated++;
-              
-              // Record price history
-              await this.recordPriceHistory(lure.id, source.id, priceData);
-              
-              // Check for price alerts
-              await this.checkPriceAlerts(lure.id, updatedPrice);
-              
-              logDetails.push({
-                lureId: lure.id,
-                lureName: lure.name,
-                oldPrice: updatedPrice.oldPrice,
-                newPrice: updatedPrice.newPrice,
-                priceChange: updatedPrice.priceChange,
-                timestamp: new Date().toISOString()
-              });
-            }
-          }
-        } catch (error: any) {
-          console.error(`Error scraping price for lure ${lure.id}:`, error.message);
-          logDetails.push({
-            lureId: lure.id,
-            lureName: lure.name,
-            error: error.message,
-            timestamp: new Date().toISOString()
-          });
-        }
+      if (!source.isActive) {
+        console.log(`Source ${source.name} (ID: ${sourceId}) is inactive, skipping`);
+        return;
       }
-      
-      // Complete the log entry
-      await db
-        .update(lureScrapingLogs)
-        .set({
-          status: 'completed',
-          endTime: new Date(),
-          pricesUpdated,
-          logDetails
+
+      console.log(`Starting price scraping for ${source.name} (ID: ${sourceId})`);
+
+      // Create a scraping log entry
+      const [scrapingLog] = await db.insert(lureScrapingLogs)
+        .values({
+          sourceId,
+          startTime: new Date(),
+          status: 'started',
+          luresScraped: 0,
+          pricesUpdated: 0
         })
-        .where(eq(lureScrapingLogs.id, log.id));
+        .returning();
+
+      // Get all lures
+      const luresToScrape = await db
+        .select({
+          id: lures.id,
+          name: lures.name,
+          brand: lures.brand?.name,
+          manufacturer: lures.manufacturer
+        })
+        .from(lures)
+        .limit(1000); // Limit to prevent overloading
+
+      console.log(`Found ${luresToScrape.length} lures to scrape from ${source.name}`);
+
+      let luresScraped = 0;
+      let pricesUpdated = 0;
+      let errors = [];
+
+      // Process lures in batches to prevent overwhelming the source
+      const batchSize = 10;
+      for (let i = 0; i < luresToScrape.length; i += batchSize) {
+        const batch = luresToScrape.slice(i, i + batchSize);
         
-      // Update the source's last scraped time
-      await db
-        .update(lureSources)
-        .set({ lastScrapedAt: new Date() })
+        // Process each lure in the batch concurrently
+        const batchPromises = batch.map(lure => this.scrapeLure(lure, source));
+        const batchResults = await Promise.allSettled(batchPromises);
+        
+        // Process results
+        batchResults.forEach((result, index) => {
+          if (result.status === 'fulfilled') {
+            luresScraped++;
+            if (result.value) pricesUpdated++;
+          } else {
+            errors.push({
+              lureId: batch[index].id,
+              lureName: batch[index].name,
+              error: result.reason?.message || 'Unknown error'
+            });
+          }
+        });
+        
+        // Update scraping log periodically
+        if (i % 50 === 0 && i > 0) {
+          await db.update(lureScrapingLogs)
+            .set({
+              luresScraped,
+              pricesUpdated,
+              status: 'started'
+            })
+            .where(eq(lureScrapingLogs.id, scrapingLog.id));
+        }
+        
+        // Add a small delay to avoid rate limiting
+        await new Promise(resolve => setTimeout(resolve, 1000));
+      }
+
+      // Update source last scraped time
+      await db.update(lureSources)
+        .set({
+          lastScrapedAt: new Date(),
+          updatedAt: new Date()
+        })
         .where(eq(lureSources.id, sourceId));
 
-    } catch (error: any) {
-      // Log the error and update the scraping log
-      console.error(`Error scraping source ${sourceId}:`, error.message);
-      await db
-        .update(lureScrapingLogs)
+      // Update scraping log
+      await db.update(lureScrapingLogs)
         .set({
-          status: 'failed',
           endTime: new Date(),
-          errorMessage: error.message,
+          status: 'completed',
+          luresScraped,
+          pricesUpdated,
+          errorMessage: errors.length > 0 ? JSON.stringify(errors.slice(0, 10)) : null,
+          logDetails: errors.length > 0 ? errors : null
         })
-        .where(eq(lureScrapingLogs.id, log.id));
-    }
-  }
+        .where(eq(lureScrapingLogs.id, scrapingLog.id));
 
-  /**
-   * Check which sources need to be scraped based on their schedule
-   * and initiate scraping for them
-   */
-  static async scheduleScraping(): Promise<void> {
-    try {
-      // Get sources that are due for scraping
-      // (last scrape was more than scrapingFrequencyHours ago or never scraped)
-      const now = new Date();
-      const sources = await db
-        .select()
-        .from(lureSources)
-        .where(eq(lureSources.isActive, true));
+      console.log(`Completed scraping for ${source.name}: ${luresScraped} lures scraped, ${pricesUpdated} prices updated`);
 
-      for (const source of sources) {
-        // Check if we need to scrape this source
-        const lastScrapedAt = source.lastScrapedAt;
-        const frequencyHours = source.scrapingFrequencyHours || 12;
-        
-        if (!lastScrapedAt || 
-            (now.getTime() - lastScrapedAt.getTime() > frequencyHours * 60 * 60 * 1000)) {
-          console.log(`Scheduling scraping for source ${source.id} (${source.name})`);
-          // Initiate scraping for this source
-          this.scrapeSource(source.id).catch(err => {
-            console.error(`Failed to initiate scraping for source ${source.id}:`, err);
-          });
-        }
-      }
+      // Check for price alerts
+      await this.checkPriceAlerts(sourceId);
+
     } catch (error) {
-      console.error('Error scheduling scraping:', error);
+      console.error(`Error scraping source ${sourceId}:`, error);
+
+      // Update scraping log with error
+      await db.update(lureScrapingLogs)
+        .set({
+          endTime: new Date(),
+          status: 'failed',
+          errorMessage: error.message || 'Unknown error'
+        })
+        .where(eq(lureScrapingLogs.id, scrapingLog?.id));
     }
   }
 
   /**
-   * Fetch the current price of a lure from a specific source
-   * @param source - The source to fetch from
-   * @param lure - The lure to check price for
-   * @returns Price data object
+   * Scrape a specific lure from a source
+   * @param lure Lure object containing id, name, and brand
+   * @param source Source object with scraping configuration
+   * @returns true if price was updated, false otherwise
    */
-  private static async fetchLurePrice(
-    source: LureSource, 
-    lure: Lure
-  ): Promise<{ price: number; url: string; inStock: boolean } | null> {
-    // Check if we have an API-based source
-    if (source.apiEndpoint && source.apiKey) {
-      return this.fetchFromApi(source, lure);
-    }
-    
-    // Default to web scraping
-    return this.scrapeFromWeb(source, lure);
-  }
-
-  /**
-   * Fetch price data from a source API
-   */
-  private static async fetchFromApi(
-    source: LureSource, 
-    lure: Lure
-  ): Promise<{ price: number; url: string; inStock: boolean } | null> {
+  private static async scrapeLure(
+    lure: { id: number; name: string; brand?: string; manufacturer?: string },
+    source: typeof lureSources.$inferSelect
+  ): Promise<boolean> {
     try {
-      if (!source.apiEndpoint) return null;
+      let price: number | null = null;
+      let url: string | null = null;
+      let inStock: boolean = true;
 
-      const headers: any = {};
-      if (source.apiKey) {
-        headers['Authorization'] = `Bearer ${source.apiKey}`;
-      }
-
-      // Prepare the API URL - replace placeholders with actual values
-      let apiUrl = source.apiEndpoint
-        .replace('{name}', encodeURIComponent(lure.name))
-        .replace('{brand}', encodeURIComponent(lure.manufacturer || ''))
-        .replace('{category}', encodeURIComponent(lure.categoryId?.toString() || ''));
-
-      const response = await axios.get(apiUrl, { headers });
-      
-      // Use the parse instructions if available, otherwise try to use a default format
-      const parseInstructions = source.parseInstructions as any;
-      
-      if (parseInstructions) {
-        // Extract data according to the parse instructions
-        const price = this.extractValueWithPath(response.data, parseInstructions.pricePath);
-        const url = this.extractValueWithPath(response.data, parseInstructions.urlPath);
-        const inStock = parseInstructions.inStockPath ? 
-          this.extractValueWithPath(response.data, parseInstructions.inStockPath) : true;
-        
-        if (price && url) {
-          return {
-            price: Number(price),
-            url: url.toString(),
-            inStock: Boolean(inStock)
-          };
-        }
-      } else if (response.data && typeof response.data === 'object') {
-        // Try to extract data using common property names
-        const price = response.data.price || response.data.currentPrice;
-        const url = response.data.url || response.data.productUrl;
-        const inStock = response.data.inStock !== undefined ? response.data.inStock : true;
-        
-        if (price && url) {
-          return {
-            price: Number(price),
-            url: url.toString(),
-            inStock: Boolean(inStock)
-          };
-        }
-      }
-      
-      return null;
-    } catch (error) {
-      console.error(`Error fetching from API for ${lure.name} from ${source.name}:`, error);
-      return null;
-    }
-  }
-
-  /**
-   * Extract a value from an object using a path notation (e.g., "data.products[0].price")
-   */
-  private static extractValueWithPath(obj: any, path: string): any {
-    const parts = path.split('.');
-    let current = obj;
-
-    for (const part of parts) {
-      // Handle array access (e.g., "products[0]")
-      const arrayMatch = part.match(/^([^\[]+)\[(\d+)\]$/);
-      
-      if (arrayMatch) {
-        const [_, property, index] = arrayMatch;
-        if (!current[property] || !current[property][parseInt(index)]) {
-          return undefined;
-        }
-        current = current[property][parseInt(index)];
-      } else if (current[part] !== undefined) {
-        current = current[part];
+      // Check if source uses API or web scraping
+      if (source.apiEndpoint && source.apiKey) {
+        // Use API to get price data
+        const result = await this.scrapeViaApi(lure, source);
+        price = result.price;
+        url = result.url;
+        inStock = result.inStock;
       } else {
-        return undefined;
-      }
-    }
-
-    return current;
-  }
-
-  /**
-   * Scrape price data from a website
-   */
-  private static async scrapeFromWeb(
-    source: LureSource, 
-    lure: Lure
-  ): Promise<{ price: number; url: string; inStock: boolean } | null> {
-    try {
-      // Prepare search URL
-      let searchUrl = `${source.url}/search?q=${encodeURIComponent(lure.name)}`;
-      if (source.affiliateCode) {
-        searchUrl += `&${source.affiliateCode}`;
+        // Use web scraping to get price data
+        const result = await this.scrapeViaWeb(lure, source);
+        price = result.price;
+        url = result.url;
+        inStock = result.inStock;
       }
 
-      // Fetch the search results page
-      const response = await axios.get(searchUrl, {
-        headers: {
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
-          'Accept': 'text/html,application/xhtml+xml,application/xml',
-          'Accept-Language': 'en-US,en;q=0.9',
-        }
-      });
-
-      const $ = cheerio.load(response.data);
-      
-      // Use custom parse instructions if available
-      const parseInstructions = source.parseInstructions as any;
-      
-      if (parseInstructions) {
-        // Extract data according to the selectors in parse instructions
-        const priceElement = $(parseInstructions.priceSelector).first();
-        const urlElement = $(parseInstructions.urlSelector).first();
-        const inStockElement = parseInstructions.inStockSelector ? 
-          $(parseInstructions.inStockSelector).first() : null;
-        
-        if (priceElement.length && urlElement.length) {
-          // Extract price (remove currency symbols and commas)
-          const priceText = priceElement.text().trim();
-          const price = this.extractPriceFromText(priceText);
-          
-          // Extract URL (may be relative or absolute)
-          let url = urlElement.attr('href') || '';
-          if (url.startsWith('/')) {
-            // Convert relative URL to absolute
-            url = new URL(url, source.url).href;
-          }
-          
-          // Check if in stock
-          let inStock = true;
-          if (inStockElement && inStockElement.length) {
-            const stockText = inStockElement.text().trim().toLowerCase();
-            inStock = !stockText.includes('out of stock') && 
-                     !stockText.includes('unavailable') && 
-                     !stockText.includes('sold out');
-          }
-          
-          return { price, url, inStock };
-        }
-      } else {
-        // Use common patterns to find product info
-        // Find the first result that seems to match our lure
-        const productElements = $('div.product, div.item, div.product-item, div.search-result');
-        
-        for (let i = 0; i < productElements.length; i++) {
-          const element = productElements.eq(i);
-          const titleElement = element.find('h2, h3, .title, .product-title').first();
-          const title = titleElement.text().trim();
-          
-          // Check if this product title matches our lure name
-          if (title.toLowerCase().includes(lure.name.toLowerCase())) {
-            // Find price
-            const priceElement = element.find('.price, .product-price, .amount').first();
-            if (priceElement.length) {
-              const priceText = priceElement.text().trim();
-              const price = this.extractPriceFromText(priceText);
-              
-              // Find URL
-              const linkElement = element.find('a').first();
-              let url = linkElement.attr('href') || '';
-              if (url.startsWith('/')) {
-                url = new URL(url, source.url).href;
-              }
-              
-              // Check if in stock
-              const stockElement = element.find('.stock, .availability, .inventory').first();
-              let inStock = true;
-              if (stockElement.length) {
-                const stockText = stockElement.text().trim().toLowerCase();
-                inStock = !stockText.includes('out of stock') && 
-                         !stockText.includes('unavailable') && 
-                         !stockText.includes('sold out');
-              }
-              
-              return { price, url, inStock };
-            }
-          }
-        }
+      // If no price or URL found, skip
+      if (!price || !url) {
+        return false;
       }
-      
-      return null;
-    } catch (error) {
-      console.error(`Error scraping web for ${lure.name} from ${source.name}:`, error);
-      return null;
-    }
-  }
 
-  /**
-   * Extract a numerical price from a text string
-   * (removes currency symbols, commas, etc.)
-   */
-  private static extractPriceFromText(priceText: string): number {
-    // Remove currency symbols, commas, and other non-numeric characters
-    // Keep decimal point
-    const numericString = priceText.replace(/[^0-9.]/g, '');
-    return parseFloat(numericString);
-  }
-
-  /**
-   * Update the current price for a lure from a specific source
-   * @returns Object with old and new price if updated, or null if no update needed
-   */
-  private static async updateLurePrice(
-    lureId: number, 
-    sourceId: number, 
-    priceData: { price: number; url: string; inStock: boolean }
-  ): Promise<{ oldPrice: number | null; newPrice: number; priceChange: number } | null> {
-    try {
-      // Check if we already have a price for this lure/source combination
-      const existingPrices = await db
+      // Check if price already exists
+      const [existingPrice] = await db
         .select()
         .from(lurePrices)
-        .where(and(
-          eq(lurePrices.lureId, lureId),
-          eq(lurePrices.sourceId, sourceId)
-        ));
-      
-      const now = new Date();
-      
-      if (existingPrices.length > 0) {
-        const existingPrice = existingPrices[0];
-        const oldPrice = Number(existingPrice.price);
-        const newPrice = priceData.price;
-        
-        // Only update if price has changed
-        if (oldPrice !== newPrice || existingPrice.inStock !== priceData.inStock || existingPrice.url !== priceData.url) {
-          // Calculate if this is the lowest price ever
-          const lowestPriceEver = newPrice < oldPrice && (!existingPrice.lowestPriceEver || existingPrice.lowestPriceEver === false);
-          
+        .where(
+          and(
+            eq(lurePrices.lureId, lure.id),
+            eq(lurePrices.sourceId, source.id)
+          )
+        );
+
+      if (existingPrice) {
+        // Check if price has changed
+        const oldPrice = parseFloat(existingPrice.price.toString());
+        const priceChanged = oldPrice !== price;
+        const inStockChanged = existingPrice.inStock !== inStock;
+
+        if (priceChanged || inStockChanged) {
+          // Record price history
+          await db.insert(lurePriceHistory)
+            .values({
+              lureId: lure.id,
+              sourceId: source.id,
+              price: price.toString(),
+              recordedAt: new Date(),
+              inStock
+            });
+
           // Update existing price
-          await db
-            .update(lurePrices)
+          const lowestPriceEver = priceChanged && price < oldPrice ? 
+            true : existingPrice.lowestPriceEver;
+
+          await db.update(lurePrices)
             .set({
-              price: newPrice,
-              inStock: priceData.inStock,
-              url: priceData.url,
-              lastCheckedAt: now,
-              lowestPriceEver,
-              updatedAt: now
+              price: price.toString(),
+              url,
+              inStock,
+              lastCheckedAt: new Date(),
+              lowestPriceEver
             })
             .where(eq(lurePrices.id, existingPrice.id));
-          
-          return {
-            oldPrice,
-            newPrice,
-            priceChange: newPrice - oldPrice
-          };
+
+          return true;
         }
-        
-        // Just update the lastCheckedAt timestamp
-        await db
-          .update(lurePrices)
-          .set({ lastCheckedAt: now })
+
+        // Just update the lastCheckedAt time
+        await db.update(lurePrices)
+          .set({
+            lastCheckedAt: new Date()
+          })
           .where(eq(lurePrices.id, existingPrice.id));
-        
-        return null; // No price change
+
+        return false;
       } else {
-        // Create new price entry
-        await db
-          .insert(lurePrices)
+        // Create new price record
+        await db.insert(lurePrices)
           .values({
-            lureId,
-            sourceId,
-            price: priceData.price,
-            url: priceData.url,
-            inStock: priceData.inStock,
-            lastCheckedAt: now,
-            lowestPriceEver: true, // First price is always the lowest
-            createdAt: now,
-            updatedAt: now
+            lureId: lure.id,
+            sourceId: source.id,
+            price: price.toString(),
+            url,
+            inStock,
+            lastCheckedAt: new Date(),
+            lowestPriceEver: true // First price is always the lowest so far
           });
-        
-        return {
-          oldPrice: null,
-          newPrice: priceData.price,
-          priceChange: 0
-        };
+
+        // Record price history
+        await db.insert(lurePriceHistory)
+          .values({
+            lureId: lure.id,
+            sourceId: source.id,
+            price: price.toString(),
+            recordedAt: new Date(),
+            inStock
+          });
+
+        return true;
       }
     } catch (error) {
-      console.error(`Error updating price for lure ${lureId} from source ${sourceId}:`, error);
+      console.error(`Error scraping lure ${lure.id} (${lure.name}) from ${source.name}:`, error);
       throw error;
     }
   }
 
   /**
-   * Record price history entry
+   * Scrape lure price data via API
    */
-  private static async recordPriceHistory(
-    lureId: number, 
-    sourceId: number, 
-    priceData: { price: number; inStock: boolean }
-  ): Promise<void> {
+  private static async scrapeViaApi(
+    lure: { id: number; name: string; brand?: string; manufacturer?: string },
+    source: typeof lureSources.$inferSelect
+  ): Promise<{ price: number | null; url: string | null; inStock: boolean }> {
     try {
-      await db
-        .insert(lurePriceHistory)
-        .values({
-          lureId,
-          sourceId,
-          price: priceData.price,
-          inStock: priceData.inStock,
-          recordedAt: new Date()
-        });
+      if (!source.apiEndpoint || !source.apiKey) {
+        throw new Error('API endpoint or key missing');
+      }
+
+      // Replace placeholders in API endpoint
+      let endpoint = source.apiEndpoint
+        .replace('{name}', encodeURIComponent(lure.name))
+        .replace('{brand}', encodeURIComponent(lure.brand || ''))
+        .replace('{manufacturer}', encodeURIComponent(lure.manufacturer || ''));
+
+      // Make API request
+      const response = await axios.get(endpoint, {
+        headers: {
+          'Authorization': `Bearer ${source.apiKey}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (!response.data) {
+        return { price: null, url: null, inStock: false };
+      }
+
+      // Parse response based on parseInstructions
+      let price: number | null = null;
+      let url: string | null = null;
+      let inStock: boolean = true;
+
+      if (source.parseInstructions) {
+        // Extract data using provided paths
+        const pricePath = source.parseInstructions.pricePath;
+        const urlPath = source.parseInstructions.urlPath;
+        const inStockPath = source.parseInstructions.inStockPath;
+
+        if (pricePath) {
+          const priceStr = this.getNestedProperty(response.data, pricePath);
+          if (priceStr) {
+            price = this.extractPrice(priceStr.toString());
+          }
+        }
+
+        if (urlPath) {
+          url = this.getNestedProperty(response.data, urlPath);
+          
+          // Add affiliate code if available
+          if (url && source.affiliation && source.affiliateCode) {
+            url = this.addAffiliateCode(url, source.affiliateCode);
+          }
+        }
+
+        if (inStockPath) {
+          const inStockValue = this.getNestedProperty(response.data, inStockPath);
+          inStock = inStockValue === true || inStockValue === 'true' || inStockValue === 'in_stock';
+        }
+      } else {
+        // Default: assume response has price and url properties
+        if (response.data.price) {
+          price = this.extractPrice(response.data.price.toString());
+        }
+        
+        if (response.data.url) {
+          url = response.data.url;
+          
+          // Add affiliate code if available
+          if (source.affiliation && source.affiliateCode) {
+            url = this.addAffiliateCode(url, source.affiliateCode);
+          }
+        }
+        
+        if (response.data.inStock !== undefined) {
+          inStock = !!response.data.inStock;
+        }
+      }
+
+      return { price, url, inStock };
     } catch (error) {
-      console.error(`Error recording price history for lure ${lureId} from source ${sourceId}:`, error);
+      console.error(`API scraping error for ${lure.name} from ${source.name}:`, error);
+      return { price: null, url: null, inStock: false };
     }
   }
 
   /**
-   * Check for price alerts that should be triggered
+   * Scrape lure price data via web scraping
    */
-  private static async checkPriceAlerts(lureId: number, priceUpdate: { newPrice: number }): Promise<void> {
+  private static async scrapeViaWeb(
+    lure: { id: number; name: string; brand?: string; manufacturer?: string },
+    source: typeof lureSources.$inferSelect
+  ): Promise<{ price: number | null; url: string | null; inStock: boolean }> {
     try {
-      // Get alerts for this lure where target price is now met
-      const alerts = await db
+      // Build search URL
+      const searchTerms = encodeURIComponent(
+        `${lure.brand ? lure.brand + ' ' : ''}${lure.name}`
+      );
+      
+      const searchUrl = `${source.url}/search?q=${searchTerms}`;
+      
+      // Make request
+      const response = await axios.get(searchUrl, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
+          'Accept': 'text/html,application/xhtml+xml,application/xml',
+          'Accept-Language': 'en-US,en;q=0.9'
+        }
+      });
+      
+      if (!response.data) {
+        return { price: null, url: null, inStock: false };
+      }
+      
+      // Parse HTML
+      const $ = cheerio.load(response.data);
+      
+      // Try to find price using provided selectors or default ones
+      const selectors = source.parseInstructions || {};
+      
+      // Default selectors if none provided
+      const priceSelector = selectors.priceSelector || '.price, .product-price, span[itemprop="price"]';
+      const urlSelector = selectors.urlSelector || '.product a, .product-title a, .product-name a';
+      const inStockSelector = selectors.inStockSelector || '.in-stock, .availability';
+      
+      // Find price
+      let price: number | null = null;
+      let url: string | null = null;
+      let inStock: boolean = true;
+      
+      // Find all products and look for one that matches our lure name
+      const products = $('.product, .item, [itemtype*="Product"]');
+      
+      for (let i = 0; i < products.length; i++) {
+        const product = products.eq(i);
+        const productName = product.find('h2, h3, .name, .title').text().trim();
+        
+        // Basic check if this product might be our lure
+        // (Case insensitive partial match)
+        if (productName.toLowerCase().includes(lure.name.toLowerCase())) {
+          // Extract price
+          const priceText = product.find(priceSelector).first().text().trim();
+          if (priceText) {
+            price = this.extractPrice(priceText);
+          }
+          
+          // Extract URL
+          const relativeUrl = product.find(urlSelector).first().attr('href');
+          if (relativeUrl) {
+            // Convert relative URL to absolute
+            url = new URL(relativeUrl, source.url).toString();
+            
+            // Add affiliate code if available
+            if (source.affiliation && source.affiliateCode) {
+              url = this.addAffiliateCode(url, source.affiliateCode);
+            }
+          }
+          
+          // Check stock status
+          if (inStockSelector) {
+            const stockText = product.find(inStockSelector).first().text().trim().toLowerCase();
+            inStock = !stockText.includes('out of stock') && !stockText.includes('sold out');
+          }
+          
+          // If we found both price and URL, we're done
+          if (price && url) {
+            break;
+          }
+        }
+      }
+      
+      return { price, url, inStock };
+    } catch (error) {
+      console.error(`Web scraping error for ${lure.name} from ${source.name}:`, error);
+      return { price: null, url: null, inStock: false };
+    }
+  }
+
+  /**
+   * Check for any price alerts that should be triggered based on current prices
+   */
+  private static async checkPriceAlerts(sourceId?: number): Promise<void> {
+    try {
+      console.log(`Checking price alerts${sourceId ? ` for source ${sourceId}` : ''}`);
+
+      // Build the query based on whether we're checking for a specific source
+      let alertsQuery = db
         .select()
         .from(userPriceAlerts)
         .where(
           and(
-            eq(userPriceAlerts.lureId, lureId),
             eq(userPriceAlerts.isActive, true),
-            lt(userPriceAlerts.targetPrice, priceUpdate.newPrice)
+            sourceId ? 
+              or(
+                eq(userPriceAlerts.anySource, true),
+                eq(userPriceAlerts.specificSourceId, sourceId)
+              ) : 
+              undefined
           )
         );
-      
-      // Get lure details for notification message
-      const [lureDetails] = await db
-        .select()
-        .from(lures)
-        .where(eq(lures.id, lureId));
-      
-      if (!lureDetails) return;
-      
-      // Process each alert
+
+      const alerts = await alertsQuery;
+      console.log(`Found ${alerts.length} active price alerts to check`);
+
+      let triggeredCount = 0;
+
+      // Check each alert
       for (const alert of alerts) {
-        try {
-          // Get best price across all sources
-          const bestPrices = await db
-            .select()
-            .from(lurePrices)
-            .where(
-              and(
-                eq(lurePrices.lureId, lureId),
-                eq(lurePrices.inStock, true)
-              )
+        // Get lowest price for the lure
+        let lowestPriceQuery = db
+          .select({
+            price: lurePrices.price,
+            sourceId: lurePrices.sourceId,
+            sourceName: lureSources.name,
+            url: lurePrices.url
+          })
+          .from(lurePrices)
+          .innerJoin(lureSources, eq(lurePrices.sourceId, lureSources.id))
+          .where(
+            and(
+              eq(lurePrices.lureId, alert.lureId),
+              eq(lurePrices.inStock, true),
+              eq(lureSources.isActive, true),
+              alert.specificSourceId && !alert.anySource ? 
+                eq(lurePrices.sourceId, alert.specificSourceId) : 
+                undefined
             )
-            .orderBy(lurePrices.price);
+          )
+          .orderBy(lurePrices.price)
+          .limit(1);
+
+        const lowestPrices = await lowestPriceQuery;
+        
+        if (lowestPrices.length === 0) {
+          continue; // No prices found, skip this alert
+        }
+
+        const lowestPrice = parseFloat(lowestPrices[0].price.toString());
+        const alertPrice = parseFloat(alert.targetPrice.toString());
+        
+        // If current price is less than or equal to target price, trigger alert
+        if (lowestPrice <= alertPrice) {
+          // Get lure details
+          const [lure] = await db
+            .select({
+              id: lures.id,
+              name: lures.name,
+              imageUrl: lures.imageUrl
+            })
+            .from(lures)
+            .where(eq(lures.id, alert.lureId));
+
+          if (!lure) continue; // Skip if lure not found
           
-          // If no in-stock prices, skip
-          if (bestPrices.length === 0) continue;
+          // Check if alert was already triggered recently (within last 24 hours)
+          const now = new Date();
+          const lastTriggered = alert.lastTriggeredAt ? new Date(alert.lastTriggeredAt) : null;
           
-          const bestPrice = bestPrices[0];
-          
-          // Check if this alert should be triggered for this specific source
-          if (!alert.anySource && alert.specificSourceId !== bestPrice.sourceId) {
+          // Don't trigger more than once per day
+          if (lastTriggered && (now.getTime() - lastTriggered.getTime() < 24 * 60 * 60 * 1000)) {
             continue;
           }
           
-          // Prepare notification message
-          const message = `Price Alert: ${lureDetails.name} is now available for $${bestPrice.price} (below your target of $${alert.targetPrice})`;
+          // Update last triggered time
+          await db
+            .update(userPriceAlerts)
+            .set({ lastTriggeredAt: now })
+            .where(eq(userPriceAlerts.id, alert.id));
           
-          // Send notification through selected channels
+          // Send notifications through all enabled channels
+          const source = lowestPrices[0];
+          const formattedPrice = lowestPrice.toFixed(2);
+          const formattedDate = format(now, 'MMM d, yyyy');
+          
+          const message = `Price Alert: ${lure.name} is now $${formattedPrice} at ${source.sourceName} - below your target of $${alertPrice.toFixed(2)}`;
+          
           if (alert.emailAlert) {
-            await sendNotification({
-              userId: alert.userId,
-              type: 'price_alert',
-              message,
-              subject: 'Price Alert: Target Price Reached',
-              channel: 'email',
-              data: {
-                lureId: lureId,
-                lureName: lureDetails.name,
-                price: bestPrice.price,
-                targetPrice: alert.targetPrice,
-                url: bestPrice.url
-              }
-            });
+            await this.sendEmailAlert(alert.userId, lure, source, lowestPrice, alertPrice);
           }
           
           if (alert.smsAlert) {
-            await sendNotification({
-              userId: alert.userId,
-              type: 'price_alert',
-              message: `${message}. Check it out at ${bestPrice.url}`,
-              channel: 'sms',
-              data: {
-                lureId: lureId,
-                lureName: lureDetails.name,
-                price: bestPrice.price,
-                targetPrice: alert.targetPrice,
-                url: bestPrice.url
-              }
-            });
+            await this.sendSmsAlert(alert.userId, lure, source, lowestPrice, alertPrice);
           }
           
           if (alert.pushAlert) {
-            await sendNotification({
-              userId: alert.userId,
-              type: 'price_alert',
-              message,
-              channel: 'push',
-              data: {
-                lureId: lureId,
-                lureName: lureDetails.name,
-                price: bestPrice.price,
-                targetPrice: alert.targetPrice,
-                url: bestPrice.url
-              }
-            });
+            await this.sendPushAlert(alert.userId, lure, source, lowestPrice, alertPrice);
           }
           
-          // Update the alert's lastTriggeredAt timestamp
-          await db
-            .update(userPriceAlerts)
-            .set({ lastTriggeredAt: new Date() })
-            .where(eq(userPriceAlerts.id, alert.id));
-        } catch (alertError) {
-          console.error(`Error processing alert ${alert.id}:`, alertError);
+          triggeredCount++;
         }
       }
+
+      console.log(`Triggered ${triggeredCount} price alerts`);
     } catch (error) {
-      console.error(`Error checking price alerts for lure ${lureId}:`, error);
+      console.error('Error checking price alerts:', error);
     }
   }
+
+  // Helper methods for notifications
+  
+  private static async sendEmailAlert(
+    userId: number, 
+    lure: { id: number; name: string; imageUrl: string | null }, 
+    source: { sourceName: string; url: string }, 
+    currentPrice: number, 
+    targetPrice: number
+  ): Promise<void> {
+    try {
+      // Get user email
+      const [user] = await db
+        .select({
+          email: users.email,
+          username: users.username
+        })
+        .from(users)
+        .where(eq(users.id, userId));
+
+      if (!user || !user.email) return;
+
+      const formattedCurrentPrice = currentPrice.toFixed(2);
+      const formattedTargetPrice = targetPrice.toFixed(2);
+      
+      const emailData = {
+        to: user.email,
+        subject: `Price Alert: ${lure.name} is now $${formattedCurrentPrice}`,
+        templateId: 'price-alert',
+        data: {
+          username: user.username,
+          lureName: lure.name,
+          lureImage: lure.imageUrl,
+          lureId: lure.id,
+          currentPrice: formattedCurrentPrice,
+          targetPrice: formattedTargetPrice,
+          sourceName: source.sourceName,
+          sourceUrl: source.url,
+          saveAmount: (targetPrice - currentPrice).toFixed(2)
+        }
+      };
+      
+      // If using a proper email service like SendGrid, use that here
+      await this.notificationService.sendEmail(emailData);
+      console.log(`Sent price alert email to ${user.email} for ${lure.name}`);
+    } catch (error) {
+      console.error('Error sending price alert email:', error);
+    }
+  }
+  
+  private static async sendSmsAlert(
+    userId: number, 
+    lure: { id: number; name: string; imageUrl: string | null }, 
+    source: { sourceName: string; url: string }, 
+    currentPrice: number, 
+    targetPrice: number
+  ): Promise<void> {
+    try {
+      // Get user phone number
+      const [user] = await db
+        .select({
+          phone: users.phone,
+          username: users.username
+        })
+        .from(users)
+        .where(eq(users.id, userId));
+
+      if (!user || !user.phone) return;
+
+      const message = `OurCasts Price Alert: ${lure.name} is now $${currentPrice.toFixed(2)} at ${source.sourceName} (below your target of $${targetPrice.toFixed(2)}). Shop now: ${source.url}`;
+      
+      // Send SMS using a service like Twilio
+      await this.notificationService.sendSms(user.phone, message);
+      console.log(`Sent price alert SMS to ${user.phone} for ${lure.name}`);
+    } catch (error) {
+      console.error('Error sending price alert SMS:', error);
+    }
+  }
+  
+  private static async sendPushAlert(
+    userId: number, 
+    lure: { id: number; name: string; imageUrl: string | null }, 
+    source: { sourceName: string; url: string }, 
+    currentPrice: number, 
+    targetPrice: number
+  ): Promise<void> {
+    try {
+      const message = `${lure.name} is now $${currentPrice.toFixed(2)} at ${source.sourceName}`;
+      
+      const notification = {
+        type: 'price_alert',
+        message,
+        data: {
+          lureId: lure.id,
+          lureName: lure.name,
+          lureImage: lure.imageUrl,
+          currentPrice: currentPrice.toFixed(2),
+          targetPrice: targetPrice.toFixed(2),
+          sourceName: source.sourceName,
+          sourceUrl: source.url,
+          timestamp: new Date().toISOString()
+        }
+      };
+      
+      // Send push notification
+      await this.notificationService.sendPushNotification(userId, notification);
+      console.log(`Sent price alert push notification to user ${userId} for ${lure.name}`);
+    } catch (error) {
+      console.error('Error sending price alert push notification:', error);
+    }
+  }
+
+  // Utility methods
+  
+  /**
+   * Extract a price from a string
+   */
+  private static extractPrice(text: string): number | null {
+    // Remove any currency symbols and non-numeric chars except decimal point
+    const priceMatch = text.replace(/[^\d.]/g, '').match(/\d+(\.\d+)?/);
+    return priceMatch ? parseFloat(priceMatch[0]) : null;
+  }
+  
+  /**
+   * Add affiliate code to a URL
+   */
+  private static addAffiliateCode(url: string, affiliateCode: string): string {
+    try {
+      const parsedUrl = new URL(url);
+      
+      // Check if there are existing query parameters
+      if (parsedUrl.search) {
+        return `${url}&${affiliateCode}`;
+      } else {
+        return `${url}?${affiliateCode}`;
+      }
+    } catch (error) {
+      console.error('Error adding affiliate code to URL:', error);
+      return url;
+    }
+  }
+  
+  /**
+   * Get a nested property from an object using a path string
+   * @example getNestedProperty(obj, "data.products[0].price")
+   */
+  private static getNestedProperty(obj: any, path: string): any {
+    const parts = path
+      .replace(/\[(\w+)\]/g, '.$1') // convert indexes to properties
+      .replace(/^\./, '') // strip leading dot
+      .split('.');
+    
+    let current = obj;
+    for (const part of parts) {
+      if (current === null || current === undefined) {
+        return undefined;
+      }
+      current = current[part];
+    }
+    return current;
+  }
 }
+
+// Add table for scraping logs if it doesn't exist in schema
+import { pgTable, serial, integer, text, timestamp, boolean, json } from 'drizzle-orm/pg-core';
+
+export const lureScrapingLogs = pgTable('lure_scraping_logs', {
+  id: serial('id').primaryKey(),
+  sourceId: integer('source_id').notNull().references(() => lureSources.id),
+  startTime: timestamp('start_time').notNull().defaultNow(),
+  endTime: timestamp('end_time'),
+  status: text('status', { enum: ['started', 'completed', 'failed'] }).notNull(),
+  luresScraped: integer('lures_scraped').notNull().default(0),
+  pricesUpdated: integer('prices_updated').notNull().default(0),
+  errorMessage: text('error_message'),
+  logDetails: json('log_details')
+});
