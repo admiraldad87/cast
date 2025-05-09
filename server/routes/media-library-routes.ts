@@ -6,14 +6,15 @@ import fs from 'fs';
 import { checkPermission } from '../middleware/check-permission';
 import { db } from '../db';
 import { sql } from 'drizzle-orm';
-import { logger } from '../utils/logger';
 
 const router = express.Router();
 
 // Configure multer for image uploads
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
-    cb(null, 'uploads/media');
+    const uploadDir = 'uploads/media';
+    fs.mkdirSync(uploadDir, { recursive: true });
+    cb(null, uploadDir);
   },
   filename: (req, file, cb) => {
     const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
@@ -36,19 +37,16 @@ const upload = multer({
   }
 });
 
-// Ensure media uploads directory exists
-fs.mkdirSync('uploads/media', { recursive: true });
-
 // Get all media files
 router.get('/api/admin/media', checkPermission('admin'), async (req, res) => {
   try {
-    const { rows } = await db.execute(sql`
+    const result = await db.execute(sql`
       SELECT * FROM media_library 
       ORDER BY uploaded_at DESC
     `);
-    res.json(rows);
+    res.json(result.rows);
   } catch (error) {
-    logger.error('Error fetching media:', error);
+    console.error('Error fetching media:', error);
     res.status(500).json({ error: 'Failed to fetch media' });
   }
 });
@@ -60,7 +58,7 @@ router.post('/api/admin/media/upload', checkPermission('admin'), upload.single('
       return res.status(400).json({ error: 'No file uploaded' });
     }
 
-    const { rows } = await db.execute(sql`
+    const result = await db.execute(sql`
       INSERT INTO media_library (
         filename,
         original_name,
@@ -76,9 +74,9 @@ router.post('/api/admin/media/upload', checkPermission('admin'), upload.single('
       ) RETURNING *
     `);
 
-    res.json(rows[0]);
+    res.json(result.rows[0]);
   } catch (error) {
-    logger.error('Error uploading media:', error);
+    console.error('Error uploading media:', error);
     res.status(500).json({ error: 'Failed to upload media' });
   }
 });
@@ -86,24 +84,24 @@ router.post('/api/admin/media/upload', checkPermission('admin'), upload.single('
 // Delete media
 router.delete('/api/admin/media/:id', checkPermission('admin'), async (req, res) => {
   try {
-    const { rows } = await db.execute(sql`
+    const result = await db.execute(sql`
       DELETE FROM media_library 
       WHERE id = ${req.params.id}
       RETURNING filename
     `);
 
-    if (rows.length === 0) {
+    if (result.rows.length === 0) {
       return res.status(404).json({ error: 'Media not found' });
     }
 
-    const filePath = path.join('uploads/media', rows[0].filename);
+    const filePath = path.join('uploads/media', result.rows[0].filename);
     if (fs.existsSync(filePath)) {
       fs.unlinkSync(filePath);
     }
 
     res.json({ success: true });
   } catch (error) {
-    logger.error('Error deleting media:', error);
+    console.error('Error deleting media:', error);
     res.status(500).json({ error: 'Failed to delete media' });
   }
 });

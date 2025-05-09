@@ -19,6 +19,9 @@ import { startCreekCacheJob } from './cron/creek-cache-job';
 import { initScheduler, stopScheduler } from './utils/scheduler';
 import { initializeWebSocketServer } from './utils/websocket-manager';
 import { initializeDefaultBadges } from './services/initial-badges';
+import wordpressRoutes from './routes/wordpress';
+import creekRoutes from './routes/creek-routes';
+import mediaLibraryRoutes from './routes/media-library-routes';
 
 // Run scoring every 15 days at midnight
 new CronJob('0 0 */15 * *', calculateCreatorScores, null, true);
@@ -36,10 +39,10 @@ if (isProduction) {
 } else {
   // In development mode, use the development server setup
   console.log('Starting server in DEVELOPMENT mode');
-  
+
   // Initialize the express app for development
   const app = express();
-  
+
   // Enable CORS for all routes
   app.use(cors({
     origin: true, // Allow all origins
@@ -47,14 +50,14 @@ if (isProduction) {
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept']
   }));
-  
+
   app.use(express.json());
   app.use(express.urlencoded({ extended: false }));
   app.use(cookieParser());
-  
+
   // Setup JWT authentication (more consistent between environments)
   setupJwtAuth(app);
-  
+
   // Set up session handling
   const MemoryStore = createMemoryStore(session);
   const sessionSettings = {
@@ -69,28 +72,28 @@ if (isProduction) {
       checkPeriod: 86400000,
     }),
   };
-  
+
   if (app.get("env") === "production") {
     app.set("trust proxy", 1);
     sessionSettings.cookie.secure = true;
   }
-  
+
   app.use(session(sessionSettings));
-  
+
   // Initialize Passport for authentication
   app.use(passport.initialize());
   app.use(passport.session());
-  
+
   // Set up the authentication strategies and serialization
   setupAuth(app);
-  
+
   // Define a special handler for all API routes with higher priority
   // This ensures Express handles API requests before Vite gets a chance to
   app.use('/api', (req, res, next) => {
     // Set important flags for API request identification
     res.locals.isApiRoute = true;
     req.headers['x-api-request'] = 'true';
-    
+
     // Force application/json Content-Type for all API responses
     res.set({
       'Content-Type': 'application/json',
@@ -101,14 +104,14 @@ if (isProduction) {
       'Expires': '0',
       'Surrogate-Control': 'no-store'
     });
-    
+
     // Log the API request
     console.log(`API request received: ${req.method} ${req.originalUrl}`);
-    
+
     // Continue to specific route handler
     next();
   });
-  
+
   // Add critical API endpoints directly here to ensure they work
   // User endpoint for authentication status
   app.get('/api/user', (req, res) => {
@@ -125,7 +128,7 @@ if (isProduction) {
       emailVerified: false
     });
   });
-  
+
   // Login endpoint
   app.post('/api/login', (req, res, next) => {
     console.log("Login request received:", {
@@ -164,7 +167,7 @@ if (isProduction) {
       });
     })(req, res, next);
   });
-  
+
   // Logout endpoint
   app.post('/api/logout', (req, res) => {
     req.logout((err: any) => {
@@ -181,10 +184,10 @@ if (isProduction) {
     'text/javascript': ['js', 'mjs', 'jsx', 'ts', 'tsx'],
     'image/svg+xml': ['svg']
   });
-  
+
   // Serve static files from public directory
   app.use('/public', express.static('public'));
-  
+
 
   // Add logging middleware
   app.use((req, res, next) => {
@@ -220,11 +223,11 @@ if (isProduction) {
   (async () => {
     // Create a single HTTP server instance
     const server = createServer(app);
-    
+
     // Initialize WebSocket server (must happen before registering routes)
     initializeWebSocketServer(server);
     console.log('WebSocket server initialized');
-    
+
     // Register API routes FIRST - this is critical
     // This must happen before any Vite setup
     await registerRoutes(app, server); // Pass the server instance to routes
@@ -233,25 +236,25 @@ if (isProduction) {
     try {
       console.log('Initializing creek cache...');
       await initializeCreekCache();
-      
+
       // Start the background job to refresh the cache periodically
       startCreekCacheJob();
-      
+
       // Initialize default badges for creek report gamification
       console.log('Initializing default badges for creek reports...');
       await initializeDefaultBadges();
-      
+
       // Initialize the scheduler for baseline calculations
       console.log('Initializing background job scheduler...');
       initScheduler();
-      
+
       // Set up cleanup for graceful shutdown
       process.on('SIGTERM', () => {
         console.log('SIGTERM received, shutting down schedulers...');
         stopScheduler();
         process.exit(0);
       });
-      
+
       process.on('SIGINT', () => {
         console.log('SIGINT received, shutting down schedulers...');
         stopScheduler();
@@ -274,7 +277,7 @@ if (isProduction) {
         method: req.method
       });
     });
-    
+
     // Add another barrier to prevent Vite from handling API routes
     app.use((req, res, next) => {
       // If this is an API request, we should never reach Vite
@@ -288,7 +291,7 @@ if (isProduction) {
       // Not an API route, continue to Vite
       next();
     });
-    
+
     // Setup vite for development (after all API routes are registered)
     await setupVite(app, server);
 
@@ -306,21 +309,21 @@ if (isProduction) {
       return new Promise((resolve, reject) => {
         let currentPort = preferredPort;
         let attempts = 0;
-        
+
         // Keep trying ports until we find an available one or hit max attempts
         const tryPort = () => {
           attempts++;
-          
+
           // Test server to check if port is available
           const testServer = net.createServer();
-          
+
           testServer.once('error', (err: NodeJS.ErrnoException) => {
             if (err.code === 'EADDRINUSE') {
               console.log(`Port ${currentPort} in use, trying next port...`);
-              
+
               // Port in use, try next port
               currentPort++;
-              
+
               if (attempts >= maxAttempts) {
                 reject(new Error(`Could not find available port after ${maxAttempts} attempts`));
               } else {
@@ -330,7 +333,7 @@ if (isProduction) {
               reject(err);
             }
           });
-          
+
           testServer.once('listening', () => {
             const foundPort = (testServer.address() as AddressInfo).port;
             testServer.close(() => {
@@ -338,24 +341,24 @@ if (isProduction) {
               resolve(foundPort);
             });
           });
-          
+
           testServer.listen(currentPort, '0.0.0.0');
         };
-        
+
         tryPort();
       });
     };
-    
+
     try {
       // In Replit environment, we need port 5000 for the workflow
       const preferredPort = 5000;
       console.log(`Trying to start server on port ${preferredPort}...`);
-      
+
       // Attempt to start the server directly on the preferred port
       server.once('error', (err: NodeJS.ErrnoException) => {
         if (err.code === 'EADDRINUSE') {
           console.error(`Port ${preferredPort} is already in use. Finding alternative port...`);
-          
+
           // Find an available port starting at 3000
           findPort(3000)
             .then(availablePort => {
@@ -371,13 +374,13 @@ if (isProduction) {
           process.exit(1);
         }
       });
-      
+
       server.once('listening', () => {
         const address = server.address() as AddressInfo;
         log(`Server started successfully on port ${address.port}`);
         process.env.PORT = address.port.toString();
       });
-      
+
       // Listen on preferred port
       server.listen(preferredPort, '0.0.0.0');
     } catch (error) {
@@ -385,4 +388,8 @@ if (isProduction) {
       process.exit(1);
     }
   })();
+
+  app.use(wordpressRoutes);
+  app.use(creekRoutes);
+  app.use(mediaLibraryRoutes);
 }
