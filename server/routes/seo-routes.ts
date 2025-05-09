@@ -36,19 +36,52 @@ router.get('/by-route', async (req, res) => {
     // Normalize the route (remove trailing slash except for root)
     const normalizedRoute = route === '/' ? '/' : route.replace(/\/$/, '');
     
-    const [settings] = await db
+    // Get all active SEO settings
+    const allSettings = await db
       .select()
       .from(routeSeoSettings)
-      .where(and(
-        eq(routeSeoSettings.route, normalizedRoute),
-        eq(routeSeoSettings.isActive, true)
-      ));
+      .where(eq(routeSeoSettings.isActive, true));
+      
+    // Find matching route pattern
+    const settings = allSettings.find(setting => {
+      // Exact match
+      if (setting.route === normalizedRoute) return true;
+      
+      // Variable pattern match
+      const pattern = setting.route.replace(/{[^}]+}/g, '([^/]+)');
+      const regex = new RegExp(`^${pattern}$`);
+      return regex.test(normalizedRoute);
+    });
+
+    // If found, process any variables
+    let processedSettings = settings;
+    if (settings && route.includes('/')) {
+      const segments = route.split('/');
+      const patternSegments = settings.route.split('/');
+      
+      let variables: Record<string, string> = {};
+      
+      // Extract variable values
+      patternSegments.forEach((pattern, i) => {
+        if (pattern.startsWith('{') && pattern.endsWith('}')) {
+          const varName = pattern.slice(1, -1).toLowerCase();
+          variables[varName] = segments[i] || '';
+        }
+      });
+
+      // Replace variables in title and description
+      processedSettings = {
+        ...settings,
+        title: settings.title.replace(/{([^}]+)}/g, (_, key) => variables[key.toLowerCase()] || ''),
+        metaDescription: settings.metaDescription?.replace(/{([^}]+)}/g, (_, key) => variables[key.toLowerCase()] || '')
+      };
+    }
     
-    if (!settings) {
+    if (!processedSettings) {
       return res.status(404).json({ error: 'SEO settings not found for this route' });
     }
     
-    res.json(settings);
+    res.json(processedSettings);
   } catch (error) {
     console.error('Error fetching SEO settings by route:', error);
     res.status(500).json({ error: 'Failed to fetch SEO settings' });
