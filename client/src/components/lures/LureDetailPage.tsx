@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { useLures } from '@/hooks/use-unified-lures';
 import { Link, useParams } from 'wouter';
 import { Loader2, Heart, HeartOff, Share2, Clock, DollarSign, TrendingUp, Info, ShoppingCart, Bell, BellOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -17,7 +16,68 @@ import { format } from 'date-fns';
 import { useAuth } from '@/hooks/use-auth';
 import LurePriceChart, { PriceHistoryPoint } from './LurePriceChart';
 import { toast } from '@/hooks/use-toast';
-import type { Lure } from '@shared/schema';
+import { useLures } from '@/hooks/use-unified-lures';
+
+// Define Lure type to match what's returned from the API with all pricing data
+interface Lure {
+  id: number;
+  name: string;
+  slug: string;
+  description: string;
+  categoryId: number | null;
+  categoryName: string | null;
+  brandId: number | null;
+  brandName: string | null;
+  manufacturer: string | null;
+  price: string | null;
+  size: string | null;
+  weight: string | null;
+  color: string | null;
+  hookSize: string | null;
+  material: string | null;
+  buyUrl: string | null;
+  articleUrl: string | null;
+  featuredImage: string | null;
+  viewCount: number;
+  reviewCount: number;
+  favoriteCount: number;
+  averageRating: number;
+  images: string[];
+  // Price tracking data
+  prices?: {
+    price: string;
+    url: string;
+    inStock: boolean;
+    lastCheckedAt: string;
+    lowestPriceEver: string | null;
+    sourceId: number;
+    sourceName: string;
+    sourceLogo: string | null;
+  }[];
+  currentLowestPrice?: {
+    price: string;
+    url: string;
+    inStock: boolean;
+    lastCheckedAt: string;
+    lowestPriceEver: string | null;
+    sourceId: number;
+    sourceName: string;
+    sourceLogo: string | null;
+  } | null;
+  lowestPriceEver?: number | null;
+  highestPriceEver?: number | null;
+  priceHistory?: {
+    price: string;
+    recordedAt: string;
+    inStock: boolean;
+    sourceId: number;
+    sourceName: string;
+  }[];
+  historyBySource?: Record<string, PriceHistoryPoint[]>;
+  hasPriceData?: boolean;
+  minPrice?: string;
+  sourcesCount?: number;
+};
 
 interface LureDetailPageProps {
   slug?: string;
@@ -159,9 +219,9 @@ const LureDetailPage = ({ slug: propSlug }: LureDetailPageProps = {}) => {
   };
   
   // Check if lure is in stock
-  const isInStock = (lure?: any) => {
-    if (!lure?.prices || lure.prices.length === 0) return false;
-    return lure.prices.some((price: any) => price.inStock);
+  const isInStock = (lure?: Lure) => {
+    if (!lure?.prices || lure.prices?.length === 0) return false;
+    return lure.prices.some((price: { inStock: boolean }) => price.inStock);
   };
   
   if (isLoading) {
@@ -425,8 +485,8 @@ const LureDetailPage = ({ slug: propSlug }: LureDetailPageProps = {}) => {
                         <span className="text-red-600">${lure.highestPriceEver}</span>
                       </div>
                       <Progress 
-                        value={((Number(lure.currentLowestPrice.price) - lure.lowestPriceEver) / 
-                          (lure.highestPriceEver - lure.lowestPriceEver)) * 100} 
+                        value={((Number(lure.currentLowestPrice.price) - (lure.lowestPriceEver || 0)) / 
+                          ((lure.highestPriceEver || 0) - (lure.lowestPriceEver || 0))) * 100} 
                         className="h-2"
                       />
                       <div className="flex justify-between text-xs text-muted-foreground mt-1">
