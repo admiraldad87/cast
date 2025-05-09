@@ -19,6 +19,25 @@ import { toast } from '@/hooks/use-toast';
 import { useLures } from '@/hooks/use-unified-lures';
 
 // Define Lure type to match what's returned from the API with all pricing data
+interface LurePrice {
+  price: string;
+  url: string;
+  inStock: boolean;
+  lastCheckedAt: string;
+  lowestPriceEver: string | null;
+  sourceId: number;
+  sourceName: string;
+  sourceLogo: string | null;
+}
+
+interface PriceHistoryItem {
+  price: string;
+  recordedAt: string;
+  inStock: boolean;
+  sourceId: number;
+  sourceName: string;
+}
+
 interface Lure {
   id: number;
   name: string;
@@ -44,46 +63,33 @@ interface Lure {
   averageRating: number;
   images: string[];
   // Price tracking data
-  prices?: {
-    price: string;
-    url: string;
-    inStock: boolean;
-    lastCheckedAt: string;
-    lowestPriceEver: string | null;
-    sourceId: number;
-    sourceName: string;
-    sourceLogo: string | null;
-  }[];
-  currentLowestPrice?: {
-    price: string;
-    url: string;
-    inStock: boolean;
-    lastCheckedAt: string;
-    lowestPriceEver: string | null;
-    sourceId: number;
-    sourceName: string;
-    sourceLogo: string | null;
-  } | null;
+  prices?: LurePrice[];
+  currentLowestPrice?: LurePrice | null;
   lowestPriceEver?: number | null;
   highestPriceEver?: number | null;
-  priceHistory?: {
-    price: string;
-    recordedAt: string;
-    inStock: boolean;
-    sourceId: number;
-    sourceName: string;
-  }[];
+  priceHistory?: PriceHistoryItem[];
   historyBySource?: Record<string, PriceHistoryPoint[]>;
   hasPriceData?: boolean;
   minPrice?: string;
   sourcesCount?: number;
-};
+  isPriceTracked?: boolean;
+}
 
 interface LureDetailPageProps {
   slug?: string;
+  lure?: Lure;
+  priceHistory?: Record<string, PriceHistoryPoint[]>;
+  isLoadingPriceHistory?: boolean;
+  tab?: string;
 }
 
-const LureDetailPage = ({ slug: propSlug }: LureDetailPageProps = {}) => {
+const LureDetailPage = ({ 
+  slug: propSlug, 
+  lure: propLure, 
+  priceHistory: propPriceHistory,
+  isLoadingPriceHistory: propIsLoadingPriceHistory,
+  tab: activeTab = 'details' 
+}: LureDetailPageProps = {}) => {
   const { slug: paramSlug } = useParams<{ slug: string }>();
   const slug = propSlug || paramSlug || '';
   const { user } = useAuth();
@@ -111,16 +117,26 @@ const LureDetailPage = ({ slug: propSlug }: LureDetailPageProps = {}) => {
     deletePriceAlert
   } = useLures();
   
+  // If prop lure is provided, use it, otherwise fetch from API
   const { 
-    data: lure, 
-    isLoading, 
+    data: fetchedLure, 
+    isLoading: isLoadingLure, 
     error 
-  } = getLureBySlug(slug || '');
+  } = getLureBySlug(slug || '', {
+    enabled: !propLure && !!slug
+  });
+
+  // Use prop lure if provided, otherwise use fetched lure
+  const lure = propLure || fetchedLure;
+  const isLoading = !propLure && isLoadingLure;
   
+  // Use prop price history if provided, otherwise get related lures
   const { 
     data: relatedLures = [], 
     isLoading: isLoadingRelated 
-  } = getRelatedLures(lure?.id || 0);
+  } = getRelatedLures(lure?.id || 0, {
+    enabled: !!lure?.id
+  });
   
   // Handle favorite toggle
   const handleFavoriteToggle = () => {
@@ -246,9 +262,65 @@ const LureDetailPage = ({ slug: propSlug }: LureDetailPageProps = {}) => {
   
   const isFavorited = isLureFavorited(lure.id);
   const hasPriceAlert = hasLurePriceAlert(lure.id);
+  const isPriceTrackingTab = activeTab === 'price-tracking';
   
   return (
     <div className="container py-8">
+      {/* Price Tracking Banner - Always Show */}
+      {lure.hasPriceData && lure.currentLowestPrice && (
+        <div className="bg-primary/10 border border-primary/30 rounded-lg p-4 mb-6">
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between">
+            <div className="flex items-center mb-3 md:mb-0">
+              <DollarSign className="h-6 w-6 text-primary mr-2" />
+              <div>
+                <h3 className="font-bold text-lg">
+                  {formatPrice(lure.currentLowestPrice.price)}
+                  {lure.currentLowestPrice.lowestPriceEver && 
+                    calculateSavings(lure.currentLowestPrice.price, lure.currentLowestPrice.lowestPriceEver) && (
+                    <Badge className="ml-2 bg-green-600">
+                      Save {calculateSavings(lure.currentLowestPrice.price, lure.currentLowestPrice.lowestPriceEver)}%
+                    </Badge>
+                  )}
+                </h3>
+                <p className="text-sm text-muted-foreground">Best price from {lure.currentLowestPrice.sourceName}</p>
+              </div>
+            </div>
+            <div className="flex gap-2 w-full md:w-auto">
+              <Button 
+                asChild
+                className="flex-1 md:flex-initial"
+              >
+                <a 
+                  href={lure.currentLowestPrice.url} 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                >
+                  View Deal
+                </a>
+              </Button>
+              <Button 
+                variant="outline" 
+                onClick={hasPriceAlert ? handleDeletePriceAlert : openPriceAlertDialog}
+                title={hasPriceAlert ? "Remove price alert" : "Set price alert"}
+                className="flex-initial"
+              >
+                {hasPriceAlert ? (
+                  <>
+                    <BellOff className="h-4 w-4 mr-2" />
+                    <span className="hidden sm:inline">Remove Alert</span>
+                  </>
+                ) : (
+                  <>
+                    <Bell className="h-4 w-4 mr-2" />
+                    <span className="hidden sm:inline">Price Alert</span>
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+      
       <div className="grid lg:grid-cols-3 gap-8">
         {/* Left column - Images */}
         <div className="lg:col-span-1">
