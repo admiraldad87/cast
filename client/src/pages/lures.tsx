@@ -47,6 +47,42 @@ import { Slider } from '@/components/ui/slider';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 
+// Define interfaces for the components
+interface PriceData {
+  id: number;
+  price: string;
+  sourceName: string;
+  sourceLogo?: string;
+  sourceUrl?: string;
+  inStock: boolean;
+  lastChecked?: string;
+}
+
+interface Lure {
+  id: number;
+  name: string;
+  slug: string;
+  description?: string;
+  categoryId?: number;
+  categoryName?: string;
+  brandId?: number;
+  brandName?: string;
+  manufacturer?: string;
+  price?: string;
+  featuredImage?: string;
+  averageRating?: number;
+  reviewCount?: number;
+  viewCount?: number;
+  createdAt?: string;
+  hasPriceData?: boolean;
+  prices?: PriceData[];
+  currentLowestPrice?: {
+    price: string;
+    sourceName: string;
+    sourceLogo?: string;
+  };
+}
+
 // Helper function to calculate the minimum price from price tracking data
 const calculateMinPrice = (lure: any): number => {
   if (!lure?.prices || lure.prices.length === 0) {
@@ -87,37 +123,6 @@ export default function LuresPage() {
   const [trackingFilter, setTrackingFilter] = useState<string | null>(null);
 
   // Define interfaces for API responses
-  interface Lure {
-    id: number;
-    name: string;
-    slug: string;
-    description?: string;
-    categoryId?: number;
-    categoryName?: string;
-    brandId?: number;
-    brandName?: string;
-    manufacturer?: string;
-    price?: string;
-    featuredImage?: string;
-    averageRating?: number;
-    reviewCount?: number;
-    viewCount?: number;
-    createdAt?: string;
-    hasPriceData?: boolean;
-    prices?: Array<{
-      id: number;
-      price: string;
-      sourceName: string;
-      sourceLogo?: string;
-      inStock: boolean;
-    }>;
-    currentLowestPrice?: {
-      price: string;
-      sourceName: string;
-      sourceLogo?: string;
-    };
-  }
-
   interface Category {
     id: number;
     name: string;
@@ -141,7 +146,7 @@ export default function LuresPage() {
 
   // Filter and sort the lures
   const filteredLures = lures?.lures
-    ? lures.lures.filter((lure: any) => {
+    ? lures.lures.filter((lure) => {
         // Search filter
         const matchesSearch = searchQuery
           ? lure.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -165,20 +170,20 @@ export default function LuresPage() {
 
   // Apply tracking filter
   const trackingFilteredLures = trackingFilter 
-    ? filteredLures.filter((lure: any) => {
+    ? filteredLures.filter((lure) => {
         if (trackingFilter === 'tracked') {
           return lure.hasPriceData === true;
         } else if (trackingFilter === 'deals') {
           return lure.hasPriceData && calculateSavingsPercentage(lure) >= 10;
         } else if (trackingFilter === 'in-stock') {
-          return lure.hasPriceData && lure.prices && lure.prices.some((p: any) => p.inStock);
+          return lure.hasPriceData && lure.prices && lure.prices.some((p) => p.inStock);
         }
         return true;
       })
     : filteredLures;
 
   // Sort the filtered lures
-  const sortedLures = [...trackingFilteredLures].sort((a: any, b: any) => {
+  const sortedLures = [...trackingFilteredLures].sort((a, b) => {
     switch (sortBy) {
       case 'price-asc':
         return (calculateMinPrice(a) || 0) - (calculateMinPrice(b) || 0);
@@ -266,8 +271,8 @@ export default function LuresPage() {
                 <div>
                   <h3 className="font-medium mb-3">Lure Categories</h3>
                   <div className="space-y-2">
-                    {categories ? (
-                      categories.map((category: any) => (
+                    {categories && categories.length > 0 ? (
+                      categories.map((category) => (
                         <div key={category.id} className="flex items-center space-x-2">
                           <Checkbox 
                             id={`cat-${category.id}`} 
@@ -370,7 +375,7 @@ export default function LuresPage() {
               variant="outline"
               className="flex items-center gap-1"
             >
-              {categories?.find((c: any) => c.id.toString() === categoryFilter)?.name}
+              {categories && categories.find(c => c.id.toString() === categoryFilter)?.name}
               <Button
                 variant="ghost"
                 size="icon"
@@ -422,7 +427,7 @@ export default function LuresPage() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="">All Categories</SelectItem>
-                  {categories?.map((category: any) => (
+                  {categories && categories.length > 0 && categories.map((category) => (
                     <SelectItem key={category.id} value={category.id.toString()}>
                       {category.name}
                     </SelectItem>
