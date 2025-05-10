@@ -7,13 +7,17 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { StarRating } from '@/components/ui/star-rating';
 import { Badge } from '@/components/ui/badge';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { 
   Search, 
   Filter, 
   X, 
   ChevronDown, 
   ChevronUp,
-  SlidersHorizontal 
+  SlidersHorizontal,
+  DollarSign,
+  Tag,
+  Percent
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -43,13 +47,44 @@ import { Slider } from '@/components/ui/slider';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 
+// Helper function to calculate the minimum price from price tracking data
+const calculateMinPrice = (lure: any): number => {
+  if (!lure?.prices || lure.prices.length === 0) {
+    return lure.price ? parseFloat(lure.price) : 0;
+  }
+  
+  const minPriceObj = lure.prices.reduce((min: any, current: any) => {
+    return Number(current.price) < Number(min.price) ? current : min;
+  }, lure.prices[0]);
+  
+  return parseFloat(minPriceObj.price);
+};
+
+// Helper function to calculate savings percentage
+const calculateSavingsPercentage = (lure: any): number => {
+  if (!lure?.prices || lure.prices.length <= 1 || !lure.currentLowestPrice) return 0;
+  
+  const lowestPrice = parseFloat(lure.currentLowestPrice.price);
+  const prices = lure.prices.map((p: any) => parseFloat(p.price));
+  const avgPrice = prices.reduce((sum: number, price: number) => sum + price, 0) / prices.length;
+  
+  if (avgPrice <= 0) return 0;
+  return Math.round(((avgPrice - lowestPrice) / avgPrice) * 100);
+};
+
+// Format price helper function
+const formatPrice = (price: number | string): string => {
+  return `$${parseFloat(price.toString()).toFixed(2)}`;
+};
+
 export default function LuresPage() {
   // State for filtering and sorting
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
   const [priceRange, setPriceRange] = useState<[number, number]>([0, 200]);
-  const [sortBy, setSortBy] = useState('popular');
+  const [sortBy, setSortBy] = useState('best-deal');
   const [showFilters, setShowFilters] = useState(false);
+  const [trackingFilter, setTrackingFilter] = useState<string | null>(null);
 
   // Fetch lures data
   const { data: lures, isLoading } = useQuery({
