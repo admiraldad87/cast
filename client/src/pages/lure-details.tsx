@@ -56,13 +56,15 @@ export default function LureDetailsPage() {
   
   return (
     <div className="container mx-auto py-8 px-4">
-      <Helmet>
-        <title>{lure ? `${lure.name} - Fishing Lure Details` : 'Lure Details'}</title>
-        <meta 
-          name="description" 
-          content={lure ? `Details about ${lure.name} fishing lure` : 'Fishing lure details page'}
-        />
-      </Helmet>
+      <HelmetProvider>
+        <Helmet>
+          <title>{lure ? `${lure.name} - Fishing Lure Details` : 'Lure Details'}</title>
+          <meta 
+            name="description" 
+            content={lure ? `Details about ${lure.name} fishing lure` : 'Fishing lure details page'}
+          />
+        </Helmet>
+      </HelmetProvider>
       
       {/* Breadcrumbs */}
       <Breadcrumb className="mb-6">
