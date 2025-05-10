@@ -141,7 +141,7 @@ export default function LuresPage() {
 
   // Fetch categories for filter
   const { data: categories } = useQuery<Category[]>({
-    queryKey: ['/api/lure-categories'],
+    queryKey: ['/api/lures/categories'],
   });
 
   // Filter and sort the lures
