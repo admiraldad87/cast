@@ -114,7 +114,18 @@ export function useLures() {
   // Get a specific lure by slug
   const getLureBySlug = (slug: string) => {
     return useQuery<Lure>({
-      queryKey: ['/api/lures', slug],
+      queryKey: [`/api/lures/${slug}`],
+      queryFn: async () => {
+        if (!slug) return null as any;
+        const res = await fetch(`/api/lures/${slug}?includePrices=true`);
+        if (!res.ok) {
+          if (res.status === 404) {
+            throw new Error('Lure not found');
+          }
+          throw new Error('Failed to fetch lure details');
+        }
+        return res.json();
+      },
       enabled: !!slug,
     });
   };
@@ -122,8 +133,16 @@ export function useLures() {
   // Get related lures for a specific lure
   const getRelatedLures = (lureId: number) => {
     return useQuery<Lure[]>({
-      queryKey: ['/api/lures/related', lureId],
-      enabled: !!lureId,
+      queryKey: [`/api/lures/related/${lureId}`],
+      queryFn: async () => {
+        if (!lureId || lureId <= 0) return [];
+        const res = await fetch(`/api/lures/related/${lureId}`);
+        if (!res.ok) {
+          return [];
+        }
+        return res.json();
+      },
+      enabled: !!lureId && lureId > 0,
     });
   };
 
