@@ -1,5 +1,5 @@
 import React from 'react';
-import { Helmet } from 'react-helmet';
+import { Helmet, HelmetProvider } from 'react-helmet-async';
 import { useQuery } from '@tanstack/react-query';
 
 interface PageSEOProps {
@@ -31,30 +31,32 @@ export default function PageSEO({ route }: PageSEOProps) {
   if (isLoading || error || !seoSettings) return null;
   
   return (
-    <Helmet>
-      {seoSettings.title && <title>{seoSettings.title}</title>}
-      {seoSettings.metaDescription && <meta name="description" content={seoSettings.metaDescription} />}
-      {seoSettings.metaKeywords && <meta name="keywords" content={seoSettings.metaKeywords} />}
-      
-      {/* Open Graph tags */}
-      {seoSettings.ogTitle && <meta property="og:title" content={seoSettings.ogTitle} />}
-      {seoSettings.ogDescription && <meta property="og:description" content={seoSettings.ogDescription} />}
-      {seoSettings.ogImage && <meta property="og:image" content={seoSettings.ogImage} />}
-      
-      {/* Twitter tags */}
-      {seoSettings.twitterTitle && <meta name="twitter:title" content={seoSettings.twitterTitle} />}
-      {seoSettings.twitterDescription && <meta name="twitter:description" content={seoSettings.twitterDescription} />}
-      {seoSettings.twitterImage && <meta name="twitter:image" content={seoSettings.twitterImage} />}
-      
-      {/* Canonical URL */}
-      {seoSettings.canonicalUrl && <link rel="canonical" href={seoSettings.canonicalUrl} />}
-      
-      {/* Structured data if present */}
-      {seoSettings.structuredData && (
-        <script type="application/ld+json">
-          {JSON.stringify(seoSettings.structuredData)}
-        </script>
-      )}
-    </Helmet>
+    <HelmetProvider>
+      <Helmet>
+        {seoSettings.title && <title>{seoSettings.title}</title>}
+        {seoSettings.metaDescription && <meta name="description" content={seoSettings.metaDescription} />}
+        {seoSettings.metaKeywords && <meta name="keywords" content={seoSettings.metaKeywords} />}
+        
+        {/* Open Graph tags */}
+        {seoSettings.ogTitle && <meta property="og:title" content={seoSettings.ogTitle} />}
+        {seoSettings.ogDescription && <meta property="og:description" content={seoSettings.ogDescription} />}
+        {seoSettings.ogImage && <meta property="og:image" content={seoSettings.ogImage} />}
+        
+        {/* Twitter tags */}
+        {seoSettings.twitterTitle && <meta name="twitter:title" content={seoSettings.twitterTitle} />}
+        {seoSettings.twitterDescription && <meta name="twitter:description" content={seoSettings.twitterDescription} />}
+        {seoSettings.twitterImage && <meta name="twitter:image" content={seoSettings.twitterImage} />}
+        
+        {/* Canonical URL */}
+        {seoSettings.canonicalUrl && <link rel="canonical" href={seoSettings.canonicalUrl} />}
+        
+        {/* Structured data if present */}
+        {seoSettings.structuredData && (
+          <script type="application/ld+json">
+            {JSON.stringify(seoSettings.structuredData)}
+          </script>
+        )}
+      </Helmet>
+    </HelmetProvider>
   );
 }
