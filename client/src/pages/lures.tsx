@@ -86,16 +86,56 @@ export default function LuresPage() {
   const [showFilters, setShowFilters] = useState(false);
   const [trackingFilter, setTrackingFilter] = useState<string | null>(null);
 
+  // Define interfaces for API responses
+  interface Lure {
+    id: number;
+    name: string;
+    slug: string;
+    description?: string;
+    categoryId?: number;
+    categoryName?: string;
+    brandId?: number;
+    brandName?: string;
+    manufacturer?: string;
+    price?: string;
+    featuredImage?: string;
+    averageRating?: number;
+    reviewCount?: number;
+    viewCount?: number;
+    createdAt?: string;
+    hasPriceData?: boolean;
+    prices?: Array<{
+      id: number;
+      price: string;
+      sourceName: string;
+      sourceLogo?: string;
+      inStock: boolean;
+    }>;
+    currentLowestPrice?: {
+      price: string;
+      sourceName: string;
+      sourceLogo?: string;
+    };
+  }
+
+  interface Category {
+    id: number;
+    name: string;
+  }
+
+  interface LuresResponse {
+    lures: Lure[];
+  }
+
   // Fetch lures data
-  const { data: lures, isLoading } = useQuery({
+  const { data, isLoading } = useQuery<LuresResponse>({
     queryKey: ['/api/lures'],
-    onSuccess: (data) => {
-      console.log('Lures page data:', JSON.stringify(data, null, 2));
-    }
   });
+  
+  const lures = data || { lures: [] };
 
   // Fetch categories for filter
-  const { data: categories } = useQuery({
+  const { data: categories } = useQuery<Category[]>({
     queryKey: ['/api/lure-categories'],
   });
 
@@ -123,19 +163,35 @@ export default function LuresPage() {
       })
     : [];
 
+  // Apply tracking filter
+  const trackingFilteredLures = trackingFilter 
+    ? filteredLures.filter((lure: any) => {
+        if (trackingFilter === 'tracked') {
+          return lure.hasPriceData === true;
+        } else if (trackingFilter === 'deals') {
+          return lure.hasPriceData && calculateSavingsPercentage(lure) >= 10;
+        } else if (trackingFilter === 'in-stock') {
+          return lure.hasPriceData && lure.prices && lure.prices.some((p: any) => p.inStock);
+        }
+        return true;
+      })
+    : filteredLures;
+
   // Sort the filtered lures
-  const sortedLures = [...filteredLures].sort((a: any, b: any) => {
+  const sortedLures = [...trackingFilteredLures].sort((a: any, b: any) => {
     switch (sortBy) {
       case 'price-asc':
-        return (a.price || 0) - (b.price || 0);
+        return (calculateMinPrice(a) || 0) - (calculateMinPrice(b) || 0);
       case 'price-desc':
-        return (b.price || 0) - (a.price || 0);
+        return (calculateMinPrice(b) || 0) - (calculateMinPrice(a) || 0);
       case 'rating':
         return (b.averageRating || 0) - (a.averageRating || 0);
       case 'newest':
         return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
       case 'alphabetical':
         return a.name.localeCompare(b.name);
+      case 'best-deal':
+        return calculateSavingsPercentage(b) - calculateSavingsPercentage(a);
       case 'popular':
       default:
         return (b.viewCount || 0) - (a.viewCount || 0);
@@ -147,7 +203,8 @@ export default function LuresPage() {
     setSearchQuery('');
     setCategoryFilter(null);
     setPriceRange([0, 200]);
-    setSortBy('popular');
+    setSortBy('best-deal');
+    setTrackingFilter(null);
   };
 
   return (
@@ -177,6 +234,7 @@ export default function LuresPage() {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48">
               <DropdownMenuRadioGroup value={sortBy} onValueChange={setSortBy}>
+                <DropdownMenuRadioItem value="best-deal">Best Deals</DropdownMenuRadioItem>
                 <DropdownMenuRadioItem value="popular">Most Popular</DropdownMenuRadioItem>
                 <DropdownMenuRadioItem value="rating">Highest Rated</DropdownMenuRadioItem>
                 <DropdownMenuRadioItem value="price-asc">Price: Low to High</DropdownMenuRadioItem>
@@ -391,6 +449,29 @@ export default function LuresPage() {
               </div>
             </div>
 
+            {/* Price Tracking Filter */}
+            <div>
+              <h3 className="font-medium mb-3">Price Tracking</h3>
+              <Select value={trackingFilter || ''} onValueChange={(value) => setTrackingFilter(value || null)}>
+                <SelectTrigger>
+                  <SelectValue placeholder="All Lures" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="">All Lures</SelectItem>
+                  <SelectItem value="tracked">Price Tracked</SelectItem>
+                  <SelectItem value="deals">Best Deals (10%+ Off)</SelectItem>
+                  <SelectItem value="in-stock">In Stock</SelectItem>
+                </SelectContent>
+              </Select>
+              {trackingFilter && (
+                <p className="text-xs text-muted-foreground mt-2">
+                  {trackingFilter === 'tracked' ? 'Showing only lures with price tracking data' : 
+                   trackingFilter === 'deals' ? 'Showing lures with at least 10% savings' : 
+                   'Showing only lures currently in stock'}
+                </p>
+              )}
+            </div>
+
             {/* Sort By */}
             <div>
               <h3 className="font-medium mb-3">Sort Results</h3>
@@ -399,6 +480,7 @@ export default function LuresPage() {
                   <SelectValue placeholder="Sort by" />
                 </SelectTrigger>
                 <SelectContent>
+                  <SelectItem value="best-deal">Best Deals</SelectItem>
                   <SelectItem value="popular">Most Popular</SelectItem>
                   <SelectItem value="rating">Highest Rated</SelectItem>
                   <SelectItem value="price-asc">Price: Low to High</SelectItem>
@@ -413,10 +495,57 @@ export default function LuresPage() {
       )}
 
       {/* Results count */}
+      {/* Price tracking filter tabs */}
+      <div className="flex flex-wrap gap-3 mb-6 border-b">
+        <Button
+          variant={trackingFilter === null ? "default" : "ghost"}
+          size="sm"
+          onClick={() => setTrackingFilter(null)}
+          className="rounded-none rounded-t-md border-b-2 border-b-transparent data-[state=active]:border-b-primary"
+          data-state={trackingFilter === null ? "active" : "inactive"}
+        >
+          All Lures
+        </Button>
+        <Button
+          variant={trackingFilter === 'tracked' ? "default" : "ghost"}
+          size="sm"
+          onClick={() => setTrackingFilter('tracked')}
+          className="rounded-none rounded-t-md border-b-2 border-b-transparent data-[state=active]:border-b-primary"
+          data-state={trackingFilter === 'tracked' ? "active" : "inactive"}
+        >
+          <Tag className="h-4 w-4 mr-2" />
+          Price Tracked
+        </Button>
+        <Button
+          variant={trackingFilter === 'deals' ? "default" : "ghost"}
+          size="sm"
+          onClick={() => setTrackingFilter('deals')}
+          className="rounded-none rounded-t-md border-b-2 border-b-transparent data-[state=active]:border-b-primary"
+          data-state={trackingFilter === 'deals' ? "active" : "inactive"}
+        >
+          <Percent className="h-4 w-4 mr-2" />
+          Best Deals
+        </Button>
+        <Button
+          variant={trackingFilter === 'in-stock' ? "default" : "ghost"}
+          size="sm"
+          onClick={() => setTrackingFilter('in-stock')}
+          className="rounded-none rounded-t-md border-b-2 border-b-transparent data-[state=active]:border-b-primary"
+          data-state={trackingFilter === 'in-stock' ? "active" : "inactive"}
+        >
+          <DollarSign className="h-4 w-4 mr-2" />
+          In Stock
+        </Button>
+      </div>
+
+      {/* Results count */}
       <div className="flex justify-between items-center mb-6">
         <p className="text-muted-foreground">
           {sortedLures.length} {sortedLures.length === 1 ? 'result' : 'results'}
           {searchQuery && <span> for "{searchQuery}"</span>}
+          {trackingFilter && (
+            <span> with {trackingFilter === 'tracked' ? 'price tracking' : trackingFilter === 'deals' ? 'special deals' : 'in-stock availability'}</span>
+          )}
         </p>
       </div>
 
@@ -455,7 +584,7 @@ export default function LuresPage() {
               {sortedLures.map((lure: any) => (
                 <Link href={`/lures/${lure.slug}`} key={lure.id}>
                   <Card className="overflow-hidden cursor-pointer hover:shadow-md transition-shadow h-full">
-                    <div className="aspect-square bg-muted flex items-center justify-center p-4">
+                    <div className="aspect-square bg-muted flex items-center justify-center p-4 relative">
                       {lure.featuredImage ? (
                         <img
                           src={lure.featuredImage}
@@ -465,16 +594,60 @@ export default function LuresPage() {
                       ) : (
                         <div className="text-muted-foreground text-sm">No image</div>
                       )}
+                      
+                      {/* Price tracking badges */}
+                      {lure.hasPriceData && (
+                        <div className="absolute top-2 right-2 flex flex-col gap-1">
+                          {lure.currentLowestPrice && calculateSavingsPercentage(lure) >= 10 && (
+                            <Badge className="bg-green-600 text-white hover:bg-green-700">
+                              {calculateSavingsPercentage(lure)}% OFF
+                            </Badge>
+                          )}
+                          
+                          {lure.prices && lure.prices.some((p: any) => p.inStock) && (
+                            <Badge variant="outline" className="bg-background">
+                              In Stock
+                            </Badge>
+                          )}
+                        </div>
+                      )}
+                      
+                      {/* Best price source */}
+                      {lure.hasPriceData && lure.currentLowestPrice && (
+                        <div className="absolute bottom-0 left-0 right-0 bg-background/80 backdrop-blur-sm p-2">
+                          <div className="flex items-center gap-2 text-sm">
+                            {lure.currentLowestPrice.sourceLogo ? (
+                              <Avatar className="h-5 w-5">
+                                <AvatarImage src={lure.currentLowestPrice.sourceLogo} alt={lure.currentLowestPrice.sourceName} />
+                                <AvatarFallback>{lure.currentLowestPrice.sourceName.substring(0, 1)}</AvatarFallback>
+                              </Avatar>
+                            ) : (
+                              <Tag className="h-4 w-4" />
+                            )}
+                            <span className="line-clamp-1">
+                              {formatPrice(lure.currentLowestPrice.price)} at {lure.currentLowestPrice.sourceName}
+                            </span>
+                          </div>
+                        </div>
+                      )}
                     </div>
 
                     <CardContent className="p-4">
                       <h3 className="font-semibold text-lg truncate">{lure.name}</h3>
 
-                      {lure.categoryName && (
-                        <Badge variant="outline" className="mb-2">
-                          {lure.categoryName}
-                        </Badge>
-                      )}
+                      <div className="flex flex-wrap gap-2 mt-1 mb-2">
+                        {lure.categoryName && (
+                          <Badge variant="outline">
+                            {lure.categoryName}
+                          </Badge>
+                        )}
+                        
+                        {lure.hasPriceData && (
+                          <Badge variant="secondary">
+                            <Tag className="h-3 w-3 mr-1" /> Price Tracked
+                          </Badge>
+                        )}
+                      </div>
 
                       <div className="flex items-center gap-1 mb-2">
                         <StarRating rating={lure.averageRating || 0} />
@@ -496,9 +669,22 @@ export default function LuresPage() {
                           </p>
                         )}
 
-                        {lure.price && (
-                          <p className="font-semibold">${parseFloat(lure.price).toFixed(2)}</p>
-                        )}
+                        <div className="text-right">
+                          {lure.hasPriceData ? (
+                            <>
+                              <p className="font-semibold">
+                                {formatPrice(calculateMinPrice(lure))}
+                              </p>
+                              {lure.prices && lure.prices.length > 0 && (
+                                <p className="text-xs text-muted-foreground">
+                                  {lure.prices.length} source{lure.prices.length !== 1 ? 's' : ''}
+                                </p>
+                              )}
+                            </>
+                          ) : lure.price ? (
+                            <p className="font-semibold">${parseFloat(lure.price).toFixed(2)}</p>
+                          ) : null}
+                        </div>
                       </div>
                     </CardContent>
                   </Card>
