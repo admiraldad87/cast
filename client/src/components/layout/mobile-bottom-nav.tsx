@@ -1,5 +1,8 @@
 import { Link, useLocation } from "wouter";
-import { Bell, Home, Menu, Shield, User, Search } from "lucide-react";
+import { 
+  Bell, Home, Menu, Shield, User, Search, Fish, 
+  Compass, Cast, Map, Package, Plus, LogIn
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useUser } from "@/hooks/use-user";
 import { useEffect, useState } from "react";
@@ -7,6 +10,9 @@ import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import MobileMenu from "./mobile-menu";
 import { Badge } from "@/components/ui/badge";
 import { useQuery } from "@tanstack/react-query";
+import { motion, AnimatePresence } from "framer-motion";
+import { BassCoinsDisplay } from "@/components/ui/bass-coins-display";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 interface Notification {
   id: number;
@@ -14,9 +20,10 @@ interface Notification {
 }
 
 export function MobileBottomNav() {
-  const { user } = useUser();
+  const { user, isLoggedIn } = useUser();
   const [location] = useLocation();
-  const isAuthenticated = user && user.id !== -1;
+  const [navExpanded, setNavExpanded] = useState(false);
+  const isAuthenticated = isLoggedIn && user?.id;
   
   // Query for notifications to show unread badge
   const { data: notifications } = useQuery<Notification[]>({
@@ -37,98 +44,254 @@ export function MobileBottomNav() {
     return null;
   }
 
-  return (
-    <div className="fixed bottom-0 left-0 right-0 z-50 md:hidden bg-white dark:bg-background border-t h-14 flex items-center justify-around px-2">
-      {/* Home button */}
-      <Link href="/">
-        <Button 
-          variant="ghost" 
-          size="icon" 
-          className={`h-12 w-12 rounded-full ${location === "/" ? "bg-primary/10" : ""}`}
-        >
-          <Home className="h-5 w-5" />
-        </Button>
-      </Link>
+  // Define the main navigation items
+  const mainNavItems = [
+    { id: 'home', label: 'Home', icon: Home, href: '/' },
+    { id: 'explore', label: 'Explore', icon: Compass, href: '/creeks' },
+    { id: 'casts', label: 'Casts', icon: Cast, href: '/casts' },
+    { id: 'search', label: 'Search', icon: Search, href: '/search' },
+  ];
+  
+  // Get 3 additional items for the expanded nav
+  const expandedNavItems = [
+    { id: 'creeks', label: 'Creeks', icon: Map, href: '/creeks' },
+    { id: 'lures', label: 'Lures', icon: Fish, href: '/lures' },
+    { id: 'equipment', label: 'Equipment', icon: Package, href: '/equipment' },
+  ];
 
-      {/* Search button */}
-      <Link href="/search">
-        <Button 
-          variant="ghost" 
-          size="icon" 
-          className={`h-12 w-12 rounded-full ${location.includes("/search") ? "bg-primary/10" : ""}`}
-        >
-          <Search className="h-5 w-5" />
-        </Button>
-      </Link>
-      
-      {isAuthenticated ? (
-        <>
-          {/* Notifications */}
-          <Link href="/notifications">
-            <Button 
-              variant="ghost" 
-              size="icon" 
-              className={`h-12 w-12 rounded-full relative ${location.includes("/notifications") ? "bg-primary/10" : ""}`}
+  // Define the active tab
+  const isActive = (href: string) => {
+    if (href === '/') {
+      return location === '/';
+    }
+    return location.startsWith(href);
+  };
+
+  const toggleExpanded = () => {
+    setNavExpanded(!navExpanded);
+  };
+
+  return (
+    <>
+      {/* Animated background overlay when expanded */}
+      <AnimatePresence>
+        {navExpanded && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-0 bg-black/30 z-40 md:hidden"
+            onClick={() => setNavExpanded(false)}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Main bottom navigation */}
+      <motion.div 
+        className="fixed bottom-0 left-0 right-0 z-50 md:hidden flex flex-col items-center"
+        animate={{ 
+          height: navExpanded ? 180 : 70
+        }}
+        transition={{ 
+          type: "spring", 
+          stiffness: 350, 
+          damping: 30 
+        }}
+      >
+        {/* Expanded navigation items */}
+        <AnimatePresence>
+          {navExpanded && (
+            <motion.div
+              initial={{ y: 20, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 20, opacity: 0 }}
+              transition={{ type: "spring", stiffness: 400, damping: 25 }}
+              className="w-full px-4 py-3 grid grid-cols-3 gap-2 bg-gradient-to-b from-background/95 to-background border-t border-border/50 backdrop-blur-sm"
             >
-              <Bell className="h-5 w-5" />
-              {unreadCount > 0 && (
-                <Badge className="absolute -top-1 -right-1 h-5 w-5 p-0 flex items-center justify-center bg-red-500 text-white">
-                  {unreadCount > 9 ? '9+' : unreadCount}
-                </Badge>
+              {expandedNavItems.map((item) => (
+                <Link key={item.id} href={item.href}>
+                  <motion.div
+                    whileTap={{ scale: 0.95 }}
+                    className={`
+                      flex flex-col items-center justify-center p-3 rounded-xl
+                      ${isActive(item.href) 
+                        ? 'bg-primary/15 text-primary' 
+                        : 'bg-accent/40 hover:bg-accent/70 text-foreground'}
+                      transition-all duration-200
+                    `}
+                    onClick={() => setNavExpanded(false)}
+                  >
+                    <item.icon className="h-5 w-5 mb-1" />
+                    <span className="text-xs font-medium">{item.label}</span>
+                  </motion.div>
+                </Link>
+              ))}
+              
+              {isAuthenticated ? (
+                <>
+                  {/* Add Cast Button */}
+                  <Link href="/create/cast">
+                    <motion.div
+                      whileTap={{ scale: 0.95 }}
+                      className="flex flex-col items-center justify-center p-3 rounded-xl bg-primary/90 text-primary-foreground hover:bg-primary"
+                      onClick={() => setNavExpanded(false)}
+                    >
+                      <Plus className="h-5 w-5 mb-1" />
+                      <span className="text-xs font-medium">Add Cast</span>
+                    </motion.div>
+                  </Link>
+                  
+                  {/* Notifications */}
+                  <Link href="/notifications">
+                    <motion.div
+                      whileTap={{ scale: 0.95 }}
+                      className={`
+                        flex flex-col items-center justify-center p-3 rounded-xl relative
+                        ${isActive('/notifications') 
+                          ? 'bg-primary/15 text-primary' 
+                          : 'bg-accent/40 hover:bg-accent/70 text-foreground'}
+                        transition-all duration-200
+                      `}
+                      onClick={() => setNavExpanded(false)}
+                    >
+                      <Bell className="h-5 w-5 mb-1" />
+                      <span className="text-xs font-medium">Alerts</span>
+                      {unreadCount > 0 && (
+                        <Badge className="absolute -top-1 -right-1 h-4 w-4 p-0 flex items-center justify-center bg-red-500 text-white text-[10px]">
+                          {unreadCount > 9 ? '9+' : unreadCount}
+                        </Badge>
+                      )}
+                    </motion.div>
+                  </Link>
+                  
+                  {/* Profile */}
+                  <Link href="/profile">
+                    <motion.div
+                      whileTap={{ scale: 0.95 }}
+                      className={`
+                        flex flex-col items-center justify-center p-3 rounded-xl
+                        ${isActive('/profile') 
+                          ? 'bg-primary/15 text-primary' 
+                          : 'bg-accent/40 hover:bg-accent/70 text-foreground'}
+                        transition-all duration-200
+                      `}
+                      onClick={() => setNavExpanded(false)}
+                    >
+                      <div className="relative mb-1">
+                        <Avatar className="h-5 w-5">
+                          <AvatarImage src={user?.avatarUrl || undefined} alt={user?.username || ''} />
+                          <AvatarFallback className="text-xs bg-primary/20">
+                            {user?.username?.[0]?.toUpperCase() || 'U'}
+                          </AvatarFallback>
+                        </Avatar>
+                      </div>
+                      <span className="text-xs font-medium">Profile</span>
+                    </motion.div>
+                  </Link>
+                </>
+              ) : (
+                <>
+                  {/* Login Button for non-authenticated users */}
+                  <Link href={`/login?ref=${encodeURIComponent(location)}`}>
+                    <motion.div
+                      whileTap={{ scale: 0.95 }}
+                      className="flex flex-col items-center justify-center p-3 rounded-xl bg-primary/90 text-primary-foreground hover:bg-primary col-span-3"
+                      onClick={() => setNavExpanded(false)}
+                    >
+                      <LogIn className="h-5 w-5 mb-1" />
+                      <span className="text-xs font-medium">Sign In</span>
+                    </motion.div>
+                  </Link>
+                </>
               )}
-            </Button>
-          </Link>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Main bottom bar */}
+        <div className="w-full bg-background border-t border-border h-[70px] flex items-center justify-around px-4">
+          {/* Main Navigation Items */}
+          {mainNavItems.map((item, index) => (
+            <Link key={item.id} href={item.href}>
+              <motion.div
+                whileTap={{ scale: 0.9 }}
+                className={`
+                  flex flex-col items-center justify-center h-12 w-16
+                  ${isActive(item.href) ? 'text-primary' : 'text-muted-foreground'}
+                `}
+              >
+                <div 
+                  className={`
+                    p-2 rounded-full mb-1 transition-all duration-200
+                    ${isActive(item.href) ? 'bg-primary/10' : ''}
+                  `}
+                >
+                  <item.icon className={`h-5 w-5 transition-all duration-200 ${isActive(item.href) ? 'scale-110' : ''}`} />
+                </div>
+                <span className="text-[10px] font-medium">{item.label}</span>
+              </motion.div>
+            </Link>
+          ))}
+
+          {/* Center button to expand/collapse */}
+          <motion.button
+            whileTap={{ scale: 0.9 }}
+            animate={{ rotate: navExpanded ? 180 : 0 }}
+            transition={{ duration: 0.3 }}
+            onClick={toggleExpanded}
+            className="bg-primary shadow-lg rounded-full h-14 w-14 flex items-center justify-center -mt-5 border-4 border-background text-primary-foreground focus:outline-none"
+          >
+            <Menu className="h-5 w-5" />
+          </motion.button>
+
+          {/* Empty placeholder for right side alignment */}
+          <div className="h-10 w-10 invisible">
+            <Menu className="h-5 w-5" />
+          </div>
 
           {/* Admin panel - only shown for admin users */}
           {user?.isAdmin && (
             <Link href="/admin">
-              <Button 
-                variant="ghost" 
-                size="icon" 
-                className={`h-12 w-12 rounded-full ${location.includes("/admin") ? "bg-amber-100" : ""}`}
+              <motion.div
+                whileTap={{ scale: 0.9 }}
+                className={`
+                  flex flex-col items-center justify-center h-12 w-16
+                  ${isActive('/admin') ? 'text-amber-600' : 'text-muted-foreground'}
+                `}
               >
-                <Shield className="h-5 w-5 text-amber-600" />
-              </Button>
+                <div 
+                  className={`
+                    p-2 rounded-full mb-1 transition-all duration-200
+                    ${isActive('/admin') ? 'bg-amber-100' : ''}
+                  `}
+                >
+                  <Shield className={`h-5 w-5 transition-all duration-200 ${isActive('/admin') ? 'scale-110 text-amber-600' : ''}`} />
+                </div>
+                <span className="text-[10px] font-medium">Admin</span>
+              </motion.div>
             </Link>
           )}
 
-          {/* Profile */}
-          <Link href="/profile">
-            <Button 
-              variant="ghost" 
-              size="icon" 
-              className={`h-12 w-12 rounded-full ${location.includes("/profile") ? "bg-primary/10" : ""}`}
-            >
-              <User className="h-5 w-5" />
-            </Button>
-          </Link>
-
-          {/* Mobile menu */}
+          {/* Sheet trigger for full menu */}
           <Sheet>
             <SheetTrigger asChild>
-              <Button 
-                variant="ghost" 
-                size="icon" 
-                className="h-12 w-12 rounded-full"
+              <motion.div
+                whileTap={{ scale: 0.9 }}
+                className="flex flex-col items-center justify-center h-12 w-16 text-muted-foreground"
               >
-                <Menu className="h-5 w-5" />
-              </Button>
+                <div className="p-2 rounded-full mb-1">
+                  <User className="h-5 w-5" />
+                </div>
+                <span className="text-[10px] font-medium">Menu</span>
+              </motion.div>
             </SheetTrigger>
-            <SheetContent side="right" className="w-full sm:w-[300px] p-0">
+            <SheetContent side="right" className="w-full max-w-sm p-0">
               <MobileMenu />
             </SheetContent>
           </Sheet>
-        </>
-      ) : (
-        <>
-          {/* Login button for non-authenticated users */}
-          <Link href={`/login?ref=${encodeURIComponent(location)}`}>
-            <Button variant="default" className="rounded-full">
-              Log In
-            </Button>
-          </Link>
-        </>
-      )}
-    </div>
+        </div>
+      </motion.div>
+    </>
   );
 }
