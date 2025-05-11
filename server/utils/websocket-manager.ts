@@ -1,221 +1,324 @@
 import { WebSocketServer, WebSocket } from 'ws';
 import { Server } from 'http';
+import jwt from 'jsonwebtoken';
 import { db } from '../db';
-import { users } from '@shared/schema';
 import { notifications } from '@db/schema';
-import { eq } from 'drizzle-orm';
+import { v4 as uuid } from 'uuid';
 
-// Map of user IDs to their active WebSocket connections
-const userConnections: Map<number, Set<WebSocket>> = new Map();
+// Get the JWT secret from environment variables or generate a stable one
+const JWT_SECRET = process.env.JWT_SECRET || process.env.REPL_ID || 'fishing-app-jwt-secret';
 
-// Initialize WebSocket server
-export function initializeWebSocketServer(server: Server): WebSocketServer {
-  const wss = new WebSocketServer({ server, path: '/ws' });
-
-  console.log('WebSocket server initialized');
-
-  wss.on('connection', async (ws, req) => {
-    console.log('New WebSocket connection established');
-    
-    // Extract user ID from the connection
-    const url = new URL(req.url || '', `http://${req.headers.host}`);
-    const token = url.searchParams.get('token');
-    
-    if (!token) {
-      console.log('WebSocket connection rejected: No token provided');
-      ws.close(1008, 'Authentication required');
-      return;
-    }
-    
-    // Validate the token and get the user ID
-    try {
-      const userId = await validateToken(token);
-      if (!userId) {
-        console.log('WebSocket connection rejected: Invalid token');
-        ws.close(1008, 'Invalid authentication');
-        return;
-      }
-      
-      // Store the connection
-      if (!userConnections.has(userId)) {
-        userConnections.set(userId, new Set());
-      }
-      userConnections.get(userId)?.add(ws);
-      
-      console.log(`User ${userId} connected to WebSocket`);
-      
-      // Send a welcome message
-      ws.send(JSON.stringify({
-        type: 'connected',
-        message: 'Successfully connected to OurCasts notification system',
-        timestamp: new Date().toISOString()
-      }));
-      
-      // Set up ping/pong to keep the connection alive
-      const pingInterval = setInterval(() => {
-        if (ws.readyState === WebSocket.OPEN) {
-          ws.send(JSON.stringify({
-            type: 'ping',
-            timestamp: new Date().toISOString()
-          }));
-        }
-      }, 30000); // Every 30 seconds
-      
-      // Handle messages from the client
-      ws.on('message', (message) => {
-        try {
-          const data = JSON.parse(message.toString());
-          
-          // Handle pong responses
-          if (data.type === 'pong') {
-            console.log(`Received pong from user ${userId} at ${data.timestamp}`);
-            return;
-          }
-          
-          console.log(`Received message from user ${userId}:`, data);
-          
-          // Handle other message types here
-        } catch (error) {
-          console.error('Error handling WebSocket message:', error);
-        }
-      });
-      
-      // Handle connection close
-      ws.on('close', () => {
-        console.log(`User ${userId} disconnected from WebSocket`);
-        
-        // Remove the connection
-        userConnections.get(userId)?.delete(ws);
-        if (userConnections.get(userId)?.size === 0) {
-          userConnections.delete(userId);
-        }
-        
-        // Clear the ping interval
-        clearInterval(pingInterval);
-      });
-      
-    } catch (error) {
-      console.error('WebSocket authentication error:', error);
-      ws.close(1011, 'Server error during authentication');
-    }
-  });
-
-  return wss;
+interface WebSocketClient {
+  ws: WebSocket;
+  userId: number;
+  isAlive: boolean;
 }
 
-// Send a push notification to a specific user
-export function sendPushNotification(userId: number, notification: any): boolean {
-  const connections = userConnections.get(userId);
-  
-  if (!connections || connections.size === 0) {
-    console.log(`No active connections for user ${userId}`);
-    
-    // Store notification for delivery when user connects
-    storeNotificationForLaterDelivery(userId, notification);
-    return false;
-  }
-  
-  const message = JSON.stringify({
-    ...notification,
-    timestamp: new Date().toISOString()
-  });
-  
-  let successCount = 0;
-  
-  // Send to all connections for this user
-  connections.forEach((ws) => {
-    if (ws.readyState === WebSocket.OPEN) {
-      ws.send(message);
-      successCount++;
-    }
-  });
-  
-  console.log(`Push notification sent to ${successCount}/${connections.size} connections for user ${userId}`);
-  
-  return successCount > 0;
+export interface NotificationPayload {
+  userId: number;
+  type: string;
+  message: string;
+  data?: Record<string, any>;
 }
 
-// Store a notification for later delivery
-async function storeNotificationForLaterDelivery(userId: number, notification: any): Promise<void> {
+// Store active connections
+const clients: Map<number, WebSocketClient[]> = new Map();
+
+// Verify JWT token and extract user ID
+async function verifyToken(token: string): Promise<{ userId?: number } | null> {
   try {
-    // Check if notifications table exists
-    if (!notifications) {
-      console.warn('Notifications table not defined in schema, notification will not be stored');
-      return;
-    }
-    
-    // Store the notification
-    await db.insert(notifications).values({
-      userId, 
-      type: notification.type,
-      message: notification.message,
-      metadata: notification.data || notification.metadata,
-      isRead: false,
-      createdAt: new Date()
-    });
-    
-    console.log(`Notification stored for later delivery to user ${userId}`);
+    const decoded = jwt.verify(token, JWT_SECRET) as { id?: number };
+    return decoded && decoded.id ? { userId: decoded.id } : null;
   } catch (error) {
-    console.error('Error storing notification for later delivery:', error);
-  }
-}
-
-// Validate a token and return the user ID
-async function validateToken(token: string): Promise<number | null> {
-  try {
-    // In a real implementation, validate JWT token
-    // For now, we'll just parse the user ID from the token
-    // NOTE: Replace this with proper JWT validation
-    
-    // This is for demonstration only
-    // In production, use proper token validation with JWT
-    const tokenParts = token.split('.');
-    if (tokenParts.length !== 3) return null;
-    
-    try {
-      const payload = JSON.parse(Buffer.from(tokenParts[1], 'base64').toString());
-      const userId = payload.id || payload.sub;
-      
-      if (!userId) return null;
-      
-      // Validate the user exists
-      const [user] = await db
-        .select({ id: users.id })
-        .from(users)
-        .where(eq(users.id, userId));
-      
-      return user ? user.id : null;
-    } catch {
-      return null;
-    }
-  } catch (error) {
-    console.error('Token validation error:', error);
+    console.error('JWT verification error:', error);
     return null;
   }
 }
 
-// Broadcast a notification to all connected users
-export function broadcastNotification(notification: any, excludeUserIds: number[] = []): number {
-  let recipientCount = 0;
+// Initialize WebSocket server
+export function initializeWebSocketServer(httpServer: Server) {
+  // Create WebSocket server on a distinct path to avoid conflicts with Vite's HMR
+  const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
   
-  userConnections.forEach((connections, userId) => {
-    if (excludeUserIds.includes(userId)) return;
+  console.log('WebSocket server initialized on path: /ws');
+  
+  // Handle new connections
+  wss.on('connection', (ws: WebSocket) => {
+    console.log('New WebSocket connection established');
     
-    const message = JSON.stringify({
-      ...notification,
-      isBroadcast: true,
-      timestamp: new Date().toISOString()
+    // Create a temporary client until authenticated
+    let client: WebSocketClient | null = null;
+    
+    // Set up ping-pong heartbeat to detect dead connections
+    ws.on('pong', () => {
+      if (client) {
+        client.isAlive = true;
+      }
     });
     
-    connections.forEach((ws) => {
-      if (ws.readyState === WebSocket.OPEN) {
-        ws.send(message);
-        recipientCount++;
+    // Handle messages from clients
+    ws.on('message', async (message: string) => {
+      try {
+        const data = JSON.parse(message);
+        
+        if (data.type === 'auth') {
+          // Authenticate connection using JWT token
+          if (!data.token) {
+            console.log('WebSocket connection rejected: No token provided');
+            ws.send(JSON.stringify({ type: 'error', message: 'Authentication required' }));
+            ws.close();
+            return;
+          }
+          
+          try {
+            // Verify the JWT token
+            const payload = await verifyToken(data.token);
+            
+            if (!payload || !payload.userId) {
+              console.log('WebSocket connection rejected: Invalid token');
+              ws.send(JSON.stringify({ type: 'error', message: 'Invalid token' }));
+              ws.close();
+              return;
+            }
+            
+            const userId = payload.userId;
+            
+            // Create authenticated client
+            client = { ws, userId, isAlive: true };
+            
+            // Add to clients map
+            if (!clients.has(userId)) {
+              clients.set(userId, []);
+            }
+            clients.get(userId)?.push(client);
+            
+            console.log(`User ${userId} authenticated via WebSocket`);
+            
+            // Send acknowledgment
+            ws.send(JSON.stringify({ 
+              type: 'auth_success',
+              message: 'Successfully authenticated'
+            }));
+          } catch (error) {
+            console.error('WebSocket authentication error:', error);
+            ws.send(JSON.stringify({ type: 'error', message: 'Authentication failed' }));
+            ws.close();
+          }
+        } else if (data.type === 'mark_read') {
+          // Mark notification as read
+          if (!client) {
+            ws.send(JSON.stringify({ type: 'error', message: 'Not authenticated' }));
+            return;
+          }
+          
+          if (data.id) {
+            // Update notification read status in database
+            await db.update(notifications)
+              .set({ isRead: true })
+              .where(({ and, eq }) => 
+                and(
+                  eq(notifications.id, data.id),
+                  eq(notifications.userId, client!.userId)
+                )
+              );
+            
+            ws.send(JSON.stringify({ 
+              type: 'read_success',
+              message: 'Notification marked as read'
+            }));
+          }
+        } else if (data.type === 'mark_all_read') {
+          // Mark all notifications as read
+          if (!client) {
+            ws.send(JSON.stringify({ type: 'error', message: 'Not authenticated' }));
+            return;
+          }
+          
+          // Update all user's notifications to read in database
+          await db.update(notifications)
+            .set({ isRead: true })
+            .where(({ eq }) => eq(notifications.userId, client!.userId));
+          
+          ws.send(JSON.stringify({ 
+            type: 'read_all_success',
+            message: 'All notifications marked as read'
+          }));
+        }
+      } catch (error) {
+        console.error('WebSocket message error:', error);
+        ws.send(JSON.stringify({ type: 'error', message: 'Invalid message format' }));
       }
+    });
+    
+    // Handle disconnection
+    ws.on('close', () => {
+      if (client) {
+        // Remove client from list
+        const userClients = clients.get(client.userId);
+        if (userClients) {
+          const index = userClients.findIndex(c => c.ws === ws);
+          if (index !== -1) {
+            userClients.splice(index, 1);
+          }
+          
+          // If no more clients for this user, remove the entry
+          if (userClients.length === 0) {
+            clients.delete(client.userId);
+          }
+        }
+        console.log(`User ${client.userId} disconnected from WebSocket`);
+      } else {
+        console.log('Unauthenticated client disconnected from WebSocket');
+      }
+    });
+    
+    // Handle errors
+    ws.on('error', (error) => {
+      console.error('WebSocket error:', error);
     });
   });
   
-  return recipientCount;
+  // Set up interval to ping clients and clean up dead connections
+  const interval = setInterval(() => {
+    wss.clients.forEach((ws) => {
+      // Find the client for this WebSocket
+      let foundClient: WebSocketClient | undefined;
+      
+      for (const [userId, userClients] of Array.from(clients.entries())) {
+        const clientIndex = userClients.findIndex(c => c.ws === ws);
+        if (clientIndex !== -1) {
+          foundClient = userClients[clientIndex];
+          break;
+        }
+      }
+      
+      if (foundClient) {
+        if (foundClient.isAlive === false) {
+          // Connection is dead, terminate it
+          foundClient.ws.terminate();
+          return;
+        }
+        
+        // Mark as not alive, will be marked alive again when pong is received
+        foundClient.isAlive = false;
+        
+        // Send ping
+        foundClient.ws.ping();
+      }
+    });
+  }, 30000); // Check every 30 seconds
+  
+  // Clean up interval when WebSocket server closes
+  wss.on('close', () => {
+    clearInterval(interval);
+  });
+  
+  return wss;
 }
 
-// Now importing users from shared/schema and notifications from db/schema
+// Send notification to a specific user
+export async function sendPushNotification(userId: number, data: Record<string, any>): Promise<boolean> {
+  try {
+    const { type = 'system', message, timestamp, ...otherData } = data;
+    
+    // Store notification in database
+    const [notification] = await db
+      .insert(notifications)
+      .values({
+        userId,
+        type,
+        message,
+        createdAt: new Date(),
+        isRead: false,
+        metadata: data
+      })
+      .returning();
+    
+    // Check if user has active WebSocket connections
+    const userClients = clients.get(userId);
+    
+    if (userClients && userClients.length > 0) {
+      // Prepare notification payload
+      const notificationPayload = {
+        type: 'notification',
+        notification: {
+          id: notification.id,
+          type: notification.type,
+          message: notification.message,
+          isRead: notification.isRead,
+          createdAt: notification.createdAt,
+          data: otherData
+        }
+      };
+      
+      // Send to all user's connected clients
+      userClients.forEach(client => {
+        if (client.ws.readyState === WebSocket.OPEN) {
+          client.ws.send(JSON.stringify(notificationPayload));
+        }
+      });
+      
+      console.log(`Notification sent to user ${userId} (${userClients.length} connections)`);
+      return true;
+    } else {
+      console.log(`Notification stored for user ${userId} (no active connections)`);
+      return true; // Still successful since we stored in database
+    }
+  } catch (error) {
+    console.error('Error sending push notification:', error);
+    return false;
+  }
+}
+
+// Broadcast notification to all connected users
+export async function broadcastNotification(data: { type: string, message: string, data?: Record<string, any> }): Promise<number> {
+  try {
+    let notificationCount = 0;
+    
+    // For each user with active connections
+    for (const [userId, userClients] of Array.from(clients.entries())) {
+      if (userClients.length > 0) {
+        // Store notification in database
+        const [notification] = await db
+          .insert(notifications)
+          .values({
+            userId,
+            type: data.type || 'system',
+            message: data.message,
+            createdAt: new Date(),
+            isRead: false,
+            metadata: data.data || null
+          })
+          .returning();
+        
+        // Prepare notification payload
+        const notificationPayload = {
+          type: 'notification',
+          notification: {
+            id: notification.id,
+            type: notification.type,
+            message: notification.message,
+            isRead: notification.isRead,
+            createdAt: notification.createdAt,
+            data: data.data
+          }
+        };
+        
+        // Send to all user's connected clients
+        userClients.forEach(client => {
+          if (client.ws.readyState === WebSocket.OPEN) {
+            client.ws.send(JSON.stringify(notificationPayload));
+          }
+        });
+        
+        notificationCount++;
+      }
+    }
+    
+    console.log(`Broadcast notification sent to ${notificationCount} users`);
+    return notificationCount;
+  } catch (error) {
+    console.error('Error broadcasting notification:', error);
+    return 0;
+  }
+}

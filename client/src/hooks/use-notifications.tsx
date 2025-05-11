@@ -1,9 +1,9 @@
-import { useEffect, useState, useCallback, useRef } from 'react';
-import { useUser } from './use-user';
-import { useToast } from './use-toast';
-import { queryClient } from '@/lib/queryClient';
+import { createContext, useState, useEffect, useContext, ReactNode } from 'react';
+import { useWebSocket } from './use-websocket';
+import { useAuth } from './use-auth';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useToast } from '@/hooks/use-toast';
 
-// Define notification types
 export type NotificationType = 
   | 'creek_update' 
   | 'creek_favorite' 
@@ -12,7 +12,8 @@ export type NotificationType =
   | 'lure_price_alert'
   | 'cast_liked'
   | 'cast_commented'
-  | 'system';
+  | 'system'
+  | 'test';
 
 export interface Notification {
   id: string;
@@ -26,206 +27,200 @@ export interface Notification {
   }
 }
 
-export function useNotifications() {
-  const [notifications, setNotifications] = useState<Notification[]>([]);
-  const [unreadCount, setUnreadCount] = useState<number>(0);
-  const [connected, setConnected] = useState<boolean>(false);
-  const { user, isLoggedIn } = useUser();
+interface NotificationContextType {
+  notifications: Notification[];
+  isLoading: boolean;
+  unreadCount: number;
+  markAsRead: (id: string) => Promise<void>;
+  markAllAsRead: () => Promise<void>;
+  deleteNotification: (id: string) => Promise<void>;
+}
+
+const NotificationContext = createContext<NotificationContextType | null>(null);
+
+export function NotificationProvider({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
   const { toast } = useToast();
-  const socketRef = useRef<WebSocket | null>(null);
-  
-  // Connect to WebSocket
-  const connect = useCallback(() => {
-    if (!isLoggedIn || !user) return;
-    
-    try {
-      // Create WebSocket connection
-      const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-      const wsUrl = `${protocol}//${window.location.host}/ws`;
-      
-      socketRef.current = new WebSocket(wsUrl);
-      
-      // Connection opened
-      socketRef.current.addEventListener('open', () => {
-        console.log('WebSocket connection established');
-        setConnected(true);
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  // Sound effect for new notifications
+  const notificationSound = new Audio('/notification-sound.mp3');
+
+  // Set up WebSocket connection with callbacks
+  const { isConnected, markNotificationRead, markAllNotificationsRead } = useWebSocket({
+    onMessage: (data) => {
+      if (data.type === 'notification') {
+        // Play notification sound if enabled in user preferences
+        // In this implementation, we'll always play the sound
+        notificationSound.play().catch(err => console.error('Error playing notification sound:', err));
         
-        // Send authentication message
-        if (socketRef.current?.readyState === WebSocket.OPEN) {
-          socketRef.current.send(JSON.stringify({
-            type: 'auth',
-            token: localStorage.getItem('token') // Use stored JWT
-          }));
-        }
-      });
-      
-      // Listen for messages
-      socketRef.current.addEventListener('message', (event) => {
-        try {
-          const data = JSON.parse(event.data);
-          
-          // Handle different message types
-          if (data.type === 'notification') {
-            const newNotification: Notification = data.notification;
-            
-            // Update notifications list
-            setNotifications(prev => [newNotification, ...prev]);
-            setUnreadCount(count => count + 1);
-            
-            // Show toast for real-time notification
-            toast({
-              title: newNotification.title,
-              description: newNotification.message,
-              duration: 5000,
-            });
-            
-            // Invalidate related queries based on notification type
-            if (newNotification.type === 'creek_update' || newNotification.type === 'creek_updated') {
-              queryClient.invalidateQueries({ queryKey: ['/api/creeks'] });
-              
-              if (newNotification.data?.creekId) {
-                queryClient.invalidateQueries({ 
-                  queryKey: ['/api/creeks', newNotification.data.creekId] 
-                });
-              }
-            } else if (newNotification.type === 'lure_price_alert') {
-              queryClient.invalidateQueries({ queryKey: ['/api/lures'] });
-              
-              if (newNotification.data?.lureId) {
-                queryClient.invalidateQueries({ 
-                  queryKey: ['/api/lures', newNotification.data.lureId] 
-                });
-              }
-            } else if (newNotification.type === 'cast_liked' || newNotification.type === 'cast_commented') {
-              queryClient.invalidateQueries({ queryKey: ['/api/casts'] });
-              
-              if (newNotification.data?.castId) {
-                queryClient.invalidateQueries({ 
-                  queryKey: ['/api/casts', newNotification.data.castId] 
-                });
-              }
-            }
-          }
-        } catch (error) {
-          console.error('Error parsing WebSocket message:', error);
-        }
-      });
-      
-      // Connection closed
-      socketRef.current.addEventListener('close', () => {
-        console.log('WebSocket connection closed');
-        setConnected(false);
+        // Add new notification to state
+        setNotifications(prev => [data.notification, ...prev]);
         
-        // Attempt to reconnect after a delay
-        setTimeout(() => {
-          if (isLoggedIn && user) {
-            connect();
-          }
-        }, 3000);
-      });
-      
-      // Connection error
-      socketRef.current.addEventListener('error', (error) => {
-        console.error('WebSocket error:', error);
-        setConnected(false);
-      });
-      
-    } catch (error) {
-      console.error('Error creating WebSocket connection:', error);
-      setConnected(false);
-    }
-    
-    // Cleanup function
-    return () => {
-      if (socketRef.current) {
-        socketRef.current.close();
-        socketRef.current = null;
-      }
-    };
-  }, [isLoggedIn, user, toast]);
-  
-  // Mark notification as read
-  const markAsRead = useCallback((id: string) => {
-    setNotifications(prev => 
-      prev.map(notification => 
-        notification.id === id 
-          ? { ...notification, read: true } 
-          : notification
-      )
-    );
-    
-    // Only decrement if there are unread notifications
-    if (unreadCount > 0) {
-      setUnreadCount(count => count - 1);
-    }
-    
-    // Send read status to server
-    if (socketRef.current?.readyState === WebSocket.OPEN) {
-      socketRef.current.send(JSON.stringify({
-        type: 'mark_read',
-        id
-      }));
-    }
-  }, [unreadCount]);
-  
-  // Mark all notifications as read
-  const markAllAsRead = useCallback(() => {
-    setNotifications(prev => 
-      prev.map(notification => ({ ...notification, read: true }))
-    );
-    setUnreadCount(0);
-    
-    // Send read status to server
-    if (socketRef.current?.readyState === WebSocket.OPEN) {
-      socketRef.current.send(JSON.stringify({
-        type: 'mark_all_read'
-      }));
-    }
-  }, []);
-  
-  // Initial connection and reconnection on auth changes
-  useEffect(() => {
-    // Close any existing connection
-    if (socketRef.current) {
-      socketRef.current.close();
-      socketRef.current = null;
-    }
-    
-    // Only connect if logged in
-    if (isLoggedIn && user) {
-      connect();
-    }
-    
-    // Cleanup on unmount
-    return () => {
-      if (socketRef.current) {
-        socketRef.current.close();
-        socketRef.current = null;
-      }
-    };
-  }, [isLoggedIn, user, connect]);
-  
-  // Load initial notifications on login
-  useEffect(() => {
-    if (isLoggedIn && user) {
-      // Use React Query to fetch initial notifications
-      fetch('/api/notifications')
-        .then(res => res.json())
-        .then(data => {
-          setNotifications(data.notifications || []);
-          setUnreadCount(data.unreadCount || 0);
-        })
-        .catch(err => {
-          console.error('Error fetching notifications:', err);
+        // Update unread count
+        setUnreadCount(prev => prev + 1);
+        
+        // Show toast notification
+        toast({
+          title: data.notification.title || 'New Notification',
+          description: data.notification.message,
+          variant: 'default',
+          duration: 5000,
         });
+        
+        // Invalidate notifications query to refresh data
+        queryClient.invalidateQueries({ queryKey: ['/api/notifications'] });
+      }
     }
-  }, [isLoggedIn, user]);
-  
-  return {
-    notifications,
-    unreadCount,
-    connected,
-    markAsRead,
-    markAllAsRead
+  });
+
+  // Fetch notifications from the API
+  const { data, isLoading } = useQuery({
+    queryKey: ['/api/notifications'],
+    queryFn: async () => {
+      if (!user?.id) return { notifications: [], unreadCount: 0 };
+      
+      const response = await fetch('/api/notifications');
+      if (!response.ok) {
+        throw new Error('Failed to fetch notifications');
+      }
+      
+      return response.json();
+    },
+    enabled: !!user?.id,
+  });
+
+  // Update local state when notifications data changes
+  useEffect(() => {
+    if (data) {
+      setNotifications(data.notifications || []);
+      setUnreadCount(data.unreadCount || 0);
+    }
+  }, [data]);
+
+  // Mark a notification as read
+  const markAsReadMutation = useMutation({
+    mutationFn: async (id: string) => {
+      // Update via API
+      const response = await fetch(`/api/notifications/${id}/read`, {
+        method: 'PUT',
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to mark notification as read');
+      }
+      
+      // Also update via WebSocket for real-time updates
+      markNotificationRead(id);
+      
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/notifications'] });
+    },
+    onError: (error) => {
+      console.error('Error marking notification as read:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to mark notification as read',
+        variant: 'destructive',
+      });
+    },
+  });
+
+  // Mark all notifications as read
+  const markAllAsReadMutation = useMutation({
+    mutationFn: async () => {
+      // Update via API
+      const response = await fetch('/api/notifications/read-all', {
+        method: 'PUT',
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to mark all notifications as read');
+      }
+      
+      // Also update via WebSocket for real-time updates
+      markAllNotificationsRead();
+      
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/notifications'] });
+    },
+    onError: (error) => {
+      console.error('Error marking all notifications as read:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to mark all notifications as read',
+        variant: 'destructive',
+      });
+    },
+  });
+
+  // Delete a notification
+  const deleteNotificationMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const response = await fetch(`/api/notifications/${id}`, {
+        method: 'DELETE',
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to delete notification');
+      }
+      
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/notifications'] });
+    },
+    onError: (error) => {
+      console.error('Error deleting notification:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to delete notification',
+        variant: 'destructive',
+      });
+    },
+  });
+
+  // Mark a notification as read
+  const markAsRead = async (id: string) => {
+    await markAsReadMutation.mutateAsync(id);
   };
+
+  // Mark all notifications as read
+  const markAllAsRead = async () => {
+    await markAllAsReadMutation.mutateAsync();
+  };
+
+  // Delete a notification
+  const deleteNotification = async (id: string) => {
+    await deleteNotificationMutation.mutateAsync(id);
+  };
+
+  return (
+    <NotificationContext.Provider
+      value={{
+        notifications,
+        isLoading,
+        unreadCount,
+        markAsRead,
+        markAllAsRead,
+        deleteNotification,
+      }}
+    >
+      {children}
+    </NotificationContext.Provider>
+  );
+}
+
+export function useNotifications() {
+  const context = useContext(NotificationContext);
+  if (!context) {
+    throw new Error('useNotifications must be used within a NotificationProvider');
+  }
+  return context;
 }
