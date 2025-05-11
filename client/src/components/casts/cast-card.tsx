@@ -143,15 +143,15 @@ export default function CastCard({ cast, className }: CastCardProps) {
   return (
     <>
       <Card className={`overflow-hidden transition-all ${className}`}>
-        <CardHeader className="space-y-2 pb-2 px-3 pt-3">
+        <CardHeader className="space-y-1 pb-1 px-2 pt-2">
           {/* Creator info and external link row */}
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
               <a
                 href={cast.creator?.creator_channel_name ? `/creator/@${cast.creator.creator_channel_name.replace(/\s+/g, '')}` : `/creator/${cast.creator?.id}`}
                 className="hover:opacity-80 transition-opacity"
               >
-                <Avatar className="h-7 w-7">
+                <Avatar className="h-6 w-6">
                   <AvatarImage src={cast.creator?.avatarUrl} />
                   <AvatarFallback>
                     {cast.creator?.creator_channel_name?.[0] || "?"}
@@ -161,12 +161,12 @@ export default function CastCard({ cast, className }: CastCardProps) {
               <div className="flex flex-col">
                 <a
                   href={cast.creator?.creator_channel_name ? `/creator/@${cast.creator.creator_channel_name.replace(/\s+/g, '')}` : `/creator/${cast.creator?.id}`}
-                  className="font-medium text-sm hover:text-primary transition-colors"
+                  className="font-medium text-xs hover:text-primary transition-colors"
                 >
                   {cast.creator?.creator_channel_name}
                 </a>
                 {cast.creator?.creator_channel_description && (
-                  <span className="text-xs text-muted-foreground line-clamp-1">
+                  <span className="text-[10px] text-muted-foreground line-clamp-1">
                     {cast.creator.creator_channel_description}
                   </span>
                 )}
@@ -177,7 +177,7 @@ export default function CastCard({ cast, className }: CastCardProps) {
                 variant="ghost"
                 size="sm"
                 asChild
-                className="px-3 py-1 h-7 bg-primary text-primary-foreground hover:bg-orange-500 hover:text-white transition-colors duration-300 shadow-sm hover:shadow"
+                className="px-2 py-1 h-6 text-xs bg-primary text-primary-foreground hover:bg-orange-500 hover:text-white transition-colors duration-300 shadow-sm hover:shadow"
                 onClick={() => {
                   // Track click-through
                   fetch('/api/casts/track', {
@@ -200,14 +200,14 @@ export default function CastCard({ cast, className }: CastCardProps) {
           </div>
 
           {/* Title and description */}
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <h3 className="font-semibold leading-none text-sm">{cast.title}</h3>
+          <div className="space-y-0.5">
+            <div className="flex items-center gap-1">
+              <h3 className="font-semibold leading-none text-xs">{cast.title}</h3>
               {awards && awards.length > 0 && (
                 <AwardBadge awards={awards} size="sm" />
               )}
             </div>
-            <p className="text-xs text-muted-foreground line-clamp-2">
+            <p className="text-[10px] text-muted-foreground line-clamp-2">
               {cast.description}
             </p>
           </div>

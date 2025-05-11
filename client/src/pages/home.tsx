@@ -102,9 +102,11 @@ export default function Home() {
       ) : (
         <Masonry
           breakpointCols={{
-            default: 3,
-            1500: 2,
-            1310: 2,
+            default: 4, // Increased from 3 to 4 columns on largest screens
+            1800: 4,
+            1500: 3, // Increased from 2 to 3 columns on medium-large screens
+            1310: 3, 
+            1100: 2,
             768: 2,
             640: 1,
             480: 1,
