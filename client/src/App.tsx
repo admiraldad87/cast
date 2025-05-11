@@ -469,7 +469,19 @@ function Router() {
         />
         <Route
           path="/lures/:id"
-          component={() => <PublicRoute component={lazy(() => import("@/pages/lures/[id]"))} />}
+          component={() => {
+            return (
+              <Suspense
+                fallback={
+                  <div className="flex items-center justify-center min-h-[50vh]">
+                    <div className="animate-spin h-8 w-8 border-4 border-primary rounded-full border-t-transparent" />
+                  </div>
+                }
+              >
+                <PublicRoute component={lazy(() => import("@/pages/lures/[id]"))} />
+              </Suspense>
+            );
+          }}
         />
         <Route
           path="/admin/featured-casts"
