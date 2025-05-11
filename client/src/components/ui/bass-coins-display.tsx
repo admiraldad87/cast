@@ -109,7 +109,11 @@ interface BassCoinsDisplayProps {
 export function BassCoinsDisplay({ compact = false, className = '' }: BassCoinsDisplayProps) {
   const { isLoggedIn } = useUser();
   
-  const { data: balance, isLoading } = useQuery<{ balance: number }>({
+  interface BalanceResponse {
+    balance: number;
+  }
+  
+  const { data, isLoading } = useQuery<BalanceResponse>({
     queryKey: ["/api/users/me/balance"],
     refetchInterval: 5000, // Check every 5 seconds for balance changes
     enabled: isLoggedIn,
@@ -118,9 +122,12 @@ export function BassCoinsDisplay({ compact = false, className = '' }: BassCoinsD
   const [prevBalance, setPrevBalance] = useState<number | null>(null);
   const [showCelebration, setShowCelebration] = useState(false);
   
+  // Extract the balance value safely
+  const balanceValue = data?.balance ?? 0;
+  
   useEffect(() => {
-    if (balance && prevBalance !== null) {
-      if (balance.balance > prevBalance) {
+    if (data && prevBalance !== null) {
+      if (data.balance > prevBalance) {
         // Only show celebration if balance increased
         setShowCelebration(true);
         
@@ -133,14 +140,14 @@ export function BassCoinsDisplay({ compact = false, className = '' }: BassCoinsD
       }
     }
     
-    if (balance) {
-      setPrevBalance(balance.balance);
+    if (data) {
+      setPrevBalance(data.balance);
     }
-  }, [balance, prevBalance]);
+  }, [data, prevBalance]);
 
   if (isLoading) return null;
   
-  const currentBalance = Number(balance?.balance ?? 0);
+  const currentBalance = Number(balanceValue);
 
   // Compact version for mobile header
   if (compact) {

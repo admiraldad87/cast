@@ -19,13 +19,24 @@ export default function RightSidebar() {
     queryKey: ['/api/creeks/popular'],
   });
   
+  // Interfaces for API responses
+  interface UserResponse {
+    excludeFromLeaderboard?: boolean;
+    [key: string]: any; // Allow other properties
+  }
+  
+  interface UserRankResponse {
+    rank?: number;
+    [key: string]: any; // Allow other properties
+  }
+  
   // User data
-  const userQuery = useQuery<{ excludeFromLeaderboard?: boolean }>({
+  const userQuery = useQuery<UserResponse>({
     queryKey: ['/api/user'],
   });
   
   // User rank data for leaderboard
-  const userRankQuery = useQuery<{ rank?: number }>({
+  const userRankQuery = useQuery<UserRankResponse>({
     queryKey: ['/api/bass-coins/leaderboard/user-rank'],
   });
 
