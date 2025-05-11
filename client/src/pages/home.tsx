@@ -48,7 +48,7 @@ export default function Home() {
   }
 
   return (
-    <div className="space-y-6 relative w-full max-w-full mx-auto px-4 sm:max-w-[min(calc(100vw-32px-256px-256px), 1200px)]">
+    <div className="space-y-6 relative w-full max-w-full mx-auto px-4">
       {/* Removed hardcoded onboarding tutorial - no tutorials will be auto-displayed */}
       
       {/* Creek Sections - Show favorites for logged in users, popular for guests only */}
@@ -102,9 +102,9 @@ export default function Home() {
       ) : (
         <Masonry
           breakpointCols={{
-            default: 4, // Increased from 3 to 4 columns on largest screens
-            1800: 4,
-            1500: 3, // Increased from 2 to 3 columns on medium-large screens
+            default: 3, // Changed to 3 columns on all desktop screens as requested
+            1800: 3,
+            1500: 3,
             1310: 3, 
             1100: 2,
             768: 2,
