@@ -132,21 +132,21 @@ export default function HomeFavoritedCreeks({ userId }: { userId: number | null 
   // Loading state
   if (isLoading) {
     return (
-      <Card className="p-4 space-y-4">
+      <div className="p-4 space-y-4 bg-background rounded-lg">
         <div className="flex justify-between">
           <h2 className="text-xl font-semibold">Your Favorited Creeks</h2>
         </div>
         <div className="flex items-center justify-center p-4">
           <div className="animate-spin h-6 w-6 border-4 border-primary rounded-full border-t-transparent" />
         </div>
-      </Card>
+      </div>
     );
   }
 
   // No favorited creeks state
   if (!favorites || favorites.length === 0) {
     return (
-      <Card className="p-4 space-y-4">
+      <div className="p-4 space-y-4 bg-background rounded-lg">
         <div className="flex justify-between">
           <h2 className="text-xl font-semibold">Your Favorited Creeks</h2>
           <Link href="/creeks">
@@ -160,12 +160,12 @@ export default function HomeFavoritedCreeks({ userId }: { userId: number | null 
             No favorited creeks yet. Add creeks to your favorites on the Creeks page.
           </p>
         </div>
-      </Card>
+      </div>
     );
   }
 
   return (
-    <Card className="p-4 space-y-4">
+    <div className="p-4 space-y-4 bg-background rounded-lg">
       <div className="flex justify-between items-center">
         <h2 className="text-xl font-semibold">Your Favorited Creeks</h2>
         <Link href="/creeks">

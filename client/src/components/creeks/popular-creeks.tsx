@@ -12,21 +12,21 @@ export default function PopularCreeks() {
   // Loading state
   if (isLoading) {
     return (
-      <Card className="p-4 space-y-4">
+      <div className="p-4 space-y-4 bg-background rounded-lg">
         <div className="flex justify-between">
           <h2 className="text-xl font-semibold">Popular Creeks</h2>
         </div>
         <div className="flex items-center justify-center p-4">
           <div className="animate-spin h-6 w-6 border-4 border-primary rounded-full border-t-transparent" />
         </div>
-      </Card>
+      </div>
     );
   }
 
   // No popular creeks state
   if (!popularCreeks || popularCreeks.length === 0) {
     return (
-      <Card className="p-4 space-y-4">
+      <div className="p-4 space-y-4 bg-background rounded-lg">
         <div className="flex justify-between">
           <h2 className="text-xl font-semibold">Popular Creeks</h2>
           <Link href="/creeks">
@@ -40,12 +40,12 @@ export default function PopularCreeks() {
             No popular creeks found. Be the first to favorite a creek!
           </p>
         </div>
-      </Card>
+      </div>
     );
   }
 
   return (
-    <Card className="p-4 space-y-4">
+    <div className="p-4 space-y-4 bg-background rounded-lg">
       <div className="flex justify-between items-center">
         <h2 className="text-xl font-semibold">Popular Creeks</h2>
         <Link href="/creeks">
@@ -105,6 +105,6 @@ export default function PopularCreeks() {
           </div>
         </div>
       </div>
-    </Card>
+    </div>
   );
 }
