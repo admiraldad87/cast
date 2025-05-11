@@ -129,7 +129,6 @@ export default function LeftSidebar() {
   return (
     <div className="w-[243px] bg-white p-4 hidden md:block">
       <div className="space-y-4">
-        <h1 className="text-2xl font-bold text-primary">Creek & River</h1>
 
         <nav className="space-y-4">
           {Object.entries(categorizedItems).map(([category, items]) => {
