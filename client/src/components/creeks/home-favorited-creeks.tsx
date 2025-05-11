@@ -221,6 +221,6 @@ export default function HomeFavoritedCreeks({ userId }: { userId: number | null 
           </div>
         </div>
       </div>
-    </Card>
+    </div>
   );
 }
