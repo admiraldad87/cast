@@ -126,20 +126,20 @@ export default function RightSidebar() {
           </div>
         </CardHeader>
         <CardContent className="p-3">
-          {useQuery(['/api/user']).data?.excludeFromLeaderboard ? null : (
+          {useQuery({ queryKey: ['/api/user'] }).data?.excludeFromLeaderboard ? null : (
             <div className="space-y-4">
               <div className="space-y-2">
-                {useQuery(['/api/bass-coins/leaderboard/user-rank']).data?.rank ? (
+                {useQuery({ queryKey: ['/api/bass-coins/leaderboard/user-rank'] }).data?.rank ? (
                   <>
                     <div className="flex items-center justify-between">
                       <span className="text-sm font-medium">Your Rank</span>
-                      <span className="text-xl font-bold text-amber-600">#{useQuery(['/api/bass-coins/leaderboard/user-rank']).data?.rank}</span>
+                      <span className="text-xl font-bold text-amber-600">#{useQuery({ queryKey: ['/api/bass-coins/leaderboard/user-rank'] }).data?.rank}</span>
                     </div>
                     <div className="h-2 bg-amber-100 rounded-full overflow-hidden">
                       <div 
                         className="h-full bg-amber-500 rounded-full transition-all" 
                         style={{ 
-                          width: `${Math.max(5, Math.min(100, 100 - ((useQuery(['/api/bass-coins/leaderboard/user-rank']).data?.rank || 100) / 100 * 100)))}%` 
+                          width: `${Math.max(5, Math.min(100, 100 - ((useQuery({ queryKey: ['/api/bass-coins/leaderboard/user-rank'] }).data?.rank || 100) / 100 * 100)))}%` 
                         }} 
                       />
                     </div>

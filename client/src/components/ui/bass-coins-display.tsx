@@ -103,9 +103,10 @@ function CelebrationEffect() {
 
 interface BassCoinsDisplayProps {
   compact?: boolean;
+  className?: string;
 }
 
-export function BassCoinsDisplay({ compact = false }: BassCoinsDisplayProps) {
+export function BassCoinsDisplay({ compact = false, className = '' }: BassCoinsDisplayProps) {
   const { isLoggedIn } = useUser();
   
   const { data: balance, isLoading } = useQuery({
@@ -147,7 +148,7 @@ export function BassCoinsDisplay({ compact = false }: BassCoinsDisplayProps) {
       <BassCoinsTooltip content={BASS_COINS_TOOLTIPS.general}>
         <div 
           data-bass-coins-display 
-          className="flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-full transition-colors cursor-help relative bg-amber-100/30"
+          className={`flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-full transition-colors cursor-help relative bg-amber-100/30 ${className}`}
         >
           <motion.div
             animate={{ 
@@ -174,7 +175,7 @@ export function BassCoinsDisplay({ compact = false }: BassCoinsDisplayProps) {
     <BassCoinsTooltip content={BASS_COINS_TOOLTIPS.general}>
       <div 
         data-bass-coins-display 
-        className="flex items-center gap-2 px-3 py-1.5 text-sm font-medium hover:bg-accent/50 rounded-full transition-colors cursor-help relative"
+        className={`flex items-center gap-2 px-3 py-1.5 text-sm font-medium hover:bg-accent/50 rounded-full transition-colors cursor-help relative ${className}`}
       >
         <motion.div
           animate={{ 
