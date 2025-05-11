@@ -90,9 +90,9 @@ export function useLures() {
     data: lures = [], 
     isLoading: isLoadingLures,
     error: luresError
-  } = useQuery<Lure[]>({
+  } = useQuery<{ lures: Lure[] }>({
     queryKey: ['/api/lures'],
-    select: (data) => data.lures || [],
+    select: (data) => data?.lures || [],
   });
 
   // Get lure categories

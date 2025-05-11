@@ -31,9 +31,9 @@ export default function LureDetailPageWrapper() {
     isError,
     error
   } = useQuery<Lure>({
-    queryKey: [`/api/lures/slug/${slug}`, 'with-prices'],
+    queryKey: [`/api/lures/${slug}`, 'with-prices'],
     queryFn: async () => {
-      const res = await fetch(`/api/lures/slug/${slug}?includePrices=true`);
+      const res = await fetch(`/api/lures/${slug}?includePrices=true`);
       if (!res.ok) {
         if (res.status === 404) {
           throw new Error('Lure not found');
