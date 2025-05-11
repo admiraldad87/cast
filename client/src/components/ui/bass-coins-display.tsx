@@ -109,7 +109,7 @@ interface BassCoinsDisplayProps {
 export function BassCoinsDisplay({ compact = false, className = '' }: BassCoinsDisplayProps) {
   const { isLoggedIn } = useUser();
   
-  const { data: balance, isLoading } = useQuery({
+  const { data: balance, isLoading } = useQuery<{ balance: number }>({
     queryKey: ["/api/users/me/balance"],
     refetchInterval: 5000, // Check every 5 seconds for balance changes
     enabled: isLoggedIn,
