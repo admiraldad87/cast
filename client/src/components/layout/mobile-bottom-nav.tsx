@@ -209,87 +209,111 @@ export function MobileBottomNav() {
           )}
         </AnimatePresence>
 
-        {/* Main bottom bar */}
-        <div className="w-full bg-background border-t border-border h-[70px] flex items-center justify-around px-4">
-          {/* Main Navigation Items */}
-          {mainNavItems.map((item, index) => (
-            <Link key={item.id} href={item.href}>
-              <motion.div
-                whileTap={{ scale: 0.9 }}
-                className={`
-                  flex flex-col items-center justify-center h-12 w-16
-                  ${isActive(item.href) ? 'text-primary' : 'text-muted-foreground'}
-                `}
-              >
-                <div 
+        {/* Main bottom bar with centered menu button */}
+        <div className="w-full bg-background border-t border-border h-[70px] relative flex items-center justify-between px-4">
+          {/* Left side navigation items (first two) */}
+          <div className="flex items-center justify-start gap-6 flex-1">
+            {mainNavItems.slice(0, 2).map((item) => (
+              <Link key={item.id} href={item.href}>
+                <motion.div
+                  whileTap={{ scale: 0.9 }}
                   className={`
-                    p-2 rounded-full mb-1 transition-all duration-200
-                    ${isActive(item.href) ? 'bg-primary/10' : ''}
+                    flex flex-col items-center justify-center h-12 w-16
+                    ${isActive(item.href) ? 'text-primary' : 'text-muted-foreground'}
                   `}
                 >
-                  <item.icon className={`h-5 w-5 transition-all duration-200 ${isActive(item.href) ? 'scale-110' : ''}`} />
-                </div>
-                <span className="text-[10px] font-medium">{item.label}</span>
-              </motion.div>
-            </Link>
-          ))}
+                  <div 
+                    className={`
+                      p-2 rounded-full mb-1 transition-all duration-200
+                      ${isActive(item.href) ? 'bg-primary/10' : ''}
+                    `}
+                  >
+                    <item.icon className={`h-5 w-5 transition-all duration-200 ${isActive(item.href) ? 'scale-110' : ''}`} />
+                  </div>
+                  <span className="text-[10px] font-medium">{item.label}</span>
+                </motion.div>
+              </Link>
+            ))}
+          </div>
 
-          {/* Center button to expand/collapse */}
+          {/* Center button to expand/collapse - positioned absolutely */}
           <motion.button
             whileTap={{ scale: 0.9 }}
             animate={{ rotate: navExpanded ? 180 : 0 }}
             transition={{ duration: 0.3 }}
             onClick={toggleExpanded}
-            className="bg-primary shadow-lg rounded-full h-14 w-14 flex items-center justify-center -mt-5 border-4 border-background text-primary-foreground focus:outline-none"
+            className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 bg-primary shadow-lg rounded-full h-14 w-14 flex items-center justify-center border-4 border-background text-primary-foreground focus:outline-none z-10"
           >
             <Menu className="h-5 w-5" />
           </motion.button>
 
-          {/* Empty placeholder for right side alignment */}
-          <div className="h-10 w-10 invisible">
-            <Menu className="h-5 w-5" />
-          </div>
-
-          {/* Admin panel - only shown for admin users */}
-          {user?.isAdmin && (
-            <Link href="/admin">
-              <motion.div
-                whileTap={{ scale: 0.9 }}
-                className={`
-                  flex flex-col items-center justify-center h-12 w-16
-                  ${isActive('/admin') ? 'text-amber-600' : 'text-muted-foreground'}
-                `}
-              >
-                <div 
+          {/* Right side navigation items (last two) */}
+          <div className="flex items-center justify-end gap-6 flex-1">
+            {mainNavItems.slice(2, 4).map((item) => (
+              <Link key={item.id} href={item.href}>
+                <motion.div
+                  whileTap={{ scale: 0.9 }}
                   className={`
-                    p-2 rounded-full mb-1 transition-all duration-200
-                    ${isActive('/admin') ? 'bg-amber-100' : ''}
+                    flex flex-col items-center justify-center h-12 w-16
+                    ${isActive(item.href) ? 'text-primary' : 'text-muted-foreground'}
                   `}
                 >
-                  <Shield className={`h-5 w-5 transition-all duration-200 ${isActive('/admin') ? 'scale-110 text-amber-600' : ''}`} />
-                </div>
-                <span className="text-[10px] font-medium">Admin</span>
-              </motion.div>
-            </Link>
-          )}
+                  <div 
+                    className={`
+                      p-2 rounded-full mb-1 transition-all duration-200
+                      ${isActive(item.href) ? 'bg-primary/10' : ''}
+                    `}
+                  >
+                    <item.icon className={`h-5 w-5 transition-all duration-200 ${isActive(item.href) ? 'scale-110' : ''}`} />
+                  </div>
+                  <span className="text-[10px] font-medium">{item.label}</span>
+                </motion.div>
+              </Link>
+            ))}
+          </div>
 
-          {/* Sheet trigger for full menu */}
-          <Sheet>
-            <SheetTrigger asChild>
-              <motion.div
-                whileTap={{ scale: 0.9 }}
-                className="flex flex-col items-center justify-center h-12 w-16 text-muted-foreground"
-              >
-                <div className="p-2 rounded-full mb-1">
-                  <User className="h-5 w-5" />
-                </div>
-                <span className="text-[10px] font-medium">Menu</span>
-              </motion.div>
-            </SheetTrigger>
-            <SheetContent side="right" className="w-full max-w-sm p-0">
-              <MobileMenu />
-            </SheetContent>
-          </Sheet>
+          {/* Admin panel button and Sheet trigger - positioned absolutely on the far right */}
+          <div className="absolute right-4 flex items-center gap-2">
+            {user?.isAdmin && (
+              <Link href="/admin">
+                <motion.div
+                  whileTap={{ scale: 0.9 }}
+                  className={`
+                    flex flex-col items-center justify-center h-12 w-12
+                    ${isActive('/admin') ? 'text-amber-600' : 'text-muted-foreground'}
+                  `}
+                >
+                  <div 
+                    className={`
+                      p-2 rounded-full mb-1 transition-all duration-200
+                      ${isActive('/admin') ? 'bg-amber-100' : ''}
+                    `}
+                  >
+                    <Shield className={`h-5 w-5 transition-all duration-200 ${isActive('/admin') ? 'scale-110 text-amber-600' : ''}`} />
+                  </div>
+                  <span className="text-[10px] font-medium">Admin</span>
+                </motion.div>
+              </Link>
+            )}
+
+            {/* Sheet trigger for full menu */}
+            <Sheet>
+              <SheetTrigger asChild>
+                <motion.div
+                  whileTap={{ scale: 0.9 }}
+                  className="flex flex-col items-center justify-center h-12 w-12 text-muted-foreground"
+                >
+                  <div className="p-2 rounded-full mb-1">
+                    <User className="h-5 w-5" />
+                  </div>
+                  <span className="text-[10px] font-medium">Menu</span>
+                </motion.div>
+              </SheetTrigger>
+              <SheetContent side="right" className="w-full max-w-sm p-0">
+                <MobileMenu />
+              </SheetContent>
+            </Sheet>
+          </div>
         </div>
       </motion.div>
     </>
