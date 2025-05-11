@@ -19,7 +19,7 @@ import { Helmet } from 'react-helmet';
 
 export default function LureDetailPageWrapper() {
   const params = useParams<{ id: string }>();
-  const lureId = parseInt(params.id, 10);
+  const slug = params.id; // Use the slug directly instead of trying to parse as ID
   const [, navigate] = useLocation();
   const { toast } = useToast();
   const [tab, setTab] = useState<string>('details');
@@ -31,9 +31,9 @@ export default function LureDetailPageWrapper() {
     isError,
     error
   } = useQuery<Lure>({
-    queryKey: [`/api/lures/${lureId}`, 'with-prices'],
+    queryKey: [`/api/lures/slug/${slug}`, 'with-prices'],
     queryFn: async () => {
-      const res = await fetch(`/api/lures/${lureId}?includePrices=true`);
+      const res = await fetch(`/api/lures/slug/${slug}?includePrices=true`);
       if (!res.ok) {
         if (res.status === 404) {
           throw new Error('Lure not found');
@@ -44,20 +44,21 @@ export default function LureDetailPageWrapper() {
     },
   });
 
-  // Fetch price history data
+  // Fetch price history data (only after we have the lure data with ID)
   const {
     data: priceHistory,
     isLoading: isLoadingPriceHistory,
   } = useQuery({
-    queryKey: [`/api/lures/${lureId}/price-history`],
+    queryKey: [`/api/lures/${lure?.id}/price-history`],
     queryFn: async () => {
-      const res = await fetch(`/api/lures/${lureId}/price-history`);
+      if (!lure?.id) return {};
+      const res = await fetch(`/api/lures/${lure.id}/price-history`);
       if (!res.ok) {
         return {};
       }
       return res.json();
     },
-    enabled: !!lureId && !isNaN(lureId),
+    enabled: !!lure?.id, // Only run this query after we have the lure data
   });
 
   // Check if user has favorited this lure
@@ -65,29 +66,36 @@ export default function LureDetailPageWrapper() {
     data: favorite,
     isLoading: isLoadingFavorite,
   } = useQuery({
-    queryKey: [`/api/lures/${lureId}/favorite`],
+    queryKey: [`/api/lures/${lure?.id}/favorite`],
     queryFn: async () => {
-      const res = await fetch(`/api/lures/${lureId}/favorite`);
+      if (!lure?.id) return { isFavorite: false };
+      const res = await fetch(`/api/lures/${lure.id}/favorite`);
       if (!res.ok) {
         return { isFavorite: false };
       }
       return res.json();
     },
-    enabled: !!lureId && !isNaN(lureId),
+    enabled: !!lure?.id, // Only run this query after we have the lure data
   });
 
   // Toggle favorite status
   const toggleFavoriteMutation = useMutation({
     mutationFn: async () => {
+      if (!lure?.id) {
+        throw new Error('Lure ID is missing');
+      }
+      
       const method = favorite?.isFavorite ? 'DELETE' : 'POST';
       const res = await apiRequest(
         method,
-        `/api/lures/${lureId}/favorite`
+        `/api/lures/${lure.id}/favorite`
       );
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/lures/${lureId}/favorite`] });
+      if (!lure?.id) return;
+      
+      queryClient.invalidateQueries({ queryKey: [`/api/lures/${lure.id}/favorite`] });
       queryClient.invalidateQueries({ queryKey: ['/api/lures/favorites'] });
       toast({
         title: favorite?.isFavorite ? 'Removed from favorites' : 'Added to favorites',
