@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { Bell, Droplet, Heart, Trash2, Coins, Users, Info } from "lucide-react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Bell, Droplet, Heart, Trash2, Coins, Users, Info, MessageCircle, ThumbsUp } from "lucide-react";
 import { formatDistance } from "date-fns";
 import {
   DropdownMenu,
@@ -11,76 +10,15 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { useToast } from "@/hooks/use-toast";
-import { Notification } from "@/types/notification";
+import { useNotifications, type Notification } from "@/hooks/use-notifications";
 
 export function NotificationsDropdown() {
-  const { toast } = useToast();
   const [isOpen, setIsOpen] = useState(false);
-  const queryClient = useQueryClient();
+  const { notifications, isLoading, unreadCount, markAsRead, markAllAsRead, deleteNotification } = useNotifications();
 
-  const { data: notifications, isLoading } = useQuery<Notification[]>({
-    queryKey: ['/api/notifications'],
-    queryFn: async () => {
-      const res = await fetch('/api/notifications');
-      if (!res.ok) throw new Error('Failed to fetch notifications');
-      return res.json();
-    },
-  });
-
-  const unreadCount = notifications?.filter(n => !n.isRead).length || 0;
-
-  const markAsRead = async (notificationIds: number[]) => {
-    try {
-      const res = await fetch('/api/notifications/read', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ notificationIds }),
-      });
-
-      if (!res.ok) throw new Error('Failed to mark notifications as read');
-
-      // Refresh notifications after marking as read
-      queryClient.invalidateQueries({ queryKey: ['/api/notifications'] });
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to mark notifications as read",
-        variant: "destructive",
-      });
-    }
-  };
-
-  const deleteNotification = async (notificationId: number) => {
-    try {
-      const res = await fetch(`/api/notifications/${notificationId}`, {
-        method: 'DELETE',
-      });
-
-      if (!res.ok) throw new Error('Failed to delete notification');
-
-      // Refresh notifications after deletion
-      queryClient.invalidateQueries({ queryKey: ['/api/notifications'] });
-
-      toast({
-        title: "Success",
-        description: "Notification deleted",
-      });
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to delete notification",
-        variant: "destructive",
-      });
-    }
-  };
-
-  const getNotificationIcon = (type: Notification['type']) => {
+  // Get appropriate icon for notification type
+  const getNotificationIcon = (type: string) => {
     switch (type) {
-      case 'collection_follow':
-        return <Users className="h-4 w-4 text-blue-500" />;
-      case 'bass_coins':
-        return <Coins className="h-4 w-4 text-yellow-500" />;
       case 'system':
         return <Info className="h-4 w-4 text-gray-500" />;
       case 'creek_update':
@@ -91,6 +29,14 @@ export function NotificationsDropdown() {
         return <Heart className="h-4 w-4 text-red-500" />;
       case 'creek_updated':
         return <Droplet className="h-4 w-4 text-blue-600" />;
+      case 'cast_liked':
+        return <ThumbsUp className="h-4 w-4 text-green-500" />;
+      case 'cast_commented':
+        return <MessageCircle className="h-4 w-4 text-purple-500" />;
+      case 'collection_follow':
+        return <Users className="h-4 w-4 text-blue-500" />;
+      case 'bass_coins':
+        return <Coins className="h-4 w-4 text-yellow-500" />;
       default:
         return <Bell className="h-4 w-4 text-muted-foreground" />;
     }
@@ -109,34 +55,52 @@ export function NotificationsDropdown() {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-80">
-        <DropdownMenuLabel>Notifications</DropdownMenuLabel>
+        <DropdownMenuLabel className="flex justify-between items-center">
+          <span>Notifications</span>
+          {unreadCount > 0 && (
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              className="h-auto text-xs text-muted-foreground hover:text-foreground"
+              onClick={(e) => {
+                e.preventDefault();
+                markAllAsRead();
+              }}
+            >
+              Mark all as read
+            </Button>
+          )}
+        </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <ScrollArea className="h-[400px] overflow-y-auto">
           {isLoading ? (
             <div className="p-4 text-center text-muted-foreground">
               Loading notifications...
             </div>
-          ) : notifications?.length === 0 ? (
+          ) : notifications.length === 0 ? (
             <div className="p-4 text-center text-muted-foreground">
               No notifications yet
             </div>
           ) : (
             <div className="space-y-2 p-2">
-              {notifications?.map((notification) => (
+              {notifications.map((notification) => (
                 <div
                   key={notification.id}
                   className={`p-3 rounded-lg ${
-                    notification.isRead ? 'bg-background' : 'bg-muted'
+                    notification.read ? 'bg-background' : 'bg-muted'
                   } relative group hover:bg-accent/50 transition-colors`}
                   onClick={() => {
-                    if (!notification.isRead) {
-                      markAsRead([notification.id]);
+                    if (!notification.read) {
+                      markAsRead(notification.id);
                     }
                   }}
                 >
                   <div className="flex items-start gap-3">
                     {getNotificationIcon(notification.type)}
                     <div className="flex-1">
+                      <p className="text-sm font-medium">
+                        {notification.title || notification.type.replace(/_/g, ' ')}
+                      </p>
                       <p className="text-sm">{notification.message}</p>
                       <p className="text-xs text-muted-foreground mt-1">
                         {formatDistance(new Date(notification.createdAt), new Date(), { addSuffix: true })}

@@ -22,6 +22,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect } from 'react';
 import { WebSocketProvider } from "./contexts/websocket-context";
+import { NotificationProvider } from "@/hooks/use-notifications";
 import CreatorDetailPage from "@/pages/creator-detail";
 import CollectionDetailPage from "@/pages/collection-detail";
 import CreatorDashboard from "@/pages/creator-dashboard";
@@ -786,13 +787,15 @@ function App() {
       <HelmetProvider>
         <ThemeProvider>
           <WebSocketProvider>
-          <Router />
-          <RouteTutorialHandler />
-          <ClearMenuCache /> {/* Add this to clear the menu cache */}
-          <BackgroundRefresher /> {/* Automatically refresh data every 70 seconds */}
-          <Toaster />
-        </WebSocketProvider>
-      </ThemeProvider>
+            <NotificationProvider>
+              <Router />
+              <RouteTutorialHandler />
+              <ClearMenuCache /> {/* Add this to clear the menu cache */}
+              <BackgroundRefresher /> {/* Automatically refresh data every 70 seconds */}
+              <Toaster />
+            </NotificationProvider>
+          </WebSocketProvider>
+        </ThemeProvider>
       </HelmetProvider>
     </QueryClientProvider>
   );
