@@ -126,14 +126,35 @@ export default function RightSidebar() {
           </div>
         </CardHeader>
         <CardContent className="p-3">
-          <div className="text-center p-2">
-            <p className="text-sm text-muted-foreground">
-              Want to join the leaderboard? Start earning Bass Coins by posting casts and reporting creeks!
-            </p>
-            <Button asChild variant="outline" size="sm" className="mt-3">
-              <Link href="/bass-coins">View Leaderboard</Link>
-            </Button>
-          </div>
+          {useQuery(['/api/user']).data?.excludeFromLeaderboard ? null : (
+            <div className="space-y-4">
+              <div className="space-y-2">
+                {useQuery(['/api/bass-coins/leaderboard/user-rank']).data?.rank ? (
+                  <>
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-medium">Your Rank</span>
+                      <span className="text-xl font-bold text-amber-600">#{useQuery(['/api/bass-coins/leaderboard/user-rank']).data?.rank}</span>
+                    </div>
+                    <div className="h-2 bg-amber-100 rounded-full overflow-hidden">
+                      <div 
+                        className="h-full bg-amber-500 rounded-full transition-all" 
+                        style={{ 
+                          width: `${Math.max(5, Math.min(100, 100 - ((useQuery(['/api/bass-coins/leaderboard/user-rank']).data?.rank || 100) / 100 * 100)))}%` 
+                        }} 
+                      />
+                    </div>
+                  </>
+                ) : (
+                  <p className="text-sm text-center text-muted-foreground">
+                    Start earning Bass Coins to join the leaderboard!
+                  </p>
+                )}
+              </div>
+              <Button asChild variant="outline" size="sm" className="w-full">
+                <Link href="/bass-coins">View Full Leaderboard</Link>
+              </Button>
+            </div>
+          )}
         </CardContent>
       </Card>
 
