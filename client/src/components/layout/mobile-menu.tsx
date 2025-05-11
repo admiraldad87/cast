@@ -47,7 +47,7 @@ export default function MobileMenu() {
   const { profile } = useProfile();
   const { toast } = useToast();
   const [currentLocation] = useLocation();
-  const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
+  const [expandedCategory, setExpandedCategory] = useState<string | undefined>(undefined);
   const menuRef = useRef<HTMLDivElement>(null);
 
   // Add a direct creek management link for admin users
@@ -206,11 +206,11 @@ export default function MobileMenu() {
                 <div className="flex mt-1 items-center gap-2">
                   <Badge variant="outline" className="text-[10px] h-4 px-1.5 border-primary/20 bg-primary/5">
                     <LucideIcons.Award className="h-2.5 w-2.5 mr-1 text-primary" />
-                    Level {profile?.level || 1}
+                    Level {profile?.level_id || 1}
                   </Badge>
                   <Badge variant="outline" className="text-[10px] h-4 px-1.5 border-primary/20 bg-primary/5">
                     <LucideIcons.UserCheck className="h-2.5 w-2.5 mr-1 text-primary" />
-                    {profile?.creatorType || 'Fisher'}
+                    {profile?.creator_type || 'Fisher'}
                   </Badge>
                 </div>
               </div>
@@ -233,7 +233,7 @@ export default function MobileMenu() {
               <Accordion
                 type="single"
                 collapsible
-                value={expandedCategory}
+                value={expandedCategory || undefined}
                 onValueChange={setExpandedCategory}
                 className="space-y-2"
               >
