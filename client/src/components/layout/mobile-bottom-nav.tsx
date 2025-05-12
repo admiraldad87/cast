@@ -44,10 +44,11 @@ export function MobileBottomNav() {
     return null;
   }
 
-  // Define the main navigation items (4 main nav items)
+  // Define the main navigation items (now showing only 2 on each side of the center button)
   const mainNavItems = [
     { id: 'home', label: 'Home', icon: Home, href: '/' },
     { id: 'creeks', label: 'Creeks', icon: Map, href: '/creeks' },
+    // Middle position is reserved for the floating action button
     { id: 'casts', label: 'Casts', icon: Cast, href: '/casts' },
     { id: 'more', label: 'More', icon: Menu, href: '/menu' },
   ];
@@ -191,10 +192,36 @@ export function MobileBottomNav() {
 
         {/* Main bottom bar with centered action button */}
         <div className="w-full bg-background border-t border-border h-[70px] relative">
-          {/* Simple evenly spaced navigation layout */}
-          <div className="grid grid-cols-4 h-full">
-            {/* First three menu items: Home, Creeks, Casts */}
-            {mainNavItems.slice(0, 3).map((item) => (
+          {/* Simple evenly spaced navigation layout with space for centered button */}
+          <div className="grid grid-cols-5 h-full">
+            {/* First two menu items: Home, Creeks */}
+            {mainNavItems.slice(0, 2).map((item) => (
+              <Link key={item.id} href={item.href}>
+                <motion.div
+                  whileTap={{ scale: 0.9 }}
+                  className={`
+                    flex flex-col items-center justify-center h-full
+                    ${isActive(item.href) ? 'text-primary' : 'text-muted-foreground'}
+                  `}
+                >
+                  <div 
+                    className={`
+                      p-1.5 rounded-full mb-0.5 transition-all duration-200
+                      ${isActive(item.href) ? 'bg-primary/10' : ''}
+                    `}
+                  >
+                    <item.icon className={`h-4 w-4 transition-all duration-200 ${isActive(item.href) ? 'scale-110' : ''}`} />
+                  </div>
+                  <span className="text-[9px] font-medium">{item.label}</span>
+                </motion.div>
+              </Link>
+            ))}
+            
+            {/* Center spot empty for floating action button */}
+            <div></div>
+            
+            {/* Last two menu items: Casts and More */}
+            {mainNavItems.slice(2, 4).map((item) => (
               <Link key={item.id} href={item.href}>
                 <motion.div
                   whileTap={{ scale: 0.9 }}
