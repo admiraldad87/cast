@@ -44,9 +44,8 @@ export function MobileBottomNav() {
     return null;
   }
 
-  // Define the main navigation items (now showing only 2 on each side of the center button)
+  // Define the main navigation items (removed Home, showing items evenly on both sides of the center button)
   const mainNavItems = [
-    { id: 'home', label: 'Home', icon: Home, href: '/' },
     { id: 'creeks', label: 'Creeks', icon: Map, href: '/creeks' },
     // Middle position is reserved for the floating action button
     { id: 'casts', label: 'Casts', icon: Cast, href: '/casts' },
@@ -194,8 +193,8 @@ export function MobileBottomNav() {
         <div className="w-full bg-background border-t border-border h-[70px] relative">
           {/* Simple evenly spaced navigation layout with space for centered button */}
           <div className="grid grid-cols-5 h-full">
-            {/* First two menu items: Home, Creeks */}
-            {mainNavItems.slice(0, 2).map((item) => (
+            {/* Left nav item: Creeks */}
+            {mainNavItems.slice(0, 1).map((item) => (
               <Link key={item.id} href={item.href}>
                 <motion.div
                   whileTap={{ scale: 0.9 }}
@@ -221,7 +220,7 @@ export function MobileBottomNav() {
             <div></div>
             
             {/* Last two menu items: Casts and More */}
-            {mainNavItems.slice(2, 4).map((item) => (
+            {mainNavItems.slice(1, 3).map((item) => (
               <Link key={item.id} href={item.href}>
                 <motion.div
                   whileTap={{ scale: 0.9 }}
