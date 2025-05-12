@@ -1,7 +1,7 @@
 import { Link, useLocation } from "wouter";
 import { 
   Bell, Home, Menu, Shield, User, Search, Fish, 
-  Compass, Cast, Map, Package, Plus, LogIn
+  Compass, Cast, Map, Package, Plus, LogIn, Droplet
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useUser } from "@/hooks/use-user";
@@ -107,7 +107,7 @@ export function MobileBottomNav() {
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: 20, opacity: 0 }}
               transition={{ type: "spring", stiffness: 400, damping: 25 }}
-              className="w-full px-4 py-3 flex justify-center gap-3 bg-gradient-to-b from-background/95 to-background border-t border-border/50 backdrop-blur-sm"
+              className="w-full px-4 py-2 pb-4 flex justify-center gap-3 bg-gradient-to-b from-background/95 to-background border-t border-border/50 backdrop-blur-sm"
             >
               {isAuthenticated ? (
                 <>
@@ -115,10 +115,10 @@ export function MobileBottomNav() {
                   <Link href="/create/cast">
                     <motion.div
                       whileTap={{ scale: 0.95 }}
-                      className="flex flex-col items-center justify-center p-3 rounded-xl bg-primary/90 text-primary-foreground hover:bg-primary"
+                      className="flex flex-col items-center justify-center p-3 rounded-lg bg-primary/90 text-primary-foreground hover:bg-primary"
                       onClick={() => setNavExpanded(false)}
                     >
-                      <Plus className="h-5 w-5 mb-1" />
+                      <Plus className="h-4 w-4 mb-0.5" />
                       <span className="text-xs font-medium">Add Cast</span>
                     </motion.div>
                   </Link>
@@ -127,10 +127,10 @@ export function MobileBottomNav() {
                   <Link href="/creek-report/new">
                     <motion.div
                       whileTap={{ scale: 0.95 }}
-                      className="flex flex-col items-center justify-center p-3 rounded-xl bg-blue-500/90 text-white hover:bg-blue-600"
+                      className="flex flex-col items-center justify-center p-3 rounded-lg bg-blue-500/90 text-white hover:bg-blue-600"
                       onClick={() => setNavExpanded(false)}
                     >
-                      <Droplet className="h-5 w-5 mb-1" />
+                      <Droplet className="h-4 w-4 mb-0.5" />
                       <span className="text-xs font-medium">Creek Report</span>
                     </motion.div>
                   </Link>
@@ -205,13 +205,13 @@ export function MobileBottomNav() {
                 >
                   <div 
                     className={`
-                      p-2 rounded-full mb-1 transition-all duration-200
+                      p-1.5 rounded-full mb-0.5 transition-all duration-200
                       ${isActive(item.href) ? 'bg-primary/10' : ''}
                     `}
                   >
-                    <item.icon className={`h-5 w-5 transition-all duration-200 ${isActive(item.href) ? 'scale-110' : ''}`} />
+                    <item.icon className={`h-4 w-4 transition-all duration-200 ${isActive(item.href) ? 'scale-110' : ''}`} />
                   </div>
-                  <span className="text-[10px] font-medium">{item.label}</span>
+                  <span className="text-[9px] font-medium">{item.label}</span>
                 </motion.div>
               </Link>
             ))}
@@ -223,10 +223,10 @@ export function MobileBottomNav() {
                   whileTap={{ scale: 0.9 }}
                   className="flex flex-col items-center justify-center h-full text-muted-foreground"
                 >
-                  <div className="p-2 rounded-full mb-1">
-                    <Menu className="h-5 w-5" />
+                  <div className="p-1.5 rounded-full mb-0.5">
+                    <Menu className="h-4 w-4" />
                   </div>
-                  <span className="text-[10px] font-medium">More</span>
+                  <span className="text-[9px] font-medium">More</span>
                 </motion.div>
               </SheetTrigger>
               <SheetContent side="right" className="w-full max-w-sm p-0">
@@ -235,15 +235,15 @@ export function MobileBottomNav() {
             </Sheet>
           </div>
 
-          {/* Centered floating action button */}
+          {/* Centered floating action button - smaller size */}
           <motion.button
             whileTap={{ scale: 0.9 }}
             animate={{ rotate: navExpanded ? 45 : 0 }}
             transition={{ duration: 0.3 }}
             onClick={toggleExpanded}
-            className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 bg-primary shadow-lg rounded-full h-14 w-14 flex items-center justify-center border-4 border-background text-primary-foreground focus:outline-none z-10"
+            className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 bg-primary shadow-lg rounded-full h-12 w-12 flex items-center justify-center border-3 border-background text-primary-foreground focus:outline-none z-10"
           >
-            <Plus className="h-6 w-6" />
+            <Plus className="h-5 w-5" />
           </motion.button>
           
           {/* Admin panel button - positioned absolutely on the right if user is admin */}
