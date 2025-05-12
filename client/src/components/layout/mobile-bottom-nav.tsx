@@ -91,7 +91,7 @@ export function MobileBottomNav() {
       <motion.div 
         className="fixed bottom-0 left-0 right-0 z-50 md:hidden flex flex-col items-center"
         animate={{ 
-          height: navExpanded ? 180 : 70
+          height: navExpanded ? 160 : 70
         }}
         transition={{ 
           type: "spring", 
@@ -140,7 +140,7 @@ export function MobileBottomNav() {
                     <motion.div
                       whileTap={{ scale: 0.95 }}
                       className={`
-                        flex flex-col items-center justify-center p-3 rounded-xl relative
+                        flex flex-col items-center justify-center p-3 rounded-lg relative
                         ${isActive('/notifications') 
                           ? 'bg-primary/15 text-primary' 
                           : 'bg-accent/40 hover:bg-accent/70 text-foreground'}
@@ -148,10 +148,10 @@ export function MobileBottomNav() {
                       `}
                       onClick={() => setNavExpanded(false)}
                     >
-                      <Bell className="h-5 w-5 mb-1" />
+                      <Bell className="h-4 w-4 mb-0.5" />
                       <span className="text-xs font-medium">Alerts</span>
                       {unreadCount > 0 && (
-                        <Badge className="absolute -top-1 -right-1 h-4 w-4 p-0 flex items-center justify-center bg-red-500 text-white text-[10px]">
+                        <Badge className="absolute -top-0.5 -right-0.5 h-3.5 w-3.5 p-0 flex items-center justify-center bg-red-500 text-white text-[8px]">
                           {unreadCount > 9 ? '9+' : unreadCount}
                         </Badge>
                       )}
@@ -164,10 +164,10 @@ export function MobileBottomNav() {
                   <Link href={`/login?ref=${encodeURIComponent(location)}`}>
                     <motion.div
                       whileTap={{ scale: 0.95 }}
-                      className="flex flex-col items-center justify-center p-3 px-6 rounded-xl bg-primary/90 text-primary-foreground hover:bg-primary"
+                      className="flex flex-col items-center justify-center p-3 px-5 rounded-lg bg-primary/90 text-primary-foreground hover:bg-primary"
                       onClick={() => setNavExpanded(false)}
                     >
-                      <LogIn className="h-5 w-5 mb-1" />
+                      <LogIn className="h-4 w-4 mb-0.5" />
                       <span className="text-xs font-medium">Sign In</span>
                     </motion.div>
                   </Link>
@@ -176,10 +176,10 @@ export function MobileBottomNav() {
                   <Link href={`/register?ref=${encodeURIComponent(location)}`}>
                     <motion.div
                       whileTap={{ scale: 0.95 }}
-                      className="flex flex-col items-center justify-center p-3 px-6 rounded-xl bg-accent/60 hover:bg-accent/80"
+                      className="flex flex-col items-center justify-center p-3 px-5 rounded-lg bg-accent/60 hover:bg-accent/80"
                       onClick={() => setNavExpanded(false)}
                     >
-                      <User className="h-5 w-5 mb-1" />
+                      <User className="h-4 w-4 mb-0.5" />
                       <span className="text-xs font-medium">Register</span>
                     </motion.div>
                   </Link>
@@ -241,9 +241,9 @@ export function MobileBottomNav() {
             animate={{ rotate: navExpanded ? 45 : 0 }}
             transition={{ duration: 0.3 }}
             onClick={toggleExpanded}
-            className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 bg-primary shadow-lg rounded-full h-12 w-12 flex items-center justify-center border-3 border-background text-primary-foreground focus:outline-none z-10"
+            className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 bg-primary shadow-lg rounded-full h-12 w-12 flex items-center justify-center border-2 border-background text-primary-foreground focus:outline-none z-10"
           >
-            <Plus className="h-5 w-5" />
+            <Plus className="h-4 w-4" />
           </motion.button>
           
           {/* Admin panel button - positioned absolutely on the right if user is admin */}
