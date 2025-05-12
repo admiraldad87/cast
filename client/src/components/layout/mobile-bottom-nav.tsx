@@ -44,18 +44,18 @@ export function MobileBottomNav() {
     return null;
   }
 
-  // Define the main navigation items
+  // Define the main navigation items (4 main nav items)
   const mainNavItems = [
     { id: 'home', label: 'Home', icon: Home, href: '/' },
-    { id: 'explore', label: 'Explore', icon: Compass, href: '/creeks' },
+    { id: 'creeks', label: 'Creeks', icon: Map, href: '/creeks' },
     { id: 'casts', label: 'Casts', icon: Cast, href: '/casts' },
-    { id: 'search', label: 'Search', icon: Search, href: '/search' },
+    { id: 'more', label: 'More', icon: Menu, href: '/menu' },
   ];
   
-  // Get 3 additional items for the expanded nav
+  // Define the expanded action menu items (quick actions when menu button is clicked)
   const expandedNavItems = [
-    { id: 'creeks', label: 'Creeks', icon: Map, href: '/creeks' },
     { id: 'lures', label: 'Lures', icon: Fish, href: '/lures' },
+    { id: 'search', label: 'Search', icon: Search, href: '/search' },
     { id: 'equipment', label: 'Equipment', icon: Package, href: '/equipment' },
   ];
 
@@ -107,27 +107,8 @@ export function MobileBottomNav() {
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: 20, opacity: 0 }}
               transition={{ type: "spring", stiffness: 400, damping: 25 }}
-              className="w-full px-4 py-3 grid grid-cols-3 gap-2 bg-gradient-to-b from-background/95 to-background border-t border-border/50 backdrop-blur-sm"
+              className="w-full px-4 py-3 flex justify-center gap-3 bg-gradient-to-b from-background/95 to-background border-t border-border/50 backdrop-blur-sm"
             >
-              {expandedNavItems.map((item) => (
-                <Link key={item.id} href={item.href}>
-                  <motion.div
-                    whileTap={{ scale: 0.95 }}
-                    className={`
-                      flex flex-col items-center justify-center p-3 rounded-xl
-                      ${isActive(item.href) 
-                        ? 'bg-primary/15 text-primary' 
-                        : 'bg-accent/40 hover:bg-accent/70 text-foreground'}
-                      transition-all duration-200
-                    `}
-                    onClick={() => setNavExpanded(false)}
-                  >
-                    <item.icon className="h-5 w-5 mb-1" />
-                    <span className="text-xs font-medium">{item.label}</span>
-                  </motion.div>
-                </Link>
-              ))}
-              
               {isAuthenticated ? (
                 <>
                   {/* Add Cast Button */}
@@ -139,6 +120,18 @@ export function MobileBottomNav() {
                     >
                       <Plus className="h-5 w-5 mb-1" />
                       <span className="text-xs font-medium">Add Cast</span>
+                    </motion.div>
+                  </Link>
+                  
+                  {/* Add Creek Report */}
+                  <Link href="/creek-report/new">
+                    <motion.div
+                      whileTap={{ scale: 0.95 }}
+                      className="flex flex-col items-center justify-center p-3 rounded-xl bg-blue-500/90 text-white hover:bg-blue-600"
+                      onClick={() => setNavExpanded(false)}
+                    >
+                      <Droplet className="h-5 w-5 mb-1" />
+                      <span className="text-xs font-medium">Creek Report</span>
                     </motion.div>
                   </Link>
                   
@@ -164,31 +157,6 @@ export function MobileBottomNav() {
                       )}
                     </motion.div>
                   </Link>
-                  
-                  {/* Profile */}
-                  <Link href="/profile">
-                    <motion.div
-                      whileTap={{ scale: 0.95 }}
-                      className={`
-                        flex flex-col items-center justify-center p-3 rounded-xl
-                        ${isActive('/profile') 
-                          ? 'bg-primary/15 text-primary' 
-                          : 'bg-accent/40 hover:bg-accent/70 text-foreground'}
-                        transition-all duration-200
-                      `}
-                      onClick={() => setNavExpanded(false)}
-                    >
-                      <div className="relative mb-1">
-                        <Avatar className="h-5 w-5">
-                          <AvatarImage src={user?.avatarUrl || undefined} alt={user?.username || ''} />
-                          <AvatarFallback className="text-xs bg-primary/20">
-                            {user?.username?.[0]?.toUpperCase() || 'U'}
-                          </AvatarFallback>
-                        </Avatar>
-                      </div>
-                      <span className="text-xs font-medium">Profile</span>
-                    </motion.div>
-                  </Link>
                 </>
               ) : (
                 <>
@@ -196,11 +164,23 @@ export function MobileBottomNav() {
                   <Link href={`/login?ref=${encodeURIComponent(location)}`}>
                     <motion.div
                       whileTap={{ scale: 0.95 }}
-                      className="flex flex-col items-center justify-center p-3 rounded-xl bg-primary/90 text-primary-foreground hover:bg-primary col-span-3"
+                      className="flex flex-col items-center justify-center p-3 px-6 rounded-xl bg-primary/90 text-primary-foreground hover:bg-primary"
                       onClick={() => setNavExpanded(false)}
                     >
                       <LogIn className="h-5 w-5 mb-1" />
                       <span className="text-xs font-medium">Sign In</span>
+                    </motion.div>
+                  </Link>
+                  
+                  {/* Register Button */}
+                  <Link href={`/register?ref=${encodeURIComponent(location)}`}>
+                    <motion.div
+                      whileTap={{ scale: 0.95 }}
+                      className="flex flex-col items-center justify-center p-3 px-6 rounded-xl bg-accent/60 hover:bg-accent/80"
+                      onClick={() => setNavExpanded(false)}
+                    >
+                      <User className="h-5 w-5 mb-1" />
+                      <span className="text-xs font-medium">Register</span>
                     </motion.div>
                   </Link>
                 </>
@@ -209,16 +189,17 @@ export function MobileBottomNav() {
           )}
         </AnimatePresence>
 
-        {/* Main bottom bar with centered menu button */}
-        <div className="w-full bg-background border-t border-border h-[70px] relative flex items-center justify-between px-4">
-          {/* Left side navigation items (first two) */}
-          <div className="flex items-center justify-start gap-6 flex-1">
-            {mainNavItems.slice(0, 2).map((item) => (
+        {/* Main bottom bar with centered action button */}
+        <div className="w-full bg-background border-t border-border h-[70px] relative">
+          {/* Simple evenly spaced navigation layout */}
+          <div className="grid grid-cols-4 h-full">
+            {/* First three menu items: Home, Creeks, Casts */}
+            {mainNavItems.slice(0, 3).map((item) => (
               <Link key={item.id} href={item.href}>
                 <motion.div
                   whileTap={{ scale: 0.9 }}
                   className={`
-                    flex flex-col items-center justify-center h-12 w-16
+                    flex flex-col items-center justify-center h-full
                     ${isActive(item.href) ? 'text-primary' : 'text-muted-foreground'}
                   `}
                 >
@@ -234,79 +215,18 @@ export function MobileBottomNav() {
                 </motion.div>
               </Link>
             ))}
-          </div>
-
-          {/* Center button to expand/collapse - positioned absolutely */}
-          <motion.button
-            whileTap={{ scale: 0.9 }}
-            animate={{ rotate: navExpanded ? 180 : 0 }}
-            transition={{ duration: 0.3 }}
-            onClick={toggleExpanded}
-            className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 bg-primary shadow-lg rounded-full h-14 w-14 flex items-center justify-center border-4 border-background text-primary-foreground focus:outline-none z-10"
-          >
-            <Menu className="h-5 w-5" />
-          </motion.button>
-
-          {/* Right side navigation items (last two) */}
-          <div className="flex items-center justify-end gap-6 flex-1">
-            {mainNavItems.slice(2, 4).map((item) => (
-              <Link key={item.id} href={item.href}>
-                <motion.div
-                  whileTap={{ scale: 0.9 }}
-                  className={`
-                    flex flex-col items-center justify-center h-12 w-16
-                    ${isActive(item.href) ? 'text-primary' : 'text-muted-foreground'}
-                  `}
-                >
-                  <div 
-                    className={`
-                      p-2 rounded-full mb-1 transition-all duration-200
-                      ${isActive(item.href) ? 'bg-primary/10' : ''}
-                    `}
-                  >
-                    <item.icon className={`h-5 w-5 transition-all duration-200 ${isActive(item.href) ? 'scale-110' : ''}`} />
-                  </div>
-                  <span className="text-[10px] font-medium">{item.label}</span>
-                </motion.div>
-              </Link>
-            ))}
-          </div>
-
-          {/* Admin panel button and Sheet trigger - positioned absolutely on the far right */}
-          <div className="absolute right-4 flex items-center gap-2">
-            {user?.isAdmin && (
-              <Link href="/admin">
-                <motion.div
-                  whileTap={{ scale: 0.9 }}
-                  className={`
-                    flex flex-col items-center justify-center h-12 w-12
-                    ${isActive('/admin') ? 'text-amber-600' : 'text-muted-foreground'}
-                  `}
-                >
-                  <div 
-                    className={`
-                      p-2 rounded-full mb-1 transition-all duration-200
-                      ${isActive('/admin') ? 'bg-amber-100' : ''}
-                    `}
-                  >
-                    <Shield className={`h-5 w-5 transition-all duration-200 ${isActive('/admin') ? 'scale-110 text-amber-600' : ''}`} />
-                  </div>
-                  <span className="text-[10px] font-medium">Admin</span>
-                </motion.div>
-              </Link>
-            )}
-
-            {/* Sheet trigger for full menu */}
+            
+            {/* Last menu item or sheet trigger */}
             <Sheet>
               <SheetTrigger asChild>
                 <motion.div
                   whileTap={{ scale: 0.9 }}
-                  className="flex flex-col items-center justify-center h-12 w-12 text-muted-foreground"
+                  className="flex flex-col items-center justify-center h-full text-muted-foreground"
                 >
                   <div className="p-2 rounded-full mb-1">
-                    <User className="h-5 w-5" />
+                    <Menu className="h-5 w-5" />
                   </div>
-                  <span className="text-[10px] font-medium">Menu</span>
+                  <span className="text-[10px] font-medium">More</span>
                 </motion.div>
               </SheetTrigger>
               <SheetContent side="right" className="w-full max-w-sm p-0">
@@ -314,6 +234,31 @@ export function MobileBottomNav() {
               </SheetContent>
             </Sheet>
           </div>
+
+          {/* Centered floating action button */}
+          <motion.button
+            whileTap={{ scale: 0.9 }}
+            animate={{ rotate: navExpanded ? 45 : 0 }}
+            transition={{ duration: 0.3 }}
+            onClick={toggleExpanded}
+            className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 bg-primary shadow-lg rounded-full h-14 w-14 flex items-center justify-center border-4 border-background text-primary-foreground focus:outline-none z-10"
+          >
+            <Plus className="h-6 w-6" />
+          </motion.button>
+          
+          {/* Admin panel button - positioned absolutely on the right if user is admin */}
+          {user?.isAdmin && (
+            <div className="absolute right-2 top-1">
+              <Link href="/admin">
+                <motion.div
+                  whileTap={{ scale: 0.9 }}
+                  className="flex items-center justify-center p-2 rounded-full bg-amber-100 text-amber-600"
+                >
+                  <Shield className="h-4 w-4" />
+                </motion.div>
+              </Link>
+            </div>
+          )}
         </div>
       </motion.div>
     </>
