@@ -12,7 +12,8 @@ import {
   Sun,
   Moon,
   Bell,
-  Fish
+  Fish,
+  Home
 } from "lucide-react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import MobileMenu from "./mobile-menu";
@@ -111,8 +112,15 @@ export default function MainHeader() {
               <Logo size="medium" className="py-2" />
             </div>
 
-            {/* Mobile avatar or login - right side */}
+            {/* Mobile Home button and other controls */}
             <div className="flex items-center gap-2">
+              {/* Home button */}
+              <Link href="/">
+                <Button variant="ghost" size="icon" className="mr-1">
+                  <Home className="h-5 w-5" />
+                </Button>
+              </Link>
+              
               {isLoggedIn && (
                 <Link href="/bass-coins">
                   <BassCoinsDisplay compact={true} />
@@ -164,8 +172,17 @@ export default function MainHeader() {
               <Logo size="large" className="py-2" />
             </div>
 
-            {/* Header Menu Items - Dynamic from database */}
+            {/* Header Menu Items - Including Home button */}
             <div className="flex items-center gap-4">
+              {/* Static Home button */}
+              <Link href="/">
+                <Button variant="ghost" className="gap-2">
+                  <Home className="h-4 w-4" />
+                  Home
+                </Button>
+              </Link>
+              
+              {/* Dynamic menu items from database */}
               {headerMenuItems?.map((item) => {
                 // Try to find the icon in various icon libraries
                 let IconComponent = null;
