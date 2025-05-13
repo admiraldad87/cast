@@ -8431,6 +8431,17 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   app.use('/api/tutorials', tutorialRoutes); // Add tutorial routes
   registerCreatorImportRoutes(app); // Add creator import routes
   
+  // Add proxy routes for admin lure sources pages
+  app.get('/admin/lure-sources', (req, res, next) => {
+    // This is just a frontend route, we serve the SPA
+    express.static(path.join(__dirname, '../client/dist'))(req, res, next);
+  });
+  
+  // Proxy API requests for lure sources to the correct endpoint 
+  app.get('/admin/lures-sources', (req, res) => {
+    res.redirect('/admin/lure-sources');
+  });
+  
   // Add CMS Pages menu item (one-time endpoint)
   app.post("/api/add-cms-menu", async (req, res) => {
     try {
