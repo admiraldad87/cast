@@ -8437,9 +8437,25 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     express.static(path.join(__dirname, '../client/dist'))(req, res, next);
   });
   
-  // Proxy API requests for lure sources to the correct endpoint 
+  // Proxy API requests for lure sources with common misspellings 
   app.get('/admin/lures-sources', (req, res) => {
     res.redirect('/admin/lure-sources');
+  });
+  
+  // Redirect any path under lures-sources to correct endpoint
+  app.get('/admin/lures-sources/*', (req, res) => {
+    const restOfPath = req.path.replace('/admin/lures-sources/', '');
+    res.redirect(`/admin/lure-sources/${restOfPath}`);
+  });
+  
+  // Proxy API requests to the correct endpoint
+  app.get('/api/admin/lure-sources', (req, res) => {
+    res.redirect('/api/lure-prices/admin/sources');
+  });
+  
+  app.get('/api/admin/lure-sources/*', (req, res) => {
+    const restOfPath = req.path.replace('/api/admin/lure-sources/', '');
+    res.redirect(`/api/lure-prices/admin/sources/${restOfPath}`);
   });
   
   // Add CMS Pages menu item (one-time endpoint)
