@@ -257,7 +257,7 @@ export function MobileBottomNav() {
             })}
           </div>
 
-          {/* Center column action button */}
+          {/* Centered action button - positioned absolutely in the middle */}
           <motion.button
             whileTap={{ scale: 0.9 }}
             animate={{ rotate: navExpanded ? 45 : 0 }}
@@ -269,7 +269,7 @@ export function MobileBottomNav() {
                 if (navExpanded) setNavExpanded(false);
               }, 150); // Short delay to allow clicks to register
             }}
-            className="absolute left-1/4 -translate-x-1/2 top-0 -translate-y-1/2 bg-primary shadow-lg rounded-full h-12 w-12 flex items-center justify-center border-2 border-background text-primary-foreground focus:outline-none z-10"
+            className="absolute left-1/2 -translate-x-1/2 top-0 -translate-y-1/2 bg-primary shadow-lg rounded-full h-12 w-12 flex items-center justify-center border-2 border-background text-primary-foreground focus:outline-none z-10"
           >
             <Plus className="h-4 w-4" />
           </motion.button>

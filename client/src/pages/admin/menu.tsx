@@ -49,7 +49,7 @@ const formSchema = z.object({
 // Use the imported type
 type MenuItem = MenuItemType;
 
-type MenuType = "main" | "header" | "admin";
+type MenuType = "main" | "header" | "admin" | "mobile";
 
 export default function AdminMenu() {
   const { toast } = useToast();
@@ -247,6 +247,13 @@ export default function AdminMenu() {
             className="flex-1 min-w-[120px]"
           >
             Header Menu
+          </Button>
+          <Button
+            variant={selectedMenuType === "mobile" ? "default" : "outline"}
+            onClick={() => setSelectedMenuType("mobile")}
+            className="flex-1 min-w-[120px]"
+          >
+            Mobile Menu
           </Button>
           <Button
             variant={selectedMenuType === "admin" ? "default" : "outline"}

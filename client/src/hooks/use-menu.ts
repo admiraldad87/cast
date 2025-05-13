@@ -7,7 +7,7 @@ export type MenuItem = {
   label: string;
   url: string;
   icon: string | null;
-  menuType: "main" | "header" | "admin"; 
+  menuType: "main" | "header" | "admin" | "mobile"; 
   permissionLevel: "guest" | "user" | "creator" | "admin";
   order: number;
   active: boolean;
@@ -19,7 +19,7 @@ export type MenuItem = {
   guestAccess?: boolean;
 };
 
-export function useMenu(menuType: "main" | "header" | "admin" = "main") {
+export function useMenu(menuType: "main" | "header" | "admin" | "mobile" = "main") {
   const { user, isLoggedIn } = useUser();
   const { profile } = useProfile();
   
