@@ -8433,8 +8433,12 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   
   // ADMIN LURE SOURCES ROUTING FIXES
   
-  // Frontend route configuration - only use the correct spelling
-  app.get('/admin/lure-sources', (req, res, next) => {
+  // Frontend route configurations - handle all possible path variations
+  app.get([
+    '/admin/lure-sources',
+    '/admin/lure-sources/',
+    '/admin/lure-sources/*'
+  ], (req, res) => {
     // This is just a frontend route, we serve the SPA
     res.sendFile('index.html', { root: './client/dist' });
   });
