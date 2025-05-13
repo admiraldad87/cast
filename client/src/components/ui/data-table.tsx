@@ -45,15 +45,28 @@ export function DataTable({
               </TableCell>
             </TableRow>
           ) : (
-            data.map((row, i) => (
-              <TableRow key={i}>
-                {columns.map((column) => (
-                  <TableCell key={column.accessorKey}>
-                    {column.cell ? column.cell({ row }) : row[column.accessorKey]}
-                  </TableCell>
-                ))}
-              </TableRow>
-            ))
+            data.map((row, i) => {
+              if (!row) return null; // Skip undefined rows
+              return (
+                <TableRow key={i}>
+                  {columns.map((column) => (
+                    <TableCell key={column.accessorKey}>
+                      {column.cell 
+                        ? column.cell({ 
+                            row: { 
+                              ...row, 
+                              original: row,
+                              // Add any properties expected by react-table that might be missing
+                              getValue: (key: string) => row[key] || '',
+                              id: row.id || `row-${i}`
+                            } 
+                          }) 
+                        : row[column.accessorKey] || ''}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              );
+            })
           )}
         </TableBody>
       </Table>
