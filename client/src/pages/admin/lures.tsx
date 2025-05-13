@@ -17,7 +17,7 @@ export function AdminLuresPage() {
   
   // Fetch all lures for admin
   const { data: lures, isLoading } = useQuery({
-    queryKey: ['/api/lures/admin'],
+    queryKey: ['/api/admin/lures'],
   });
 
   const filteredLures = lures?.filter((lure: any) => 
