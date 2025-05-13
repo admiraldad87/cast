@@ -8433,96 +8433,15 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   
   // ADMIN LURE SOURCES ROUTING FIXES
   
-  // Frontend route configurations - both spellings work
+  // Frontend route configuration - only use the correct spelling
   app.get('/admin/lure-sources', (req, res, next) => {
     // This is just a frontend route, we serve the SPA
     express.static(path.join(__dirname, '../client/dist'))(req, res, next);
   });
   
-  app.get('/admin/lures-sources', (req, res, next) => {
-    // This is a common misspelling, but we serve the SPA
-    express.static(path.join(__dirname, '../client/dist'))(req, res, next);
-  });
-  
-  // API proxy configurations - handle all variations
-  
-  // Type 1: Frontend asks for /api/lure-prices/admin/sources (correct form)
-  // (This is already handled by the existing route registration)
-  
-  // Type 2: Frontend asks for /api/admin/lure-sources (wrong path but common)
-  app.all('/api/admin/lure-sources', (req, res) => {
-    console.log('Proxy: Redirecting lure source request from /api/admin/lure-sources to /api/lure-prices/admin/sources');
-    const newUrl = '/api/lure-prices/admin/sources';
-    
-    // Forward the request with same method
-    if (req.method === 'GET') {
-      res.redirect(newUrl);
-    } else {
-      // For POST/PUT/DELETE, proxy the body data
-      const options = {
-        method: req.method,
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(req.body),
-      };
-      
-      fetch(`http://localhost:5000${newUrl}`, options)
-        .then(response => response.json())
-        .then(data => res.json(data))
-        .catch(err => {
-          console.error('Proxy error:', err);
-          res.status(500).json({ error: 'Proxy error', message: err.message });
-        });
-    }
-  });
-  
-  // Type 3: Frontend asks for /api/admin/lure-sources/:id (wrong path but common)
-  app.all('/api/admin/lure-sources/:id', (req, res) => {
-    console.log(`Proxy: Redirecting lure source request with ID ${req.params.id}`);
-    const newUrl = `/api/lure-prices/admin/sources/${req.params.id}`;
-    
-    // Forward the request with same method
-    if (req.method === 'GET') {
-      res.redirect(newUrl);
-    } else {
-      // For POST/PUT/DELETE, proxy the body data
-      const options = {
-        method: req.method,
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': req.headers.authorization || '',
-        },
-        body: JSON.stringify(req.body),
-      };
-      
-      fetch(`http://localhost:5000${newUrl}`, options)
-        .then(response => response.json())
-        .then(data => res.json(data))
-        .catch(err => {
-          console.error('Proxy error:', err);
-          res.status(500).json({ error: 'Proxy error', message: err.message });
-        });
-    }
-  });
-  
-  // Type 4: Handle scraping logs endpoints
-  app.all('/api/admin/scraping-logs', (req, res) => {
-    console.log('Proxy: Redirecting scraping logs request');
-    res.redirect('/api/lure-prices/admin/scraping-logs');
-  });
-  
-  app.all('/api/admin/scraping-logs/:id', (req, res) => {
-    console.log(`Proxy: Redirecting scraping log request with ID ${req.params.id}`);
-    res.redirect(`/api/lure-prices/admin/scraping-logs/${req.params.id}`);
-  });
-  
-  // Handle any API requests to /api/admin/lures-* (misspelling)
-  app.all('/api/admin/lures-*', (req, res) => {
-    const correctPath = req.path.replace('/api/admin/lures-', '/api/admin/lure-');
-    console.log(`Proxy: Redirecting from misspelled ${req.path} to ${correctPath}`);
-    res.redirect(correctPath);
-  });
+  // Update the client-side hook to use the correct API endpoint
+  // The useLureAdmin hook should use /api/lure-prices/admin/sources directly
+  // We'll let client code handle this directly
   
   // Add CMS Pages menu item (one-time endpoint)
   app.post("/api/add-cms-menu", async (req, res) => {

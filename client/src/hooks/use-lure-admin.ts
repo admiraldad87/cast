@@ -69,19 +69,22 @@ export function useLureAdmin() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
+  // API endpoint with correct path
+  const API_ENDPOINT = '/api/lure-prices/admin/sources';
+  
   // Get all sources (including inactive ones)
   const { data: sources, isLoading: sourcesLoading } = useQuery<LureSource[]>({
-    queryKey: ['/api/lure-prices/admin/sources'],
+    queryKey: [API_ENDPOINT],
   });
 
   // Create a new source
   const createSource = useMutation({
     mutationFn: async (data: CreateSourceData) => {
-      const response = await apiRequest('POST', '/api/lure-prices/admin/sources', data);
+      const response = await apiRequest('POST', API_ENDPOINT, data);
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/lure-prices/admin/sources'] });
+      queryClient.invalidateQueries({ queryKey: [API_ENDPOINT] });
       toast({
         title: 'Source Created',
         description: 'The new lure source has been created successfully.',
@@ -100,11 +103,11 @@ export function useLureAdmin() {
   // Update a source
   const updateSource = useMutation({
     mutationFn: async ({ id, ...data }: UpdateSourceData & { id: number }) => {
-      const response = await apiRequest('PUT', `/api/lure-prices/admin/sources/${id}`, data);
+      const response = await apiRequest('PUT', `${API_ENDPOINT}/${id}`, data);
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/lure-prices/admin/sources'] });
+      queryClient.invalidateQueries({ queryKey: [API_ENDPOINT] });
       toast({
         title: 'Source Updated',
         description: 'The lure source has been updated successfully.',
@@ -123,10 +126,10 @@ export function useLureAdmin() {
   // Delete a source
   const deleteSource = useMutation({
     mutationFn: async (id: number) => {
-      await apiRequest('DELETE', `/api/lure-prices/admin/sources/${id}`);
+      await apiRequest('DELETE', `${API_ENDPOINT}/${id}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/lure-prices/admin/sources'] });
+      queryClient.invalidateQueries({ queryKey: [API_ENDPOINT] });
       toast({
         title: 'Source Deleted',
         description: 'The lure source has been deleted successfully.',
@@ -142,17 +145,20 @@ export function useLureAdmin() {
     },
   });
 
+  // Define scraping logs endpoint
+  const SCRAPING_LOGS_ENDPOINT = '/api/lure-prices/admin/scraping-logs';
+
   // Get scraping logs
   const getScrapingLogs = (page = 1, limit = 20) => {
     return useQuery<LogsResponse>({
-      queryKey: ['/api/lure-prices/admin/scraping-logs', { page, limit }],
+      queryKey: [SCRAPING_LOGS_ENDPOINT, { page, limit }],
     });
   };
 
   // Get log details
   const getLogDetails = (logId: number) => {
     return useQuery<LogDetailResponse>({
-      queryKey: [`/api/lure-prices/admin/scraping-logs/${logId}`],
+      queryKey: [`${SCRAPING_LOGS_ENDPOINT}/${logId}`],
       enabled: !!logId,
     });
   };
@@ -160,7 +166,7 @@ export function useLureAdmin() {
   // Trigger scraping for a source
   const triggerScraping = useMutation({
     mutationFn: async (sourceId: number) => {
-      const response = await apiRequest('POST', `/api/lure-prices/admin/sources/${sourceId}/scrape`);
+      const response = await apiRequest('POST', `${API_ENDPOINT}/${sourceId}/scrape`);
       return response.json();
     },
     onSuccess: (data) => {
