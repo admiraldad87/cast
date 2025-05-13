@@ -8436,12 +8436,8 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   // Frontend route configuration - only use the correct spelling
   app.get('/admin/lure-sources', (req, res, next) => {
     // This is just a frontend route, we serve the SPA
-    express.static(path.join(__dirname, '../client/dist'))(req, res, next);
+    res.sendFile('index.html', { root: './client/dist' });
   });
-  
-  // Update the client-side hook to use the correct API endpoint
-  // The useLureAdmin hook should use /api/lure-prices/admin/sources directly
-  // We'll let client code handle this directly
   
   // Add CMS Pages menu item (one-time endpoint)
   app.post("/api/add-cms-menu", async (req, res) => {
