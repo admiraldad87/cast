@@ -197,7 +197,7 @@ export function MobileBottomNav() {
 
         {/* Main bottom bar with 4 equal columns and centered floating action button */}
         <div className="w-full bg-background border-t border-border h-[70px] relative">
-          {/* True 4-column layout */}
+          {/* True 4-column layout with adjusted spacing for 2nd and 3rd items */}
           <div className="grid grid-cols-4 h-full">
             {mainNavItems.map((item, index) => {
               // For the More menu item (last item), render with Sheet trigger
@@ -222,7 +222,59 @@ export function MobileBottomNav() {
                 );
               }
               
-              // For all other nav items, render as normal
+              // Adjust position for 2nd icon (index 1) - shift left by 15px
+              if (index === 1) {
+                return (
+                  <Link key={item.id} href={item.href}>
+                    <motion.div
+                      whileTap={{ scale: 0.9 }}
+                      className={`
+                        flex flex-col items-center justify-center h-full
+                        ${isActive(item.href) ? 'text-primary' : 'text-muted-foreground'}
+                      `}
+                      style={{ transform: 'translateX(-15px)' }}
+                    >
+                      <div 
+                        className={`
+                          p-1.5 rounded-full mb-0.5 transition-all duration-200
+                          ${isActive(item.href) ? 'bg-primary/10' : ''}
+                        `}
+                      >
+                        <item.icon className={`h-4 w-4 transition-all duration-200 ${isActive(item.href) ? 'scale-110' : ''}`} />
+                      </div>
+                      <span className="text-[9px] font-medium">{item.label}</span>
+                    </motion.div>
+                  </Link>
+                );
+              }
+              
+              // Adjust position for 3rd icon (index 2) - shift right by 15px
+              if (index === 2) {
+                return (
+                  <Link key={item.id} href={item.href}>
+                    <motion.div
+                      whileTap={{ scale: 0.9 }}
+                      className={`
+                        flex flex-col items-center justify-center h-full
+                        ${isActive(item.href) ? 'text-primary' : 'text-muted-foreground'}
+                      `}
+                      style={{ transform: 'translateX(15px)' }}
+                    >
+                      <div 
+                        className={`
+                          p-1.5 rounded-full mb-0.5 transition-all duration-200
+                          ${isActive(item.href) ? 'bg-primary/10' : ''}
+                        `}
+                      >
+                        <item.icon className={`h-4 w-4 transition-all duration-200 ${isActive(item.href) ? 'scale-110' : ''}`} />
+                      </div>
+                      <span className="text-[9px] font-medium">{item.label}</span>
+                    </motion.div>
+                  </Link>
+                );
+              }
+              
+              // For remaining nav items, render as normal
               return (
                 <Link key={item.id} href={item.href}>
                   <motion.div
