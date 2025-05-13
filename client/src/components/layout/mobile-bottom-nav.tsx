@@ -98,6 +98,12 @@ export function MobileBottomNav() {
           stiffness: 350, 
           damping: 30 
         }}
+        onAnimationComplete={() => {
+          // Remove any gap when animation completes
+          if (!navExpanded) {
+            document.body.style.paddingBottom = '70px';
+          }
+        }}
       >
         {/* Expanded navigation items */}
         <AnimatePresence>
@@ -191,58 +197,56 @@ export function MobileBottomNav() {
 
         {/* Main bottom bar with centered action button */}
         <div className="w-full bg-background border-t border-border h-[70px] relative">
-          {/* Simple evenly spaced navigation layout with space for centered button */}
-          <div className="grid grid-cols-5 h-full">
-            {/* Left nav item: Creeks */}
-            {mainNavItems.slice(0, 1).map((item) => (
-              <Link key={item.id} href={item.href}>
-                <motion.div
-                  whileTap={{ scale: 0.9 }}
+          {/* Evenly spaced 4-column navigation grid */}
+          <div className="grid grid-cols-4 h-full">
+            {/* First nav item: Creeks */}
+            <Link href={mainNavItems[0].href}>
+              <motion.div
+                whileTap={{ scale: 0.9 }}
+                className={`
+                  flex flex-col items-center justify-center h-full
+                  ${isActive(mainNavItems[0].href) ? 'text-primary' : 'text-muted-foreground'}
+                `}
+              >
+                <div 
                   className={`
-                    flex flex-col items-center justify-center h-full
-                    ${isActive(item.href) ? 'text-primary' : 'text-muted-foreground'}
+                    p-1.5 rounded-full mb-0.5 transition-all duration-200
+                    ${isActive(mainNavItems[0].href) ? 'bg-primary/10' : ''}
                   `}
                 >
-                  <div 
-                    className={`
-                      p-1.5 rounded-full mb-0.5 transition-all duration-200
-                      ${isActive(item.href) ? 'bg-primary/10' : ''}
-                    `}
-                  >
-                    <item.icon className={`h-4 w-4 transition-all duration-200 ${isActive(item.href) ? 'scale-110' : ''}`} />
-                  </div>
-                  <span className="text-[9px] font-medium">{item.label}</span>
-                </motion.div>
-              </Link>
-            ))}
+                  <Map className={`h-4 w-4 transition-all duration-200 ${isActive(mainNavItems[0].href) ? 'scale-110' : ''}`} />
+                </div>
+                <span className="text-[9px] font-medium">{mainNavItems[0].label}</span>
+              </motion.div>
+            </Link>
             
-            {/* Center spot empty for floating action button */}
-            <div></div>
+            {/* Second nav item: Action button placeholder */}
+            <div className="flex items-center justify-center">
+              {/* Empty space for the floating action button */}
+            </div>
             
-            {/* Last two menu items: Casts and More */}
-            {mainNavItems.slice(1, 3).map((item) => (
-              <Link key={item.id} href={item.href}>
-                <motion.div
-                  whileTap={{ scale: 0.9 }}
+            {/* Third item: Casts */}
+            <Link href={mainNavItems[1].href}>
+              <motion.div
+                whileTap={{ scale: 0.9 }}
+                className={`
+                  flex flex-col items-center justify-center h-full
+                  ${isActive(mainNavItems[1].href) ? 'text-primary' : 'text-muted-foreground'}
+                `}
+              >
+                <div 
                   className={`
-                    flex flex-col items-center justify-center h-full
-                    ${isActive(item.href) ? 'text-primary' : 'text-muted-foreground'}
+                    p-1.5 rounded-full mb-0.5 transition-all duration-200
+                    ${isActive(mainNavItems[1].href) ? 'bg-primary/10' : ''}
                   `}
                 >
-                  <div 
-                    className={`
-                      p-1.5 rounded-full mb-0.5 transition-all duration-200
-                      ${isActive(item.href) ? 'bg-primary/10' : ''}
-                    `}
-                  >
-                    <item.icon className={`h-4 w-4 transition-all duration-200 ${isActive(item.href) ? 'scale-110' : ''}`} />
-                  </div>
-                  <span className="text-[9px] font-medium">{item.label}</span>
-                </motion.div>
-              </Link>
-            ))}
+                  <Cast className={`h-4 w-4 transition-all duration-200 ${isActive(mainNavItems[1].href) ? 'scale-110' : ''}`} />
+                </div>
+                <span className="text-[9px] font-medium">{mainNavItems[1].label}</span>
+              </motion.div>
+            </Link>
             
-            {/* Last menu item or sheet trigger */}
+            {/* Fourth item: More sheet trigger */}
             <Sheet>
               <SheetTrigger asChild>
                 <motion.div
@@ -261,13 +265,19 @@ export function MobileBottomNav() {
             </Sheet>
           </div>
 
-          {/* Centered floating action button - smaller size */}
+          {/* Centered floating action button - second column position */}
           <motion.button
             whileTap={{ scale: 0.9 }}
             animate={{ rotate: navExpanded ? 45 : 0 }}
             transition={{ duration: 0.3 }}
             onClick={toggleExpanded}
-            className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 bg-primary shadow-lg rounded-full h-12 w-12 flex items-center justify-center border-2 border-background text-primary-foreground focus:outline-none z-10"
+            onBlur={() => {
+              // Close expanded menu when user taps elsewhere
+              setTimeout(() => {
+                if (navExpanded) setNavExpanded(false);
+              }, 150); // Short delay to allow clicks to register
+            }}
+            className="absolute left-1/4 -translate-x-1/2 top-0 -translate-y-1/2 bg-primary shadow-lg rounded-full h-12 w-12 flex items-center justify-center border-2 border-background text-primary-foreground focus:outline-none z-10"
           >
             <Plus className="h-4 w-4" />
           </motion.button>
