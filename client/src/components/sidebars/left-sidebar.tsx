@@ -127,7 +127,7 @@ export default function LeftSidebar() {
   }
 
   return (
-    <div className="w-[243px] bg-white p-4 hidden md:block">
+    <div className="w-[220px] bg-white p-3 hidden md:block">
       <div className="space-y-4">
 
         <nav className="space-y-4">
@@ -158,9 +158,9 @@ export default function LeftSidebar() {
                   )}
                 </div>
 
-                {/* Category items */}
+                {/* Category items with reduced left padding */}
                 {isExpanded && (
-                  <div className="pl-6 space-y-1">
+                  <div className="pl-3 space-y-1">
                     {items.map((item) => {
                       const Icon = item.icon ? getIcon(item.icon) : null;
                       
@@ -168,10 +168,10 @@ export default function LeftSidebar() {
                         <Link key={`${category}-${item.id}`} href={item.url}>
                           <Button
                             variant="ghost"
-                            className="w-full justify-start hover:bg-orange-50/40 rounded-xl h-8 text-sm"
+                            className="w-full justify-start hover:bg-orange-50/40 rounded-xl h-8 text-sm px-2"
                           >
-                            {Icon && <Icon className="mr-2 h-4 w-4" />}
-                            {item.label}
+                            {Icon && <Icon className="mr-1.5 h-4 w-4 flex-shrink-0" />}
+                            <span className="truncate">{item.label}</span>
                           </Button>
                         </Link>
                       );

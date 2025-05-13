@@ -52,7 +52,7 @@ export default function RightSidebar() {
   }, [refetch]);
 
   return (
-    <div className="w-[280px] p-4 hidden lg:flex flex-col space-y-6">
+    <div className="w-[240px] p-2 hidden lg:flex flex-col space-y-4">
       {/* Discover Creators Section */}
       <Card className="overflow-hidden border-primary/20">
         <CardHeader className="pb-2 pt-4 px-4 bg-gradient-to-r from-primary/10 to-primary/5">

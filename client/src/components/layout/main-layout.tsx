@@ -61,19 +61,19 @@ export default function MainLayout({ children }: MainLayoutProps) {
       </div>
       <MainHeader />
       <div className="flex flex-col lg:flex-row">
-        <div className="hidden lg:block lg:w-[15%] lg:flex-shrink-0">
+        <div className="hidden lg:block lg:max-w-[220px] lg:flex-shrink-0">
           <div className="sticky top-0 h-[calc(100vh-4rem)] overflow-y-auto hide-scrollbar">
             <LeftSidebar />
           </div>
         </div>
 
-        <main className="flex-1 p-4 lg:p-6 pb-20 md:pb-4 lg:w-[70%]">
+        <main className="flex-1 p-4 lg:p-6 pb-20 md:pb-4">
           <div className="rounded-xl w-full mx-auto">
             {children}
           </div>
         </main>
 
-        <div className="hidden lg:block lg:w-[15%] lg:flex-shrink-0">
+        <div className="hidden lg:block lg:max-w-[240px] lg:flex-shrink-0">
           <div className="sticky top-0 h-[calc(100vh-4rem)] overflow-y-auto hide-scrollbar">
             <RightSidebar />
           </div>
