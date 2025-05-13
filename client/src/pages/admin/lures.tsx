@@ -16,14 +16,26 @@ export function AdminLuresPage() {
   const [search, setSearch] = useState('');
   
   // Fetch all lures for admin
-  const { data: lures, isLoading } = useQuery({
+  const { data: lures, isLoading, error } = useQuery({
     queryKey: ['/api/admin/lures'],
+    retry: false, // Don't retry on 403 errors
+    // TanStack Query v5 doesn't support onError at this level, we'll handle errors with an empty array fallback
   });
 
-  const filteredLures = lures?.filter((lure: any) => 
-    lure.name.toLowerCase().includes(search.toLowerCase()) ||
-    lure.description.toLowerCase().includes(search.toLowerCase())
-  ) || [];
+  // Handle null/undefined data safely by providing an empty array as fallback
+  const lureData = Array.isArray(lures) ? lures : [];
+  
+  // Log error if needed but keep app running
+  if (error) {
+    console.error('Error fetching lures:', error);
+  }
+  
+  const filteredLures = lureData.length > 0 
+    ? lureData.filter((lure: any) => 
+        (lure.name?.toLowerCase() || '').includes(search.toLowerCase()) ||
+        (lure.description?.toLowerCase() || '').includes(search.toLowerCase())
+      ) 
+    : [];
 
   const handleDeleteLure = async (id: number) => {
     if (!confirm('Are you sure you want to delete this lure?')) {
@@ -39,7 +51,7 @@ export function AdminLuresPage() {
       });
 
       if (response.ok) {
-        queryClient.invalidateQueries({ queryKey: ['/api/lures/admin'] });
+        queryClient.invalidateQueries({ queryKey: ['/api/admin/lures'] });
         toast({
           title: 'Lure Deleted',
           description: 'The lure has been successfully deleted.',
@@ -160,7 +172,7 @@ export function AdminLuresPage() {
           columns={columns} 
           data={filteredLures}
           isLoading={isLoading}
-          noResultsMessage="No lures found"
+          noResultsMessage={error ? "Error loading lures. Please check your permissions." : "No lures found"}
         />
       </div>
     </AdminLayout>
