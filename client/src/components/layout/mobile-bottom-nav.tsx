@@ -247,22 +247,24 @@ export function MobileBottomNav() {
             })}
           </div>
 
-          {/* Centered floating action button */}
-          <motion.button
-            whileTap={{ scale: 0.9 }}
-            animate={{ rotate: navExpanded ? 45 : 0 }}
-            transition={{ duration: 0.3 }}
-            onClick={toggleExpanded}
-            onBlur={() => {
-              // Close expanded menu when user taps elsewhere
-              setTimeout(() => {
-                if (navExpanded) setNavExpanded(false);
-              }, 150); // Short delay to allow clicks to register
-            }}
-            className="absolute left-1/2 -translate-x-1/2 top-0 -translate-y-1/2 bg-primary shadow-lg rounded-full h-12 w-12 flex items-center justify-center border-2 border-background text-primary-foreground focus:outline-none z-10"
-          >
-            <Plus className="h-4 w-4" />
-          </motion.button>
+          {/* Centered floating action button with improved positioning */}
+          <div className="absolute inset-x-0 top-0 flex justify-center z-10">
+            <motion.button
+              whileTap={{ scale: 0.9 }}
+              animate={{ rotate: navExpanded ? 45 : 0 }}
+              transition={{ duration: 0.3 }}
+              onClick={toggleExpanded}
+              onBlur={() => {
+                // Close expanded menu when user taps elsewhere
+                setTimeout(() => {
+                  if (navExpanded) setNavExpanded(false);
+                }, 150); // Short delay to allow clicks to register
+              }}
+              className="absolute -translate-y-1/2 bg-primary shadow-lg rounded-full h-12 w-12 flex items-center justify-center border-2 border-background text-primary-foreground focus:outline-none"
+            >
+              <Plus className="h-4 w-4" />
+            </motion.button>
+          </div>
           
           {/* Admin panel button - positioned absolutely on the right if user is admin */}
           {user?.isAdmin && (
