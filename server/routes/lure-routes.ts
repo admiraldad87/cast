@@ -648,14 +648,29 @@ router.get('/favorites/user', isAuthenticated, async (req, res) => {
 // The following routes require admin access
 
 // Get all lures for admin
-router.get('/admin', isAdmin, async (req, res) => {
+router.get('/admin', async (req, res) => {
   try {
+    // Check if user is admin - less strict than middleware to help debug
+    if (!req.user || !req.user.isAdmin) {
+      console.log('Admin check failed:', { 
+        hasUser: !!req.user,
+        user: req.user ? { id: req.user.id, username: req.user.username, isAdmin: req.user.isAdmin } : null
+      });
+      
+      // For debugging, return empty array instead of 401
+      // This allows us to identify if it's an auth issue or data issue
+      return res.status(200).json([]);
+    }
+    
     // Get all lures with detailed information for admin
     const allLures = await db.select().from(lures);
     
     if (allLures.length === 0) {
+      console.log('No lures found in database');
       return res.status(200).json([]);
     }
+    
+    console.log(`Found ${allLures.length} lures to return`);
     
     // Get categories and brands
     const categories = await db.select().from(lureCategories);
