@@ -1,4 +1,3 @@
-
 import React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useUser } from "@/hooks/use-user";
@@ -8,6 +7,7 @@ import { ChartContainer, ChartTooltip } from "@/components/ui/chart";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from "recharts";
 import { Users, Video, ThumbsUp, MessageSquare, TrendingUp } from "lucide-react";
 import TestEmailComponent from "@/components/admin/test-email";
+import { DebugStats } from '@/components/admin/debug-stats';
 
 interface CurrentStats {
   totalUsers: number;
@@ -103,7 +103,7 @@ export default function AdminPage() {
   return (
     <div className="p-6 space-y-6">
       <h2 className="text-3xl font-bold mb-8">Analytics Dashboard</h2>
-      
+
       {/* Social Login Restriction Notice */}
       <Card className="bg-amber-50 border-amber-300 mb-8">
         <CardHeader className="pb-2">
@@ -125,7 +125,7 @@ export default function AdminPage() {
           </p>
         </CardContent>
       </Card>
-      
+
       {/* Main Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <Card className="bg-white/50 backdrop-blur">
@@ -140,7 +140,7 @@ export default function AdminPage() {
             </p>
           </CardContent>
         </Card>
-        
+
         <Card className="bg-white/50 backdrop-blur">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium">Total Casts</CardTitle>
@@ -224,7 +224,7 @@ export default function AdminPage() {
           </CardContent>
         </Card>
       </div>
-      
+
       {/* Email Testing Section */}
       <div className="mt-6">
         <h3 className="text-xl font-bold mb-4">Email Configuration</h3>
@@ -234,6 +234,9 @@ export default function AdminPage() {
           </div>
         </div>
       </div>
+      <div className="border-t mt-8 pt-8">
+          <DebugStats />
+        </div>
     </div>
   );
 }
