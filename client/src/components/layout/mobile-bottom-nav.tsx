@@ -44,10 +44,10 @@ export function MobileBottomNav() {
     return null;
   }
 
-  // Define the main navigation items (removed Home, showing items evenly on both sides of the center button)
+  // Define the main navigation items for a 4-column layout with Home removed
   const mainNavItems = [
     { id: 'creeks', label: 'Creeks', icon: Map, href: '/creeks' },
-    // Middle position is reserved for the floating action button
+    { id: 'action', label: 'Action', icon: Plus, href: '#' }, // Placeholder for the action button
     { id: 'casts', label: 'Casts', icon: Cast, href: '/casts' },
     { id: 'more', label: 'More', icon: Menu, href: '/menu' },
   ];
@@ -199,73 +199,65 @@ export function MobileBottomNav() {
         <div className="w-full bg-background border-t border-border h-[70px] relative">
           {/* Evenly spaced 4-column navigation grid */}
           <div className="grid grid-cols-4 h-full">
-            {/* First nav item: Creeks */}
-            <Link href={mainNavItems[0].href}>
-              <motion.div
-                whileTap={{ scale: 0.9 }}
-                className={`
-                  flex flex-col items-center justify-center h-full
-                  ${isActive(mainNavItems[0].href) ? 'text-primary' : 'text-muted-foreground'}
-                `}
-              >
-                <div 
-                  className={`
-                    p-1.5 rounded-full mb-0.5 transition-all duration-200
-                    ${isActive(mainNavItems[0].href) ? 'bg-primary/10' : ''}
-                  `}
-                >
-                  <Map className={`h-4 w-4 transition-all duration-200 ${isActive(mainNavItems[0].href) ? 'scale-110' : ''}`} />
-                </div>
-                <span className="text-[9px] font-medium">{mainNavItems[0].label}</span>
-              </motion.div>
-            </Link>
-            
-            {/* Second nav item: Action button placeholder */}
-            <div className="flex items-center justify-center">
-              {/* Empty space for the floating action button */}
-            </div>
-            
-            {/* Third item: Casts */}
-            <Link href={mainNavItems[1].href}>
-              <motion.div
-                whileTap={{ scale: 0.9 }}
-                className={`
-                  flex flex-col items-center justify-center h-full
-                  ${isActive(mainNavItems[1].href) ? 'text-primary' : 'text-muted-foreground'}
-                `}
-              >
-                <div 
-                  className={`
-                    p-1.5 rounded-full mb-0.5 transition-all duration-200
-                    ${isActive(mainNavItems[1].href) ? 'bg-primary/10' : ''}
-                  `}
-                >
-                  <Cast className={`h-4 w-4 transition-all duration-200 ${isActive(mainNavItems[1].href) ? 'scale-110' : ''}`} />
-                </div>
-                <span className="text-[9px] font-medium">{mainNavItems[1].label}</span>
-              </motion.div>
-            </Link>
-            
-            {/* Fourth item: More sheet trigger */}
-            <Sheet>
-              <SheetTrigger asChild>
-                <motion.div
-                  whileTap={{ scale: 0.9 }}
-                  className="flex flex-col items-center justify-center h-full text-muted-foreground"
-                >
-                  <div className="p-1.5 rounded-full mb-0.5">
-                    <Menu className="h-4 w-4" />
+            {/* Map over the nav items and render them */}
+            {mainNavItems.map((item, index) => {
+              // For the action button (index 1), we render a special placeholder
+              if (index === 1) {
+                return (
+                  <div key={item.id} className="flex items-center justify-center">
+                    {/* Empty space for floating action button */}
                   </div>
-                  <span className="text-[9px] font-medium">More</span>
-                </motion.div>
-              </SheetTrigger>
-              <SheetContent side="right" className="w-full max-w-sm p-0">
-                <MobileMenu />
-              </SheetContent>
-            </Sheet>
+                );
+              }
+              
+              // For the More menu item (last item), render with Sheet trigger
+              if (index === mainNavItems.length - 1) {
+                return (
+                  <Sheet key={item.id}>
+                    <SheetTrigger asChild>
+                      <motion.div
+                        whileTap={{ scale: 0.9 }}
+                        className="flex flex-col items-center justify-center h-full text-muted-foreground"
+                      >
+                        <div className="p-1.5 rounded-full mb-0.5">
+                          <item.icon className="h-4 w-4" />
+                        </div>
+                        <span className="text-[9px] font-medium">{item.label}</span>
+                      </motion.div>
+                    </SheetTrigger>
+                    <SheetContent side="right" className="w-full max-w-sm p-0">
+                      <MobileMenu />
+                    </SheetContent>
+                  </Sheet>
+                );
+              }
+              
+              // For all other nav items, render as normal
+              return (
+                <Link key={item.id} href={item.href}>
+                  <motion.div
+                    whileTap={{ scale: 0.9 }}
+                    className={`
+                      flex flex-col items-center justify-center h-full
+                      ${isActive(item.href) ? 'text-primary' : 'text-muted-foreground'}
+                    `}
+                  >
+                    <div 
+                      className={`
+                        p-1.5 rounded-full mb-0.5 transition-all duration-200
+                        ${isActive(item.href) ? 'bg-primary/10' : ''}
+                      `}
+                    >
+                      <item.icon className={`h-4 w-4 transition-all duration-200 ${isActive(item.href) ? 'scale-110' : ''}`} />
+                    </div>
+                    <span className="text-[9px] font-medium">{item.label}</span>
+                  </motion.div>
+                </Link>
+              );
+            })}
           </div>
 
-          {/* Centered floating action button - second column position */}
+          {/* Center column action button */}
           <motion.button
             whileTap={{ scale: 0.9 }}
             animate={{ rotate: navExpanded ? 45 : 0 }}
