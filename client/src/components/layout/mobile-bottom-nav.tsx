@@ -44,17 +44,17 @@ export function MobileBottomNav() {
     return null;
   }
 
-  // Define the main navigation items for a 4-column layout with Home removed
+  // Define the main navigation items for a 4-column layout - these will be displayed evenly
   const mainNavItems = [
     { id: 'creeks', label: 'Creeks', icon: Map, href: '/creeks' },
-    { id: 'action', label: 'Action', icon: Plus, href: '#' }, // Placeholder for the action button
+    { id: 'lures', label: 'Lures', icon: Fish, href: '/lures' },
     { id: 'casts', label: 'Casts', icon: Cast, href: '/casts' },
     { id: 'more', label: 'More', icon: Menu, href: '/menu' },
   ];
   
-  // Define the expanded action menu items (quick actions when menu button is clicked)
+  // Define the expanded action menu items (quick actions when + button is clicked)
   const expandedNavItems = [
-    { id: 'lures', label: 'Lures', icon: Fish, href: '/lures' },
+    { id: 'add-cast', label: 'Add Cast', icon: Cast, href: '/add-cast' },
     { id: 'search', label: 'Search', icon: Search, href: '/search' },
     { id: 'equipment', label: 'Equipment', icon: Package, href: '/equipment' },
   ];
@@ -195,21 +195,11 @@ export function MobileBottomNav() {
           )}
         </AnimatePresence>
 
-        {/* Main bottom bar with centered action button */}
+        {/* Main bottom bar with 4 equal columns and centered floating action button */}
         <div className="w-full bg-background border-t border-border h-[70px] relative">
-          {/* Evenly spaced 4-column navigation grid */}
+          {/* True 4-column layout */}
           <div className="grid grid-cols-4 h-full">
-            {/* Map over the nav items and render them */}
             {mainNavItems.map((item, index) => {
-              // For the action button (index 1), we render a special placeholder
-              if (index === 1) {
-                return (
-                  <div key={item.id} className="flex items-center justify-center">
-                    {/* Empty space for floating action button */}
-                  </div>
-                );
-              }
-              
               // For the More menu item (last item), render with Sheet trigger
               if (index === mainNavItems.length - 1) {
                 return (
@@ -257,7 +247,7 @@ export function MobileBottomNav() {
             })}
           </div>
 
-          {/* Centered action button - positioned absolutely in the middle */}
+          {/* Centered floating action button */}
           <motion.button
             whileTap={{ scale: 0.9 }}
             animate={{ rotate: navExpanded ? 45 : 0 }}
