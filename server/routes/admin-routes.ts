@@ -76,76 +76,15 @@ router.get('/api/admin/job-status/:jobId', checkPermission('admin'), async (req,
 // DEPRECATED: Admin endpoint for lure management 
 // This route is now handled by the dedicated admin lure routes controller
 // in server/routes/admin/lure-routes.ts, registered at '/api/admin'
-/*
-router.get('/api/admin/lures', checkPermission('admin'), async (req, res) => {
-  try {
-    console.log('Admin lures endpoint hit, checking authentication...');
-
-    // Get all lures with detailed information for admin
-    const allLures = await db.select().from(lures);
-    
-    if (allLures.length === 0) {
-      console.log('No lures found in database');
-      return res.status(200).json([]);
-    }
-    
-    console.log(`Found ${allLures.length} lures to return`);
-    
-    // Get categories and brands
-    const categories = await db.select().from(lureCategories);
-    const brands = await db.select().from(lureBrands);
-    
-    // Get lure IDs
-    const lureIds = allLures.map(lure => lure.id);
-    
-    // Get review stats for all lures
-    const reviewStats = await db
-      .select({
-        lureId: lureReviews.lureId,
-        reviewCount: count(),
-        averageRating: sql`AVG(${lureReviews.rating})`,
-      })
-      .from(lureReviews)
-      .where(inArray(lureReviews.lureId, lureIds))
-      .groupBy(lureReviews.lureId);
-    
-    // Get images for all lures
-    const images = await db
-      .select()
-      .from(lureImages)
-      .where(inArray(lureImages.lureId, lureIds));
-*/
-    
-/*
-    // Map lures with additional information
-    const luresWithDetails = allLures.map(lure => {
-      const category = categories.find(c => c.id === lure.categoryId);
-      const brand = brands.find(b => b.id === lure.brandId);
-      const stats = reviewStats.find(s => s.lureId === lure.id);
-      const lureImages = images.filter(img => img.lureId === lure.id);
-      
-      // Find primary image
-      const primaryImage = lureImages.find(img => img.isPrimary);
-      const featuredImage = primaryImage ? 
-        primaryImage.imageUrl : 
-        (lureImages.length > 0 ? lureImages[0].imageUrl : null);
-      
-      return {
-        ...lure,
-        categoryName: category?.name || null,
-        brandName: brand?.name || null,
-        reviewCount: stats?.reviewCount || 0,
-        averageRating: stats?.averageRating || 0,
-        featuredImage,
-      };
-    });
-    
-    res.status(200).json(luresWithDetails);
-  } catch (error) {
-    console.error('Error fetching lures for admin:', error);
-    res.status(500).json({ error: 'Failed to fetch lures' });
-  }
-});
-*/
+// The route has been commented out to avoid duplication, but keeping the
+// reference here for documentation purposes.
+/**
+ * Original route - REPLACED by dedicated controller
+ * 
+ * router.get('/api/admin/lures', checkPermission('admin'), async (req, res) => {
+ *   // Get all lures with detailed information for admin
+ *   // This route is now handled in server/routes/admin/lure-routes.ts
+ * });
+ */
 
 export default router;
