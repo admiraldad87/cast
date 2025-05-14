@@ -21,6 +21,7 @@ import lureRoutes from "./routes/lure-routes";
 import lurePricesRoutes from "./routes/lure-prices-routes"; // New route for lure price tracking
 import themesRoutes from "./routes/themes";
 import adminRoutes from "./routes/admin-routes";
+import adminLureRoutes from "./routes/admin/lure-routes"; // New admin lure management routes
 import countyRoutes from "./routes/county-routes";
 import seoRoutes from "./routes/seo-routes";
 import creatorTypesRoutes from "./routes/admin/creator-types";
@@ -8423,6 +8424,10 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   // Lure catalog system
   app.use('/api/lures', lureRoutes);
   app.use('/api/lure-prices', lurePricesRoutes); // Add lure price tracking system
+  
+  // Admin lure management system - consistent route structure
+  app.use('/api/admin', adminLureRoutes); // New consolidated admin lure routes
+  
   app.use('/api/themes', themesRoutes);
   app.use('/api/notifications', notificationRoutes);
   app.use('/api/seo', seoRoutes); // Add SEO management routes
@@ -8431,13 +8436,19 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   app.use('/api/tutorials', tutorialRoutes); // Add tutorial routes
   registerCreatorImportRoutes(app); // Add creator import routes
   
-  // ADMIN LURE SOURCES ROUTING FIXES
+  // ADMIN LURE MANAGEMENT FRONTEND ROUTES
   
-  // Frontend route configurations - handle all possible path variations
+  // Serve index.html for all admin lure management routes to enable client-side routing
   app.get([
+    '/admin/lures',
+    '/admin/lures/',
+    '/admin/lures/*',
     '/admin/lure-sources',
     '/admin/lure-sources/',
-    '/admin/lure-sources/*'
+    '/admin/lure-sources/*',
+    '/admin/lure-analytics',
+    '/admin/lure-analytics/',
+    '/admin/lure-analytics/*'
   ], (req, res) => {
     // This is just a frontend route, we serve the SPA
     res.sendFile('index.html', { root: './client/dist' });

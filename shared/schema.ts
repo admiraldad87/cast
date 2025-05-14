@@ -1330,6 +1330,19 @@ export const lureScrapingLogs = pgTable("lure_scraping_logs", {
   logDetails: json("log_details"),
 });
 
+// Lure click tracking for analytics
+export const lureClickTracking = pgTable("lure_click_tracking", {
+  id: serial("id").primaryKey(),
+  lureId: integer("lure_id").references(() => lures.id, { onDelete: "cascade" }).notNull(),
+  userId: integer("user_id").references(() => users.id),
+  sourceId: integer("source_id").references(() => lureSources.id),
+  clickType: text("click_type", { enum: ["view", "price_click", "affiliate_click"] }).notNull(),
+  userAgent: text("user_agent"),
+  ipAddress: text("ip_address"),
+  referer: text("referer"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // Relations
 export const lureSourcesRelations = relations(lureSources, ({ many, one }) => ({
   prices: many(lurePrices),
@@ -1390,6 +1403,7 @@ export type LurePrice = typeof lurePrices.$inferSelect;
 export type LurePriceHistory = typeof lurePriceHistory.$inferSelect;
 export type UserPriceAlert = typeof userPriceAlerts.$inferSelect;
 export type LureScrapingLog = typeof lureScrapingLogs.$inferSelect;
+export type LureClickTracking = typeof lureClickTracking.$inferSelect;
 
 // Insert types for price tracking system tables
 export type InsertLureSource = typeof lureSources.$inferInsert;
@@ -1397,6 +1411,7 @@ export type InsertLurePrice = typeof lurePrices.$inferInsert;
 export type InsertLurePriceHistory = typeof lurePriceHistory.$inferInsert;
 export type InsertUserPriceAlert = typeof userPriceAlerts.$inferInsert;
 export type InsertLureScrapingLog = typeof lureScrapingLogs.$inferInsert;
+export type InsertLureClickTracking = typeof lureClickTracking.$inferInsert;
 
 // Insert schemas for price tracking system tables
 export const insertLureSourceSchema = createInsertSchema(lureSources);
@@ -1404,6 +1419,7 @@ export const insertLurePriceSchema = createInsertSchema(lurePrices);
 export const insertLurePriceHistorySchema = createInsertSchema(lurePriceHistory);
 export const insertUserPriceAlertSchema = createInsertSchema(userPriceAlerts);
 export const insertLureScrapingLogSchema = createInsertSchema(lureScrapingLogs);
+export const insertLureClickTrackingSchema = createInsertSchema(lureClickTracking);
 
 // Select schemas for price tracking system tables
 export const selectLureSourceSchema = createSelectSchema(lureSources);
@@ -1411,6 +1427,7 @@ export const selectLurePriceSchema = createSelectSchema(lurePrices);
 export const selectLurePriceHistorySchema = createSelectSchema(lurePriceHistory);
 export const selectUserPriceAlertSchema = createSelectSchema(userPriceAlerts);
 export const selectLureScrapingLogSchema = createSelectSchema(lureScrapingLogs);
+export const selectLureClickTrackingSchema = createSelectSchema(lureClickTracking);
 export type InsertLureBrand = z.infer<typeof insertLureBrandSchema>;
 export type InsertLureCategory = z.infer<typeof insertLureCategorySchema>;
 export type InsertLure = z.infer<typeof insertLureSchema>;
