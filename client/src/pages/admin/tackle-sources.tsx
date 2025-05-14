@@ -28,7 +28,7 @@ interface TackleSource {
   createdBy?: number;
 }
 
-export function AdminTackleSourcesPage() {
+export default function AdminTackleSourcesPage() {
   const { toast } = useToast();
   const helmetContext = {};
   const [search, setSearch] = useState('');
