@@ -678,6 +678,16 @@ function Router() {
           )}
         />
         <Route
+          path="/admin/tackle-sources"
+          component={() => (
+            <ProtectedRoute
+              component={AdminTackleSourcesPage}
+              requireAdmin
+              layout={AdminLayout}
+            />
+          )}
+        />
+        <Route
           path="/admin/tutorial-management"
           component={() => (
             <Suspense
