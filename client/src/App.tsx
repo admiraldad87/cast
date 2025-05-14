@@ -46,6 +46,7 @@ import LuresPage from "@/pages/lures";
 import AdminLuresPage from "@/pages/admin/lures";
 import LureFormPage from "@/pages/admin/lure-form";
 import LurePriceTrackerPage from "@/pages/lures/price-tracker";
+import AdminTackleSourcesPage from "@/pages/admin/tackle-sources";
 import ThemeManager from "@/pages/admin/theme-manager";
 import ThemeManagementPage from "@/pages/admin/theme-management";
 import CreekImport from "@/pages/admin/creek-import";
@@ -519,6 +520,16 @@ function Router() {
           component={() => (
             <ProtectedRoute
               component={AdminLuresPage}
+              requireAdmin
+              layout={AdminLayout}
+            />
+          )}
+        />
+        <Route
+          path="/admin/tackle-sources"
+          component={() => (
+            <ProtectedRoute
+              component={AdminTackleSourcesPage}
               requireAdmin
               layout={AdminLayout}
             />

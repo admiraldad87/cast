@@ -9,6 +9,25 @@ import { useToast } from '@/hooks/use-toast';
 import AdminLayout from '@/components/layouts/AdminLayout';
 import { useTackleSources } from '@/hooks/use-tackle-sources';
 
+interface TackleSource {
+  id: number;
+  name: string;
+  url: string;
+  logoUrl?: string;
+  description?: string;
+  isActive: boolean;
+  apiKey?: string;
+  apiEndpoint?: string;
+  affiliation?: boolean;
+  affiliateCode?: string;
+  parseInstructions?: Record<string, any>;
+  lastScrapedAt?: string;
+  scrapingFrequencyHours?: number;
+  createdAt?: string;
+  updatedAt?: string;
+  createdBy?: number;
+}
+
 export function AdminTackleSourcesPage() {
   const { toast } = useToast();
   const helmetContext = {};
@@ -23,7 +42,7 @@ export function AdminTackleSourcesPage() {
   } = useTackleSources();
 
   // Filter sources based on search
-  const filteredSources = sources?.filter(source => 
+  const filteredSources = sources?.filter((source: TackleSource) => 
     source.name.toLowerCase().includes(search.toLowerCase()) ||
     source.url.toLowerCase().includes(search.toLowerCase())
   ) ?? [];
@@ -36,7 +55,7 @@ export function AdminTackleSourcesPage() {
     {
       accessorKey: 'url',
       header: 'URL',
-      cell: ({ row }) => (
+      cell: ({ row }: { row: { original: TackleSource } }) => (
         <a 
           href={row.original.url} 
           target="_blank" 
@@ -50,7 +69,7 @@ export function AdminTackleSourcesPage() {
     {
       accessorKey: 'isActive',
       header: 'Status',
-      cell: ({ row }) => (
+      cell: ({ row }: { row: { original: TackleSource } }) => (
         <Badge variant={row.original.isActive ? 'default' : 'outline'}>
           {row.original.isActive ? 'Active' : 'Inactive'}
         </Badge>
@@ -59,7 +78,7 @@ export function AdminTackleSourcesPage() {
     {
       accessorKey: 'lastScrapedAt',
       header: 'Last Scraped',
-      cell: ({ row }) => (
+      cell: ({ row }: { row: { original: TackleSource } }) => (
         <span>
           {row.original.lastScrapedAt 
             ? new Date(row.original.lastScrapedAt).toLocaleString()
@@ -70,7 +89,7 @@ export function AdminTackleSourcesPage() {
     {
       accessorKey: 'actions',
       header: 'Actions',
-      cell: ({ row }) => (
+      cell: ({ row }: { row: { original: TackleSource } }) => (
         <div className="flex gap-2">
           <Button 
             onClick={() => triggerScraping(row.original.id)} 
