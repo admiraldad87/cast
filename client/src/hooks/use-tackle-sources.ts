@@ -1,8 +1,8 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { apiRequest } from '@/lib/queryClient';
+import { useState } from 'react';
+import { useQuery, useMutation } from '@tanstack/react-query';
+import { apiRequest, queryClient } from '@/lib/queryClient';
 import { useToast } from '@/hooks/use-toast';
 
-// Types
 interface TackleSource {
   id: number;
   name: string;
@@ -59,126 +59,111 @@ interface LogsResponse {
 }
 
 export function useTackleSources() {
-  const queryClient = useQueryClient();
   const { toast } = useToast();
-
-  // API endpoint for tackle sources
-  const API_ENDPOINT = '/api/admin/tackle-sources';
+  const [logsPage, setLogsPage] = useState(1);
+  const [logsLimit, setLogsLimit] = useState(10);
   
-  // Get all sources (including inactive ones)
-  const { data: sources, isLoading: sourcesLoading } = useQuery<TackleSource[]>({
-    queryKey: [API_ENDPOINT],
-  });
-
-  // Create a new source
-  const createSourceMutation = useMutation({
-    mutationFn: async (data: CreateSourceData) => {
-      const response = await apiRequest("POST", API_ENDPOINT, data);
-      return response.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [API_ENDPOINT] });
-      toast({
-        title: 'Source Created',
-        description: 'The new tackle source has been created successfully.',
-      });
-    },
-    onError: (error: Error) => {
-      toast({
-        title: 'Failed to Create Source',
-        description: error.message,
-        variant: 'destructive',
-      });
-    },
-  });
-
-  // Update an existing source
-  const updateSourceMutation = useMutation({
-    mutationFn: async ({ id, data }: { id: number; data: Partial<CreateSourceData> }) => {
-      const response = await apiRequest("PUT", `${API_ENDPOINT}/${id}`, data);
-      return response.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [API_ENDPOINT] });
-      toast({
-        title: 'Source Updated',
-        description: 'The tackle source has been updated successfully.',
-      });
-    },
-    onError: (error: Error) => {
-      toast({
-        title: 'Failed to Update Source',
-        description: error.message,
-        variant: 'destructive',
-      });
-    },
-  });
-
-  // Delete a source
-  const deleteSourceMutation = useMutation({
-    mutationFn: async (id: number) => {
-      const response = await apiRequest("DELETE", `${API_ENDPOINT}/${id}`);
-      return response.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [API_ENDPOINT] });
-      toast({
-        title: 'Source Deleted',
-        description: 'The tackle source has been deleted successfully.',
-      });
-    },
-    onError: (error: Error) => {
-      toast({
-        title: 'Failed to Delete Source',
-        description: error.message,
-        variant: 'destructive',
-      });
-    },
-  });
-
-  // Trigger price scraping for a specific source
-  const triggerScrapingMutation = useMutation({
-    mutationFn: async (id: number) => {
-      const response = await apiRequest("POST", `${API_ENDPOINT}/${id}/scrape`);
-      return response.json();
-    },
-    onSuccess: () => {
-      toast({
-        title: 'Scraping Started',
-        description: 'Price scraping has been initiated for the selected source.',
-      });
-      // Don't invalidate the query here because scraping might take time
-      // Instead, we can add a polling mechanism if needed
-    },
-    onError: (error: Error) => {
-      toast({
-        title: 'Failed to Start Scraping',
-        description: error.message,
-        variant: 'destructive',
-      });
-    },
-  });
-
-  // Helper functions that implement the mutations
-  const createSource = (data: CreateSourceData) => {
-    createSourceMutation.mutate(data);
-  };
-
-  const updateSource = (id: number, data: Partial<CreateSourceData>) => {
-    updateSourceMutation.mutate({ id, data });
-  };
-
-  const deleteSource = (id: number) => {
-    // Add confirmation dialog logic here if needed
-    if (window.confirm('Are you sure you want to delete this tackle source? This action cannot be undone.')) {
-      deleteSourceMutation.mutate(id);
+  // Fetch all tackle sources
+  const { 
+    data: sources, 
+    isLoading: sourcesLoading,
+    refetch: refetchSources
+  } = useQuery({
+    queryKey: ['/api/admin/tackle-sources'],
+    queryFn: async () => {
+      const res = await apiRequest('GET', '/api/admin/tackle-sources');
+      return res.json();
     }
+  });
+  
+  // Create a new source
+  const createMutation = useMutation({
+    mutationFn: async (data: CreateSourceData) => {
+      const res = await apiRequest('POST', '/api/admin/tackle-sources', data);
+      return res.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: 'Success',
+        description: 'Tackle source created successfully',
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/tackle-sources'] });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: 'Error',
+        description: `Failed to create tackle source: ${error.message}`,
+        variant: 'destructive',
+      });
+    }
+  });
+  
+  // Update source
+  const updateMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: number, data: Partial<TackleSource> }) => {
+      const res = await apiRequest('PUT', `/api/admin/tackle-sources/${id}`, data);
+      return res.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: 'Success',
+        description: 'Tackle source updated successfully',
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/tackle-sources'] });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: 'Error',
+        description: `Failed to update tackle source: ${error.message}`,
+        variant: 'destructive',
+      });
+    }
+  });
+  
+  // Delete source
+  const deleteMutation = useMutation({
+    mutationFn: async (id: number) => {
+      await apiRequest('DELETE', `/api/admin/tackle-sources/${id}`);
+    },
+    onSuccess: () => {
+      toast({
+        title: 'Success',
+        description: 'Tackle source deleted successfully',
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/tackle-sources'] });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: 'Error',
+        description: `Failed to delete tackle source: ${error.message}`,
+        variant: 'destructive',
+      });
+    }
+  });
+  
+  // Trigger scraping
+  const scrapeMutation = useMutation({
+    mutationFn: async (id: number) => {
+      const res = await apiRequest('POST', `/api/admin/tackle-sources/${id}/scrape`);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/tackle-sources'] });
+    }
+  });
+  
+  // Get logs for a specific source
+  const getSourceLogs = async (sourceId: number, page = logsPage, limit = logsLimit) => {
+    const res = await apiRequest('GET', `/api/admin/tackle-sources/${sourceId}/logs?page=${page}&limit=${limit}`);
+    return res.json() as Promise<LogsResponse>;
   };
-
-  const triggerScraping = (id: number) => {
-    triggerScrapingMutation.mutate(id);
-  };
-
+  
+  // Helper functions to simplify the API
+  const createSource = (data: CreateSourceData) => createMutation.mutate(data);
+  const updateSource = (id: number, data: Partial<TackleSource>) => updateMutation.mutate({ id, data });
+  const deleteSource = (id: number) => deleteMutation.mutate(id);
+  const triggerScraping = (id: number) => scrapeMutation.mutate(id);
+  
   return {
     sources,
     sourcesLoading,
@@ -186,5 +171,11 @@ export function useTackleSources() {
     updateSource,
     deleteSource,
     triggerScraping,
+    getSourceLogs,
+    logsPage,
+    setLogsPage,
+    logsLimit,
+    setLogsLimit,
+    refetchSources
   };
 }

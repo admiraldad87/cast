@@ -47,19 +47,23 @@ export default function AdminTackleSourcesPage() {
     source.url.toLowerCase().includes(search.toLowerCase())
   ) ?? [];
 
+  // Define columns for DataTable
   const columns = [
     {
-      accessorKey: 'name',
-      header: 'Name',
+      accessorKey: "name",
+      header: "Name",
+      cell: ({ row }: { row: { original: TackleSource } }) => (
+        <div className="font-medium">{row.original.name}</div>
+      ),
     },
     {
-      accessorKey: 'url',
-      header: 'URL',
+      accessorKey: "url",
+      header: "URL",
       cell: ({ row }: { row: { original: TackleSource } }) => (
         <a 
           href={row.original.url} 
           target="_blank" 
-          rel="noopener noreferrer" 
+          rel="noopener noreferrer"
           className="text-blue-500 hover:underline"
         >
           {row.original.url}
@@ -67,50 +71,48 @@ export default function AdminTackleSourcesPage() {
       ),
     },
     {
-      accessorKey: 'isActive',
-      header: 'Status',
+      accessorKey: "isActive",
+      header: "Status",
       cell: ({ row }: { row: { original: TackleSource } }) => (
-        <Badge variant={row.original.isActive ? 'default' : 'outline'}>
-          {row.original.isActive ? 'Active' : 'Inactive'}
+        <Badge variant={row.original.isActive ? "default" : "destructive"}>
+          {row.original.isActive ? "Active" : "Inactive"}
         </Badge>
       ),
     },
     {
-      accessorKey: 'lastScrapedAt',
-      header: 'Last Scraped',
+      id: "actions",
+      header: "Actions",
       cell: ({ row }: { row: { original: TackleSource } }) => (
-        <span>
-          {row.original.lastScrapedAt 
-            ? new Date(row.original.lastScrapedAt).toLocaleString()
-            : 'Never'}
-        </span>
-      ),
-    },
-    {
-      accessorKey: 'actions',
-      header: 'Actions',
-      cell: ({ row }: { row: { original: TackleSource } }) => (
-        <div className="flex gap-2">
-          <Button 
-            onClick={() => triggerScraping(row.original.id)} 
-            size="sm"
+        <div className="flex space-x-2">
+          <Button
             variant="outline"
-          >
-            Scrape Now
-          </Button>
-          <Button 
-            onClick={() => updateSource(row.original.id, { isActive: !row.original.isActive })}
-            variant={row.original.isActive ? "destructive" : "default"}
             size="sm"
+            onClick={() => {
+              const updatedSource = { ...row.original, isActive: !row.original.isActive };
+              updateSource(row.original.id, updatedSource);
+            }}
           >
-            {row.original.isActive ? 'Deactivate' : 'Activate'}
+            {row.original.isActive ? "Deactivate" : "Activate"}
           </Button>
-          <Button 
+          <Button
+            variant="outline"
+            size="sm"
             onClick={() => deleteSource(row.original.id)}
-            variant="destructive"
-            size="sm"
           >
             Delete
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              triggerScraping(row.original.id);
+              toast({
+                title: "Scraping initiated",
+                description: `Started scraping from ${row.original.name}`,
+              });
+            }}
+          >
+            Scrape Now
           </Button>
         </div>
       ),
@@ -157,5 +159,3 @@ export default function AdminTackleSourcesPage() {
     </AdminLayout>
   );
 }
-
-export default AdminTackleSourcesPage;
