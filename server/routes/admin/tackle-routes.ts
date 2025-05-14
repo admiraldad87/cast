@@ -6,7 +6,7 @@ import { checkPermission } from '../../middleware/check-permission';
 import { logger } from '../../utils/logger';
 import { db } from '../../db';
 import { lureSources, lurePrices, lurePriceHistory, lureScrapingLogs } from '@shared/schema';
-import { eq, desc } from 'drizzle-orm';
+import { eq, desc, sql } from 'drizzle-orm';
 import { isAuthenticated, isAdmin } from '../../middleware/auth';
 import { PriceScraper } from '../../utils/price-scraper';
 

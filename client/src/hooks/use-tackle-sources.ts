@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { apiRequest } from '@/lib/query-client';
+import { apiRequest } from '@/lib/queryClient';
 import { useToast } from '@/hooks/use-toast';
 
 // Types
@@ -73,11 +73,7 @@ export function useTackleSources() {
   // Create a new source
   const createSourceMutation = useMutation({
     mutationFn: async (data: CreateSourceData) => {
-      const response = await apiRequest(API_ENDPOINT, {
-        method: 'POST',
-        body: JSON.stringify(data),
-        headers: { 'Content-Type': 'application/json' }
-      });
+      const response = await apiRequest("POST", API_ENDPOINT, data);
       return response.json();
     },
     onSuccess: () => {
@@ -99,11 +95,7 @@ export function useTackleSources() {
   // Update an existing source
   const updateSourceMutation = useMutation({
     mutationFn: async ({ id, data }: { id: number; data: Partial<CreateSourceData> }) => {
-      const response = await apiRequest(`${API_ENDPOINT}/${id}`, {
-        method: 'PUT',
-        body: JSON.stringify(data),
-        headers: { 'Content-Type': 'application/json' }
-      });
+      const response = await apiRequest("PUT", `${API_ENDPOINT}/${id}`, data);
       return response.json();
     },
     onSuccess: () => {
@@ -125,9 +117,7 @@ export function useTackleSources() {
   // Delete a source
   const deleteSourceMutation = useMutation({
     mutationFn: async (id: number) => {
-      const response = await apiRequest(`${API_ENDPOINT}/${id}`, {
-        method: 'DELETE'
-      });
+      const response = await apiRequest("DELETE", `${API_ENDPOINT}/${id}`);
       return response.json();
     },
     onSuccess: () => {
@@ -149,9 +139,7 @@ export function useTackleSources() {
   // Trigger price scraping for a specific source
   const triggerScrapingMutation = useMutation({
     mutationFn: async (id: number) => {
-      const response = await apiRequest(`${API_ENDPOINT}/${id}/scrape`, {
-        method: 'POST'
-      });
+      const response = await apiRequest("POST", `${API_ENDPOINT}/${id}/scrape`);
       return response.json();
     },
     onSuccess: () => {
