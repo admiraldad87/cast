@@ -1,3 +1,4 @@
+// This comment ensures the JSX runtime is properly imported
 import { useState } from "react";
 import { Bell, Droplet, Heart, Trash2, Coins, Users, Info, MessageCircle, ThumbsUp } from "lucide-react";
 import { formatDistance } from "date-fns";
