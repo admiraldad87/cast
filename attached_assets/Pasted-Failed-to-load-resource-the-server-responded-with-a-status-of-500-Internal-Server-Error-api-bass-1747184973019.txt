@@ -1,0 +1,120 @@
+Failed to load resource: the server responded with a status of 500 (Internal Server Error)
+/api/bass-coins/leaderboard/user-rank:1 
+            
+            
+            Failed to load resource: the server responded with a status of 404 (Not Found)
+/api/tutorials/latest:1 
+            
+            
+            Failed to load resource: the server responded with a status of 400 (Bad Request)
+/api/creators/profile:1 
+            
+            
+            Failed to load resource: the server responded with a status of 404 (Not Found)
+p19-pu-sign-useast8.tiktokcdn-us.com/obj/tos-useast8-p-0068-tx2/oAfQog3eAAucgKhfMv44bfYKFT8qMgi8sPe7J4?lk3s=b59d6b55&x-expires=1745316000&x-signature=C86Cv28oEIG%2BYMcXndCjP3q3LHc%3D&shp=b59d6b55&shcp=-:1 
+            
+            
+            Failed to load resource: the server responded with a status of 403 ()
+/api/creators/profile:1 
+            
+            
+            Failed to load resource: the server responded with a status of 404 (Not Found)
+p19-pu-sign-useast8.tiktokcdn-us.com/obj/tos-useast8-p-0068-tx2/oAfQog3eAAucgKhfMv44bfYKFT8qMgi8sPe7J4?lk3s=b59d6b55&x-expires=1745316000&x-signature=C86Cv28oEIG%2BYMcXndCjP3q3LHc%3D&shp=b59d6b55&shcp=-:1 
+            
+            
+            Failed to load resource: the server responded with a status of 403 ()
+/api/creators/profile:1 
+            
+            
+            Failed to load resource: the server responded with a status of 404 (Not Found)
+/api/creators/profile:1 
+            
+            
+            Failed to load resource: the server responded with a status of 404 (Not Found)
+/api/creeks/popular:1 
+            
+            
+            Failed to load resource: the server responded with a status of 500 (Internal Server Error)
+/api/bass-coins/leaderboard/user-rank:1 
+            
+            
+            Failed to load resource: the server responded with a status of 404 (Not Found)
+/api/tutorials/latest:1 
+            
+            
+            Failed to load resource: the server responded with a status of 400 (Bad Request)
+/api/creators/profile:1 
+            
+            
+            Failed to load resource: the server responded with a status of 404 (Not Found)
+/api/creators/profile:1 
+            
+            
+            Failed to load resource: the server responded with a status of 404 (Not Found)
+/api/seo/by-route?route=%2Fadmin%2Flure-sources:1 
+            
+            
+            Failed to load resource: the server responded with a status of 404 (Not Found)
+/api/creeks/popular:1 
+            
+            
+            Failed to load resource: the server responded with a status of 500 (Internal Server Error)
+/api/bass-coins/leaderboard/user-rank:1 
+            
+            
+            Failed to load resource: the server responded with a status of 404 (Not Found)
+/api/tutorials/latest:1 
+            
+            
+            Failed to load resource: the server responded with a status of 400 (Bad Request)
+/api/creeks/popular:1 
+            
+            
+            Failed to load resource: the server responded with a status of 500 (Internal Server Error)
+/api/bass-coins/leaderboard/user-rank:1 
+            
+            
+            Failed to load resource: the server responded with a status of 404 (Not Found)
+/api/tutorials/latest:1 
+            
+            
+            Failed to load resource: the server responded with a status of 400 (Bad Request)
+/api/creeks/popular:1 
+            
+            
+            Failed to load resource: the server responded with a status of 500 (Internal Server Error)
+/api/bass-coins/leaderboard/user-rank:1 
+            
+            
+            Failed to load resource: the server responded with a status of 404 (Not Found)
+/api/tutorials/latest:1 
+            
+            
+            Failed to load resource: the server responded with a status of 400 (Bad Request)
+[NEW] Explain Console errors by using Copilot in Edge: click
+         
+         to explain an error. 
+        Learn more
+        Don't show again
+queryClient.ts:80 
+            
+            
+            GET https://3910f50e-4493-4eae-aa25-18297b465783-00-mfg2ofrohbc2.picard.replit.dev/api/creeks/popular 500 (Internal Server Error)
+apiRequest @ queryClient.ts:80
+queryFn @ queryClient.ts:133
+fetchFn @ query.ts:429
+run @ retryer.ts:153
+(anonymous) @ retryer.ts:199
+queryClient.ts:80 
+            
+            
+            GET https://3910f50e-4493-4eae-aa25-18297b465783-00-mfg2ofrohbc2.picard.replit.dev/api/bass-coins/leaderboard/user-rank 404 (Not Found)
+apiRequest @ queryClient.ts:80
+queryFn @ queryClient.ts:133
+fetchFn @ query.ts:429
+run @ retryer.ts:153
+(anonymous) @ retryer.ts:199
+queryClient.ts:80 
+            
+            
+            GET https://3910f50e-4493-4eae-aa25-18297b465783-00-mfg2ofrohbc2.picard.replit.dev/api/tutorials/latest 400 (Bad Request)
