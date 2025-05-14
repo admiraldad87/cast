@@ -73,7 +73,10 @@ router.get('/api/admin/job-status/:jobId', checkPermission('admin'), async (req,
   }
 });
 
-// Admin endpoint for lure management
+// DEPRECATED: Admin endpoint for lure management 
+// This route is now handled by the dedicated admin lure routes controller
+// in server/routes/admin/lure-routes.ts, registered at '/api/admin'
+/*
 router.get('/api/admin/lures', checkPermission('admin'), async (req, res) => {
   try {
     console.log('Admin lures endpoint hit, checking authentication...');
@@ -111,7 +114,9 @@ router.get('/api/admin/lures', checkPermission('admin'), async (req, res) => {
       .select()
       .from(lureImages)
       .where(inArray(lureImages.lureId, lureIds));
+*/
     
+/*
     // Map lures with additional information
     const luresWithDetails = allLures.map(lure => {
       const category = categories.find(c => c.id === lure.categoryId);
@@ -141,5 +146,6 @@ router.get('/api/admin/lures', checkPermission('admin'), async (req, res) => {
     res.status(500).json({ error: 'Failed to fetch lures' });
   }
 });
+*/
 
 export default router;
