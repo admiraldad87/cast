@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Helmet } from 'react-helmet';
+import { HelmetProvider, Helmet } from 'react-helmet-async';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { DataTable } from '@/components/ui/data-table';
@@ -13,6 +13,7 @@ import AdminLayout from '@/components/admin/layout';
 
 export function AdminLuresPage() {
   const { toast } = useToast();
+  const helmetContext = {};
   const [search, setSearch] = useState('');
   
   // Fetch all lures for admin
@@ -149,9 +150,11 @@ export function AdminLuresPage() {
   return (
     <AdminLayout>
       <div className="space-y-6">
-        <Helmet>
-          <title>Manage Lures - Admin Dashboard</title>
-        </Helmet>
+        <HelmetProvider context={helmetContext}>
+          <Helmet>
+            <title>Manage Lures - Admin Dashboard</title>
+          </Helmet>
+        </HelmetProvider>
         
         <div className="flex flex-col md:flex-row justify-between items-center gap-4">
           <h1 className="text-2xl font-bold">Manage Lures</h1>
