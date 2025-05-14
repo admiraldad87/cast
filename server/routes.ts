@@ -22,6 +22,7 @@ import lurePricesRoutes from "./routes/lure-prices-routes"; // New route for lur
 import themesRoutes from "./routes/themes";
 import adminRoutes from "./routes/admin-routes";
 import adminLureRoutes from "./routes/admin/lure-routes"; // New admin lure management routes
+import tackleRoutes from "./routes/admin/tackle-routes"; // New tackle sources management routes
 import countyRoutes from "./routes/county-routes";
 import seoRoutes from "./routes/seo-routes";
 import creatorTypesRoutes from "./routes/admin/creator-types";
@@ -8427,6 +8428,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   
   // Admin lure management system - consistent route structure
   app.use('/api/admin', adminLureRoutes); // New consolidated admin lure routes
+  app.use('/api/admin/tackle-sources', tackleRoutes); // New tackle sources management
   
   app.use('/api/themes', themesRoutes);
   app.use('/api/notifications', notificationRoutes);
@@ -8448,7 +8450,10 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     '/admin/lure-sources/*',
     '/admin/lure-analytics',
     '/admin/lure-analytics/',
-    '/admin/lure-analytics/*'
+    '/admin/lure-analytics/*',
+    '/admin/tackle-sources',
+    '/admin/tackle-sources/',
+    '/admin/tackle-sources/*'
   ], (req, res) => {
     // This is just a frontend route, we serve the SPA using the main index.html
     // Since we're using Vite in development mode, we don't need to use client/dist
