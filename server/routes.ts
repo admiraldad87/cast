@@ -8450,8 +8450,10 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     '/admin/lure-analytics/',
     '/admin/lure-analytics/*'
   ], (req, res) => {
-    // This is just a frontend route, we serve the SPA
-    res.sendFile('index.html', { root: './client/dist' });
+    // This is just a frontend route, we serve the SPA using the main index.html
+    // Since we're using Vite in development mode, we don't need to use client/dist
+    // The Vite middleware will handle rendering the application
+    res.sendFile('index.html', { root: './client' });
   });
   
   // Add CMS Pages menu item (one-time endpoint)
