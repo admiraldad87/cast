@@ -70,7 +70,7 @@ export function useLureAdmin() {
   const { toast } = useToast();
 
   // API endpoint with correct path
-  const API_ENDPOINT = '/api/lure-prices/admin/sources';
+  const API_ENDPOINT = '/api/admin/lure-sources';
   
   // Get all sources (including inactive ones)
   const { data: sources, isLoading: sourcesLoading } = useQuery<LureSource[]>({
