@@ -1,11 +1,9 @@
+
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { HelmetProvider, Helmet } from 'react-helmet-async';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { DataTable } from '@/components/ui/data-table';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { useLureAdmin } from '@/hooks/use-lure-admin';
 import AdminLayout from '@/components/layouts/AdminLayout';
@@ -34,7 +32,7 @@ export function AdminLureSourcesPage() {
     {
       accessorKey: 'isActive',
       header: 'Status',
-      cell: ({ row }: any) => (
+      cell: ({ row }) => (
         <Badge variant={row.original.isActive ? 'default' : 'outline'}>
           {row.original.isActive ? 'Active' : 'Inactive'}
         </Badge>
@@ -43,34 +41,33 @@ export function AdminLureSourcesPage() {
     {
       accessorKey: 'actions',
       header: 'Actions',
-      cell: ({ row }: any) => (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" className="h-8 w-8 p-0">
-              <span className="sr-only">Open menu</span>
-              <span className="text-lg">⋮</span>
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuLabel>Actions</DropdownMenuLabel>
-            <DropdownMenuItem onClick={() => triggerScraping(row.original.id)}>
-              Trigger Scraping
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => updateSource(row.original.id, { isActive: !row.original.isActive })}>
-              {row.original.isActive ? 'Deactivate' : 'Activate'}
-            </DropdownMenuItem>
-            <DropdownMenuItem className="text-red-600" onClick={() => deleteSource(row.original.id)}>
-              Delete
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+      cell: ({ row }) => (
+        <div className="flex gap-2">
+          <Button onClick={() => triggerScraping(row.original.id)} size="sm">
+            Scrape
+          </Button>
+          <Button 
+            onClick={() => updateSource(row.original.id, { isActive: !row.original.isActive })}
+            variant="outline"
+            size="sm"
+          >
+            {row.original.isActive ? 'Deactivate' : 'Activate'}
+          </Button>
+          <Button 
+            onClick={() => deleteSource(row.original.id)}
+            variant="destructive"
+            size="sm"
+          >
+            Delete
+          </Button>
+        </div>
       ),
     },
   ];
 
   return (
     <AdminLayout>
-      <div className="space-y-6">
+      <div className="space-y-6 p-6">
         <HelmetProvider context={helmetContext}>
           <Helmet>
             <title>Lure Sources - Admin Dashboard</title>
