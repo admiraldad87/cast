@@ -21,6 +21,43 @@ export class PriceScraper {
   private static notificationService = new NotificationService();
 
   /**
+   * Scrape all active lure sources for price data
+   * This is called by the scheduled cron job
+   */
+  public static async scrapeAllActiveSources(): Promise<void> {
+    try {
+      console.log(`Starting scheduled price scraping for all active sources: ${new Date().toISOString()}`);
+      
+      // Get all active sources
+      const activeSources = await db
+        .select()
+        .from(lureSources)
+        .where(eq(lureSources.isActive, true));
+      
+      console.log(`Found ${activeSources.length} active sources to scrape`);
+      
+      // Scrape each source sequentially to avoid overloading
+      for (const source of activeSources) {
+        try {
+          await PriceScraper.scrapeSource(source.id);
+          // Add a small delay between sources to prevent rate limiting
+          await new Promise(resolve => setTimeout(resolve, 2000));
+        } catch (error) {
+          console.error(`Error scraping source ${source.id} (${source.name}):`, error);
+          // Continue with next source even if one fails
+        }
+      }
+      
+      // After all sources are scraped, check for price alerts
+      await PriceScraper.checkPriceAlerts();
+      
+      console.log(`Completed scheduled price scraping for all sources: ${new Date().toISOString()}`);
+    } catch (error) {
+      console.error('Error in scheduled price scraping:', error);
+    }
+  }
+
+  /**
    * Scrape a specific lure source for price data
    * @param sourceId The ID of the source to scrape
    */
