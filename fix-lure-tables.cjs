@@ -67,126 +67,188 @@ async function getTableCount(tableName) {
 }
 
 /**
- * Migrate data from one table to another with column mapping
+ * Check if a table exists
  */
-async function migrateTable(sourceTable, targetTable, columnMappings) {
-  log(`\nMigrating from ${sourceTable} to ${targetTable}`);
-  
-  // Get record counts before migration
-  const sourceCount = await getTableCount(sourceTable);
-  const targetCountBefore = await getTableCount(targetTable);
-  
-  log(`Records before migration: ${sourceTable} (${sourceCount}), ${targetTable} (${targetCountBefore})`);
-  
-  // Build the column lists for the SQL query
-  const sourceColumns = columnMappings.columns.map(col => col.source).join(', ');
-  const targetColumns = columnMappings.columns.map(col => col.target).join(', ');
-  
-  // If we have unique constraints, use them to avoid duplication
-  let whereClause = '';
-  if (columnMappings.uniqueConstraint) {
-    const constraints = Array.isArray(columnMappings.uniqueConstraint) 
-      ? columnMappings.uniqueConstraint 
-      : [columnMappings.uniqueConstraint];
-    
-    whereClause = 'WHERE NOT EXISTS (SELECT 1 FROM ' + targetTable + ' t WHERE ';
-    whereClause += constraints.map(constraint => {
-      const sourceCol = constraint;
-      const targetCol = constraint.replace(/([A-Z])/g, '_$1').toLowerCase();
-      return `t.${targetCol} = s.${sourceCol}`;
-    }).join(' AND ');
-    whereClause += ')';
-  }
-  
-  // Build and execute the insert query
-  const query = `
-    INSERT INTO ${targetTable} (${targetColumns})
-    SELECT ${sourceColumns}
-    FROM ${sourceTable} s
-    ${whereClause}
-    RETURNING *;
-  `;
-  
+async function tableExists(tableName) {
   try {
-    const result = await executeQuery(query);
-    log(`Migrated ${result.rowCount} records from ${sourceTable} to ${targetTable}`);
-    
-    // Get record count after migration
-    const targetCountAfter = await getTableCount(targetTable);
-    log(`Records after migration: ${targetTable} (${targetCountAfter})`);
-    
-    return result.rowCount;
+    const result = await executeQuery(`
+      SELECT EXISTS (
+        SELECT FROM information_schema.tables 
+        WHERE table_schema = 'public' 
+        AND table_name = $1
+      );
+    `, [tableName]);
+    return result.rows[0].exists;
   } catch (error) {
-    log(`Migration error: ${error.message}`);
+    log(`Error checking if table ${tableName} exists: ${error.message}`);
+    return false;
+  }
+}
+
+/**
+ * Get max ID from a table
+ */
+async function getMaxId(tableName) {
+  try {
+    const result = await executeQuery(`SELECT MAX(id) FROM ${tableName}`);
+    return result.rows[0].max || 0;
+  } catch (error) {
+    log(`Error getting max ID for ${tableName}: ${error.message}`);
     return 0;
   }
 }
 
 /**
- * Run all required migrations
+ * Migrate luresources to lure_sources
  */
-async function runMigrations() {
-  // 1. Migrate luresources to lure_sources
-  const sourcesMapping = {
-    uniqueConstraint: 'name',
-    columns: [
-      { source: 'id', target: 'id' },
-      { source: 'name', target: 'name' },
-      { source: 'url', target: 'url' },
-      { source: 'logourl', target: 'logo_url' },
-      { source: 'description', target: 'description' },
-      { source: 'isactive', target: 'is_active' },
-      { source: 'apikey', target: 'api_key' },
-      { source: 'apiendpoint', target: 'api_endpoint' },
-      { source: 'affiliation', target: 'affiliation' },
-      { source: 'affiliatecode', target: 'affiliate_code' },
-      { source: 'parseinstructions', target: 'parse_instructions' },
-      { source: 'lastscapedat', target: 'last_scraped_at' },
-      { source: 'scrapingfrequencyhours', target: 'scraping_frequency_hours' },
-      { source: 'createdat', target: 'created_at' },
-      { source: 'updatedat', target: 'updated_at' },
-      { source: 'createdby', target: 'created_by' }
-    ]
-  };
+async function migrateSources() {
+  log('Migrating luresources to lure_sources');
   
-  await migrateTable('luresources', 'lure_sources', sourcesMapping);
+  // Get record counts before migration
+  const sourcesCount = await getTableCount('luresources');
+  const targetCountBefore = await getTableCount('lure_sources');
   
-  // 2. Migrate lureprices to lure_prices
-  const pricesMapping = {
-    uniqueConstraint: ['lureid', 'sourceid'],
-    columns: [
-      { source: 'id', target: 'id' },
-      { source: 'lureid', target: 'lure_id' },
-      { source: 'sourceid', target: 'source_id' },
-      { source: 'price', target: 'price' },
-      { source: 'currencycode', target: 'currency_code' },
-      { source: 'url', target: 'url' },
-      { source: 'instock', target: 'in_stock' },
-      { source: 'lastcheckedat', target: 'last_checked_at' },
-      { source: 'lowestpriceever', target: 'lowest_price_ever' },
-      { source: 'externalid', target: 'external_id' },
-      { source: 'metadata', target: 'metadata' },
-      { source: 'createdat', target: 'created_at' },
-      { source: 'updatedat', target: 'updated_at' }
-    ]
-  };
+  log(`Records before migration: luresources (${sourcesCount}), lure_sources (${targetCountBefore})`);
   
-  await migrateTable('lureprices', 'lure_prices', pricesMapping);
+  // Build the SQL query - note the correction of column names
+  const query = `
+    INSERT INTO lure_sources (id, name, url, logo_url, description, is_active, api_key, 
+                             api_endpoint, affiliation, affiliate_code, parse_instructions,
+                             last_scraped_at, scraping_frequency_hours, created_at, updated_at, created_by)
+    SELECT id, name, url, logourl, description, isactive, apikey, 
+           apiendpoint, affiliation, affiliatecode, parseinstructions,
+           lastscrapedat, scrapingfrequencyhours, createdat, updatedat, createdby
+    FROM luresources s
+    WHERE NOT EXISTS (
+      SELECT 1 FROM lure_sources t WHERE t.name = s.name
+    )
+    RETURNING *;
+  `;
   
-  // 3. Migrate lurepricehistory to lure_price_history (no unique constraints here)
-  const historyMapping = {
-    columns: [
-      { source: 'id', target: 'id' },
-      { source: 'lureid', target: 'lure_id' },
-      { source: 'sourceid', target: 'source_id' },
-      { source: 'price', target: 'price' },
-      { source: 'currencycode', target: 'currency_code' },
-      { source: 'instock', target: 'in_stock' },
-      { source: 'recordedat', target: 'recorded_at' }
-    ]
-  };
+  try {
+    const result = await executeQuery(query);
+    log(`Migrated ${result.rowCount} records from luresources to lure_sources`);
+    
+    // Get record count after migration
+    const targetCountAfter = await getTableCount('lure_sources');
+    log(`Records after migration: lure_sources (${targetCountAfter})`);
+    
+    return result.rowCount;
+  } catch (error) {
+    log(`Migration error for sources: ${error.message}`);
+    return 0;
+  }
+}
+
+/**
+ * Migrate lureprices to lure_prices
+ */
+async function migratePrices() {
+  log('Migrating lureprices to lure_prices');
   
-  await migrateTable('lurepricehistory', 'lure_price_history', historyMapping);
+  // Get record counts before migration
+  const pricesCount = await getTableCount('lureprices');
+  const targetCountBefore = await getTableCount('lure_prices');
+  
+  log(`Records before migration: lureprices (${pricesCount}), lure_prices (${targetCountBefore})`);
+  
+  // Get the maximum ID from the target table to avoid conflicts
+  const maxId = await getMaxId('lure_prices');
+  log(`Max ID in lure_prices: ${maxId}`);
+  
+  // Build the SQL query with correct column names and ID offset
+  const query = `
+    INSERT INTO lure_prices (id, lure_id, source_id, price, currency_code, url, in_stock, 
+                            last_checked_at, lowest_price_ever, external_id, metadata,
+                            created_at, updated_at)
+    SELECT 
+      id + ${maxId}, -- Add an offset to avoid conflicts
+      lureid, 
+      sourceid, 
+      price, 
+      currencycode, 
+      url, 
+      instock, 
+      lastcheckedat, 
+      lowestpriceever, 
+      externalid, 
+      metadata,
+      createdat, 
+      updatedat
+    FROM lureprices s
+    WHERE NOT EXISTS (
+      SELECT 1 FROM lure_prices t 
+      WHERE t.lure_id = s.lureid AND t.source_id = s.sourceid
+    )
+    RETURNING *;
+  `;
+  
+  try {
+    const result = await executeQuery(query);
+    log(`Migrated ${result.rowCount} records from lureprices to lure_prices`);
+    
+    // Get record count after migration
+    const targetCountAfter = await getTableCount('lure_prices');
+    log(`Records after migration: lure_prices (${targetCountAfter})`);
+    
+    return result.rowCount;
+  } catch (error) {
+    log(`Migration error for prices: ${error.message}`);
+    return 0;
+  }
+}
+
+/**
+ * Migrate lurepricehistory to lure_price_history
+ */
+async function migrateHistory() {
+  log('Migrating lurepricehistory to lure_price_history');
+  
+  // Get record counts before migration
+  const historyCount = await getTableCount('lurepricehistory');
+  const targetCountBefore = await getTableCount('lure_price_history');
+  
+  log(`Records before migration: lurepricehistory (${historyCount}), lure_price_history (${targetCountBefore})`);
+  
+  // Get the maximum ID from the target table to avoid conflicts
+  const maxId = await getMaxId('lure_price_history');
+  log(`Max ID in lure_price_history: ${maxId}`);
+  
+  // Build the SQL query to migrate data with an ID offset
+  const query = `
+    INSERT INTO lure_price_history (id, lure_id, source_id, price, currency_code, in_stock, recorded_at)
+    SELECT 
+      id + ${maxId}, -- Add an offset to avoid conflicts
+      lureid, 
+      sourceid, 
+      price, 
+      currencycode, 
+      instock, 
+      recordedat
+    FROM lurepricehistory s
+    WHERE NOT EXISTS (
+      -- Check for existing records with same lure_id, source_id and recorded_at
+      SELECT 1 FROM lure_price_history t 
+      WHERE t.lure_id = s.lureid 
+        AND t.source_id = s.sourceid 
+        AND t.recorded_at = s.recordedat::timestamptz
+    )
+    RETURNING *;
+  `;
+  
+  try {
+    const result = await executeQuery(query);
+    log(`Migrated ${result.rowCount} records from lurepricehistory to lure_price_history`);
+    
+    // Get record count after migration
+    const targetCountAfter = await getTableCount('lure_price_history');
+    log(`Records after migration: lure_price_history (${targetCountAfter})`);
+    
+    return result.rowCount;
+  } catch (error) {
+    log(`Migration error for history: ${error.message}`);
+    return 0;
+  }
 }
 
 /**
@@ -232,8 +294,14 @@ async function main() {
   try {
     log('Starting lure tables fix: ' + new Date().toISOString());
     
-    // Run the migrations
-    await runMigrations();
+    // First, migrate sources
+    await migrateSources();
+    
+    // Then, migrate prices
+    await migratePrices();
+    
+    // Finally, migrate price history
+    await migrateHistory();
     
     // Verify the migration
     const success = await verifyMigration();
