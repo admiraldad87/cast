@@ -30,6 +30,15 @@ import { useForm } from 'react-hook-form';
 import * as z from 'zod';
 import { Pencil, Trash2, Plus, Check, X } from 'lucide-react';
 
+// Import the Select components
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+
 // Form schema
 const sourceFormSchema = z.object({
   name: z.string().min(2, { message: 'Name must be at least 2 characters.' }),
@@ -39,6 +48,10 @@ const sourceFormSchema = z.object({
   isActive: z.boolean().default(true),
   affiliateCode: z.string().optional().or(z.literal('')),
   affiliation: z.boolean().default(false),
+  scrapingFrequencyHours: z.coerce.number().min(1).default(12),
+  parseInstructions: z.any().optional(),
+  apiKey: z.string().optional().or(z.literal('')),
+  apiEndpoint: z.string().optional().or(z.literal('')),
 });
 
 export default function SimpleLureSourcesPage() {
@@ -87,6 +100,10 @@ export default function SimpleLureSourcesPage() {
       isActive: true,
       affiliateCode: '',
       affiliation: false,
+      scrapingFrequencyHours: 12,
+      parseInstructions: {},
+      apiKey: '',
+      apiEndpoint: '',
     },
   });
 
@@ -101,6 +118,10 @@ export default function SimpleLureSourcesPage() {
       isActive: true,
       affiliateCode: '',
       affiliation: false,
+      scrapingFrequencyHours: 12,
+      parseInstructions: {},
+      apiKey: '',
+      apiEndpoint: '',
     },
   });
 
@@ -406,6 +427,40 @@ export default function SimpleLureSourcesPage() {
               )}
               
               <div className="space-y-6">
+                {/* Price Scraping Frequency */}
+                <FormField
+                  control={createForm.control}
+                  name="scrapingFrequencyHours"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Price Check Frequency</FormLabel>
+                      <Select 
+                        onValueChange={(value) => field.onChange(parseInt(value))}
+                        defaultValue={field.value?.toString() || "12"}
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select how often to check prices" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="4">Every 4 hours</SelectItem>
+                          <SelectItem value="6">Every 6 hours</SelectItem>
+                          <SelectItem value="8">Every 8 hours</SelectItem>
+                          <SelectItem value="12">Twice daily (12 hours)</SelectItem>
+                          <SelectItem value="24">Once daily (24 hours)</SelectItem>
+                          <SelectItem value="48">Every other day (48 hours)</SelectItem>
+                          <SelectItem value="168">Weekly (168 hours)</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormDescription>
+                        How frequently the system should check for price updates
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
                 {/* API Configuration Section */}
                 <div className="rounded-md border p-4 space-y-4">
                   <h3 className="text-lg font-medium">API Configuration</h3>
