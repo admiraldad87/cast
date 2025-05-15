@@ -45,12 +45,7 @@ export function useSimpleLureAdmin() {
   // Get all sources
   const { data: sources, isLoading: sourcesLoading, error } = useQuery<LureSource[]>({
     queryKey: [API_ENDPOINT],
-    onSuccess: (data) => {
-      console.log('Sources retrieved successfully:', data);
-    },
-    onError: (err) => {
-      console.error('Error fetching sources:', err);
-    }
+    // Remove the callbacks that are causing TanStack Query v5 compatibility issues
   });
 
   // Create a new source

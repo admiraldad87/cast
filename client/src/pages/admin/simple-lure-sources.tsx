@@ -60,14 +60,19 @@ export default function SimpleLureSourcesPage() {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
-  const [selectedSource, setSelectedSource] = useState(null);
+  const [selectedSource, setSelectedSource] = useState<any>(null);
+
+  // Add debugging
+  useEffect(() => {
+    console.log('Sources data:', sources);
+  }, [sources]);
 
   // Filter sources based on search term
-  const filteredSources = sources?.filter((source) =>
+  const filteredSources = sources ? sources.filter((source) =>
     source.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
     source.url.toLowerCase().includes(searchTerm.toLowerCase()) ||
     (source.description && source.description.toLowerCase().includes(searchTerm.toLowerCase()))
-  );
+  ) : [];
 
   // Create form
   const createForm = useForm({
