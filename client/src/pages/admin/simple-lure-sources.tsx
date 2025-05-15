@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { HelmetProvider, Helmet } from 'react-helmet-async';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -42,8 +42,20 @@ const sourceFormSchema = z.object({
 });
 
 export default function SimpleLureSourcesPage() {
-  const { sources, sourcesLoading, createSource, updateSource, deleteSource } = useSimpleLureAdmin();
+  const { sources, sourcesLoading, error, createSource, updateSource, deleteSource } = useSimpleLureAdmin();
   const { toast } = useToast();
+
+  // Show error toast if there's an error
+  useEffect(() => {
+    if (error) {
+      console.error('Error loading sources:', error);
+      toast({
+        title: 'Error Loading Sources',
+        description: error.message || 'Failed to load lure sources',
+        variant: 'destructive',
+      });
+    }
+  }, [error, toast]);
   const [searchTerm, setSearchTerm] = useState('');
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
@@ -230,7 +242,6 @@ export default function SimpleLureSourcesPage() {
           <DataTable
             columns={columns}
             data={filteredSources || []}
-            pagination
           />
         )}
       </div>

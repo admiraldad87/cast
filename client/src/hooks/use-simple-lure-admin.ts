@@ -43,8 +43,14 @@ export function useSimpleLureAdmin() {
   const API_ENDPOINT = '/api/lure-admin/sources';
   
   // Get all sources
-  const { data: sources, isLoading: sourcesLoading } = useQuery<LureSource[]>({
+  const { data: sources, isLoading: sourcesLoading, error } = useQuery<LureSource[]>({
     queryKey: [API_ENDPOINT],
+    onSuccess: (data) => {
+      console.log('Sources retrieved successfully:', data);
+    },
+    onError: (err) => {
+      console.error('Error fetching sources:', err);
+    }
   });
 
   // Create a new source
@@ -115,6 +121,7 @@ export function useSimpleLureAdmin() {
   return {
     sources,
     sourcesLoading,
+    error,
     createSource: createSource.mutateAsync,
     updateSource: updateSource.mutateAsync,
     deleteSource: deleteSource.mutateAsync,
