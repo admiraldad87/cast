@@ -69,7 +69,7 @@ export function useLureAdmin() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
-  // API endpoint matching server route structure
+  // API endpoint with direct path to ensure requests are properly routed
   const API_ENDPOINT = '/api/admin/lure-sources';
   
   // Get all sources (including inactive ones)

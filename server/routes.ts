@@ -8430,10 +8430,19 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   
   // Add direct route for lure-sources to fix 404 errors
   app.use('/api/admin/lure-sources', (req, res, next) => {
-    console.log('Received request to /api/admin/lure-sources - redirecting to adminLureRoutes');
+    console.log(`Received request to /api/admin/lure-sources${req.url} - Method: ${req.method} - Auth: ${req.headers.authorization ? 'Yes' : 'No'}`);
     // Modify the URL to match the expected path in the adminLureRoutes
     req.url = '/lure-sources' + (req.url === '/' ? '' : req.url);
-    adminLureRoutes(req, res, next);
+    console.log(`Modified URL to: ${req.url}`);
+    return adminLureRoutes(req, res, next);
+  });
+  
+  // Add a catch-all for debugging API requests
+  app.use('/api/*', (req, res, next) => {
+    if (req.url.includes('lure-sources')) {
+      console.log(`CATCH-ALL: Request to ${req.url} - Method: ${req.method}`);
+    }
+    next();
   });
   
   app.use('/api/themes', themesRoutes);
