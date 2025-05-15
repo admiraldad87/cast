@@ -12,6 +12,12 @@ import { PriceScraper } from '../../utils/price-scraper';
 
 const router = express.Router();
 
+// Simple test endpoint
+router.get('/test', (req, res) => {
+  logger.info('Admin tackle sources TEST endpoint hit');
+  res.json({ success: true, message: 'Tackle sources API is working' });
+});
+
 // Get all tackle sources for admin
 router.get('/', checkPermission('admin'), async (req, res) => {
   try {
