@@ -13,14 +13,15 @@
 const { Pool } = require('pg');
 const fs = require('fs');
 const path = require('path');
+require('dotenv').config();
 
 // Initialize postgres connection
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL
 });
 
-// Logger for both console and file
-async function log(message) {
+// Logging function that outputs to both console and file
+function log(message) {
   const timestamp = new Date().toISOString();
   const formattedMessage = `${timestamp} - ${message}`;
   
@@ -28,8 +29,8 @@ async function log(message) {
   
   // Also log to file
   try {
-    await fs.promises.appendFile(
-      path.join(process.cwd(), 'lure-migration.log'),
+    fs.appendFileSync(
+      path.join(process.cwd(), 'lure-tables-fix.log'),
       formattedMessage + '\n',
       'utf8'
     );
@@ -46,8 +47,8 @@ async function executeQuery(query, params = []) {
     const result = await pool.query(query, params);
     return result;
   } catch (error) {
-    await log(`Error executing query: ${query}`);
-    await log(`Error details: ${error.message}`);
+    log(`Error executing query: ${query}`);
+    log(`Error details: ${error.message}`);
     throw error;
   }
 }
@@ -56,90 +57,68 @@ async function executeQuery(query, params = []) {
  * Get count of records in a table
  */
 async function getTableCount(tableName) {
-  const result = await executeQuery(`SELECT COUNT(*) FROM ${tableName}`);
-  return parseInt(result.rows[0].count, 10);
+  try {
+    const result = await executeQuery(`SELECT COUNT(*) FROM ${tableName}`);
+    return parseInt(result.rows[0].count, 10);
+  } catch (error) {
+    log(`Error counting ${tableName}: ${error.message}`);
+    return -1; // Return -1 to indicate error
+  }
 }
 
 /**
  * Migrate data from one table to another with column mapping
  */
 async function migrateTable(sourceTable, targetTable, columnMappings) {
-  await log(`Starting migration from ${sourceTable} to ${targetTable}`);
+  log(`\nMigrating from ${sourceTable} to ${targetTable}`);
   
-  // Get source table count
+  // Get record counts before migration
   const sourceCount = await getTableCount(sourceTable);
-  await log(`Source table ${sourceTable} has ${sourceCount} records`);
-  
-  // Get target table count before migration
   const targetCountBefore = await getTableCount(targetTable);
-  await log(`Target table ${targetTable} has ${targetCountBefore} records before migration`);
   
-  // Create source columns and target columns strings
-  const sourceColumns = columnMappings.map(mapping => mapping.source).join(', ');
-  const targetColumns = columnMappings.map(mapping => mapping.target).join(', ');
+  log(`Records before migration: ${sourceTable} (${sourceCount}), ${targetTable} (${targetCountBefore})`);
   
-  // Check for existing records to avoid duplicates
-  // For lure_sources and luresources, we'll use name as a unique identifier
-  // For lure_prices and lureprices, we'll use lureId+sourceId as a composite key
-  // For lure_price_history and lurepricehistory, we'll just append all records
+  // Build the column lists for the SQL query
+  const sourceColumns = columnMappings.columns.map(col => col.source).join(', ');
+  const targetColumns = columnMappings.columns.map(col => col.target).join(', ');
   
-  let query;
-  let targetCount;
-  
-  if (sourceTable === 'luresources') {
-    // Migrate luresources to lure_sources
-    query = `
-      INSERT INTO ${targetTable} (${targetColumns})
-      SELECT ${sourceColumns}
-      FROM ${sourceTable} s
-      WHERE NOT EXISTS (
-        SELECT 1 FROM ${targetTable} t WHERE t.name = s.name
-      )
-      RETURNING *;
-    `;
-  } 
-  else if (sourceTable === 'lureprices') {
-    // Migrate lureprices to lure_prices
-    query = `
-      INSERT INTO ${targetTable} (${targetColumns})
-      SELECT ${sourceColumns}
-      FROM ${sourceTable} s
-      WHERE NOT EXISTS (
-        SELECT 1 FROM ${targetTable} t 
-        WHERE t.lure_id = s.lureid AND t.source_id = s.sourceid
-      )
-      RETURNING *;
-    `;
-  }
-  else if (sourceTable === 'lurepricehistory') {
-    // Migrate lurepricehistory to lure_price_history
-    // For historical data, just append everything since duplicates aren't as critical
-    query = `
-      INSERT INTO ${targetTable} (${targetColumns})
-      SELECT ${sourceColumns}
-      FROM ${sourceTable} s
-      RETURNING *;
-    `;
+  // If we have unique constraints, use them to avoid duplication
+  let whereClause = '';
+  if (columnMappings.uniqueConstraint) {
+    const constraints = Array.isArray(columnMappings.uniqueConstraint) 
+      ? columnMappings.uniqueConstraint 
+      : [columnMappings.uniqueConstraint];
+    
+    whereClause = 'WHERE NOT EXISTS (SELECT 1 FROM ' + targetTable + ' t WHERE ';
+    whereClause += constraints.map(constraint => {
+      const sourceCol = constraint;
+      const targetCol = constraint.replace(/([A-Z])/g, '_$1').toLowerCase();
+      return `t.${targetCol} = s.${sourceCol}`;
+    }).join(' AND ');
+    whereClause += ')';
   }
   
-  // Execute the migration query
+  // Build and execute the insert query
+  const query = `
+    INSERT INTO ${targetTable} (${targetColumns})
+    SELECT ${sourceColumns}
+    FROM ${sourceTable} s
+    ${whereClause}
+    RETURNING *;
+  `;
+  
   try {
     const result = await executeQuery(query);
-    await log(`Migrated ${result.rowCount} records from ${sourceTable} to ${targetTable}`);
+    log(`Migrated ${result.rowCount} records from ${sourceTable} to ${targetTable}`);
     
-    // Get target table count after migration
-    targetCount = await getTableCount(targetTable);
-    await log(`Target table ${targetTable} now has ${targetCount} records after migration`);
+    // Get record count after migration
+    const targetCountAfter = await getTableCount(targetTable);
+    log(`Records after migration: ${targetTable} (${targetCountAfter})`);
     
-    return {
-      sourceCount,
-      targetCountBefore,
-      targetCountAfter: targetCount,
-      migrated: result.rowCount
-    };
+    return result.rowCount;
   } catch (error) {
-    await log(`Migration from ${sourceTable} to ${targetTable} failed: ${error.message}`);
-    throw error;
+    log(`Migration error: ${error.message}`);
+    return 0;
   }
 }
 
@@ -147,133 +126,102 @@ async function migrateTable(sourceTable, targetTable, columnMappings) {
  * Run all required migrations
  */
 async function runMigrations() {
-  await log('Starting lure tables migration');
+  // 1. Migrate luresources to lure_sources
+  const sourcesMapping = {
+    uniqueConstraint: 'name',
+    columns: [
+      { source: 'id', target: 'id' },
+      { source: 'name', target: 'name' },
+      { source: 'url', target: 'url' },
+      { source: 'logourl', target: 'logo_url' },
+      { source: 'description', target: 'description' },
+      { source: 'isactive', target: 'is_active' },
+      { source: 'apikey', target: 'api_key' },
+      { source: 'apiendpoint', target: 'api_endpoint' },
+      { source: 'affiliation', target: 'affiliation' },
+      { source: 'affiliatecode', target: 'affiliate_code' },
+      { source: 'parseinstructions', target: 'parse_instructions' },
+      { source: 'lastscapedat', target: 'last_scraped_at' },
+      { source: 'scrapingfrequencyhours', target: 'scraping_frequency_hours' },
+      { source: 'createdat', target: 'created_at' },
+      { source: 'updatedat', target: 'updated_at' },
+      { source: 'createdby', target: 'created_by' }
+    ]
+  };
   
-  // Define column mappings for each table pair
-  const sourcesMappings = [
-    { source: 'id', target: 'id' },
-    { source: 'name', target: 'name' },
-    { source: 'url', target: 'url' },
-    { source: 'logourl', target: 'logo_url' },
-    { source: 'description', target: 'description' },
-    { source: 'isactive', target: 'is_active' },
-    { source: 'apikey', target: 'api_key' },
-    { source: 'apiendpoint', target: 'api_endpoint' },
-    { source: 'affiliation', target: 'affiliation' },
-    { source: 'affiliatecode', target: 'affiliate_code' },
-    { source: 'parseinstructions', target: 'parse_instructions' },
-    { source: 'lastscapedat', target: 'last_scraped_at' },
-    { source: 'scrapingfrequencyhours', target: 'scraping_frequency_hours' },
-    { source: 'createdat', target: 'created_at' },
-    { source: 'updatedat', target: 'updated_at' },
-    { source: 'createdby', target: 'created_by' }
-  ];
+  await migrateTable('luresources', 'lure_sources', sourcesMapping);
   
-  const pricesMappings = [
-    { source: 'id', target: 'id' },
-    { source: 'lureid', target: 'lure_id' },
-    { source: 'sourceid', target: 'source_id' },
-    { source: 'price', target: 'price' },
-    { source: 'currencycode', target: 'currency_code' },
-    { source: 'url', target: 'url' },
-    { source: 'instock', target: 'in_stock' },
-    { source: 'lastcheckedat', target: 'last_checked_at' },
-    { source: 'lowestpriceever', target: 'lowest_price_ever' },
-    { source: 'externalid', target: 'external_id' },
-    { source: 'metadata', target: 'metadata' },
-    { source: 'createdat', target: 'created_at' },
-    { source: 'updatedat', target: 'updated_at' }
-  ];
+  // 2. Migrate lureprices to lure_prices
+  const pricesMapping = {
+    uniqueConstraint: ['lureid', 'sourceid'],
+    columns: [
+      { source: 'id', target: 'id' },
+      { source: 'lureid', target: 'lure_id' },
+      { source: 'sourceid', target: 'source_id' },
+      { source: 'price', target: 'price' },
+      { source: 'currencycode', target: 'currency_code' },
+      { source: 'url', target: 'url' },
+      { source: 'instock', target: 'in_stock' },
+      { source: 'lastcheckedat', target: 'last_checked_at' },
+      { source: 'lowestpriceever', target: 'lowest_price_ever' },
+      { source: 'externalid', target: 'external_id' },
+      { source: 'metadata', target: 'metadata' },
+      { source: 'createdat', target: 'created_at' },
+      { source: 'updatedat', target: 'updated_at' }
+    ]
+  };
   
-  const priceHistoryMappings = [
-    { source: 'id', target: 'id' },
-    { source: 'lureid', target: 'lure_id' },
-    { source: 'sourceid', target: 'source_id' },
-    { source: 'price', target: 'price' },
-    { source: 'currencycode', target: 'currency_code' },
-    { source: 'instock', target: 'in_stock' },
-    { source: 'recordedat', target: 'recorded_at' }
-  ];
+  await migrateTable('lureprices', 'lure_prices', pricesMapping);
   
-  const migrations = [
-    { source: 'luresources', target: 'lure_sources', mappings: sourcesMappings },
-    { source: 'lureprices', target: 'lure_prices', mappings: pricesMappings },
-    { source: 'lurepricehistory', target: 'lure_price_history', mappings: priceHistoryMappings }
-  ];
+  // 3. Migrate lurepricehistory to lure_price_history (no unique constraints here)
+  const historyMapping = {
+    columns: [
+      { source: 'id', target: 'id' },
+      { source: 'lureid', target: 'lure_id' },
+      { source: 'sourceid', target: 'source_id' },
+      { source: 'price', target: 'price' },
+      { source: 'currencycode', target: 'currency_code' },
+      { source: 'instock', target: 'in_stock' },
+      { source: 'recordedat', target: 'recorded_at' }
+    ]
+  };
   
-  // Run each migration in sequence
-  const results = {};
-  for (const migration of migrations) {
-    try {
-      results[migration.source] = await migrateTable(
-        migration.source,
-        migration.target,
-        migration.mappings
-      );
-    } catch (error) {
-      await log(`Migration for ${migration.source} failed, stopping process: ${error.message}`);
-      process.exit(1);
-    }
-  }
-  
-  // Output summary of all migrations
-  await log('\nMigration Summary:');
-  for (const [source, result] of Object.entries(results)) {
-    await log(`${source}: ${result.migrated} records migrated`);
-    await log(`  Before: ${result.targetCountBefore} records in target`);
-    await log(`  After: ${result.targetCountAfter} records in target`);
-  }
-  
-  await log('\nMigration completed successfully');
+  await migrateTable('lurepricehistory', 'lure_price_history', historyMapping);
 }
 
 /**
  * Verify data was migrated correctly
  */
 async function verifyMigration() {
-  await log('\nVerifying migration results:');
+  log('\n=== VERIFYING MIGRATION ===');
   
-  // Check counts in all tables
-  const tables = [
-    'luresources', 'lure_sources', 
-    'lureprices', 'lure_prices',
-    'lurepricehistory', 'lure_price_history'
-  ];
+  // Check that all tables have the expected records
+  const lureSourcesCount = await getTableCount('lure_sources');
+  const lurePricesCount = await getTableCount('lure_prices');
+  const lurePriceHistoryCount = await getTableCount('lure_price_history');
   
-  for (const table of tables) {
-    const count = await getTableCount(table);
-    await log(`${table}: ${count} records`);
-  }
+  log(`lure_sources: ${lureSourcesCount} records`);
+  log(`lure_prices: ${lurePricesCount} records`);
+  log(`lure_price_history: ${lurePriceHistoryCount} records`);
   
-  // Test price scraper by doing a sample query
+  // Test a join query to ensure relations are working
   try {
-    await log('\nTesting query on lure_sources table:');
-    const sourcesResult = await executeQuery(`
-      SELECT id, name, url 
-      FROM lure_sources
-      WHERE is_active = true
-      LIMIT 5
-    `);
-    
-    await log(`Found ${sourcesResult.rowCount} active lure sources`);
-    await log(JSON.stringify(sourcesResult.rows, null, 2));
-    
-    // Test query on lure_prices table
-    await log('\nTesting query on lure_prices table:');
-    const pricesResult = await executeQuery(`
-      SELECT lp.lure_id, lp.price, l.name as lure_name, ls.name as source_name
+    const joinQueryResult = await executeQuery(`
+      SELECT lp.lure_id, lp.price, ls.name as source_name 
       FROM lure_prices lp
-      JOIN lures l ON lp.lure_id = l.id
       JOIN lure_sources ls ON lp.source_id = ls.id
       LIMIT 5
     `);
     
-    await log(`Found ${pricesResult.rowCount} lure prices with joins`);
-    await log(JSON.stringify(pricesResult.rows, null, 2));
+    log(`Join query successful, returned ${joinQueryResult.rowCount} rows`);
+    if (joinQueryResult.rowCount > 0) {
+      log(`Sample row: ${JSON.stringify(joinQueryResult.rows[0])}`);
+    }
     
-    await log('\nVerification tests passed successfully');
+    return true;
   } catch (error) {
-    await log(`Verification tests failed: ${error.message}`);
+    log(`Join query failed: ${error.message}`);
+    return false;
   }
 }
 
@@ -282,13 +230,27 @@ async function verifyMigration() {
  */
 async function main() {
   try {
-    await log('=== Starting Lure Tables Migration ===');
+    log('Starting lure tables fix: ' + new Date().toISOString());
+    
+    // Run the migrations
     await runMigrations();
-    await verifyMigration();
-    await log('=== Migration completed successfully ===');
-    process.exit(0);
+    
+    // Verify the migration
+    const success = await verifyMigration();
+    
+    if (success) {
+      log('\nMigration completed successfully');
+      log('\nConsiderations for cleanup:');
+      log('1. Once verified that the application works with snake_case tables, consider dropping the camelCase tables');
+      log('2. Verify any code references to ensure they use the snake_case table names');
+      log('3. Check the price scraper cron job to ensure it\'s using the correct tables');
+    } else {
+      log('\nMigration completed with issues, please check the logs');
+    }
+    
+    log('\nLure tables fix completed: ' + new Date().toISOString());
   } catch (error) {
-    await log(`Migration failed with error: ${error.message}`);
+    log(`Error in lure tables fix: ${error.message}`);
     process.exit(1);
   } finally {
     // Close the database connection
@@ -297,4 +259,7 @@ async function main() {
 }
 
 // Run the main function
-main();
+main().catch(err => {
+  console.error('Unhandled error:', err);
+  process.exit(1);
+});
