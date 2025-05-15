@@ -68,11 +68,13 @@ export default function SimpleLureSourcesPage() {
   }, [sources]);
 
   // Filter sources based on search term
-  const filteredSources = sources ? sources.filter((source) =>
-    source.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    source.url.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    (source.description && source.description.toLowerCase().includes(searchTerm.toLowerCase()))
-  ) : [];
+  const filteredSources = Array.isArray(sources) 
+    ? sources.filter((source: any) =>
+        source.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        source.url?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (source.description && source.description.toLowerCase().includes(searchTerm.toLowerCase()))
+      ) 
+    : [];
 
   // Create form
   const createForm = useForm({
@@ -162,28 +164,69 @@ export default function SimpleLureSourcesPage() {
       await createSource(data);
       setIsCreateDialogOpen(false);
       createForm.reset();
+      toast({
+        title: "Source created",
+        description: "The new source has been created successfully.",
+      });
     } catch (error) {
       console.error('Error creating source:', error);
+      toast({
+        title: "Error",
+        description: "Failed to create source.",
+        variant: "destructive",
+      });
     }
   };
 
   const handleEditSubmit = async (data) => {
     try {
+      if (!selectedSource) {
+        toast({
+          title: "Error",
+          description: "No source selected for update.",
+          variant: "destructive",
+        });
+        return;
+      }
+      
       await updateSource({ id: selectedSource.id, ...data });
       setIsEditDialogOpen(false);
       editForm.reset();
     } catch (error) {
       console.error('Error updating source:', error);
+      toast({
+        title: "Error",
+        description: "Failed to update source.",
+        variant: "destructive",
+      });
     }
   };
 
   const handleDeleteConfirm = async () => {
     try {
+      if (!selectedSource) {
+        toast({
+          title: "Error",
+          description: "No source selected for deletion.",
+          variant: "destructive",
+        });
+        return;
+      }
+      
       await deleteSource(selectedSource.id);
       setIsDeleteDialogOpen(false);
       setSelectedSource(null);
+      toast({
+        title: "Source deleted",
+        description: "The source has been deleted successfully.",
+      });
     } catch (error) {
       console.error('Error deleting source:', error);
+      toast({
+        title: "Error",
+        description: "Failed to delete source.",
+        variant: "destructive",
+      });
     }
   };
 
@@ -239,14 +282,14 @@ export default function SimpleLureSourcesPage() {
 
         {sourcesLoading ? (
           <div className="text-center py-8">Loading sources...</div>
-        ) : sources?.length === 0 ? (
+        ) : filteredSources.length === 0 ? (
           <div className="text-center py-8">
             <p className="text-gray-500">No sources found. Add a new source to get started.</p>
           </div>
         ) : (
           <DataTable
             columns={columns}
-            data={filteredSources || []}
+            data={filteredSources}
           />
         )}
       </div>
