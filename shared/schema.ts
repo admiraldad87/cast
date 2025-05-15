@@ -1555,3 +1555,19 @@ export const insertUserNotificationPreferenceSchema = createInsertSchema(userNot
 export const selectUserNotificationPreferenceSchema = createSelectSchema(userNotificationPreferences);
 
 export const insertUserSchema = createInsertSchema(users);
+// Cron jobs
+export const cronJobs = pgTable('cron_jobs', {
+  id: serial('id').primaryKey(),
+  name: text('name').notNull().unique(),
+  schedule: text('schedule').notNull(),
+  command: text('command').notNull(),
+  is_active: boolean('is_active').default(true),
+  last_run: timestamp('last_run', { mode: 'date', withTimezone: true }),
+  created_at: timestamp('created_at', { mode: 'date', withTimezone: true }).defaultNow(),
+  updated_at: timestamp('updated_at', { mode: 'date', withTimezone: true }).defaultNow(),
+});
+
+export type CronJob = typeof cronJobs.$inferSelect;
+export type InsertCronJob = typeof cronJobs.$inferInsert;
+export const insertCronJobSchema = createInsertSchema(cronJobs);
+export const selectCronJobSchema = createSelectSchema(cronJobs);
