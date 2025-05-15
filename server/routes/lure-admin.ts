@@ -31,8 +31,31 @@ router.get('/sources', async (req, res) => {
 // Create new lure source
 router.post('/sources', async (req, res) => {
   try {
-    console.log('Creating new lure source:', req.body);
-    const result = await db.insert(lureSources).values(req.body).returning();
+    console.log('Creating new lure source');
+    
+    // Make a copy of the request body to manipulate
+    const sourceData = { ...req.body };
+    
+    // Process parse instructions - convert from string to object if needed
+    if (typeof sourceData.parseInstructions === 'string' && sourceData.parseInstructions) {
+      try {
+        sourceData.parseInstructions = JSON.parse(sourceData.parseInstructions);
+      } catch (e) {
+        console.warn('Failed to parse parseInstructions as JSON, storing as-is');
+      }
+    }
+    
+    // Set default scraping frequency if not provided
+    if (!sourceData.scrapingFrequencyHours) {
+      sourceData.scrapingFrequencyHours = 12; // Default to twice daily
+    }
+    
+    // Set timestamps
+    sourceData.createdAt = new Date();
+    sourceData.updatedAt = new Date();
+    
+    console.log('Processed source data:', sourceData);
+    const result = await db.insert(lureSources).values(sourceData).returning();
     return res.status(201).json(result[0]);
   } catch (error) {
     console.error('Error creating lure source:', error);
@@ -44,10 +67,27 @@ router.post('/sources', async (req, res) => {
 router.put('/sources/:id', async (req, res) => {
   try {
     const { id } = req.params;
-    console.log(`Updating lure source ${id}:`, req.body);
+    console.log(`Updating lure source ${id}`);
+    
+    // Make a copy of the request body to manipulate
+    const sourceData = { ...req.body };
+    
+    // Process parse instructions - convert from string to object if needed
+    if (typeof sourceData.parseInstructions === 'string' && sourceData.parseInstructions) {
+      try {
+        sourceData.parseInstructions = JSON.parse(sourceData.parseInstructions);
+      } catch (e) {
+        console.warn('Failed to parse parseInstructions as JSON, storing as-is');
+      }
+    }
+    
+    // Set updated timestamp
+    sourceData.updatedAt = new Date();
+    
+    console.log('Processed update data:', sourceData);
     
     const result = await db.update(lureSources)
-      .set(req.body)
+      .set(sourceData)
       .where(eq(lureSources.id, parseInt(id)))
       .returning();
       

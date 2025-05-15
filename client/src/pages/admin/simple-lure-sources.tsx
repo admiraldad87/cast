@@ -357,6 +357,9 @@ export default function SimpleLureSourcesPage() {
                     <FormControl>
                       <Input placeholder="https://example.com/logo.png" {...field} />
                     </FormControl>
+                    <FormDescription>
+                      URL to the retailer's logo (upload to media library and use that URL)
+                    </FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -393,11 +396,172 @@ export default function SimpleLureSourcesPage() {
                       <FormControl>
                         <Input placeholder="Your affiliate code" {...field} />
                       </FormControl>
+                      <FormDescription>
+                        Code used to generate affiliate links (e.g. "tag=ourcasts-20" for Amazon)
+                      </FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
               )}
+              
+              <div className="space-y-6">
+                {/* API Configuration Section */}
+                <div className="rounded-md border p-4 space-y-4">
+                  <h3 className="text-lg font-medium">API Configuration</h3>
+                  <p className="text-sm text-gray-500">
+                    If this retailer provides an API for price data, configure it here.
+                    Leave empty if you're using web scraping instead.
+                  </p>
+                  
+                  <div className="grid grid-cols-1 gap-4">
+                    <div className="space-y-2">
+                      <label htmlFor="apiEndpoint" className="block text-sm font-medium">
+                        API Endpoint
+                      </label>
+                      <Input 
+                        id="apiEndpoint" 
+                        placeholder="https://api.retailer.com/products/search?query={name}"
+                        onChange={(e) => {
+                          createForm.setValue('apiEndpoint', e.target.value);
+                        }}
+                      />
+                      <p className="text-xs text-gray-500">
+                        URL template with placeholders: {"{name}"}, {"{brand}"}, {"{manufacturer}"}
+                      </p>
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <label htmlFor="apiKey" className="block text-sm font-medium">
+                        API Key
+                      </label>
+                      <Input 
+                        id="apiKey" 
+                        placeholder="YOUR_API_KEY_HERE"
+                        type="password"
+                        onChange={(e) => {
+                          createForm.setValue('apiKey', e.target.value);
+                        }}
+                      />
+                      <p className="text-xs text-gray-500">
+                        Authentication key for API access (stored securely)
+                      </p>
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <label className="block text-sm font-medium">
+                        API Response Paths
+                      </label>
+                      <div className="grid grid-cols-1 gap-2">
+                        <Input 
+                          placeholder="Price path (e.g. results[0].price.amount)"
+                          onChange={(e) => {
+                            const currentValue = createForm.getValues('parseInstructions') || {};
+                            createForm.setValue('parseInstructions', {
+                              ...currentValue,
+                              pricePath: e.target.value
+                            });
+                          }}
+                        />
+                        <Input 
+                          placeholder="URL path (e.g. results[0].productUrl)"
+                          onChange={(e) => {
+                            const currentValue = createForm.getValues('parseInstructions') || {};
+                            createForm.setValue('parseInstructions', {
+                              ...currentValue,
+                              urlPath: e.target.value
+                            });
+                          }}
+                        />
+                        <Input 
+                          placeholder="In-stock path (e.g. results[0].availability)"
+                          onChange={(e) => {
+                            const currentValue = createForm.getValues('parseInstructions') || {};
+                            createForm.setValue('parseInstructions', {
+                              ...currentValue,
+                              inStockPath: e.target.value
+                            });
+                          }}
+                        />
+                      </div>
+                      <p className="text-xs text-gray-500">
+                        Dot notation paths to extract data from JSON response
+                      </p>
+                    </div>
+                  </div>
+                </div>
+                
+                {/* Web Scraping Configuration Section */}
+                <div className="rounded-md border p-4 space-y-4">
+                  <h3 className="text-lg font-medium">CSS Selectors for Web Scraping</h3>
+                  <p className="text-sm text-gray-500">
+                    Configure how prices are extracted from this retailer's website.
+                    Use browser developer tools to find the right CSS selectors.
+                  </p>
+                  
+                  <div className="grid grid-cols-1 gap-4">
+                    <div className="space-y-2">
+                      <label htmlFor="priceSelector" className="block text-sm font-medium">
+                        Price Selector
+                      </label>
+                      <Input 
+                        id="priceSelector" 
+                        placeholder=".price, .product-price, span[itemprop='price']"
+                        onChange={(e) => {
+                          const currentValue = createForm.getValues('parseInstructions') || {};
+                          createForm.setValue('parseInstructions', {
+                            ...currentValue,
+                            priceSelector: e.target.value
+                          });
+                        }}
+                      />
+                      <p className="text-xs text-gray-500">
+                        CSS selector for the price element (e.g. ".price-current", ".price")
+                      </p>
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <label htmlFor="urlSelector" className="block text-sm font-medium">
+                        URL Selector
+                      </label>
+                      <Input 
+                        id="urlSelector" 
+                        placeholder=".product a, .product-title a"
+                        onChange={(e) => {
+                          const currentValue = createForm.getValues('parseInstructions') || {};
+                          createForm.setValue('parseInstructions', {
+                            ...currentValue,
+                            urlSelector: e.target.value
+                          });
+                        }}
+                      />
+                      <p className="text-xs text-gray-500">
+                        CSS selector for the product link element (e.g. ".product-link", "a.item-link")
+                      </p>
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <label htmlFor="inStockSelector" className="block text-sm font-medium">
+                        In-Stock Selector
+                      </label>
+                      <Input 
+                        id="inStockSelector" 
+                        placeholder=".in-stock, .availability"
+                        onChange={(e) => {
+                          const currentValue = createForm.getValues('parseInstructions') || {};
+                          createForm.setValue('parseInstructions', {
+                            ...currentValue,
+                            inStockSelector: e.target.value
+                          });
+                        }}
+                      />
+                      <p className="text-xs text-gray-500">
+                        CSS selector for the in-stock status element (e.g. ".stock-status", ".availability")
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
 
               <FormField
                 control={createForm.control}
