@@ -67,12 +67,26 @@ export function useTackleSources() {
   const { 
     data: sources, 
     isLoading: sourcesLoading,
+    error: sourcesError,
     refetch: refetchSources
   } = useQuery({
     queryKey: ['/api/admin/tackle-sources'],
     queryFn: async () => {
-      const res = await apiRequest('GET', '/api/admin/tackle-sources');
-      return res.json();
+      console.log('Fetching tackle sources from API');
+      try {
+        const res = await apiRequest('GET', '/api/admin/tackle-sources');
+        const data = await res.json();
+        console.log('Tackle sources API response:', data);
+        return data;
+      } catch (error) {
+        console.error('Error fetching tackle sources:', error);
+        toast({
+          title: 'API Error',
+          description: `Failed to fetch tackle sources: ${error instanceof Error ? error.message : String(error)}`,
+          variant: 'destructive',
+        });
+        throw error;
+      }
     }
   });
   

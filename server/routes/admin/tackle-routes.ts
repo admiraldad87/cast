@@ -12,10 +12,24 @@ import { PriceScraper } from '../../utils/price-scraper';
 
 const router = express.Router();
 
-// Simple test endpoint
+// Simple test endpoint - no permission check to help diagnose route issues
 router.get('/test', (req, res) => {
   logger.info('Admin tackle sources TEST endpoint hit');
-  res.json({ success: true, message: 'Tackle sources API is working' });
+  
+  // Log authentication data to help debug
+  const authHeader = req.headers.authorization || 'No Auth Header';
+  const user = req.user ? `User: ${req.user.id}, ${req.user.username}` : 'No user object';
+  
+  logger.info(`TEST route auth info - Header: ${authHeader}, ${user}`);
+  
+  res.json({ 
+    success: true, 
+    message: 'Tackle sources API is working',
+    auth: {
+      headerPresent: !!req.headers.authorization,
+      userPresent: !!req.user
+    }
+  });
 });
 
 // Get all tackle sources for admin
