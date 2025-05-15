@@ -8428,6 +8428,14 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   // Admin lure management system - consistent route structure
   app.use('/api/admin', adminLureRoutes); // Consolidated admin lure routes
   
+  // Add direct route for lure-sources to fix 404 errors
+  app.use('/api/admin/lure-sources', (req, res, next) => {
+    console.log('Received request to /api/admin/lure-sources - redirecting to adminLureRoutes');
+    // Modify the URL to match the expected path in the adminLureRoutes
+    req.url = '/lure-sources' + (req.url === '/' ? '' : req.url);
+    adminLureRoutes(req, res, next);
+  });
+  
   app.use('/api/themes', themesRoutes);
   app.use('/api/notifications', notificationRoutes);
   app.use('/api/seo', seoRoutes); // Add SEO management routes

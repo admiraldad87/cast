@@ -49,14 +49,17 @@ router.get('/lures', checkPermission('admin'), async (req, res) => {
 // Get all lure sources for admin
 router.get('/lure-sources', checkPermission('admin'), async (req, res) => {
   try {
-    logger.info('Admin lure sources endpoint hit');
+    logger.info('Admin lure sources endpoint hit at path: /lure-sources');
+    console.log('Admin lure sources endpoint hit at path: /lure-sources');
     
     // Get all sources including inactive ones for admin
     const sources = await db.select().from(lureSources);
     
+    console.log(`Found ${sources.length} lure sources to return`);
     res.json(sources);
   } catch (error) {
     logger.error('Error fetching lure sources for admin:', error);
+    console.error('Error fetching lure sources for admin:', error);
     res.status(500).json({ error: 'Failed to fetch lure sources' });
   }
 });
