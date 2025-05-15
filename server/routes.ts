@@ -19,6 +19,7 @@ import notificationRoutes from "./routes/notification-routes";
 import tournamentRoutes from "./routes/tournament-routes";
 import lureRoutes from "./routes/lure-routes";
 import lurePricesRoutes from "./routes/lure-prices-routes"; // New route for lure price tracking
+import lureAdminRoutes from "./routes/lure-admin";
 import themesRoutes from "./routes/themes";
 import adminRoutes from "./routes/admin-routes";
 import adminLureRoutes from "./routes/admin/lure-routes";
@@ -8427,75 +8428,10 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   app.use('/api/lures', lureRoutes);
   app.use('/api/lure-prices', lurePricesRoutes); // Add lure price tracking system
   
-  // Direct route for each specific admin lure endpoint
-  // This ensures proper routing for all lure-sources related requests
-  app.get('/api/admin/lure-sources', (req, res) => {
-    console.log('Direct GET request to /api/admin/lure-sources');
-    
-    // Get all sources including inactive ones for admin
-    db.select()
-      .from(lureSources)
-      .then(sources => {
-        console.log(`Found ${sources.length} lure sources to return`);
-        res.json(sources);
-      })
-      .catch(error => {
-        console.error('Error fetching lure sources for admin:', error);
-        res.status(500).json({ error: 'Failed to fetch lure sources' });
-      });
-  });
-
-  // Create a new lure source
-  app.post('/api/admin/lure-sources', (req, res) => {
-    console.log('Direct POST request to /api/admin/lure-sources');
-    db.insert(lureSources)
-      .values(req.body)
-      .returning()
-      .then(result => {
-        res.status(201).json(result[0]);
-      })
-      .catch(error => {
-        console.error('Error creating lure source:', error);
-        res.status(500).json({ error: 'Failed to create lure source' });
-      });
-  });
-
-  // Update a lure source
-  app.put('/api/admin/lure-sources/:id', (req, res) => {
-    console.log(`Direct PUT request to /api/admin/lure-sources/${req.params.id}`);
-    const { id } = req.params;
-    db.update(lureSources)
-      .set(req.body)
-      .where(eq(lureSources.id, parseInt(id)))
-      .returning()
-      .then(result => {
-        if (result.length === 0) {
-          return res.status(404).json({ error: 'Lure source not found' });
-        }
-        res.json(result[0]);
-      })
-      .catch(error => {
-        console.error('Error updating lure source:', error);
-        res.status(500).json({ error: 'Failed to update lure source' });
-      });
-  });
-
-  // Delete a lure source
-  app.delete('/api/admin/lure-sources/:id', (req, res) => {
-    console.log(`Direct DELETE request to /api/admin/lure-sources/${req.params.id}`);
-    const { id } = req.params;
-    db.delete(lureSources)
-      .where(eq(lureSources.id, parseInt(id)))
-      .then(() => {
-        res.status(200).json({ success: true });
-      })
-      .catch(error => {
-        console.error('Error deleting lure source:', error);
-        res.status(500).json({ error: 'Failed to delete lure source' });
-      });
-  });
+  // Mount our new simplified lure admin routes
+  app.use('/api/lure-admin', lureAdminRoutes);
   
-  // Handle other admin routes with the router
+  // Keep existing admin routes
   app.use('/api/admin', adminLureRoutes);
   
   // Add a catch-all for debugging API requests
