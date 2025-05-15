@@ -258,6 +258,19 @@ export default function SimpleLureSourcesPage() {
 
   const handleEditClick = (source) => {
     setSelectedSource(source);
+    
+    // Process parseInstructions if it's a string
+    let parseInstructions = source.parseInstructions || {};
+    if (typeof parseInstructions === 'string') {
+      try {
+        parseInstructions = JSON.parse(parseInstructions);
+      } catch (e) {
+        console.warn('Failed to parse parseInstructions JSON:', e);
+        parseInstructions = {};
+      }
+    }
+    
+    // Reset form with all fields including the new ones
     editForm.reset({
       name: source.name,
       url: source.url,
@@ -266,7 +279,12 @@ export default function SimpleLureSourcesPage() {
       isActive: source.isActive,
       affiliateCode: source.affiliateCode || '',
       affiliation: source.affiliation || false,
+      scrapingFrequencyHours: source.scrapingFrequencyHours || 12,
+      parseInstructions: parseInstructions,
+      apiKey: source.apiKey || '',
+      apiEndpoint: source.apiEndpoint || '',
     });
+    
     setIsEditDialogOpen(true);
   };
 
@@ -776,6 +794,156 @@ export default function SimpleLureSourcesPage() {
                         Inactive sources won't be scraped for prices.
                       </FormDescription>
                     </div>
+                  </FormItem>
+                )}
+              />
+              
+              {/* API Configuration */}
+              <div className="rounded-md border p-4 space-y-4">
+                <h3 className="text-lg font-medium">API Configuration</h3>
+                <p className="text-sm text-gray-500">
+                  If this retailer provides an API for price retrieval, configure it here.
+                  Leave empty to use web scraping instead.
+                </p>
+                
+                <div className="grid grid-cols-1 gap-4">
+                  <div className="space-y-2">
+                    <label htmlFor="apiEndpoint" className="block text-sm font-medium">
+                      API Endpoint
+                    </label>
+                    <Input 
+                      id="apiEndpoint" 
+                      placeholder="https://api.retailer.com/products"
+                      value={editForm.watch('apiEndpoint') || ''}
+                      onChange={(e) => editForm.setValue('apiEndpoint', e.target.value)}
+                    />
+                    <p className="text-xs text-gray-500">
+                      The URL endpoint to query for product prices
+                    </p>
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <label htmlFor="apiKey" className="block text-sm font-medium">
+                      API Key
+                    </label>
+                    <Input 
+                      id="apiKey" 
+                      type="password"
+                      placeholder="Your API key"
+                      value={editForm.watch('apiKey') || ''}
+                      onChange={(e) => editForm.setValue('apiKey', e.target.value)}
+                    />
+                    <p className="text-xs text-gray-500">
+                      Authentication key required by the retailer's API
+                    </p>
+                  </div>
+                </div>
+              </div>
+              
+              {/* Web Scraping Configuration */}
+              <div className="rounded-md border p-4 space-y-4">
+                <h3 className="text-lg font-medium">CSS Selectors for Web Scraping</h3>
+                <p className="text-sm text-gray-500">
+                  Configure how prices are extracted from this retailer's website.
+                  Use browser developer tools to find the right CSS selectors.
+                </p>
+                
+                <div className="grid grid-cols-1 gap-4">
+                  <div className="space-y-2">
+                    <label htmlFor="edit-priceSelector" className="block text-sm font-medium">
+                      Price Selector
+                    </label>
+                    <Input 
+                      id="edit-priceSelector" 
+                      placeholder=".price, .product-price, span[itemprop='price']"
+                      value={editForm.watch('parseInstructions')?.priceSelector || ''}
+                      onChange={(e) => {
+                        const currentValue = editForm.getValues('parseInstructions') || {};
+                        editForm.setValue('parseInstructions', {
+                          ...currentValue,
+                          priceSelector: e.target.value
+                        });
+                      }}
+                    />
+                    <p className="text-xs text-gray-500">
+                      CSS selector for the price element (e.g. ".price-current", ".price")
+                    </p>
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <label htmlFor="edit-urlSelector" className="block text-sm font-medium">
+                      URL Selector
+                    </label>
+                    <Input 
+                      id="edit-urlSelector" 
+                      placeholder=".product a, .product-title a"
+                      value={editForm.watch('parseInstructions')?.urlSelector || ''}
+                      onChange={(e) => {
+                        const currentValue = editForm.getValues('parseInstructions') || {};
+                        editForm.setValue('parseInstructions', {
+                          ...currentValue,
+                          urlSelector: e.target.value
+                        });
+                      }}
+                    />
+                    <p className="text-xs text-gray-500">
+                      CSS selector for the product link element (e.g. ".product-link", "a.item-link")
+                    </p>
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <label htmlFor="edit-inStockSelector" className="block text-sm font-medium">
+                      In-Stock Selector
+                    </label>
+                    <Input 
+                      id="edit-inStockSelector" 
+                      placeholder=".in-stock, .availability"
+                      value={editForm.watch('parseInstructions')?.inStockSelector || ''}
+                      onChange={(e) => {
+                        const currentValue = editForm.getValues('parseInstructions') || {};
+                        editForm.setValue('parseInstructions', {
+                          ...currentValue,
+                          inStockSelector: e.target.value
+                        });
+                      }}
+                    />
+                    <p className="text-xs text-gray-500">
+                      CSS selector for the in-stock status element (e.g. ".stock-status", ".availability")
+                    </p>
+                  </div>
+                </div>
+              </div>
+              
+              {/* Price Scraping Frequency */}
+              <FormField
+                control={editForm.control}
+                name="scrapingFrequencyHours"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Price Check Frequency</FormLabel>
+                    <Select 
+                      onValueChange={(value) => field.onChange(parseInt(value))}
+                      defaultValue={field.value?.toString() || "12"}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select how often to check prices" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="4">Every 4 hours</SelectItem>
+                        <SelectItem value="6">Every 6 hours</SelectItem>
+                        <SelectItem value="8">Every 8 hours</SelectItem>
+                        <SelectItem value="12">Twice daily (12 hours)</SelectItem>
+                        <SelectItem value="24">Once daily (24 hours)</SelectItem>
+                        <SelectItem value="48">Every other day (48 hours)</SelectItem>
+                        <SelectItem value="168">Weekly (168 hours)</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormDescription>
+                      How frequently the system should check for price updates
+                    </FormDescription>
+                    <FormMessage />
                   </FormItem>
                 )}
               />
