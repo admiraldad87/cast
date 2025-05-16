@@ -49,6 +49,7 @@ import LurePriceTrackerPage from "@/pages/lures/price-tracker";
 import AdminTackleSourcesPage from "@/pages/admin/tackle-sources";
 import ThemeManager from "@/pages/admin/theme-manager";
 import ThemeManagementPage from "@/pages/admin/theme-management";
+import AdminTemplate from "@/pages/admin/template";
 import CreekImport from "@/pages/admin/creek-import";
 import PurposePage from "@/pages/purpose";
 import BlogPage from "@/pages/blog";
