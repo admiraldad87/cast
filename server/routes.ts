@@ -8438,22 +8438,12 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   app.use('/api/tutorials', tutorialRoutes); // Add tutorial routes
   registerCreatorImportRoutes(app); // Add creator import routes
   
-  // ADMIN LURE MANAGEMENT FRONTEND ROUTES
+  // ADMIN FRONTEND ROUTES
   
-  // Serve index.html for all admin routes to enable client-side routing
+  // Serve index.html for admin routes to enable client-side routing
   app.get([
-    '/admin/lures',
-    '/admin/lures/',
-    '/admin/lures/*',
-    '/admin/lure-sources',
-    '/admin/lure-sources/',
-    '/admin/lure-sources/*',
-    '/admin/lure-analytics',
-    '/admin/lure-analytics/',
-    '/admin/lure-analytics/*',
-    '/admin/tackle-sources',
-    '/admin/tackle-sources/',
-    '/admin/tackle-sources/*'
+    '/admin/simple-lure-sources',
+    '/admin/simple-lure-sources/*'
   ], (req, res) => {
     // This is just a frontend route, we serve the SPA using the main index.html
     // Since we're using Vite in development mode, we don't need to use client/dist
