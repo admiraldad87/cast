@@ -8438,100 +8438,22 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   app.use('/api/tutorials', tutorialRoutes); // Add tutorial routes
   registerCreatorImportRoutes(app); // Add creator import routes
   
-  // ADMIN FRONTEND ROUTES
+  // ADMIN LURE MANAGEMENT FRONTEND ROUTES
   
-  // Simplified Lure Admin API
-  app.get('/api/lure-admin/sources', async (req, res) => {
-    try {
-      // Return a basic array of sample sources
-      const sources = [
-        {
-          id: 1,
-          name: "Bass Pro Shops",
-          url: "https://www.basspro.com",
-          logoUrl: "https://logo.clearbit.com/basspro.com",
-          description: "Bass Pro Shops is your trusted source for quality fishing, hunting, boating and outdoor sporting goods.",
-          isActive: true,
-          affiliateCode: "BPS001",
-          affiliation: true,
-          scrapingFrequencyHours: 12,
-          parseInstructions: {},
-          apiKey: "",
-          apiEndpoint: ""
-        },
-        {
-          id: 2,
-          name: "Cabela's",
-          url: "https://www.cabelas.com",
-          logoUrl: "https://logo.clearbit.com/cabelas.com",
-          description: "Cabela's is a trusted outfitter of outdoor gear for fishing, hunting, camping, and more.",
-          isActive: true,
-          affiliateCode: "CAB001",
-          affiliation: true,
-          scrapingFrequencyHours: 12,
-          parseInstructions: {},
-          apiKey: "",
-          apiEndpoint: ""
-        }
-      ];
-      
-      res.json(sources);
-    } catch (error) {
-      console.error('Error fetching lure sources:', error);
-      res.status(500).json({ error: 'Failed to fetch lure sources' });
-    }
-  });
-  
-  // Create source endpoint
-  app.post('/api/lure-admin/sources', async (req, res) => {
-    try {
-      console.log('Create source request received:', req.body);
-      // Simulate creating a source
-      const newSource = {
-        id: Date.now(), // Using timestamp as ID
-        ...req.body
-      };
-      
-      res.status(201).json(newSource);
-    } catch (error) {
-      console.error('Error creating lure source:', error);
-      res.status(500).json({ error: 'Failed to create lure source' });
-    }
-  });
-  
-  // Update source endpoint
-  app.put('/api/lure-admin/sources/:id', async (req, res) => {
-    try {
-      console.log(`Update source request received for ID ${req.params.id}:`, req.body);
-      // Simulate updating a source
-      const updatedSource = {
-        id: parseInt(req.params.id),
-        ...req.body
-      };
-      
-      res.json(updatedSource);
-    } catch (error) {
-      console.error('Error updating lure source:', error);
-      res.status(500).json({ error: 'Failed to update lure source' });
-    }
-  });
-  
-  // Delete source endpoint
-  app.delete('/api/lure-admin/sources/:id', async (req, res) => {
-    try {
-      console.log(`Delete source request received for ID ${req.params.id}`);
-      // Simulate deleting a source
-      res.json({ success: true, message: 'Source deleted successfully' });
-    } catch (error) {
-      console.error('Error deleting lure source:', error);
-      res.status(500).json({ error: 'Failed to delete lure source' });
-    }
-  });
-  
-  // Serve index.html for admin routes to enable client-side routing
+  // Serve index.html for all admin routes to enable client-side routing
   app.get([
-    '/admin/simple-lure-sources',
-    '/admin/simple-lure-sources/*'
+    '/admin/lures',
+    '/admin/lures/',
+    '/admin/lures/*',
+    '/admin/lure-sources',
+    '/admin/lure-sources/',
+    '/admin/lure-sources/*',
+    '/admin/lure-analytics',
+    '/admin/lure-analytics/',
+    '/admin/lure-analytics/*',
+    '/admin/tackle-sources',
+    '/admin/tackle-sources/',
+    '/admin/tackle-sources/*'
   ], (req, res) => {
     // This is just a frontend route, we serve the SPA using the main index.html
     // Since we're using Vite in development mode, we don't need to use client/dist
