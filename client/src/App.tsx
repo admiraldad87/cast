@@ -537,6 +537,16 @@ function Router() {
           )}
         />
         <Route
+          path="/admin/template"
+          component={() => (
+            <ProtectedRoute
+              component={AdminTemplate}
+              requireAdmin
+              layout={AdminLayout}
+            />
+          )}
+        />
+        <Route
           path="/admin/lures/new"
           component={() => (
             <ProtectedRoute
