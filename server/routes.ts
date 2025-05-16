@@ -8438,16 +8438,21 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   app.use('/api/tutorials', tutorialRoutes); // Add tutorial routes
   registerCreatorImportRoutes(app); // Add creator import routes
   
+  // Special route for the removed lure-sources page to return 404
+  app.get(['/admin/lure-sources', '/admin/lure-sources/', '/admin/lure-sources/*'], (req, res) => {
+    res.status(404).json({
+      error: 'Not Found',
+      message: 'The lure sources management page has been removed'
+    });
+  });
+
   // ADMIN LURE MANAGEMENT FRONTEND ROUTES
   
-  // Serve index.html for all admin routes to enable client-side routing
+  // Serve index.html for other admin lure routes to enable client-side routing
   app.get([
     '/admin/lures',
     '/admin/lures/',
     '/admin/lures/*',
-    '/admin/lure-sources',
-    '/admin/lure-sources/',
-    '/admin/lure-sources/*',
     '/admin/lure-analytics',
     '/admin/lure-analytics/',
     '/admin/lure-analytics/*',
