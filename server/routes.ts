@@ -17,14 +17,9 @@ import featuredCastsRoutes from "./routes/featured-casts";
 import siteNotificationRoutes from "./routes/site-notifications";
 import notificationRoutes from "./routes/notification-routes";
 import tournamentRoutes from "./routes/tournament-routes";
-import lureRoutes from "./routes/lure-routes";
-import lurePricesRoutes from "./routes/lure-prices-routes"; // New route for lure price tracking
-import lureAdminRoutes from "./routes/lure-admin";
 import themesRoutes from "./routes/themes";
 import adminRoutes from "./routes/admin-routes";
-import adminLureRoutes from "./routes/admin/lure-routes";
-import { lureSources } from "@shared/schema";
-import { eq } from "drizzle-orm"; // Admin lure management routes
+import { eq } from "drizzle-orm";
 import countyRoutes from "./routes/county-routes";
 import seoRoutes from "./routes/seo-routes";
 import creatorTypesRoutes from "./routes/admin/creator-types";
@@ -8424,15 +8419,8 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   // Tournament management system (admin only)
   app.use('/api/tournaments', tournamentRoutes);
   
-  // Lure catalog system
-  app.use('/api/lures', lureRoutes);
-  app.use('/api/lure-prices', lurePricesRoutes); // Add lure price tracking system
-  
-  // Mount our new simplified lure admin routes
-  app.use('/api/lure-admin', lureAdminRoutes);
-  
-  // Keep existing admin routes
-  app.use('/api/admin', adminLureRoutes);
+  // Admin routes
+  app.use('/api/admin', adminRoutes);
   
   // Add a catch-all for debugging API requests
   app.use('/api/*', (req, res, next) => {
@@ -8452,7 +8440,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   
   // ADMIN LURE MANAGEMENT FRONTEND ROUTES
   
-  // Serve index.html for all admin lure management routes to enable client-side routing
+  // Serve index.html for all admin routes to enable client-side routing
   app.get([
     '/admin/lures',
     '/admin/lures/',
