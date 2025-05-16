@@ -45,7 +45,9 @@ export function useSimpleLureAdmin() {
   // Get all sources
   const { data: sources, isLoading: sourcesLoading, error } = useQuery<LureSource[]>({
     queryKey: [API_ENDPOINT],
-    // Remove the callbacks that are causing TanStack Query v5 compatibility issues
+    retry: 2,
+    retryDelay: 1000,
+    refetchOnWindowFocus: false
   });
 
   // Create a new source
