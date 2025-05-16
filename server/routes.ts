@@ -8440,10 +8440,8 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   
   // Special route for the removed lure-sources page to return 404
   app.get(['/admin/lure-sources', '/admin/lure-sources/', '/admin/lure-sources/*'], (req, res) => {
-    res.status(404).json({
-      error: 'Not Found',
-      message: 'The lure sources management page has been removed'
-    });
+    // Return the client-side app with 404 status so the NotFound component will render
+    res.status(404).sendFile('index.html', { root: './client' });
   });
 
   // ADMIN LURE MANAGEMENT FRONTEND ROUTES
