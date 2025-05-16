@@ -19,14 +19,10 @@ const sslOptions = process.env.NODE_ENV === 'production'
   ? { rejectUnauthorized: false } 
   : false;
 
-// Create pool with proper SSL configuration and configure connection limits
+// Create pool with proper SSL configuration
 export const pool = new Pool({ 
   connectionString: process.env.DATABASE_URL,
-  ssl: sslOptions,
-  // Add connection pooling settings to help with rate limiting
-  max: process.env.NODE_ENV === 'production' ? 20 : 5,
-  connectionTimeoutMillis: 5000,
-  idleTimeoutMillis: 30000
+  ssl: sslOptions
 });
 
 // Initialize Drizzle ORM with our schema
@@ -59,8 +55,8 @@ export async function validateDatabaseSchema() {
       { name: 'exclude_from_leaderboard', type: 'BOOLEAN', default: 'false' },
     ];
     
-    // Get existing columns in the users table using retry helper
-    const columnCheckResult = await executeQueryWithRetry(`
+    // Get existing columns in the users table
+    const columnCheckResult = await db.execute(`
       SELECT column_name 
       FROM information_schema.columns 
       WHERE table_name = 'users'
@@ -124,44 +120,7 @@ export async function validateDatabaseSchema() {
   }
 }
 
-// Helper function to run a query with retry logic for rate limiting
-async function executeQueryWithRetry(query: string, maxRetries = 3): Promise<any> {
-  let retries = 0;
-  let lastError: unknown;
-  
-  while (retries <= maxRetries) {
-    try {
-      // Use pool.query directly to avoid Drizzle's type checking
-      return await pool.query(query);
-    } catch (error) {
-      lastError = error;
-      const errorMsg = error instanceof Error ? error.message : String(error);
-      if (errorMsg.includes('rate limit')) {
-        retries++;
-        // If we haven't reached max retries, wait and try again
-        if (retries <= maxRetries) {
-          const delay = Math.pow(2, retries) * 1000; // Exponential backoff: 2s, 4s, 8s
-          console.log(`Rate limit hit, retrying in ${delay}ms (attempt ${retries}/${maxRetries})`);
-          await new Promise(resolve => setTimeout(resolve, delay));
-          continue;
-        }
-      }
-      // For non-rate limit errors or if we've exhausted retries
-      throw error;
-    }
-  }
-  throw lastError;
-}
-
-// Modify validateDatabaseSchema to use the retry function
-// This will be a separate process so we don't block startup
-const isDevEnvironment = process.env.NODE_ENV !== 'production';
-
-// In development, delay validation to avoid startup rate limits
-const validationDelay = isDevEnvironment ? 5000 : 0;
-
-setTimeout(() => {
-  validateDatabaseSchema()
-    .then(() => console.log('Schema validation completed successfully'))
-    .catch(err => console.error('Unhandled error in schema validation:', err));
-}, validationDelay);
+// Run validation immediately, but don't block startup
+validateDatabaseSchema().catch(err => {
+  console.error('Unhandled error in schema validation:', err);
+});
