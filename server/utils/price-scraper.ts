@@ -26,7 +26,7 @@ export class PriceScraper {
    * @param searchTerm The search term to use
    * @returns The scrape result
    */
-  static async testScrape(source: any, searchTerm: string): Promise<ScrapeResult> {
+  async testScrape(source: any, searchTerm: string): Promise<ScrapeResult> {
     if (!source.isActive) {
       return {
         success: false,
@@ -72,7 +72,7 @@ export class PriceScraper {
   /**
    * Scrape prices from all active sources
    */
-  static async scrapeAllPrices() {
+  async scrapeAllPrices() {
     try {
       // Get all active sources
       const sources = await db
@@ -134,7 +134,7 @@ export class PriceScraper {
    * @param url The URL to scrape
    * @returns The scrape result
    */
-  private static async scrapeFromWeb(source: any, url: string): Promise<ScrapeResult> {
+  private async scrapeFromWeb(source: any, url: string): Promise<ScrapeResult> {
     if (!source.parseInstructions) {
       return {
         success: false,
@@ -221,7 +221,7 @@ export class PriceScraper {
    * @param searchTerm The search term to use
    * @returns The scrape result
    */
-  private static async scrapeFromApi(source: any, searchTerm: string): Promise<ScrapeResult> {
+  private async scrapeFromApi(source: any, searchTerm: string): Promise<ScrapeResult> {
     if (!source.apiEndpoint) {
       return {
         success: false,
