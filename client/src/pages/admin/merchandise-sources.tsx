@@ -9,7 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import AdminLayout from '@/components/layouts/admin-layout';
+import AdminLayout from '@/components/layouts/AdminLayout';
 import { Loader2, Plus, Trash, Edit, Check, X, RefreshCw, ExternalLink } from 'lucide-react';
 import { useMerchandiseSources, type MerchandiseSource, type CreateMerchandiseSourceData, type UpdateMerchandiseSourceData, type TestScrapeParams } from '@/hooks/use-merchandise-sources';
 import { useToast } from '@/hooks/use-toast';
