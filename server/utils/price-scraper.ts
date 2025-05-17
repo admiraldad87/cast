@@ -19,6 +19,81 @@ import { format } from "date-fns";
  */
 export class PriceScraper {
   private static notificationService = new NotificationService();
+  
+  /**
+   * Test scraping from a specific source with a search term
+   * This method is used by the admin interface to test source configurations
+   * @param source Source object with scraping configuration
+   * @param searchTerm Term to search for on the source site
+   * @returns Test results with price, URL, and stock status
+   */
+  public static async testScrape(
+    source: typeof lureSources.$inferSelect,
+    searchTerm: string
+  ): Promise<{
+    success: boolean;
+    price: number | null;
+    url: string | null;
+    inStock: boolean;
+    message: string;
+  }> {
+    try {
+      console.log(`Testing scraping from ${source.name} with search term: ${searchTerm}`);
+      
+      // Mock lure object for testing
+      const mockLure = {
+        id: 0,
+        name: searchTerm,
+        brand: ""
+      };
+      
+      let price: number | null = null;
+      let url: string | null = null;
+      let inStock: boolean = true;
+      
+      // Check if source uses API or web scraping
+      if (source.apiEndpoint && source.apiKey) {
+        // Use API to get price data
+        const result = await this.scrapeViaApi(mockLure, source);
+        price = result.price;
+        url = result.url;
+        inStock = result.inStock;
+      } else {
+        // Use web scraping to get price data
+        const result = await this.scrapeViaWeb(mockLure, source);
+        price = result.price;
+        url = result.url;
+        inStock = result.inStock;
+      }
+      
+      if (!price || !url) {
+        return {
+          success: false,
+          price: null,
+          url: null,
+          inStock: false,
+          message: "No price or URL found for the search term"
+        };
+      }
+      
+      return {
+        success: true,
+        price,
+        url,
+        inStock,
+        message: `Successfully found price information: $${price}`
+      };
+    } catch (error) {
+      console.error(`Error testing scraping from ${source.name}:`, error);
+      return {
+        success: false,
+        price: null,
+        url: null,
+        inStock: false,
+        message: `Error: ${error instanceof Error ? error.message : String(error)}`
+      };
+    }
+  }
 
   /**
    * Scrape all active lure sources for price data
