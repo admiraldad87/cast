@@ -147,6 +147,9 @@ declare global {
       avatarUrl?: string;
       emailVerified?: boolean;
       verificationToken?: string;
+      firebaseUid?: string;
+      firebaseProvider?: string;
+      photoUrl?: string;
     }
   }
 }
