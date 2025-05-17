@@ -19,6 +19,7 @@ import {
   Menu,
   X,
   ChevronRight,
+  ShoppingBag,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
@@ -99,6 +100,12 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
       name: 'Notifications',
       href: '/admin/notifications',
       icon: <Bell className="w-5 h-5" />,
+      exact: false,
+    },
+    {
+      name: 'Merchandise Sources',
+      href: '/admin/merchandise-sources',
+      icon: <ShoppingBag className="w-5 h-5" />,
       exact: false,
     },
   ];
