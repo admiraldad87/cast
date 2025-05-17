@@ -1,63 +1,36 @@
-import React from 'react';
-import { Button } from '@/components/ui/button';
-import { SiGoogle } from 'react-icons/si';
-import { useQuery } from '@tanstack/react-query';
+import { Button } from "@/components/ui/button";
+import { signInWithGoogle } from "@/lib/auth-utils";
+import { SiGoogle } from "react-icons/si";
+import { useState } from "react";
+import { Loader2 } from "lucide-react";
 
-interface GoogleAuthButtonProps {
-  size?: 'default' | 'sm' | 'lg' | 'icon';
-  variant?: 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost' | 'link';
-  className?: string;
-}
+export function GoogleAuthButton() {
+  const [isLoading, setIsLoading] = useState(false);
 
-export function GoogleAuthButton({ 
-  size = 'default',
-  variant = 'outline',
-  className = ''
-}: GoogleAuthButtonProps) {
-  // Get the current Google verification status
-  const { data, isLoading } = useQuery<{
-    authenticated: boolean;
-    googleConnected: boolean;
-    googleProfileUrl: string | null;
-  }>({
-    queryKey: ['/api/auth/google/status'],
-    // Only refetch when component mounts
-    refetchOnWindowFocus: false,
-    refetchOnMount: true,
-    refetchOnReconnect: false
-  });
-
-  const handleGoogleAuth = () => {
-    // Redirect to Google auth endpoint with force parameters
-    // These parameters ensure Google always shows the account selection screen
-    window.location.href = '/auth/google?prompt=select_account&approval_prompt=force&include_granted_scopes=false&access_type=online';
+  const handleGoogleLogin = async () => {
+    try {
+      setIsLoading(true);
+      await signInWithGoogle();
+      // The page will redirect to Google for authentication
+    } catch (error) {
+      console.error("Google login error:", error);
+      setIsLoading(false);
+    }
   };
-
-  // If already connected, show a "Connected" button
-  if (data?.googleConnected) {
-    return (
-      <Button
-        size={size}
-        variant="secondary"
-        className={`${className} flex items-center gap-2 bg-[#4285F4] text-white hover:bg-[#2A75F3]`}
-        disabled
-      >
-        <SiGoogle className="h-4 w-4" />
-        <span>Google Connected</span>
-      </Button>
-    );
-  }
 
   return (
     <Button
-      size={size}
-      variant={variant}
-      className={`${className} flex items-center gap-2 bg-[#4285F4] text-white hover:bg-[#2A75F3]`}
-      onClick={handleGoogleAuth}
+      variant="outline"
+      className="w-full flex items-center gap-2"
+      onClick={handleGoogleLogin}
       disabled={isLoading}
     >
-      <SiGoogle className="h-4 w-4" />
-      <span>{isLoading ? 'Loading...' : 'Sign in with Google'}</span>
+      {isLoading ? (
+        <Loader2 className="h-4 w-4 animate-spin mr-2" />
+      ) : (
+        <SiGoogle className="h-4 w-4 mr-2" />
+      )}
+      Continue with Google
     </Button>
   );
 }
