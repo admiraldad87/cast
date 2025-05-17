@@ -1,8 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
+import { useToast } from '@/hooks/use-toast';
 
-// Define types for merchandise sources
 export interface MerchandiseSource {
   id: number;
   name: string;
@@ -15,12 +14,12 @@ export interface MerchandiseSource {
   affiliation: boolean;
   affiliateCode: string | null;
   parseInstructions: {
-    priceSelector?: string;
-    urlSelector?: string;
-    inStockSelector?: string;
+    priceSelector: string;
+    urlSelector: string;
+    inStockSelector: string;
   } | null;
-  lastScrapedAt: string | null;
   scrapingFrequencyHours: number;
+  lastScrapedAt: string | null;
   createdAt: string;
   updatedAt: string;
   createdBy: number | null;
@@ -29,18 +28,18 @@ export interface MerchandiseSource {
 export interface CreateMerchandiseSourceData {
   name: string;
   url: string;
-  logoUrl?: string;
-  description?: string;
+  logoUrl?: string | null;
+  description?: string | null;
   isActive?: boolean;
-  apiKey?: string;
-  apiEndpoint?: string;
+  apiKey?: string | null;
+  apiEndpoint?: string | null;
   affiliation?: boolean;
-  affiliateCode?: string;
+  affiliateCode?: string | null;
   parseInstructions?: {
-    priceSelector?: string;
-    urlSelector?: string;
-    inStockSelector?: string;
-  };
+    priceSelector: string;
+    urlSelector: string;
+    inStockSelector: string;
+  } | null;
   scrapingFrequencyHours?: number;
 }
 
@@ -53,144 +52,121 @@ export interface TestScrapeParams {
   searchTerm: string;
 }
 
-export interface TestScrapeResult {
+export interface TestScrapeResponse {
   success: boolean;
-  price: number | null;
+  price: string | null;
   url: string | null;
   inStock: boolean;
   message: string;
 }
 
+/**
+ * Hook for managing merchandise sources
+ */
 export function useMerchandiseSources() {
-  const queryClient = useQueryClient();
   const { toast } = useToast();
-
-  // API endpoint path
-  const API_ENDPOINT = '/api/admin/merchandise-sources';
+  const queryClient = useQueryClient();
   
-  // Get all sources
-  const { 
-    data: sources, 
-    isLoading: sourcesLoading,
-    error: sourcesError,
-    refetch
-  } = useQuery<MerchandiseSource[]>({
-    queryKey: [API_ENDPOINT],
-    enabled: true,
+  // Get all merchandise sources
+  const { data: sources, isLoading, error, refetch } = useQuery({
+    queryKey: ['/api/admin/merchandise-sources'],
+    queryFn: async () => {
+      const response = await apiRequest('GET', '/api/admin/merchandise-sources');
+      return response.json() as Promise<MerchandiseSource[]>;
+    },
   });
-
-  // Get a single source by ID
-  const getSourceById = (id: number) => {
-    return sources?.find(source => source.id === id) || null;
-  };
-
-  // Create a new source
-  const createSource = useMutation({
+  
+  // Create a new merchandise source
+  const createSourceMutation = useMutation({
     mutationFn: async (data: CreateMerchandiseSourceData) => {
-      const response = await apiRequest('POST', API_ENDPOINT, data);
-      return response.json();
+      const response = await apiRequest('POST', '/api/admin/merchandise-sources', data);
+      return response.json() as Promise<MerchandiseSource>;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [API_ENDPOINT] });
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/merchandise-sources'] });
       toast({
-        title: 'Source Created',
-        description: 'The new merchandise source has been created successfully.',
-        variant: 'success',
+        title: 'Success',
+        description: 'Merchandise source created successfully',
       });
     },
-    onError: (error: Error) => {
+    onError: (error) => {
       toast({
-        title: 'Failed to Create Source',
-        description: error.message,
+        title: 'Error',
+        description: `Failed to create merchandise source: ${error.message}`,
         variant: 'destructive',
       });
     },
   });
-
-  // Update a source
-  const updateSource = useMutation({
-    mutationFn: async ({ id, ...data }: UpdateMerchandiseSourceData) => {
-      const response = await apiRequest('PUT', `${API_ENDPOINT}/${id}`, data);
-      return response.json();
+  
+  // Update an existing merchandise source
+  const updateSourceMutation = useMutation({
+    mutationFn: async (data: UpdateMerchandiseSourceData) => {
+      const { id, ...updateData } = data;
+      const response = await apiRequest('PUT', `/api/admin/merchandise-sources/${id}`, updateData);
+      return response.json() as Promise<MerchandiseSource>;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [API_ENDPOINT] });
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/merchandise-sources'] });
       toast({
-        title: 'Source Updated',
-        description: 'The merchandise source has been updated successfully.',
-        variant: 'success',
+        title: 'Success',
+        description: 'Merchandise source updated successfully',
       });
     },
-    onError: (error: Error) => {
+    onError: (error) => {
       toast({
-        title: 'Failed to Update Source',
-        description: error.message,
+        title: 'Error',
+        description: `Failed to update merchandise source: ${error.message}`,
         variant: 'destructive',
       });
     },
   });
-
-  // Delete a source
-  const deleteSource = useMutation({
+  
+  // Delete a merchandise source
+  const deleteSourceMutation = useMutation({
     mutationFn: async (id: number) => {
-      await apiRequest('DELETE', `${API_ENDPOINT}/${id}`);
+      await apiRequest('DELETE', `/api/admin/merchandise-sources/${id}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [API_ENDPOINT] });
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/merchandise-sources'] });
       toast({
-        title: 'Source Deleted',
-        description: 'The merchandise source has been deleted successfully.',
-        variant: 'success',
+        title: 'Success',
+        description: 'Merchandise source deleted successfully',
       });
     },
-    onError: (error: Error) => {
+    onError: (error) => {
       toast({
-        title: 'Failed to Delete Source',
-        description: error.message,
+        title: 'Error',
+        description: `Failed to delete merchandise source: ${error.message}`,
         variant: 'destructive',
       });
     },
   });
-
-  // Test scraping from a source
-  const testScrape = useMutation({
-    mutationFn: async ({ sourceId, searchTerm }: TestScrapeParams) => {
-      const response = await apiRequest('POST', `${API_ENDPOINT}/${sourceId}/test-scrape`, { searchTerm });
-      return response.json() as Promise<TestScrapeResult>;
-    },
-    onSuccess: (data) => {
-      if (data.success) {
-        toast({
-          title: 'Scrape Test Successful',
-          description: `Found price: $${data.price} (${data.inStock ? 'In Stock' : 'Out of Stock'})`,
-          variant: 'success',
-        });
-      } else {
-        toast({
-          title: 'Scrape Test Results',
-          description: data.message || 'No price information found',
-          variant: 'default',
-        });
-      }
-    },
-    onError: (error: Error) => {
-      toast({
-        title: 'Scrape Test Failed',
-        description: error.message,
-        variant: 'destructive',
-      });
+  
+  // Test scrape from a source
+  const testScrapeMutation = useMutation({
+    mutationFn: async (params: TestScrapeParams): Promise<TestScrapeResponse> => {
+      const { sourceId, searchTerm } = params;
+      const response = await apiRequest(
+        'POST', 
+        `/api/admin/merchandise-sources/${sourceId}/test-scrape`, 
+        { searchTerm }
+      );
+      return response.json() as Promise<TestScrapeResponse>;
     },
   });
-
+  
   return {
     sources,
-    sourcesLoading,
-    sourcesError,
-    getSourceById,
-    createSource,
-    updateSource,
-    deleteSource,
-    testScrape,
-    refetch
+    isLoading,
+    error,
+    refetch,
+    createSource: createSourceMutation.mutate,
+    updateSource: updateSourceMutation.mutate,
+    deleteSource: deleteSourceMutation.mutate,
+    testScrape: testScrapeMutation.mutate,
+    isCreating: createSourceMutation.isPending,
+    isUpdating: updateSourceMutation.isPending,
+    isDeleting: deleteSourceMutation.isPending,
+    isTesting: testScrapeMutation.isPending,
   };
 }

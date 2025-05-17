@@ -24,6 +24,7 @@ import countyRoutes from "./routes/county-routes";
 import seoRoutes from "./routes/seo-routes";
 import creatorTypesRoutes from "./routes/admin/creator-types";
 import creatorLevelsRoutes from "./routes/admin/creator-levels";
+import merchandiseSourcesRoutes from "./routes/admin/merchandise-sources";
 import cmsRoutes from "./routes/cms-routes";
 import { createTosPage } from "../create-tos-page";
 import tutorialRoutes from "./routes/tutorial-routes";
@@ -357,6 +358,9 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   
   // Register creator routes
   app.use(creatorRoutes);
+  
+  // Register merchandise sources admin routes
+  app.use('/api/admin/merchandise-sources', merchandiseSourcesRoutes);
   
   // API endpoint for testing push notifications to current user
   app.post('/api/push-notification/test', async (req, res) => {
