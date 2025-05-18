@@ -125,22 +125,7 @@ export function useMerchandiseSources() {
   // Delete a merchandise source
   const deleteSourceMutation = useMutation({
     mutationFn: async (id: number) => {
-      // Get token from localStorage for authenticated admin request
-      const token = localStorage.getItem('auth_token');
-      
-      const response = await fetch(`/api/admin/merchandise-sources/${id}`, {
-        method: 'DELETE',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': token ? `Bearer ${token}` : ''
-        }
-      });
-      
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.message || 'Failed to delete merchandise source');
-      }
-      
+      await adminApiRequest('DELETE', `/api/admin/merchandise-sources/${id}`);
       return true;
     },
     onSuccess: () => {
@@ -162,25 +147,7 @@ export function useMerchandiseSources() {
   // Test scrape from a source
   const testScrapeMutation = useMutation({
     mutationFn: async (params: TestScrapeParams): Promise<TestScrapeResponse> => {
-      const { sourceId, searchTerm } = params;
-      
-      // Get token from localStorage for authenticated admin request
-      const token = localStorage.getItem('auth_token');
-      
-      const response = await fetch(`/api/admin/merchandise-sources/test-scrape`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': token ? `Bearer ${token}` : ''
-        },
-        body: JSON.stringify({ sourceId, searchTerm })
-      });
-      
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.message || 'Failed to test scrape merchandise source');
-      }
-      
+      const response = await adminApiRequest('POST', '/api/admin/merchandise-sources/test-scrape', params);
       return response.json() as Promise<TestScrapeResponse>;
     },
   });
