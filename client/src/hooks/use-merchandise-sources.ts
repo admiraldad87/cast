@@ -69,25 +69,30 @@ export function useMerchandiseSources() {
   
   // Get all merchandise sources
   const { data: sources, isLoading, error, refetch } = useQuery({
-    queryKey: ['merchandise-sources'],
-    queryFn: async () => {
-      try {
-        const response = await apiRequest('GET', '/api/admin/merchandise-sources');
-        if (!response.ok) {
-          throw new Error(`HTTP error! status: ${response.status}`);
-        }
-        return response.json() as Promise<MerchandiseSource[]>;
-      } catch (err) {
-        console.error('Error fetching merchandise sources:', err);
-        throw err;
-      }
-    },
+    queryKey: ['/api/admin/merchandise-sources'],
+    // Use the default queryFn from queryClient which will automatically include the auth token
   });
   
   // Create a new merchandise source
   const createSourceMutation = useMutation({
     mutationFn: async (data: CreateMerchandiseSourceData) => {
-      const response = await apiRequest('POST', '/api/admin/merchandise-sources', data);
+      // Get token from localStorage for authenticated admin request
+      const token = localStorage.getItem('auth_token');
+      
+      const response = await fetch('/api/admin/merchandise-sources', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': token ? `Bearer ${token}` : ''
+        },
+        body: JSON.stringify(data)
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to create merchandise source');
+      }
+      
       return response.json() as Promise<MerchandiseSource>;
     },
     onSuccess: () => {
@@ -110,7 +115,23 @@ export function useMerchandiseSources() {
   const updateSourceMutation = useMutation({
     mutationFn: async (data: UpdateMerchandiseSourceData) => {
       const { id, ...updateData } = data;
-      const response = await apiRequest('PUT', `/api/admin/merchandise-sources/${id}`, updateData);
+      // Get token from localStorage for authenticated admin request
+      const token = localStorage.getItem('auth_token');
+      
+      const response = await fetch(`/api/admin/merchandise-sources/${id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': token ? `Bearer ${token}` : ''
+        },
+        body: JSON.stringify(updateData)
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to update merchandise source');
+      }
+      
       return response.json() as Promise<MerchandiseSource>;
     },
     onSuccess: () => {
@@ -132,7 +153,23 @@ export function useMerchandiseSources() {
   // Delete a merchandise source
   const deleteSourceMutation = useMutation({
     mutationFn: async (id: number) => {
-      await apiRequest('DELETE', `/api/admin/merchandise-sources/${id}`);
+      // Get token from localStorage for authenticated admin request
+      const token = localStorage.getItem('auth_token');
+      
+      const response = await fetch(`/api/admin/merchandise-sources/${id}`, {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': token ? `Bearer ${token}` : ''
+        }
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || 'Failed to delete merchandise source');
+      }
+      
+      return true;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/admin/merchandise-sources'] });
@@ -154,11 +191,24 @@ export function useMerchandiseSources() {
   const testScrapeMutation = useMutation({
     mutationFn: async (params: TestScrapeParams): Promise<TestScrapeResponse> => {
       const { sourceId, searchTerm } = params;
-      const response = await apiRequest(
-        'POST', 
-        `/api/admin/merchandise-sources/${sourceId}/test-scrape`, 
-        { searchTerm }
-      );
+      
+      // Get token from localStorage for authenticated admin request
+      const token = localStorage.getItem('auth_token');
+      
+      const response = await fetch(`/api/admin/merchandise-sources/test-scrape`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': token ? `Bearer ${token}` : ''
+        },
+        body: JSON.stringify({ sourceId, searchTerm })
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || 'Failed to test scrape merchandise source');
+      }
+      
       return response.json() as Promise<TestScrapeResponse>;
     },
   });

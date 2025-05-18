@@ -63,6 +63,7 @@ export async function apiRequest(
   // Get token from localStorage if available
   const token = localStorage.getItem('auth_token');
   
+  // Make sure we include the token in all requests
   const requestOptions: RequestInit = {
     method,
     headers: {
@@ -70,12 +71,16 @@ export async function apiRequest(
       'Accept': 'application/json',
       'X-Requested-With': 'XMLHttpRequest',
       'X-API-Request': 'true',
-      ...(token && { 'Authorization': `Bearer ${token}` }),
+      ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
       ...headers,
     },
     credentials,
     ...(data !== undefined && { body: JSON.stringify(data) }),
   };
+  
+  // Log request info for debugging
+  console.log(`API Request: ${method} ${url}`);
+  console.log('Token available:', !!token);
 
   const response = await fetch(url, requestOptions);
 
