@@ -453,17 +453,13 @@ export default function MerchandiseSourcesPage() {
           </div>
         </div>
 
-        {isLoading ? (
-    <div className="flex justify-center items-center h-64">
-      <Loader2 className="h-8 w-8 animate-spin text-primary" />
-    </div>
-  ) : error ? (
+        {error ? (
     <div className="bg-destructive/10 p-4 rounded-md text-destructive">
       {error instanceof Error ? error.message : 'Failed to load merchandise sources'}
     </div>
-  ) : !sources ? (
-    <div className="bg-destructive/10 p-4 rounded-md text-destructive">
-      No data received from server
+  ) : !sources || sources.length === 0 ? (
+    <div className="bg-muted/50 p-4 rounded-md text-muted-foreground text-center">
+      No merchandise sources found. Add your first one!
     </div>
           
         ) : (
