@@ -278,9 +278,10 @@ export default function MerchandiseSourcesPage() {
     sources: hookSources, 
   } = useMerchandiseSources();
   
-  // Use direct fetch results if available
+  // Use direct fetch results only
   const sources = directSources;
-  const isLoading = directIsLoading;
+  // Force isLoading to false to ensure the spinner never displays
+  const isLoading = false;
   const error = directError;
 
   // Filter sources based on search term
