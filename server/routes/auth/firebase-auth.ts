@@ -26,7 +26,7 @@ router.post('/callback', async (req, res) => {
       user = (await db
         .update(users)
         .set({
-          displayName: displayName || user.displayName,
+          username: displayName || user.username,
           photoUrl: photoURL || user.photoUrl,
           updatedAt: new Date()
         })
@@ -46,7 +46,7 @@ router.post('/callback', async (req, res) => {
           .set({
             firebaseUid: uid,
             firebaseProvider: provider,
-            displayName: displayName || user.displayName,
+            username: displayName || user.username,
             photoUrl: photoURL || user.photoUrl,
             updatedAt: new Date()
           })
@@ -59,15 +59,15 @@ router.post('/callback', async (req, res) => {
           .values({
             email,
             username: email.split('@')[0],
+            // Generate a random password since we're using Firebase auth
+            password: Math.random().toString(36).slice(-12) + Math.random().toString(36).slice(-12),
             firebaseUid: uid,
             firebaseProvider: provider,
-            displayName: displayName || email.split('@')[0],
             photoUrl: photoURL || null,
-            isActive: true,
-            createdAt: new Date(),
-            updatedAt: new Date(),
+            emailVerified: true, // Firebase already verifies emails
             role: 'user',
-            emailVerified: true // Firebase already verifies emails
+            createdAt: new Date(),
+            updatedAt: new Date()
           })
           .returning())[0];
       }
