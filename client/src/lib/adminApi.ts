@@ -15,8 +15,8 @@ export async function adminApiRequest(
   endpoint: string, 
   data?: any
 ): Promise<Response> {
-  // Get JWT token directly from the auth module
-  const token = jwtAuth.getToken();
+  // Get JWT token directly from localStorage
+  const token = localStorage.getItem('auth_token');
   
   // Prepare request options with proper headers
   const headers: HeadersInit = {

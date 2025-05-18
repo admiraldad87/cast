@@ -72,7 +72,34 @@ export function useMerchandiseSources() {
   const { data: sources, isLoading, error, refetch } = useQuery({
     queryKey: ['/api/admin/merchandise-sources'],
     queryFn: async () => {
-      const response = await adminApiRequest('GET', '/api/admin/merchandise-sources');
+      // Get JWT token directly from localStorage
+      const token = localStorage.getItem('auth_token');
+      
+      // Make the request with explicit auth headers
+      const response = await fetch('/api/admin/merchandise-sources', {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'Authorization': token ? `Bearer ${token}` : '',
+        },
+        credentials: 'include',
+      });
+      
+      if (!response.ok) {
+        // Try to get detailed error info
+        const errorText = await response.text();
+        let errorMessage;
+        try {
+          const errorData = JSON.parse(errorText);
+          errorMessage = errorData.message || errorData.error || `${response.status}: ${response.statusText}`;
+        } catch (e) {
+          errorMessage = `${response.status}: ${response.statusText} - ${errorText.substring(0, 100)}`;
+        }
+        
+        throw new Error(`Failed to fetch merchandise sources: ${errorMessage}`);
+      }
+      
       return response.json();
     }
   });
@@ -80,7 +107,35 @@ export function useMerchandiseSources() {
   // Create a new merchandise source
   const createSourceMutation = useMutation({
     mutationFn: async (data: CreateMerchandiseSourceData) => {
-      const response = await adminApiRequest('POST', '/api/admin/merchandise-sources', data);
+      // Get JWT token directly from localStorage
+      const token = localStorage.getItem('auth_token');
+      
+      // Make the request with explicit auth headers
+      const response = await fetch('/api/admin/merchandise-sources', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'Authorization': token ? `Bearer ${token}` : '',
+        },
+        credentials: 'include',
+        body: JSON.stringify(data)
+      });
+      
+      if (!response.ok) {
+        // Try to get detailed error info
+        const errorText = await response.text();
+        let errorMessage;
+        try {
+          const errorData = JSON.parse(errorText);
+          errorMessage = errorData.message || errorData.error || `${response.status}: ${response.statusText}`;
+        } catch (e) {
+          errorMessage = `${response.status}: ${response.statusText} - ${errorText.substring(0, 100)}`;
+        }
+        
+        throw new Error(`Failed to create merchandise source: ${errorMessage}`);
+      }
+      
       return response.json() as Promise<MerchandiseSource>;
     },
     onSuccess: () => {
@@ -103,7 +158,36 @@ export function useMerchandiseSources() {
   const updateSourceMutation = useMutation({
     mutationFn: async (data: UpdateMerchandiseSourceData) => {
       const { id, ...updateData } = data;
-      const response = await adminApiRequest('PUT', `/api/admin/merchandise-sources/${id}`, updateData);
+      
+      // Get JWT token directly from localStorage
+      const token = localStorage.getItem('auth_token');
+      
+      // Make the request with explicit auth headers
+      const response = await fetch(`/api/admin/merchandise-sources/${id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'Authorization': token ? `Bearer ${token}` : '',
+        },
+        credentials: 'include',
+        body: JSON.stringify(updateData)
+      });
+      
+      if (!response.ok) {
+        // Try to get detailed error info
+        const errorText = await response.text();
+        let errorMessage;
+        try {
+          const errorData = JSON.parse(errorText);
+          errorMessage = errorData.message || errorData.error || `${response.status}: ${response.statusText}`;
+        } catch (e) {
+          errorMessage = `${response.status}: ${response.statusText} - ${errorText.substring(0, 100)}`;
+        }
+        
+        throw new Error(`Failed to update merchandise source: ${errorMessage}`);
+      }
+      
       return response.json() as Promise<MerchandiseSource>;
     },
     onSuccess: () => {
@@ -125,7 +209,34 @@ export function useMerchandiseSources() {
   // Delete a merchandise source
   const deleteSourceMutation = useMutation({
     mutationFn: async (id: number) => {
-      await adminApiRequest('DELETE', `/api/admin/merchandise-sources/${id}`);
+      // Get JWT token directly from localStorage
+      const token = localStorage.getItem('auth_token');
+      
+      // Make the request with explicit auth headers
+      const response = await fetch(`/api/admin/merchandise-sources/${id}`, {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'Authorization': token ? `Bearer ${token}` : '',
+        },
+        credentials: 'include',
+      });
+      
+      if (!response.ok) {
+        // Try to get detailed error info
+        const errorText = await response.text();
+        let errorMessage;
+        try {
+          const errorData = JSON.parse(errorText);
+          errorMessage = errorData.message || errorData.error || `${response.status}: ${response.statusText}`;
+        } catch (e) {
+          errorMessage = `${response.status}: ${response.statusText} - ${errorText.substring(0, 100)}`;
+        }
+        
+        throw new Error(`Failed to delete merchandise source: ${errorMessage}`);
+      }
+      
       return true;
     },
     onSuccess: () => {
@@ -147,7 +258,35 @@ export function useMerchandiseSources() {
   // Test scrape from a source
   const testScrapeMutation = useMutation({
     mutationFn: async (params: TestScrapeParams): Promise<TestScrapeResponse> => {
-      const response = await adminApiRequest('POST', '/api/admin/merchandise-sources/test-scrape', params);
+      // Get JWT token directly from localStorage
+      const token = localStorage.getItem('auth_token');
+      
+      // Make the request with explicit auth headers
+      const response = await fetch('/api/admin/merchandise-sources/test-scrape', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'Authorization': token ? `Bearer ${token}` : '',
+        },
+        credentials: 'include',
+        body: JSON.stringify(params)
+      });
+      
+      if (!response.ok) {
+        // Try to get detailed error info
+        const errorText = await response.text();
+        let errorMessage;
+        try {
+          const errorData = JSON.parse(errorText);
+          errorMessage = errorData.message || errorData.error || `${response.status}: ${response.statusText}`;
+        } catch (e) {
+          errorMessage = `${response.status}: ${response.statusText} - ${errorText.substring(0, 100)}`;
+        }
+        
+        throw new Error(`Failed to test scraping: ${errorMessage}`);
+      }
+      
       return response.json() as Promise<TestScrapeResponse>;
     },
   });

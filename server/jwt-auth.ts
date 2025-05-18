@@ -77,7 +77,7 @@ export function verifyToken(req: Request, res: Response, next: NextFunction) {
   
   // Add enhanced logging
   console.log(`JWT Auth: Request to ${req.method} ${req.path}`);
-  console.log(`JWT Auth: Authorization header ${authHeader ? 'present' : 'missing'}`);
+  console.log(`JWT Auth: Authorization header ${authHeader ? 'present: ' + authHeader.substring(0, 25) + '...' : 'missing'}`);
   console.log(`JWT Auth: Token ${token ? 'extracted' : 'not found'}`);
   
   if (!token) {
@@ -88,17 +88,24 @@ export function verifyToken(req: Request, res: Response, next: NextFunction) {
 
   try {
     // Verify the token
-    const decoded = jwt.verify(token, JWT_SECRET);
+    const decoded = jwt.verify(token, JWT_SECRET) as any;
     
     // Add the user to the request
-    req.user = decoded as Express.User;
+    req.user = {
+      id: decoded.id,
+      username: decoded.username,
+      email: decoded.email,
+      isAdmin: !!decoded.isAdmin, // Ensure boolean value
+      avatarUrl: decoded.avatarUrl,
+      emailVerified: decoded.emailVerified
+    };
     
     // Set isAuthenticated method for compatibility with passport
     req.isAuthenticated = function(this: AuthenticatedRequest): this is AuthenticatedRequest {
       return true;
     };
     
-    console.log(`JWT Auth: Successfully authenticated user id: ${req.user.id}, username: ${req.user.username}`);
+    console.log(`JWT Auth: Successfully authenticated user id: ${req.user.id}, username: ${req.user.username}, isAdmin: ${req.user.isAdmin}`);
     next();
   } catch (error) {
     console.error('JWT verification error:', error);
