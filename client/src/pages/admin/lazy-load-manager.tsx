@@ -46,39 +46,19 @@ export default function LazyLoadManagerPage() {
   const [pageSettings, setPageSettings] = useState<Record<string, boolean>>({});
   const [customPath, setCustomPath] = useState('');
 
-  // Load current lazy load configuration on component mount with loading state
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<Error | null>(null);
-  
+  // Load configuration directly - this is completely synchronous 
+  // so we don't need async loading states for this simple manager
   useEffect(() => {
-    const loadConfiguration = async () => {
-      try {
-        setIsLoading(true);
-        const config = getLazyLoadConfig();
-        
-        const initialSettings: Record<string, boolean> = {};
-        
-        // Initialize settings for all admin pages
-        ADMIN_PAGES.forEach(page => {
-          initialSettings[page.path] = shouldLazyLoad(page.path);
-        });
-        
-        setPageSettings(initialSettings);
-        setIsLoading(false);
-      } catch (err) {
-        console.error('Error loading lazy load configuration:', err);
-        setError(err instanceof Error ? err : new Error('Failed to load configuration'));
-        setIsLoading(false);
-        toast({
-          title: 'Error',
-          description: 'Failed to load lazy load configuration',
-          variant: 'destructive'
-        });
-      }
-    };
+    // Get initial settings for all admin pages
+    const initialSettings: Record<string, boolean> = {};
     
-    loadConfiguration();
-  }, [toast]);
+    ADMIN_PAGES.forEach(page => {
+      initialSettings[page.path] = shouldLazyLoad(page.path);
+    });
+    
+    // Set the local state
+    setPageSettings(initialSettings);
+  }, []);
 
   // Handle toggling a page's lazy load setting
   const handleToggle = (path: string, enabled: boolean) => {
@@ -142,14 +122,10 @@ export default function LazyLoadManagerPage() {
           Optimize performance by choosing which pages use lazy loading. Lazy loaded pages may show a brief loading spinner but reduce initial load time.
         </p>
         
-        {isLoading ? (
-          // Loading state - centered spinner
+        {Object.keys(pageSettings).length === 0 ? (
+          // Loading state - centered spinner (only if no data yet)
           <div className="flex items-center justify-center py-10">
             <div className="animate-spin h-8 w-8 border-4 border-primary rounded-full border-t-transparent"></div>
-          </div>
-        ) : error ? (
-          <div className="bg-destructive/10 p-4 rounded-md text-destructive mb-6">
-            {error.message || 'An error occurred loading settings'}
           </div>
         ) : (
           <>

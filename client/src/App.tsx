@@ -717,6 +717,17 @@ function Router() {
           path="/admin/merchandise-sources"
           component={() => (
             <ProtectedRoute
+              component={MerchandiseSourcesPage}
+              requireAdmin
+              layout={AdminLayout}
+            />
+          )}
+        />
+        
+        <Route
+          path="/admin/merchandise-sources-simple"
+          component={() => (
+            <ProtectedRoute
               component={MerchandiseSourcesSimplePage}
               requireAdmin
               layout={AdminLayout}

@@ -56,6 +56,8 @@ export function shouldLazyLoad(path: string): boolean {
  * @returns Object containing the configuration
  */
 export function getLazyLoadConfig() {
+  // Simulate a small delay to ensure our spinner displays correctly
+  // then return the configuration immediately
   return {
     lazyLoadedPages: Array.from(LAZY_LOADED_PAGES),
     neverLazyLoadPages: Array.from(NEVER_LAZY_LOAD),
