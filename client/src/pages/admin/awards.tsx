@@ -626,10 +626,10 @@ function AwardCard({
         )}
       </CardContent>
       <CardFooter className="flex justify-between border-t pt-4">
-        <Button variant="ghost" size="sm" onClick={onEdit} target="_blank">
+        <Button variant="ghost" size="sm" onClick={onEdit}>
           Edit
         </Button>
-        <Button variant="destructive" size="sm" onClick={onDelete} target="_blank">
+        <Button variant="destructive" size="sm" onClick={onDelete}>
           <Trash2Icon className="w-4 h-4" />
         </Button>
       </CardFooter>
