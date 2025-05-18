@@ -46,7 +46,7 @@ export default function LazyLoadManagerPage() {
   const [pageSettings, setPageSettings] = useState<Record<string, boolean>>({});
   const [customPath, setCustomPath] = useState('');
 
-  // Load current lazy load configuration on page load
+  // Load current lazy load configuration on component mount
   useEffect(() => {
     const config = getLazyLoadConfig();
     

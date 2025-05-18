@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import AdminLayout from '@/components/layouts/AdminLayout';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ExternalLink } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { useQuery } from '@tanstack/react-query';
 
 // Simple type definition
 interface MerchandiseSource {
@@ -21,44 +22,28 @@ interface MerchandiseSource {
 
 export default function MerchandiseSourcesSimplePage() {
   const { toast } = useToast();
-  const [sources, setSources] = useState<MerchandiseSource[]>([]);
-  const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
 
-  // Load data once on component mount
-  useEffect(() => {
-    const fetchSources = async () => {
-      try {
-        const token = localStorage.getItem('auth_token');
-        
-        const response = await fetch('/api/admin/merchandise-sources', {
-          headers: {
-            'Authorization': token ? `Bearer ${token}` : '',
-            'Content-Type': 'application/json'
-          },
-          credentials: 'include'
-        });
-        
-        if (!response.ok) {
-          throw new Error(`Failed to load sources (${response.status})`);
-        }
-        
-        const data = await response.json();
-        console.log('Merchandise sources loaded:', data.length);
-        setSources(data);
-      } catch (err) {
-        console.error('Error loading sources:', err);
-        setError(err instanceof Error ? err.message : 'Unknown error');
-        toast({
-          title: 'Error',
-          description: 'Failed to load merchandise sources',
-          variant: 'destructive'
-        });
+  // Use React Query to fetch data - this properly handles loading states
+  const { data: sources = [], isLoading, error } = useQuery<MerchandiseSource[]>({
+    queryKey: ['/api/admin/merchandise-sources'],
+    queryFn: async () => {
+      const response = await fetch('/api/admin/merchandise-sources', {
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        credentials: 'include'
+      });
+      
+      if (!response.ok) {
+        throw new Error(`Failed to load sources (${response.status})`);
       }
-    };
-    
-    fetchSources();
-  }, [toast]);
+      
+      const data = await response.json();
+      console.log('Merchandise sources loaded:', data.length);
+      return data;
+    }
+  });
 
   // Filter sources by search term
   const filteredSources = sources.filter(source => 
@@ -87,9 +72,14 @@ export default function MerchandiseSourcesSimplePage() {
           </div>
         </div>
         
-        {error ? (
+        {isLoading ? (
+          // Loading state - similar to working SEO manager page
+          <div className="flex items-center justify-center py-10">
+            <div className="animate-spin h-8 w-8 border-4 border-primary rounded-full border-t-transparent"></div>
+          </div>
+        ) : error ? (
           <div className="bg-destructive/10 p-4 rounded-md text-destructive">
-            {error}
+            {error instanceof Error ? error.message : 'An error occurred'}
           </div>
         ) : sources.length === 0 ? (
           <div className="bg-muted/10 p-8 rounded-md text-center">
