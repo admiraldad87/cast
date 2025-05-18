@@ -69,10 +69,18 @@ export function useMerchandiseSources() {
   
   // Get all merchandise sources
   const { data: sources, isLoading, error, refetch } = useQuery({
-    queryKey: ['/api/admin/merchandise-sources'],
+    queryKey: ['merchandise-sources'],
     queryFn: async () => {
-      const response = await apiRequest('GET', '/api/admin/merchandise-sources');
-      return response.json() as Promise<MerchandiseSource[]>;
+      try {
+        const response = await apiRequest('GET', '/api/admin/merchandise-sources');
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        return response.json() as Promise<MerchandiseSource[]>;
+      } catch (err) {
+        console.error('Error fetching merchandise sources:', err);
+        throw err;
+      }
     },
   });
   

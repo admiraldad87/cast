@@ -25,7 +25,7 @@ export default function MerchandiseSourcesPage() {
   const [activeSource, setActiveSource] = useState<MerchandiseSource | null>(null);
   const [testSearchTerm, setTestSearchTerm] = useState('');
   const [testResult, setTestResult] = useState<any>(null);
-  
+
   // Form state
   const [formData, setFormData] = useState<CreateMerchandiseSourceData>({
     name: '',
@@ -44,9 +44,9 @@ export default function MerchandiseSourcesPage() {
     },
     scrapingFrequencyHours: 12
   });
-  
+
   const [formTab, setFormTab] = useState('general');
-  
+
   // Get merchandise sources data
   const { 
     sources, 
@@ -61,13 +61,13 @@ export default function MerchandiseSourcesPage() {
     isDeleting,
     isTesting
   } = useMerchandiseSources();
-  
+
   // Filter sources based on search term
   const filteredSources = sources?.filter(source => 
     source.name.toLowerCase().includes(search.toLowerCase()) ||
     source.url.toLowerCase().includes(search.toLowerCase())
   ) || [];
-  
+
   // Handle form input changes
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
@@ -76,7 +76,7 @@ export default function MerchandiseSourcesPage() {
       [name]: value
     }));
   };
-  
+
   // Handle switch toggle changes
   const handleSwitchChange = (name: string, checked: boolean) => {
     setFormData(prevData => ({
@@ -84,7 +84,7 @@ export default function MerchandiseSourcesPage() {
       [name]: checked
     }));
   };
-  
+
   // Handle parse instructions changes
   const handleParseInstructionChange = (field: string, value: string) => {
     setFormData(prevData => ({
@@ -95,7 +95,7 @@ export default function MerchandiseSourcesPage() {
       }
     }));
   };
-  
+
   // Open create dialog
   const openCreateDialog = () => {
     setFormData({
@@ -118,7 +118,7 @@ export default function MerchandiseSourcesPage() {
     setFormTab('general');
     setIsCreateDialogOpen(true);
   };
-  
+
   // Open edit dialog
   const openEditDialog = (source: MerchandiseSource) => {
     setActiveSource(source);
@@ -142,13 +142,13 @@ export default function MerchandiseSourcesPage() {
     setFormTab('general');
     setIsEditDialogOpen(true);
   };
-  
+
   // Open delete dialog
   const openDeleteDialog = (source: MerchandiseSource) => {
     setActiveSource(source);
     setIsDeleteDialogOpen(true);
   };
-  
+
   // Open test dialog
   const openTestDialog = (source: MerchandiseSource) => {
     setActiveSource(source);
@@ -156,14 +156,14 @@ export default function MerchandiseSourcesPage() {
     setTestResult(null);
     setIsTestDialogOpen(true);
   };
-  
+
   // Handle create form submission
   const handleCreateSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     createSource(formData);
     setIsCreateDialogOpen(false);
   };
-  
+
   // Handle edit form submission
   const handleEditSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -176,7 +176,7 @@ export default function MerchandiseSourcesPage() {
       setIsEditDialogOpen(false);
     }
   };
-  
+
   // Handle delete confirmation
   const handleDeleteConfirm = () => {
     if (activeSource) {
@@ -184,7 +184,7 @@ export default function MerchandiseSourcesPage() {
       setIsDeleteDialogOpen(false);
     }
   };
-  
+
   // Handle test submission
   const handleTestSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -193,7 +193,7 @@ export default function MerchandiseSourcesPage() {
         sourceId: activeSource.id,
         searchTerm: testSearchTerm
       };
-      
+
       testScrape(testParams, {
         onSuccess: (data) => {
           setTestResult(data);
@@ -208,13 +208,13 @@ export default function MerchandiseSourcesPage() {
       });
     }
   };
-  
+
   return (
     <AdminLayout>
       <Helmet>
         <title>Merchandise Sources Admin | OurCasts</title>
       </Helmet>
-      
+
       <div className="container mx-auto p-4 space-y-6">
         <div className="flex items-center justify-between">
           <h1 className="text-3xl font-bold">Merchandise Sources</h1>
@@ -231,15 +231,20 @@ export default function MerchandiseSourcesPage() {
             </Button>
           </div>
         </div>
-        
+
         {isLoading ? (
-          <div className="flex justify-center items-center h-64">
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
-          </div>
-        ) : error ? (
-          <div className="bg-destructive/10 p-4 rounded-md text-destructive">
-            Error loading merchandise sources: {error.message}
-          </div>
+    <div className="flex justify-center items-center h-64">
+      <Loader2 className="h-8 w-8 animate-spin text-primary" />
+    </div>
+  ) : error ? (
+    <div className="bg-destructive/10 p-4 rounded-md text-destructive">
+      {error instanceof Error ? error.message : 'Failed to load merchandise sources'}
+    </div>
+  ) : !sources ? (
+    <div className="bg-destructive/10 p-4 rounded-md text-destructive">
+      No data received from server
+    </div>
+          
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredSources.length === 0 ? (
@@ -281,22 +286,22 @@ export default function MerchandiseSourcesPage() {
                           />
                         </div>
                       )}
-                      
+
                       <div className="flex justify-between items-center">
                         <span className="font-medium">Type:</span>
                         <span>{source.apiEndpoint ? 'API' : 'Web Scraping'}</span>
                       </div>
-                      
+
                       <div className="flex justify-between items-center">
                         <span className="font-medium">Scraping Frequency:</span>
                         <span>{source.scrapingFrequencyHours} hours</span>
                       </div>
-                      
+
                       <div className="flex justify-between items-center">
                         <span className="font-medium">Affiliation:</span>
                         <span>{source.affiliation ? 'Yes' : 'No'}</span>
                       </div>
-                      
+
                       <div className="flex justify-between items-center">
                         <span className="font-medium">Last Scraped:</span>
                         <span>
@@ -325,14 +330,14 @@ export default function MerchandiseSourcesPage() {
           </div>
         )}
       </div>
-      
+
       {/* Create Dialog */}
       <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>Add Merchandise Source</DialogTitle>
           </DialogHeader>
-          
+
           <form onSubmit={handleCreateSubmit}>
             <Tabs value={formTab} onValueChange={setFormTab}>
               <TabsList className="grid w-full grid-cols-3">
@@ -340,7 +345,7 @@ export default function MerchandiseSourcesPage() {
                 <TabsTrigger value="api">API Settings</TabsTrigger>
                 <TabsTrigger value="scraping">Scraping Settings</TabsTrigger>
               </TabsList>
-              
+
               <TabsContent value="general" className="space-y-4 pt-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
@@ -353,7 +358,7 @@ export default function MerchandiseSourcesPage() {
                       required
                     />
                   </div>
-                  
+
                   <div className="space-y-2">
                     <Label htmlFor="url">Website URL *</Label>
                     <Input
@@ -365,7 +370,7 @@ export default function MerchandiseSourcesPage() {
                     />
                   </div>
                 </div>
-                
+
                 <div className="space-y-2">
                   <Label htmlFor="logoUrl">Logo URL</Label>
                   <Input
@@ -376,7 +381,7 @@ export default function MerchandiseSourcesPage() {
                     placeholder="https://example.com/logo.png"
                   />
                 </div>
-                
+
                 <div className="space-y-2">
                   <Label htmlFor="description">Description</Label>
                   <Textarea
@@ -387,7 +392,7 @@ export default function MerchandiseSourcesPage() {
                     rows={3}
                   />
                 </div>
-                
+
                 <div className="flex items-center space-x-2">
                   <Switch
                     id="isActive"
@@ -396,7 +401,7 @@ export default function MerchandiseSourcesPage() {
                   />
                   <Label htmlFor="isActive">Active</Label>
                 </div>
-                
+
                 <div className="space-y-2">
                   <Label htmlFor="scrapingFrequencyHours">Scraping Frequency (hours)</Label>
                   <Input
@@ -410,7 +415,7 @@ export default function MerchandiseSourcesPage() {
                   />
                 </div>
               </TabsContent>
-              
+
               <TabsContent value="api" className="space-y-4 pt-4">
                 <div className="p-4 bg-muted rounded-md mb-4">
                   <h3 className="font-medium mb-2">API Integration</h3>
@@ -419,7 +424,7 @@ export default function MerchandiseSourcesPage() {
                     Leave blank to use web scraping instead.
                   </p>
                 </div>
-                
+
                 <div className="space-y-2">
                   <Label htmlFor="apiEndpoint">API Endpoint</Label>
                   <Input
@@ -433,7 +438,7 @@ export default function MerchandiseSourcesPage() {
                     Use {'{searchTerm}'} as a placeholder for the search query
                   </p>
                 </div>
-                
+
                 <div className="space-y-2">
                   <Label htmlFor="apiKey">API Key</Label>
                   <Input
@@ -444,7 +449,7 @@ export default function MerchandiseSourcesPage() {
                     type="password"
                   />
                 </div>
-                
+
                 <div className="pt-4 border-t">
                   <div className="flex items-center space-x-2">
                     <Switch
@@ -454,7 +459,7 @@ export default function MerchandiseSourcesPage() {
                     />
                     <Label htmlFor="affiliation">Enable Affiliate Marketing</Label>
                   </div>
-                  
+
                   {formData.affiliation && (
                     <div className="space-y-2 mt-4">
                       <Label htmlFor="affiliateCode">Affiliate Code</Label>
@@ -468,7 +473,7 @@ export default function MerchandiseSourcesPage() {
                   )}
                 </div>
               </TabsContent>
-              
+
               <TabsContent value="scraping" className="space-y-4 pt-4">
                 <div className="p-4 bg-muted rounded-md mb-4">
                   <h3 className="font-medium mb-2">Web Scraping Configuration</h3>
@@ -477,7 +482,7 @@ export default function MerchandiseSourcesPage() {
                     These fields are only used if no API endpoint is provided.
                   </p>
                 </div>
-                
+
                 <div className="space-y-2">
                   <Label htmlFor="priceSelector">Price Selector</Label>
                   <Input
@@ -490,7 +495,7 @@ export default function MerchandiseSourcesPage() {
                     CSS selector that targets the price element
                   </p>
                 </div>
-                
+
                 <div className="space-y-2">
                   <Label htmlFor="urlSelector">Product URL Selector</Label>
                   <Input
@@ -503,7 +508,7 @@ export default function MerchandiseSourcesPage() {
                     CSS selector that targets the product link element
                   </p>
                 </div>
-                
+
                 <div className="space-y-2">
                   <Label htmlFor="inStockSelector">In-Stock Selector</Label>
                   <Input
@@ -518,7 +523,7 @@ export default function MerchandiseSourcesPage() {
                 </div>
               </TabsContent>
             </Tabs>
-            
+
             <DialogFooter className="mt-6">
               <Button type="button" variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
                 Cancel
@@ -531,14 +536,14 @@ export default function MerchandiseSourcesPage() {
           </form>
         </DialogContent>
       </Dialog>
-      
+
       {/* Edit Dialog */}
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>Edit Merchandise Source</DialogTitle>
           </DialogHeader>
-          
+
           <form onSubmit={handleEditSubmit}>
             <Tabs value={formTab} onValueChange={setFormTab}>
               <TabsList className="grid w-full grid-cols-3">
@@ -546,7 +551,7 @@ export default function MerchandiseSourcesPage() {
                 <TabsTrigger value="api">API Settings</TabsTrigger>
                 <TabsTrigger value="scraping">Scraping Settings</TabsTrigger>
               </TabsList>
-              
+
               <TabsContent value="general" className="space-y-4 pt-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
@@ -559,7 +564,7 @@ export default function MerchandiseSourcesPage() {
                       required
                     />
                   </div>
-                  
+
                   <div className="space-y-2">
                     <Label htmlFor="edit-url">Website URL *</Label>
                     <Input
@@ -571,7 +576,7 @@ export default function MerchandiseSourcesPage() {
                     />
                   </div>
                 </div>
-                
+
                 <div className="space-y-2">
                   <Label htmlFor="edit-logoUrl">Logo URL</Label>
                   <Input
@@ -582,7 +587,7 @@ export default function MerchandiseSourcesPage() {
                     placeholder="https://example.com/logo.png"
                   />
                 </div>
-                
+
                 <div className="space-y-2">
                   <Label htmlFor="edit-description">Description</Label>
                   <Textarea
@@ -593,7 +598,7 @@ export default function MerchandiseSourcesPage() {
                     rows={3}
                   />
                 </div>
-                
+
                 <div className="flex items-center space-x-2">
                   <Switch
                     id="edit-isActive"
@@ -602,7 +607,7 @@ export default function MerchandiseSourcesPage() {
                   />
                   <Label htmlFor="edit-isActive">Active</Label>
                 </div>
-                
+
                 <div className="space-y-2">
                   <Label htmlFor="edit-scrapingFrequencyHours">Scraping Frequency (hours)</Label>
                   <Input
@@ -616,7 +621,7 @@ export default function MerchandiseSourcesPage() {
                   />
                 </div>
               </TabsContent>
-              
+
               <TabsContent value="api" className="space-y-4 pt-4">
                 <div className="p-4 bg-muted rounded-md mb-4">
                   <h3 className="font-medium mb-2">API Integration</h3>
@@ -625,7 +630,7 @@ export default function MerchandiseSourcesPage() {
                     Leave blank to use web scraping instead.
                   </p>
                 </div>
-                
+
                 <div className="space-y-2">
                   <Label htmlFor="edit-apiEndpoint">API Endpoint</Label>
                   <Input
@@ -639,7 +644,7 @@ export default function MerchandiseSourcesPage() {
                     Use {'{searchTerm}'} as a placeholder for the search query
                   </p>
                 </div>
-                
+
                 <div className="space-y-2">
                   <Label htmlFor="edit-apiKey">API Key</Label>
                   <Input
@@ -650,7 +655,7 @@ export default function MerchandiseSourcesPage() {
                     type="password"
                   />
                 </div>
-                
+
                 <div className="pt-4 border-t">
                   <div className="flex items-center space-x-2">
                     <Switch
@@ -660,7 +665,7 @@ export default function MerchandiseSourcesPage() {
                     />
                     <Label htmlFor="edit-affiliation">Enable Affiliate Marketing</Label>
                   </div>
-                  
+
                   {formData.affiliation && (
                     <div className="space-y-2 mt-4">
                       <Label htmlFor="edit-affiliateCode">Affiliate Code</Label>
@@ -674,7 +679,7 @@ export default function MerchandiseSourcesPage() {
                   )}
                 </div>
               </TabsContent>
-              
+
               <TabsContent value="scraping" className="space-y-4 pt-4">
                 <div className="p-4 bg-muted rounded-md mb-4">
                   <h3 className="font-medium mb-2">Web Scraping Configuration</h3>
@@ -683,7 +688,7 @@ export default function MerchandiseSourcesPage() {
                     These fields are only used if no API endpoint is provided.
                   </p>
                 </div>
-                
+
                 <div className="space-y-2">
                   <Label htmlFor="edit-priceSelector">Price Selector</Label>
                   <Input
@@ -696,7 +701,7 @@ export default function MerchandiseSourcesPage() {
                     CSS selector that targets the price element
                   </p>
                 </div>
-                
+
                 <div className="space-y-2">
                   <Label htmlFor="edit-urlSelector">Product URL Selector</Label>
                   <Input
@@ -709,7 +714,7 @@ export default function MerchandiseSourcesPage() {
                     CSS selector that targets the product link element
                   </p>
                 </div>
-                
+
                 <div className="space-y-2">
                   <Label htmlFor="edit-inStockSelector">In-Stock Selector</Label>
                   <Input
@@ -724,7 +729,7 @@ export default function MerchandiseSourcesPage() {
                 </div>
               </TabsContent>
             </Tabs>
-            
+
             <DialogFooter className="mt-6">
               <Button type="button" variant="outline" onClick={() => setIsEditDialogOpen(false)}>
                 Cancel
@@ -737,14 +742,14 @@ export default function MerchandiseSourcesPage() {
           </form>
         </DialogContent>
       </Dialog>
-      
+
       {/* Delete Confirmation Dialog */}
       <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>Delete Merchandise Source</DialogTitle>
           </DialogHeader>
-          
+
           <div className="py-4">
             <p className="mb-2">
               Are you sure you want to delete <strong>{activeSource?.name}</strong>?
@@ -753,7 +758,7 @@ export default function MerchandiseSourcesPage() {
               This action cannot be undone. All price history data for this source will also be removed.
             </p>
           </div>
-          
+
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setIsDeleteDialogOpen(false)}>
               Cancel
@@ -770,14 +775,14 @@ export default function MerchandiseSourcesPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      
+
       {/* Test Scraping Dialog */}
       <Dialog open={isTestDialogOpen} onOpenChange={setIsTestDialogOpen}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle>Test Merchandise Source</DialogTitle>
           </DialogHeader>
-          
+
           <form onSubmit={handleTestSubmit}>
             <div className="space-y-4 py-4">
               <div className="space-y-2">
@@ -790,14 +795,14 @@ export default function MerchandiseSourcesPage() {
                   required
                 />
               </div>
-              
+
               <div className="flex justify-end">
                 <Button type="submit" size="sm" disabled={isTesting || !testSearchTerm}>
                   {isTesting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                   Test Source
                 </Button>
               </div>
-              
+
               {testResult && (
                 <div className={`mt-4 p-4 rounded-md ${
                   testResult.success ? 'bg-success/10' : 'bg-destructive/10'
@@ -815,9 +820,9 @@ export default function MerchandiseSourcesPage() {
                       </>
                     )}
                   </h3>
-                  
+
                   <p className="text-sm mb-4">{testResult.message}</p>
-                  
+
                   {testResult.success && (
                     <div className="space-y-2 text-sm">
                       {testResult.price && (
@@ -826,12 +831,12 @@ export default function MerchandiseSourcesPage() {
                           <span>${testResult.price}</span>
                         </div>
                       )}
-                      
+
                       <div className="flex justify-between">
                         <span className="font-medium">In Stock:</span>
                         <span>{testResult.inStock ? 'Yes' : 'No'}</span>
                       </div>
-                      
+
                       {testResult.url && (
                         <div className="flex justify-between items-center">
                           <span className="font-medium">Product URL:</span>
@@ -851,7 +856,7 @@ export default function MerchandiseSourcesPage() {
                 </div>
               )}
             </div>
-            
+
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setIsTestDialogOpen(false)}>
                 Close
