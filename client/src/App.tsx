@@ -31,6 +31,7 @@ import NotificationsTestPage from "@/pages/notifications-test";
 // Import these components directly to avoid lazy loading issues
 import MerchandiseSourcesSimplePage from "@/pages/admin/merchandise-sources-simple";
 import LazyLoadManagerPage from "@/pages/admin/lazy-load-manager";
+import LazyLoadFixPage from "@/pages/admin/lazy-load-fix";
 import NotificationPreferencesPage from "@/pages/notification-preferences";
 import AdminRoadmap from "@/pages/admin/roadmap";
 import RoadmapPage from "@/pages/roadmap";
@@ -740,6 +741,16 @@ function Router() {
           component={() => (
             <ProtectedRoute
               component={LazyLoadManagerPage}
+              requireAdmin
+              layout={AdminLayout}
+            />
+          )}
+        />
+        <Route
+          path="/admin/lazy-load-fix"
+          component={() => (
+            <ProtectedRoute
+              component={LazyLoadFixPage}
               requireAdmin
               layout={AdminLayout}
             />
