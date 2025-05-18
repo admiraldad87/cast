@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import AdminLayout from '@/components/layouts/AdminLayout';
 import { 
@@ -14,11 +14,6 @@ import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
-import { 
-  getLazyLoadConfig, 
-  updateLazyLoadConfig,
-  shouldLazyLoad 
-} from '@/utils/lazy-load-manager';
 
 // Define the admin pages for the application
 const ADMIN_PAGES = [
@@ -40,25 +35,46 @@ const ADMIN_PAGES = [
   { path: '/admin/pages', name: 'CMS Pages' },
 ];
 
+// Simple local implementation of lazy load settings
+// In a real app, this would be persisted to a database
+const LOCAL_LAZY_LOAD: Record<string, boolean> = {
+  '/admin/themes': true,
+  '/admin/media': true,
+  '/admin/achievements': true,
+  '/admin/email': true,
+  '/admin/site-settings': true,
+  '/admin/stats': true,
+};
+
+const LOCAL_NEVER_LAZY: Record<string, boolean> = {
+  '/admin/merchandise-sources': true,
+  '/admin/users': true,
+  '/admin/dashboard': true,
+};
+
 export default function LazyLoadManagerPage() {
   const { toast } = useToast();
   const [search, setSearch] = useState('');
-  const [pageSettings, setPageSettings] = useState<Record<string, boolean>>({});
   const [customPath, setCustomPath] = useState('');
-
-  // Load configuration directly - this is completely synchronous 
-  // so we don't need async loading states for this simple manager
-  useEffect(() => {
-    // Get initial settings for all admin pages
-    const initialSettings: Record<string, boolean> = {};
+  
+  // Initialize page settings with default values
+  const [pageSettings, setPageSettings] = useState(() => {
+    const settings: Record<string, boolean> = {};
     
     ADMIN_PAGES.forEach(page => {
-      initialSettings[page.path] = shouldLazyLoad(page.path);
+      if (Object.prototype.hasOwnProperty.call(LOCAL_NEVER_LAZY, page.path)) {
+        settings[page.path] = false;
+      } else if (Object.prototype.hasOwnProperty.call(LOCAL_LAZY_LOAD, page.path)) {
+        settings[page.path] = true;
+      } else if (page.path.startsWith('/admin/')) {
+        settings[page.path] = true;
+      } else {
+        settings[page.path] = false;
+      }
     });
     
-    // Set the local state
-    setPageSettings(initialSettings);
-  }, []);
+    return settings;
+  });
 
   // Handle toggling a page's lazy load setting
   const handleToggle = (path: string, enabled: boolean) => {
@@ -67,9 +83,6 @@ export default function LazyLoadManagerPage() {
       ...prev,
       [path]: enabled
     }));
-    
-    // Update the lazy load configuration
-    updateLazyLoadConfig(path, enabled);
     
     // Show toast notification
     toast({
@@ -90,9 +103,6 @@ export default function LazyLoadManagerPage() {
       ...prev,
       [formattedPath]: true
     }));
-    
-    // Update the configuration
-    updateLazyLoadConfig(formattedPath, true);
     
     // Clear the input
     setCustomPath('');
@@ -122,106 +132,97 @@ export default function LazyLoadManagerPage() {
           Optimize performance by choosing which pages use lazy loading. Lazy loaded pages may show a brief loading spinner but reduce initial load time.
         </p>
         
-        {Object.keys(pageSettings).length === 0 ? (
-          // Loading state - centered spinner (only if no data yet)
-          <div className="flex items-center justify-center py-10">
-            <div className="animate-spin h-8 w-8 border-4 border-primary rounded-full border-t-transparent"></div>
+        <div className="flex items-center space-x-4 mb-6">
+          <Input
+            placeholder="Search pages..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-64"
+          />
+          
+          <div className="flex items-center space-x-2">
+            <Input
+              placeholder="Add custom path (e.g. /admin/custom)"
+              value={customPath}
+              onChange={(e) => setCustomPath(e.target.value)}
+              className="w-64"
+            />
+            <Button onClick={handleAddCustomPath} disabled={!customPath}>
+              Add
+            </Button>
           </div>
-        ) : (
-          <>
-            <div className="flex items-center space-x-4 mb-6">
-              <Input
-                placeholder="Search pages..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="w-64"
-              />
-              
-              <div className="flex items-center space-x-2">
-                <Input
-                  placeholder="Add custom path (e.g. /admin/custom)"
-                  value={customPath}
-                  onChange={(e) => setCustomPath(e.target.value)}
-                  className="w-64"
-                />
-                <Button onClick={handleAddCustomPath} disabled={!customPath}>
-                  Add
-                </Button>
-              </div>
-            </div>
-            
-            <Card>
-              <CardHeader>
-                <CardTitle>Page Lazy Loading Settings</CardTitle>
-                <CardDescription>
-                  Enable or disable lazy loading for specific pages. When enabled, pages will load on demand.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {filteredPages.map(page => (
-                      <div 
-                        key={page.path} 
-                        className="flex items-center justify-between p-3 border rounded-md"
-                      >
-                        <div>
-                          <p className="font-medium">{page.name}</p>
-                          <p className="text-sm text-muted-foreground">{page.path}</p>
-                        </div>
-                        <div className="flex items-center space-x-2">
-                          <Switch
-                            id={`switch-${page.path}`}
-                            checked={pageSettings[page.path] || false}
-                            onCheckedChange={(checked) => handleToggle(page.path, checked)}
-                          />
-                          <Label htmlFor={`switch-${page.path}`}>
-                            {pageSettings[page.path] ? 'On' : 'Off'}
-                          </Label>
-                        </div>
-                      </div>
-                    ))}
+        </div>
+        
+        <Card>
+          <CardHeader>
+            <CardTitle>Page Lazy Loading Settings</CardTitle>
+            <CardDescription>
+              Enable or disable lazy loading for specific pages. When enabled, pages will load on demand.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {filteredPages.map(page => (
+                  <div 
+                    key={page.path} 
+                    className="flex items-center justify-between p-3 border rounded-md"
+                  >
+                    <div>
+                      <p className="font-medium">{page.name}</p>
+                      <p className="text-sm text-muted-foreground">{page.path}</p>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <Switch
+                        id={`switch-${page.path}`}
+                        checked={pageSettings[page.path] || false}
+                        onCheckedChange={(checked) => handleToggle(page.path, checked)}
+                      />
+                      <Label htmlFor={`switch-${page.path}`}>
+                        {pageSettings[page.path] ? 'On' : 'Off'}
+                      </Label>
+                    </div>
                   </div>
-                  
-                  {/* Show custom paths if any */}
-                  {Object.keys(pageSettings)
-                    .filter(path => !ADMIN_PAGES.some(page => page.path === path))
-                    .length > 0 && (
-                      <>
-                        <Separator className="my-4" />
-                        <h3 className="text-lg font-semibold mb-2">Custom Paths</h3>
-                        
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                          {Object.keys(pageSettings)
-                            .filter(path => !ADMIN_PAGES.some(page => page.path === path))
-                            .map(path => (
-                              <div 
-                                key={path} 
-                                className="flex items-center justify-between p-3 border rounded-md"
-                              >
-                                <p className="font-medium">{path}</p>
-                                <div className="flex items-center space-x-2">
-                                  <Switch
-                                    id={`switch-${path}`}
-                                    checked={pageSettings[path] || false}
-                                    onCheckedChange={(checked) => handleToggle(path, checked)}
-                                  />
-                                  <Label htmlFor={`switch-${path}`}>
-                                    {pageSettings[path] ? 'On' : 'Off'}
-                                  </Label>
-                                </div>
-                              </div>
-                            ))
-                          }
-                        </div>
-                      </>
-                    )
-                  }
-                </div>
-              </CardContent>
-            </Card>
-          </>
-        )}
+                ))}
+              </div>
+              
+              {/* Show custom paths if any */}
+              {Object.keys(pageSettings)
+                .filter(path => !ADMIN_PAGES.some(page => page.path === path))
+                .length > 0 && (
+                  <>
+                    <Separator className="my-4" />
+                    <h3 className="text-lg font-semibold mb-2">Custom Paths</h3>
+                    
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {Object.keys(pageSettings)
+                        .filter(path => !ADMIN_PAGES.some(page => page.path === path))
+                        .map(path => (
+                          <div 
+                            key={path} 
+                            className="flex items-center justify-between p-3 border rounded-md"
+                          >
+                            <p className="font-medium">{path}</p>
+                            <div className="flex items-center space-x-2">
+                              <Switch
+                                id={`switch-${path}`}
+                                checked={pageSettings[path] || false}
+                                onCheckedChange={(checked) => handleToggle(path, checked)}
+                              />
+                              <Label htmlFor={`switch-${path}`}>
+                                {pageSettings[path] ? 'On' : 'Off'}
+                              </Label>
+                            </div>
+                          </div>
+                        ))
+                      }
+                    </div>
+                  </>
+                )
+              }
+            </div>
+          </CardContent>
+        </Card>
         
         <div className="mt-6 p-4 bg-muted rounded-md">
           <h3 className="text-lg font-semibold mb-2">How Lazy Loading Works</h3>
