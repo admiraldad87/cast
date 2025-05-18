@@ -64,10 +64,14 @@ export default function SiteNotificationsAdmin() {
   // Create notification mutation
   const createMutation = useMutation({
     mutationFn: async (data: NotificationFormData) => {
-      return apiRequest('/api/admin/site-notifications', {
+      const response = await apiRequest('/api/admin/site-notifications', {
         method: 'POST',
         data,
       });
+      if (!response) {
+        throw new Error('No response received from server');
+      }
+      return response;
     },
     onSuccess: () => {
       toast({
@@ -78,11 +82,11 @@ export default function SiteNotificationsAdmin() {
       setFormData(initialFormData);
       setIsDialogOpen(false);
     },
-    onError: (error) => {
+    onError: (error: any) => {
       console.error('Failed to create notification:', error);
       toast({
         title: "Error",
-        description: "Failed to create notification. Please try again.",
+        description: error?.message || "Failed to create notification. Please try again.",
         variant: "destructive",
       });
     },
