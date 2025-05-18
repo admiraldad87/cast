@@ -32,6 +32,7 @@ import NotificationsTestPage from "@/pages/notifications-test";
 import MerchandiseSourcesSimplePage from "@/pages/admin/merchandise-sources-simple";
 import LazyLoadManagerPage from "@/pages/admin/lazy-load-manager";
 import LazyLoadFixPage from "@/pages/admin/lazy-load-fix";
+import PageTesterPage from "@/pages/admin/page-tester";
 import NotificationPreferencesPage from "@/pages/notification-preferences";
 import AdminRoadmap from "@/pages/admin/roadmap";
 import RoadmapPage from "@/pages/roadmap";
@@ -755,6 +756,10 @@ function Router() {
               layout={AdminLayout}
             />
           )}
+        />
+        <Route
+          path="/admin/page-tester"
+          component={() => <PageTesterPage />}
         />
 
         <Route
