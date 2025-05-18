@@ -47,20 +47,240 @@ export default function MerchandiseSourcesPage() {
 
   const [formTab, setFormTab] = useState('general');
 
-  // Get merchandise sources data
+  // Custom direct fetch state
+  const [directSources, setDirectSources] = useState<MerchandiseSource[]>([]);
+  const [directIsLoading, setDirectIsLoading] = useState(true);
+  const [directError, setDirectError] = useState<Error | null>(null);
+
+  // Direct fetch function for merchandise sources
+  React.useEffect(() => {
+    async function fetchMerchandiseSources() {
+      try {
+        setDirectIsLoading(true);
+        
+        // Get JWT token directly from localStorage
+        const token = localStorage.getItem('auth_token');
+        
+        console.log('Fetching merchandise sources with token:', !!token);
+        
+        // Make direct fetch request with auth headers
+        const response = await fetch('/api/admin/merchandise-sources', {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'Authorization': token ? `Bearer ${token}` : '',
+          },
+          credentials: 'include',
+        });
+        
+        // Log response for debugging
+        console.log('Admin API response status:', response.status);
+        
+        if (!response.ok) {
+          const errorText = await response.text();
+          console.error('Failed to fetch merchandise sources:', errorText);
+          setDirectError(new Error(`Failed to fetch merchandise sources: ${response.status} ${response.statusText}`));
+          setDirectSources([]);
+          toast({
+            title: 'Error loading merchandise sources',
+            description: `Status: ${response.status} ${response.statusText}. Please try refreshing the page.`,
+            variant: 'destructive',
+          });
+        } else {
+          const data = await response.json();
+          console.log('Merchandise sources loaded:', data.length);
+          setDirectSources(data);
+          setDirectError(null);
+        }
+      } catch (error) {
+        console.error('Error fetching merchandise sources:', error);
+        setDirectError(error instanceof Error ? error : new Error('Unknown error'));
+        toast({
+          title: 'Error loading merchandise sources',
+          description: error instanceof Error ? error.message : 'Unknown error',
+          variant: 'destructive',
+        });
+      } finally {
+        setDirectIsLoading(false);
+      }
+    }
+    
+    fetchMerchandiseSources();
+  }, [toast]);
+  
+  // Direct operation states
+  const [isCreating, setIsCreating] = useState(false);
+  const [isUpdating, setIsUpdating] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [isTesting, setIsTesting] = useState(false);
+  
+  // Direct API operations
+  const createSource = async (data: CreateMerchandiseSourceData) => {
+    try {
+      setIsCreating(true);
+      const token = localStorage.getItem('auth_token');
+      
+      const response = await fetch('/api/admin/merchandise-sources', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'Authorization': token ? `Bearer ${token}` : '',
+        },
+        credentials: 'include',
+        body: JSON.stringify(data),
+      });
+      
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`Failed to create source: ${response.status} ${response.statusText} - ${errorText}`);
+      }
+      
+      // Refresh sources after successful creation
+      const result = await response.json();
+      setDirectSources(prev => [...prev, result]);
+      return result;
+    } catch (error) {
+      console.error('Error creating source:', error);
+      toast({
+        title: 'Error creating source',
+        description: error instanceof Error ? error.message : 'Unknown error',
+        variant: 'destructive',
+      });
+      throw error;
+    } finally {
+      setIsCreating(false);
+    }
+  };
+  
+  const updateSource = async (data: UpdateMerchandiseSourceData) => {
+    try {
+      setIsUpdating(true);
+      const token = localStorage.getItem('auth_token');
+      
+      const response = await fetch(`/api/admin/merchandise-sources/${data.id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'Authorization': token ? `Bearer ${token}` : '',
+        },
+        credentials: 'include',
+        body: JSON.stringify(data),
+      });
+      
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`Failed to update source: ${response.status} ${response.statusText} - ${errorText}`);
+      }
+      
+      // Update the sources list with the updated item
+      const result = await response.json();
+      setDirectSources(prev => prev.map(s => s.id === data.id ? result : s));
+      return result;
+    } catch (error) {
+      console.error('Error updating source:', error);
+      toast({
+        title: 'Error updating source',
+        description: error instanceof Error ? error.message : 'Unknown error',
+        variant: 'destructive',
+      });
+      throw error;
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+  
+  const deleteSource = async (id: number) => {
+    try {
+      setIsDeleting(true);
+      const token = localStorage.getItem('auth_token');
+      
+      const response = await fetch(`/api/admin/merchandise-sources/${id}`, {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'Authorization': token ? `Bearer ${token}` : '',
+        },
+        credentials: 'include',
+      });
+      
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`Failed to delete source: ${response.status} ${response.statusText} - ${errorText}`);
+      }
+      
+      // Remove the deleted item from the sources list
+      setDirectSources(prev => prev.filter(s => s.id !== id));
+      return { success: true };
+    } catch (error) {
+      console.error('Error deleting source:', error);
+      toast({
+        title: 'Error deleting source',
+        description: error instanceof Error ? error.message : 'Unknown error',
+        variant: 'destructive',
+      });
+      throw error;
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+  
+  const testScrape = async (params: TestScrapeParams) => {
+    try {
+      setIsTesting(true);
+      const token = localStorage.getItem('auth_token');
+      
+      const response = await fetch(`/api/admin/merchandise-sources/test-scrape`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'Authorization': token ? `Bearer ${token}` : '',
+        },
+        credentials: 'include',
+        body: JSON.stringify(params),
+      });
+      
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`Failed to test scraping: ${response.status} ${response.statusText} - ${errorText}`);
+      }
+      
+      const result = await response.json();
+      return result;
+    } catch (error) {
+      console.error('Error testing scrape:', error);
+      toast({
+        title: 'Error testing scraper',
+        description: error instanceof Error ? error.message : 'Unknown error',
+        variant: 'destructive',
+      });
+      
+      // Return a structured error response
+      return {
+        success: false,
+        price: null,
+        url: null,
+        inStock: false,
+        message: error instanceof Error ? error.message : 'Unknown error',
+      };
+    } finally {
+      setIsTesting(false);
+    }
+  };
+  
+  // For backward compatibility - we don't use this anymore
   const { 
-    sources, 
-    isLoading, 
-    error,
-    createSource,
-    updateSource,
-    deleteSource,
-    testScrape,
-    isCreating,
-    isUpdating,
-    isDeleting,
-    isTesting
+    sources: hookSources, 
   } = useMerchandiseSources();
+  
+  // Use direct fetch results if available
+  const sources = directSources;
+  const isLoading = directIsLoading;
+  const error = directError;
 
   // Filter sources based on search term
   const filteredSources = sources?.filter(source => 
