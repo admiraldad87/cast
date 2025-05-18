@@ -73,13 +73,19 @@ export default function PageTesterPage() {
                 <CardDescription className="text-xs truncate">{page.path}</CardDescription>
               </CardHeader>
               <CardContent className="p-4 pt-0">
-                <Button 
-                  onClick={() => navigateToPage(page.path)} 
-                  variant="outline" 
+                <a 
+                  href={page.path}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="w-full"
                 >
-                  Test Page
-                </Button>
+                  <Button 
+                    variant="outline" 
+                    className="w-full"
+                  >
+                    Test Page
+                  </Button>
+                </a>
               </CardContent>
             </Card>
           ))}
