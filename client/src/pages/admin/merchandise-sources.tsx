@@ -102,6 +102,7 @@ export default function MerchandiseSourcesPage() {
           variant: 'destructive',
         });
       } finally {
+        // Ensure loading state is set to false regardless of outcome
         setDirectIsLoading(false);
       }
     }
