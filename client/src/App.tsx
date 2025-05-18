@@ -28,6 +28,7 @@ import CollectionDetailPage from "@/pages/collection-detail";
 import CreatorDashboard from "@/pages/creator-dashboard";
 import NotificationsPage from "@/pages/notifications";
 import NotificationsTestPage from "@/pages/notifications-test";
+// Import these components directly to avoid lazy loading issues
 import MerchandiseSourcesSimplePage from "@/pages/admin/merchandise-sources-simple";
 import LazyLoadManagerPage from "@/pages/admin/lazy-load-manager";
 import NotificationPreferencesPage from "@/pages/notification-preferences";
@@ -714,30 +715,24 @@ function Router() {
         
         <Route
           path="/admin/merchandise-sources"
-          component={() => {
-            const MerchandiseSourcesSimple = require("@/pages/admin/merchandise-sources-simple").default;
-            return (
-              <ProtectedRoute
-                component={MerchandiseSourcesSimple}
-                requireAdmin
-                layout={AdminLayout}
-              />
-            );
-          }}
+          component={() => (
+            <ProtectedRoute
+              component={MerchandiseSourcesSimplePage}
+              requireAdmin
+              layout={AdminLayout}
+            />
+          )}
         />
 
         <Route
           path="/admin/lazy-load-manager"
-          component={() => {
-            const LazyLoadManager = require("@/pages/admin/lazy-load-manager").default;
-            return (
-              <ProtectedRoute
-                component={LazyLoadManager}
-                requireAdmin
-                layout={AdminLayout}
-              />
-            );
-          }}
+          component={() => (
+            <ProtectedRoute
+              component={LazyLoadManagerPage}
+              requireAdmin
+              layout={AdminLayout}
+            />
+          )}
         />
 
         <Route
