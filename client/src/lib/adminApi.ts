@@ -15,28 +15,27 @@ export async function adminApiRequest(
   endpoint: string, 
   data?: any
 ): Promise<Response> {
-  // Get JWT token from localStorage
-  const token = localStorage.getItem('auth_token');
+  // Get JWT token directly from the auth module
+  const token = jwtAuth.getToken();
   
-  // Prepare request options
-  const options: RequestInit = {
-    method,
-    headers: {
-      'Content-Type': 'application/json',
-      'Accept': 'application/json',
-      'X-Requested-With': 'XMLHttpRequest',
-      'X-API-Request': 'true',
-    },
-    credentials: 'include',
+  // Prepare request options with proper headers
+  const headers: HeadersInit = {
+    'Content-Type': 'application/json',
+    'Accept': 'application/json',
+    'X-Requested-With': 'XMLHttpRequest',
+    'X-API-Request': 'true',
   };
   
   // Add Authorization header if token exists
   if (token) {
-    options.headers = {
-      ...options.headers,
-      'Authorization': `Bearer ${token}`
-    };
+    headers['Authorization'] = `Bearer ${token}`;
   }
+  
+  const options: RequestInit = {
+    method,
+    headers,
+    credentials: 'include',
+  };
   
   // Add body for POST and PUT requests
   if ((method === 'POST' || method === 'PUT') && data) {
@@ -45,9 +44,12 @@ export async function adminApiRequest(
   
   // Make the request
   console.log(`Admin API Request: ${method} ${endpoint}`);
-  console.log('Admin token available:', !!token);
+  console.log('Admin token available:', !!token, token ? `(first 10 chars: ${token.substring(0, 10)}...)` : '');
   
   const response = await fetch(endpoint, options);
+  
+  // Log response status for debugging
+  console.log(`Admin API Response: ${response.status} ${response.statusText} for ${endpoint}`);
   
   // Handle error responses
   if (!response.ok) {
@@ -60,9 +62,13 @@ export async function adminApiRequest(
       errorMessage = `${response.status}: ${response.statusText}`;
     }
     
-    // If unauthorized, redirect to login page
-    if (response.status === 401 || response.status === 403) {
-      console.error('Admin authentication failed:', errorMessage);
+    // Log specific types of auth errors
+    if (response.status === 401) {
+      console.error('Admin API authentication error - not logged in:', errorMessage);
+    } else if (response.status === 403) {
+      console.error('Admin API authorization error - not an admin user:', errorMessage);
+    } else {
+      console.error(`Admin API error (${response.status}):`, errorMessage);
     }
     
     throw new Error(errorMessage);
