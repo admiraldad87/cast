@@ -32,7 +32,12 @@ import { registerCreekReportsRoutes } from "./routes/creek-reports-routes";
 import { registerCreatorImportRoutes } from "./routes/creator-import-routes";
 import creatorRoutes from "./routes/creator-routes";
 import { faqs, insertFaqSchema } from '@shared/schema';
-import { eq } from 'drizzle-orm';
+
+// Import our newly created API routes
+import popularCreeksRoutes from './routes/popular-creeks';
+import bassCoinsLeaderboardRoutes from './routes/bass-coins-leaderboard';
+import tutorialsLatestRoutes from './routes/tutorials-latest';
+import creatorProfileRoutes from './routes/creator-profile';
 import {
   casts,
   creators,
