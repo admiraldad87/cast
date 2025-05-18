@@ -722,6 +722,17 @@ function Router() {
         />
 
         <Route
+          path="/admin/lazy-load-manager"
+          component={() => (
+            <ProtectedRoute
+              component={require("@/pages/admin/lazy-load-manager").default}
+              requireAdmin
+              layout={AdminLayout}
+            />
+          )}
+        />
+
+        <Route
           path="/admin/tutorial-management"
           component={() => (
             <Suspense
