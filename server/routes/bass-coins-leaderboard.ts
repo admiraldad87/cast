@@ -1,9 +1,60 @@
 import { Router } from 'express';
 import { db } from '../db';
 import { bassCoinsLeaderboard, users } from '@shared/schema';
-import { eq, sql } from 'drizzle-orm';
+import { eq, sql, desc, asc } from 'drizzle-orm';
 
 const router = Router();
+
+// Get the overall leaderboard
+router.get('/api/bass-coins/leaderboard', async (req, res) => {
+  try {
+    // Get the leaderboard type (earned, weekly, monthly)
+    const type = req.query.type || 'earned';
+    
+    console.log('[API] Fetching leaderboard with type:', type);
+    
+    // Get the top users by total earned bass coins
+    const leaderboardQuery = await db.execute(sql`
+      SELECT 
+        bcl.user_id, 
+        bcl.total_earned, 
+        bcl.weekly_earned, 
+        bcl.monthly_earned,
+        bcl.streak,
+        u.username,
+        u.avatar_url
+      FROM 
+        bass_coins_leaderboard bcl
+      JOIN 
+        users u ON bcl.user_id = u.id
+      ORDER BY 
+        CASE 
+          WHEN ${type} = 'earned' THEN bcl.total_earned
+          WHEN ${type} = 'weekly' THEN bcl.weekly_earned
+          WHEN ${type} = 'monthly' THEN bcl.monthly_earned
+          ELSE bcl.total_earned
+        END DESC
+      LIMIT 25
+    `);
+    
+    return res.json(leaderboardQuery.rows.map((entry, index) => ({
+      rank: index + 1,
+      userId: entry.user_id,
+      username: entry.username,
+      avatarUrl: entry.avatar_url,
+      totalEarned: entry.total_earned,
+      weeklyEarned: entry.weekly_earned,
+      monthlyEarned: entry.monthly_earned,
+      streak: entry.streak
+    })));
+  } catch (error) {
+    console.error('Error fetching leaderboard:', error);
+    return res.status(500).json({
+      error: 'Failed to fetch leaderboard',
+      message: error instanceof Error ? error.message : 'Unknown error'
+    });
+  }
+});
 
 // Get user rank in bass coins leaderboard
 router.get('/api/bass-coins/leaderboard/user-rank', async (req, res) => {

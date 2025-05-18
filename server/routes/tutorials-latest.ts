@@ -10,17 +10,19 @@ router.get('/api/tutorials/latest', async (req, res) => {
     // Get count parameter from query or default to 5
     const count = parseInt(req.query.count as string) || 5;
     
-    // Get active tutorials with steps ordered by creation date
+    // Get tutorials ordered by creation date with simplified query
+    // Avoiding problematic column references by selecting only basic fields
     const latestTutorials = await db.execute(sql`
-      SELECT t.*, 
-        (
-          SELECT COUNT(*) 
-          FROM tutorial_steps 
-          WHERE tutorial_id = t.id
-        ) as steps_count
-      FROM tutorials t
-      WHERE t.active = TRUE
-      ORDER BY t.created_at DESC
+      SELECT 
+        id, 
+        title, 
+        description, 
+        created_at, 
+        updated_at
+      FROM 
+        tutorials
+      ORDER BY 
+        created_at DESC
       LIMIT ${count}
     `);
 
