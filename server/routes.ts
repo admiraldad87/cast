@@ -147,9 +147,6 @@ declare global {
       avatarUrl?: string;
       emailVerified?: boolean;
       verificationToken?: string;
-      firebaseUid?: string;
-      firebaseProvider?: string;
-      photoUrl?: string;
     }
   }
 }
@@ -299,22 +296,11 @@ function registerPushNotificationRoutes(app: Express) {
 
 export async function registerRoutes(app: Express, server?: Server): Promise<void> {
   // Use the new modular authentication system if the new module is available
-  setupAuthentication(app)
-    .then(async () => {
-      // Set up Firebase authentication routes
-      try {
-        const authRoutes = await import('./routes/auth/index.js');
-        app.use('/api/auth', authRoutes.default);
-        console.log('Firebase authentication routes set up successfully');
-      } catch (error) {
-        console.error('Error setting up Firebase auth routes:', error);
-      }
-    })
-    .catch(error => {
-      console.error('Error setting up new authentication module:', error);
-      console.log('Falling back to legacy authentication module');
-      setupAuth(app);
-    });
+  setupAuthentication(app).catch(error => {
+    console.error('Error setting up new authentication module:', error);
+    console.log('Falling back to legacy authentication module');
+    setupAuth(app);
+  });
   
   // Add a fallback route handler for Google auth callback in case the auth modules fail to register it
   app.get('/auth/google/callback', (req, res) => {
