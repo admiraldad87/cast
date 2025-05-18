@@ -28,6 +28,8 @@ import CollectionDetailPage from "@/pages/collection-detail";
 import CreatorDashboard from "@/pages/creator-dashboard";
 import NotificationsPage from "@/pages/notifications";
 import NotificationsTestPage from "@/pages/notifications-test";
+import MerchandiseSourcesSimplePage from "@/pages/admin/merchandise-sources-simple";
+import LazyLoadManagerPage from "@/pages/admin/lazy-load-manager";
 import NotificationPreferencesPage from "@/pages/notification-preferences";
 import AdminRoadmap from "@/pages/admin/roadmap";
 import RoadmapPage from "@/pages/roadmap";
@@ -712,24 +714,30 @@ function Router() {
         
         <Route
           path="/admin/merchandise-sources"
-          component={() => (
-            <ProtectedRoute
-              component={require("@/pages/admin/merchandise-sources-simple").default}
-              requireAdmin
-              layout={AdminLayout}
-            />
-          )}
+          component={() => {
+            const MerchandiseSourcesSimple = require("@/pages/admin/merchandise-sources-simple").default;
+            return (
+              <ProtectedRoute
+                component={MerchandiseSourcesSimple}
+                requireAdmin
+                layout={AdminLayout}
+              />
+            );
+          }}
         />
 
         <Route
           path="/admin/lazy-load-manager"
-          component={() => (
-            <ProtectedRoute
-              component={require("@/pages/admin/lazy-load-manager").default}
-              requireAdmin
-              layout={AdminLayout}
-            />
-          )}
+          component={() => {
+            const LazyLoadManager = require("@/pages/admin/lazy-load-manager").default;
+            return (
+              <ProtectedRoute
+                component={LazyLoadManager}
+                requireAdmin
+                layout={AdminLayout}
+              />
+            );
+          }}
         />
 
         <Route
