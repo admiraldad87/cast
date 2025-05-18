@@ -11,18 +11,18 @@ router.get('/api/tutorials/latest', async (req, res) => {
     const count = parseInt(req.query.count as string) || 5;
     
     // Get tutorials ordered by creation date with simplified query
-    // Avoiding problematic column references by selecting only basic fields
+    // Using the correct camelCase column names from the tutorials table
     const latestTutorials = await db.execute(sql`
       SELECT 
         id, 
         title, 
         description, 
-        created_at, 
-        updated_at
+        "createdAt", 
+        "updatedAt"
       FROM 
         tutorials
       ORDER BY 
-        created_at DESC
+        "createdAt" DESC
       LIMIT ${count}
     `);
 
