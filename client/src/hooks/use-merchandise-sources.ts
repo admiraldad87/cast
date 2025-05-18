@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/queryClient';
+import { adminApiRequest } from '@/lib/adminApi';
 import { useToast } from '@/hooks/use-toast';
 
 export interface MerchandiseSource {
@@ -70,29 +71,16 @@ export function useMerchandiseSources() {
   // Get all merchandise sources
   const { data: sources, isLoading, error, refetch } = useQuery({
     queryKey: ['/api/admin/merchandise-sources'],
-    // Use the default queryFn from queryClient which will automatically include the auth token
+    queryFn: async () => {
+      const response = await adminApiRequest('GET', '/api/admin/merchandise-sources');
+      return response.json();
+    }
   });
   
   // Create a new merchandise source
   const createSourceMutation = useMutation({
     mutationFn: async (data: CreateMerchandiseSourceData) => {
-      // Get token from localStorage for authenticated admin request
-      const token = localStorage.getItem('auth_token');
-      
-      const response = await fetch('/api/admin/merchandise-sources', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': token ? `Bearer ${token}` : ''
-        },
-        body: JSON.stringify(data)
-      });
-      
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || 'Failed to create merchandise source');
-      }
-      
+      const response = await adminApiRequest('POST', '/api/admin/merchandise-sources', data);
       return response.json() as Promise<MerchandiseSource>;
     },
     onSuccess: () => {
@@ -115,23 +103,7 @@ export function useMerchandiseSources() {
   const updateSourceMutation = useMutation({
     mutationFn: async (data: UpdateMerchandiseSourceData) => {
       const { id, ...updateData } = data;
-      // Get token from localStorage for authenticated admin request
-      const token = localStorage.getItem('auth_token');
-      
-      const response = await fetch(`/api/admin/merchandise-sources/${id}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': token ? `Bearer ${token}` : ''
-        },
-        body: JSON.stringify(updateData)
-      });
-      
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || 'Failed to update merchandise source');
-      }
-      
+      const response = await adminApiRequest('PUT', `/api/admin/merchandise-sources/${id}`, updateData);
       return response.json() as Promise<MerchandiseSource>;
     },
     onSuccess: () => {
