@@ -721,7 +721,7 @@ function Router() {
               }
             >
               <ProtectedRoute
-                component={lazy(() => import("@/pages/admin/merchandise-sources"))}
+                component={lazy(() => import("@/pages/admin/merchandise-sources-simple"))}
                 requireAdmin
                 layout={AdminLayout}
               />
