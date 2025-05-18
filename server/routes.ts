@@ -364,6 +364,12 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   // Register creator routes
   app.use(creatorRoutes);
   
+  // Register our newly created API routes to fix missing endpoints
+  app.use(popularCreeksRoutes);
+  app.use(bassCoinsLeaderboardRoutes);
+  app.use(tutorialsLatestRoutes);
+  app.use(creatorProfileRoutes);
+  
   // Register merchandise sources admin routes
   app.use('/api/admin/merchandise-sources', merchandiseSourcesRoutes);
   
