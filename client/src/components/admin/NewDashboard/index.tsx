@@ -4,7 +4,8 @@ import { motion } from 'framer-motion';
 import { 
   Home, Settings, Users, ListFilter, Bell, Menu,
   BarChart2, ShoppingBag, FileText, Layout, X, 
-  ChevronRight, LogOut, Search, Grid
+  ChevronRight, LogOut, Search, Fish, Droplets,
+  Tag, Award, Box, Book, MailCheck, Palette, Map
 } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
 import { useToast } from '@/hooks/use-toast';
@@ -46,6 +47,20 @@ const ADMIN_MENU_ITEMS: AdminMenuItem[] = [
     group: 'main'
   },
   {
+    name: 'Creators',
+    path: '/#!/creators',
+    icon: <Award className="w-5 h-5" />,
+    group: 'main'
+  },
+  {
+    name: 'Analytics',
+    path: '/#!/analytics',
+    icon: <BarChart2 className="w-5 h-5" />,
+    group: 'main'
+  },
+  
+  // Content group
+  {
     name: 'Pages',
     path: '/#!/pages',
     icon: <FileText className="w-5 h-5" />,
@@ -58,21 +73,61 @@ const ADMIN_MENU_ITEMS: AdminMenuItem[] = [
     group: 'content'
   },
   {
-    name: 'Merchandise',
-    path: '/#!/merchandise',
-    icon: <ShoppingBag className="w-5 h-5" />,
+    name: 'Casts',
+    path: '/#!/casts',
+    icon: <Fish className="w-5 h-5" />,
     group: 'content'
   },
   {
-    name: 'Analytics',
-    path: '/#!/analytics',
-    icon: <BarChart2 className="w-5 h-5" />,
-    group: 'system'
+    name: 'Creeks',
+    path: '/#!/creeks',
+    icon: <Droplets className="w-5 h-5" />,
+    group: 'content'
   },
+  {
+    name: 'Blogs',
+    path: '/#!/blogs',
+    icon: <Book className="w-5 h-5" />,
+    group: 'content'
+  },
+  
+  // Products group
+  {
+    name: 'Merchandise',
+    path: '/#!/merchandise',
+    icon: <ShoppingBag className="w-5 h-5" />,
+    group: 'products'
+  },
+  {
+    name: 'Lures',
+    path: '/#!/lures',
+    icon: <Tag className="w-5 h-5" />,
+    group: 'products'
+  },
+  
+  // System group
   {
     name: 'Theme',
     path: '/#!/theme',
-    icon: <Layout className="w-5 h-5" />,
+    icon: <Palette className="w-5 h-5" />,
+    group: 'system'
+  },
+  {
+    name: 'Bass Coins',
+    path: '/#!/basscoins',
+    icon: <Award className="w-5 h-5" />,
+    group: 'system'
+  },
+  {
+    name: 'Email',
+    path: '/#!/email',
+    icon: <MailCheck className="w-5 h-5" />,
+    group: 'system'
+  },
+  {
+    name: 'Menus',
+    path: '/#!/menus',
+    icon: <Map className="w-5 h-5" />,
     group: 'system'
   },
   {
@@ -107,6 +162,7 @@ const groupedMenuItems: Record<string, AdminMenuItem[]> = ADMIN_MENU_ITEMS.reduc
 const GROUP_LABELS: Record<string, string> = {
   main: 'Main',
   content: 'Content',
+  products: 'Products',
   system: 'System',
   other: 'Other'
 };
@@ -179,7 +235,7 @@ const NewDashboard: React.FC<{ children: React.ReactNode }> = ({ children }) => 
               <Bell className="h-5 w-5" />
             </Button>
             <Avatar className="h-8 w-8">
-              <AvatarImage src={user?.avatar_url || ''} alt={user?.username || 'User'} />
+              <AvatarImage src={user?.avatarUrl || ''} alt={user?.username || 'User'} />
               <AvatarFallback>{user?.username?.slice(0, 2).toUpperCase() || 'U'}</AvatarFallback>
             </Avatar>
           </div>
@@ -205,7 +261,7 @@ const NewDashboard: React.FC<{ children: React.ReactNode }> = ({ children }) => 
           <div className="p-4">
             <div className="flex items-center space-x-4 mb-6">
               <Avatar className="h-10 w-10">
-                <AvatarImage src={user?.avatar_url || ''} alt={user?.username || 'User'} />
+                <AvatarImage src={user?.avatarUrl || ''} alt={user?.username || 'User'} />
                 <AvatarFallback>{user?.username?.slice(0, 2).toUpperCase() || 'U'}</AvatarFallback>
               </Avatar>
               <div>
@@ -292,7 +348,7 @@ const NewDashboard: React.FC<{ children: React.ReactNode }> = ({ children }) => 
         <div className="p-4">
           <div className="flex items-center space-x-4 mb-6">
             <Avatar className="h-10 w-10">
-              <AvatarImage src={user?.avatar_url || ''} alt={user?.username || 'User'} />
+              <AvatarImage src={user?.avatarUrl || ''} alt={user?.username || 'User'} />
               <AvatarFallback>{user?.username?.slice(0, 2).toUpperCase() || 'U'}</AvatarFallback>
             </Avatar>
             <div>
@@ -390,7 +446,7 @@ const NewDashboard: React.FC<{ children: React.ReactNode }> = ({ children }) => 
             <Separator orientation="vertical" className="h-8" />
             <div className="flex items-center gap-2">
               <Avatar className="h-8 w-8">
-                <AvatarImage src={user?.avatar_url || ''} alt={user?.username || 'User'} />
+                <AvatarImage src={user?.avatarUrl || ''} alt={user?.username || 'User'} />
                 <AvatarFallback>{user?.username?.slice(0, 2).toUpperCase() || 'U'}</AvatarFallback>
               </Avatar>
               <div className="hidden lg:block">
