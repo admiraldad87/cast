@@ -63,10 +63,9 @@ interface LazyLoadSetting {
   enabled: boolean;
 }
 
-// Function to simulate fetching settings from an API
+// Function to fetch settings with no delay to avoid persistent loading
 const fetchLazyLoadSettings = async (): Promise<Record<string, boolean>> => {
-  // Simulate API delay (shorter than normal to avoid loading issues)
-  await new Promise((resolve) => setTimeout(resolve, 300));
+  // Skip API delay - removed to fix persistent loading issue
   
   // Combine predefined settings
   const settings: Record<string, boolean> = {};
