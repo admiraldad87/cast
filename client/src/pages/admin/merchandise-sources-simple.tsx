@@ -6,9 +6,9 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { ExternalLink, AlertTriangle } from 'lucide-react';
+import { ExternalLink } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import AdminPageLoader from '@/components/admin/AdminPageLoader';
 
 // Sample data for fallback
 const SAMPLE_SOURCES = [
@@ -41,7 +41,7 @@ const SAMPLE_SOURCES = [
   }
 ];
 
-// Simple type definition
+// Type definition for merchandise sources
 interface MerchandiseSource {
   id: number;
   name: string;
@@ -61,23 +61,76 @@ interface MerchandiseSource {
   createdBy?: number | null;
 }
 
-// Main component with proper data fetching and error handling
+/**
+ * MerchandiseSourceCard - Component for displaying a single merchandise source
+ */
+const MerchandiseSourceCard = ({ source }: { source: MerchandiseSource }) => (
+  <Card>
+    <CardHeader>
+      <div className="flex justify-between">
+        <div>
+          <CardTitle>{source.name}</CardTitle>
+          <CardDescription>
+            <a 
+              href={source.url} 
+              target="_blank" 
+              rel="noopener noreferrer"
+              className="flex items-center hover:underline text-sm"
+            >
+              {source.url.replace(/(^\w+:|^)\/\//, '').replace(/\/$/, '')}
+              <ExternalLink className="ml-1 h-3 w-3" />
+            </a>
+          </CardDescription>
+        </div>
+        <div>
+          {source.isActive === false && (
+            <Badge variant="outline">Inactive</Badge>
+          )}
+        </div>
+      </div>
+    </CardHeader>
+    <CardContent>
+      {source.description && (
+        <p className="text-sm text-muted-foreground mb-2">
+          {source.description}
+        </p>
+      )}
+    </CardContent>
+  </Card>
+);
+
+/**
+ * MerchandiseSourcesSimplePage - Main component for merchandise sources page
+ * Uses the AdminPageLoader for consistent error/loading handling
+ */
 export default function MerchandiseSourcesSimplePage() {
   const [search, setSearch] = useState('');
   const { toast } = useToast();
   
-  // Use React Query to fetch data - with proper error handling
+  // Use React Query to fetch data with short timeout to avoid persistent loading
   const { data, isLoading, isError, error } = useQuery<MerchandiseSource[]>({
     queryKey: ['/api/admin/merchandise-sources'],
     retry: 1,
-    staleTime: 30000
+    staleTime: 30000,
+    refetchOnWindowFocus: false
   });
 
-  // Determine what sources to display based on query state
-  const sources = data || SAMPLE_SOURCES;
+  // Create fallback content to show when API errors
+  const fallbackContent = (
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      {SAMPLE_SOURCES.map(source => (
+        <MerchandiseSourceCard key={source.id} source={source} />
+      ))}
+      <div className="col-span-full">
+        <p className="text-sm text-center text-muted-foreground mt-2">
+          Showing sample data due to API error. Some functionality may be limited.
+        </p>
+      </div>
+    </div>
+  );
 
   // Filter sources by search term
-  const filteredSources = sources.filter(source => 
+  const filteredSources = (data || []).filter(source => 
     source.name?.toLowerCase().includes(search.toLowerCase()) ||
     source.url?.toLowerCase().includes(search.toLowerCase()) ||
     (source.description && source.description.toLowerCase().includes(search.toLowerCase()))
@@ -113,62 +166,26 @@ export default function MerchandiseSourcesSimplePage() {
           </div>
         </div>
         
-        {isError && (
-          <Alert variant="destructive" className="mb-6">
-            <AlertTriangle className="h-4 w-4" />
-            <AlertTitle>Error loading merchandise sources</AlertTitle>
-            <AlertDescription>
-              {error instanceof Error ? error.message : "An unknown error occurred. Using sample data instead."}
-            </AlertDescription>
-          </Alert>
-        )}
-        
-        {isLoading ? (
-          <div className="flex justify-center items-center py-20">
-            <div className="animate-spin h-8 w-8 border-4 border-primary rounded-full border-t-transparent"></div>
-          </div>
-        ) : (
+        <AdminPageLoader
+          isLoading={isLoading}
+          isError={isError}
+          error={error}
+          loadingMessage="Loading merchandise sources..."
+          errorTitle="Error loading merchandise sources"
+          fallbackComponent={fallbackContent}
+        >
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredSources.length > 0 ? filteredSources.map(source => (
-              <Card key={source.id}>
-                <CardHeader>
-                  <div className="flex justify-between">
-                    <div>
-                      <CardTitle>{source.name}</CardTitle>
-                      <CardDescription>
-                        <a 
-                          href={source.url} 
-                          target="_blank" 
-                          rel="noopener noreferrer"
-                          className="flex items-center hover:underline text-sm"
-                        >
-                          {source.url.replace(/(^\w+:|^)\/\//, '').replace(/\/$/, '')}
-                          <ExternalLink className="ml-1 h-3 w-3" />
-                        </a>
-                      </CardDescription>
-                    </div>
-                    <div>
-                      {source.isActive === false && (
-                        <Badge variant="outline">Inactive</Badge>
-                      )}
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  {source.description && (
-                    <p className="text-sm text-muted-foreground mb-2">
-                      {source.description}
-                    </p>
-                  )}
-                </CardContent>
-              </Card>
-            )) : (
+            {filteredSources.length > 0 ? (
+              filteredSources.map(source => (
+                <MerchandiseSourceCard key={source.id} source={source} />
+              ))
+            ) : (
               <div className="col-span-3 py-10 text-center">
                 <p className="text-muted-foreground">No sources found matching your search criteria.</p>
               </div>
             )}
           </div>
-        )}
+        </AdminPageLoader>
       </div>
     </AdminLayout>
   );

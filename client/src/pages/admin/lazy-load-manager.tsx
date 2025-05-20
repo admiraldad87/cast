@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Helmet } from 'react-helmet-async';
 import AdminLayout from '@/components/layouts/AdminLayout';
@@ -15,8 +15,8 @@ import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, AlertTriangle } from 'lucide-react';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Loader2 } from 'lucide-react';
+import AdminPageLoader from '@/components/admin/AdminPageLoader';
 
 // Define the admin pages for the application
 const ADMIN_PAGES = [
@@ -39,8 +39,7 @@ const ADMIN_PAGES = [
   { path: '/admin/pages', name: 'CMS Pages' },
 ];
 
-// Simple local implementation of lazy load settings
-// In a real app, this would be persisted to a database
+// Default settings for lazy loading
 const LOCAL_LAZY_LOAD: Record<string, boolean> = {
   '/admin/themes': true,
   '/admin/media': true,
@@ -57,17 +56,51 @@ const LOCAL_NEVER_LAZY: Record<string, boolean> = {
   '/admin/dashboard': false,
 };
 
-// This type represents a lazy load setting for a page
+// Type for lazy load settings
 interface LazyLoadSetting {
   path: string;
   enabled: boolean;
 }
 
-// Function to fetch settings with no delay to avoid persistent loading
-const fetchLazyLoadSettings = async (): Promise<Record<string, boolean>> => {
-  // Skip API delay - removed to fix persistent loading issue
-  
-  // Combine predefined settings
+/**
+ * PageSettingItem - Component for displaying a single page setting
+ */
+const PageSettingItem = ({
+  path, 
+  name, 
+  checked, 
+  disabled, 
+  onToggle
+}: {
+  path: string;
+  name?: string;
+  checked: boolean;
+  disabled: boolean;
+  onToggle: (checked: boolean) => void;
+}) => (
+  <div className="flex items-center justify-between p-3 border rounded-md">
+    <div>
+      <p className="font-medium">{name || path}</p>
+      <p className="text-sm text-muted-foreground">{path}</p>
+    </div>
+    <div className="flex items-center space-x-2">
+      <Switch
+        id={`switch-${path}`}
+        checked={checked}
+        onCheckedChange={onToggle}
+        disabled={disabled}
+      />
+      <Label htmlFor={`switch-${path}`}>
+        {checked ? 'On' : 'Off'}
+      </Label>
+    </div>
+  </div>
+);
+
+/**
+ * Generates a default settings object from predefined values
+ */
+const getDefaultSettings = (): Record<string, boolean> => {
   const settings: Record<string, boolean> = {};
   
   ADMIN_PAGES.forEach(page => {
@@ -85,25 +118,31 @@ const fetchLazyLoadSettings = async (): Promise<Record<string, boolean>> => {
   return settings;
 };
 
-// Function to simulate updating a setting
-const updateSetting = async (path: string, enabled: boolean): Promise<void> => {
-  // Simulate API delay
-  await new Promise((resolve) => setTimeout(resolve, 200));
-  
-  // In a real application, this would update the database
-  console.log(`Updated setting for ${path} to ${enabled ? 'enabled' : 'disabled'}`);
-  
-  // Return success
-  return;
+/**
+ * Mock API function to get settings - completes immediately to avoid loading issues
+ */
+const fetchLazyLoadSettings = async (): Promise<Record<string, boolean>> => {
+  return getDefaultSettings();
 };
 
+/**
+ * Mock API function to update a setting
+ */
+const updateSetting = async (path: string, enabled: boolean): Promise<void> => {
+  console.log(`Updated setting for ${path} to ${enabled ? 'enabled' : 'disabled'}`);
+  return Promise.resolve();
+};
+
+/**
+ * LazyLoadManagerPage - Main component with centralized loading handling
+ */
 export default function LazyLoadManagerPage() {
   const { toast } = useToast();
   const [search, setSearch] = useState('');
   const [customPath, setCustomPath] = useState('');
   const queryClient = useQueryClient();
   
-  // Use React Query to fetch settings
+  // Use React Query to fetch settings without any delay
   const { 
     data: pageSettings, 
     isLoading, 
@@ -112,14 +151,16 @@ export default function LazyLoadManagerPage() {
   } = useQuery({
     queryKey: ['lazyLoadSettings'],
     queryFn: fetchLazyLoadSettings,
-    staleTime: 60000, // Cache for 1 minute
+    staleTime: 60000,
+    // These settings ensure we never get stuck loading
+    retry: false,
+    refetchOnWindowFocus: false
   });
   
   // Set up the mutation for updating settings
   const updateSettingMutation = useMutation({
     mutationFn: ({ path, enabled }: LazyLoadSetting) => updateSetting(path, enabled),
     onSuccess: () => {
-      // Invalidate the settings query to refetch data
       queryClient.invalidateQueries({ queryKey: ['lazyLoadSettings'] });
     },
     onError: (error) => {
@@ -133,10 +174,8 @@ export default function LazyLoadManagerPage() {
 
   // Handle toggling a page's lazy load setting
   const handleToggle = (path: string, enabled: boolean) => {
-    // Update via mutation
     updateSettingMutation.mutate({ path, enabled });
     
-    // Show toast notification
     toast({
       title: enabled ? 'Lazy Loading Enabled' : 'Lazy Loading Disabled',
       description: `${path} will ${enabled ? 'now' : 'no longer'} use lazy loading.`,
@@ -147,16 +186,12 @@ export default function LazyLoadManagerPage() {
   const handleAddCustomPath = () => {
     if (!customPath) return;
     
-    // Ensure path starts with a slash
     const formattedPath = customPath.startsWith('/') ? customPath : `/${customPath}`;
     
-    // Update via mutation 
     updateSettingMutation.mutate({ path: formattedPath, enabled: true });
     
-    // Clear the input
     setCustomPath('');
     
-    // Show toast notification
     toast({
       title: 'Path Added',
       description: `${formattedPath} has been added with lazy loading enabled.`,
@@ -169,25 +204,36 @@ export default function LazyLoadManagerPage() {
     page.path.toLowerCase().includes(search.toLowerCase())
   );
 
-  // If there's an error and no settings data, use empty object to prevent errors
-  const settings = pageSettings || {};
+  // If there's an error and no settings data, use default settings
+  const settings = pageSettings || getDefaultSettings();
 
-  if (isLoading) {
-    return (
-      <AdminLayout>
-        <Helmet>
-          <title>Lazy Loading Manager | Admin</title>
-        </Helmet>
-        <div className="container mx-auto p-6">
-          <h1 className="text-3xl font-bold mb-4">Lazy Loading Manager</h1>
-          <div className="flex justify-center items-center p-12">
-            <Loader2 className="h-8 w-8 animate-spin mr-2" />
-            <span>Loading lazy load settings...</span>
+  // Create fallback UI in case of error
+  const fallbackContent = (
+    <Card>
+      <CardHeader>
+        <CardTitle>Page Lazy Loading Settings (Default)</CardTitle>
+        <CardDescription>
+          Using default settings due to loading error. Some functionality may be limited.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {filteredPages.slice(0, 6).map(page => (
+              <PageSettingItem
+                key={page.path}
+                path={page.path}
+                name={page.name}
+                checked={LOCAL_LAZY_LOAD[page.path] || false}
+                disabled={true}
+                onToggle={() => {}}
+              />
+            ))}
           </div>
         </div>
-      </AdminLayout>
-    );
-  }
+      </CardContent>
+    </Card>
+  );
 
   return (
     <AdminLayout>
@@ -200,16 +246,6 @@ export default function LazyLoadManagerPage() {
         <p className="text-muted-foreground mb-6">
           Optimize performance by choosing which pages use lazy loading. Lazy loaded pages may show a brief loading spinner but reduce initial load time.
         </p>
-        
-        {isError && (
-          <Alert variant="destructive" className="mb-6">
-            <AlertTriangle className="h-4 w-4" />
-            <AlertTitle>Error loading settings</AlertTitle>
-            <AlertDescription>
-              {error instanceof Error ? error.message : "An unknown error occurred. Using default settings."}
-            </AlertDescription>
-          </Alert>
-        )}
         
         <div className="flex items-center space-x-4 mb-6">
           <Input
@@ -226,7 +262,10 @@ export default function LazyLoadManagerPage() {
               onChange={(e) => setCustomPath(e.target.value)}
               className="w-64"
             />
-            <Button onClick={handleAddCustomPath} disabled={!customPath || updateSettingMutation.isPending}>
+            <Button 
+              onClick={handleAddCustomPath} 
+              disabled={!customPath || updateSettingMutation.isPending || isLoading}
+            >
               {updateSettingMutation.isPending ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -237,78 +276,65 @@ export default function LazyLoadManagerPage() {
           </div>
         </div>
         
-        <Card>
-          <CardHeader>
-            <CardTitle>Page Lazy Loading Settings</CardTitle>
-            <CardDescription>
-              Enable or disable lazy loading for specific pages. When enabled, pages will load on demand.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {filteredPages.map(page => (
-                  <div 
-                    key={page.path} 
-                    className="flex items-center justify-between p-3 border rounded-md"
-                  >
-                    <div>
-                      <p className="font-medium">{page.name}</p>
-                      <p className="text-sm text-muted-foreground">{page.path}</p>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <Switch
-                        id={`switch-${page.path}`}
-                        checked={settings[page.path] || false}
-                        onCheckedChange={(checked) => handleToggle(page.path, checked)}
-                        disabled={updateSettingMutation.isPending}
-                      />
-                      <Label htmlFor={`switch-${page.path}`}>
-                        {settings[page.path] ? 'On' : 'Off'}
-                      </Label>
-                    </div>
-                  </div>
-                ))}
+        <AdminPageLoader
+          isLoading={isLoading}
+          isError={isError}
+          error={error}
+          loadingMessage="Loading lazy load settings..."
+          errorTitle="Error loading lazy load settings"
+          fallbackComponent={fallbackContent}
+        >
+          <Card>
+            <CardHeader>
+              <CardTitle>Page Lazy Loading Settings</CardTitle>
+              <CardDescription>
+                Enable or disable lazy loading for specific pages. When enabled, pages will load on demand.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {filteredPages.map(page => (
+                    <PageSettingItem
+                      key={page.path}
+                      path={page.path}
+                      name={page.name}
+                      checked={settings[page.path] || false}
+                      disabled={updateSettingMutation.isPending}
+                      onToggle={(checked) => handleToggle(page.path, checked)}
+                    />
+                  ))}
+                </div>
+                
+                {/* Show custom paths if any */}
+                {Object.keys(settings)
+                  .filter(path => !ADMIN_PAGES.some(page => page.path === path))
+                  .length > 0 && (
+                    <>
+                      <Separator className="my-4" />
+                      <h3 className="text-lg font-semibold mb-2">Custom Paths</h3>
+                      
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        {Object.keys(settings)
+                          .filter(path => !ADMIN_PAGES.some(page => page.path === path))
+                          .map(path => (
+                            <PageSettingItem
+                              key={path}
+                              path={path}
+                              checked={settings[path] || false}
+                              disabled={updateSettingMutation.isPending}
+                              onToggle={(checked) => handleToggle(path, checked)}
+                            />
+                          ))
+                        }
+                      </div>
+                    </>
+                  )
+                }
               </div>
-              
-              {/* Show custom paths if any */}
-              {Object.keys(settings)
-                .filter(path => !ADMIN_PAGES.some(page => page.path === path))
-                .length > 0 && (
-                  <>
-                    <Separator className="my-4" />
-                    <h3 className="text-lg font-semibold mb-2">Custom Paths</h3>
-                    
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                      {Object.keys(settings)
-                        .filter(path => !ADMIN_PAGES.some(page => page.path === path))
-                        .map(path => (
-                          <div 
-                            key={path} 
-                            className="flex items-center justify-between p-3 border rounded-md"
-                          >
-                            <p className="font-medium">{path}</p>
-                            <div className="flex items-center space-x-2">
-                              <Switch
-                                id={`switch-${path}`}
-                                checked={settings[path] || false}
-                                onCheckedChange={(checked) => handleToggle(path, checked)}
-                                disabled={updateSettingMutation.isPending}
-                              />
-                              <Label htmlFor={`switch-${path}`}>
-                                {settings[path] ? 'On' : 'Off'}
-                              </Label>
-                            </div>
-                          </div>
-                        ))
-                      }
-                    </div>
-                  </>
-                )
-              }
-            </div>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+        </AdminPageLoader>
         
         <div className="mt-6 p-4 bg-muted rounded-md">
           <h3 className="text-lg font-semibold mb-2">How Lazy Loading Works</h3>
