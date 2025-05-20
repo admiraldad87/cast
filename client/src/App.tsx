@@ -34,6 +34,7 @@ import LazyLoadManagerPage from "@/pages/admin/lazy-load-manager";
 import LazyLoadFixPage from "@/pages/admin/lazy-load-fix";
 import PageTesterPage from "@/pages/admin/page-tester";
 import NotificationPreferencesPage from "@/pages/notification-preferences";
+import ApiTesterPage from "@/pages/api-tester";
 import AdminRoadmap from "@/pages/admin/roadmap";
 import RoadmapPage from "@/pages/roadmap";
 import PopularCreeksPage from "@/pages/popular-creeks";
@@ -760,6 +761,10 @@ function Router() {
         <Route
           path="/admin/page-tester"
           component={() => <PageTesterPage />}
+        />
+        <Route
+          path="/api-tester"
+          component={() => <ApiTesterPage />}
         />
 
         <Route
