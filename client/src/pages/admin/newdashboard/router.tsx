@@ -1,0 +1,92 @@
+import React from 'react';
+import { Switch, Route, Redirect } from 'wouter';
+import Dashboard from './dashboard';
+import MerchandisePage from './merchandise';
+import UsersManagementPage from './users';
+import AdminPageLoader from '@/components/admin/AdminPageLoader';
+import { useAuth } from '@/hooks/use-auth';
+import { Helmet } from 'react-helmet-async';
+
+/**
+ * Main Router component for the new admin dashboard
+ * 
+ * This handles the hashtag-based routing for the new admin interface
+ * and ensures that only authenticated admin users can access these pages
+ */
+const AdminDashboardRouter: React.FC = () => {
+  const { user, isLoading } = useAuth();
+  
+  // Check if the current URL has a hashtag
+  const isHashRoute = window.location.hash.includes('#!/');
+  
+  // If not a hash route, don't render anything
+  if (!isHashRoute) {
+    return null;
+  }
+  
+  // Show loading state while checking authentication
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="animate-spin h-8 w-8 border-4 border-primary rounded-full border-t-transparent"></div>
+      </div>
+    );
+  }
+  
+  // Redirect non-admin users to home page
+  if (!user?.isAdmin) {
+    return (
+      <>
+        <Helmet>
+          <title>Access Denied | Admin</title>
+        </Helmet>
+        <div className="flex flex-col items-center justify-center min-h-screen gap-4 p-4 bg-background">
+          <svg 
+            xmlns="http://www.w3.org/2000/svg" 
+            viewBox="0 0 24 24" 
+            fill="none" 
+            stroke="currentColor" 
+            className="h-16 w-16 text-destructive stroke-2"
+          >
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" y1="8" x2="12" y2="12" />
+            <line x1="12" y1="16" x2="12.01" y2="16" />
+          </svg>
+          <h1 className="text-2xl font-bold">Access Denied</h1>
+          <p className="text-muted-foreground text-center max-w-md">
+            You do not have permission to access the admin area. Please contact an administrator if you believe this is an error.
+          </p>
+          <a href="/" className="inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2">
+            Return to Home
+          </a>
+        </div>
+      </>
+    );
+  }
+  
+  // Define the base path for our hashtag routes
+  const basePath = '/#!/';
+  
+  return (
+    <AdminPageLoader
+      isLoading={false}
+      isError={false}
+      error={null}
+    >
+      <Switch>
+        <Route path={`${basePath}dashboard`} component={Dashboard} />
+        <Route path={`${basePath}merchandise`} component={MerchandisePage} />
+        <Route path={`${basePath}users`} component={UsersManagementPage} />
+        
+        {/* Add more routes as they become available */}
+        
+        {/* Default - redirect to dashboard */}
+        <Route path={basePath}>
+          <Redirect to={`${basePath}dashboard`} />
+        </Route>
+      </Switch>
+    </AdminPageLoader>
+  );
+};
+
+export default AdminDashboardRouter;
