@@ -206,13 +206,14 @@ function Router() {
           )}
         />
         
-        {/* New Admin Dashboard - Standard Routes */}
+        {/* New Admin Dashboard Entry Point */}
         <Route
           path="/admin/new"
           component={() => (
             <ProtectedRoute
-              component={() => <Redirect to="/admin/new/dashboard" />}
+              component={ModernUiEntry}
               requireAdmin
+              layout={AdminLayout}
             />
           )}
         />
@@ -220,8 +221,9 @@ function Router() {
           path="/admin/new/dashboard"
           component={() => (
             <ProtectedRoute
-              component={Dashboard}
+              component={ModernUiEntry}
               requireAdmin
+              layout={AdminLayout}
             />
           )}
         />
@@ -229,8 +231,9 @@ function Router() {
           path="/admin/new/merchandise"
           component={() => (
             <ProtectedRoute
-              component={MerchandisePage}
+              component={ModernUiEntry}
               requireAdmin
+              layout={AdminLayout}
             />
           )}
         />
@@ -238,8 +241,9 @@ function Router() {
           path="/admin/new/users"
           component={() => (
             <ProtectedRoute
-              component={UsersManagementPage}
+              component={ModernUiEntry}
               requireAdmin
+              layout={AdminLayout}
             />
           )}
         />
