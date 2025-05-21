@@ -59,6 +59,7 @@ import ThemeManagementPage from "@/pages/admin/theme-management";
 import AdminTemplate from "@/pages/admin/template";
 import MerchandiseSourcesPage from "@/pages/admin/merchandise-sources";
 import CreekImport from "@/pages/admin/creek-import";
+import ModernUiEntry from "@/pages/admin/modern-ui-entry";
 import PurposePage from "@/pages/purpose";
 import BlogPage from "@/pages/blog";
 import BlogPostPage from "@/pages/blog-post";
@@ -186,6 +187,16 @@ function Router() {
           component={() => (
             <ProtectedRoute
               component={AdminPage}
+              requireAdmin
+              layout={AdminLayout}
+            />
+          )}
+        />
+        <Route
+          path="/admin/modern-dashboard"
+          component={() => (
+            <ProtectedRoute
+              component={ModernUiEntry}
               requireAdmin
               layout={AdminLayout}
             />
@@ -890,6 +901,8 @@ function App() {
         <ThemeProvider>
           <WebSocketProvider>
             <NotificationProvider>
+              {/* New Mobile-Inspired Admin Dashboard - only activates on /#!/ routes */}
+              <AdminDashboardRouter />
               <Router />
               <RouteTutorialHandler />
               <ClearMenuCache /> {/* Add this to clear the menu cache */}
