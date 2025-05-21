@@ -206,44 +206,40 @@ function Router() {
           )}
         />
         
-        {/* New Admin Dashboard Entry Point */}
+        {/* Modern Dashboard Entry Point */}
         <Route
-          path="/admin/new"
+          path="/dashboard"
           component={() => (
             <ProtectedRoute
               component={ModernUiEntry}
               requireAdmin
-              layout={AdminLayout}
             />
           )}
         />
         <Route
-          path="/admin/new/dashboard"
+          path="/dashboard/overview"
           component={() => (
             <ProtectedRoute
               component={ModernUiEntry}
               requireAdmin
-              layout={AdminLayout}
             />
           )}
         />
         <Route
-          path="/admin/new/merchandise"
+          path="/dashboard/merchandise"
           component={() => (
             <ProtectedRoute
               component={ModernUiEntry}
               requireAdmin
-              layout={AdminLayout}
             />
           )}
         />
         <Route
-          path="/admin/new/users"
+          path="/dashboard/users"
           component={() => (
             <ProtectedRoute
               component={ModernUiEntry}
               requireAdmin
-              layout={AdminLayout}
             />
           )}
         />
