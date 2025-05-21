@@ -377,7 +377,12 @@ const ModernUiEntry: React.FC = () => {
  * Dashboard Overview Component
  */
 const DashboardPage: React.FC = () => {
-  const { data: stats } = useQuery({
+  const { data: stats = {} } = useQuery<{ 
+    totalUsers?: number;
+    totalCreators?: number;
+    totalCasts?: number;
+    totalCreeks?: number;
+  }>({
     queryKey: ["/api/admin/statistics"],
     refetchOnWindowFocus: false,
   });
@@ -605,7 +610,7 @@ const MerchandisePage: React.FC = () => {
                       </td>
                       <td className="py-3 px-4">
                         {source.active ? (
-                          <Badge variant="success">Active</Badge>
+                          <Badge className="bg-green-500 text-white">Active</Badge>
                         ) : (
                           <Badge variant="destructive">Inactive</Badge>
                         )}
