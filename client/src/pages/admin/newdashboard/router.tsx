@@ -1,5 +1,5 @@
 import React from 'react';
-import { Switch, Route, Redirect } from 'wouter';
+import { Switch, Route, Redirect, useLocation } from 'wouter';
 import Dashboard from './dashboard';
 import MerchandisePage from './merchandise';
 import UsersManagementPage from './users';
@@ -10,17 +10,18 @@ import { Helmet } from 'react-helmet-async';
 /**
  * Main Router component for the new admin dashboard
  * 
- * This handles the hashtag-based routing for the new admin interface
+ * This handles routing for the new admin interface using standard routes
  * and ensures that only authenticated admin users can access these pages
  */
 const AdminDashboardRouter: React.FC = () => {
   const { user, isLoading } = useAuth();
+  const [location] = useLocation();
   
-  // Check if the current URL has a hashtag
-  const isHashRoute = window.location.hash.includes('#!/');
+  // Check if the current URL is in our admin new path format
+  const isNewAdminRoute = location.startsWith('/admin/new');
   
-  // If not a hash route, don't render anything
-  if (!isHashRoute) {
+  // If not a new admin route, don't render anything
+  if (!isNewAdminRoute) {
     return null;
   }
   
@@ -64,8 +65,8 @@ const AdminDashboardRouter: React.FC = () => {
     );
   }
   
-  // Define the base path for our hashtag routes
-  const basePath = '/#!/';
+  // Define the base path for our new admin routes
+  const basePath = '/admin/new';
   
   return (
     <AdminPageLoader
@@ -73,18 +74,20 @@ const AdminDashboardRouter: React.FC = () => {
       isError={false}
       error={null}
     >
-      <Switch>
-        <Route path={`${basePath}dashboard`} component={Dashboard} />
-        <Route path={`${basePath}merchandise`} component={MerchandisePage} />
-        <Route path={`${basePath}users`} component={UsersManagementPage} />
-        
-        {/* Add more routes as they become available */}
-        
-        {/* Default - redirect to dashboard */}
-        <Route path={basePath}>
-          <Redirect to={`${basePath}dashboard`} />
-        </Route>
-      </Switch>
+      <div className="min-h-screen">
+        <Switch>
+          <Route path={`${basePath}/dashboard`} component={Dashboard} />
+          <Route path={`${basePath}/merchandise`} component={MerchandisePage} />
+          <Route path={`${basePath}/users`} component={UsersManagementPage} />
+          
+          {/* Add more routes as they become available */}
+          
+          {/* Default - redirect to dashboard */}
+          <Route path={basePath}>
+            <Redirect to={`${basePath}/dashboard`} />
+          </Route>
+        </Switch>
+      </div>
     </AdminPageLoader>
   );
 };

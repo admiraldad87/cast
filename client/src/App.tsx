@@ -1,5 +1,5 @@
 import React from "react";
-import { Switch, Route, useLocation } from "wouter";
+import { Switch, Route, useLocation, Redirect } from "wouter";
 import { lazy, Suspense } from "react";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -24,6 +24,9 @@ import { useEffect } from 'react';
 import { WebSocketProvider } from "./contexts/websocket-context";
 import { NotificationProvider } from "@/hooks/use-notifications";
 import AdminDashboardRouter from '@/pages/admin/newdashboard/router';
+import Dashboard from '@/pages/admin/newdashboard/dashboard';
+import MerchandisePage from '@/pages/admin/newdashboard/merchandise';
+import UsersManagementPage from '@/pages/admin/newdashboard/users';
 import CreatorDetailPage from "@/pages/creator-detail";
 import CollectionDetailPage from "@/pages/collection-detail";
 import CreatorDashboard from "@/pages/creator-dashboard";
@@ -199,6 +202,44 @@ function Router() {
               component={ModernUiEntry}
               requireAdmin
               layout={AdminLayout}
+            />
+          )}
+        />
+        
+        {/* New Admin Dashboard - Standard Routes */}
+        <Route
+          path="/admin/new"
+          component={() => (
+            <ProtectedRoute
+              component={() => <Redirect to="/admin/new/dashboard" />}
+              requireAdmin
+            />
+          )}
+        />
+        <Route
+          path="/admin/new/dashboard"
+          component={() => (
+            <ProtectedRoute
+              component={Dashboard}
+              requireAdmin
+            />
+          )}
+        />
+        <Route
+          path="/admin/new/merchandise"
+          component={() => (
+            <ProtectedRoute
+              component={MerchandisePage}
+              requireAdmin
+            />
+          )}
+        />
+        <Route
+          path="/admin/new/users"
+          component={() => (
+            <ProtectedRoute
+              component={UsersManagementPage}
+              requireAdmin
             />
           )}
         />

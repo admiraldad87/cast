@@ -71,7 +71,7 @@ const ModernUiEntry: React.FC = () => {
               <CardFooter>
                 <div className="w-full space-y-3">
                   <Button className="w-full gap-2" size="lg" asChild>
-                    <a href="/#!/dashboard">
+                    <a href="/admin/new/dashboard">
                       <LayoutGrid className="h-5 w-5" />
                       <span>Launch Modern Dashboard</span>
                     </a>
