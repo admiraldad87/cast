@@ -110,16 +110,21 @@ export default function MobileMenu() {
   }, [currentLocation, expandedCategory]);
   
   const handleLogout = async () => {
+    console.log("🔴 Mobile logout button clicked!");
     try {
+      console.log("🔄 Attempting logout...");
       await logout();
+      console.log("✅ Logout successful");
       toast({
         title: "Logged out",
         description: "You have been successfully logged out",
       });
+      // Force redirect to home page after logout
+      window.location.href = "/";
     } catch (error) {
-      console.error("Logout failed:", error);
+      console.error("❌ Logout failed:", error);
       toast({
-        title: "Logout failed",
+        title: "Logout failed", 
         description: "There was a problem logging out. Please try again.",
         variant: "destructive"
       });
