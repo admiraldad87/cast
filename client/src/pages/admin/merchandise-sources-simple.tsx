@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ExternalLink } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import AdminPageLoader from '@/components/admin/AdminPageLoader';
+// AdminPageLoader removed - using standard loading patterns
 
 // Sample data for fallback
 const SAMPLE_SOURCES = [

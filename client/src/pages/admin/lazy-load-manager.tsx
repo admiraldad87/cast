@@ -16,7 +16,7 @@ import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
-import AdminPageLoader from '@/components/admin/AdminPageLoader';
+// AdminPageLoader removed - using standard loading patterns
 
 // Define the admin pages for the application
 const ADMIN_PAGES = [
