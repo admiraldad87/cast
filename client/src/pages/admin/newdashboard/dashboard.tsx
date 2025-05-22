@@ -2,6 +2,7 @@ import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Helmet } from 'react-helmet-async';
 import { motion } from 'framer-motion';
+import { Link } from 'wouter';
 import { 
   Users, 
   FileText, 
@@ -703,22 +704,30 @@ const Dashboard: React.FC = () => {
           <section className="mt-4">
             <h2 className="text-xl font-semibold mb-4">Quick Actions</h2>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <Button variant="outline" className="h-auto flex flex-col py-5 px-5 gap-2">
-                <Users className="h-5 w-5" />
-                <span>Manage Users</span>
-              </Button>
-              <Button variant="outline" className="h-auto flex flex-col py-5 px-5 gap-2">
-                <Award className="h-5 w-5" />
-                <span>Creator Requests</span>
-              </Button>
-              <Button variant="outline" className="h-auto flex flex-col py-5 px-5 gap-2">
-                <ShoppingBag className="h-5 w-5" />
-                <span>Product Tracker</span>
-              </Button>
-              <Button variant="outline" className="h-auto flex flex-col py-5 px-5 gap-2">
-                <BarChart2 className="h-5 w-5" />
-                <span>Export Analytics</span>
-              </Button>
+              <Link to="/admin/dashboard/users">
+                <Button variant="outline" className="h-auto w-full flex flex-col py-5 px-5 gap-2">
+                  <Users className="h-5 w-5" />
+                  <span>Manage Users</span>
+                </Button>
+              </Link>
+              <Link to="/admin/dashboard/creator-requests">
+                <Button variant="outline" className="h-auto w-full flex flex-col py-5 px-5 gap-2">
+                  <Award className="h-5 w-5" />
+                  <span>Creator Requests</span>
+                </Button>
+              </Link>
+              <Link to="/admin/dashboard/lures">
+                <Button variant="outline" className="h-auto w-full flex flex-col py-5 px-5 gap-2">
+                  <ShoppingBag className="h-5 w-5" />
+                  <span>Product Tracker</span>
+                </Button>
+              </Link>
+              <Link to="/admin/dashboard/analytics">
+                <Button variant="outline" className="h-auto w-full flex flex-col py-5 px-5 gap-2">
+                  <BarChart2 className="h-5 w-5" />
+                  <span>Export Analytics</span>
+                </Button>
+              </Link>
             </div>
           </section>
         </div>

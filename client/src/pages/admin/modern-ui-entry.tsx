@@ -408,7 +408,7 @@ const ModernUiEntry: React.FC = () => {
               {section.items.map((item) => (
                 <Link
                   key={item.name}
-                  href={item.disabled ? '#' : item.path}
+                  to={item.disabled ? '#' : item.path}
                   onClick={(e) => {
                     if (item.disabled) e.preventDefault();
                     setIsSidebarOpen(false);
