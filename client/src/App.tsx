@@ -23,10 +23,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect } from 'react';
 import { WebSocketProvider } from "./contexts/websocket-context";
 import { NotificationProvider } from "@/hooks/use-notifications";
-import AdminDashboardRouter from '@/pages/admin/newdashboard/router';
-import Dashboard from '@/pages/admin/newdashboard/dashboard';
-import MerchandisePage from '@/pages/admin/newdashboard/merchandise';
-import UsersManagementPage from '@/pages/admin/newdashboard/users';
+
 import CreatorDetailPage from "@/pages/creator-detail";
 import CollectionDetailPage from "@/pages/collection-detail";
 import CreatorDashboard from "@/pages/creator-dashboard";
