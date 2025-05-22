@@ -5008,6 +5008,10 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   });
 
   app.get("/api/admin/creators", requireAdmin, async (req, res) => {
+    console.log("🔍 BACKEND DEBUG: Admin creators endpoint called");
+    console.log("🔍 BACKEND DEBUG: User:", req.user ? `${req.user.username} (${req.user.id})` : "None");
+    console.log("🔍 BACKEND DEBUG: Query params:", req.query);
+    
     const search = (req.query.search as string) || "";
     const page = parseInt(req.query.page as string) || 1;
     const perPage = parseInt(req.query.perPage as string) || 10;
@@ -5015,7 +5019,10 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     const sortOrder = (req.query.sortOrder as string) || "asc";
     const offset = (page - 1) * perPage;
 
+    console.log("🔍 BACKEND DEBUG: Parsed params:", { search, page, perPage, sortField, sortOrder, offset });
+
     try {
+      console.log("🔍 BACKEND DEBUG: Querying total count...");
       // Get total count for pagination
       const [{ count }] = await db
         .select({ count: sql<number>`count(*)` })
@@ -5026,6 +5033,9 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
             : undefined,
         );
 
+      console.log("🔍 BACKEND DEBUG: Total count:", count);
+
+      console.log("🔍 BACKEND DEBUG: Querying creators list...");
       // Query creators with their owners
       const creatorsList = await db.query.creators.findMany({
         limit: perPage,
@@ -5040,6 +5050,9 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
           ? [asc(creators[sortField as keyof typeof creators])]
           : [desc(creators[sortField as keyof typeof creators])],
       });
+
+      console.log("🔍 BACKEND DEBUG: Found creators:", creatorsList.length);
+      console.log("🔍 BACKEND DEBUG: First few creators:", creatorsList.slice(0, 3).map(c => c.creator_channel_name));
 
       // Transform the data
       const transformedCreators = creatorsList.map(creator => ({

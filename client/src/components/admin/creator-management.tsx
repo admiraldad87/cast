@@ -219,7 +219,7 @@ export default function CreatorManagement() {
   const [selectedCreatorForTransfer, setSelectedCreatorForTransfer] =
     useState<Creator | null>(null);
 
-  // Update the query section with proper authentication
+  // Update the query section with comprehensive debugging
   const { data, isLoading, error } = useQuery<{
     creators: ExtendedCreator[];
     total: number;
@@ -229,6 +229,8 @@ export default function CreatorManagement() {
       { search, page, perPage, sortField, sortOrder },
     ],
     queryFn: async () => {
+      console.log("🔍 CREATOR DEBUG: Starting API call...");
+      
       const params = new URLSearchParams({
         search,
         page: page.toString(),
@@ -237,33 +239,69 @@ export default function CreatorManagement() {
         sortOrder,
       });
       
+      console.log("🔍 CREATOR DEBUG: Query params:", Object.fromEntries(params));
+      
       // Get the JWT token from localStorage
       const token = localStorage.getItem('token');
+      console.log("🔍 CREATOR DEBUG: Token exists:", !!token);
+      console.log("🔍 CREATOR DEBUG: Token preview:", token ? token.substring(0, 20) + "..." : "None");
+      
       if (!token) {
+        console.error("🚨 CREATOR DEBUG: No token found!");
         throw new Error("Authentication required - please log in again");
       }
       
-      console.log("Will load from: /api/admin/creators");
-      const response = await fetch(`/api/admin/creators?${params}`, {
+      const url = `/api/admin/creators?${params}`;
+      console.log("🔍 CREATOR DEBUG: Full URL:", url);
+      console.log("🔍 CREATOR DEBUG: Will load from: /api/admin/creators");
+      
+      const requestOptions = {
+        method: 'GET',
         headers: {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
         }
-      });
+      };
       
-      if (!response.ok) {
-        if (response.status === 403) {
-          throw new Error("Access denied - admin privileges required");
+      console.log("🔍 CREATOR DEBUG: Request headers:", requestOptions.headers);
+      
+      try {
+        console.log("🔍 CREATOR DEBUG: Making fetch request...");
+        const response = await fetch(url, requestOptions);
+        
+        console.log("🔍 CREATOR DEBUG: Response status:", response.status);
+        console.log("🔍 CREATOR DEBUG: Response ok:", response.ok);
+        console.log("🔍 CREATOR DEBUG: Response headers received");
+        
+        if (!response.ok) {
+          const errorText = await response.text();
+          console.error("🚨 CREATOR DEBUG: Response error:", errorText);
+          
+          if (response.status === 403) {
+            console.error("🚨 CREATOR DEBUG: 403 Forbidden - Access denied");
+            throw new Error("Access denied - admin privileges required");
+          }
+          if (response.status === 401) {
+            console.error("🚨 CREATOR DEBUG: 401 Unauthorized - Token expired");
+            throw new Error("Authentication expired - please log in again");
+          }
+          console.error("🚨 CREATOR DEBUG: HTTP Error:", response.status);
+          throw new Error(`Failed to fetch creators: ${response.status} - ${errorText}`);
         }
-        if (response.status === 401) {
-          throw new Error("Authentication expired - please log in again");
-        }
-        throw new Error(`Failed to fetch creators: ${response.status}`);
+        
+        console.log("🔍 CREATOR DEBUG: Parsing JSON response...");
+        const data = await response.json();
+        
+        console.log("🔍 CREATOR DEBUG: Raw response data:", data);
+        console.log("🔍 CREATOR DEBUG: Creators array:", data.creators);
+        console.log("🔍 CREATOR DEBUG: Total count:", data.total);
+        console.log("✅ CREATOR DEBUG: Successfully loaded creators:", data.creators?.length || 0, "total:", data.total);
+        
+        return data;
+      } catch (fetchError) {
+        console.error("🚨 CREATOR DEBUG: Fetch error:", fetchError);
+        throw fetchError;
       }
-      
-      const data = await response.json();
-      console.log("Successfully loaded creators:", data.creators?.length || 0, "total:", data.total);
-      return data;
     },
   });
 
