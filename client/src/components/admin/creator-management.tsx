@@ -205,6 +205,8 @@ function TransferOwnershipDialog({
 import AdminCreatorEditModal from "./creator-edit-modal";
 
 export default function CreatorManagement() {
+  console.log("🔍 CREATOR DEBUG: CreatorManagement component mounted!");
+  
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [editModalOpen, setEditModalOpen] = useState(false);
@@ -213,6 +215,8 @@ export default function CreatorManagement() {
   const [perPage, setPerPage] = useState("10");
   const [sortField, setSortField] = useState("creator_channel_name");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
+  
+  console.log("🔍 CREATOR DEBUG: Component state:", { search, page, perPage, sortField, sortOrder });
 
   const [selectedCreator, setSelectedCreator] = useState<Creator | null>(null);
   const [transferDialogOpen, setTransferDialogOpen] = useState(false);
@@ -311,24 +315,7 @@ export default function CreatorManagement() {
     setSelectedCreator(creator);
   };
 
-  useEffect(() => {
-    //Simulate fetching creators with sorting and filtering. Replace this with actual API call.
-    const fetchCreators = async () => {
-      try {
-        const response = await fetch(
-          `/api/admin/creators?search=${search}&page=${page}&perPage=${perPage}&sortField=${sortField}&sortOrder=${sortOrder}`,
-        );
-        if (!response.ok) {
-          throw new Error(`HTTP error! status: ${response.status}`);
-        }
-        const creatorsData = await response.json();
-        //console.log("Fetched creators:", creatorsData);
-      } catch (error) {
-        console.error("Error fetching creators:", error);
-      }
-    };
-    fetchCreators();
-  }, [search, page, perPage, sortField, sortOrder]);
+  // Removed duplicate useEffect - using useQuery above instead
 
   // Add error handling in the render
   if (error) {

@@ -9,6 +9,7 @@ import CreatorManagement from '@/components/admin/creator-management';
  * Integrates the existing CreatorManagement component into the new dashboard structure
  */
 const CreatorsManagementPage: React.FC = () => {
+  console.log("🔥 CREATORS PAGE: Page is loading!");
   return (
     <NewDashboard>
       <Helmet>
