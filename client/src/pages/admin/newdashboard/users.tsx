@@ -2,7 +2,7 @@ import React from 'react';
 import { Helmet } from 'react-helmet-async';
 import NewDashboard from '@/components/admin/NewDashboard';
 import AdminPageLoader from '@/components/admin/AdminPageLoader';
-import UserManagement from '@/components/admin/user-management';
+import NewUserManagement from '@/components/admin/NewUserManagement';
 
 /**
  * User Management Page for the new admin dashboard
