@@ -29,7 +29,14 @@ import {
   FileText,
   GraduationCap,
   CircleDollarSign as Coins,
-  Fish
+  Fish,
+  ArrowUpRight,
+  LineChart,
+  UsersRound,
+  MessageSquare,
+  Map,
+  Activity,
+  TrendingUp
 } from 'lucide-react';
 import AdminPageLoader from '@/components/admin/AdminPageLoader';
 import { useQuery } from '@tanstack/react-query';
@@ -425,7 +432,159 @@ const ModernUiEntry: React.FC = () => {
     </div>
   );
 
-  // Render the dashboard component based on the active page
+  /**
+ * Dashboard Overview Page Component
+ * Shows key metrics and quick links to important admin areas
+ */
+const DashboardPage = () => {
+  // For a real implementation, we would fetch this data from the API
+  // This is sample data for demonstration purposes
+  const stats = [
+    { 
+      title: 'Total Users', 
+      value: '2,845', 
+      change: '+15%', 
+      icon: <UsersRound className="h-5 w-5 text-blue-500" />,
+      color: 'bg-blue-50' 
+    },
+    { 
+      title: 'Total Casts', 
+      value: '167', 
+      change: '+7%', 
+      icon: <FileText className="h-5 w-5 text-indigo-500" />,
+      color: 'bg-indigo-50' 
+    },
+    { 
+      title: 'Registered Creeks', 
+      value: '385', 
+      change: '+12%', 
+      icon: <Map className="h-5 w-5 text-green-500" />,
+      color: 'bg-green-50' 
+    },
+    { 
+      title: 'New Comments', 
+      value: '28', 
+      change: '+23%', 
+      icon: <MessageSquare className="h-5 w-5 text-amber-500" />,
+      color: 'bg-amber-50' 
+    }
+  ];
+
+  const activities = [
+    { user: 'Sarah J.', action: 'posted a new cast', time: '2 mins ago' },
+    { user: 'Mike T.', action: 'followed Creek #42', time: '15 mins ago' },
+    { user: 'Lisa R.', action: 'earned Bass Master badge', time: '1 hour ago' },
+    { user: 'John D.', action: 'commented on Creek Report', time: '3 hours ago' },
+    { user: 'Admin', action: 'updated site settings', time: '5 hours ago' },
+  ];
+
+  return (
+    <div>
+      <div className="flex justify-between items-center mb-6">
+        <h1 className="text-2xl font-bold">Dashboard Overview</h1>
+        <Button size="sm" variant="outline">
+          <TrendingUp className="mr-2 h-4 w-4" />
+          View Analytics
+        </Button>
+      </div>
+
+      {/* Stats Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        {stats.map((stat, i) => (
+          <Card key={i}>
+            <CardContent className="p-6">
+              <div className="flex justify-between items-start">
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground mb-1">{stat.title}</p>
+                  <h3 className="text-2xl font-bold">{stat.value}</h3>
+                </div>
+                <div className={`p-2 rounded-lg ${stat.color}`}>
+                  {stat.icon}
+                </div>
+              </div>
+              <div className="mt-2 flex items-center text-sm">
+                <span className="text-green-600 font-medium flex items-center">
+                  {stat.change}
+                  <ArrowUpRight className="ml-1 h-3 w-3" />
+                </span>
+                <span className="text-muted-foreground ml-2">from last month</span>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      {/* Two Column Layout */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Recent Activity */}
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <CardTitle>Recent Activity</CardTitle>
+            <CardDescription>Latest actions across the platform</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              {activities.map((activity, i) => (
+                <div key={i} className="flex items-start space-x-4 pb-4 border-b last:border-0 last:pb-0">
+                  <div className="bg-primary/10 rounded-full p-2">
+                    <Activity className="h-4 w-4 text-primary" />
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium">
+                      <span className="font-semibold">{activity.user}</span> {activity.action}
+                    </p>
+                    <p className="text-xs text-muted-foreground">{activity.time}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+          <CardFooter>
+            <Button variant="ghost" size="sm" className="ml-auto">
+              View All Activity
+            </Button>
+          </CardFooter>
+        </Card>
+
+        {/* Quick Actions */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Quick Actions</CardTitle>
+            <CardDescription>Common administrative tasks</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <Button asChild className="w-full justify-start" variant="outline">
+              <Link href="/dashboard/users">
+                <UsersRound className="mr-2 h-4 w-4" />
+                Manage Users
+              </Link>
+            </Button>
+            <Button asChild className="w-full justify-start" variant="outline">
+              <Link href="/dashboard/casts">
+                <FileText className="mr-2 h-4 w-4" />
+                Approve Cast Submissions
+              </Link>
+            </Button>
+            <Button asChild className="w-full justify-start" variant="outline">
+              <Link href="/dashboard/creeks">
+                <Map className="mr-2 h-4 w-4" />
+                Add New Creek
+              </Link>
+            </Button>
+            <Button asChild className="w-full justify-start" variant="outline">
+              <Link href="/dashboard/lures">
+                <Fish className="mr-2 h-4 w-4" />
+                Update Lure Prices
+              </Link>
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+};
+
+// Render the dashboard component based on the active page
   const renderDashboardContent = () => {
     // Content management pages
     if (activePage === 'overview') {
