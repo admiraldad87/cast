@@ -28,7 +28,8 @@ import {
   Palette,
   FileText,
   GraduationCap,
-  CircleDollarSign as Coins
+  CircleDollarSign as Coins,
+  Fish
 } from 'lucide-react';
 import AdminPageLoader from '@/components/admin/AdminPageLoader';
 import { useQuery } from '@tanstack/react-query';
@@ -213,37 +214,43 @@ const ModernUiEntry: React.FC = () => {
       name: 'Dashboard', 
       icon: <BarChart className="h-5 w-5" />, 
       path: '/dashboard/overview',
-      active: activePage === 'overview' 
+      active: activePage === 'overview',
+      disabled: false 
     },
     { 
       name: 'Casts', 
       icon: <LayoutGrid className="h-5 w-5" />, 
       path: '/dashboard/casts',
-      active: activePage === 'casts' 
+      active: activePage === 'casts',
+      disabled: false 
     },
     { 
       name: 'Creators', 
       icon: <Users className="h-5 w-5" />, 
       path: '/dashboard/creators',
-      active: activePage === 'creators' 
+      active: activePage === 'creators',
+      disabled: false 
     },
     { 
       name: 'Creeks', 
       icon: <Home className="h-5 w-5" />, 
       path: '/dashboard/creeks',
-      active: activePage === 'creeks' 
+      active: activePage === 'creeks',
+      disabled: false 
     },
     { 
       name: 'Categories', 
       icon: <FolderTree className="h-5 w-5" />, 
       path: '/dashboard/categories',
-      active: activePage === 'categories' 
+      active: activePage === 'categories',
+      disabled: false 
     },
     { 
       name: 'Blog Categories', 
       icon: <ListTree className="h-5 w-5" />, 
       path: '/dashboard/blog-categories',
-      active: activePage === 'blog-categories' 
+      active: activePage === 'blog-categories',
+      disabled: false 
     }
   ];
   
@@ -252,25 +259,29 @@ const ModernUiEntry: React.FC = () => {
       name: 'User Management', 
       icon: <Users className="h-5 w-5" />, 
       path: '/dashboard/users',
-      active: activePage === 'users' 
+      active: activePage === 'users',
+      disabled: false 
     },
     { 
       name: 'Bass Coins', 
       icon: <Coins className="h-5 w-5" />, 
       path: '/dashboard/bass-coins',
-      active: activePage === 'bass-coins' 
+      active: activePage === 'bass-coins',
+      disabled: false 
     },
     { 
       name: 'Awards', 
       icon: <Award className="h-5 w-5" />, 
       path: '/dashboard/awards',
-      active: activePage === 'awards' 
+      active: activePage === 'awards',
+      disabled: false 
     },
     { 
       name: 'Achievements', 
       icon: <Trophy className="h-5 w-5" />, 
       path: '/dashboard/achievements',
-      active: activePage === 'achievements' 
+      active: activePage === 'achievements',
+      disabled: false 
     }
   ];
   
@@ -279,19 +290,22 @@ const ModernUiEntry: React.FC = () => {
       name: 'Merchandise', 
       icon: <ShoppingBag className="h-5 w-5" />, 
       path: '/dashboard/merchandise',
-      active: activePage === 'merchandise' 
+      active: activePage === 'merchandise',
+      disabled: false 
     },
     { 
       name: 'Lures', 
-      icon: <Fishing className="h-5 w-5" />, 
+      icon: <Fish className="h-5 w-5" />, 
       path: '/dashboard/lures',
-      active: activePage === 'lures' 
+      active: activePage === 'lures',
+      disabled: false 
     },
     { 
       name: 'Tackle Sources', 
       icon: <Store className="h-5 w-5" />, 
       path: '/dashboard/tackle-sources',
-      active: activePage === 'tackle-sources' 
+      active: activePage === 'tackle-sources',
+      disabled: false 
     }
   ];
   
@@ -300,37 +314,43 @@ const ModernUiEntry: React.FC = () => {
       name: 'Menu Management', 
       icon: <Menu className="h-5 w-5" />, 
       path: '/dashboard/menu',
-      active: activePage === 'menu' 
+      active: activePage === 'menu',
+      disabled: false 
     },
     { 
       name: 'Permissions', 
       icon: <Shield className="h-5 w-5" />, 
       path: '/dashboard/permissions',
-      active: activePage === 'permissions' 
+      active: activePage === 'permissions',
+      disabled: false 
     },
     { 
       name: 'Theme Management', 
       icon: <Palette className="h-5 w-5" />, 
       path: '/dashboard/theme',
-      active: activePage === 'theme' 
+      active: activePage === 'theme',
+      disabled: false 
     },
     { 
       name: 'Pages', 
       icon: <FileText className="h-5 w-5" />, 
       path: '/dashboard/pages',
-      active: activePage === 'pages' 
+      active: activePage === 'pages',
+      disabled: false 
     },
     { 
       name: 'Tutorials', 
       icon: <GraduationCap className="h-5 w-5" />, 
       path: '/dashboard/tutorials',
-      active: activePage === 'tutorials' 
+      active: activePage === 'tutorials',
+      disabled: false 
     },
     { 
       name: 'Settings', 
       icon: <Settings className="h-5 w-5" />, 
       path: '/dashboard/settings',
-      active: activePage === 'settings' 
+      active: activePage === 'settings',
+      disabled: false 
     }
   ];
   
