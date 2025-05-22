@@ -219,7 +219,7 @@ export default function CreatorManagement() {
   const [selectedCreatorForTransfer, setSelectedCreatorForTransfer] =
     useState<Creator | null>(null);
 
-  // Update the query section
+  // Update the query section with proper authentication
   const { data, isLoading, error } = useQuery<{
     creators: ExtendedCreator[];
     total: number;
@@ -236,11 +236,33 @@ export default function CreatorManagement() {
         sortField,
         sortOrder,
       });
-      console.log("Debug - Fetching creators with params:", Object.fromEntries(params));
-      const response = await fetch(`/api/admin/creators?${params}`);
-      if (!response.ok) throw new Error("Failed to fetch creators");
+      
+      // Get the JWT token from localStorage
+      const token = localStorage.getItem('token');
+      if (!token) {
+        throw new Error("Authentication required - please log in again");
+      }
+      
+      console.log("Will load from: /api/admin/creators");
+      const response = await fetch(`/api/admin/creators?${params}`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+      
+      if (!response.ok) {
+        if (response.status === 403) {
+          throw new Error("Access denied - admin privileges required");
+        }
+        if (response.status === 401) {
+          throw new Error("Authentication expired - please log in again");
+        }
+        throw new Error(`Failed to fetch creators: ${response.status}`);
+      }
+      
       const data = await response.json();
-      console.log("Debug - Received creators data:", data);
+      console.log("Successfully loaded creators:", data.creators?.length || 0, "total:", data.total);
       return data;
     },
   });
