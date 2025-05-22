@@ -30,8 +30,8 @@ const CreatorsManagementPage: React.FC = () => {
           {/* Creator Management Component */}
           <div className="bg-white dark:bg-slate-800 rounded-md shadow-sm border">
             <AdminPageLoader
-              id="creators-management"
-              message="Loading creator data..."
+              isLoading={false}
+              loadingMessage="Loading creator data..."
             >
               <div className="p-6">
                 <CreatorManagement />

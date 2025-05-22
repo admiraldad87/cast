@@ -30,8 +30,8 @@ const UsersManagementPage: React.FC = () => {
           {/* User Management Component */}
           <div className="bg-white dark:bg-slate-800 rounded-md shadow-sm border">
             <AdminPageLoader
-              id="users-management"
-              message="Loading user data..."
+              isLoading={false}
+              loadingMessage="Loading user data..."
             >
               <div className="p-6">
                 <UserManagement />

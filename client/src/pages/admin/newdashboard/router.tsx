@@ -3,6 +3,8 @@ import { Switch, Route, Redirect, useLocation } from 'wouter';
 import Dashboard from './dashboard';
 import MerchandisePage from './merchandise';
 import UsersManagementPage from './users';
+import CreatorsManagementPage from './creators';
+import FeaturedCastsPage from './featured-casts-simple';
 import AdminPageLoader from '@/components/admin/AdminPageLoader';
 import { useAuth } from '@/hooks/use-auth';
 import { Helmet } from 'react-helmet-async';
@@ -79,6 +81,8 @@ const AdminDashboardRouter: React.FC = () => {
           <Route path={`${basePath}/dashboard`} component={Dashboard} />
           <Route path={`${basePath}/merchandise`} component={MerchandisePage} />
           <Route path={`${basePath}/users`} component={UsersManagementPage} />
+          <Route path={`${basePath}/creators`} component={CreatorsManagementPage} />
+          <Route path={`${basePath}/featured-casts`} component={FeaturedCastsPage} />
           
           {/* Add more routes as they become available */}
           
