@@ -427,16 +427,277 @@ const ModernUiEntry: React.FC = () => {
 
   // Render the dashboard component based on the active page
   const renderDashboardContent = () => {
-    switch(activePage) {
-      case 'dashboard':
-        return <DashboardPage />;
-      case 'users':
-        return <UsersManagementPage />;
-      case 'merchandise':
-        return <MerchandisePage />;
-      default:
-        return <DashboardPage />;
+    // Content management pages
+    if (activePage === 'overview') {
+      return <DashboardPage />;
+    } else if (activePage === 'casts') {
+      return (
+        <AdminPageLoader
+          pageTitle="Casts Management"
+          endpoint="/api/admin/casts"
+          emptyMessage="No casts found"
+          columns={[
+            { key: 'id', header: 'ID' },
+            { key: 'title', header: 'Title' },
+            { key: 'username', header: 'Creator' },
+            { key: 'featured', header: 'Featured', type: 'boolean' },
+            { key: 'created_at', header: 'Created', type: 'date' },
+            { key: 'likes', header: 'Likes' }
+          ]}
+          actions={['view', 'edit', 'delete', 'feature']}
+        />
+      );
+    } else if (activePage === 'creators') {
+      return (
+        <AdminPageLoader
+          pageTitle="Creators Management"
+          endpoint="/api/admin/creators"
+          emptyMessage="No creators found"
+          columns={[
+            { key: 'id', header: 'ID' },
+            { key: 'username', header: 'Username' },
+            { key: 'verified', header: 'Verified', type: 'boolean' },
+            { key: 'created_at', header: 'Created', type: 'date' },
+            { key: 'followers', header: 'Followers' }
+          ]}
+          actions={['view', 'edit', 'verify']}
+        />
+      );
+    } else if (activePage === 'creeks') {
+      return (
+        <AdminPageLoader
+          pageTitle="Creeks Management"
+          endpoint="/api/admin/creeks"
+          emptyMessage="No creeks found"
+          columns={[
+            { key: 'id', header: 'ID' },
+            { key: 'name', header: 'Creek Name' },
+            { key: 'county', header: 'County' },
+            { key: 'usgs_id', header: 'USGS ID' },
+            { key: 'favorites', header: 'Favorites' }
+          ]}
+          actions={['view', 'edit', 'delete']}
+        />
+      );
+    } else if (activePage === 'categories') {
+      return (
+        <AdminPageLoader
+          pageTitle="Categories Management"
+          endpoint="/api/admin/categories"
+          emptyMessage="No categories found"
+          columns={[
+            { key: 'id', header: 'ID' },
+            { key: 'name', header: 'Name' },
+            { key: 'slug', header: 'Slug' },
+            { key: 'count', header: 'Casts' }
+          ]}
+          actions={['edit', 'delete']}
+        />
+      );
+    } else if (activePage === 'blog-categories') {
+      return (
+        <AdminPageLoader
+          pageTitle="Blog Categories"
+          endpoint="/api/admin/blog-categories"
+          emptyMessage="No blog categories found"
+          columns={[
+            { key: 'id', header: 'ID' },
+            { key: 'name', header: 'Name' },
+            { key: 'slug', header: 'Slug' },
+            { key: 'count', header: 'Blogs' }
+          ]}
+          actions={['edit', 'delete']}
+        />
+      );
+    } 
+    
+    // User management pages
+    else if (activePage === 'users') {
+      return <UsersManagementPage />;
+    } else if (activePage === 'bass-coins') {
+      return (
+        <AdminPageLoader
+          pageTitle="Bass Coins Management"
+          endpoint="/api/admin/bass-coins"
+          emptyMessage="No bass coins transactions found"
+          columns={[
+            { key: 'id', header: 'ID' },
+            { key: 'username', header: 'User' },
+            { key: 'amount', header: 'Amount' },
+            { key: 'reason', header: 'Reason' },
+            { key: 'created_at', header: 'Date', type: 'date' },
+          ]}
+          actions={['view']}
+        />
+      );
+    } else if (activePage === 'awards') {
+      return (
+        <AdminPageLoader
+          pageTitle="Awards Management"
+          endpoint="/api/admin/awards"
+          emptyMessage="No awards found"
+          columns={[
+            { key: 'id', header: 'ID' },
+            { key: 'name', header: 'Award Name' },
+            { key: 'icon', header: 'Icon', type: 'image' },
+            { key: 'coins_cost', header: 'Coins Cost' },
+            { key: 'category', header: 'Category' }
+          ]}
+          actions={['edit', 'delete']}
+        />
+      );
+    } else if (activePage === 'achievements') {
+      return (
+        <AdminPageLoader
+          pageTitle="Achievements Management"
+          endpoint="/api/admin/achievements"
+          emptyMessage="No achievements found"
+          columns={[
+            { key: 'id', header: 'ID' },
+            { key: 'name', header: 'Name' },
+            { key: 'description', header: 'Description' },
+            { key: 'coins_reward', header: 'Coins Reward' },
+          ]}
+          actions={['edit', 'delete']}
+        />
+      );
     }
+    
+    // Store management pages
+    else if (activePage === 'merchandise') {
+      return <MerchandisePage />;
+    } else if (activePage === 'lures') {
+      return (
+        <AdminPageLoader
+          pageTitle="Lures Management"
+          endpoint="/api/admin/lures"
+          emptyMessage="No lures found"
+          columns={[
+            { key: 'id', header: 'ID' },
+            { key: 'name', header: 'Name' },
+            { key: 'brand', header: 'Brand' },
+            { key: 'category', header: 'Category' },
+            { key: 'current_price', header: 'Current Price' }
+          ]}
+          actions={['view', 'edit', 'delete']}
+        />
+      );
+    } else if (activePage === 'tackle-sources') {
+      return (
+        <AdminPageLoader
+          pageTitle="Tackle Sources"
+          endpoint="/api/admin/tackle-sources"
+          emptyMessage="No tackle sources found"
+          columns={[
+            { key: 'id', header: 'ID' },
+            { key: 'name', header: 'Source Name' },
+            { key: 'website', header: 'Website' },
+            { key: 'active', header: 'Active', type: 'boolean' }
+          ]}
+          actions={['edit', 'delete']}
+        />
+      );
+    }
+    
+    // Site management pages
+    else if (activePage === 'menu') {
+      return (
+        <AdminPageLoader
+          pageTitle="Menu Management"
+          endpoint="/api/admin/menu-items"
+          emptyMessage="No menu items found"
+          columns={[
+            { key: 'id', header: 'ID' },
+            { key: 'label', header: 'Label' },
+            { key: 'url', header: 'URL' },
+            { key: 'order', header: 'Order' },
+            { key: 'parent_id', header: 'Parent' },
+            { key: 'permission_level', header: 'Permission' }
+          ]}
+          actions={['edit', 'delete', 'reorder']}
+        />
+      );
+    } else if (activePage === 'permissions') {
+      return (
+        <AdminPageLoader
+          pageTitle="Permissions Management"
+          endpoint="/api/admin/permissions"
+          emptyMessage="No permissions found"
+          columns={[
+            { key: 'id', header: 'ID' },
+            { key: 'name', header: 'Name' },
+            { key: 'description', header: 'Description' },
+            { key: 'level', header: 'Level' }
+          ]}
+          actions={['edit']}
+        />
+      );
+    } else if (activePage === 'theme') {
+      return (
+        <AdminPageLoader
+          pageTitle="Theme Management"
+          endpoint="/api/admin/themes"
+          emptyMessage="No themes found"
+          columns={[
+            { key: 'id', header: 'ID' },
+            { key: 'name', header: 'Name' },
+            { key: 'active', header: 'Active', type: 'boolean' },
+            { key: 'color_scheme', header: 'Color Scheme' }
+          ]}
+          actions={['edit', 'activate']}
+        />
+      );
+    } else if (activePage === 'pages') {
+      return (
+        <AdminPageLoader
+          pageTitle="Pages Management"
+          endpoint="/api/admin/pages"
+          emptyMessage="No pages found"
+          columns={[
+            { key: 'id', header: 'ID' },
+            { key: 'title', header: 'Title' },
+            { key: 'slug', header: 'Slug' },
+            { key: 'created_at', header: 'Created', type: 'date' },
+            { key: 'updated_at', header: 'Last Updated', type: 'date' }
+          ]}
+          actions={['view', 'edit', 'delete']}
+        />
+      );
+    } else if (activePage === 'tutorials') {
+      return (
+        <AdminPageLoader
+          pageTitle="Tutorials Management"
+          endpoint="/api/admin/tutorials"
+          emptyMessage="No tutorials found"
+          columns={[
+            { key: 'id', header: 'ID' },
+            { key: 'title', header: 'Title' },
+            { key: 'type', header: 'Type' },
+            { key: 'active', header: 'Active', type: 'boolean' },
+            { key: 'created_at', header: 'Created', type: 'date' }
+          ]}
+          actions={['edit', 'delete']}
+        />
+      );
+    } else if (activePage === 'settings') {
+      return (
+        <AdminPageLoader
+          pageTitle="Site Settings"
+          endpoint="/api/admin/site-settings"
+          emptyMessage="No settings found"
+          columns={[
+            { key: 'id', header: 'ID' },
+            { key: 'key', header: 'Setting Key' },
+            { key: 'value', header: 'Value' },
+            { key: 'group', header: 'Group' }
+          ]}
+          actions={['edit']}
+        />
+      );
+    }
+    
+    // Default fallback
+    return <DashboardPage />;
   };
 
   return (
@@ -477,28 +738,35 @@ const ModernUiEntry: React.FC = () => {
       {/* Main Content */}
       <div className="flex">
         {/* Desktop Sidebar */}
-        <aside className="hidden md:block w-64 border-r min-h-[calc(100vh-3.5rem)] sticky top-14">
+        <aside className="hidden md:block w-72 border-r min-h-[calc(100vh-3.5rem)] sticky top-14 overflow-y-auto">
           <div className="p-4">
-            <nav className="space-y-1">
-              {navItems.map((item) => (
-                <Link
-                  key={item.name}
-                  href={item.disabled ? '#' : item.path}
-                  onClick={(e) => item.disabled && e.preventDefault()}
-                  className={cn(
-                    "flex items-center px-3 py-2 rounded-md text-sm font-medium transition-colors",
-                    item.active 
-                      ? "bg-primary text-primary-foreground" 
-                      : "text-foreground hover:bg-muted",
-                    item.disabled && "opacity-50 cursor-not-allowed"
-                  )}
-                >
-                  {item.icon}
-                  <span className="ml-3">{item.name}</span>
-                  {item.active && <ChevronRight className="ml-auto h-4 w-4" />}
-                </Link>
+            <div className="space-y-6">
+              {allNavItems.map((section, idx) => (
+                <div key={idx} className="space-y-2">
+                  <h3 className="text-xs uppercase tracking-wider text-muted-foreground font-semibold px-3 mb-1">
+                    {section.group}
+                  </h3>
+                  {section.items.map((item) => (
+                    <Link
+                      key={item.name}
+                      href={item.disabled ? '#' : item.path}
+                      onClick={(e) => item.disabled && e.preventDefault()}
+                      className={cn(
+                        "flex items-center px-3 py-2 rounded-md text-sm font-medium transition-colors",
+                        item.active 
+                          ? "bg-primary text-primary-foreground" 
+                          : "text-foreground hover:bg-muted",
+                        item.disabled && "opacity-50 cursor-not-allowed"
+                      )}
+                    >
+                      {item.icon}
+                      <span className="ml-3">{item.name}</span>
+                      {item.active && <ChevronRight className="ml-auto h-4 w-4" />}
+                    </Link>
+                  ))}
+                </div>
               ))}
-            </nav>
+            </div>
           </div>
         </aside>
         
