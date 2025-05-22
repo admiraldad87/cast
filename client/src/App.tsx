@@ -206,36 +206,9 @@ function Router() {
           )}
         />
         
-        {/* Modern Dashboard Entry Point */}
+        {/* Modern Dashboard Entry Point - All routes managed by ModernUiEntry internal router */}
         <Route
-          path="/dashboard"
-          component={() => (
-            <ProtectedRoute
-              component={ModernUiEntry}
-              requireAdmin
-            />
-          )}
-        />
-        <Route
-          path="/dashboard/overview"
-          component={() => (
-            <ProtectedRoute
-              component={ModernUiEntry}
-              requireAdmin
-            />
-          )}
-        />
-        <Route
-          path="/dashboard/merchandise"
-          component={() => (
-            <ProtectedRoute
-              component={ModernUiEntry}
-              requireAdmin
-            />
-          )}
-        />
-        <Route
-          path="/dashboard/users"
+          path="/dashboard/:page?"
           component={() => (
             <ProtectedRoute
               component={ModernUiEntry}
