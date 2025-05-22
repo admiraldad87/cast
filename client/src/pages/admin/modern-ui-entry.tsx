@@ -53,8 +53,9 @@ const ModernUiEntry: React.FC = () => {
   const { user } = useAuth();
   const [location] = useLocation();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [matched, params] = useRoute('/dashboard/:section');
-  const activePage = matched ? params?.section || 'overview' : 'overview';
+  const [matched, params] = useRoute('/dashboard/:section?');
+  // Make sure we always have a valid section even with the root /dashboard/ path
+  const activePage = matched && params?.section ? params.section : 'overview';
 
   // Determine if we're on the landing page or one of the dashboard pages
   const isLandingPage = location === '/admin/modern-dashboard';
@@ -554,25 +555,25 @@ const DashboardPage = () => {
           </CardHeader>
           <CardContent className="space-y-4">
             <Button asChild className="w-full justify-start" variant="outline">
-              <Link href="/dashboard/users">
+              <Link to="/dashboard/users">
                 <UsersRound className="mr-2 h-4 w-4" />
                 Manage Users
               </Link>
             </Button>
             <Button asChild className="w-full justify-start" variant="outline">
-              <Link href="/dashboard/casts">
+              <Link to="/dashboard/casts">
                 <FileText className="mr-2 h-4 w-4" />
                 Approve Cast Submissions
               </Link>
             </Button>
             <Button asChild className="w-full justify-start" variant="outline">
-              <Link href="/dashboard/creeks">
+              <Link to="/dashboard/creeks">
                 <Map className="mr-2 h-4 w-4" />
                 Add New Creek
               </Link>
             </Button>
             <Button asChild className="w-full justify-start" variant="outline">
-              <Link href="/dashboard/lures">
+              <Link to="/dashboard/lures">
                 <Fish className="mr-2 h-4 w-4" />
                 Update Lure Prices
               </Link>
@@ -908,7 +909,7 @@ const DashboardPage = () => {
                   {section.items.map((item) => (
                     <Link
                       key={item.name}
-                      href={item.disabled ? '#' : item.path}
+                      to={item.disabled ? '#' : item.path}
                       onClick={(e) => item.disabled && e.preventDefault()}
                       className={cn(
                         "flex items-center px-3 py-2 rounded-md text-sm font-medium transition-colors",
