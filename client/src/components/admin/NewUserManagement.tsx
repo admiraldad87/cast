@@ -15,7 +15,7 @@ import { Shield, ShieldOff } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
-import { Pagination } from "@/components/ui/pagination";
+import { SimplePagination as Pagination } from "@/components/ui/pagination";
 
 /**
  * Simple User Management component that displays users and allows toggling admin status

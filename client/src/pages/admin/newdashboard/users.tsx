@@ -34,7 +34,7 @@ const UsersManagementPage: React.FC = () => {
               loadingMessage="Loading user data..."
             >
               <div className="p-6">
-                <UserManagement />
+                <NewUserManagement />
               </div>
             </AdminPageLoader>
           </div>
