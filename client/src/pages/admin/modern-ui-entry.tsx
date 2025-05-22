@@ -17,7 +17,18 @@ import {
   BarChart, 
   Menu, 
   X,
-  ChevronRight
+  ChevronRight,
+  Folder as FolderTree,
+  BookText as ListTree,
+  Medal as Award, 
+  Trophy,
+  ShoppingBag,
+  Store,
+  ShieldCheck as Shield,
+  Palette,
+  FileText,
+  GraduationCap,
+  CircleDollarSign as Coins
 } from 'lucide-react';
 import AdminPageLoader from '@/components/admin/AdminPageLoader';
 import { useQuery } from '@tanstack/react-query';
@@ -34,8 +45,8 @@ const ModernUiEntry: React.FC = () => {
   const { user } = useAuth();
   const [location] = useLocation();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [matched, params] = useRoute('/admin/new/:section');
-  const activePage = matched ? params?.section || 'dashboard' : 'dashboard';
+  const [matched, params] = useRoute('/dashboard/:section');
+  const activePage = matched ? params?.section || 'overview' : 'overview';
 
   // Determine if we're on the landing page or one of the dashboard pages
   const isLandingPage = location === '/admin/modern-dashboard';
@@ -196,33 +207,139 @@ const ModernUiEntry: React.FC = () => {
     );
   }
 
-  // Create navigation items for the dashboard
-  const navItems = [
+  // Create navigation items for the dashboard, grouped by category
+  const contentNavItems = [
     { 
       name: 'Dashboard', 
       icon: <BarChart className="h-5 w-5" />, 
-      path: '/admin/new/dashboard',
-      active: activePage === 'dashboard' 
+      path: '/dashboard/overview',
+      active: activePage === 'overview' 
     },
     { 
-      name: 'Users', 
+      name: 'Casts', 
+      icon: <LayoutGrid className="h-5 w-5" />, 
+      path: '/dashboard/casts',
+      active: activePage === 'casts' 
+    },
+    { 
+      name: 'Creators', 
       icon: <Users className="h-5 w-5" />, 
-      path: '/admin/new/users',
+      path: '/dashboard/creators',
+      active: activePage === 'creators' 
+    },
+    { 
+      name: 'Creeks', 
+      icon: <Home className="h-5 w-5" />, 
+      path: '/dashboard/creeks',
+      active: activePage === 'creeks' 
+    },
+    { 
+      name: 'Categories', 
+      icon: <FolderTree className="h-5 w-5" />, 
+      path: '/dashboard/categories',
+      active: activePage === 'categories' 
+    },
+    { 
+      name: 'Blog Categories', 
+      icon: <ListTree className="h-5 w-5" />, 
+      path: '/dashboard/blog-categories',
+      active: activePage === 'blog-categories' 
+    }
+  ];
+  
+  const userNavItems = [
+    { 
+      name: 'User Management', 
+      icon: <Users className="h-5 w-5" />, 
+      path: '/dashboard/users',
       active: activePage === 'users' 
     },
     { 
+      name: 'Bass Coins', 
+      icon: <Coins className="h-5 w-5" />, 
+      path: '/dashboard/bass-coins',
+      active: activePage === 'bass-coins' 
+    },
+    { 
+      name: 'Awards', 
+      icon: <Award className="h-5 w-5" />, 
+      path: '/dashboard/awards',
+      active: activePage === 'awards' 
+    },
+    { 
+      name: 'Achievements', 
+      icon: <Trophy className="h-5 w-5" />, 
+      path: '/dashboard/achievements',
+      active: activePage === 'achievements' 
+    }
+  ];
+  
+  const storeNavItems = [
+    { 
       name: 'Merchandise', 
-      icon: <Package className="h-5 w-5" />, 
-      path: '/admin/new/merchandise',
+      icon: <ShoppingBag className="h-5 w-5" />, 
+      path: '/dashboard/merchandise',
       active: activePage === 'merchandise' 
     },
     { 
-      name: 'Site Settings', 
-      icon: <Settings className="h-5 w-5" />, 
-      path: '/admin/new/settings',
-      active: activePage === 'settings',
-      disabled: true
+      name: 'Lures', 
+      icon: <Fishing className="h-5 w-5" />, 
+      path: '/dashboard/lures',
+      active: activePage === 'lures' 
+    },
+    { 
+      name: 'Tackle Sources', 
+      icon: <Store className="h-5 w-5" />, 
+      path: '/dashboard/tackle-sources',
+      active: activePage === 'tackle-sources' 
     }
+  ];
+  
+  const siteNavItems = [
+    { 
+      name: 'Menu Management', 
+      icon: <Menu className="h-5 w-5" />, 
+      path: '/dashboard/menu',
+      active: activePage === 'menu' 
+    },
+    { 
+      name: 'Permissions', 
+      icon: <Shield className="h-5 w-5" />, 
+      path: '/dashboard/permissions',
+      active: activePage === 'permissions' 
+    },
+    { 
+      name: 'Theme Management', 
+      icon: <Palette className="h-5 w-5" />, 
+      path: '/dashboard/theme',
+      active: activePage === 'theme' 
+    },
+    { 
+      name: 'Pages', 
+      icon: <FileText className="h-5 w-5" />, 
+      path: '/dashboard/pages',
+      active: activePage === 'pages' 
+    },
+    { 
+      name: 'Tutorials', 
+      icon: <GraduationCap className="h-5 w-5" />, 
+      path: '/dashboard/tutorials',
+      active: activePage === 'tutorials' 
+    },
+    { 
+      name: 'Settings', 
+      icon: <Settings className="h-5 w-5" />, 
+      path: '/dashboard/settings',
+      active: activePage === 'settings' 
+    }
+  ];
+  
+  // Combine all nav items for easier iteration in the sidebar
+  const allNavItems = [
+    { group: 'Content', items: contentNavItems },
+    { group: 'Users', items: userNavItems },
+    { group: 'Store', items: storeNavItems },
+    { group: 'Site', items: siteNavItems }
   ];
 
   // Mobile sidebar for navigation
@@ -230,12 +347,12 @@ const ModernUiEntry: React.FC = () => {
     <div 
       id="mobile-sidebar"
       className={cn(
-        "fixed inset-y-0 left-0 z-50 w-64 bg-background border-r transform transition-transform duration-200 ease-in-out",
+        "fixed inset-y-0 left-0 z-50 w-72 bg-background border-r transform transition-transform duration-200 ease-in-out overflow-y-auto",
         isSidebarOpen ? "translate-x-0" : "-translate-x-full"
       )}
     >
-      <div className="flex items-center justify-between p-4 border-b">
-        <h2 className="font-semibold">Admin Dashboard</h2>
+      <div className="flex items-center justify-between p-4 border-b sticky top-0 bg-background z-10">
+        <h2 className="font-semibold">OurCasts Dashboard</h2>
         <Button variant="ghost" size="icon" onClick={() => setIsSidebarOpen(false)}>
           <X className="h-5 w-5" />
         </Button>
@@ -254,29 +371,36 @@ const ModernUiEntry: React.FC = () => {
           </div>
         </div>
         
-        <nav className="space-y-1 px-3">
-          {navItems.map((item) => (
-            <Link
-              key={item.name}
-              href={item.disabled ? '#' : item.path}
-              onClick={(e) => {
-                if (item.disabled) e.preventDefault();
-                setIsSidebarOpen(false);
-              }}
-              className={cn(
-                "flex items-center px-3 py-2 rounded-md text-sm font-medium transition-colors",
-                item.active 
-                  ? "bg-primary text-primary-foreground" 
-                  : "text-foreground hover:bg-muted",
-                item.disabled && "opacity-50 cursor-not-allowed"
-              )}
-            >
-              {item.icon}
-              <span className="ml-3">{item.name}</span>
-              {item.active && <ChevronRight className="ml-auto h-4 w-4" />}
-            </Link>
+        <div className="space-y-6 px-3">
+          {allNavItems.map((section, idx) => (
+            <div key={idx} className="space-y-2">
+              <h3 className="text-xs uppercase tracking-wider text-muted-foreground font-semibold px-3 mb-1">
+                {section.group}
+              </h3>
+              {section.items.map((item) => (
+                <Link
+                  key={item.name}
+                  href={item.disabled ? '#' : item.path}
+                  onClick={(e) => {
+                    if (item.disabled) e.preventDefault();
+                    setIsSidebarOpen(false);
+                  }}
+                  className={cn(
+                    "flex items-center px-3 py-2 rounded-md text-sm font-medium transition-colors",
+                    item.active 
+                      ? "bg-primary text-primary-foreground" 
+                      : "text-foreground hover:bg-muted",
+                    item.disabled && "opacity-50 cursor-not-allowed"
+                  )}
+                >
+                  {item.icon}
+                  <span className="ml-3">{item.name}</span>
+                  {item.active && <ChevronRight className="ml-auto h-4 w-4" />}
+                </Link>
+              ))}
+            </div>
           ))}
-        </nav>
+        </div>
       </div>
     </div>
   );
