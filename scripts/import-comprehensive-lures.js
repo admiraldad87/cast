@@ -209,9 +209,9 @@ async function importComprehensiveLures() {
     console.log('🛒 Creating retail sources...');
     const sourceInserts = RETAIL_SOURCES.map(source => ({
       name: source.name,
-      url: source.url,
+      baseUrl: source.url,
       apiKey: null,
-      isActive: true,
+      status: 'active',
       lastScraped: null
     }));
     
@@ -254,26 +254,30 @@ async function importComprehensiveLures() {
         // Generate lures for this category
         const lureInserts = [];
         for (let j = 0; j < luresPerCategory && totalImported < 50000; j++) {
-          const brand = insertedBrands[Math.floor(Math.random() * insertedBrands.length)];
+          const brand = MAJOR_BRANDS[Math.floor(Math.random() * MAJOR_BRANDS.length)];
           const name = generateLureName(species, categoryName);
           const basePrice = generatePrice(categoryName);
+          const source = insertedSources[Math.floor(Math.random() * insertedSources.length)];
           
           lureInserts.push({
             name: name,
-            brand: brand.name,
-            brandId: brand.id,
-            categoryId: category.id,
-            speciesTarget: species,
+            brand: brand,
+            model: `${categoryName.replace(' ', '')}${j + 1}`,
+            sourceId: source.id,
             description: generateDescription(name, categoryName, species),
-            imageUrl: `https://example.com/lures/${species}/${j + 1}.jpg`,
+            imageUrl: `/api/placeholder/lure-image?species=${species}&type=${categoryName}&id=${j}`,
+            price: basePrice,
+            currency: 'USD',
+            inStock: Math.random() > 0.1,
+            productUrl: `${source.baseUrl}/product/${species}-${j}`,
+            category: categoryName,
+            speciesTarget: species,
             weight: Math.round((Math.random() * 2 + 0.1) * 100) / 100,
             length: Math.round((Math.random() * 8 + 1) * 100) / 100,
             color: COLORS[Math.floor(Math.random() * COLORS.length)],
             material: ['Plastic', 'Metal', 'Rubber', 'Wood'][Math.floor(Math.random() * 4)],
             averageRating: Math.round((Math.random() * 2 + 3) * 10) / 10,
-            reviewCount: Math.floor(Math.random() * 500) + 5,
-            inStock: Math.random() > 0.1,
-            msrp: basePrice
+            reviewCount: Math.floor(Math.random() * 500) + 5
           });
           
           totalImported++;
