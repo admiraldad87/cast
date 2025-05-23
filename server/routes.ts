@@ -375,6 +375,9 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   // Register merchandise sources admin routes
   app.use('/api/admin/merchandise-sources', merchandiseSourcesRoutes);
   
+  // Register price monitoring routes
+  app.use('/api/price-monitoring', priceMonitoringRoutes);
+  
   // API endpoint for testing push notifications to current user
   app.post('/api/push-notification/test', async (req, res) => {
     try {
