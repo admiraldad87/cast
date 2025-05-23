@@ -17,6 +17,7 @@ import cookieParser from 'cookie-parser';
 import { initializeCreekCache } from './utils/creek-cache';
 import { startCreekCacheJob } from './cron/creek-cache-job';
 import { startPriceScraperJob, stopPriceScraperJob } from './cron/price-scraper-job';
+import { startLurePriceUpdater } from './cron/lure-price-updater';
 import { initScheduler, stopScheduler } from './utils/scheduler';
 import { initializeWebSocketServer } from './utils/websocket-manager';
 import { initializeDefaultBadges } from './services/initial-badges';
@@ -258,6 +259,9 @@ if (isProduction) {
       
       // Start the price scraper job for twice-daily price checks
       startPriceScraperJob();
+      
+      // Start the automated lure price updater (every 6 hours)
+      startLurePriceUpdater();
 
       // Set up cleanup for graceful shutdown
       process.on('SIGTERM', () => {
