@@ -43,9 +43,11 @@ export default function LuresPage() {
     return `$${price.toFixed(2)}`;
   };
 
-  const formatRating = (rating: number | null) => {
+  const formatRating = (rating: number | string | null) => {
     if (!rating) return "No ratings";
-    return rating.toFixed(1);
+    const numRating = typeof rating === 'string' ? parseFloat(rating) : rating;
+    if (isNaN(numRating)) return "No ratings";
+    return numRating.toFixed(1);
   };
 
   const getPriceChangeColor = (change: number | null) => {
@@ -223,8 +225,8 @@ export default function LuresPage() {
                       <span className="capitalize">{lure.waterType}</span>
                     </div>
                     <div className="flex justify-between text-sm text-gray-600">
-                      <span>Depth:</span>
-                      <span className="capitalize">{lure.depthRange.replace('_', '-')}</span>
+                      <span>Weight:</span>
+                      <span>{lure.weight || 'N/A'}</span>
                     </div>
                     <div className="flex justify-between text-sm text-gray-600">
                       <span>Season:</span>
