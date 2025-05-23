@@ -175,7 +175,7 @@ export default function LuresPage() {
                   )}
                   <div className="absolute top-2 right-2">
                     <Badge variant="secondary" className="capitalize">
-                      {lure.lureType.replace('_', ' ')}
+                      {lure.brand || 'Fishing Lure'}
                     </Badge>
                   </div>
                 </div>
