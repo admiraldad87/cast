@@ -101,15 +101,17 @@ export default function LuresPage() {
             </SelectContent>
           </Select>
 
-          <Select value={selectedWaterType} onValueChange={setSelectedWaterType}>
+          <Select value={selectedSpeciesTarget} onValueChange={setSelectedSpeciesTarget}>
             <SelectTrigger className="w-[180px]">
-              <SelectValue placeholder="Water Type" />
+              <SelectValue placeholder="Species Target" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Water Types</SelectItem>
-              <SelectItem value="freshwater">Freshwater</SelectItem>
-              <SelectItem value="saltwater">Saltwater</SelectItem>
-              <SelectItem value="both">Both</SelectItem>
+              <SelectItem value="all">All Species</SelectItem>
+              <SelectItem value="bass">Bass</SelectItem>
+              <SelectItem value="trout">Trout</SelectItem>
+              <SelectItem value="catfish">Catfish</SelectItem>
+              <SelectItem value="panfish">Panfish</SelectItem>
+              <SelectItem value="walleye">Walleye</SelectItem>
             </SelectContent>
           </Select>
 
@@ -255,7 +257,7 @@ export default function LuresPage() {
           <Button onClick={() => {
             setSearchTerm("");
             setSelectedType("all");
-            setSelectedWaterType("all");
+            setSelectedSpeciesTarget("all");
           }}>
             Clear Filters
           </Button>
