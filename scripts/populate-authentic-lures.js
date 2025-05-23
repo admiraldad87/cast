@@ -66,13 +66,13 @@ async function populateAuthenticLures() {
     const sources = await db.insert(lureSources).values([
       {
         name: 'Bass Pro Shops',
-        baseUrl: 'https://www.basspro.com',
-        status: 'active'
+        url: 'https://www.basspro.com',
+        isActive: true
       },
       {
         name: 'Cabela\'s', 
-        baseUrl: 'https://www.cabelas.com',
-        status: 'active'
+        url: 'https://www.cabelas.com',
+        isActive: true
       }
     ]).returning();
     
