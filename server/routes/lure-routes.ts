@@ -238,7 +238,12 @@ router.get('/lures', async (req, res) => {
     }
     
     if (search) {
-      whereConditions.push(sql`${lures.name} ILIKE ${`%${search}%`} OR ${lures.manufacturer} ILIKE ${`%${search}%`}`);
+      whereConditions.push(
+        or(
+          ilike(lures.name, `%${search}%`),
+          ilike(lures.manufacturer, `%${search}%`)
+        )
+      );
     }
     
     const luresList = await db.select().from(lures)
