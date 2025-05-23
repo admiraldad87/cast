@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { db } from "../db";
-import { eq, desc, and, or, ilike } from "drizzle-orm";
+import { eq, desc, and, or, ilike, sql } from "drizzle-orm";
 import { 
   lureSources, 
   lures, 
@@ -238,16 +238,17 @@ router.get('/lures', async (req, res) => {
     }
     
     if (search) {
-      whereConditions.push(
-        or(
-          ilike(lures.name, `%${search}%`),
-          ilike(lures.manufacturer, `%${search}%`)
-        )
+      const searchCondition = or(
+        ilike(lures.name, `%${search}%`),
+        ilike(lures.brand, `%${search}%`)
       );
+      if (searchCondition) {
+        whereConditions.push(searchCondition);
+      }
     }
     
     const luresList = await db.select().from(lures)
-      .where(and(...whereConditions))
+      .where(whereConditions.length > 0 ? and(...whereConditions) : undefined)
       .orderBy(desc(lures.createdAt))
       .limit(limit)
       .offset((page - 1) * limit);
