@@ -28,11 +28,11 @@ interface Lure {
 export default function LuresPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedType, setSelectedType] = useState<string>("all");
-  const [selectedWaterType, setSelectedWaterType] = useState<string>("all");
+  const [selectedSpeciesTarget, setSelectedSpeciesTarget] = useState<string>("all");
   const [sortBy, setSortBy] = useState<string>("name");
 
   const { data: lures, isLoading } = useQuery({
-    queryKey: ['/api/lures', { search: searchTerm, type: selectedType, waterType: selectedWaterType, sort: sortBy }],
+    queryKey: ['/api/lures', { search: searchTerm, type: selectedType, speciesTarget: selectedSpeciesTarget, sort: sortBy }],
     enabled: true
   });
 
