@@ -3,6 +3,9 @@ import { pgTable, serial, text, timestamp, integer, boolean, numeric, json, deci
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { z } from "zod";
 
+// Import lure system tables
+export * from './lure-schema';
+
 // Users table definition
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
