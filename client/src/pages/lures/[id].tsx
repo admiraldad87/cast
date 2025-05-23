@@ -1,347 +1,526 @@
-import React, { useState, useMemo } from 'react';
-import { useLocation } from 'wouter';
-import { useParams } from 'wouter';
-import { useQuery, useMutation } from '@tanstack/react-query';
-import { useToast } from '@/hooks/use-toast';
-import { Button } from '@/components/ui/button';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Badge } from '@/components/ui/badge';
-import { Heart, AlertCircle, Share2, DollarSign, PlusCircle, ChevronLeft } from 'lucide-react';
-import LureDetailPage from '@/components/lures/LureDetailPage';
-import { queryClient } from '@/lib/queryClient';
-import NotFound from '@/pages/not-found';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Loader2 } from 'lucide-react';
-import { apiRequest } from '@/lib/queryClient';
-import type { Lure } from '@shared/schema';
-import { Helmet } from 'react-helmet';
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useRoute } from "wouter";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Star, Heart, Bell, TrendingDown, TrendingUp, DollarSign, Calendar, MapPin, Fish, Target, User, Plus } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
 
-export default function LureDetailPageWrapper() {
-  const params = useParams<{ id: string }>();
-  const slug = params.id; // Use the slug directly instead of trying to parse as ID
-  const [, navigate] = useLocation();
+interface LureDetails {
+  id: number;
+  name: string;
+  brand: string;
+  model: string;
+  lureType: string;
+  waterType: string;
+  depthRange: string;
+  season: string;
+  description: string | null;
+  imageUrl: string | null;
+  currentPrice: number | null;
+  averageRating: number | null;
+  reviewCount: number;
+  priceHistory: Array<{
+    price: number;
+    date: string;
+    source: string;
+  }>;
+  reviews: Array<{
+    id: number;
+    rating: number;
+    review: string;
+    userName: string;
+    createdAt: string;
+  }>;
+  techniques: Array<{
+    id: number;
+    title: string;
+    description: string;
+    season: string;
+    waterConditions: string;
+  }>;
+}
+
+export default function LureDetailPage() {
+  const [, params] = useRoute("/lures/:id");
+  const lureId = params?.id;
+  const queryClient = useQueryClient();
   const { toast } = useToast();
-  const [tab, setTab] = useState<string>('details');
+  
+  const [reviewRating, setReviewRating] = useState<number>(5);
+  const [reviewText, setReviewText] = useState("");
+  const [priceAlertTarget, setPriceAlertTarget] = useState("");
+  const [showPriceAlert, setShowPriceAlert] = useState(false);
 
-  // Fetch lure details with price data
-  const {
-    data: lure,
-    isLoading,
-    isError,
-    error
-  } = useQuery<Lure>({
-    queryKey: [`/api/lures/${slug}`, 'with-prices'],
-    queryFn: async () => {
-      const res = await fetch(`/api/lures/${slug}?includePrices=true`);
-      if (!res.ok) {
-        if (res.status === 404) {
-          throw new Error('Lure not found');
-        }
-        throw new Error('Failed to fetch lure details');
-      }
-      return res.json();
-    },
+  const { data: lure, isLoading } = useQuery({
+    queryKey: [`/api/lures/${lureId}`],
+    enabled: !!lureId
   });
 
-  // Fetch price history data (only after we have the lure data with ID)
-  const {
-    data: priceHistory,
-    isLoading: isLoadingPriceHistory,
-  } = useQuery({
-    queryKey: [`/api/lures/${lure?.id}/price-history`],
-    queryFn: async () => {
-      if (!lure?.id) return {};
-      const res = await fetch(`/api/lures/${lure.id}/price-history`);
-      if (!res.ok) {
-        return {};
-      }
-      return res.json();
-    },
-    enabled: !!lure?.id, // Only run this query after we have the lure data
-  });
-
-  // Check if user has favorited this lure
-  const {
-    data: favorite,
-    isLoading: isLoadingFavorite,
-  } = useQuery({
-    queryKey: [`/api/lures/${lure?.id}/favorite`],
-    queryFn: async () => {
-      if (!lure?.id) return { isFavorite: false };
-      const res = await fetch(`/api/lures/${lure.id}/favorite`);
-      if (!res.ok) {
-        return { isFavorite: false };
-      }
-      return res.json();
-    },
-    enabled: !!lure?.id, // Only run this query after we have the lure data
-  });
-
-  // Toggle favorite status
-  const toggleFavoriteMutation = useMutation({
-    mutationFn: async () => {
-      if (!lure?.id) {
-        throw new Error('Lure ID is missing');
-      }
-      
-      const method = favorite?.isFavorite ? 'DELETE' : 'POST';
-      const res = await apiRequest(
-        method,
-        `/api/lures/${lure.id}/favorite`
-      );
-      return res.json();
-    },
+  const addReviewMutation = useMutation({
+    mutationFn: (data: { rating: number; review: string }) =>
+      apiRequest(`/api/lures/${lureId}/reviews`, {
+        method: "POST",
+        body: JSON.stringify(data)
+      }),
     onSuccess: () => {
-      if (!lure?.id) return;
-      
-      queryClient.invalidateQueries({ queryKey: [`/api/lures/${lure.id}/favorite`] });
-      queryClient.invalidateQueries({ queryKey: ['/api/lures/favorites'] });
+      queryClient.invalidateQueries({ queryKey: [`/api/lures/${lureId}`] });
+      setReviewText("");
+      setReviewRating(5);
       toast({
-        title: favorite?.isFavorite ? 'Removed from favorites' : 'Added to favorites',
-        description: favorite?.isFavorite 
-          ? 'This lure has been removed from your favorites'
-          : 'This lure has been added to your favorites',
+        title: "Review Added",
+        description: "Your review has been successfully added!"
       });
     },
-    onError: (error: Error) => {
+    onError: () => {
       toast({
-        title: 'Failed to update favorites',
-        description: error.message,
-        variant: 'destructive',
+        title: "Error",
+        description: "Failed to add review. Please try again.",
+        variant: "destructive"
       });
-    },
+    }
   });
 
-  const handleFavoriteClick = () => {
-    toggleFavoriteMutation.mutate();
-  };
-
-  const handleShareClick = () => {
-    if (navigator.share) {
-      navigator.share({
-        title: lure?.name || 'Check out this fishing lure',
-        text: `Check out ${lure?.name} on OurCasts`,
-        url: window.location.href,
-      })
-      .catch((err) => {
-        toast({
-          title: 'Sharing failed',
-          description: 'Unable to share this lure',
-          variant: 'destructive',
-        });
+  const addPriceAlertMutation = useMutation({
+    mutationFn: (targetPrice: number) =>
+      apiRequest(`/api/lures/${lureId}/price-alerts`, {
+        method: "POST",
+        body: JSON.stringify({ targetPrice })
+      }),
+    onSuccess: () => {
+      setPriceAlertTarget("");
+      setShowPriceAlert(false);
+      toast({
+        title: "Price Alert Set",
+        description: "You'll be notified when the price drops to your target!"
       });
-    } else {
-      // Fallback for browsers that don't support navigator.share
-      navigator.clipboard.writeText(window.location.href)
-        .then(() => {
-          toast({
-            title: 'Link copied',
-            description: 'Lure link copied to clipboard',
-          });
-        })
-        .catch(() => {
-          toast({
-            title: 'Copy failed',
-            description: 'Unable to copy the link',
-            variant: 'destructive',
-          });
-        });
+    },
+    onError: () => {
+      toast({
+        title: "Error", 
+        description: "Failed to set price alert. Please try again.",
+        variant: "destructive"
+      });
     }
+  });
+
+  const handleAddReview = () => {
+    if (!reviewText.trim()) {
+      toast({
+        title: "Error",
+        description: "Please write a review before submitting.",
+        variant: "destructive"
+      });
+      return;
+    }
+    addReviewMutation.mutate({ rating: reviewRating, review: reviewText });
   };
 
-  const goBack = () => {
-    navigate('/lures');
+  const handleSetPriceAlert = () => {
+    const targetPrice = parseFloat(priceAlertTarget);
+    if (isNaN(targetPrice) || targetPrice <= 0) {
+      toast({
+        title: "Error",
+        description: "Please enter a valid price.",
+        variant: "destructive"
+      });
+      return;
+    }
+    addPriceAlertMutation.mutate(targetPrice);
   };
 
-  const goToPriceTracker = () => {
-    navigate('/lures/price-tracker');
+  const formatPrice = (price: number | null) => {
+    if (!price) return "Price N/A";
+    return `$${price.toFixed(2)}`;
   };
 
-  // Format SEO meta description
-  const metaDescription = useMemo(() => {
-    if (!lure) return 'Loading lure details...';
-    
-    let desc = `${lure.name} by ${lure.brand || 'Unknown Brand'}`;
-    
-    if (lure.lowestPrice) {
-      desc += ` - Available from $${lure.lowestPrice.toFixed(2)}`;
-    }
-    
-    if (lure.description) {
-      const shortDesc = lure.description.length > 100 
-        ? lure.description.substring(0, 100) + '...' 
-        : lure.description;
-      desc += `. ${shortDesc}`;
-    }
-    
-    return desc;
-  }, [lure]);
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString();
+  };
 
   if (isLoading) {
     return (
-      <div className="container max-w-6xl py-6">
-        <div className="mb-6 flex items-center">
-          <Button
-            variant="ghost"
-            onClick={goBack}
-            className="mr-2"
-          >
-            <ChevronLeft className="h-4 w-4 mr-1" />
-            Back
-          </Button>
-          <Skeleton className="h-8 w-96" />
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="md:col-span-2">
-            <Skeleton className="h-96 w-full" />
-          </div>
-          <div>
-            <Skeleton className="h-48 w-full mb-4" />
-            <Skeleton className="h-48 w-full" />
+      <div className="container mx-auto px-4 py-8">
+        <div className="animate-pulse">
+          <div className="h-8 bg-gray-200 rounded w-1/3 mb-6"></div>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <div className="h-96 bg-gray-200 rounded"></div>
+            <div className="space-y-4">
+              <div className="h-6 bg-gray-200 rounded w-1/2"></div>
+              <div className="h-4 bg-gray-200 rounded w-3/4"></div>
+              <div className="h-4 bg-gray-200 rounded w-1/2"></div>
+            </div>
           </div>
         </div>
       </div>
     );
   }
 
-  if (isError || !lure) {
+  if (!lure) {
     return (
-      <div className="container max-w-6xl py-6">
-        <Alert variant="destructive" className="mb-6">
-          <AlertCircle className="h-4 w-4" />
-          <AlertTitle>Error</AlertTitle>
-          <AlertDescription>
-            {error instanceof Error ? error.message : 'Unable to load lure details'}
-          </AlertDescription>
-        </Alert>
-        <div className="flex justify-center">
-          <Button onClick={goBack} variant="outline">
-            <ChevronLeft className="h-4 w-4 mr-2" />
-            Back to Lures
-          </Button>
-        </div>
+      <div className="container mx-auto px-4 py-8 text-center">
+        <h1 className="text-2xl font-bold text-gray-900 mb-4">Lure Not Found</h1>
+        <p className="text-gray-600 mb-4">The lure you're looking for doesn't exist.</p>
+        <Button onClick={() => window.history.back()}>Go Back</Button>
       </div>
     );
   }
 
   return (
-    <>
-      <Helmet>
-        <title>{`${lure.name} | OurCasts Lures`}</title>
-        <meta name="description" content={metaDescription} />
-        <meta property="og:title" content={`${lure.name} | OurCasts Lures`} />
-        <meta property="og:description" content={metaDescription} />
-        {lure.primaryImage && <meta property="og:image" content={lure.primaryImage} />}
-      </Helmet>
-      
-      <div className="container max-w-6xl py-6">
-        <div className="mb-6 flex items-center justify-between">
-          <div className="flex items-center">
-            <Button
-              variant="ghost"
-              onClick={goBack}
-              className="mr-2"
-            >
-              <ChevronLeft className="h-4 w-4 mr-1" />
-              Back
-            </Button>
-            <h1 className="text-2xl font-bold tracking-tight">{lure.name}</h1>
+    <div className="container mx-auto px-4 py-8">
+      {/* Header */}
+      <div className="mb-8">
+        <div className="flex items-center justify-between mb-4">
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900 mb-2">{lure.name}</h1>
+            <p className="text-lg text-gray-600">{lure.brand} - {lure.model}</p>
           </div>
-          <div className="flex space-x-2">
+          <div className="flex items-center space-x-3">
+            <Button variant="outline" size="sm">
+              <Heart className="w-4 h-4 mr-2" />
+              Add to Favorites
+            </Button>
             <Button 
               variant="outline" 
               size="sm"
-              onClick={handleShareClick}
+              onClick={() => setShowPriceAlert(true)}
             >
-              <Share2 className="h-4 w-4 mr-2" />
-              Share
-            </Button>
-            <Button
-              variant={favorite?.isFavorite ? "default" : "outline"}
-              size="sm"
-              onClick={handleFavoriteClick}
-              disabled={isLoadingFavorite || toggleFavoriteMutation.isPending}
-            >
-              {isLoadingFavorite || toggleFavoriteMutation.isPending ? (
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-              ) : (
-                <Heart 
-                  className={`h-4 w-4 mr-2 ${favorite?.isFavorite ? 'fill-current' : ''}`} 
-                />
-              )}
-              {favorite?.isFavorite ? 'Favorited' : 'Favorite'}
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={goToPriceTracker}
-            >
-              <DollarSign className="h-4 w-4 mr-2" />
-              Price Tracker
+              <Bell className="w-4 h-4 mr-2" />
+              Price Alert
             </Button>
           </div>
         </div>
-
-        {lure.isPriceTracked && (
-          <Alert className="mb-6 bg-green-50 dark:bg-green-950/30 border-green-200 dark:border-green-900">
-            <PlusCircle className="h-4 w-4 text-green-600 dark:text-green-400" />
-            <AlertTitle className="text-green-600 dark:text-green-400">Price Tracking Enabled</AlertTitle>
-            <AlertDescription className="text-green-600/90 dark:text-green-400/90">
-              This lure is being price-tracked across multiple retailers. You can set up price alerts to be notified when the price drops.
-            </AlertDescription>
-          </Alert>
-        )}
-
-        <Tabs defaultValue="details" value={tab} onValueChange={setTab} className="w-full">
-          <TabsList className="mb-6">
-            <TabsTrigger value="details">Details</TabsTrigger>
-            {lure.isPriceTracked && (
-              <TabsTrigger value="price-tracking">Price Tracking</TabsTrigger>
-            )}
-            <TabsTrigger value="reviews">Reviews</TabsTrigger>
-            <TabsTrigger value="tips">Tips & Techniques</TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="details" className="mt-0">
-            <LureDetailPage 
-              lure={lure} 
-              priceHistory={priceHistory || {}}
-              isLoadingPriceHistory={isLoadingPriceHistory} 
-              tab="details"
-            />
-          </TabsContent>
-
-          {lure.isPriceTracked && (
-            <TabsContent value="price-tracking" className="mt-0">
-              <LureDetailPage 
-                lure={lure} 
-                priceHistory={priceHistory || {}}
-                isLoadingPriceHistory={isLoadingPriceHistory}
-                tab="price-tracking"
-              />
-            </TabsContent>
-          )}
-
-          <TabsContent value="reviews" className="mt-0">
-            <LureDetailPage 
-              lure={lure} 
-              priceHistory={priceHistory || {}}
-              isLoadingPriceHistory={isLoadingPriceHistory}
-              tab="reviews"
-            />
-          </TabsContent>
-
-          <TabsContent value="tips" className="mt-0">
-            <LureDetailPage 
-              lure={lure} 
-              priceHistory={priceHistory || {}}
-              isLoadingPriceHistory={isLoadingPriceHistory}
-              tab="tips"
-            />
-          </TabsContent>
-        </Tabs>
+        
+        <div className="flex items-center space-x-4">
+          <Badge variant="secondary" className="capitalize">
+            {lure.lureType.replace('_', ' ')}
+          </Badge>
+          <Badge variant="outline" className="capitalize">
+            {lure.waterType}
+          </Badge>
+          <Badge variant="outline" className="capitalize">
+            {lure.season}
+          </Badge>
+        </div>
       </div>
-    </>
+
+      {/* Main Content */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+        {/* Image */}
+        <div className="aspect-square relative overflow-hidden rounded-lg bg-gradient-to-br from-blue-100 to-green-100">
+          {lure.imageUrl ? (
+            <img
+              src={lure.imageUrl}
+              alt={lure.name}
+              className="w-full h-full object-cover"
+            />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center">
+              <Fish className="w-24 h-24 text-gray-400" />
+            </div>
+          )}
+        </div>
+
+        {/* Lure Info */}
+        <div className="space-y-6">
+          {/* Price Section */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <DollarSign className="w-5 h-5 mr-2 text-green-600" />
+                Current Price
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-3xl font-bold text-green-600 mb-2">
+                {formatPrice(lure.currentPrice)}
+              </div>
+              <div className="flex items-center space-x-2 text-sm text-gray-600">
+                <Calendar className="w-4 h-4" />
+                <span>Last updated: {formatDate(new Date().toISOString())}</span>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Rating Section */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <Star className="w-5 h-5 mr-2 text-yellow-500" />
+                User Rating
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="flex items-center space-x-2 mb-2">
+                <div className="flex">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <Star
+                      key={star}
+                      className={`w-5 h-5 ${
+                        star <= (lure.averageRating || 0)
+                          ? "text-yellow-500 fill-current"
+                          : "text-gray-300"
+                      }`}
+                    />
+                  ))}
+                </div>
+                <span className="text-lg font-semibold">
+                  {lure.averageRating?.toFixed(1) || "No ratings"}
+                </span>
+                <span className="text-gray-600">
+                  ({lure.reviewCount} reviews)
+                </span>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Specifications */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Specifications</CardTitle>
+            </CardHeader>
+            <CardContent className="grid grid-cols-2 gap-4">
+              <div>
+                <Label className="text-sm font-medium text-gray-600">Water Type</Label>
+                <p className="capitalize">{lure.waterType}</p>
+              </div>
+              <div>
+                <Label className="text-sm font-medium text-gray-600">Depth Range</Label>
+                <p className="capitalize">{lure.depthRange.replace('_', '-')}</p>
+              </div>
+              <div>
+                <Label className="text-sm font-medium text-gray-600">Best Season</Label>
+                <p className="capitalize">{lure.season}</p>
+              </div>
+              <div>
+                <Label className="text-sm font-medium text-gray-600">Type</Label>
+                <p className="capitalize">{lure.lureType.replace('_', ' ')}</p>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+
+      {/* Price Alert Modal */}
+      {showPriceAlert && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <Card className="w-full max-w-md">
+            <CardHeader>
+              <CardTitle>Set Price Alert</CardTitle>
+              <CardDescription>
+                Get notified when the price drops to your target
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div>
+                <Label htmlFor="targetPrice">Target Price</Label>
+                <Input
+                  id="targetPrice"
+                  type="number"
+                  step="0.01"
+                  placeholder="Enter target price"
+                  value={priceAlertTarget}
+                  onChange={(e) => setPriceAlertTarget(e.target.value)}
+                />
+              </div>
+              <div className="flex space-x-2">
+                <Button 
+                  onClick={handleSetPriceAlert}
+                  disabled={addPriceAlertMutation.isPending}
+                  className="flex-1"
+                >
+                  {addPriceAlertMutation.isPending ? "Setting..." : "Set Alert"}
+                </Button>
+                <Button 
+                  variant="outline" 
+                  onClick={() => setShowPriceAlert(false)}
+                  className="flex-1"
+                >
+                  Cancel
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {/* Tabs Section */}
+      <Tabs defaultValue="description" className="w-full">
+        <TabsList className="grid w-full grid-cols-4">
+          <TabsTrigger value="description">Description</TabsTrigger>
+          <TabsTrigger value="techniques">Techniques</TabsTrigger>
+          <TabsTrigger value="reviews">Reviews ({lure.reviewCount})</TabsTrigger>
+          <TabsTrigger value="price-history">Price History</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="description" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>About This Lure</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {lure.description ? (
+                <p className="text-gray-700 leading-relaxed">{lure.description}</p>
+              ) : (
+                <p className="text-gray-500 italic">No description available for this lure.</p>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="techniques" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <Target className="w-5 h-5 mr-2" />
+                Fishing Techniques
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {lure.techniques && lure.techniques.length > 0 ? (
+                <div className="space-y-4">
+                  {lure.techniques.map((technique) => (
+                    <div key={technique.id} className="border-l-4 border-blue-500 pl-4">
+                      <h4 className="font-semibold mb-1">{technique.title}</h4>
+                      <p className="text-gray-700 mb-2">{technique.description}</p>
+                      <div className="flex space-x-4 text-sm text-gray-600">
+                        <span>Season: {technique.season}</span>
+                        <span>Conditions: {technique.waterConditions}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-gray-500 italic">No techniques available. Be the first to share your tips!</p>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="reviews" className="space-y-4">
+          {/* Add Review */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <Plus className="w-5 h-5 mr-2" />
+                Write a Review
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div>
+                <Label>Rating</Label>
+                <div className="flex items-center space-x-2">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <Star
+                      key={star}
+                      className={`w-6 h-6 cursor-pointer ${
+                        star <= reviewRating
+                          ? "text-yellow-500 fill-current"
+                          : "text-gray-300"
+                      }`}
+                      onClick={() => setReviewRating(star)}
+                    />
+                  ))}
+                  <span className="ml-2 text-sm text-gray-600">
+                    {reviewRating} star{reviewRating !== 1 ? 's' : ''}
+                  </span>
+                </div>
+              </div>
+              <div>
+                <Label htmlFor="review">Your Review</Label>
+                <Textarea
+                  id="review"
+                  placeholder="Share your experience with this lure..."
+                  value={reviewText}
+                  onChange={(e) => setReviewText(e.target.value)}
+                  rows={4}
+                />
+              </div>
+              <Button 
+                onClick={handleAddReview}
+                disabled={addReviewMutation.isPending}
+              >
+                {addReviewMutation.isPending ? "Submitting..." : "Submit Review"}
+              </Button>
+            </CardContent>
+          </Card>
+
+          {/* Reviews List */}
+          <div className="space-y-4">
+            {lure.reviews && lure.reviews.length > 0 ? (
+              lure.reviews.map((review) => (
+                <Card key={review.id}>
+                  <CardContent className="pt-6">
+                    <div className="flex items-start justify-between mb-2">
+                      <div className="flex items-center space-x-2">
+                        <User className="w-5 h-5 text-gray-400" />
+                        <span className="font-medium">{review.userName}</span>
+                        <div className="flex">
+                          {[1, 2, 3, 4, 5].map((star) => (
+                            <Star
+                              key={star}
+                              className={`w-4 h-4 ${
+                                star <= review.rating
+                                  ? "text-yellow-500 fill-current"
+                                  : "text-gray-300"
+                              }`}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                      <span className="text-sm text-gray-500">
+                        {formatDate(review.createdAt)}
+                      </span>
+                    </div>
+                    <p className="text-gray-700">{review.review}</p>
+                  </CardContent>
+                </Card>
+              ))
+            ) : (
+              <Card>
+                <CardContent className="pt-6 text-center">
+                  <p className="text-gray-500 italic">No reviews yet. Be the first to review this lure!</p>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        </TabsContent>
+
+        <TabsContent value="price-history" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <TrendingUp className="w-5 h-5 mr-2" />
+                Price History
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {lure.priceHistory && lure.priceHistory.length > 0 ? (
+                <div className="space-y-2">
+                  {lure.priceHistory.map((entry, index) => (
+                    <div key={index} className="flex items-center justify-between py-2 border-b">
+                      <div>
+                        <span className="font-medium">{formatPrice(entry.price)}</span>
+                        <span className="text-sm text-gray-600 ml-2">from {entry.source}</span>
+                      </div>
+                      <span className="text-sm text-gray-500">{formatDate(entry.date)}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-gray-500 italic">No price history available yet.</p>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+    </div>
   );
 }

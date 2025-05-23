@@ -30,6 +30,10 @@ import NotificationsPage from "@/pages/notifications";
 import NotificationsTestPage from "@/pages/notifications-test";
 import MainLayout from "@/components/layout/main-layout";
 
+// Lure Encyclopedia Pages
+import LuresPage from "@/pages/lures/index";
+import LureDetailPage from "@/pages/lures/[id]";
+
 // Standard protected route component
 function ProtectedRoute({
   component: Component,
@@ -98,6 +102,10 @@ function Router() {
       <Route path="/creator/:id" component={() => <PublicRoute component={Creator} />} />
       <Route path="/profile" component={() => <ProtectedRoute component={Profile} />} />
       <Route path="/collections" component={() => <ProtectedRoute component={Collections} />} />
+      
+      {/* Lure Encyclopedia */}
+      <Route path="/lures/:id" component={() => <PublicRoute component={LureDetailPage} />} />
+      <Route path="/lures" component={() => <PublicRoute component={LuresPage} />} />
       
       {/* 404 fallback */}
       <Route component={NotFound} />
