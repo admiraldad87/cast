@@ -29,6 +29,7 @@ import cmsRoutes from "./routes/cms-routes";
 import { createTosPage } from "../create-tos-page";
 import tutorialRoutes from "./routes/tutorial-routes";
 import { lureRoutes } from "./routes/lure-routes";
+import { simpleLureApi } from "./routes/simple-lure-api";
 import priceMonitoringRoutes from "./routes/price-monitoring-routes";
 import { registerCreekReportsRoutes } from "./routes/creek-reports-routes";
 import { registerCreatorImportRoutes } from "./routes/creator-import-routes";
