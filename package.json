@@ -81,6 +81,7 @@
     "memorystore": "^1.6.7",
     "multer": "^1.4.5-lts.1",
     "node-cache": "^5.1.2",
+    "node-cron": "^4.0.7",
     "node-fetch": "^3.3.2",
     "node-html-parser": "^7.0.1",
     "nodemailer": "^6.10.0",
