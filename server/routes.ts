@@ -9067,5 +9067,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     }
   });
 
+  // Register lure management routes
+  app.use('/api', lureRoutes);
 
 }
