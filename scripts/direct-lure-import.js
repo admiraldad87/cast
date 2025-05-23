@@ -110,7 +110,7 @@ async function directLureImport() {
       const retailer = sourceId === bassProId ? 'basspro' : 'cabelas';
       
       await db.execute(`
-        INSERT INTO lure_prices (lure_id, source_id, price, currency, is_in_stock, product_url, last_checked)
+        INSERT INTO lure_prices (lure_id, source_id, price, currency_code, in_stock, url, last_checked_at)
         VALUES (${lure.id}, ${sourceId}, '7.99', 'USD', true, 'https://www.${retailer}.com/search?q=${encodeURIComponent(lure.name)}', NOW());
       `);
     }
