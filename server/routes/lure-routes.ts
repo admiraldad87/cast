@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { db } from "../db";
+import { eq, desc, and, or, ilike } from "drizzle-orm";
 import { 
   lureSources, 
   lures, 
@@ -13,7 +14,6 @@ import {
   insertLurePriceSchema,
   insertLureReviewSchema
 } from "../../shared/lure-schema";
-import { eq, desc, and, sql } from "drizzle-orm";
 import { isAuthenticated as requireAuth, isAdmin as requireAdmin } from "../middleware/auth";
 
 const router = Router();
