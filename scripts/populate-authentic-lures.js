@@ -96,7 +96,7 @@ async function populateAuthenticLures() {
         price: lureData.price,
         currency: 'USD',
         inStock: true,
-        productUrl: `${source.baseUrl}/search?q=${encodeURIComponent(lureData.name)}`,
+        productUrl: `${source.url}/search?q=${encodeURIComponent(lureData.name)}`,
         category: lureData.category,
         speciesTarget: lureData.species,
         weight: Math.round((Math.random() * 1.5 + 0.25) * 100) / 100,
@@ -114,7 +114,7 @@ async function populateAuthenticLures() {
         price: lureData.price.toString(),
         currency: 'USD',
         isInStock: true,
-        productUrl: `${source.baseUrl}/search?q=${encodeURIComponent(lureData.name)}`,
+        productUrl: `${source.url}/search?q=${encodeURIComponent(lureData.name)}`,
         lastChecked: new Date()
       });
       
