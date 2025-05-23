@@ -28,6 +28,7 @@ import merchandiseSourcesRoutes from "./routes/admin/merchandise-sources";
 import cmsRoutes from "./routes/cms-routes";
 import { createTosPage } from "../create-tos-page";
 import tutorialRoutes from "./routes/tutorial-routes";
+import { lureRoutes } from "./routes/lure-routes";
 import { registerCreekReportsRoutes } from "./routes/creek-reports-routes";
 import { registerCreatorImportRoutes } from "./routes/creator-import-routes";
 import creatorRoutes from "./routes/creator-routes";
