@@ -8440,6 +8440,9 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   app.use('/api/roadmap', roadmapRoutes);
   app.use('/api/admin/email', adminEmailRoutes);
   app.use('/', adminRoutes); // Add the admin routes
+  
+  // Register authentic lure API for Bass Pro Shops and Cabela's data
+  app.use('/api', simpleLureApi);
   app.use('/', creatorTypesRoutes); // Add creator types routes
   app.use('/', creatorLevelsRoutes); // Add creator levels routes
   app.use('/api/auth', authRoutes);
