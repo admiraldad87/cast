@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useRoute } from "wouter";
+import { useRoute, useParams } from "wouter";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -49,8 +49,11 @@ interface LureDetails {
 }
 
 export default function LureDetailPage() {
-  const [, params] = useRoute("/lures/:id");
-  const lureId = params?.id;
+  // Handle both URL formats: /lures/:id and /lure/:brand/:name/:id
+  const [, regularParams] = useRoute("/lures/:id");
+  const [, seoParams] = useRoute("/lure/:brand/:name/:id");
+  
+  const lureId = regularParams?.id || seoParams?.id;
   const queryClient = useQueryClient();
   const { toast } = useToast();
   
