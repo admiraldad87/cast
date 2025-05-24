@@ -3,6 +3,7 @@ import LeftSidebar from "../sidebars/left-sidebar";
 import RightSidebar from "../sidebars/right-sidebar";
 import MainHeader from "./main-header";
 import { MobileBottomNav } from "./mobile-bottom-nav";
+import { Button } from "@/components/ui/button";
 import {
   Trees,
   Mountain,
