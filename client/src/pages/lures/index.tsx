@@ -161,7 +161,11 @@ export default function LuresPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
           {filteredLures.map((lure: Lure) => {
-            const slug = `${(lure.brand || '').toLowerCase().replace(/\s+/g, '-')}/${(lure.species_target || 'fishing').toLowerCase()}/${(lure.name || '').toLowerCase().replace(/\s+/g, '-')}`;
+            // Create URL-safe slug with proper encoding for special characters
+            const createSlug = (text: string) => {
+              return encodeURIComponent(text.toLowerCase().replace(/\s+/g, '-'));
+            };
+            const slug = `${createSlug(lure.brand || '')}/${createSlug(lure.species_target || 'fishing')}/${createSlug(lure.name || '')}`;
             return (
             <Link key={lure.id} href={`/lure/${slug}`}>
               <Card className="cursor-pointer hover:shadow-lg transition-shadow duration-200 h-full">
