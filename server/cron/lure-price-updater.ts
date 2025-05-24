@@ -29,6 +29,18 @@ const LURE_CATALOG = [
   { name: "Panther Martin Classic Spinner", brand: "Panther Martin", price: 3.99, category: "inline_spinner", species: "trout", retailer: "Cabela's" },
   { name: "Thomas Buoyant Spoon", brand: "Thomas", price: 6.99, category: "spoon", species: "trout", retailer: "Cabela's" },
 
+  // Dick's Sporting Goods - Multi-Species
+  { name: "Rapala X-Rap XR10", brand: "Rapala", price: 9.99, category: "crankbait", species: "bass", retailer: "Dick's Sporting Goods" },
+  { name: "Berkley Gulp! Nightcrawler", brand: "Berkley", price: 5.99, category: "soft_plastic", species: "bass", retailer: "Dick's Sporting Goods" },
+  { name: "Storm Arashi Vibe", brand: "Storm", price: 8.99, category: "lipless_crankbait", species: "bass", retailer: "Dick's Sporting Goods" },
+  { name: "Mepps Black Fury", brand: "Mepps", price: 6.49, category: "inline_spinner", species: "trout", retailer: "Dick's Sporting Goods" },
+
+  // Walmart - Value-Focused Selection
+  { name: "Beetle Spin Original", brand: "Beetle Spin", price: 3.99, category: "inline_spinner", species: "bass", retailer: "Walmart" },
+  { name: "Rooster Tail Spinner", brand: "Worden's", price: 4.49, category: "inline_spinner", species: "trout", retailer: "Walmart" },
+  { name: "Johnson Silver Minnow", brand: "Johnson", price: 5.99, category: "spoon", species: "bass", retailer: "Walmart" },
+  { name: "Rebel Pop-R", brand: "Rebel", price: 6.99, category: "topwater", species: "bass", retailer: "Walmart" },
+
   // Walleye Specialists
   { name: "Northland Whistler Jig", brand: "Northland", price: 3.99, category: "jig", species: "walleye", retailer: "Cabela's" },
   { name: "Lindy Rattl'N Flyer Spoon", brand: "Lindy", price: 5.99, category: "spoon", species: "walleye", retailer: "Cabela's" },
