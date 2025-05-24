@@ -1,0 +1,69 @@
+import { Router } from 'express';
+import { db } from '../db';
+import { sql } from 'drizzle-orm';
+
+const router = Router();
+
+// Get lure by slug components (species/maker/name)
+router.get('/lure/by-slug', async (req, res) => {
+  try {
+    const { species, maker, name } = req.query;
+    
+    if (!species || !maker || !name) {
+      return res.status(400).json({ error: 'Missing required slug components' });
+    }
+    
+    // Convert slugs back to searchable text
+    const speciesSearch = String(species).replace(/-/g, ' ');
+    const makerSearch = String(maker).replace(/-/g, ' ');
+    const nameSearch = String(name).replace(/-/g, ' ');
+    
+    // Query database using raw SQL for better compatibility
+    const result = await db.execute(sql`
+      SELECT * FROM lures 
+      WHERE 
+        LOWER(category) LIKE LOWER(${`%${speciesSearch}%`}) AND
+        LOWER(brand) LIKE LOWER(${`%${makerSearch}%`}) AND
+        LOWER(name) LIKE LOWER(${`%${nameSearch}%`})
+      LIMIT 1
+    `);
+    
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Lure not found' });
+    }
+    
+    // Return the first matching lure
+    res.json(result.rows[0]);
+    
+  } catch (error) {
+    console.error('Error fetching lure by slug:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// Get lure by ID (fallback for /lures/123 URLs)
+router.get('/lure/:id', async (req, res) => {
+  try {
+    const lureId = parseInt(req.params.id);
+    
+    if (isNaN(lureId)) {
+      return res.status(400).json({ error: 'Invalid lure ID' });
+    }
+    
+    const result = await db.execute(sql`
+      SELECT * FROM lures WHERE id = ${lureId} LIMIT 1
+    `);
+    
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Lure not found' });
+    }
+    
+    res.json(result.rows[0]);
+    
+  } catch (error) {
+    console.error('Error fetching lure by ID:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+export default router;

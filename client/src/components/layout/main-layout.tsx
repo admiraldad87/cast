@@ -107,7 +107,7 @@ export default function MainLayout({ children }: MainLayoutProps) {
               {
                 pathname: window.location.pathname,
                 search: window.location.search,
-                pageData: props.children?.props?.data || 'No page data',
+                location: location,
               },
               null,
               2

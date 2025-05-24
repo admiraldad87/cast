@@ -379,6 +379,10 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   // Register price monitoring routes
   app.use('/api/price-monitoring', priceMonitoringRoutes);
   
+  // Register lure slug API routes for SEO-friendly URLs
+  const lureSlugRoutes = await import('./routes/lure-slug-api');
+  app.use('/api', lureSlugRoutes.default);
+  
   // API endpoint for testing push notifications to current user
   app.post('/api/push-notification/test', async (req, res) => {
     try {

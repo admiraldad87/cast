@@ -1,73 +1,79 @@
 /**
- * URL helpers for creating and parsing SEO-friendly URLs
+ * Universal URL Helper System for OurCasts
+ * Creates clean SEO-friendly URLs for creeks, creators, and lures
  */
 
-/**
- * Converts a string into a URL-friendly slug
- * @param text The text to convert to a slug
- * @returns URL-friendly slug string
- */
-export function slugify(text: string): string {
+// Create URL-safe slug from text
+export function createSlug(text: string): string {
+  if (!text) return '';
   return text
-    .toString()
     .toLowerCase()
-    .trim()
-    .replace(/\s+/g, '-')        // Replace spaces with -
-    .replace(/&/g, '-and-')      // Replace & with 'and'
-    .replace(/[^\w\-]+/g, '')    // Remove all non-word characters
-    .replace(/\-\-+/g, '-');     // Replace multiple - with single -
+    .replace(/[^\w\s-]/g, '') // Remove special chars except spaces and hyphens
+    .replace(/\s+/g, '-') // Replace spaces with hyphens
+    .replace(/-+/g, '-') // Replace multiple hyphens with single
+    .replace(/^-|-$/g, ''); // Remove leading/trailing hyphens
 }
 
-/**
- * Creates a creek URL from a creek object
- * @param creek The creek object with name and ID
- * @returns A URL string in the format "/creek/[slugified-name]"
- */
-export function createCreekUrl(creek: { id: number; name: string }): string {
-  const slug = slugify(creek.name);
-  // Store the creek ID in a data attribute within the HTML rather than in the URL
-  return `/creek/${slug}`;
+// Creek URL helpers
+export function createCreekUrl(creek: any): string {
+  const nameSlug = createSlug(creek.name || '');
+  const stateSlug = createSlug(creek.state || '');
+  return `/creek/${stateSlug}/${nameSlug}`;
 }
 
-/**
- * Map to store the relationship between slugs and creek IDs
- * This is a simple solution to maintain the relationship for client-side lookups
- */
-export const slugToIdMap = new Map<string, number>();
-
-/**
- * Tracks a slug and its associated creek ID in the map
- * @param slug The creek slug
- * @param id The creek ID
- */
-export function trackCreekSlug(slug: string, id: number): void {
-  slugToIdMap.set(slug, id);
+// Creator URL helpers  
+export function createCreatorUrl(creator: any): string {
+  const usernameSlug = createSlug(creator.username || '');
+  return `/creator/${usernameSlug}`;
 }
 
-/**
- * Gets the creek ID for a given slug
- * @param slug The creek slug
- * @returns The creek ID if found, null otherwise
- */
-export function getCreekIdFromSlug(slug?: string): number | null {
-  // Handle undefined or empty slugs
-  if (!slug) {
-    return null;
+// Lure URL helpers
+export function createLureUrl(lure: any): string {
+  const speciesSlug = createSlug(lure.species_target || lure.speciesTarget || 'fishing');
+  const makerSlug = createSlug(lure.brand || lure.maker || 'lure');
+  const nameSlug = createSlug(lure.name || '');
+  return `/lure/${speciesSlug}/${makerSlug}/${nameSlug}`;
+}
+
+// Extract ID from various URL formats
+export function extractLureIdFromUrl(url: string): string | null {
+  // Handle /lure/species/maker/name format - ID would be in URL params or data
+  // Handle /lures/123 format
+  const idMatch = url.match(/\/lures\/(\d+)/);
+  if (idMatch) return idMatch[1];
+  
+  // For SEO URLs, we'll need to lookup by slug components
+  return null;
+}
+
+// Parse lure URL components
+export function parseLureUrl(pathname: string): { species?: string; maker?: string; name?: string; id?: string } | null {
+  // Match /lure/species/maker/name pattern
+  const seoMatch = pathname.match(/^\/lure\/([^\/]+)\/([^\/]+)\/([^\/]+)\/?$/);
+  if (seoMatch) {
+    return {
+      species: seoMatch[1],
+      maker: seoMatch[2], 
+      name: seoMatch[3]
+    };
   }
   
-  // First check if we have an ID tracked for this slug
-  if (slugToIdMap.has(slug)) {
-    return slugToIdMap.get(slug) || null;
-  }
-  
-  // For backward compatibility, check if the slug has an ID prefix
-  const match = slug.match(/^(\d+)-(.+)$/);
-  if (match) {
-    const id = parseInt(match[1], 10);
-    // Store this mapping for future lookups
-    trackCreekSlug(match[2], id);
-    return id;
+  // Match /lures/123 pattern
+  const idMatch = pathname.match(/^\/lures\/(\d+)\/?$/);
+  if (idMatch) {
+    return {
+      id: idMatch[1]
+    };
   }
   
   return null;
+}
+
+// Lookup lure by slug components (for API calls)
+export function buildLureSearchQuery(components: { species?: string; maker?: string; name?: string }): string {
+  const params = new URLSearchParams();
+  if (components.species) params.set('species', components.species);
+  if (components.maker) params.set('maker', components.maker);
+  if (components.name) params.set('name', components.name);
+  return params.toString();
 }
