@@ -161,11 +161,12 @@ export default function LuresPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
           {filteredLures.map((lure: Lure) => {
-            // Create SEO-friendly URL with brand and name
+            // Create clean SEO-friendly URL with species, brand and name (no ID)
             const createSeoUrl = (lure: any) => {
+              const species = (lure.species_target || 'bass').toLowerCase().replace(/[^a-z0-9]/g, '-').replace(/--+/g, '-');
               const brand = (lure.brand || '').toLowerCase().replace(/[^a-z0-9]/g, '-').replace(/--+/g, '-');
               const name = (lure.name || '').toLowerCase().replace(/[^a-z0-9]/g, '-').replace(/--+/g, '-');
-              return `/lure/${brand}/${name}/${lure.id}`;
+              return `/lure/${species}/${brand}/${name}`;
             };
             
             return (
