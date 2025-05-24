@@ -161,8 +161,15 @@ export default function LuresPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
           {filteredLures.map((lure: Lure) => {
+            // Create SEO-friendly URL with brand and name
+            const createSeoUrl = (lure: any) => {
+              const brand = (lure.brand || '').toLowerCase().replace(/[^a-z0-9]/g, '-');
+              const name = (lure.name || '').toLowerCase().replace(/[^a-z0-9]/g, '-');
+              return `/lure/${brand}/${name}/${lure.id}`;
+            };
+            
             return (
-            <Link key={lure.id} href={`/lures/${lure.id}`}>
+            <Link key={lure.id} href={createSeoUrl(lure)}>
               <Card className="cursor-pointer hover:shadow-lg transition-shadow duration-200 h-full">
                 <div className="aspect-square relative overflow-hidden rounded-t-lg">
                   {lure.image_url ? (

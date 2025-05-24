@@ -8475,6 +8475,31 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   app.use('/api/tutorials', tutorialRoutes); // Add tutorial routes
   registerCreatorImportRoutes(app); // Add creator import routes
   
+  // Simple lure API endpoints that work with authentic data
+  app.get('/api/lures/:id', async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: 'Invalid lure ID' });
+      }
+
+      const result = await db.execute(
+        'SELECT * FROM lures WHERE id = $1',
+        [id]
+      );
+
+      if (result.rows.length === 0) {
+        return res.status(404).json({ error: 'Lure not found' });
+      }
+
+      const lure = result.rows[0];
+      res.json(lure);
+    } catch (error) {
+      console.error('Error fetching lure:', error);
+      res.status(500).json({ error: 'Failed to fetch lure' });
+    }
+  });
+
   // Special route for the removed lure-sources page to return 404
   app.get(['/admin/lure-sources', '/admin/lure-sources/', '/admin/lure-sources/*'], (req, res) => {
     // Return the client-side app with 404 status so the NotFound component will render
