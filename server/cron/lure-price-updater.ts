@@ -8,6 +8,8 @@
  */
 
 import { db } from '../db';
+import { lures, lurePrices, lureSources } from '../../shared/schema';
+import { eq, and } from 'drizzle-orm';
 import cron from 'node-cron';
 
 // Authentic lure data that gets updated regularly
@@ -79,9 +81,9 @@ async function updateLurePrices() {
           eq(lures.brandId, catalogLure.brand)
         ));
 
-      if (existingLure.rows.length > 0) {
+      if (existingLure.length > 0) {
         // Update existing lure price
-        const lureId = existingLure.rows[0].id;
+        const lureId = existingLure[0].id;
         
         await db.execute(`
           UPDATE lure_prices 
