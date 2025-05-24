@@ -163,8 +163,8 @@ export default function LuresPage() {
           {filteredLures.map((lure: Lure) => {
             // Create SEO-friendly URL with brand and name
             const createSeoUrl = (lure: any) => {
-              const brand = (lure.brand || '').toLowerCase().replace(/[^a-z0-9]/g, '-');
-              const name = (lure.name || '').toLowerCase().replace(/[^a-z0-9]/g, '-');
+              const brand = (lure.brand || '').toLowerCase().replace(/[^a-z0-9]/g, '-').replace(/--+/g, '-');
+              const name = (lure.name || '').toLowerCase().replace(/[^a-z0-9]/g, '-').replace(/--+/g, '-');
               return `/lure/${brand}/${name}/${lure.id}`;
             };
             
