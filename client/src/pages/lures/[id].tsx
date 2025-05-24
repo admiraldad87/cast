@@ -523,7 +523,30 @@ export default function LureDetailPage() {
             </CardContent>
           </Card>
         </TabsContent>
+
+        {/* JSON Data Display */}
+        <TabsContent value="json" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Raw JSON Data</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <pre className="bg-muted p-4 rounded-lg overflow-x-auto">
+                {JSON.stringify(lure, null, 2)}
+              </pre>
+            </CardContent>
+          </Card>
+        </TabsContent>
       </Tabs>
+
+      {/* Add JSON tab trigger */}
+      <TabsList className="grid w-full grid-cols-5">
+        <TabsTrigger value="description">Description</TabsTrigger>
+        <TabsTrigger value="techniques">Techniques</TabsTrigger>
+        <TabsTrigger value="reviews">Reviews ({lure.reviewCount})</TabsTrigger>
+        <TabsTrigger value="price-history">Price History</TabsTrigger>
+        <TabsTrigger value="json">JSON</TabsTrigger>
+      </TabsList>
     </div>
   );
 }
