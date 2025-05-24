@@ -125,6 +125,7 @@ router.get('/lures', async (req, res) => {
       slug: lure.slug,
       description: lure.description,
       imageUrl: lure.image_url,
+      featuredImage: lure.image_url, // Add this field for frontend compatibility
       price: parseFloat(lure.price),
       weight: lure.weight,
       length: lure.length,
@@ -135,7 +136,8 @@ router.get('/lures', async (req, res) => {
       reviewCount: lure.review_count,
       isActive: lure.is_active,
       createdAt: lure.created_at,
-      updatedAt: lure.updated_at
+      updatedAt: lure.updated_at,
+      hasPriceData: false // Add default value for price tracking features
     }));
     
     res.json(lures);
