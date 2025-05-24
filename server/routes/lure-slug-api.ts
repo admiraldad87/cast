@@ -18,13 +18,12 @@ router.get('/lure/by-slug', async (req, res) => {
     const makerSearch = String(maker).replace(/-/g, ' ');
     const nameSearch = String(name).replace(/-/g, ' ');
     
-    // Query database using raw SQL for better compatibility
+    // Query database using your actual lure table structure
     const result = await db.execute(sql`
       SELECT * FROM lures 
       WHERE 
-        LOWER(category) LIKE LOWER(${`%${speciesSearch}%`}) AND
-        LOWER(brand) LIKE LOWER(${`%${makerSearch}%`}) AND
-        LOWER(name) LIKE LOWER(${`%${nameSearch}%`})
+        LOWER(brand) = LOWER(${makerSearch}) AND
+        LOWER(name) = LOWER(${nameSearch})
       LIMIT 1
     `);
     
