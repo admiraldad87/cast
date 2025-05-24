@@ -72,9 +72,12 @@ async function updateLurePrices() {
       if (!sourceId) continue;
 
       // Check if lure already exists
-      const existingLure = await db.execute(`
-        SELECT id FROM lures WHERE name = $1 AND brand = $2
-      `, [catalogLure.name, catalogLure.brand]);
+      const existingLure = await db.select({ id: lures.id })
+        .from(lures)
+        .where(and(
+          eq(lures.name, catalogLure.name),
+          eq(lures.brandId, catalogLure.brand)
+        ));
 
       if (existingLure.rows.length > 0) {
         // Update existing lure price
