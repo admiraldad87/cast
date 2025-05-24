@@ -46,7 +46,7 @@ router.get('/lure/by-slug', async (req, res) => {
     // Get all retailer pricing data for price comparison
     const priceTracking = await db.execute(sql`
       SELECT 
-        lp.price,
+        CAST(lp.price AS FLOAT) as price,
         lp.url,
         lp.in_stock,
         lp.last_checked_at,
@@ -55,7 +55,7 @@ router.get('/lure/by-slug', async (req, res) => {
       FROM lure_prices lp
       JOIN lure_sources ls ON lp.source_id = ls.id
       WHERE lp.lure_id = ${lure.id}
-      ORDER BY lp.price ASC
+      ORDER BY CAST(lp.price AS FLOAT) ASC
     `);
     
     // Return lure with pricing data
