@@ -104,6 +104,7 @@ function Router() {
       <Route path="/collections" component={() => <ProtectedRoute component={Collections} />} />
       
       {/* Lure Encyclopedia */}
+      <Route path="/lure/:brand/:species/:name" component={() => <PublicRoute component={LureDetailPage} />} />
       <Route path="/lures/:id" component={() => <PublicRoute component={LureDetailPage} />} />
       <Route path="/lures" component={() => <PublicRoute component={LuresPage} />} />
       
