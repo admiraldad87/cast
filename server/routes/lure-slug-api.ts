@@ -41,8 +41,28 @@ router.get('/lure/by-slug', async (req, res) => {
       return res.status(404).json({ error: 'Lure not found' });
     }
     
-    // Return the first matching lure
-    res.json(result.rows[0]);
+    const lure = result.rows[0];
+    
+    // Get all retailer pricing data for price comparison
+    const priceTracking = await db.execute(sql`
+      SELECT 
+        lp.price,
+        lp.url,
+        lp.is_in_stock as in_stock,
+        lp.last_checked_at,
+        ls.name as source_name,
+        ls.logo_url as source_logo
+      FROM lure_prices lp
+      JOIN lure_sources ls ON lp.source_id = ls.id
+      WHERE lp.lure_id = ${lure.id}
+      ORDER BY lp.price ASC
+    `);
+    
+    // Return lure with pricing data
+    res.json({
+      ...lure,
+      price_tracking: priceTracking.rows
+    });
     
   } catch (error) {
     console.error('Error fetching lure by slug:', error);
