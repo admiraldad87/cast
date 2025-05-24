@@ -48,7 +48,7 @@ router.get('/lure/by-slug', async (req, res) => {
       SELECT 
         lp.price,
         lp.url,
-        lp.is_in_stock as in_stock,
+        lp.in_stock,
         lp.last_checked_at,
         ls.name as source_name,
         ls.logo_url as source_logo
