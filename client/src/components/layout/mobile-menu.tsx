@@ -214,35 +214,15 @@ export default function MobileMenu() {
                 </Badge>
               </div>
               <div className="bg-gradient-to-br from-amber-50 to-transparent p-3 rounded-xl border border-amber-200/30">
-                <div className="space-y-1">
-                  {adminLinks.map((item) => {
-                    const Icon = (LucideIcons as any)[item.icon];
-                    return (
-                      <Link key={item.id} href={item.url}>
-                        <motion.div
-                          whileTap={{ scale: 0.97 }}
-                          className={`flex items-center p-2.5 text-sm rounded-lg transition-all duration-200 ${
-                            isActive(item.url) 
-                              ? 'bg-amber-100 text-amber-800 font-medium' 
-                              : 'hover:bg-amber-50/80 text-amber-700'
-                          }`}
-                        >
-                          {Icon && <Icon className="h-4 w-4 mr-3" />}
-                          {item.label}
-                        </motion.div>
-                      </Link>
-                    );
-                  })}
-                  <Link href="/admin">
-                    <motion.div
-                      whileTap={{ scale: 0.97 }}
-                      className="flex items-center justify-center p-2 mt-2 text-sm font-medium bg-amber-100/50 hover:bg-amber-100 text-amber-700 rounded-lg transition-all duration-200"
-                    >
-                      <LucideIcons.LayoutDashboard className="h-4 w-4 mr-2" />
-                      Admin Dashboard
-                    </motion.div>
-                  </Link>
-                </div>
+                <Link href="/admin">
+                  <motion.div
+                    whileTap={{ scale: 0.97 }}
+                    className="flex items-center justify-center p-3 text-sm font-medium bg-amber-100/50 hover:bg-amber-100 text-amber-700 rounded-lg transition-all duration-200"
+                  >
+                    <LucideIcons.LayoutDashboard className="h-4 w-4 mr-2" />
+                    Admin Dashboard
+                  </motion.div>
+                </Link>
               </div>
             </motion.div>
           )}
