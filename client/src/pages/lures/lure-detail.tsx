@@ -224,6 +224,50 @@ export default function LureDetailPage() {
             </Card>
           )}
 
+          {/* Multi-Retailer Price Comparison */}
+          {lure.price_tracking && lure.price_tracking.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <DollarSign className="h-5 w-5" />
+                  Price Comparison Across Retailers
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {lure.price_tracking.map((tracking, index) => (
+                    <div key={index} className="flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50">
+                      <div className="flex-1">
+                        <div className="font-semibold text-gray-900">{tracking.source_name}</div>
+                        <div className="text-2xl font-bold text-blue-600">${tracking.price.toFixed(2)}</div>
+                        <div className="text-xs text-gray-500">
+                          Last checked: {new Date(tracking.last_checked_at).toLocaleDateString()}
+                        </div>
+                        <div className={`text-xs font-medium ${tracking.in_stock ? 'text-green-600' : 'text-red-600'}`}>
+                          {tracking.in_stock ? '✓ In Stock' : '✗ Out of Stock'}
+                        </div>
+                      </div>
+                      {tracking.url && tracking.in_stock && (
+                        <Button 
+                          size="sm" 
+                          variant="outline"
+                          onClick={() => window.open(tracking.url, '_blank')}
+                          className="ml-4"
+                        >
+                          <ExternalLink className="h-3 w-3 mr-1" />
+                          View
+                        </Button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-4 text-sm text-gray-600 text-center">
+                  Prices are automatically updated every 6 hours from authentic retailer data
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
           {/* Rating */}
           <div className="flex items-center space-x-4">
             {lure.average_rating && (
