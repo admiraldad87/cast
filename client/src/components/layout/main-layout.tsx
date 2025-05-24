@@ -82,6 +82,38 @@ export default function MainLayout({ children }: MainLayoutProps) {
       
       {/* Mobile Bottom Navigation */}
       <MobileBottomNav />
+    {/* Global Debug Panel */}
+      <div className="fixed bottom-4 right-4 z-50">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            const debugPanel = document.getElementById('debug-panel');
+            if (debugPanel) {
+              debugPanel.style.display = debugPanel.style.display === 'none' ? 'block' : 'none';
+            }
+          }}
+        >
+          Debug
+        </Button>
+        <div
+          id="debug-panel"
+          className="mt-2 p-4 bg-background border rounded-lg shadow-lg"
+          style={{ display: 'none', maxWidth: '500px', maxHeight: '400px', overflow: 'auto' }}
+        >
+          <pre className="text-xs">
+            {JSON.stringify(
+              {
+                pathname: window.location.pathname,
+                search: window.location.search,
+                pageData: props.children?.props?.data || 'No page data',
+              },
+              null,
+              2
+            )}
+          </pre>
+        </div>
+      </div>
     </div>
   );
 }
