@@ -40,7 +40,7 @@ export default function LuresPage() {
 
   const formatPrice = (price: number | null) => {
     if (!price) return "Price N/A";
-    return `$${price.toFixed(2)}`;
+    return `$${Number(price).toFixed(2)}`;
   };
 
   const formatRating = (rating: number | string | null) => {
@@ -160,13 +160,15 @@ export default function LuresPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {filteredLures.map((lure: Lure) => (
-            <Link key={lure.id} href={`/lures/${lure.id}`}>
+          {filteredLures.map((lure: Lure) => {
+            const slug = `${(lure.brand || '').toLowerCase().replace(/\s+/g, '-')}/${(lure.species_target || 'fishing').toLowerCase()}/${(lure.name || '').toLowerCase().replace(/\s+/g, '-')}`;
+            return (
+            <Link key={lure.id} href={`/lure/${slug}`}>
               <Card className="cursor-pointer hover:shadow-lg transition-shadow duration-200 h-full">
                 <div className="aspect-square relative overflow-hidden rounded-t-lg">
-                  {lure.imageUrl ? (
+                  {lure.image_url ? (
                     <img
-                      src={lure.imageUrl}
+                      src={lure.image_url}
                       alt={lure.name}
                       className="w-full h-full object-cover"
                     />
@@ -195,7 +197,7 @@ export default function LuresPage() {
                     <div className="flex items-center space-x-2">
                       <DollarSign className="w-4 h-4 text-green-600" />
                       <span className="font-semibold text-lg">
-                        {formatPrice(lure.currentPrice)}
+                        {formatPrice(lure.current_price || lure.price)}
                       </span>
                     </div>
                     {lure.priceChange !== null && (
@@ -242,7 +244,8 @@ export default function LuresPage() {
                 </CardContent>
               </Card>
             </Link>
-          ))}
+            );
+          })}
         </div>
       )}
 
