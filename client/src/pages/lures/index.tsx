@@ -161,13 +161,8 @@ export default function LuresPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
           {filteredLures.map((lure: Lure) => {
-            // Create URL-safe slug with proper encoding for special characters
-            const createSlug = (text: string) => {
-              return encodeURIComponent(text.toLowerCase().replace(/\s+/g, '-'));
-            };
-            const slug = `${createSlug(lure.brand || '')}/${createSlug(lure.species_target || 'fishing')}/${createSlug(lure.name || '')}`;
             return (
-            <Link key={lure.id} href={`/lure/${slug}`}>
+            <Link key={lure.id} href={`/lures/${lure.id}`}>
               <Card className="cursor-pointer hover:shadow-lg transition-shadow duration-200 h-full">
                 <div className="aspect-square relative overflow-hidden rounded-t-lg">
                   {lure.image_url ? (

@@ -32,11 +32,15 @@ router.get('/lures/by-slug/:brand/:species/:name', async (req, res) => {
       LIMIT 1
     `;
     
-    let result = await db.query(query, [decodedBrand, `%${decodedName}%`]);
+    // Use direct SQL query instead of db.query for better compatibility
+    const { Pool } = require('pg');
+    const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+    
+    let result = await pool.query(query, [decodedBrand, `%${decodedName}%`]);
     
     // If not found, try with original encoded name
     if (result.rows.length === 0) {
-      result = await db.query(query, [decodedBrand, `%${name}%`]);
+      result = await pool.query(query, [decodedBrand, `%${name}%`]);
     }
     
     // If still not found, try fuzzy matching on name only
@@ -50,7 +54,7 @@ router.get('/lures/by-slug/:brand/:species/:name', async (req, res) => {
         WHERE LOWER(name) LIKE LOWER($1)
         LIMIT 1
       `;
-      result = await db.query(query, [`%${decodedName}%`]);
+      result = await pool.query(query, [`%${decodedName}%`]);
     }
     
     if (result.rows.length === 0) {
