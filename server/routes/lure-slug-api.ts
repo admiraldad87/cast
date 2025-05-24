@@ -23,12 +23,12 @@ router.get('/lure/by-slug', async (req, res) => {
       SELECT 
         l.*,
         COALESCE(
-          (SELECT MIN(lp.price) FROM lure_prices lp WHERE lp.lure_id = l.id AND lp.in_stock = true),
+          (SELECT MIN(lp.price) FROM lure_prices lp WHERE lp.lure_id = l.id),
           l.price
         ) as cheapest_price,
         (SELECT ls.name FROM lure_prices lp 
          JOIN lure_sources ls ON lp.source_id = ls.id 
-         WHERE lp.lure_id = l.id AND lp.in_stock = true 
+         WHERE lp.lure_id = l.id 
          ORDER BY lp.price ASC LIMIT 1) as cheapest_source
       FROM lures l
       WHERE 

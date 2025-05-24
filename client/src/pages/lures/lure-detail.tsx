@@ -54,8 +54,8 @@ export default function LureDetailPage() {
   // Parse the URL to get lure components
   const urlComponents = parseLureUrl(location);
   
-  // Query for lure data based on URL type
-  const { data: lure, isLoading, error } = useQuery<Lure>({
+  // Query for lure data with price tracking based on URL type
+  const { data: lure, isLoading, error } = useQuery<LureWithPricing>({
     queryKey: ['lure', urlComponents],
     queryFn: async () => {
       if (!urlComponents) {
@@ -184,17 +184,48 @@ export default function LureDetailPage() {
             )}
           </div>
 
-          {/* Price and Rating */}
+          {/* Price Tracking Section - Prominently displayed */}
+          {(lure.cheapest_price || lure.price) && (
+            <Card className="border-2 border-green-200 bg-green-50">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-green-800">
+                  <DollarSign className="h-5 w-5" />
+                  Best Price Found
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <div className="text-3xl font-bold text-green-700">
+                      ${lure.cheapest_price || lure.price}
+                    </div>
+                    {lure.cheapest_source && (
+                      <p className="text-sm text-green-600 mt-1">
+                        Available at {lure.cheapest_source}
+                      </p>
+                    )}
+                    {lure.price && lure.cheapest_price && parseFloat(lure.cheapest_price) < lure.price && (
+                      <Badge variant="secondary" className="mt-2 bg-green-100 text-green-800">
+                        Save ${(lure.price - parseFloat(lure.cheapest_price)).toFixed(2)}
+                      </Badge>
+                    )}
+                  </div>
+                  {lure.buy_url && (
+                    <Button 
+                      onClick={() => window.open(lure.buy_url, '_blank')}
+                      className="bg-green-600 hover:bg-green-700"
+                    >
+                      <ExternalLink className="h-4 w-4 mr-2" />
+                      Buy Now
+                    </Button>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Rating */}
           <div className="flex items-center space-x-4">
-            {lure.price && (
-              <div className="flex items-center">
-                <DollarSign className="h-5 w-5 text-green-600" />
-                <span className="text-2xl font-bold text-green-600">
-                  ${lure.price}
-                </span>
-              </div>
-            )}
-            
             {lure.average_rating && (
               <div className="flex items-center">
                 <Star className="h-5 w-5 text-yellow-500 fill-current" />
