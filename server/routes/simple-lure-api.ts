@@ -8,6 +8,65 @@ import { db } from "../db";
 
 const router = Router();
 
+// Get lure by slug-based URL (brand/species/name)
+router.get('/lures/by-slug/:brand/:species/:name', async (req, res) => {
+  try {
+    const { brand, species, name } = req.params;
+    
+    // Decode URL components and normalize for database lookup
+    const decodedBrand = decodeURIComponent(brand);
+    const decodedSpecies = decodeURIComponent(species);
+    const decodedName = decodeURIComponent(name);
+    
+    console.log(`🎣 Looking up lure by slug: ${decodedBrand}/${decodedSpecies}/${decodedName}`);
+    
+    // Try multiple search strategies for authentic Bass Pro/Cabela's lures
+    let query = `
+      SELECT 
+        id, name, brand, model, slug, description, image_url, price, weight, length,
+        lure_type, water_type, depth_range, season, species_target, color, 
+        hook_count, hook_size, created_at, updated_at, source_url, retailer
+      FROM lures 
+      WHERE LOWER(brand) = LOWER($1) 
+      AND (LOWER(name) LIKE LOWER($2) OR LOWER(slug) LIKE LOWER($2))
+      LIMIT 1
+    `;
+    
+    let result = await db.query(query, [decodedBrand, `%${decodedName}%`]);
+    
+    // If not found, try with original encoded name
+    if (result.rows.length === 0) {
+      result = await db.query(query, [decodedBrand, `%${name}%`]);
+    }
+    
+    // If still not found, try fuzzy matching on name only
+    if (result.rows.length === 0) {
+      query = `
+        SELECT 
+          id, name, brand, model, slug, description, image_url, price, weight, length,
+          lure_type, water_type, depth_range, season, species_target, color, 
+          hook_count, hook_size, created_at, updated_at, source_url, retailer
+        FROM lures 
+        WHERE LOWER(name) LIKE LOWER($1)
+        LIMIT 1
+      `;
+      result = await db.query(query, [`%${decodedName}%`]);
+    }
+    
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Lure not found' });
+    }
+    
+    const lure = result.rows[0];
+    console.log(`✅ Found lure: ${lure.name} by ${lure.brand}`);
+    
+    res.json(lure);
+  } catch (error) {
+    console.error('❌ Error fetching lure by slug:', error);
+    res.status(500).json({ error: 'Failed to fetch lure' });
+  }
+});
+
 // Get all lures with filtering options
 router.get('/lures', async (req, res) => {
   try {
