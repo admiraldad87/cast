@@ -53,11 +53,7 @@ export function useMenu(menuType: "main" | "header" | "admin" | "mobile" = "main
             return true; // Allow guest items to be visible to everyone without further checks
           }
           
-          // Debug info to console
-          if (process.env.NODE_ENV !== 'production') {
-            console.log(`Menu item "${item.label}" - permission level: ${item.permissionLevel}, user status:`, 
-                        { isGuestUser, isLoggedIn, hasCreatorProfile, isAdmin });
-          }
+
 
           // Permission hierarchy for non-guest items:
           // user: Only logged-in users can see
