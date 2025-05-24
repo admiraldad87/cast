@@ -18,12 +18,22 @@ router.get('/lure/by-slug', async (req, res) => {
     const makerSearch = String(maker).replace(/-/g, ' ');
     const nameSearch = String(name).replace(/-/g, ' ');
     
-    // Query database using your actual lure table structure
+    // Query database with price tracking information
     const result = await db.execute(sql`
-      SELECT * FROM lures 
+      SELECT 
+        l.*,
+        COALESCE(
+          (SELECT MIN(lp.price) FROM lure_prices lp WHERE lp.lure_id = l.id AND lp.in_stock = true),
+          l.price
+        ) as cheapest_price,
+        (SELECT ls.name FROM lure_prices lp 
+         JOIN lure_sources ls ON lp.source_id = ls.id 
+         WHERE lp.lure_id = l.id AND lp.in_stock = true 
+         ORDER BY lp.price ASC LIMIT 1) as cheapest_source
+      FROM lures l
       WHERE 
-        LOWER(brand) = LOWER(${makerSearch}) AND
-        LOWER(name) = LOWER(${nameSearch})
+        LOWER(l.brand) = LOWER(${makerSearch}) AND
+        LOWER(l.name) = LOWER(${nameSearch})
       LIMIT 1
     `);
     

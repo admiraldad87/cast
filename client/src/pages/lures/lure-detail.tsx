@@ -32,6 +32,22 @@ interface Lure {
   review_count?: number;
 }
 
+interface PriceTracking {
+  id: number;
+  price: number;
+  source_name: string;
+  last_checked_at: string;
+  in_stock: boolean;
+  url?: string;
+  lowest_price_ever?: number;
+}
+
+interface LureWithPricing extends Lure {
+  price_tracking?: PriceTracking[];
+  cheapest_price?: number;
+  cheapest_source?: string;
+}
+
 export default function LureDetailPage() {
   const [location] = useLocation();
   
