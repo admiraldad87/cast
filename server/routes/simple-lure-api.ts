@@ -116,67 +116,29 @@ router.get('/lures', async (req, res) => {
     
     console.log(`✅ Found ${result.rows.length} lures in database`);
     
-    // Get price data for each lure to enable price comparison
-    const lureIds = result.rows.map(lure => lure.id);
-    const priceQuery = `
-      SELECT 
-        lp.lure_id,
-        ls.name as retailer_name,
-        lp.price,
-        lp.currency_code,
-        lp.in_stock,
-        lp.url,
-        ls.id as source_id
-      FROM lure_prices lp
-      JOIN lure_sources ls ON lp.source_id = ls.id
-      WHERE lp.lure_id = ANY($1)
-      ORDER BY lp.lure_id, lp.price ASC
-    `;
-    
-    const pricesResult = await db.execute(priceQuery, [lureIds]);
-    const pricesByLure = pricesResult.rows.reduce((acc: any, price: any) => {
-      if (!acc[price.lure_id]) acc[price.lure_id] = [];
-      acc[price.lure_id].push(price);
-      return acc;
-    }, {});
-
     // Format the response to match frontend expectations
-    const lures = result.rows.map((lure: any) => {
-      const lurePrices = pricesByLure[lure.id] || [];
-      const minPrice = lurePrices.length > 0 ? Math.min(...lurePrices.map((p: any) => parseFloat(p.price))) : parseFloat(lure.price);
-      
-      return {
-        id: lure.id,
-        name: lure.name,
-        brand: lure.brand,
-        model: lure.model,
-        slug: lure.slug,
-        description: lure.description,
-        imageUrl: lure.image_url,
-        featuredImage: lure.image_url, // Add this field for frontend compatibility
-        price: parseFloat(lure.price),
-        currentLowestPrice: minPrice,
-        weight: lure.weight,
-        length: lure.length,
-        color: lure.color,
-        material: lure.material,
-        manufacturer: lure.manufacturer,
-        averageRating: lure.average_rating,
-        reviewCount: lure.review_count,
-        isActive: lure.is_active,
-        createdAt: lure.created_at,
-        updatedAt: lure.updated_at,
-        hasPriceData: lurePrices.length > 0,
-        prices: lurePrices.map((p: any) => ({
-          retailer: p.retailer_name,
-          price: parseFloat(p.price),
-          currency: p.currency_code,
-          inStock: p.in_stock,
-          url: p.url,
-          sourceId: p.source_id
-        }))
-      };
-    });
+    const lures = result.rows.map((lure: any) => ({
+      id: lure.id,
+      name: lure.name,
+      brand: lure.brand,
+      model: lure.model,
+      slug: lure.slug,
+      description: lure.description,
+      imageUrl: lure.image_url,
+      featuredImage: lure.image_url, // Add this field for frontend compatibility
+      price: parseFloat(lure.price),
+      weight: lure.weight,
+      length: lure.length,
+      color: lure.color,
+      material: lure.material,
+      manufacturer: lure.manufacturer,
+      averageRating: lure.average_rating,
+      reviewCount: lure.review_count,
+      isActive: lure.is_active,
+      createdAt: lure.created_at,
+      updatedAt: lure.updated_at,
+      hasPriceData: true // Simplified for now
+    }));
     
     res.json(lures);
   } catch (error) {
