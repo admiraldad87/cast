@@ -91,7 +91,7 @@ export function MobileBottomNav() {
       <motion.div 
         className="fixed bottom-0 left-0 right-0 z-50 md:hidden flex flex-col items-center"
         animate={{ 
-          height: navExpanded ? 160 : 82
+          height: navExpanded ? 160 : 70
         }}
         transition={{ 
           type: "spring", 
@@ -101,7 +101,7 @@ export function MobileBottomNav() {
         onAnimationComplete={() => {
           // Remove any gap when animation completes
           if (!navExpanded) {
-            document.body.style.paddingBottom = '82px';
+            document.body.style.paddingBottom = '70px';
           }
         }}
       >
@@ -196,7 +196,7 @@ export function MobileBottomNav() {
         </AnimatePresence>
 
         {/* Main bottom bar with 4 equal columns and centered floating action button */}
-        <div className="w-full bg-background border-t border-border h-[70px] relative pt-3">
+        <div className="w-full bg-background border-t border-border h-[70px] relative pt-6">
           {/* True 4-column layout with adjusted spacing for 2nd and 3rd items */}
           <div className="grid grid-cols-4 h-full">
             {mainNavItems.map((item, index) => {
