@@ -196,7 +196,7 @@ export function MobileBottomNav() {
         </AnimatePresence>
 
         {/* Main bottom bar with 4 equal columns and centered floating action button */}
-        <div className="w-full bg-background border-t border-border h-[70px] relative pt-6">
+        <div className="w-full bg-background border-t border-border h-[70px] relative">
           {/* True 4-column layout with adjusted spacing for 2nd and 3rd items */}
           <div className="grid grid-cols-4 h-full">
             {mainNavItems.map((item, index) => {
@@ -312,7 +312,7 @@ export function MobileBottomNav() {
                   if (navExpanded) setNavExpanded(false);
                 }, 150); // Short delay to allow clicks to register
               }}
-              className="absolute -translate-y-1/2 bg-primary shadow-lg rounded-full h-12 w-12 flex items-center justify-center border-2 border-background text-primary-foreground focus:outline-none"
+              className="absolute -translate-y-1/2 mt-3 bg-primary shadow-lg rounded-full h-12 w-12 flex items-center justify-center border-2 border-background text-primary-foreground focus:outline-none"
             >
               <Plus className="h-4 w-4" />
             </motion.button>
@@ -320,7 +320,7 @@ export function MobileBottomNav() {
           
           {/* Admin panel button - positioned absolutely on the right if user is admin */}
           {user?.isAdmin && (
-            <div className="absolute right-2 top-1">
+            <div className="absolute right-2 top-4">
               <Link href="/admin">
                 <motion.div
                   whileTap={{ scale: 0.9 }}
