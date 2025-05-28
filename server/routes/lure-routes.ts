@@ -48,17 +48,17 @@ router.put('/admin/lure-sources/:id', requireAdmin, async (req, res) => {
   try {
     const id = parseInt(req.params.id);
     const validatedData = insertLureSourceSchema.parse(req.body);
-    
+
     const [updatedSource] = await db
       .update(lureSources)
       .set({ ...validatedData, updatedAt: new Date() })
       .where(eq(lureSources.id, id))
       .returning();
-    
+
     if (!updatedSource) {
       return res.status(404).json({ message: 'Lure source not found' });
     }
-    
+
     res.json(updatedSource);
   } catch (error) {
     console.error('Error updating lure source:', error);
@@ -70,16 +70,16 @@ router.put('/admin/lure-sources/:id', requireAdmin, async (req, res) => {
 router.delete('/admin/lure-sources/:id', requireAdmin, async (req, res) => {
   try {
     const id = parseInt(req.params.id);
-    
+
     const [deletedSource] = await db
       .delete(lureSources)
       .where(eq(lureSources.id, id))
       .returning();
-    
+
     if (!deletedSource) {
       return res.status(404).json({ message: 'Lure source not found' });
     }
-    
+
     res.json({ message: 'Lure source deleted successfully' });
   } catch (error) {
     console.error('Error deleting lure source:', error);
@@ -91,16 +91,16 @@ router.delete('/admin/lure-sources/:id', requireAdmin, async (req, res) => {
 router.post('/admin/lure-sources/:id/test', requireAdmin, async (req, res) => {
   try {
     const id = parseInt(req.params.id);
-    
+
     const [source] = await db.select().from(lureSources).where(eq(lureSources.id, id));
     if (!source) {
       return res.status(404).json({ message: 'Lure source not found' });
     }
-    
+
     const startTime = Date.now();
     let success = false;
     let error = null;
-    
+
     try {
       // Simple API test - try to fetch from the base URL
       const response = await fetch(source.baseUrl, {
@@ -110,7 +110,7 @@ router.post('/admin/lure-sources/:id/test', requireAdmin, async (req, res) => {
           ...(source.apiKey && { 'Authorization': `Bearer ${source.apiKey}` })
         }
       });
-      
+
       success = response.ok;
       if (!success) {
         error = `HTTP ${response.status}: ${response.statusText}`;
@@ -118,9 +118,9 @@ router.post('/admin/lure-sources/:id/test', requireAdmin, async (req, res) => {
     } catch (fetchError: any) {
       error = fetchError.message;
     }
-    
+
     const responseTime = Date.now() - startTime;
-    
+
     // Log the test result
     await db.insert(sourceApiLogs).values({
       sourceId: id,
@@ -133,7 +133,7 @@ router.post('/admin/lure-sources/:id/test', requireAdmin, async (req, res) => {
       requestData: JSON.stringify({ type: 'connection_test' }),
       responseData: success ? 'Connection successful' : error
     });
-    
+
     // Update source stats
     await db
       .update(lureSources)
@@ -144,7 +144,7 @@ router.post('/admin/lure-sources/:id/test', requireAdmin, async (req, res) => {
         updatedAt: new Date()
       })
       .where(eq(lureSources.id, id));
-    
+
     res.json({
       success,
       responseTime,
@@ -177,7 +177,7 @@ router.get('/admin/lures', requireAdmin, async (req, res) => {
       .from(lures)
       .leftJoin(lureSources, eq(lures.sourceId, lureSources.id))
       .orderBy(desc(lures.createdAt));
-    
+
     res.json(luresWithSources);
   } catch (error) {
     console.error('Error fetching lures:', error);
@@ -202,17 +202,17 @@ router.put('/admin/lures/:id', requireAdmin, async (req, res) => {
   try {
     const id = parseInt(req.params.id);
     const validatedData = insertLureSchema.parse(req.body);
-    
+
     const [updatedLure] = await db
       .update(lures)
       .set({ ...validatedData, updatedAt: new Date() })
       .where(eq(lures.id, id))
       .returning();
-    
+
     if (!updatedLure) {
       return res.status(404).json({ message: 'Lure not found' });
     }
-    
+
     res.json(updatedLure);
   } catch (error) {
     console.error('Error updating lure:', error);
@@ -229,14 +229,14 @@ router.get('/lures', async (req, res) => {
     const limit = parseInt(req.query.limit as string) || 20;
     const type = req.query.type as string;
     const search = req.query.search as string;
-    
+
     let query = db.select().from(lures);
     let whereConditions = [eq(lures.isVerified, true)];
-    
+
     if (type) {
       whereConditions.push(eq(lures.type, type as any));
     }
-    
+
     if (search) {
       const searchCondition = or(
         ilike(lures.name, `%${search}%`),
@@ -246,13 +246,13 @@ router.get('/lures', async (req, res) => {
         whereConditions.push(searchCondition);
       }
     }
-    
+
     const luresList = await db.select().from(lures)
       .where(whereConditions.length > 0 ? and(...whereConditions) : undefined)
       .orderBy(desc(lures.createdAt))
       .limit(limit)
       .offset((page - 1) * limit);
-    
+
     res.json(luresList);
   } catch (error) {
     console.error('Error fetching lures:', error);
@@ -264,12 +264,12 @@ router.get('/lures', async (req, res) => {
 router.get('/lures/:id', async (req, res) => {
   try {
     const id = parseInt(req.params.id);
-    
+
     const [lure] = await db.select().from(lures).where(eq(lures.id, id));
     if (!lure) {
       return res.status(404).json({ message: 'Lure not found' });
     }
-    
+
     // Get current prices
     const prices = await db
       .select({
@@ -285,7 +285,7 @@ router.get('/lures/:id', async (req, res) => {
       .leftJoin(lureSources, eq(lurePrices.sourceId, lureSources.id))
       .where(eq(lurePrices.lureId, id))
       .orderBy(lurePrices.price);
-    
+
     // Get recent reviews
     const reviews = await db
       .select()
@@ -293,7 +293,7 @@ router.get('/lures/:id', async (req, res) => {
       .where(and(eq(lureReviews.lureId, id), eq(lureReviews.isVerified, true)))
       .orderBy(desc(lureReviews.createdAt))
       .limit(5);
-    
+
     res.json({
       ...lure,
       prices,
@@ -315,7 +315,7 @@ router.get('/lures/:id/price-history', async (req, res) => {
   try {
     const id = parseInt(req.params.id);
     const days = parseInt(req.query.days as string) || 30;
-    
+
     const history = await db
       .select({
         price: lurePriceHistory.price,
@@ -332,7 +332,7 @@ router.get('/lures/:id/price-history', async (req, res) => {
         sql`${lurePriceHistory.recordedAt} > NOW() - INTERVAL '${days} days'`
       ))
       .orderBy(desc(lurePriceHistory.recordedAt));
-    
+
     res.json(history);
   } catch (error) {
     console.error('Error fetching price history:', error);
@@ -346,13 +346,13 @@ router.post('/lures/:id/price-alerts', requireAuth, async (req, res) => {
     const lureId = parseInt(req.params.id);
     const { targetPrice } = req.body;
     const userId = req.user!.id;
-    
+
     const [alert] = await db.insert(lurePriceAlerts).values({
       userId,
       lureId,
       targetPrice
     }).returning();
-    
+
     res.status(201).json(alert);
   } catch (error) {
     console.error('Error creating price alert:', error);
@@ -367,13 +367,13 @@ router.post('/lures/:id/reviews', requireAuth, async (req, res) => {
   try {
     const lureId = parseInt(req.params.id);
     const userId = req.user!.id;
-    
+
     const validatedData = insertLureReviewSchema.parse({
       ...req.body,
       lureId,
       userId
     });
-    
+
     const [review] = await db.insert(lureReviews).values(validatedData).returning();
     res.status(201).json(review);
   } catch (error) {

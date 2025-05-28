@@ -50,10 +50,10 @@ interface LureWithPricing extends Lure {
 
 export default function LureDetailPage() {
   const [location] = useLocation();
-  
+
   // Parse the URL to get lure components
   const urlComponents = parseLureUrl(location);
-  
+
   // Query for lure data with price tracking based on URL type
   const { data: lure, isLoading, error } = useQuery<LureWithPricing>({
     queryKey: ['lure', urlComponents],
@@ -61,7 +61,7 @@ export default function LureDetailPage() {
       if (!urlComponents) {
         throw new Error('Invalid lure URL');
       }
-      
+
       let url: string;
       if (urlComponents.id) {
         // Handle /lures/123 format
@@ -77,7 +77,7 @@ export default function LureDetailPage() {
       } else {
         throw new Error('Invalid URL format');
       }
-      
+
       const response = await fetch(url);
       if (!response.ok) {
         throw new Error('Lure not found');
@@ -153,7 +153,7 @@ export default function LureDetailPage() {
               )}
             </CardContent>
           </Card>
-          
+
           {/* Product Actions */}
           <div className="space-y-2">
             {lure.buy_url && (
@@ -369,3 +369,9 @@ export default function LureDetailPage() {
     </div>
   );
 }
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
+import { Star, ArrowLeft, DollarSign, Package, Zap, Target, Calendar, Tag } from "lucide-react";
+import LurePriceChart from "@/components/lures/LurePriceChart";

@@ -24,6 +24,8 @@ import { initializeDefaultBadges } from './services/initial-badges';
 import wordpressRoutes from './routes/wordpress';
 import creekRoutes from './routes/creek-routes';
 import mediaLibraryRoutes from './routes/media-library-routes';
+import priceTrackerRoutes from './routes/price-tracker-routes';
+import lurePriceRoutes from './routes/lure-price-routes';
 
 // Run scoring every 15 days at midnight
 new CronJob('0 0 */15 * *', calculateCreatorScores, null, true);
@@ -256,10 +258,10 @@ if (isProduction) {
       // Initialize the scheduler for baseline calculations
       console.log('Initializing background job scheduler...');
       initScheduler();
-      
+
       // Start the price scraper job for twice-daily price checks
       startPriceScraperJob();
-      
+
       // Start the automated lure price updater (every 6 hours)
       startLurePriceUpdater();
 
@@ -407,4 +409,6 @@ if (isProduction) {
   app.use(wordpressRoutes);
   app.use(creekRoutes);
   app.use(mediaLibraryRoutes);
+  app.use('/api', priceTrackerRoutes);
+  app.use('/api', lurePriceRoutes);
 }
