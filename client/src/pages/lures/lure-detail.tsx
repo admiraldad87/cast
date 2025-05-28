@@ -369,9 +369,3 @@ export default function LureDetailPage() {
     </div>
   );
 }
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
-import { Star, ArrowLeft, DollarSign, Package, Zap, Target, Calendar, Tag } from "lucide-react";
-import LurePriceChart from "@/components/lures/LurePriceChart";
