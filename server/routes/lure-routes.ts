@@ -270,7 +270,7 @@ router.get('/lures/:id', async (req, res) => {
       return res.status(404).json({ message: 'Lure not found' });
     }
 
-    // Get current prices
+    // Get current prices for this lure with source information
     const prices = await db
       .select({
         id: lurePrices.id,
@@ -278,13 +278,32 @@ router.get('/lures/:id', async (req, res) => {
         currency: lurePrices.currency,
         isInStock: lurePrices.isInStock,
         productUrl: lurePrices.productUrl,
+        lastChecked: lurePrices.lastChecked,
         sourceName: lureSources.name,
-        lastChecked: lurePrices.lastChecked
+        sourceLogo: lureSources.logo
       })
       .from(lurePrices)
       .leftJoin(lureSources, eq(lurePrices.sourceId, lureSources.id))
       .where(eq(lurePrices.lureId, id))
       .orderBy(lurePrices.price);
+
+    // Format price tracking data for frontend
+    const priceTracking = prices.map(p => ({
+      id: p.id,
+      price: parseFloat(p.price),
+      source_name: p.sourceName,
+      source_logo: p.sourceLogo,
+      url: p.productUrl,
+      in_stock: p.isInStock,
+      last_checked_at: p.lastChecked,
+      currency: p.currency || 'USD'
+    }));
+
+    // Calculate cheapest price info
+    const inStockPrices = priceTracking.filter(p => p.in_stock);
+    const cheapestPrice = inStockPrices.length > 0 ? Math.min(...inStockPrices.map(p => p.price)) : null;
+    const cheapestSource = inStockPrices.length > 0 ? 
+      inStockPrices.find(p => p.price === cheapestPrice)?.source_name : null;
 
     // Get recent reviews
     const reviews = await db

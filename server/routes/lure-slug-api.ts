@@ -46,10 +46,66 @@ router.get('/lure/by-slug', async (req, res) => {
     // Get all retailer pricing data for price comparison
     const priceTracking = await db.execute(sql`
       SELECT 
+        lp.id,
         CAST(lp.price AS FLOAT) as price,
         lp.url,
         lp.in_stock,
         lp.last_checked_at,
+        ls.name as source_name,
+        ls.logo as source_logo,
+        lp.currency
+      FROM lure_prices lp
+      JOIN lure_sources ls ON lp.source_id = ls.id
+      WHERE lp.lure_id = ${lure.id}
+      ORDER BY lp.price ASC
+    `);
+    
+    // Format price tracking data
+    const formattedPriceTracking = priceTracking.rows.map(row => ({
+      id: row.id,
+      price: row.price,
+      source_name: row.source_name,
+      source_logo: row.source_logo,
+      url: row.url,
+      in_stock: row.in_stock,
+      last_checked_at: row.last_checked_at,
+      currency: row.currency || 'USD'
+    }));
+    
+    // Also get price history for the chart
+    const priceHistory = await db.execute(sql`
+      SELECT 
+        CAST(lph.price AS FLOAT) as price,
+        lph.recorded_at,
+        ls.name as source_name
+      FROM lure_price_history lph
+      JOIN lure_sources ls ON lph.source_id = ls.id  
+      WHERE lph.lure_id = ${lure.id}
+      ORDER BY lph.recorded_at DESC
+      LIMIT 100
+    `);
+    
+    // Group price history by source for the chart
+    const historyBySource = {};
+    priceHistory.rows.forEach(row => {
+      if (!historyBySource[row.source_name]) {
+        historyBySource[row.source_name] = [];
+      }
+      historyBySource[row.source_name].push({
+        date: row.recorded_at,
+        price: row.price
+      });
+    });
+    
+    return res.json({
+      ...lure,
+      price_tracking: formattedPriceTracking,
+      cheapest_price: formattedPriceTracking.length > 0 ? 
+        Math.min(...formattedPriceTracking.filter(p => p.in_stock).map(p => p.price)) : null,
+      cheapest_source: formattedPriceTracking.length > 0 ? 
+        formattedPriceTracking.filter(p => p.in_stock).sort((a, b) => a.price - b.price)[0]?.source_name : null,
+      history_by_source: historyBySource
+    });
         ls.name as source_name,
         ls.logo_url as source_logo
       FROM lure_prices lp

@@ -229,7 +229,7 @@ export default function LureDetailPage() {
       </div>
 
       {/* Price Comparison Chart - Full width on mobile */}
-      {lure.price_tracking && lure.price_tracking.length > 0 && (
+      {(lure.price_tracking && lure.price_tracking.length > 0) && (
         <div className="mt-6">
           <Card className="border-2 border-blue-200">
             <CardHeader className="pb-3">
@@ -344,6 +344,9 @@ export default function LureDetailPage() {
                           Price range: ${(sortedPrices[sortedPrices.length - 1].price - sortedPrices[0].price).toFixed(2)} difference
                         </div>
                       )}
+                      <div className="text-xs text-gray-500 text-center mt-1">
+                        Total retailers tracked: {lure.price_tracking.length}
+                      </div>
                     </div>
                   </div>
                 );
