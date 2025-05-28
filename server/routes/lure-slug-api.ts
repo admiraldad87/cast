@@ -1,3 +1,4 @@
+
 import { Router } from 'express';
 import { db } from '../db';
 import { sql } from 'drizzle-orm';
@@ -18,30 +19,34 @@ router.get('/lure/by-slug', async (req, res) => {
     const makerSearch = String(maker).replace(/-/g, ' ');
     const nameSearch = String(name).replace(/-/g, ' ');
     
+    console.log(`🎣 Looking up lure by slug: ${makerSearch}/${speciesSearch}/${nameSearch}`);
+    
     // Query database with price tracking information
     const result = await db.execute(sql`
       SELECT 
         l.*,
         COALESCE(
-          (SELECT MIN(lp.price) FROM lure_prices lp WHERE lp.lure_id = l.id),
-          l.price
+          (SELECT MIN(CAST(lp.price AS FLOAT)) FROM lure_prices lp WHERE lp.lure_id = l.id),
+          CAST(l.price AS FLOAT)
         ) as cheapest_price,
         (SELECT ls.name FROM lure_prices lp 
          JOIN lure_sources ls ON lp.source_id = ls.id 
          WHERE lp.lure_id = l.id 
-         ORDER BY lp.price ASC LIMIT 1) as cheapest_source
+         ORDER BY CAST(lp.price AS FLOAT) ASC LIMIT 1) as cheapest_source
       FROM lures l
       WHERE 
         LOWER(l.brand) = LOWER(${makerSearch}) AND
-        LOWER(l.name) = LOWER(${nameSearch})
+        LOWER(l.name) LIKE LOWER(${'%' + nameSearch + '%'})
       LIMIT 1
     `);
     
     if (result.rows.length === 0) {
+      console.log(`❌ Lure not found for: ${makerSearch}/${nameSearch}`);
       return res.status(404).json({ error: 'Lure not found' });
     }
     
     const lure = result.rows[0];
+    console.log(`✅ Found lure: ${lure.name} by ${lure.brand}`);
     
     // Get all retailer pricing data for price comparison
     const priceTracking = await db.execute(sql`
@@ -57,7 +62,7 @@ router.get('/lure/by-slug', async (req, res) => {
       FROM lure_prices lp
       JOIN lure_sources ls ON lp.source_id = ls.id
       WHERE lp.lure_id = ${lure.id}
-      ORDER BY lp.price ASC
+      ORDER BY CAST(lp.price AS FLOAT) ASC
     `);
     
     // Format price tracking data
