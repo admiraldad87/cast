@@ -225,7 +225,8 @@ export default function LureDetailPage() {
             </Card>
           )}
 
-          </div>
+        </div>
+      </div>
 
       {/* Price Comparison Chart - Full width on mobile */}
       {lure.price_tracking && lure.price_tracking.length > 0 && (
