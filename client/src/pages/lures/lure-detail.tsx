@@ -224,46 +224,120 @@ export default function LureDetailPage() {
             </Card>
           )}
 
-          {/* Multi-Retailer Price Comparison */}
+          {/* Price Comparison Chart */}
           {lure.price_tracking && lure.price_tracking.length > 0 && (
-            <Card>
+            <Card className="border-2 border-blue-200">
               <CardHeader>
-                <CardTitle className="flex items-center gap-2">
+                <CardTitle className="flex items-center gap-2 text-blue-800">
                   <DollarSign className="h-5 w-5" />
-                  Price Comparison Across Retailers
+                  Price Comparison Chart - Lowest to Highest
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {lure.price_tracking.map((tracking, index) => (
-                    <div key={index} className="flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50">
-                      <div className="flex-1">
-                        <div className="font-semibold text-gray-900">{tracking.source_name}</div>
-                        <div className="text-2xl font-bold text-blue-600">${tracking.price.toFixed(2)}</div>
-                        <div className="text-xs text-gray-500">
-                          Last checked: {new Date(tracking.last_checked_at).toLocaleDateString()}
-                        </div>
-                        <div className={`text-xs font-medium ${tracking.in_stock ? 'text-green-600' : 'text-red-600'}`}>
-                          {tracking.in_stock ? '✓ In Stock' : '✗ Out of Stock'}
-                        </div>
+                {/* Sort prices from lowest to highest */}
+                {(() => {
+                  const sortedPrices = [...lure.price_tracking]
+                    .filter(p => p.in_stock) // Only show in-stock items
+                    .sort((a, b) => a.price - b.price);
+                  
+                  const outOfStockPrices = lure.price_tracking.filter(p => !p.in_stock);
+                  const highestPrice = Math.max(...sortedPrices.map(p => p.price));
+                  
+                  return (
+                    <div className="space-y-4">
+                      {/* In Stock Prices - Sorted Chart */}
+                      <div className="space-y-3">
+                        <h4 className="font-semibold text-green-700 flex items-center gap-2">
+                          <span className="w-3 h-3 bg-green-500 rounded-full"></span>
+                          Available Now ({sortedPrices.length} retailers)
+                        </h4>
+                        {sortedPrices.map((tracking, index) => {
+                          const isLowest = index === 0;
+                          const barWidth = (tracking.price / highestPrice) * 100;
+                          
+                          return (
+                            <div key={`stock-${index}`} className={`relative p-4 rounded-lg border-2 ${isLowest ? 'border-green-500 bg-green-50' : 'border-gray-200 bg-gray-50'}`}>
+                              {isLowest && (
+                                <div className="absolute -top-2 left-4">
+                                  <Badge className="bg-green-600 text-white">BEST PRICE</Badge>
+                                </div>
+                              )}
+                              
+                              <div className="flex items-center justify-between mb-2">
+                                <div className="flex items-center gap-3">
+                                  <div className="font-bold text-lg text-gray-900">{tracking.source_name}</div>
+                                  <div className="text-2xl font-bold text-green-600">${tracking.price.toFixed(2)}</div>
+                                  {index === 0 && sortedPrices.length > 1 && (
+                                    <Badge variant="secondary" className="bg-green-100 text-green-800">
+                                      Save ${(sortedPrices[sortedPrices.length - 1].price - tracking.price).toFixed(2)}
+                                    </Badge>
+                                  )}
+                                </div>
+                                {tracking.url && (
+                                  <Button 
+                                    onClick={() => window.open(tracking.url, '_blank')}
+                                    className={isLowest ? 'bg-green-600 hover:bg-green-700' : 'bg-blue-600 hover:bg-blue-700'}
+                                  >
+                                    <ExternalLink className="h-4 w-4 mr-2" />
+                                    Buy Now
+                                  </Button>
+                                )}
+                              </div>
+                              
+                              {/* Price bar visualization */}
+                              <div className="w-full bg-gray-200 rounded-full h-3 mb-2">
+                                <div 
+                                  className={`h-3 rounded-full transition-all duration-500 ${isLowest ? 'bg-green-500' : 'bg-blue-500'}`}
+                                  style={{ width: `${barWidth}%` }}
+                                ></div>
+                              </div>
+                              
+                              <div className="flex justify-between text-xs text-gray-500">
+                                <span>Last updated: {new Date(tracking.last_checked_at).toLocaleDateString()}</span>
+                                <span>#{index + 1} of {sortedPrices.length} available</span>
+                              </div>
+                            </div>
+                          );
+                        })}
                       </div>
-                      {tracking.url && tracking.in_stock && (
-                        <Button 
-                          size="sm" 
-                          variant="outline"
-                          onClick={() => window.open(tracking.url, '_blank')}
-                          className="ml-4"
-                        >
-                          <ExternalLink className="h-3 w-3 mr-1" />
-                          View
-                        </Button>
+                      
+                      {/* Out of Stock Prices */}
+                      {outOfStockPrices.length > 0 && (
+                        <div className="space-y-3 mt-6">
+                          <h4 className="font-semibold text-red-700 flex items-center gap-2">
+                            <span className="w-3 h-3 bg-red-500 rounded-full"></span>
+                            Currently Out of Stock ({outOfStockPrices.length} retailers)
+                          </h4>
+                          {outOfStockPrices.map((tracking, index) => (
+                            <div key={`out-${index}`} className="relative p-3 rounded-lg border border-red-200 bg-red-50 opacity-60">
+                              <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-3">
+                                  <div className="font-medium text-gray-700">{tracking.source_name}</div>
+                                  <div className="text-lg font-bold text-gray-500">${tracking.price.toFixed(2)}</div>
+                                  <Badge variant="destructive">Out of Stock</Badge>
+                                </div>
+                                <div className="text-xs text-gray-500">
+                                  Last seen: {new Date(tracking.last_checked_at).toLocaleDateString()}
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
                       )}
+                      
+                      <div className="mt-6 p-3 bg-blue-50 rounded-lg">
+                        <div className="text-sm text-blue-800 text-center font-medium">
+                          💡 Prices are automatically updated every 6 hours from verified retailers
+                        </div>
+                        {sortedPrices.length > 1 && (
+                          <div className="text-xs text-blue-600 text-center mt-1">
+                            Price difference: ${(sortedPrices[sortedPrices.length - 1].price - sortedPrices[0].price).toFixed(2)} between lowest and highest
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  ))}
-                </div>
-                <div className="mt-4 text-sm text-gray-600 text-center">
-                  Prices are automatically updated every 6 hours from authentic retailer data
-                </div>
+                  );
+                })()}
               </CardContent>
             </Card>
           )}
