@@ -244,10 +244,10 @@ export default function LureDetailPage() {
                 const sortedPrices = [...lure.price_tracking]
                   .filter(p => p.in_stock) // Only show in-stock items
                   .sort((a, b) => a.price - b.price);
-                
+
                 const outOfStockPrices = lure.price_tracking.filter(p => !p.in_stock);
                 const highestPrice = Math.max(...sortedPrices.map(p => p.price));
-                
+
                 return (
                   <div className="space-y-4">
                     {/* In Stock Prices - Mobile Optimized */}
@@ -259,7 +259,7 @@ export default function LureDetailPage() {
                       {sortedPrices.map((tracking, index) => {
                         const isLowest = index === 0;
                         const barWidth = (tracking.price / highestPrice) * 100;
-                        
+
                         return (
                           <div key={`stock-${index}`} className={`relative p-3 sm:p-4 rounded-lg border-2 ${isLowest ? 'border-green-500 bg-green-50' : 'border-gray-200 bg-gray-50'}`}>
                             {isLowest && (
@@ -267,7 +267,7 @@ export default function LureDetailPage() {
                                 <Badge className="bg-green-600 text-white text-xs">BEST PRICE</Badge>
                               </div>
                             )}
-                            
+
                             {/* Mobile-first layout */}
                             <div className="space-y-3">
                               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
@@ -291,7 +291,7 @@ export default function LureDetailPage() {
                                   </Button>
                                 )}
                               </div>
-                              
+
                               {/* Price bar visualization */}
                               <div className="w-full bg-gray-200 rounded-full h-2 sm:h-3">
                                 <div 
@@ -299,7 +299,7 @@ export default function LureDetailPage() {
                                   style={{ width: `${barWidth}%` }}
                                 ></div>
                               </div>
-                              
+
                               <div className="flex flex-col sm:flex-row sm:justify-between text-xs text-gray-500 gap-1">
                                 <span>Updated: {new Date(tracking.last_checked_at).toLocaleDateString()}</span>
                                 <span>#{index + 1} of {sortedPrices.length} available</span>
@@ -309,7 +309,7 @@ export default function LureDetailPage() {
                         );
                       })}
                     </div>
-                      
+
                       {/* Out of Stock Prices */}
                     {outOfStockPrices.length > 0 && (
                       <div className="space-y-3 mt-6">
@@ -333,7 +333,7 @@ export default function LureDetailPage() {
                         ))}
                       </div>
                     )}
-                    
+
                     <div className="mt-6 p-3 bg-blue-50 rounded-lg">
                       <div className="text-sm text-blue-800 text-center font-medium">
                         💡 Prices updated every 6 hours from verified retailers
