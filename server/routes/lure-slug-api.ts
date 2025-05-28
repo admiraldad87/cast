@@ -106,19 +106,6 @@ router.get('/lure/by-slug', async (req, res) => {
         formattedPriceTracking.filter(p => p.in_stock).sort((a, b) => a.price - b.price)[0]?.source_name : null,
       history_by_source: historyBySource
     });
-        ls.name as source_name,
-        ls.logo_url as source_logo
-      FROM lure_prices lp
-      JOIN lure_sources ls ON lp.source_id = ls.id
-      WHERE lp.lure_id = ${lure.id}
-      ORDER BY CAST(lp.price AS FLOAT) ASC
-    `);
-    
-    // Return lure with pricing data
-    res.json({
-      ...lure,
-      price_tracking: priceTracking.rows
-    });
     
   } catch (error) {
     console.error('Error fetching lure by slug:', error);
