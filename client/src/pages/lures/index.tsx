@@ -168,7 +168,7 @@ export default function LuresPage() {
               const name = (lure.name || '').toLowerCase().replace(/[^a-z0-9]/g, '-').replace(/--+/g, '-');
               return `/lure/${species}/${brand}/${name}`;
             };
-            
+
             return (
             <Link key={lure.id} href={createSeoUrl(lure)}>
               <Card className="cursor-pointer hover:shadow-lg transition-shadow duration-200 h-full">

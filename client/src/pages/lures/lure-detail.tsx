@@ -64,8 +64,8 @@ export default function LureDetailPage() {
 
       let url: string;
       if (urlComponents.id) {
-        // Handle /lures/123 format
-        url = `/api/lure/${urlComponents.id}`;
+        // Handle /lures/123 format - use the main lure routes API
+        url = `/api/lures/${urlComponents.id}`;
       } else if (urlComponents.species && urlComponents.maker && urlComponents.name) {
         // Handle /lure/species/maker/name format
         const query = buildLureSearchQuery({
@@ -132,6 +132,11 @@ export default function LureDetailPage() {
       </div>
     );
   }
+
+  // Debug logging for price tracking data
+  console.log('Lure data:', lure);
+  console.log('Price tracking data:', lure.price_tracking);
+  console.log('Prices data:', lure.prices);
 
   return (
     <div className="container mx-auto px-2 sm:px-4 py-4 sm:py-8">
@@ -229,25 +234,38 @@ export default function LureDetailPage() {
       </div>
 
       {/* Price Comparison Chart - Full width on mobile */}
-      {(lure.price_tracking && lure.price_tracking.length > 0) && (
-        <div className="mt-6">
-          <Card className="border-2 border-blue-200">
-            <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2 text-blue-800 text-lg sm:text-xl">
-                <DollarSign className="h-5 w-5" />
-                Price Comparison - Lowest to Highest
-              </CardTitle>
-              <p className="text-sm text-blue-600 mt-1">Compare prices from {lure.price_tracking.length} retailers</p>
-            </CardHeader>
-            <CardContent className="p-3 sm:p-6">
-              {/* Sort prices from lowest to highest */}
-              {(() => {
-                const sortedPrices = [...lure.price_tracking]
-                  .filter(p => p.in_stock) // Only show in-stock items
-                  .sort((a, b) => a.price - b.price);
+      {(() => {
+        // Use either price_tracking or prices data, whichever is available
+        const priceData = lure.price_tracking || (lure.prices ? lure.prices.map(p => ({
+          id: p.id,
+          price: parseFloat(p.price),
+          source_name: p.sourceName,
+          source_logo: p.sourceLogo,
+          url: p.productUrl,
+          in_stock: p.isInStock,
+          last_checked_at: p.lastChecked,
+          currency: p.currency || 'USD'
+        })) : []);
+        
+        return priceData && priceData.length > 0 && (
+          <div className="mt-6">
+            <Card className="border-2 border-blue-200">
+              <CardHeader className="pb-3">
+                <CardTitle className="flex items-center gap-2 text-blue-800 text-lg sm:text-xl">
+                  <DollarSign className="h-5 w-5" />
+                  Price Comparison - Lowest to Highest
+                </CardTitle>
+                <p className="text-sm text-blue-600 mt-1">Compare prices from {priceData.length} retailers</p>
+              </CardHeader>
+              <CardContent className="p-3 sm:p-6">
+                {/* Sort prices from lowest to highest */}
+                {(() => {
+                  const sortedPrices = [...priceData]
+                    .filter(p => p.in_stock) // Only show in-stock items
+                    .sort((a, b) => a.price - b.price);
 
-                const outOfStockPrices = lure.price_tracking.filter(p => !p.in_stock);
-                const highestPrice = Math.max(...sortedPrices.map(p => p.price));
+                const outOfStockPrices = priceData.filter(p => !p.in_stock);
+                  const highestPrice = Math.max(...sortedPrices.map(p => p.price));
 
                 return (
                   <div className="space-y-4">
@@ -345,16 +363,17 @@ export default function LureDetailPage() {
                         </div>
                       )}
                       <div className="text-xs text-gray-500 text-center mt-1">
-                        Total retailers tracked: {lure.price_tracking.length}
+                        Total retailers tracked: {priceData.length}
                       </div>
                     </div>
                   </div>
                 );
-              })()}
-            </CardContent>
-          </Card>
-        </div>
-      )}
+                })()}
+              </CardContent>
+            </Card>
+          </div>
+        );
+      })()}
 
       {/* Rest of the content - mobile optimized */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">

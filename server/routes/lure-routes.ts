@@ -316,6 +316,9 @@ router.get('/lures/:id', async (req, res) => {
     res.json({
       ...lure,
       prices,
+      price_tracking: priceTracking,
+      cheapest_price: cheapestPrice,
+      cheapest_source: cheapestSource,
       reviews,
       averageRating: reviews.length > 0 
         ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length 
