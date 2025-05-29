@@ -31,6 +31,8 @@ import tutorialRoutes from "./routes/tutorial-routes";
 import { lureRoutes } from "./routes/lure-routes";
 import { simpleLureApi } from "./routes/simple-lure-api";
 import priceMonitoringRoutes from "./routes/price-monitoring-routes";
+import lureSlugApi from "./routes/lure-slug-api";
+import creatorProfileRoutes from "./routes/creator-profile";
 import { registerCreekReportsRoutes } from "./routes/creek-reports-routes";
 import { registerCreatorImportRoutes } from "./routes/creator-import-routes";
 import creatorRoutes from "./routes/creator-routes";
@@ -8447,8 +8449,15 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   
   // Register authentic lure API for Bass Pro Shops and Cabela's data
   app.use('/api', simpleLureApi);
+  
+  // Register lure slug API
+  app.use('/api', lureSlugApi);
+  
   app.use('/', creatorTypesRoutes); // Add creator types routes
   app.use('/', creatorLevelsRoutes); // Add creator levels routes
+  
+  // Register creator profile routes
+  app.use('/', creatorProfileRoutes);
   app.use('/api/auth', authRoutes);
   app.use('/api/email-diagnostics', emailDiagnosticsRoutes);
   app.use('/', featuredCastsRoutes);
