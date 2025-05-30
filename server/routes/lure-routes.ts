@@ -170,14 +170,14 @@ router.get('/admin/lures', requireAdmin, async (req, res) => {
         manufacturer: lures.manufacturer,
         description: lures.description,
         price: lures.price,
-        imageUrl: lures.imageUrl,
-        isActive: lures.isActive,
+        imageUrl: lures.image_url,
+        isActive: lures.is_active,
         featured: lures.featured,
-        averageRating: lures.averageRating,
-        reviewCount: lures.reviewCount,
-        viewCount: lures.viewCount,
-        createdAt: lures.createdAt,
-        updatedAt: lures.updatedAt
+        averageRating: lures.average_rating,
+        reviewCount: lures.review_count,
+        viewCount: lures.view_count,
+        createdAt: lures.created_at,
+        updatedAt: lures.updated_at
       })
       .from(lures)
       .orderBy(desc(lures.createdAt));
