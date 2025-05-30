@@ -17,6 +17,7 @@ import Collections from "@/pages/collections";
 import EditCreator from "@/pages/edit-creator";
 import AdminLayout from "./components/admin/layout";
 import AdminPage from "@/pages/admin";
+import AdminLuresPage from "@/pages/admin/lures";
 import MaintenancePage from "./pages/maintenance";
 import { useUser } from "@/hooks/use-user";
 import { useToast } from "@/hooks/use-toast";
@@ -91,6 +92,16 @@ function Router() {
         component={() => (
           <ProtectedRoute
             component={AdminPage}
+            requireAdmin
+            layout={AdminLayout}
+          />
+        )}
+      />
+      <Route
+        path="/admin/lures"
+        component={() => (
+          <ProtectedRoute
+            component={AdminLuresPage}
             requireAdmin
             layout={AdminLayout}
           />

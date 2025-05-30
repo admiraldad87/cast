@@ -9,8 +9,6 @@ import { Badge } from '@/components/ui/badge';
 import { StarRating } from '@/components/ui/star-rating';
 import { useToast } from '@/hooks/use-toast';
 import { queryClient } from '@/lib/query-client';
-import AdminLayout from '@/components/admin/layout';
-
 export function AdminLuresPage() {
   const { toast } = useToast();
   const helmetContext = {};
@@ -148,37 +146,35 @@ export function AdminLuresPage() {
   ];
 
   return (
-    <AdminLayout>
-      <div className="space-y-6">
-        <HelmetProvider context={helmetContext}>
-          <Helmet>
-            <title>Manage Lures - Admin Dashboard</title>
-          </Helmet>
-        </HelmetProvider>
-        
-        <div className="flex flex-col md:flex-row justify-between items-center gap-4">
-          <h1 className="text-2xl font-bold">Manage Lures</h1>
-          <div className="flex gap-2 w-full md:w-auto">
-            <Input
-              placeholder="Search lures..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="max-w-sm"
-            />
-            <Button onClick={() => window.location.href = '/admin/lures/new'}>
-              Add New Lure
-            </Button>
-          </div>
+    <div className="space-y-6">
+      <HelmetProvider context={helmetContext}>
+        <Helmet>
+          <title>Manage Lures - Admin Dashboard</title>
+        </Helmet>
+      </HelmetProvider>
+      
+      <div className="flex flex-col md:flex-row justify-between items-center gap-4">
+        <h1 className="text-2xl font-bold">Manage Lures</h1>
+        <div className="flex gap-2 w-full md:w-auto">
+          <Input
+            placeholder="Search lures..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="max-w-sm"
+          />
+          <Button onClick={() => window.location.href = '/admin/lures/new'}>
+            Add New Lure
+          </Button>
         </div>
-        
-        <DataTable 
-          columns={columns} 
-          data={filteredLures}
-          isLoading={isLoading}
-          noResultsMessage={error ? "Error loading lures. Please check your permissions." : "No lures found"}
-        />
       </div>
-    </AdminLayout>
+      
+      <DataTable 
+        columns={columns} 
+        data={filteredLures}
+        isLoading={isLoading}
+        noResultsMessage={error ? "Error loading lures. Please check your permissions." : "No lures found"}
+      />
+    </div>
   );
 }
 
