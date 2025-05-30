@@ -159,29 +159,36 @@ router.post('/admin/lure-sources/:id/test', requireAdmin, async (req, res) => {
 
 // ===== ADMIN LURE MANAGEMENT =====
 
+// Test admin authentication
+router.get('/admin/test', requireAdmin, async (req, res) => {
+  res.json({ message: 'Admin authentication working!', user: req.user });
+});
+
 // Get all lures for admin management
 router.get('/admin/lures', requireAdmin, async (req, res) => {
   try {
-    // Use raw SQL to avoid Drizzle ORM issues
+    // First try a simple query to test
+    const countResult = await db.execute(sql`SELECT COUNT(*) as count FROM lures`);
+    console.log('Lure count:', countResult.rows[0]?.count);
+
+    // If count works, try the full query
     const result = await db.execute(sql`
       SELECT 
-        id, name, brand, model, type, description, image_url as "imageUrl",
-        weight, length, colors, water_type as "waterType", 
-        depth_range as "depthRange", best_seasons as "bestSeasons",
-        target_species as "targetSpecies", retrieval_tips as "retrievalTips",
-        best_conditions as "bestConditions", effectiveness_rating as "effectivenessRating",
-        source_id as "sourceId", external_id as "externalId", source_url as "sourceUrl",
-        is_verified as "isVerified", is_user_submitted as "isUserSubmitted",
-        submitted_by_user_id as "submittedByUserId", moderation_notes as "moderationNotes",
-        created_at as "createdAt", updated_at as "updatedAt"
+        id, name, brand, description, 
+        image_url, price, 
+        is_active, featured,
+        average_rating, review_count,
+        created_at, updated_at
       FROM lures 
       ORDER BY created_at DESC
+      LIMIT 50
     `);
 
+    console.log('Query successful, returning', result.rows.length, 'lures');
     res.json(result.rows);
   } catch (error) {
     console.error('Error fetching lures:', error);
-    res.status(500).json({ message: 'Failed to fetch lures' });
+    res.status(500).json({ message: 'Failed to fetch lures', error: error.message });
   }
 });
 
