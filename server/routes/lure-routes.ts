@@ -159,26 +159,30 @@ router.post('/admin/lure-sources/:id/test', requireAdmin, async (req, res) => {
 
 // ===== ADMIN LURE MANAGEMENT =====
 
-// Get all lures with source info (admin only)
+// Get all lures for admin management
 router.get('/admin/lures', requireAdmin, async (req, res) => {
   try {
-    const luresWithSources = await db
+    const allLures = await db
       .select({
         id: lures.id,
         name: lures.name,
         brand: lures.brand,
-        type: lures.type,
-        isVerified: lures.isVerified,
-        isUserSubmitted: lures.isUserSubmitted,
+        manufacturer: lures.manufacturer,
+        description: lures.description,
+        price: lures.price,
+        imageUrl: lures.imageUrl,
+        isActive: lures.isActive,
+        featured: lures.featured,
+        averageRating: lures.averageRating,
+        reviewCount: lures.reviewCount,
+        viewCount: lures.viewCount,
         createdAt: lures.createdAt,
-        sourceName: lureSources.name,
-        sourceStatus: lureSources.status
+        updatedAt: lures.updatedAt
       })
       .from(lures)
-      .leftJoin(lureSources, eq(lures.sourceId, lureSources.id))
       .orderBy(desc(lures.createdAt));
 
-    res.json(luresWithSources);
+    res.json(allLures);
   } catch (error) {
     console.error('Error fetching lures:', error);
     res.status(500).json({ message: 'Failed to fetch lures' });
