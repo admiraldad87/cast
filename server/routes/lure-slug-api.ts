@@ -58,7 +58,7 @@ router.get('/lure/by-slug', async (req, res) => {
         lp.last_checked_at,
         ls.name as source_name,
         ls.logo_url as source_logo,
-        lp.currency
+        lp.currency_code as currency
       FROM lure_prices lp
       JOIN lure_sources ls ON lp.source_id = ls.id
       WHERE lp.lure_id = ${lure.id}
