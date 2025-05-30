@@ -233,7 +233,7 @@ export default function LureDetailPage() {
         </div>
       </div>
 
-      {/* Price Comparison Chart - Full width on mobile */}
+      {/* 5 Cheapest Prices Section - Full width on mobile */}
       {(() => {
         // Use either price_tracking or prices data, whichever is available
         const priceData = lure.price_tracking || (lure.prices ? lure.prices.map(p => ({
@@ -247,36 +247,42 @@ export default function LureDetailPage() {
           currency: p.currency || 'USD'
         })) : []);
         
-        return priceData && priceData.length > 0 && (
+        // Get the 5 cheapest available prices
+        const cheapestPrices = priceData
+          .filter(p => p.in_stock) // Only in-stock items
+          .sort((a, b) => a.price - b.price)
+          .slice(0, 5); // Top 5 cheapest
+        
+        const outOfStockSources = priceData.filter(p => !p.in_stock);
+        const totalTrackedSources = priceData.length;
+        
+        return (
           <div className="mt-6">
             <Card className="border-2 border-blue-200">
               <CardHeader className="pb-3">
                 <CardTitle className="flex items-center gap-2 text-blue-800 text-lg sm:text-xl">
                   <DollarSign className="h-5 w-5" />
-                  Price Comparison - Lowest to Highest
+                  5 Cheapest Prices Available
                 </CardTitle>
-                <p className="text-sm text-blue-600 mt-1">Compare prices from {priceData.length} retailers</p>
+                <p className="text-sm text-blue-600 mt-1">
+                  {cheapestPrices.length > 0 
+                    ? `Found in ${cheapestPrices.length} of ${totalTrackedSources} tracked retailers`
+                    : `Tracking ${totalTrackedSources} retailers - currently out of stock`
+                  }
+                </p>
               </CardHeader>
               <CardContent className="p-3 sm:p-6">
-                {/* Sort prices from lowest to highest */}
-                {(() => {
-                  const sortedPrices = [...priceData]
-                    .filter(p => p.in_stock) // Only show in-stock items
-                    .sort((a, b) => a.price - b.price);
-
-                const outOfStockPrices = priceData.filter(p => !p.in_stock);
-                  const highestPrice = Math.max(...sortedPrices.map(p => p.price));
-
-                return (
+                {cheapestPrices.length > 0 ? (
                   <div className="space-y-4">
-                    {/* In Stock Prices - Mobile Optimized */}
+                    {/* Top 5 Cheapest Prices */}
                     <div className="space-y-3">
                       <h4 className="font-semibold text-green-700 flex items-center gap-2 text-sm sm:text-base">
                         <span className="w-3 h-3 bg-green-500 rounded-full"></span>
-                        Available Now ({sortedPrices.length} retailers)
+                        Best Deals Available ({cheapestPrices.length} of 5 retailers)
                       </h4>
-                      {sortedPrices.map((tracking, index) => {
+                      {cheapestPrices.map((tracking, index) => {
                         const isLowest = index === 0;
+                        const highestPrice = Math.max(...cheapestPrices.map(p => p.price));
                         const barWidth = (tracking.price / highestPrice) * 100;
 
                         return (
@@ -293,9 +299,9 @@ export default function LureDetailPage() {
                                 <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
                                   <div className="font-bold text-base sm:text-lg text-gray-900">{tracking.source_name}</div>
                                   <div className="text-xl sm:text-2xl font-bold text-green-600">${tracking.price.toFixed(2)}</div>
-                                  {index === 0 && sortedPrices.length > 1 && (
+                                  {index === 0 && cheapestPrices.length > 1 && (
                                     <Badge variant="secondary" className="bg-green-100 text-green-800 text-xs w-fit">
-                                      Save ${(sortedPrices[sortedPrices.length - 1].price - tracking.price).toFixed(2)}
+                                      Save ${(cheapestPrices[cheapestPrices.length - 1].price - tracking.price).toFixed(2)}
                                     </Badge>
                                   )}
                                 </div>
@@ -321,7 +327,7 @@ export default function LureDetailPage() {
 
                               <div className="flex flex-col sm:flex-row sm:justify-between text-xs text-gray-500 gap-1">
                                 <span>Updated: {new Date(tracking.last_checked_at).toLocaleDateString()}</span>
-                                <span>#{index + 1} of {sortedPrices.length} available</span>
+                                <span>#{index + 1} of {cheapestPrices.length} available</span>
                               </div>
                             </div>
                           </div>
@@ -329,14 +335,14 @@ export default function LureDetailPage() {
                       })}
                     </div>
 
-                      {/* Out of Stock Prices */}
-                    {outOfStockPrices.length > 0 && (
+                    {/* Out of Stock Sources */}
+                    {outOfStockSources.length > 0 && (
                       <div className="space-y-3 mt-6">
                         <h4 className="font-semibold text-red-700 flex items-center gap-2 text-sm sm:text-base">
                           <span className="w-3 h-3 bg-red-500 rounded-full"></span>
-                          Currently Out of Stock ({outOfStockPrices.length} retailers)
+                          Currently Out of Stock ({outOfStockSources.length} retailers)
                         </h4>
-                        {outOfStockPrices.map((tracking, index) => (
+                        {outOfStockSources.map((tracking, index) => (
                           <div key={`out-${index}`} className="relative p-3 rounded-lg border border-red-200 bg-red-50 opacity-60">
                             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                               <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
@@ -355,20 +361,32 @@ export default function LureDetailPage() {
 
                     <div className="mt-6 p-3 bg-blue-50 rounded-lg">
                       <div className="text-sm text-blue-800 text-center font-medium">
-                        💡 Prices updated every 6 hours from verified retailers
+                        Prices updated every 6 hours from verified retailers
                       </div>
-                      {sortedPrices.length > 1 && (
+                      {cheapestPrices.length > 1 && (
                         <div className="text-xs text-blue-600 text-center mt-1">
-                          Price range: ${(sortedPrices[sortedPrices.length - 1].price - sortedPrices[0].price).toFixed(2)} difference
+                          Price range: ${(cheapestPrices[cheapestPrices.length - 1].price - cheapestPrices[0].price).toFixed(2)} difference
                         </div>
                       )}
                       <div className="text-xs text-gray-500 text-center mt-1">
-                        Total retailers tracked: {priceData.length}
+                        Total retailers tracked: {totalTrackedSources}
                       </div>
                     </div>
                   </div>
-                );
-                })()}
+                ) : (
+                  <div className="text-center py-8">
+                    <div className="text-gray-500 mb-4">
+                      <DollarSign className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                      <p className="text-lg font-medium">Price tracking in progress</p>
+                      <p className="text-sm">We're monitoring retailers for the best prices on this lure</p>
+                    </div>
+                    <div className="bg-gray-100 rounded-lg p-4">
+                      <p className="text-sm text-gray-600">
+                        Our price tracking system checks Bass Pro Shops, Cabela's, Dick's Sporting Goods, and Walmart every 6 hours for availability and pricing updates.
+                      </p>
+                    </div>
+                  </div>
+                )}
               </CardContent>
             </Card>
           </div>
