@@ -57,7 +57,7 @@ router.get('/lure/by-slug', async (req, res) => {
         lp.in_stock,
         lp.last_checked_at,
         ls.name as source_name,
-        ls.logo as source_logo,
+        ls.logo_url as source_logo,
         lp.currency
       FROM lure_prices lp
       JOIN lure_sources ls ON lp.source_id = ls.id
