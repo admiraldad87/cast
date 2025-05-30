@@ -16,6 +16,7 @@ import Profile from "@/pages/profile";
 import Collections from "@/pages/collections";
 import EditCreator from "@/pages/edit-creator";
 import AdminLayout from "./components/admin/layout";
+import AdminPage from "@/pages/admin";
 import MaintenancePage from "./pages/maintenance";
 import { useUser } from "@/hooks/use-user";
 import { useToast } from "@/hooks/use-toast";
@@ -89,15 +90,7 @@ function Router() {
         path="/admin"
         component={() => (
           <ProtectedRoute
-            component={() => (
-              <Suspense fallback={
-                <div className="flex items-center justify-center min-h-screen">
-                  <div className="animate-spin h-8 w-8 border-4 border-primary rounded-full border-t-transparent" />
-                </div>
-              }>
-                {React.createElement(lazy(() => import("@/pages/admin")))}
-              </Suspense>
-            )}
+            component={AdminPage}
             requireAdmin
             layout={AdminLayout}
           />
