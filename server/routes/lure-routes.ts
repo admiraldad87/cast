@@ -162,27 +162,23 @@ router.post('/admin/lure-sources/:id/test', requireAdmin, async (req, res) => {
 // Get all lures for admin management
 router.get('/admin/lures', requireAdmin, async (req, res) => {
   try {
-    const allLures = await db
-      .select({
-        id: lures.id,
-        name: lures.name,
-        brand: lures.brand,
-        manufacturer: lures.manufacturer,
-        description: lures.description,
-        price: lures.price,
-        imageUrl: lures.image_url,
-        isActive: lures.is_active,
-        featured: lures.featured,
-        averageRating: lures.average_rating,
-        reviewCount: lures.review_count,
-        viewCount: lures.view_count,
-        createdAt: lures.created_at,
-        updatedAt: lures.updated_at
-      })
-      .from(lures)
-      .orderBy(desc(lures.createdAt));
+    // Use raw SQL to avoid Drizzle ORM issues
+    const result = await db.execute(sql`
+      SELECT 
+        id, name, brand, model, type, description, image_url as "imageUrl",
+        weight, length, colors, water_type as "waterType", 
+        depth_range as "depthRange", best_seasons as "bestSeasons",
+        target_species as "targetSpecies", retrieval_tips as "retrievalTips",
+        best_conditions as "bestConditions", effectiveness_rating as "effectivenessRating",
+        source_id as "sourceId", external_id as "externalId", source_url as "sourceUrl",
+        is_verified as "isVerified", is_user_submitted as "isUserSubmitted",
+        submitted_by_user_id as "submittedByUserId", moderation_notes as "moderationNotes",
+        created_at as "createdAt", updated_at as "updatedAt"
+      FROM lures 
+      ORDER BY created_at DESC
+    `);
 
-    res.json(allLures);
+    res.json(result.rows);
   } catch (error) {
     console.error('Error fetching lures:', error);
     res.status(500).json({ message: 'Failed to fetch lures' });
