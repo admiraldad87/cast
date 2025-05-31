@@ -43,6 +43,38 @@ const lureSchema = z.object({
 
 type LureFormValues = z.infer<typeof lureSchema>;
 
+// Type for admin lure response
+interface AdminLureData {
+  id: number;
+  name: string;
+  brand: string;
+  model?: string;
+  description?: string;
+  imageUrl?: string;
+  price?: string;
+  size?: string;
+  weight?: string;
+  length?: string;
+  color?: string;
+  colorDescription?: string;
+  pattern?: string;
+  hookSize?: string;
+  material?: string;
+  manufacturer?: string;
+  buyUrl?: string;
+  articleUrl?: string;
+  availabilityStatus?: string;
+  featured?: boolean;
+  isActive?: boolean;
+  averageRating?: string;
+  reviewCount?: number;
+  viewCount?: number;
+  createdAt?: string;
+  updatedAt?: string;
+  slug?: string;
+  images?: any[];
+}
+
 export function LureFormPage() {
   const { toast } = useToast();
   const [match, params] = useRoute('/admin/lures/:action/:id?');
@@ -56,8 +88,8 @@ export function LureFormPage() {
   });
   
   // Fetch lure details if editing
-  const { data: lure, isLoading: loadingLure } = useQuery({
-    queryKey: [`/api/lures/${lureId}`],
+  const { data: lure, isLoading: loadingLure } = useQuery<AdminLureData>({
+    queryKey: [`/api/admin/lures/${lureId}`],
     enabled: isEdit && !!lureId,
   });
 
@@ -83,20 +115,21 @@ export function LureFormPage() {
   // Populate form with lure data when editing
   useEffect(() => {
     if (isEdit && lure) {
+      const lureData = lure as AdminLureData;
       form.reset({
-        name: lure.name,
-        description: lure.description,
-        categoryId: lure.categoryId ? String(lure.categoryId) : '',
-        manufacturer: lure.manufacturer || '',
-        price: lure.price ? String(lure.price) : '',
-        size: lure.size || '',
-        weight: lure.weight || '',
-        color: lure.color || '',
-        hookSize: lure.hookSize || '',
-        material: lure.material || '',
-        buyUrl: lure.buyUrl || '',
-        articleUrl: lure.articleUrl || '',
-        featured: !!lure.featured,
+        name: lureData.name || '',
+        description: lureData.description || '',
+        categoryId: '', // categoryId not available in admin API response
+        manufacturer: lureData.manufacturer || '',
+        price: lureData.price ? String(lureData.price) : '',
+        size: lureData.size || '',
+        weight: lureData.weight || '',
+        color: lureData.color || '',
+        hookSize: lureData.hookSize || '',
+        material: lureData.material || '',
+        buyUrl: lureData.buyUrl || '',
+        articleUrl: lureData.articleUrl || '',
+        featured: !!lureData.featured,
       });
     }
   }, [isEdit, lure, form]);
@@ -110,8 +143,8 @@ export function LureFormPage() {
       };
 
       const url = isEdit 
-        ? `/api/lures/${lureId}` 
-        : '/api/lures';
+        ? `/api/admin/lures/${lureId}` 
+        : '/api/admin/lures';
       
       const method = isEdit ? 'PUT' : 'POST';
 
