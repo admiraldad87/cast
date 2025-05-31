@@ -18,7 +18,7 @@ import EditCreator from "@/pages/edit-creator";
 import AdminLayout from "./components/admin/layout";
 import AdminPage from "@/pages/admin";
 import AdminLuresPage from "@/pages/admin/lures";
-import { SimpleLureFormPage } from "@/pages/admin/lure-form-simple";
+import { LureFormPage } from "@/pages/admin/lure-form";
 import MaintenancePage from "./pages/maintenance";
 import { useUser } from "@/hooks/use-user";
 import { useToast } from "@/hooks/use-toast";
@@ -114,7 +114,7 @@ function Router() {
         path="/admin/lures/add"
         component={() => (
           <ProtectedRoute
-            component={SimpleLureFormPage}
+            component={LureFormPage}
             requireAdmin
             layout={AdminLayout}
           />
@@ -124,7 +124,7 @@ function Router() {
         path="/admin/lures/edit/:id"
         component={() => (
           <ProtectedRoute
-            component={SimpleLureFormPage}
+            component={LureFormPage}
             requireAdmin
             layout={AdminLayout}
           />

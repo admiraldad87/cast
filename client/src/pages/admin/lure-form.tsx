@@ -7,28 +7,16 @@ import * as z from 'zod';
 import { Helmet } from 'react-helmet';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { 
-  Form, 
-  FormControl, 
-  FormDescription, 
-  FormField, 
-  FormItem, 
-  FormLabel, 
-  FormMessage 
-} from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
-import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Checkbox } from '@/components/ui/checkbox';
 import { useToast } from '@/hooks/use-toast';
-import AdminLayout from '@/components/admin/layout';
+import { queryClient } from '@/lib/queryClient';
 
-// Lure form schema with validation
 const lureSchema = z.object({
-  name: z.string().min(2, 'Name is required').max(100),
-  description: z.string().min(10, 'Description must be at least 10 characters').max(1000),
-  categoryId: z.string().optional(),
+  name: z.string().min(1, 'Name is required'),
+  description: z.string().optional(),
   manufacturer: z.string().optional(),
   price: z.string().optional(),
   size: z.string().optional(),
@@ -43,51 +31,12 @@ const lureSchema = z.object({
 
 type LureFormValues = z.infer<typeof lureSchema>;
 
-// Type for admin lure response
-interface AdminLureData {
-  id: number;
-  name: string;
-  brand: string;
-  model?: string;
-  description?: string;
-  imageUrl?: string;
-  price?: string;
-  size?: string;
-  weight?: string;
-  length?: string;
-  color?: string;
-  colorDescription?: string;
-  pattern?: string;
-  hookSize?: string;
-  material?: string;
-  manufacturer?: string;
-  buyUrl?: string;
-  articleUrl?: string;
-  availabilityStatus?: string;
-  featured?: boolean;
-  isActive?: boolean;
-  averageRating?: string;
-  reviewCount?: number;
-  viewCount?: number;
-  createdAt?: string;
-  updatedAt?: string;
-  slug?: string;
-  images?: any[];
-}
-
 export function LureFormPage() {
   const { toast } = useToast();
   const [match, params] = useRoute('/admin/lures/:action/:id?');
   const isEdit = params?.action === 'edit';
   const lureId = params?.id;
-  const [isUploading, setIsUploading] = useState(false);
-  
-  // Fetch lure categories
-  const { data: categories } = useQuery({
-    queryKey: ['/api/lures/categories'],
-  });
-  
-  // Fetch lure details if editing
+
   const { data: lure, isLoading: loadingLure } = useQuery({
     queryKey: [`/api/admin/lures/${lureId}`],
     enabled: isEdit && !!lureId,
@@ -98,7 +47,6 @@ export function LureFormPage() {
     defaultValues: {
       name: '',
       description: '',
-      categoryId: '',
       manufacturer: '',
       price: '',
       size: '',
@@ -112,14 +60,13 @@ export function LureFormPage() {
     },
   });
 
-  // Populate form with lure data when editing
+  // Populate form when lure data loads
   useEffect(() => {
     if (isEdit && lure) {
-      const lureData = lure as AdminLureData;
+      const lureData: any = lure;
       form.reset({
         name: lureData.name || '',
         description: lureData.description || '',
-        categoryId: '', // categoryId not available in admin API response
         manufacturer: lureData.manufacturer || '',
         price: lureData.price ? String(lureData.price) : '',
         size: lureData.size || '',
@@ -138,453 +85,192 @@ export function LureFormPage() {
     try {
       const formData = {
         ...data,
-        categoryId: data.categoryId ? parseInt(data.categoryId) : null,
         price: data.price ? parseFloat(data.price) : null,
       };
 
-      const url = isEdit 
-        ? `/api/admin/lures/${lureId}` 
-        : '/api/admin/lures';
-      
+      const url = isEdit ? `/api/admin/lures/${lureId}` : '/api/admin/lures';
       const method = isEdit ? 'PUT' : 'POST';
 
       const response = await fetch(url, {
         method,
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${localStorage.getItem('token')}`,
         },
         body: JSON.stringify(formData),
       });
 
-      if (response.ok) {
-        const responseData = await response.json();
-        
-        toast({
-          title: isEdit ? 'Lure Updated' : 'Lure Created',
-          description: isEdit 
-            ? 'The lure has been successfully updated.' 
-            : 'The lure has been successfully created.',
-        });
+      if (!response.ok) {
+        throw new Error('Failed to save lure');
+      }
 
-        // Redirect to the lure list or the new lure's page
-        window.location.href = isEdit 
-          ? `/admin/lures` 
-          : `/admin/lures/edit/${responseData.id}`;
-      } else {
-        const errorData = await response.json();
-        toast({
-          title: 'Error',
-          description: errorData.error || 'Failed to save lure data.',
-          variant: 'destructive',
-        });
+      toast({
+        title: 'Success',
+        description: `Lure ${isEdit ? 'updated' : 'created'} successfully`,
+      });
+
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/lures'] });
+      
+      if (!isEdit) {
+        form.reset();
       }
     } catch (error) {
       toast({
         title: 'Error',
-        description: 'An error occurred while saving the lure.',
+        description: `Failed to ${isEdit ? 'update' : 'create'} lure`,
         variant: 'destructive',
       });
     }
   };
 
-  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (!e.target.files || e.target.files.length === 0 || !lureId) {
-      return;
-    }
-
-    const fileList = e.target.files;
-    const formData = new FormData();
-    
-    for (let i = 0; i < fileList.length; i++) {
-      formData.append('images', fileList[i]);
-    }
-
-    setIsUploading(true);
-
-    try {
-      const response = await fetch(`/api/lures/${lureId}/images`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        },
-        body: formData,
-      });
-
-      if (response.ok) {
-        toast({
-          title: 'Images Uploaded',
-          description: 'The images have been successfully uploaded.',
-        });
-        
-        // Refresh lure data to show new images
-        window.location.reload();
-      } else {
-        const errorData = await response.json();
-        toast({
-          title: 'Upload Failed',
-          description: errorData.error || 'Failed to upload images.',
-          variant: 'destructive',
-        });
-      }
-    } catch (error) {
-      toast({
-        title: 'Error',
-        description: 'An error occurred while uploading images.',
-        variant: 'destructive',
-      });
-    } finally {
-      setIsUploading(false);
-    }
-  };
+  if (loadingLure) {
+    return <div className="p-6">Loading...</div>;
+  }
 
   return (
-    <AdminLayout>
-      <div className="space-y-6">
-        <Helmet>
-          <title>{isEdit ? 'Edit Lure' : 'Add New Lure'} - Admin Dashboard</title>
-        </Helmet>
-        
-        <div className="flex justify-between items-center">
-          <h1 className="text-2xl font-bold">{isEdit ? 'Edit Lure' : 'Add New Lure'}</h1>
-          <Button variant="outline" onClick={() => window.location.href = '/admin/lures'}>
-            Back to Lures
-          </Button>
-        </div>
-        
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2">
-            <Card>
-              <CardContent className="pt-6">
-                <Form {...form}>
-                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                    <FormField
-                      control={form.control}
-                      name="name"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Lure Name</FormLabel>
-                          <FormControl>
-                            <Input placeholder="Enter lure name" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    
-                    <FormField
-                      control={form.control}
-                      name="description"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Description</FormLabel>
-                          <FormControl>
-                            <Textarea 
-                              placeholder="Describe the lure" 
-                              className="min-h-[120px]"
-                              {...field} 
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <FormField
-                        control={form.control}
-                        name="categoryId"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Category</FormLabel>
-                            <Select 
-                              onValueChange={field.onChange} 
-                              defaultValue={field.value}
-                            >
-                              <FormControl>
-                                <SelectTrigger>
-                                  <SelectValue placeholder="Select a category" />
-                                </SelectTrigger>
-                              </FormControl>
-                              <SelectContent>
-                                <SelectItem value="">None</SelectItem>
-                                {(categories as any)?.map((category: any) => (
-                                  <SelectItem 
-                                    key={category.id} 
-                                    value={category.id.toString()}
-                                  >
-                                    {category.name}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      
-                      <FormField
-                        control={form.control}
-                        name="manufacturer"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Manufacturer</FormLabel>
-                            <FormControl>
-                              <Input placeholder="Enter manufacturer name" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
-                    
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                      <FormField
-                        control={form.control}
-                        name="price"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Price ($)</FormLabel>
-                            <FormControl>
-                              <Input 
-                                type="number" 
-                                step="0.01" 
-                                placeholder="0.00" 
-                                {...field} 
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      
-                      <FormField
-                        control={form.control}
-                        name="size"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Size</FormLabel>
-                            <FormControl>
-                              <Input placeholder="e.g., 4 inches" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      
-                      <FormField
-                        control={form.control}
-                        name="weight"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Weight</FormLabel>
-                            <FormControl>
-                              <Input placeholder="e.g., 1/2 oz" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
-                    
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                      <FormField
-                        control={form.control}
-                        name="color"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Color</FormLabel>
-                            <FormControl>
-                              <Input placeholder="e.g., Fire Tiger" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      
-                      <FormField
-                        control={form.control}
-                        name="hookSize"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Hook Size</FormLabel>
-                            <FormControl>
-                              <Input placeholder="e.g., 4/0" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      
-                      <FormField
-                        control={form.control}
-                        name="material"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Material</FormLabel>
-                            <FormControl>
-                              <Input placeholder="e.g., Silicone" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
-                    
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <FormField
-                        control={form.control}
-                        name="buyUrl"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Buy URL</FormLabel>
-                            <FormControl>
-                              <Input placeholder="https://example.com/buy" {...field} />
-                            </FormControl>
-                            <FormDescription>
-                              Link where users can purchase this lure
-                            </FormDescription>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      
-                      <FormField
-                        control={form.control}
-                        name="articleUrl"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Article URL</FormLabel>
-                            <FormControl>
-                              <Input placeholder="https://example.com/article" {...field} />
-                            </FormControl>
-                            <FormDescription>
-                              Link to an article about this lure
-                            </FormDescription>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
-                    
-                    <FormField
-                      control={form.control}
-                      name="featured"
-                      render={({ field }) => (
-                        <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
-                          <div className="space-y-0.5">
-                            <FormLabel className="text-base">Featured Lure</FormLabel>
-                            <FormDescription>
-                              Featured lures will be displayed prominently on the home page
-                            </FormDescription>
-                          </div>
-                          <FormControl>
-                            <Switch
-                              checked={field.value}
-                              onCheckedChange={field.onChange}
-                            />
-                          </FormControl>
-                        </FormItem>
-                      )}
-                    />
-                    
-                    <div className="flex justify-end">
-                      <Button type="submit" className="w-full md:w-auto">
-                        {isEdit ? 'Update Lure' : 'Create Lure'}
-                      </Button>
-                    </div>
-                  </form>
-                </Form>
-              </CardContent>
-            </Card>
-          </div>
-          
-          {isEdit && (
-            <div>
-              <Card>
-                <CardContent className="pt-6">
-                  <h3 className="text-lg font-semibold mb-4">Lure Images</h3>
-                  
-                  {lure?.images && lure.images.length > 0 ? (
-                    <div className="grid grid-cols-2 gap-2 mb-4">
-                      {lure.images.map((image: any, index: number) => (
-                        <div key={index} className="relative aspect-square rounded-md overflow-hidden">
-                          <img 
-                            src={image.imageUrl} 
-                            alt={`Lure image ${index + 1}`} 
-                            className="w-full h-full object-cover"
-                          />
-                          
-                          {image.isPrimary && (
-                            <div className="absolute top-0 right-0 bg-primary text-white text-xs px-1.5 py-0.5 rounded-bl-md">
-                              Primary
-                            </div>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="text-center p-4 bg-muted/30 rounded-md mb-4">
-                      <p className="text-muted-foreground">No images uploaded yet</p>
-                    </div>
+    <>
+      <Helmet>
+        <title>{isEdit ? 'Edit Lure' : 'Add New Lure'} - Admin</title>
+      </Helmet>
+
+      <div className="p-6 max-w-4xl mx-auto">
+        <h1 className="text-2xl font-bold mb-6">
+          {isEdit ? 'Edit Lure' : 'Add New Lure'}
+        </h1>
+
+        <Card>
+          <CardContent className="p-6">
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                  <Label htmlFor="name">Name *</Label>
+                  <Input
+                    id="name"
+                    {...form.register('name')}
+                    placeholder="Enter lure name"
+                  />
+                  {form.formState.errors.name && (
+                    <p className="text-red-500 text-sm mt-1">
+                      {form.formState.errors.name.message}
+                    </p>
                   )}
-                  
-                  <div className="space-y-2">
-                    <Label htmlFor="image-upload">Upload Images</Label>
-                    <Input
-                      id="image-upload"
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      multiple
-                      onChange={handleImageUpload}
-                      disabled={isUploading || !isEdit}
-                    />
-                    <p className="text-xs text-muted-foreground">
-                      Upload up to 5 images at once. JPG, PNG, or WebP format only.
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      Maximum size: 5MB per image.
-                    </p>
-                    {!isEdit && (
-                      <p className="text-xs text-yellow-600">
-                        You must save the lure first before uploading images.
-                      </p>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
-              
-              <div className="mt-4">
-                <Card>
-                  <CardContent className="pt-6">
-                    <h3 className="text-lg font-semibold mb-2">Lure Statistics</h3>
-                    <div className="space-y-2">
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">Views:</span>
-                        <span>{lure?.viewCount || 0}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">Reviews:</span>
-                        <span>{lure?.reviewCount || 0}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">Average Rating:</span>
-                        <span>{lure?.averageRating ? parseFloat(String(lure.averageRating)).toFixed(1) : 'N/A'}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">Created:</span>
-                        <span>{lure?.createdAt ? new Date(lure.createdAt).toLocaleDateString() : 'N/A'}</span>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
+                </div>
+
+                <div>
+                  <Label htmlFor="manufacturer">Manufacturer</Label>
+                  <Input
+                    id="manufacturer"
+                    {...form.register('manufacturer')}
+                    placeholder="Enter manufacturer"
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="price">Price</Label>
+                  <Input
+                    id="price"
+                    {...form.register('price')}
+                    placeholder="Enter price (e.g., 9.99)"
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="size">Size</Label>
+                  <Input
+                    id="size"
+                    {...form.register('size')}
+                    placeholder="Enter size"
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="weight">Weight</Label>
+                  <Input
+                    id="weight"
+                    {...form.register('weight')}
+                    placeholder="Enter weight"
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="color">Color</Label>
+                  <Input
+                    id="color"
+                    {...form.register('color')}
+                    placeholder="Enter color"
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="hookSize">Hook Size</Label>
+                  <Input
+                    id="hookSize"
+                    {...form.register('hookSize')}
+                    placeholder="Enter hook size"
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="material">Material</Label>
+                  <Input
+                    id="material"
+                    {...form.register('material')}
+                    placeholder="Enter material"
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="buyUrl">Buy URL</Label>
+                  <Input
+                    id="buyUrl"
+                    {...form.register('buyUrl')}
+                    placeholder="Enter purchase URL"
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="articleUrl">Article URL</Label>
+                  <Input
+                    id="articleUrl"
+                    {...form.register('articleUrl')}
+                    placeholder="Enter article URL"
+                  />
+                </div>
               </div>
-            </div>
-          )}
-        </div>
+
+              <div>
+                <Label htmlFor="description">Description</Label>
+                <Textarea
+                  id="description"
+                  {...form.register('description')}
+                  placeholder="Enter description"
+                  rows={4}
+                />
+              </div>
+
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="featured"
+                  checked={form.watch('featured')}
+                  onCheckedChange={(checked) => 
+                    form.setValue('featured', !!checked)
+                  }
+                />
+                <Label htmlFor="featured">Featured</Label>
+              </div>
+
+              <div className="flex gap-4">
+                <Button type="submit">
+                  {isEdit ? 'Update Lure' : 'Create Lure'}
+                </Button>
+                <Button type="button" variant="outline" onClick={() => form.reset()}>
+                  Reset
+                </Button>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
       </div>
-    </AdminLayout>
+    </>
   );
 }
-
-export default LureFormPage;
