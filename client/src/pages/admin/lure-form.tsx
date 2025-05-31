@@ -88,7 +88,7 @@ export function LureFormPage() {
   });
   
   // Fetch lure details if editing
-  const { data: lure, isLoading: loadingLure } = useQuery<AdminLureData>({
+  const { data: lure, isLoading: loadingLure } = useQuery({
     queryKey: [`/api/admin/lures/${lureId}`],
     enabled: isEdit && !!lureId,
   });
@@ -569,7 +569,7 @@ export function LureFormPage() {
                       </div>
                       <div className="flex justify-between">
                         <span className="text-muted-foreground">Average Rating:</span>
-                        <span>{(lure as AdminLureData)?.averageRating ? parseFloat((lure as AdminLureData).averageRating).toFixed(1) : 'N/A'}</span>
+                        <span>{lure?.averageRating ? parseFloat(String(lure.averageRating)).toFixed(1) : 'N/A'}</span>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-muted-foreground">Created:</span>
