@@ -16,6 +16,7 @@ import Collections from "@/pages/collections";
 import EditCreator from "@/pages/edit-creator";
 import AdminLayout from "./components/admin/layout";
 import AdminPage from "@/pages/admin";
+import AdminLuresPage from "@/pages/admin/lures";
 
 import MaintenancePage from "./pages/maintenance";
 import { useUser } from "@/hooks/use-user";
@@ -105,7 +106,17 @@ function Router() {
           />
         )}
       />
-      {/* Admin lures routes removed - now handled by server route at /admin/lures */}
+      {/* Admin lures routes */}
+      <Route
+        path="/admin/lures"
+        component={() => (
+          <ProtectedRoute
+            component={AdminLuresPage}
+            requireAdmin
+            layout={AdminLayout}
+          />
+        )}
+      />
       
       {/* Public routes */}
       <Route path="/" component={() => <PublicRoute component={Home} />} />
