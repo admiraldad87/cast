@@ -165,7 +165,7 @@ router.get('/admin/test', requireAdmin, async (req, res) => {
 });
 
 // Get single lure for editing (admin only) - MUST come before /admin/lures
-router.get('/api/admin/lures/:id', requireAdmin, async (req, res) => {
+router.get('/admin/lures/:id', requireAdmin, async (req, res) => {
   try {
     const lureId = parseInt(req.params.id);
     if (isNaN(lureId)) {

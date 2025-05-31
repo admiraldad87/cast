@@ -36,6 +36,18 @@ export function AdminLuresPage() {
       ) 
     : [];
 
+  // Generate proper lure URL based on available data
+  const generateLureUrl = (lure: any) => {
+    // Try to construct SEO-friendly URL first
+    if (lure.brand && lure.name) {
+      const brand = lure.brand.toLowerCase().replace(/[^a-z0-9]/g, '-');
+      const name = lure.name.toLowerCase().replace(/[^a-z0-9]/g, '-');
+      return `/lure/${brand}/${name}`;
+    }
+    // Fallback to simple ID-based URL
+    return `/lures/${lure.id}`;
+  };
+
   const handleDeleteLure = async (id: number) => {
     if (!confirm('Are you sure you want to delete this lure?')) {
       return;
@@ -133,7 +145,7 @@ export function AdminLuresPage() {
             <DropdownMenuItem onClick={() => window.location.href = `/admin/lures/edit/${row.original.id}`}>
               Edit
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => window.location.href = `/lures/${row.original.id}`}>
+            <DropdownMenuItem onClick={() => window.location.href = generateLureUrl(row.original)}>
               View
             </DropdownMenuItem>
             <DropdownMenuItem className="text-red-600" onClick={() => handleDeleteLure(row.original.id)}>
