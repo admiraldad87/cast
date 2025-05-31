@@ -8520,8 +8520,13 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     res.status(404).sendFile('index.html', { root: './client' });
   });
 
-  // ADMIN LURE MANAGEMENT FRONTEND ROUTES - REMOVED
-  // These routes are now handled by the direct HTML route in server/index.ts
+  // ADMIN LURE MANAGEMENT FRONTEND ROUTES - Handle direct access to admin routes
+  // This ensures that refreshing or directly accessing admin pages works properly
+  app.get(['/admin/lures', '/admin/lures/', '/admin/lures/*'], (req, res, next) => {
+    // Let Vite handle this in development mode (it will serve the React app)
+    // This route just ensures the path is recognized as valid
+    next();
+  });
   
   // Add CMS Pages menu item (one-time endpoint)
   app.post("/api/add-cms-menu", async (req, res) => {
