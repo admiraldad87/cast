@@ -123,18 +123,7 @@ if (isProduction) {
     next();
   });
 
-  // Add admin lure management interface - only for exact path match
-  app.get('/admin/lures', async (req, res) => {
-    try {
-      const { readFileSync } = await import('fs');
-      const { join } = await import('path');
-      const htmlContent = readFileSync(join(process.cwd(), 'public/admin-lures.html'), 'utf8');
-      res.setHeader('Content-Type', 'text/html');
-      res.send(htmlContent);
-    } catch (error) {
-      res.status(404).send('Admin interface not found');
-    }
-  });
+
 
   // Add critical API endpoints directly here to ensure they work
   // User endpoint for authentication status
