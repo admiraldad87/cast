@@ -308,7 +308,7 @@ export function LureFormPage() {
                               </FormControl>
                               <SelectContent>
                                 <SelectItem value="">None</SelectItem>
-                                {categories?.map((category: any) => (
+                                {(categories as any)?.map((category: any) => (
                                   <SelectItem 
                                     key={category.id} 
                                     value={category.id.toString()}
@@ -569,7 +569,7 @@ export function LureFormPage() {
                       </div>
                       <div className="flex justify-between">
                         <span className="text-muted-foreground">Average Rating:</span>
-                        <span>{lure?.averageRating ? lure.averageRating.toFixed(1) : 'N/A'}</span>
+                        <span>{(lure as AdminLureData)?.averageRating ? parseFloat((lure as AdminLureData).averageRating).toFixed(1) : 'N/A'}</span>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-muted-foreground">Created:</span>
