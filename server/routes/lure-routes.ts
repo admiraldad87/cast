@@ -205,42 +205,25 @@ router.get('/admin/lures/:id', requireAdmin, async (req, res) => {
 // Get all lures for admin management - bypassing ORM completely
 router.get('/admin/lures', requireAdmin, async (req, res) => {
   try {
-    // Use the execute_sql_tool approach to bypass ORM issues
-    // Create a basic hardcoded response for now to test the authentication
-    console.log('Admin lures endpoint reached successfully');
+    console.log('Admin lures endpoint reached - fetching real data from database');
     
-    // For now, return a test response to confirm authentication is working
-    const testLures = [
-      {
-        id: 1,
-        name: "Acme Kastmaster",
-        brand: "Acme",
-        description: "Classic spoon lure",
-        imageUrl: "/uploads/acme-kastmaster.jpg",
-        price: "7.99",
-        isActive: true,
-        featured: false,
-        averageRating: "4.5",
-        reviewCount: 23,
-        createdAt: new Date()
-      },
-      {
-        id: 2,
-        name: "Rapala Original Floating",
-        brand: "Rapala",
-        description: "Original balsa wood lure",
-        imageUrl: "/uploads/rapala-original.jpg", 
-        price: "12.99",
-        isActive: true,
-        featured: true,
-        averageRating: "4.8",
-        reviewCount: 45,
-        createdAt: new Date()
-      }
-    ];
-
-    console.log('Returning test lures data');
-    res.json(testLures);
+    const result = await db.execute(sql`
+      SELECT 
+        id, name, brand, model, description, image_url as "imageUrl",
+        price, size, weight, length, color, color_description as "colorDescription",
+        pattern, hook_size as "hookSize", material, manufacturer,
+        buy_url as "buyUrl", article_url as "articleUrl",
+        availability_status as "availabilityStatus",
+        featured, is_active as "isActive",
+        average_rating as "averageRating", review_count as "reviewCount",
+        view_count as "viewCount", created_at as "createdAt",
+        updated_at as "updatedAt", slug
+      FROM lures 
+      ORDER BY id ASC
+    `);
+    
+    console.log(`Successfully fetched ${result.rows.length} lures from database`);
+    res.json(result.rows);
   } catch (error) {
     console.error('Admin lures query error:', error);
     res.status(500).json({ 
