@@ -454,4 +454,80 @@ router.post('/lures/:id/reviews', requireAuth, async (req, res) => {
   }
 });
 
+// ===== ADMIN ENDPOINTS =====
+
+// Get all lures for admin (requires admin access)
+router.get('/admin/lures', requireAdmin, async (req, res) => {
+  try {
+    const lures = await db.query.lures.findMany({
+      with: {
+        prices: true,
+        reviews: true
+      },
+      orderBy: (lures, { desc }) => [desc(lures.createdAt)]
+    });
+
+    res.json(lures);
+  } catch (error) {
+    console.error('Error fetching lures for admin:', error);
+    res.status(500).json({ message: 'Failed to fetch lures' });
+  }
+});
+
+// Create new lure (admin only)
+router.post('/admin/lures', requireAdmin, async (req, res) => {
+  try {
+    const validatedData = insertLureSchema.parse(req.body);
+    const [lure] = await db.insert(lures).values(validatedData).returning();
+    res.status(201).json(lure);
+  } catch (error) {
+    console.error('Error creating lure:', error);
+    res.status(500).json({ message: 'Failed to create lure' });
+  }
+});
+
+// Update lure (admin only)
+router.put('/admin/lures/:id', requireAdmin, async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const validatedData = insertLureSchema.parse(req.body);
+    
+    const [updatedLure] = await db
+      .update(lures)
+      .set(validatedData)
+      .where(eq(lures.id, id))
+      .returning();
+
+    if (!updatedLure) {
+      return res.status(404).json({ message: 'Lure not found' });
+    }
+
+    res.json(updatedLure);
+  } catch (error) {
+    console.error('Error updating lure:', error);
+    res.status(500).json({ message: 'Failed to update lure' });
+  }
+});
+
+// Delete lure (admin only)
+router.delete('/admin/lures/:id', requireAdmin, async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    
+    const [deletedLure] = await db
+      .delete(lures)
+      .where(eq(lures.id, id))
+      .returning();
+
+    if (!deletedLure) {
+      return res.status(404).json({ message: 'Lure not found' });
+    }
+
+    res.json({ message: 'Lure deleted successfully' });
+  } catch (error) {
+    console.error('Error deleting lure:', error);
+    res.status(500).json({ message: 'Failed to delete lure' });
+  }
+});
+
 export { router as lureRoutes };
