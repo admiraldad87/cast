@@ -123,8 +123,8 @@ if (isProduction) {
     next();
   });
 
-  // Add admin lure management interface
-  app.get('/admin/lures/', async (req, res) => {
+  // Add admin lure management interface - only for exact path match
+  app.get('/admin/lures', async (req, res) => {
     try {
       const { readFileSync } = await import('fs');
       const { join } = await import('path');

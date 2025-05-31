@@ -16,8 +16,7 @@ import Collections from "@/pages/collections";
 import EditCreator from "@/pages/edit-creator";
 import AdminLayout from "./components/admin/layout";
 import AdminPage from "@/pages/admin";
-import AdminLuresPage from "@/pages/admin/lures";
-import { LureFormPage } from "@/pages/admin/lure-form";
+
 import MaintenancePage from "./pages/maintenance";
 import { useUser } from "@/hooks/use-user";
 import { useToast } from "@/hooks/use-toast";
@@ -106,38 +105,7 @@ function Router() {
           />
         )}
       />
-      <Route
-        path="/admin/lures"
-        component={() => (
-          <ProtectedRoute
-            component={AdminLuresPage}
-            requireAdmin
-            layout={AdminLayout}
-          />
-        )}
-      />
-      
-      {/* Admin lure form routes - using simple fallback to avoid Vite preamble issues */}
-      <Route
-        path="/admin/lures/add"
-        component={() => (
-          <ProtectedRoute
-            component={LureFormPage}
-            requireAdmin
-            layout={AdminLayout}
-          />
-        )}
-      />
-      <Route
-        path="/admin/lures/edit/:id"
-        component={() => (
-          <ProtectedRoute
-            component={LureFormPage}
-            requireAdmin
-            layout={AdminLayout}
-          />
-        )}
-      />
+      {/* Admin lures routes removed - now handled by server route at /admin/lures */}
       
       {/* Public routes */}
       <Route path="/" component={() => <PublicRoute component={Home} />} />

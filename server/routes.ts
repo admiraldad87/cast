@@ -8520,26 +8520,8 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     res.status(404).sendFile('index.html', { root: './client' });
   });
 
-  // ADMIN LURE MANAGEMENT FRONTEND ROUTES
-  
-  // Serve index.html for other admin lure routes to enable client-side routing
-  app.get([
-    '/admin/lures',
-    '/admin/lures/',
-    '/admin/lures/*',
-    '/admin/lures/edit/*',
-    '/admin/lure-analytics',
-    '/admin/lure-analytics/',
-    '/admin/lure-analytics/*',
-    '/admin/tackle-sources',
-    '/admin/tackle-sources/',
-    '/admin/tackle-sources/*'
-  ], (req, res) => {
-    // This is just a frontend route, we serve the SPA using the main index.html
-    // Since we're using Vite in development mode, we don't need to use client/dist
-    // The Vite middleware will handle rendering the application
-    res.sendFile('index.html', { root: './client' });
-  });
+  // ADMIN LURE MANAGEMENT FRONTEND ROUTES - REMOVED
+  // These routes are now handled by the direct HTML route in server/index.ts
   
   // Add CMS Pages menu item (one-time endpoint)
   app.post("/api/add-cms-menu", async (req, res) => {
