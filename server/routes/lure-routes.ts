@@ -164,6 +164,44 @@ router.get('/admin/test', requireAdmin, async (req, res) => {
   res.json({ message: 'Admin authentication working!', user: req.user });
 });
 
+// Get single lure for editing (admin only) - MUST come before /admin/lures
+router.get('/admin/lures/:id', requireAdmin, async (req, res) => {
+  try {
+    const lureId = parseInt(req.params.id);
+    if (isNaN(lureId)) {
+      return res.status(400).json({ message: 'Invalid lure ID' });
+    }
+
+    const result = await db.execute(sql`
+      SELECT 
+        id, name, brand, model, description, image_url as "imageUrl",
+        price, size, weight, length, color, color_description as "colorDescription",
+        pattern, hook_size as "hookSize", material, manufacturer,
+        buy_url as "buyUrl", article_url as "articleUrl",
+        availability_status as "availabilityStatus",
+        featured, is_active as "isActive",
+        average_rating as "averageRating", review_count as "reviewCount",
+        view_count as "viewCount", created_at as "createdAt",
+        updated_at as "updatedAt", slug
+      FROM lures 
+      WHERE id = ${lureId}
+    `);
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ message: 'Lure not found' });
+    }
+
+    console.log('Successfully fetched lure', lureId, 'for editing');
+    res.json(result.rows[0]);
+  } catch (error) {
+    console.error('Error fetching lure for edit:', error);
+    res.status(500).json({ 
+      message: 'Failed to fetch lure', 
+      error: String(error)
+    });
+  }
+});
+
 // Get all lures for admin management - bypassing ORM completely
 router.get('/admin/lures', requireAdmin, async (req, res) => {
   try {
@@ -211,6 +249,8 @@ router.get('/admin/lures', requireAdmin, async (req, res) => {
     });
   }
 });
+
+
 
 // Create new lure (admin only)
 router.post('/admin/lures', requireAdmin, async (req, res) => {
