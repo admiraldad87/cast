@@ -1,6 +1,7 @@
 import type { Express } from "express";
 import { type Server } from "http";
 import { createServer, type Server as HTTPServer } from "http";
+import path from "path";
 import { db } from "@db";
 import { storage } from "./storage";
 import { sendPushNotification, broadcastNotification } from "./utils/websocket-manager";
@@ -9115,5 +9116,10 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
 
   // Register lure management routes
   app.use('/api', lureRoutes);
+
+  // Simple admin lure management interface
+  app.get('/admin-lures', (req, res) => {
+    res.sendFile(path.join(process.cwd(), 'public/admin-lures.html'));
+  });
 
 }
