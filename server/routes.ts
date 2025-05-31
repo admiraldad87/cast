@@ -8527,6 +8527,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     '/admin/lures',
     '/admin/lures/',
     '/admin/lures/*',
+    '/admin/lures/edit/*',
     '/admin/lure-analytics',
     '/admin/lure-analytics/',
     '/admin/lure-analytics/*',
