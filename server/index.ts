@@ -124,7 +124,7 @@ if (isProduction) {
   });
 
   // Add admin lure management interface
-  app.get('/admin-lures', async (req, res) => {
+  app.get('/admin/lures/', async (req, res) => {
     try {
       const { readFileSync } = await import('fs');
       const { join } = await import('path');
