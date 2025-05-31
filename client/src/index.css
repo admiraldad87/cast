@@ -84,6 +84,20 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Image upload component styles */
+.image-upload-area {
+  transition: all 0.2s ease-in-out;
+}
+
+.image-upload-area:hover {
+  border-color: rgb(156 163 175);
+}
+
+.image-upload-area.dragging {
+  border-color: rgb(59 130 246);
+  background-color: rgb(239 246 255);
+}
+
 @layer base {
   :root {
     --background: 255 255 255;
