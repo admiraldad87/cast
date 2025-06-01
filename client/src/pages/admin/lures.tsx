@@ -50,35 +50,83 @@ export function AdminLuresPage() {
   };
 
   const handleDeleteLure = async (id: number) => {
+    console.log('🗑️ Delete lure requested for ID:', id);
+    
     if (!confirm('Are you sure you want to delete this lure?')) {
+      console.log('❌ User cancelled delete operation');
       return;
     }
 
+    const token = localStorage.getItem('token');
+    console.log('🔑 Token available:', !!token);
+    console.log('🔑 Token length:', token?.length || 0);
+
     try {
+      console.log('📡 Making DELETE request to:', `/api/admin/lures/${id}`);
+      
       const response = await fetch(`/api/admin/lures/${id}`, {
         method: 'DELETE',
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
         }
       });
 
+      console.log('📨 Response status:', response.status);
+      console.log('📨 Response ok:', response.ok);
+      console.log('📨 Response headers:', Object.fromEntries(response.headers.entries()));
+
+      // Try to get response body regardless of status
+      let responseBody;
+      try {
+        const responseText = await response.text();
+        console.log('📄 Raw response body:', responseText);
+        
+        if (responseText) {
+          try {
+            responseBody = JSON.parse(responseText);
+            console.log('📄 Parsed response body:', responseBody);
+          } catch (parseError) {
+            console.log('⚠️ Could not parse response as JSON:', parseError);
+            responseBody = { message: responseText };
+          }
+        }
+      } catch (bodyError) {
+        console.error('❌ Error reading response body:', bodyError);
+      }
+
       if (response.ok) {
+        console.log('✅ Delete successful, invalidating queries');
         queryClient.invalidateQueries({ queryKey: ['/api/admin/lures'] });
         toast({
           title: 'Lure Deleted',
           description: 'The lure has been successfully deleted.',
         });
       } else {
+        console.error('❌ Delete failed with status:', response.status);
+        console.error('❌ Response body:', responseBody);
+        
+        const errorMessage = responseBody?.message || 
+                           responseBody?.error || 
+                           `HTTP ${response.status}: ${response.statusText}`;
+        
         toast({
-          title: 'Error',
-          description: 'Failed to delete the lure.',
+          title: 'Delete Failed',
+          description: errorMessage,
           variant: 'destructive',
         });
       }
     } catch (error) {
+      console.error('❌ Network/fetch error during delete:', error);
+      console.error('❌ Error details:', {
+        name: error.name,
+        message: error.message,
+        stack: error.stack
+      });
+      
       toast({
-        title: 'Error',
-        description: 'An error occurred while deleting the lure.',
+        title: 'Network Error',
+        description: `Failed to connect to server: ${error.message}`,
         variant: 'destructive',
       });
     }

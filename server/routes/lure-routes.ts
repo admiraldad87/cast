@@ -529,38 +529,99 @@ router.put('/admin/lures/:id', requireAdmin, async (req, res) => {
 
 // Delete lure (admin only)
 router.delete('/admin/lures/:id', verifyToken, requireAdmin, async (req, res) => {
+  const startTime = Date.now();
+  let id: number;
+  
   try {
-    const id = parseInt(req.params.id);
-    console.log(`Attempting to delete lure with ID: ${id}`);
+    console.log('🗑️ DELETE /admin/lures/:id endpoint called');
+    console.log('🔍 Request params:', req.params);
+    console.log('🔍 Request user:', req.user ? { id: req.user.id, username: req.user.username, isAdmin: req.user.isAdmin } : 'No user');
+    console.log('🔍 Authorization header:', req.headers.authorization ? 'Present' : 'Missing');
+    
+    id = parseInt(req.params.id);
+    console.log(`🎯 Parsed lure ID: ${id} (type: ${typeof id})`);
     
     if (isNaN(id)) {
-      return res.status(400).json({ message: 'Invalid lure ID' });
+      console.log('❌ Invalid lure ID provided');
+      return res.status(400).json({ message: 'Invalid lure ID', providedId: req.params.id });
     }
 
-    // First check if the lure exists
+    console.log(`🔍 Checking if lure ${id} exists...`);
     const existingLure = await db.select().from(lures).where(eq(lures.id, id)).limit(1);
+    console.log(`📊 Existing lure query result: ${existingLure.length} records found`);
     
     if (existingLure.length === 0) {
-      return res.status(404).json({ message: 'Lure not found' });
+      console.log(`❌ Lure ${id} not found in database`);
+      return res.status(404).json({ message: 'Lure not found', searchedId: id });
     }
 
+    console.log(`✅ Lure ${id} found:`, { name: existingLure[0].name, brand: existingLure[0].brand });
+
     // Delete related records first to avoid foreign key constraints
-    await db.delete(lurePrices).where(eq(lurePrices.lureId, id));
-    await db.delete(lurePriceHistory).where(eq(lurePriceHistory.lureId, id));
+    console.log(`🧹 Deleting related lure prices for lure ${id}...`);
+    const deletedPrices = await db.delete(lurePrices).where(eq(lurePrices.lureId, id));
+    console.log(`📊 Deleted prices result:`, deletedPrices);
 
-    // Delete the lure
-    await db.delete(lures).where(eq(lures.id, id));
+    console.log(`🧹 Deleting related lure price history for lure ${id}...`);
+    const deletedHistory = await db.delete(lurePriceHistory).where(eq(lurePriceHistory.lureId, id));
+    console.log(`📊 Deleted price history result:`, deletedHistory);
 
-    console.log('Lure deleted successfully:', id);
-    res.json({ message: 'Lure deleted successfully', deletedId: id });
+    console.log(`🧹 Deleting related lure reviews for lure ${id}...`);
+    const deletedReviews = await db.delete(lureReviews).where(eq(lureReviews.lureId, id));
+    console.log(`📊 Deleted reviews result:`, deletedReviews);
+
+    console.log(`🧹 Deleting related lure price alerts for lure ${id}...`);
+    const deletedAlerts = await db.delete(lurePriceAlerts).where(eq(lurePriceAlerts.lureId, id));
+    console.log(`📊 Deleted price alerts result:`, deletedAlerts);
+
+    // Delete the lure itself
+    console.log(`🗑️ Deleting main lure record ${id}...`);
+    const deletedLure = await db.delete(lures).where(eq(lures.id, id));
+    console.log(`📊 Deleted lure result:`, deletedLure);
+
+    const totalTime = Date.now() - startTime;
+    console.log(`✅ Lure ${id} deleted successfully in ${totalTime}ms`);
+    
+    res.json({ 
+      message: 'Lure deleted successfully', 
+      deletedId: id,
+      deletionStats: {
+        prices: deletedPrices,
+        priceHistory: deletedHistory,
+        reviews: deletedReviews,
+        priceAlerts: deletedAlerts,
+        mainRecord: deletedLure
+      },
+      processingTime: totalTime
+    });
   } catch (error) {
-    console.error('Error deleting lure:', error);
+    const totalTime = Date.now() - startTime;
+    console.error('❌ Error deleting lure:', error);
+    console.error('❌ Error type:', error.constructor.name);
+    console.error('❌ Error message:', error.message);
+    console.error('❌ Error stack:', error.stack);
+    console.error(`❌ Processing time before error: ${totalTime}ms`);
+    
+    // Log database connection status
+    try {
+      const testQuery = await db.execute(sql`SELECT 1 as test`);
+      console.log('✅ Database connection test successful:', testQuery);
+    } catch (dbError) {
+      console.error('❌ Database connection test failed:', dbError);
+    }
+    
     // Ensure we always send a response and don't crash the server
     if (!res.headersSent) {
       res.status(500).json({ 
         message: 'Failed to delete lure', 
-        error: error instanceof Error ? error.message : 'Unknown error'
+        error: error instanceof Error ? error.message : 'Unknown error',
+        errorType: error.constructor.name,
+        lureId: id || 'unknown',
+        processingTime: totalTime,
+        timestamp: new Date().toISOString()
       });
+    } else {
+      console.log('⚠️ Response already sent, cannot send error response');
     }
   }
 });
