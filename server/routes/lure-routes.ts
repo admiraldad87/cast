@@ -513,20 +513,33 @@ router.put('/admin/lures/:id', requireAdmin, async (req, res) => {
 router.delete('/admin/lures/:id', requireAdmin, async (req, res) => {
   try {
     const id = parseInt(req.params.id);
+    console.log(`Attempting to delete lure with ID: ${id}`);
     
+    if (isNaN(id)) {
+      return res.status(400).json({ message: 'Invalid lure ID' });
+    }
+
+    // First check if the lure exists
+    const existingLure = await db.select().from(lures).where(eq(lures.id, id)).limit(1);
+    
+    if (existingLure.length === 0) {
+      return res.status(404).json({ message: 'Lure not found' });
+    }
+
+    // Delete the lure
     const [deletedLure] = await db
       .delete(lures)
       .where(eq(lures.id, id))
       .returning();
 
-    if (!deletedLure) {
-      return res.status(404).json({ message: 'Lure not found' });
-    }
-
-    res.json({ message: 'Lure deleted successfully' });
+    console.log('Lure deleted successfully:', deletedLure?.id);
+    res.json({ message: 'Lure deleted successfully', deletedId: id });
   } catch (error) {
     console.error('Error deleting lure:', error);
-    res.status(500).json({ message: 'Failed to delete lure' });
+    res.status(500).json({ 
+      message: 'Failed to delete lure', 
+      error: error instanceof Error ? error.message : 'Unknown error'
+    });
   }
 });
 
