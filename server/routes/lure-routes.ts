@@ -14,14 +14,32 @@ import {
   insertLurePriceSchema,
   insertLureReviewSchema
 } from "../../shared/lure-schema";
-import { isAuthenticated as requireAuth, isAdmin as requireAdmin } from "../middleware/auth";
+import { verifyToken } from "../jwt-auth";
+
+// JWT-based authentication middleware
+const requireAuth = (req: any, res: any, next: any) => {
+  if (!req.user) {
+    return res.status(401).json({ error: 'Authentication required' });
+  }
+  next();
+};
+
+const requireAdmin = (req: any, res: any, next: any) => {
+  if (!req.user) {
+    return res.status(401).json({ error: 'Authentication required' });
+  }
+  if (!req.user.isAdmin) {
+    return res.status(403).json({ error: 'Admin permission required' });
+  }
+  next();
+};
 
 const router = Router();
 
 // ===== ADMIN LURE SOURCE MANAGEMENT =====
 
 // Get all lure sources (admin only)
-router.get('/admin/lure-sources', requireAdmin, async (req, res) => {
+router.get('/admin/lure-sources', verifyToken, requireAdmin, async (req, res) => {
   try {
     const sources = await db.select().from(lureSources).orderBy(desc(lureSources.createdAt));
     res.json(sources);
@@ -510,7 +528,7 @@ router.put('/admin/lures/:id', requireAdmin, async (req, res) => {
 });
 
 // Delete lure (admin only)
-router.delete('/admin/lures/:id', requireAdmin, async (req, res) => {
+router.delete('/admin/lures/:id', verifyToken, requireAdmin, async (req, res) => {
   try {
     const id = parseInt(req.params.id);
     console.log(`Attempting to delete lure with ID: ${id}`);

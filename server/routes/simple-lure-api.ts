@@ -155,7 +155,7 @@ router.get('/lures/:id', async (req, res) => {
   try {
     const id = parseInt(req.params.id);
     
-    const result = await db.select().from(lures).where(and(eq(lures.id, id), eq(lures.isActive, true))).limit(1);
+    const result = await db.select().from(lures).where(eq(lures.id, id)).limit(1);
     
     if (result.length === 0) {
       return res.status(404).json({ error: 'Lure not found' });
