@@ -54,7 +54,7 @@ export function AdminLuresPage() {
     }
 
     try {
-      const response = await fetch(`/api/lures/${id}`, {
+      const response = await fetch(`/api/admin/lures/${id}`, {
         method: 'DELETE',
         headers: {
           'Authorization': `Bearer ${localStorage.getItem('token')}`
