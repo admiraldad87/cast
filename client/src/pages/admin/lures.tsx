@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { StarRating } from '@/components/ui/star-rating';
 import { useToast } from '@/hooks/use-toast';
 import { queryClient } from '@/lib/query-client';
+import { Trash2, Edit, Eye, MoreVertical } from 'lucide-react';
 export function AdminLuresPage() {
   const { toast } = useToast();
   const helmetContext = {};
@@ -133,26 +134,65 @@ export function AdminLuresPage() {
       accessorKey: 'actions',
       header: 'Actions',
       cell: ({ row }: any) => (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" className="h-8 w-8 p-0">
-              <span className="sr-only">Open menu</span>
-              <span className="text-lg">⋮</span>
+        <div className="flex items-center space-x-2">
+          {/* Desktop: Individual icon buttons */}
+          <div className="hidden md:flex items-center space-x-1">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-8 w-8 p-0"
+              onClick={() => window.location.href = `/admin/lures/edit/${row.original.id}`}
+              title="Edit lure"
+            >
+              <Edit className="h-4 w-4" />
             </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuLabel>Actions</DropdownMenuLabel>
-            <DropdownMenuItem onClick={() => window.location.href = `/admin/lures/edit/${row.original.id}`}>
-              Edit
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => window.location.href = generateLureUrl(row.original)}>
-              View
-            </DropdownMenuItem>
-            <DropdownMenuItem className="text-red-600" onClick={() => handleDeleteLure(row.original.id)}>
-              Delete
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-8 w-8 p-0"
+              onClick={() => window.location.href = generateLureUrl(row.original)}
+              title="View lure"
+            >
+              <Eye className="h-4 w-4" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-8 w-8 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
+              onClick={() => handleDeleteLure(row.original.id)}
+              title="Delete lure"
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          </div>
+
+          {/* Mobile: Dropdown menu */}
+          <div className="md:hidden">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="h-8 w-8 p-0">
+                  <span className="sr-only">Open menu</span>
+                  <MoreVertical className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                <DropdownMenuItem onClick={() => window.location.href = `/admin/lures/edit/${row.original.id}`}>
+                  <Edit className="mr-2 h-4 w-4" />
+                  Edit
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => window.location.href = generateLureUrl(row.original)}>
+                  <Eye className="mr-2 h-4 w-4" />
+                  View
+                </DropdownMenuItem>
+                <DropdownMenuItem className="text-red-600" onClick={() => handleDeleteLure(row.original.id)}>
+                  <Trash2 className="mr-2 h-4 w-4" />
+                  Delete
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </div>
       ),
     },
   ];
