@@ -75,19 +75,37 @@ export const verifyToken = (req: any, res: any, next: any) => {
   console.log('🔐 JWT Auth: Request to', req.method, req.path);
   console.log('🔐 JWT Auth: Headers:', Object.keys(req.headers));
 
-  if (!authHeader) {
-    console.log('❌ JWT Auth: Authorization header missing');
-    console.log('🔍 Available headers:', req.headers);
-    return res.status(401).json({ error: 'No token provided', availableHeaders: Object.keys(req.headers) });
+  let token = null;
+
+  // First try to get token from Authorization header
+  if (authHeader) {
+    console.log('🔐 JWT Auth: Authorization header present:', authHeader.substring(0, 20) + '...');
+    token = authHeader.split(' ')[1];
+    if (!token) {
+      console.log('❌ JWT Auth: Token missing from authorization header');
+      console.log('🔍 Auth header format:', authHeader);
+    }
   }
 
-  console.log('🔐 JWT Auth: Authorization header present:', authHeader.substring(0, 20) + '...');
+  // If no token from header, try to get it from cookies
+  if (!token && req.headers.cookie) {
+    console.log('🔐 JWT Auth: No Authorization header, checking cookies');
+    const cookies = req.headers.cookie.split(';').reduce((acc: any, cookie: string) => {
+      const [key, value] = cookie.trim().split('=');
+      acc[key] = value;
+      return acc;
+    }, {});
+    
+    token = cookies.token;
+    if (token) {
+      console.log('🔐 JWT Auth: Token found in cookie');
+    }
+  }
 
-  const token = authHeader.split(' ')[1];
   if (!token) {
-    console.log('❌ JWT Auth: Token missing from authorization header');
-    console.log('🔍 Auth header format:', authHeader);
-    return res.status(401).json({ error: 'Invalid token format', authHeader: authHeader.substring(0, 50) });
+    console.log('❌ JWT Auth: No token found in Authorization header or cookies');
+    console.log('🔍 Available headers:', req.headers);
+    return res.status(401).json({ error: 'No token provided', availableHeaders: Object.keys(req.headers) });
   }
 
   try {
