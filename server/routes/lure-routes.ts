@@ -50,7 +50,7 @@ router.get('/admin/lure-sources', verifyToken, requireAdmin, async (req, res) =>
 });
 
 // Create new lure source (admin only)
-router.post('/admin/lure-sources', requireAdmin, async (req, res) => {
+router.post('/admin/lure-sources', verifyToken, requireAdmin, async (req, res) => {
   try {
     const validatedData = insertLureSourceSchema.parse(req.body);
     const [newSource] = await db.insert(lureSources).values(validatedData).returning();
@@ -183,7 +183,7 @@ router.get('/admin/test', requireAdmin, async (req, res) => {
 });
 
 // Get single lure for editing (admin only) - MUST come before /admin/lures
-router.get('/admin/lures/:id', requireAdmin, async (req, res) => {
+router.get('/admin/lures/:id', verifyToken, requireAdmin, async (req, res) => {
   try {
     const lureId = parseInt(req.params.id);
     if (isNaN(lureId)) {
@@ -221,7 +221,7 @@ router.get('/admin/lures/:id', requireAdmin, async (req, res) => {
 });
 
 // Get all lures for admin management - bypassing ORM completely
-router.get('/api/admin/lures', requireAdmin, async (req, res) => {
+router.get('/api/admin/lures', verifyToken, requireAdmin, async (req, res) => {
   try {
     console.log('Admin lures endpoint reached - fetching real data from database');
     
