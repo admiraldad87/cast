@@ -52,11 +52,11 @@ export default function LureDetailPage() {
   // Handle both URL formats: /lures/:id and /lure/:brand/:name/:id
   const [, regularParams] = useRoute("/lures/:id");
   const [, seoParams] = useRoute("/lure/:brand/:name/:id");
-  
+
   const lureId = regularParams?.id || seoParams?.id;
   const queryClient = useQueryClient();
   const { toast } = useToast();
-  
+
   const [reviewRating, setReviewRating] = useState<number>(5);
   const [reviewText, setReviewText] = useState("");
   const [priceAlertTarget, setPriceAlertTarget] = useState("");
@@ -200,18 +200,24 @@ export default function LureDetailPage() {
             </Button>
           </div>
         </div>
-        
+
         <div className="flex items-center space-x-4">
-          <Badge variant="secondary" className="capitalize">
-            {lure.lureType.replace('_', ' ')}
-          </Badge>
-          <Badge variant="outline" className="capitalize">
-            {lure.waterType}
-          </Badge>
-          <Badge variant="outline" className="capitalize">
-            {lure.season}
-          </Badge>
-        </div>
+            {lure.lureType && (
+              <Badge variant="secondary" className="capitalize">
+                {lure.lureType.replace('_', ' ')}
+              </Badge>
+            )}
+            {lure.waterType && (
+              <Badge variant="outline" className="capitalize">
+                {lure.waterType}
+              </Badge>
+            )}
+            {lure.season && (
+              <Badge variant="outline" className="capitalize">
+                {lure.season}
+              </Badge>
+            )}
+          </div>
       </div>
 
       {/* Main Content */}
