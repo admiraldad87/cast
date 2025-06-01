@@ -526,20 +526,24 @@ router.delete('/admin/lures/:id', requireAdmin, async (req, res) => {
       return res.status(404).json({ message: 'Lure not found' });
     }
 
-    // Delete the lure
-    const [deletedLure] = await db
-      .delete(lures)
-      .where(eq(lures.id, id))
-      .returning();
+    // Delete related records first to avoid foreign key constraints
+    await db.delete(lurePrices).where(eq(lurePrices.lureId, id));
+    await db.delete(lurePriceHistory).where(eq(lurePriceHistory.lureId, id));
 
-    console.log('Lure deleted successfully:', deletedLure?.id);
+    // Delete the lure
+    await db.delete(lures).where(eq(lures.id, id));
+
+    console.log('Lure deleted successfully:', id);
     res.json({ message: 'Lure deleted successfully', deletedId: id });
   } catch (error) {
     console.error('Error deleting lure:', error);
-    res.status(500).json({ 
-      message: 'Failed to delete lure', 
-      error: error instanceof Error ? error.message : 'Unknown error'
-    });
+    // Ensure we always send a response and don't crash the server
+    if (!res.headersSent) {
+      res.status(500).json({ 
+        message: 'Failed to delete lure', 
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
   }
 });
 
