@@ -11,9 +11,18 @@ import { useToast } from '@/hooks/use-toast';
 import { queryClient } from '@/lib/query-client';
 import { Trash2, Edit, Eye, MoreVertical } from 'lucide-react';
 import { logout, fetchWithAuth, getStoredToken } from '@/lib/jwt-auth';
+import { useUser } from '@/hooks/use-user';
 export function AdminLuresPage() {
   const { toast } = useToast();
+  const { user } = useUser();
   const helmetContext = {};
+
+  // Debug user status
+  React.useEffect(() => {
+    console.log('🔍 Current user in admin page:', user);
+    console.log('🔍 User admin status:', user?.isAdmin);
+    console.log('🔍 User ID:', user?.id);
+  }, [user]);
   const [search, setSearch] = useState('');
 
   // Fetch all lures for admin
@@ -56,9 +65,9 @@ export function AdminLuresPage() {
     console.log('📍 API Endpoint URL:', apiUrl);
     console.log('🔢 Lure ID:', id);
 
-    const token = localStorage.getItem('token');
+    const token = getStoredToken();
     console.log('🔑 Raw token from localStorage:', token);
-    console.log('🔑 Auth Token Available:', !!getStoredToken());
+    console.log('🔑 Auth Token Available:', !!token);
     console.log('🔑 Token length:', token ? token.length : 0);
 
     if (!token) {
@@ -78,7 +87,7 @@ export function AdminLuresPage() {
       const response = await fetch(apiUrl, {
         method: 'DELETE',
         headers: {
-          'Authorization': `Bearer ${getStoredToken()}`,
+          'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json',
         },
       });
@@ -102,7 +111,7 @@ export function AdminLuresPage() {
       const testResponse = await fetch('/api/admin/lures', {
         method: 'GET',
         headers: {
-          'Authorization': `Bearer ${getStoredToken()}`,
+          'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json',
         },
       });

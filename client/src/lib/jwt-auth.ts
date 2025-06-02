@@ -7,17 +7,17 @@
 
 // Store token in localStorage
 function setToken(token: string) {
-  localStorage.setItem('auth_token', token);
+  localStorage.setItem('token', token);
 }
 
 // Get token from localStorage
 function getToken() {
-  return localStorage.getItem('auth_token');
+  return localStorage.getItem('token');
 }
 
 // Remove token from localStorage
 function removeToken() {
-  localStorage.removeItem('auth_token');
+  localStorage.removeItem('token');
 }
 
 // Simple helper to include token in fetch requests
