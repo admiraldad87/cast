@@ -70,8 +70,15 @@ export function AdminLuresPage() {
 
       // Optimistically update the UI by removing the lure from the list BEFORE the API call
       queryClient.setQueryData(['/api/admin/lures'], (oldData: any) => {
-        if (!oldData) return oldData;
-        return oldData.filter((lure: any) => lure.id !== id);
+        console.log('🔄 Optimistic update - Current data:', oldData);
+        console.log('🔄 Filtering out ID:', id);
+        if (!oldData || !Array.isArray(oldData)) {
+          console.log('🔄 No data or not array, returning original');
+          return oldData;
+        }
+        const newData = oldData.filter((lure: any) => lure.id !== id);
+        console.log('🔄 New data after filter:', newData.length, 'items (was', oldData.length, ')');
+        return newData;
       });
 
       const response = await fetchWithAuth(apiUrl, {
