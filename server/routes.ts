@@ -33,6 +33,7 @@ import { lureRoutes } from "./routes/lure-routes";
 import { simpleLureApi } from "./routes/simple-lure-api";
 import priceMonitoringRoutes from "./routes/price-monitoring-routes";
 import lureSlugApi from "./routes/lure-slug-api";
+import adminCronRoutes from "./routes/admin-cron-routes";
 import creatorProfileRoutes from "./routes/creator-profile";
 import { registerCreekReportsRoutes } from "./routes/creek-reports-routes";
 import { registerCreatorImportRoutes } from "./routes/creator-import-routes";
