@@ -527,8 +527,24 @@ router.put('/admin/lures/:id', requireAdmin, async (req, res) => {
   }
 });
 
-// Delete lure (admin only)
-router.delete('/admin/lures/:id', verifyToken, requireAdmin, async (req, res) => {
+// Delete lure (admin only) - Support both JWT and session auth
+router.delete('/admin/lures/:id', (req, res, next) => {
+  // First try JWT authentication
+  verifyToken(req, res, () => {
+    // If JWT auth succeeded, use JWT middleware
+    if (req.user) {
+      return requireAdmin(req, res, next);
+    }
+    
+    // If no JWT user, check session authentication
+    if (req.isAuthenticated && req.isAuthenticated() && req.user && (req.user as any).isAdmin) {
+      return next();
+    }
+    
+    // No valid authentication found
+    return res.status(403).json({ error: 'Admin permission required' });
+  });
+}, async (req, res) => {
   try {
     const id = parseInt(req.params.id);
     console.log(`Attempting to delete lure with ID: ${id}`);

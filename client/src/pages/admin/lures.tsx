@@ -91,10 +91,9 @@ export function AdminLuresPage() {
 
       // Test if the endpoint is working by making a test request
       console.log('🧪 Testing endpoint accessibility...');
-      const testResponse = await fetch('/api/admin/lures', {
+      const testResponse = await fetchWithAuth('/api/admin/lures', {
         method: 'GET',
         headers: {
-          'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json',
         },
       });
