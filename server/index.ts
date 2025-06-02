@@ -200,6 +200,9 @@ if (isProduction) {
 
   // Serve static files from public directory
   app.use('/public', express.static('public'));
+  
+  // Serve static files from uploads directory
+  app.use('/uploads', express.static('uploads'));
 
 
   // Add logging middleware
@@ -308,6 +311,17 @@ if (isProduction) {
         });
       }
       // Not an API route, continue to Vite
+      next();
+    });
+
+    // Ensure all non-API routes serve the React app
+    app.get('*', (req, res, next) => {
+      // Skip if this is an API route or static file
+      if (req.path.startsWith('/api/') || req.path.startsWith('/uploads/') || req.path.startsWith('/public/')) {
+        return next();
+      }
+      
+      // For all other routes, let Vite handle them (React Router)
       next();
     });
 
