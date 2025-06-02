@@ -203,15 +203,18 @@ export async function getCurrentUser() {
 export function fetchWithAuth(url: string, options: RequestInit = {}) {
   const token = getToken();
   
+  if (!token) {
+    return fetch(url, { 
+      ...options, 
+      credentials: 'include' 
+    });
+  }
+  
   // Create proper HeadersInit object
   const headers: HeadersInit = {
-    ...(options.headers || {})
+    ...(options.headers || {}),
+    'Authorization': `Bearer ${token}`
   };
-  
-  // Always add the Authorization header if we have a token
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
-  }
   
   return fetch(url, {
     ...options,

@@ -70,73 +70,50 @@ export function generateToken(user: any) {
 }
 
 // Token verification middleware
-export const verifyToken = (req: any, res: any, next: any) => {
+export function verifyToken(req: Request, res: Response, next: NextFunction) {
+  // Get the token from Authorization header or from a cookie
   const authHeader = req.headers.authorization;
-  console.log('🔐 JWT Auth: Request to', req.method, req.path);
-  console.log('🔐 JWT Auth: Headers:', Object.keys(req.headers));
-
-  let token = null;
-
-  // First try to get token from Authorization header
-  if (authHeader) {
-    console.log('🔐 JWT Auth: Authorization header present:', authHeader.substring(0, 20) + '...');
-    token = authHeader.split(' ')[1];
-    if (!token) {
-      console.log('❌ JWT Auth: Token missing from authorization header');
-      console.log('🔍 Auth header format:', authHeader);
-    }
-  }
-
-  // If no token from header, try to get it from cookies
-  if (!token && req.headers.cookie) {
-    console.log('🔐 JWT Auth: No Authorization header, checking cookies');
-    const cookies = req.headers.cookie.split(';').reduce((acc: any, cookie: string) => {
-      const [key, value] = cookie.trim().split('=');
-      acc[key] = value;
-      return acc;
-    }, {});
-    
-    token = cookies.token;
-    if (token) {
-      console.log('🔐 JWT Auth: Token found in cookie');
-    }
-  }
-
+  const token = authHeader && authHeader.split(' ')[1] || req.cookies?.token;
+  
+  // Add enhanced logging
+  console.log(`JWT Auth: Request to ${req.method} ${req.path}`);
+  console.log(`JWT Auth: Authorization header ${authHeader ? 'present: ' + authHeader.substring(0, 25) + '...' : 'missing'}`);
+  console.log(`JWT Auth: Token ${token ? 'extracted' : 'not found'}`);
+  
   if (!token) {
-    console.log('❌ JWT Auth: No token found in Authorization header or cookies');
-    console.log('🔍 Available headers:', req.headers);
-    return res.status(401).json({ error: 'No token provided', availableHeaders: Object.keys(req.headers) });
+    // No token, pass through as unauthenticated
+    console.log('JWT Auth: No token provided, continuing as unauthenticated');
+    return next();
   }
 
   try {
-    console.log('🔐 JWT Auth: Token extracted, length:', token.length);
+    // Verify the token
     const decoded = jwt.verify(token, JWT_SECRET) as any;
-    req.user = decoded;
-    console.log(`✅ JWT Auth: Successfully authenticated user id: ${decoded.id}, username: ${decoded.username}, isAdmin: ${decoded.isAdmin}`);
-    console.log('🔐 JWT Auth: Token payload:', { 
-      id: decoded.id, 
-      username: decoded.username, 
-      isAdmin: decoded.isAdmin,
-      iat: decoded.iat,
-      exp: decoded.exp 
-    });
+    
+    // Add the user to the request
+    req.user = {
+      id: decoded.id,
+      username: decoded.username,
+      email: decoded.email,
+      isAdmin: !!decoded.isAdmin, // Ensure boolean value
+      avatarUrl: decoded.avatarUrl,
+      emailVerified: decoded.emailVerified
+    };
+    
+    // Set isAuthenticated method for compatibility with passport
+    req.isAuthenticated = function(this: AuthenticatedRequest): this is AuthenticatedRequest {
+      return true;
+    };
+    
+    console.log(`JWT Auth: Successfully authenticated user id: ${req.user.id}, username: ${req.user.username}, isAdmin: ${req.user.isAdmin}`);
     next();
   } catch (error) {
-    console.log('❌ JWT Auth: Token verification failed:', error.message);
-    console.log('🔍 JWT Error details:', {
-      name: error.name,
-      message: error.message,
-      tokenLength: token?.length,
-      secretLength: JWT_SECRET?.length
-    });
-    return res.status(401).json({ 
-      error: 'Invalid token',
-      errorType: error.name,
-      errorMessage: error.message,
-      tokenProvided: !!token
-    });
+    console.error('JWT verification error:', error);
+    console.log('JWT Auth: Invalid token, continuing as unauthenticated');
+    // Invalid token, but still pass through as unauthenticated
+    next();
   }
-};
+}
 
 // Login function that returns a token
 export async function loginUser(username: string, password: string) {
@@ -205,18 +182,18 @@ export function setupJwtCompatibility(req: Request, res: Response, next: NextFun
       isAdmin: false,
       emailVerified: false
     } as Express.User;
-
+    
     // Add passport compatibility methods
     req.isAuthenticated = function(this: AuthenticatedRequest): this is AuthenticatedRequest {
       return false;
     };
-
+    
     // Simplified login that matches passport's interface but with simpler implementation
     req.login = function(user: any, callback: (err?: any) => void) {
       req.user = user;
       callback();
     };
-
+    
     // Simplified logout that matches passport's interface
     req.logout = function(callback: (err?: any) => void) {
       req.user = {
@@ -229,7 +206,7 @@ export function setupJwtCompatibility(req: Request, res: Response, next: NextFun
       callback();
     };
   }
-
+  
   next();
 }
 
@@ -238,28 +215,28 @@ export function setupJwtAuth(app: any) {
   // Add the JWT middleware before routes
   app.use(verifyToken);
   app.use(setupJwtCompatibility);
-
+  
   // Add the login route
   app.post('/api/auth/login', async (req: Request, res: Response) => {
     console.log('JWT login endpoint called with body:', { 
       username: req.body?.username, 
       hasPassword: !!req.body?.password 
     });
-
+    
     const { username, password } = req.body;
-
+    
     if (!username || !password) {
       console.log('JWT login failed: Username or password missing');
       return res.status(400).json({ error: 'Username and password are required' });
     }
-
+    
     const result = await loginUser(username, password);
     console.log('JWT login result:', { 
       success: result.success, 
       hasToken: !!result.token, 
       message: result.message 
     });
-
+    
     if (result.success) {
       // Set the token as a cookie too, for environments where that works better
       res.cookie('token', result.token, {
@@ -268,7 +245,7 @@ export function setupJwtAuth(app: any) {
         sameSite: 'lax',
         maxAge: 24 * 60 * 60 * 1000 // 24 hours
       });
-
+      
       console.log('JWT login successful, sending token and user data');
       return res.json({
         ok: true,
@@ -283,13 +260,13 @@ export function setupJwtAuth(app: any) {
       });
     }
   });
-
+  
   // Add the logout route
   app.post('/api/auth/logout', (req: Request, res: Response) => {
     res.clearCookie('token');
     return res.json({ ok: true });
   });
-
+  
   // Add a route to check the current token
   app.get('/api/auth/status', (req: Request, res: Response) => {
     const isProduction = process.env.NODE_ENV === 'production';
@@ -323,7 +300,7 @@ export function setupJwtAuth(app: any) {
       version: '1.0.0'
     });
   });
-
+  
   // Auth routes are now imported and mounted in server/routes.ts
   // The import statement previously here has been moved to server/routes.ts
 }
@@ -336,12 +313,12 @@ export function requireAuth(req: Request, res: Response, next: NextFunction) {
   if (req.user) {
     console.log(`requireAuth: user id: ${req.user.id}, username: ${req.user.username}`);
   }
-
+  
   if (req.isAuthenticated()) {
     console.log(`requireAuth: Authentication successful for ${req.path}`);
     return next();
   }
-
+  
   console.log(`requireAuth: Authentication failed for ${req.path}`);
   return res.status(401).json({ 
     error: "Authentication Required", 
@@ -362,17 +339,17 @@ declare global {
       emailVerified?: boolean;
       [key: string]: any;
     }
-
+    
     // Additional type for login options
     interface LogInOptions {
       [key: string]: any;
     }
-
+    
     // Additional type for logout options
     interface LogOutOptions {
       [key: string]: any;
     }
-
+    
     // Extended Request interface
     interface Request {
       user?: User;

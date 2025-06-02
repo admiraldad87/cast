@@ -38,50 +38,6 @@ import LuresPage from "@/pages/lures/index";
 import LureDetailPage from "@/pages/lures/[id]";
 import LureDetailSEOPage from "@/pages/lures/lure-detail";
 
-// Error Boundary Component
-class ErrorBoundary extends React.Component<
-  { children: React.ReactNode },
-  { hasError: boolean; error: Error | null }
-> {
-  constructor(props: { children: React.ReactNode }) {
-    super(props);
-    this.state = { hasError: false, error: null };
-  }
-
-  static getDerivedStateFromError(error: Error) {
-    return { hasError: true, error };
-  }
-
-  componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
-    console.error('React Error Boundary caught an error:', error, errorInfo);
-  }
-
-  render() {
-    if (this.state.hasError) {
-      return (
-        <div style={{ padding: '2rem', textAlign: 'center' }}>
-          <h1>Something went wrong</h1>
-          <p>The application encountered an error. Please refresh the page.</p>
-          <details style={{ marginTop: '1rem', textAlign: 'left' }}>
-            <summary>Error details</summary>
-            <pre style={{ background: '#f5f5f5', padding: '1rem', marginTop: '0.5rem' }}>
-              {this.state.error?.toString()}
-            </pre>
-          </details>
-          <button 
-            onClick={() => window.location.reload()} 
-            style={{ marginTop: '1rem', padding: '0.5rem 1rem' }}
-          >
-            Reload Page
-          </button>
-        </div>
-      );
-    }
-
-    return this.props.children;
-  }
-}
-
 // Standard protected route component
 function ProtectedRoute({
   component: Component,
@@ -139,7 +95,7 @@ function Router() {
       <Route path="/login" component={AuthPage} />
       <Route path="/auth-test" component={() => <PublicRoute component={AuthTestPage} />} />
       <Route path="/maintenance" component={MaintenancePage} />
-
+      
       {/* Admin routes */}
       <Route
         path="/admin"
@@ -172,7 +128,7 @@ function Router() {
           />
         )}
       />
-
+      
       {/* Public routes */}
       <Route path="/" component={() => <PublicRoute component={Home} />} />
       <Route path="/add-cast" component={() => <PublicRoute component={AddCast} />} />
@@ -180,13 +136,13 @@ function Router() {
       <Route path="/creator/:id" component={() => <PublicRoute component={Creator} />} />
       <Route path="/profile" component={() => <ProtectedRoute component={Profile} />} />
       <Route path="/collections" component={() => <ProtectedRoute component={Collections} />} />
-
+      
       {/* Lure Encyclopedia */}
       <Route path="/lure/:species/:maker/:name" component={() => <PublicRoute component={LureDetailSEOPage} />} />
       <Route path="/lure/:brand/:name/:id" component={() => <PublicRoute component={LureDetailPage} />} />
       <Route path="/lures/:id" component={() => <PublicRoute component={LureDetailPage} />} />
       <Route path="/lures" component={() => <PublicRoute component={LuresPage} />} />
-
+      
       {/* 404 fallback */}
       <Route component={NotFound} />
     </Switch>
@@ -195,17 +151,15 @@ function Router() {
 
 export default function App() {
   return (
-    <ErrorBoundary>
-      <QueryClientProvider client={queryClient}>
-        <HelmetProvider>
-          <WebSocketProvider>
-            <NotificationProvider>
-              <Router />
-              <Toaster />
-            </NotificationProvider>
-          </WebSocketProvider>
-        </HelmetProvider>
-      </QueryClientProvider>
-    </ErrorBoundary>
+    <QueryClientProvider client={queryClient}>
+      <HelmetProvider>
+        <WebSocketProvider>
+          <NotificationProvider>
+            <Router />
+            <Toaster />
+          </NotificationProvider>
+        </WebSocketProvider>
+      </HelmetProvider>
+    </QueryClientProvider>
   );
 }
