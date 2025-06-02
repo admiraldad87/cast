@@ -52,7 +52,7 @@ router.get('/jobs', requireAuth, async (req, res) => {
         cronTime: job.cronTime.source,
         nextRun: nextRun,
         lastRun: job.lastDate() ? job.lastDate().toISOString() : null,
-        timezone: job.cronTime.zone || 'UTC'
+        timezone: 'UTC'
       };
     });
 
@@ -75,7 +75,7 @@ router.get('/jobs', requireAuth, async (req, res) => {
  * POST /api/admin/cron/trigger/:jobName
  * Manually trigger a specific cron job
  */
-router.post('/trigger/:jobName', authenticateJWT, async (req, res) => {
+router.post('/trigger/:jobName', requireAuth, async (req, res) => {
   try {
     // Check if user is admin
     if (!req.user?.isAdmin) {
@@ -107,7 +107,7 @@ router.post('/trigger/:jobName', authenticateJWT, async (req, res) => {
  * GET /api/admin/cron/status
  * Get overall scheduler status
  */
-router.get('/status', authenticateJWT, async (req, res) => {
+router.get('/status', requireAuth, async (req, res) => {
   try {
     // Check if user is admin
     if (!req.user?.isAdmin) {
@@ -121,8 +121,8 @@ router.get('/status', authenticateJWT, async (req, res) => {
     const activeJobs = Object.values(scheduledJobs).filter(job => job.running).length;
     
     // Get the next upcoming job
-    let nextJob = null;
-    let nextJobTime = null;
+    let nextJob: string | null = null;
+    let nextJobTime: Date | null = null;
     
     Object.entries(nextRunTimes).forEach(([jobName, runTime]) => {
       const runDate = new Date(runTime);

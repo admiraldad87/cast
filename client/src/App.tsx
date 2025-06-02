@@ -18,6 +18,7 @@ import AdminLayout from "./components/admin/layout";
 import AdminPage from "@/pages/admin";
 import AdminLuresPage from "@/pages/admin/lures";
 import { AdminLureEditPage } from "@/pages/admin/lures/edit/[id]";
+import AdminCronJobsPage from "@/pages/admin/cron-jobs";
 
 import MaintenancePage from "./pages/maintenance";
 import { useUser } from "@/hooks/use-user";

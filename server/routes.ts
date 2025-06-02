@@ -8488,6 +8488,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   app.use('/api/cms', cmsRoutes); // Add custom CMS integration
   app.use('/', countyRoutes); // Add county filtering routes
   app.use('/api/tutorials', tutorialRoutes); // Add tutorial routes
+  app.use('/api/admin/cron', adminCronRoutes); // Add cron job management routes
   registerCreatorImportRoutes(app); // Add creator import routes
   
   // Simple lure API endpoints that work with authentic data
