@@ -54,15 +54,30 @@ export function AdminLuresPage() {
     console.log('🗑️ DELETE TRASH CAN CLICKED');
     console.log('📍 API Endpoint URL:', apiUrl);
     console.log('🔢 Lure ID:', id);
-    console.log('🔑 Auth Token Available:', !!localStorage.getItem('token'));
+    
+    const token = localStorage.getItem('token');
+    console.log('🔑 Raw token from localStorage:', token);
+    console.log('🔑 Auth Token Available:', !!token);
+    console.log('🔑 Token length:', token ? token.length : 0);
+
+    if (!token) {
+      console.error('❌ No authentication token found!');
+      toast({
+        title: 'Authentication Error',
+        description: 'Please log in again to delete lures.',
+        variant: 'destructive',
+      });
+      return;
+    }
 
     try {
       console.log('📤 Making DELETE request to:', apiUrl);
+      console.log('📤 Authorization header will be:', `Bearer ${token.substring(0, 20)}...`);
 
       const response = await fetch(apiUrl, {
         method: 'DELETE',
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`,
+          'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json',
         },
       });
