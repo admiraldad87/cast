@@ -129,6 +129,16 @@ function Router() {
           />
         )}
       />
+      <Route
+        path="/admin/cron-jobs"
+        component={() => (
+          <ProtectedRoute
+            component={AdminCronJobsPage}
+            requireAdmin
+            layout={AdminLayout}
+          />
+        )}
+      />
       
       {/* Public routes */}
       <Route path="/" component={() => <PublicRoute component={Home} />} />
