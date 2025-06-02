@@ -14,7 +14,7 @@ export function AdminLuresPage() {
   const { toast } = useToast();
   const helmetContext = {};
   const [search, setSearch] = useState('');
-  
+
   // Fetch all lures for admin
   const { data: lures, isLoading, error } = useQuery({
     queryKey: ['/api/admin/lures'],
@@ -24,12 +24,12 @@ export function AdminLuresPage() {
 
   // Handle null/undefined data safely by providing an empty array as fallback
   const lureData = Array.isArray(lures) ? lures : [];
-  
+
   // Log error if needed but keep app running
   if (error) {
     console.error('Error fetching lures:', error);
   }
-  
+
   const filteredLures = lureData.length > 0 
     ? lureData.filter((lure: any) => 
         (lure.name?.toLowerCase() || '').includes(search.toLowerCase()) ||
@@ -50,35 +50,68 @@ export function AdminLuresPage() {
   };
 
   const handleDeleteLure = async (id: number) => {
-    if (!confirm('Are you sure you want to delete this lure?')) {
-      return;
-    }
+    const apiUrl = `/api/admin/lures/${id}`;
+    console.log('🗑️ DELETE TRASH CAN CLICKED');
+    console.log('📍 API Endpoint URL:', apiUrl);
+    console.log('🔢 Lure ID:', id);
+    console.log('🔑 Auth Token Available:', !!localStorage.getItem('token'));
 
     try {
-      const response = await fetch(`/api/admin/lures/${id}`, {
+      console.log('📤 Making DELETE request to:', apiUrl);
+
+      const response = await fetch(apiUrl, {
         method: 'DELETE',
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        }
+          'Authorization': `Bearer ${localStorage.getItem('token')}`,
+          'Content-Type': 'application/json',
+        },
       });
 
-      if (response.ok) {
-        queryClient.invalidateQueries({ queryKey: ['/api/admin/lures'] });
-        toast({
-          title: 'Lure Deleted',
-          description: 'The lure has been successfully deleted.',
-        });
-      } else {
-        toast({
-          title: 'Error',
-          description: 'Failed to delete the lure.',
-          variant: 'destructive',
-        });
+      console.log('📥 Response Status:', response.status);
+      console.log('📥 Response Status Text:', response.statusText);
+      console.log('📥 Response OK:', response.ok);
+      console.log('📥 Response Headers:', Object.fromEntries(response.headers.entries()));
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.log('❌ Error Response Body:', errorText);
+        throw new Error(`Failed to delete lure: ${response.statusText} - ${errorText}`);
       }
+
+      const responseData = await response.text();
+      console.log('✅ Success Response Body:', responseData);
+
+      // Test if the endpoint is working by making a test request
+      console.log('🧪 Testing endpoint accessibility...');
+      const testResponse = await fetch('/api/admin/lures', {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('token')}`,
+          'Content-Type': 'application/json',
+        },
+      });
+      console.log('🧪 Test GET /api/admin/lures Status:', testResponse.status);
+      console.log('🧪 Endpoint is accessible:', testResponse.ok);
+
+      // Invalidate and refetch
+      await queryClient.invalidateQueries({ queryKey: ['/api/admin/lures'] });
+
+      toast({
+        title: 'Success',
+        description: 'Lure deleted successfully',
+      });
     } catch (error) {
+      console.error('💥 Error deleting lure:', error);
+      console.error('💥 Error details:', {
+        message: error instanceof Error ? error.message : 'Unknown error',
+        stack: error instanceof Error ? error.stack : null,
+        apiUrl,
+        id
+      });
+
       toast({
         title: 'Error',
-        description: 'An error occurred while deleting the lure.',
+        description: error instanceof Error ? error.message : 'Failed to delete lure',
         variant: 'destructive',
       });
     }
@@ -204,7 +237,7 @@ export function AdminLuresPage() {
           <title>Manage Lures - Admin Dashboard</title>
         </Helmet>
       </HelmetProvider>
-      
+
       <div className="flex flex-col md:flex-row justify-between items-center gap-4">
         <h1 className="text-2xl font-bold">Manage Lures</h1>
         <div className="flex gap-2 w-full md:w-auto">
@@ -219,7 +252,7 @@ export function AdminLuresPage() {
           </Button>
         </div>
       </div>
-      
+
       <DataTable 
         columns={columns} 
         data={filteredLures}
