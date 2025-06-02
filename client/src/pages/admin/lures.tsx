@@ -100,8 +100,14 @@ export function AdminLuresPage() {
       console.log('🧪 Test GET /api/admin/lures Status:', testResponse.status);
       console.log('🧪 Endpoint is accessible:', testResponse.ok);
 
-      // Invalidate and refetch
-      await queryClient.invalidateQueries({ queryKey: ['/api/admin/lures'] });
+      // Optimistically update the UI by removing the lure from the list
+      queryClient.setQueryData(['/api/admin/lures'], (oldData: any) => {
+        if (!oldData) return oldData;
+        return oldData.filter((lure: any) => lure.id !== id);
+      });
+
+      // Also invalidate to ensure fresh data on next fetch
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/lures'] });
 
       toast({
         title: 'Success',
