@@ -68,6 +68,12 @@ export function AdminLuresPage() {
     try {
       console.log('📤 Making DELETE request to:', apiUrl);
 
+      // Optimistically update the UI by removing the lure from the list BEFORE the API call
+      queryClient.setQueryData(['/api/admin/lures'], (oldData: any) => {
+        if (!oldData) return oldData;
+        return oldData.filter((lure: any) => lure.id !== id);
+      });
+
       const response = await fetchWithAuth(apiUrl, {
         method: 'DELETE',
         headers: {
@@ -78,36 +84,19 @@ export function AdminLuresPage() {
       console.log('📥 Response Status:', response.status);
       console.log('📥 Response Status Text:', response.statusText);
       console.log('📥 Response OK:', response.ok);
-      console.log('📥 Response Headers:', Object.fromEntries(response.headers.entries()));
 
       if (!response.ok) {
         const errorText = await response.text();
         console.log('❌ Error Response Body:', errorText);
+        
+        // If delete failed, restore the item to the list
+        queryClient.invalidateQueries({ queryKey: ['/api/admin/lures'] });
+        
         throw new Error(`Failed to delete lure: ${response.statusText} - ${errorText}`);
       }
 
       const responseData = await response.text();
       console.log('✅ Success Response Body:', responseData);
-
-      // Test if the endpoint is working by making a test request
-      console.log('🧪 Testing endpoint accessibility...');
-      const testResponse = await fetchWithAuth('/api/admin/lures', {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-      });
-      console.log('🧪 Test GET /api/admin/lures Status:', testResponse.status);
-      console.log('🧪 Endpoint is accessible:', testResponse.ok);
-
-      // Optimistically update the UI by removing the lure from the list
-      queryClient.setQueryData(['/api/admin/lures'], (oldData: any) => {
-        if (!oldData) return oldData;
-        return oldData.filter((lure: any) => lure.id !== id);
-      });
-
-      // Also invalidate to ensure fresh data on next fetch
-      queryClient.invalidateQueries({ queryKey: ['/api/admin/lures'] });
 
       toast({
         title: 'Success',
