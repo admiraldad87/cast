@@ -10,6 +10,7 @@ import { StarRating } from '@/components/ui/star-rating';
 import { useToast } from '@/hooks/use-toast';
 import { queryClient } from '@/lib/query-client';
 import { Trash2, Edit, Eye, MoreVertical } from 'lucide-react';
+import { logout, fetchWithAuth, getStoredToken } from '@/lib/jwt-auth';
 export function AdminLuresPage() {
   const { toast } = useToast();
   const helmetContext = {};
@@ -54,10 +55,10 @@ export function AdminLuresPage() {
     console.log('🗑️ DELETE TRASH CAN CLICKED');
     console.log('📍 API Endpoint URL:', apiUrl);
     console.log('🔢 Lure ID:', id);
-    
+
     const token = localStorage.getItem('token');
     console.log('🔑 Raw token from localStorage:', token);
-    console.log('🔑 Auth Token Available:', !!token);
+    console.log('🔑 Auth Token Available:', !!getStoredToken());
     console.log('🔑 Token length:', token ? token.length : 0);
 
     if (!token) {
@@ -77,7 +78,7 @@ export function AdminLuresPage() {
       const response = await fetch(apiUrl, {
         method: 'DELETE',
         headers: {
-          'Authorization': `Bearer ${token}`,
+          'Authorization': `Bearer ${getStoredToken()}`,
           'Content-Type': 'application/json',
         },
       });
@@ -101,7 +102,7 @@ export function AdminLuresPage() {
       const testResponse = await fetch('/api/admin/lures', {
         method: 'GET',
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`,
+          'Authorization': `Bearer ${getStoredToken()}`,
           'Content-Type': 'application/json',
         },
       });

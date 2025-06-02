@@ -248,8 +248,8 @@ export const storeToken = (token: string): void => {
   }
 };
 
-// Remove token
-export const removeToken = (): void => {
+// Remove token - use the existing removeToken function from above
+export const removeStoredToken = (): void => {
   if (typeof window !== 'undefined') {
     console.log('🔑 Removing token from localStorage');
     localStorage.removeItem('token');
