@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation } from '@tanstack/react-query';
 import { HelmetProvider, Helmet } from 'react-helmet-async';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -24,6 +24,7 @@ export function AdminLuresPage() {
     console.log('🔍 User ID:', user?.id);
   }, [user]);
   const [search, setSearch] = useState('');
+  const [deletingIds, setDeletingIds] = useState<Set<number>>(new Set());
 
   // Fetch all lures for admin
   const { data: lures, isLoading, error } = useQuery({
@@ -41,10 +42,15 @@ export function AdminLuresPage() {
   }
 
   const filteredLures = lureData.length > 0 
-    ? lureData.filter((lure: any) => 
-        (lure.name?.toLowerCase() || '').includes(search.toLowerCase()) ||
-        (lure.description?.toLowerCase() || '').includes(search.toLowerCase())
-      ) 
+    ? lureData.filter((lure: any) => {
+        // Hide rows that are being deleted
+        if (deletingIds.has(lure.id)) {
+          return false;
+        }
+        // Apply search filter
+        return (lure.name?.toLowerCase() || '').includes(search.toLowerCase()) ||
+               (lure.description?.toLowerCase() || '').includes(search.toLowerCase());
+      }) 
     : [];
 
   // Generate proper lure URL based on available data
@@ -60,64 +66,36 @@ export function AdminLuresPage() {
   };
 
   const handleDeleteLure = async (id: number) => {
-    const apiUrl = `/api/admin/lures/${id}`;
-    console.log('🗑️ DELETE TRASH CAN CLICKED');
-    console.log('📍 API Endpoint URL:', apiUrl);
-    console.log('🔢 Lure ID:', id);
+    // Immediately hide the row
+    setDeletingIds(prev => new Set(prev).add(id));
 
     try {
-      console.log('📤 Making DELETE request to:', apiUrl);
-
-      // Optimistically update the UI by removing the lure from the list BEFORE the API call
-      queryClient.setQueryData(['/api/admin/lures'], (oldData: any) => {
-        console.log('🔄 Optimistic update - Current data:', oldData);
-        console.log('🔄 Filtering out ID:', id);
-        if (!oldData || !Array.isArray(oldData)) {
-          console.log('🔄 No data or not array, returning original');
-          return oldData;
-        }
-        const newData = oldData.filter((lure: any) => lure.id !== id);
-        console.log('🔄 New data after filter:', newData.length, 'items (was', oldData.length, ')');
-        return newData;
-      });
-
-      const response = await fetchWithAuth(apiUrl, {
+      const response = await fetchWithAuth(`/api/admin/lures/${id}`, {
         method: 'DELETE',
         headers: {
           'Content-Type': 'application/json',
         },
       });
 
-      console.log('📥 Response Status:', response.status);
-      console.log('📥 Response Status Text:', response.statusText);
-      console.log('📥 Response OK:', response.ok);
-
       if (!response.ok) {
         const errorText = await response.text();
-        console.log('❌ Error Response Body:', errorText);
-        
-        // If delete failed, restore the item to the list
-        queryClient.invalidateQueries({ queryKey: ['/api/admin/lures'] });
-        
+        // If delete failed, show the row again
+        setDeletingIds(prev => {
+          const newSet = new Set(prev);
+          newSet.delete(id);
+          return newSet;
+        });
         throw new Error(`Failed to delete lure: ${response.statusText} - ${errorText}`);
       }
 
-      const responseData = await response.text();
-      console.log('✅ Success Response Body:', responseData);
+      // Success - refresh the data to get updated list
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/lures'] });
 
       toast({
         title: 'Success',
         description: 'Lure deleted successfully',
       });
     } catch (error) {
-      console.error('💥 Error deleting lure:', error);
-      console.error('💥 Error details:', {
-        message: error instanceof Error ? error.message : 'Unknown error',
-        stack: error instanceof Error ? error.stack : null,
-        apiUrl,
-        id
-      });
-
       toast({
         title: 'Error',
         description: error instanceof Error ? error.message : 'Failed to delete lure',
