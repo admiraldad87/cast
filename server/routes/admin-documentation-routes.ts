@@ -7,38 +7,29 @@
 import { Router } from 'express';
 import { readFile } from 'fs/promises';
 import { join } from 'path';
-import { verifyToken } from '../jwt-auth.js';
 import { logger } from '../utils/logger.js';
 
 const router = Router();
 
-// JWT-based authentication middleware
-const requireAuth = (req: any, res: any, next: any) => {
-  const token = req.cookies?.jwt || req.headers.authorization?.split(' ')[1] || '';
-  
-  if (!token) {
+// Admin-only authentication middleware
+const requireAdmin = (req: any, res: any, next: any) => {
+  if (!req.user || !req.isAuthenticated()) {
     return res.status(401).json({ message: 'Authentication required' });
   }
 
-  try {
-    const decoded = verifyToken(token);
-    req.user = decoded;
-    next();
-  } catch (error) {
-    return res.status(401).json({ message: 'Invalid or expired token' });
+  if (!req.user.isAdmin) {
+    return res.status(403).json({ message: 'Admin access required' });
   }
+
+  next();
 };
 
 /**
  * GET /api/admin/documentation/:path
  * Get content of a documentation file
  */
-router.get('/:path(*)', requireAuth, async (req, res) => {
+router.get('/:path(*)', requireAdmin, async (req, res) => {
   try {
-    // Check if user is admin
-    if (!req.user?.isAdmin) {
-      return res.status(403).json({ message: 'Admin access required' });
-    }
 
     const filePath = req.params.path;
     
@@ -50,7 +41,7 @@ router.get('/:path(*)', requireAuth, async (req, res) => {
     // Construct the full file path
     const fullPath = join(process.cwd(), filePath);
     
-    logger.info(`Admin ${req.user.username} accessing documentation: ${filePath}`);
+    logger.info(`Admin ${req.user?.username} accessing documentation: ${filePath}`);
 
     try {
       const content = await readFile(fullPath, 'utf8');
@@ -93,12 +84,8 @@ router.get('/:path(*)', requireAuth, async (req, res) => {
  * GET /api/admin/documentation/download/:path
  * Download a documentation file
  */
-router.get('/download/:path(*)', requireAuth, async (req, res) => {
+router.get('/download/:path(*)', requireAdmin, async (req, res) => {
   try {
-    // Check if user is admin
-    if (!req.user?.isAdmin) {
-      return res.status(403).json({ message: 'Admin access required' });
-    }
 
     const filePath = req.params.path;
     
@@ -110,7 +97,7 @@ router.get('/download/:path(*)', requireAuth, async (req, res) => {
     // Construct the full file path
     const fullPath = join(process.cwd(), filePath);
     
-    logger.info(`Admin ${req.user.username} downloading documentation: ${filePath}`);
+    logger.info(`Admin ${req.user?.username} downloading documentation: ${filePath}`);
 
     try {
       const content = await readFile(fullPath);
@@ -143,12 +130,8 @@ router.get('/download/:path(*)', requireAuth, async (req, res) => {
  * GET /api/admin/documentation/list
  * Get list of available documentation files
  */
-router.get('/list', requireAuth, async (req, res) => {
+router.get('/list', requireAdmin, async (req, res) => {
   try {
-    // Check if user is admin
-    if (!req.user?.isAdmin) {
-      return res.status(403).json({ message: 'Admin access required' });
-    }
 
     // This would typically scan directories, but for security and simplicity,
     // we'll return the predefined list from the frontend
