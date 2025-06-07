@@ -21,23 +21,27 @@ export const useWebSocket = () => useContext(WebSocketContext);
 
 // Provider component
 export const WebSocketProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [socket, setSocket] = useState<WebSocket | null>(null);
-  const [connected, setConnected] = useState<boolean>(false);
-  const [lastMessage, setLastMessage] = useState<any | null>(null);
-  const [reconnectAttempts, setReconnectAttempts] = useState<number>(0);
-  const { user } = useUser();
-  const { toast } = useToast();
+  // Temporarily disable WebSocket completely to stop connection loops
+  return (
+    <WebSocketContext.Provider value={{
+      connected: false,
+      sendMessage: () => {}, // No-op function
+      lastMessage: null,
+    }}>
+      {children}
+    </WebSocketContext.Provider>
+  );
   
   // Function to establish WebSocket connection
   const connectWebSocket = useCallback(() => {
-    if (socket && (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)) {
-      console.log('WebSocket already connected or connecting, skipping connection');
+    // Prevent connection if authentication has failed or user is not authenticated
+    if (authenticationFailed || !user?.id || reconnectAttempts >= 3) {
+      console.log('WebSocket connection blocked: auth failed, no user, or max attempts reached');
       return;
     }
     
-    // Only connect if user is authenticated to prevent authentication loops
-    if (!user?.id) {
-      console.log('User not authenticated, skipping WebSocket connection');
+    if (socket && (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)) {
+      console.log('WebSocket already connected or connecting, skipping connection');
       return;
     }
     
@@ -73,7 +77,8 @@ export const WebSocketProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           
           // Handle authentication errors to prevent login loops
           if (data.type === 'error' && data.message === 'Authentication required') {
-            console.log('WebSocket authentication failed, stopping reconnection attempts');
+            console.log('WebSocket authentication failed, stopping all connection attempts');
+            setAuthenticationFailed(true);
             setReconnectAttempts(5); // Prevent further reconnection attempts
             newSocket.close();
             return;
@@ -101,17 +106,18 @@ export const WebSocketProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         console.log('WebSocket connection closed');
         setConnected(false);
         
-        // Implement reconnection logic
-        if (reconnectAttempts < 5) {
-          const timeout = Math.min(1000 * Math.pow(2, reconnectAttempts), 30000);
-          console.log(`Attempting to reconnect in ${timeout / 1000} seconds...`);
+        // Implement reconnection logic with stricter limits
+        if (reconnectAttempts < 3 && user?.id) {
+          const timeout = Math.min(1000 * Math.pow(2, reconnectAttempts), 10000);
+          console.log(`Attempting to reconnect in ${timeout / 1000} seconds... (attempt ${reconnectAttempts + 1}/3)`);
           
           setTimeout(() => {
             setReconnectAttempts(prev => prev + 1);
             connectWebSocket();
           }, timeout);
         } else {
-          console.log('Maximum reconnection attempts reached');
+          console.log('Maximum reconnection attempts reached or user not authenticated');
+          setReconnectAttempts(0); // Reset for future connections
         }
       });
       
@@ -129,7 +135,17 @@ export const WebSocketProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   
   // Connect WebSocket when component mounts or user changes
   useEffect(() => {
-    connectWebSocket();
+    if (user?.id) {
+      connectWebSocket();
+    } else {
+      // Close existing connection if user is not authenticated
+      if (socket && socket.readyState === WebSocket.OPEN) {
+        socket.close();
+        setSocket(null);
+        setConnected(false);
+        setReconnectAttempts(0);
+      }
+    }
     
     // Clean up function
     return () => {
@@ -137,7 +153,7 @@ export const WebSocketProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         socket.close();
       }
     };
-  }, [user?.id, connectWebSocket, socket]);
+  }, [user?.id]);
   
   // Start a ping interval to keep the connection alive
   useEffect(() => {
