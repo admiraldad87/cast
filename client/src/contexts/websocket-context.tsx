@@ -35,6 +35,12 @@ export const WebSocketProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       return;
     }
     
+    // Only connect if user is authenticated to prevent authentication loops
+    if (!user?.id) {
+      console.log('User not authenticated, skipping WebSocket connection');
+      return;
+    }
+    
     // Construct the WebSocket URL based on the current protocol and host
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     const wsUrl = `${protocol}//${window.location.host}/ws`;
@@ -64,6 +70,14 @@ export const WebSocketProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         try {
           const data = JSON.parse(event.data);
           console.log('WebSocket message received:', data);
+          
+          // Handle authentication errors to prevent login loops
+          if (data.type === 'error' && data.message === 'Authentication required') {
+            console.log('WebSocket authentication failed, stopping reconnection attempts');
+            setReconnectAttempts(5); // Prevent further reconnection attempts
+            newSocket.close();
+            return;
+          }
           
           // Handle different message types
           if (data.type === 'notification') {
