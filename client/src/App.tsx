@@ -54,6 +54,25 @@ function ProtectedRoute({
   const { user, isLoading } = useUser();
   const [, setLocation] = useLocation();
 
+  useEffect(() => {
+    if (!isLoading) {
+      // Check if user exists and has required permissions
+      if (!user || user.id === undefined) {
+        // Store the current path for redirect after login
+        sessionStorage.setItem("redirectUrl", window.location.pathname);
+        setLocation("/login");
+        return;
+      }
+
+      // Check admin requirement
+      if (requireAdmin && !user.isAdmin) {
+        // User is logged in but not admin, redirect to home
+        setLocation("/");
+        return;
+      }
+    }
+  }, [user, isLoading, requireAdmin, setLocation]);
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
@@ -62,19 +81,13 @@ function ProtectedRoute({
     );
   }
 
-  // Check if user exists and has required permissions
-  if (!user || user.id === undefined) {
-    // Store the current path for redirect after login
-    sessionStorage.setItem("redirectUrl", window.location.pathname);
-    setLocation("/login");
-    return null;
-  }
-
-  // Check admin requirement
-  if (requireAdmin && !user.isAdmin) {
-    // User is logged in but not admin, redirect to home
-    setLocation("/");
-    return null;
+  // If user doesn't meet requirements, show loading while redirect happens
+  if (!user || user.id === undefined || (requireAdmin && !user.isAdmin)) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="animate-spin h-8 w-8 border-4 border-primary rounded-full border-t-transparent" />
+      </div>
+    );
   }
 
   return (
