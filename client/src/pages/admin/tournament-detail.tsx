@@ -19,7 +19,11 @@ import {
   UserPlus,
   Award,
   MessageSquare,
-  Settings
+  Settings,
+  Mail,
+  Download,
+  Copy,
+  RefreshCw
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -576,7 +580,7 @@ export default function TournamentDetailPage() {
                         <DollarSign className="h-4 w-4 text-gray-500" />
                         <div>
                           <Label className="text-sm font-medium text-gray-500">Entry Fee</Label>
-                          <p className="text-sm">${parseFloat(tournament.entryFee.toString()).toFixed(2)}</p>
+                          <p className="text-sm">${parseFloat(tournament.entryFee).toFixed(2)}</p>
                         </div>
                       </div>
                     )}
@@ -585,7 +589,7 @@ export default function TournamentDetailPage() {
                         <Trophy className="h-4 w-4 text-gray-500" />
                         <div>
                           <Label className="text-sm font-medium text-gray-500">Prize Pool</Label>
-                          <p className="text-sm">${parseFloat(tournament.prizePool.toString()).toFixed(2)}</p>
+                          <p className="text-sm">${parseFloat(tournament.prizePool).toFixed(2)}</p>
                         </div>
                       </div>
                     )}
@@ -711,13 +715,52 @@ export default function TournamentDetailPage() {
         <TabsContent value="leaderboard">
           <Card>
             <CardHeader>
-              <CardTitle>Tournament Leaderboard</CardTitle>
+              <CardTitle className="flex items-center gap-2">
+                <Trophy className="h-5 w-5" />
+                Tournament Leaderboard
+              </CardTitle>
               <CardDescription>Current standings and results</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="text-center py-8 text-gray-500">
-                Leaderboard feature coming soon...
-              </div>
+              {tournament?.status === 'draft' || tournament?.status === 'open' ? (
+                <div className="text-center py-8 text-gray-500">
+                  <Trophy className="h-12 w-12 mx-auto mb-4 opacity-30" />
+                  <p className="text-lg font-medium mb-2">Tournament Not Started</p>
+                  <p>Leaderboard will be available once the tournament begins.</p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <div className="flex justify-between items-center">
+                    <h3 className="text-lg font-semibold">Top Performers</h3>
+                    <Button 
+                      variant="outline" 
+                      size="sm"
+                      onClick={() => toast({ title: "Feature Coming Soon", description: "Real-time leaderboard updates will be available in the next update" })}
+                    >
+                      <Plus className="h-4 w-4 mr-2" />
+                      Refresh Results
+                    </Button>
+                  </div>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Rank</TableHead>
+                        <TableHead>Participant</TableHead>
+                        <TableHead>Catches</TableHead>
+                        <TableHead>Total Weight</TableHead>
+                        <TableHead>Points</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      <TableRow>
+                        <TableCell colSpan={5} className="text-center py-8 text-gray-500">
+                          No results recorded yet. Results will appear here as participants submit their catches.
+                        </TableCell>
+                      </TableRow>
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
@@ -725,13 +768,110 @@ export default function TournamentDetailPage() {
         <TabsContent value="settings">
           <Card>
             <CardHeader>
-              <CardTitle>Tournament Settings</CardTitle>
-              <CardDescription>Advanced tournament configuration</CardDescription>
+              <CardTitle className="flex items-center gap-2">
+                <Settings className="h-5 w-5" />
+                Tournament Settings
+              </CardTitle>
+              <CardDescription>Advanced tournament configuration and management</CardDescription>
             </CardHeader>
-            <CardContent>
-              <div className="text-center py-8 text-gray-500">
-                Advanced settings coming soon...
+            <CardContent className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <Card>
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-base">Quick Actions</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    <Button 
+                      variant="outline" 
+                      className="w-full justify-start" 
+                      onClick={() => toast({ title: "Feature Coming Soon", description: "Notification system will be available in the next update" })}
+                    >
+                      <MessageSquare className="h-4 w-4 mr-2" />
+                      Send Participant Notifications
+                    </Button>
+                    <Button 
+                      variant="outline" 
+                      className="w-full justify-start"
+                      onClick={() => toast({ title: "Feature Coming Soon", description: "Export functionality will be available in the next update" })}
+                    >
+                      <Plus className="h-4 w-4 mr-2" />
+                      Export Participant List
+                    </Button>
+                    <Button 
+                      variant="outline" 
+                      className="w-full justify-start"
+                      onClick={() => toast({ title: "Feature Coming Soon", description: "Tournament duplication will be available in the next update" })}
+                    >
+                      <Plus className="h-4 w-4 mr-2" />
+                      Duplicate Tournament
+                    </Button>
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-base">Tournament Status</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <Label className="text-sm font-medium">Current Status</Label>
+                      <Badge variant={tournament?.status === 'open' ? 'default' : 'outline'}>
+                        {tournament?.status}
+                      </Badge>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <Label className="text-sm font-medium">Registration</Label>
+                      <Badge variant={new Date() >= new Date(tournament?.registrationStartDate || '') && 
+                                    new Date() <= new Date(tournament?.registrationEndDate || '') 
+                                    ? 'default' : 'outline'}>
+                        {new Date() >= new Date(tournament?.registrationStartDate || '') && 
+                         new Date() <= new Date(tournament?.registrationEndDate || '') 
+                         ? 'Open' : 'Closed'}
+                      </Badge>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <Label className="text-sm font-medium">Participants</Label>
+                      <span className="text-sm font-medium">
+                        {participants.length}{tournament?.maxParticipants && ` / ${tournament.maxParticipants}`}
+                      </span>
+                    </div>
+                  </CardContent>
+                </Card>
               </div>
+
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-base text-red-600">Danger Zone</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <div className="flex items-center justify-between p-4 border border-red-200 rounded-lg bg-red-50">
+                    <div>
+                      <p className="font-medium text-red-800">Cancel Tournament</p>
+                      <p className="text-sm text-red-600">This action cannot be undone and will notify all participants.</p>
+                    </div>
+                    <Button 
+                      variant="destructive" 
+                      size="sm"
+                      onClick={() => {/* TODO: Implement cancel tournament */}}
+                    >
+                      Cancel Tournament
+                    </Button>
+                  </div>
+                  <div className="flex items-center justify-between p-4 border border-red-200 rounded-lg bg-red-50">
+                    <div>
+                      <p className="font-medium text-red-800">Delete Tournament</p>
+                      <p className="text-sm text-red-600">Permanently delete this tournament and all associated data.</p>
+                    </div>
+                    <Button 
+                      variant="destructive" 
+                      size="sm"
+                      onClick={() => {/* TODO: Implement delete tournament */}}
+                    >
+                      Delete Tournament
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
             </CardContent>
           </Card>
         </TabsContent>
