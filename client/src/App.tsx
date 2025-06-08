@@ -21,6 +21,7 @@ import { AdminLureEditPage } from "@/pages/admin/lures/edit/[id]";
 import AdminCronJobsPage from "@/pages/admin/cron-jobs";
 import AdminDocumentationPage from "@/pages/admin/documentation";
 import AdminTournamentsPage from "@/pages/admin/tournaments";
+import TournamentDetailPage from "@/pages/admin/tournament-detail";
 import TournamentsPage from "@/pages/tournaments";
 
 import MaintenancePage from "./pages/maintenance";
@@ -157,6 +158,16 @@ function Router() {
         component={() => (
           <ProtectedRoute
             component={AdminTournamentsPage}
+            requireAdmin
+            layout={AdminLayout}
+          />
+        )}
+      />
+      <Route
+        path="/admin/tournament/:id"
+        component={() => (
+          <ProtectedRoute
+            component={TournamentDetailPage}
             requireAdmin
             layout={AdminLayout}
           />

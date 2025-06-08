@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { db } from '../db';
-import { tournaments, tournamentParticipants, tournamentCatches, tournamentLeaderboard, tournamentAnnouncements, tournamentRules, tournamentPrizes, creeks } from '@shared/schema';
+import { tournaments, tournamentParticipants, tournamentCatches, tournamentLeaderboard, tournamentAnnouncements, tournamentRules, tournamentPrizes, creeks, users } from '@shared/schema';
 import { eq, desc, and, sql, gte, lte } from 'drizzle-orm';
 import { z } from 'zod';
 
@@ -221,8 +221,22 @@ router.get('/:id/participants', async (req, res) => {
       return res.status(400).json({ error: 'Invalid tournament ID' });
     }
     
-    const participants = await db.select()
+    const participants = await db.select({
+      id: tournamentParticipants.id,
+      tournamentId: tournamentParticipants.tournamentId,
+      userId: tournamentParticipants.userId,
+      registrationDate: tournamentParticipants.registrationDate,
+      status: tournamentParticipants.status,
+      teamName: tournamentParticipants.teamName,
+      user: {
+        id: users.id,
+        username: users.username,
+        email: users.email,
+        avatarUrl: users.avatarUrl
+      }
+    })
       .from(tournamentParticipants)
+      .leftJoin(users, eq(tournamentParticipants.userId, users.id))
       .where(eq(tournamentParticipants.tournamentId, tournamentId));
     
     res.json(participants);
