@@ -28,12 +28,12 @@ import TournamentSubmitPage from "@/pages/tournament-submit";
 
 // Additional admin pages
 import PagesAdmin from "@/pages/admin/pages";
-import SeoManagerPage from "@/pages/admin/seo-manager";
-import UsersPage from "@/pages/admin/users";
-import CategoriesPage from "@/pages/admin/categories";
-import SiteSettingsPage from "@/pages/admin/site-settings";
-import ThemeManagerPage from "@/pages/admin/theme-manager";
-import SiteNotificationsPage from "@/pages/admin/site-notifications";
+import SEOManager from "@/pages/admin/seo-manager";
+import AdminUsers from "@/pages/admin/users";
+import Categories from "@/pages/admin/categories";
+import SiteSettings from "@/pages/admin/site-settings";
+import ThemeManager from "@/pages/admin/theme-manager";
+import SiteNotificationsAdmin from "@/pages/admin/site-notifications";
 import MerchandiseSourcesPage from "@/pages/admin/merchandise-sources";
 
 import MaintenancePage from "./pages/maintenance";
@@ -199,7 +199,7 @@ function Router() {
         path="/admin/seo"
         component={() => (
           <ProtectedRoute
-            component={SeoManagerPage}
+            component={SEOManager}
             requireAdmin
             layout={AdminLayout}
           />
@@ -209,7 +209,7 @@ function Router() {
         path="/admin/users"
         component={() => (
           <ProtectedRoute
-            component={UsersPage}
+            component={AdminUsers}
             requireAdmin
             layout={AdminLayout}
           />
@@ -219,7 +219,7 @@ function Router() {
         path="/admin/categories"
         component={() => (
           <ProtectedRoute
-            component={CategoriesPage}
+            component={Categories}
             requireAdmin
             layout={AdminLayout}
           />
@@ -229,7 +229,7 @@ function Router() {
         path="/admin/settings"
         component={() => (
           <ProtectedRoute
-            component={SiteSettingsPage}
+            component={SiteSettings}
             requireAdmin
             layout={AdminLayout}
           />
@@ -239,7 +239,7 @@ function Router() {
         path="/admin/theme"
         component={() => (
           <ProtectedRoute
-            component={ThemeManagerPage}
+            component={ThemeManager}
             requireAdmin
             layout={AdminLayout}
           />
@@ -249,7 +249,7 @@ function Router() {
         path="/admin/notifications"
         component={() => (
           <ProtectedRoute
-            component={SiteNotificationsPage}
+            component={SiteNotificationsAdmin}
             requireAdmin
             layout={AdminLayout}
           />
