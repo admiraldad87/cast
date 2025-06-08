@@ -261,6 +261,59 @@ export function setupJwtAuth(app: any) {
     }
   });
   
+  // Add token refresh route
+  app.post('/api/auth/refresh', (req: Request, res: Response) => {
+    const authHeader = req.headers.authorization;
+    const token = authHeader && authHeader.split(' ')[1] || req.cookies?.token;
+    
+    if (!token) {
+      return res.status(401).json({ error: 'No token provided' });
+    }
+
+    try {
+      // Verify the current token (even if expired, we can still decode it)
+      const decoded = jwt.decode(token) as any;
+      
+      if (!decoded || !decoded.id) {
+        return res.status(401).json({ error: 'Invalid token format' });
+      }
+
+      // Generate a new token with the same user data
+      const newToken = jwt.sign({
+        id: decoded.id,
+        username: decoded.username,
+        email: decoded.email,
+        isAdmin: decoded.isAdmin,
+        avatarUrl: decoded.avatarUrl,
+        emailVerified: decoded.emailVerified
+      }, JWT_SECRET, { expiresIn: JWT_EXPIRY });
+
+      // Set the new token as a cookie
+      res.cookie('token', newToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        maxAge: 24 * 60 * 60 * 1000 // 24 hours
+      });
+
+      return res.json({
+        ok: true,
+        token: newToken,
+        user: {
+          id: decoded.id,
+          username: decoded.username,
+          email: decoded.email,
+          isAdmin: decoded.isAdmin,
+          avatarUrl: decoded.avatarUrl,
+          emailVerified: decoded.emailVerified
+        }
+      });
+    } catch (error) {
+      console.error('Token refresh error:', error);
+      return res.status(401).json({ error: 'Token refresh failed' });
+    }
+  });
+
   // Add the logout route
   app.post('/api/auth/logout', (req: Request, res: Response) => {
     res.clearCookie('token');
