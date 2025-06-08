@@ -46,8 +46,8 @@ interface Tournament {
   registrationEndDate: string;
   location: string | null;
   maxParticipants: number | null;
-  entryFee: string | null;
-  prizePool: string | null;
+  entryFee: number | null;
+  prizePool: number | null;
   rules: string | null;
   status: 'draft' | 'open' | 'in-progress' | 'completed' | 'cancelled';
   creekId: number | null;
@@ -149,17 +149,18 @@ export default function TournamentDetailPage() {
   // Update form when tournament data loads
   useEffect(() => {
     if (tournament) {
+      console.log('Resetting form with tournament data:', tournament);
       form.reset({
-        name: tournament.name,
+        name: tournament.name || '',
         description: tournament.description || '',
-        startDate: tournament.startDate?.substring(0, 10),
-        endDate: tournament.endDate?.substring(0, 10),
-        registrationStartDate: tournament.registrationStartDate?.substring(0, 10),
-        registrationEndDate: tournament.registrationEndDate?.substring(0, 10),
+        startDate: tournament.startDate ? tournament.startDate.substring(0, 10) : '',
+        endDate: tournament.endDate ? tournament.endDate.substring(0, 10) : '',
+        registrationStartDate: tournament.registrationStartDate ? tournament.registrationStartDate.substring(0, 10) : '',
+        registrationEndDate: tournament.registrationEndDate ? tournament.registrationEndDate.substring(0, 10) : '',
         location: tournament.location || '',
         maxParticipants: tournament.maxParticipants || undefined,
-        entryFee: tournament.entryFee ? parseFloat(tournament.entryFee) : undefined,
-        prizePool: tournament.prizePool ? parseFloat(tournament.prizePool) : undefined,
+        entryFee: tournament.entryFee || undefined,
+        prizePool: tournament.prizePool || undefined,
         rules: tournament.rules || '',
         status: tournament.status,
         isPrivate: tournament.isPrivate,
@@ -570,21 +571,21 @@ export default function TournamentDetailPage() {
                         </div>
                       </div>
                     )}
-                    {tournament.entryFee && (
+                    {tournament.entryFee !== null && tournament.entryFee !== undefined && (
                       <div className="flex items-center gap-2">
                         <DollarSign className="h-4 w-4 text-gray-500" />
                         <div>
                           <Label className="text-sm font-medium text-gray-500">Entry Fee</Label>
-                          <p className="text-sm">${parseFloat(tournament.entryFee).toFixed(2)}</p>
+                          <p className="text-sm">${tournament.entryFee.toFixed(2)}</p>
                         </div>
                       </div>
                     )}
-                    {tournament.prizePool && (
+                    {tournament.prizePool !== null && tournament.prizePool !== undefined && (
                       <div className="flex items-center gap-2">
                         <Trophy className="h-4 w-4 text-gray-500" />
                         <div>
                           <Label className="text-sm font-medium text-gray-500">Prize Pool</Label>
-                          <p className="text-sm">${parseFloat(tournament.prizePool).toFixed(2)}</p>
+                          <p className="text-sm">${tournament.prizePool.toFixed(2)}</p>
                         </div>
                       </div>
                     )}
