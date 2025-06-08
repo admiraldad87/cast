@@ -26,6 +26,16 @@ import TournamentsPage from "@/pages/tournaments";
 import PublicTournamentPage from "@/pages/tournament-public";
 import TournamentSubmitPage from "@/pages/tournament-submit";
 
+// Additional admin pages
+import PagesAdmin from "@/pages/admin/pages";
+import SeoManagerPage from "@/pages/admin/seo-manager";
+import UsersPage from "@/pages/admin/users";
+import CategoriesPage from "@/pages/admin/categories";
+import SiteSettingsPage from "@/pages/admin/site-settings";
+import ThemeManagerPage from "@/pages/admin/theme-manager";
+import SiteNotificationsPage from "@/pages/admin/site-notifications";
+import MerchandiseSourcesPage from "@/pages/admin/merchandise-sources";
+
 import MaintenancePage from "./pages/maintenance";
 import { useUser } from "@/hooks/use-user";
 import { useToast } from "@/hooks/use-toast";
@@ -170,6 +180,86 @@ function Router() {
         component={() => (
           <ProtectedRoute
             component={TournamentDetailPage}
+            requireAdmin
+            layout={AdminLayout}
+          />
+        )}
+      />
+      <Route
+        path="/admin/pages"
+        component={() => (
+          <ProtectedRoute
+            component={PagesAdmin}
+            requireAdmin
+            layout={AdminLayout}
+          />
+        )}
+      />
+      <Route
+        path="/admin/seo"
+        component={() => (
+          <ProtectedRoute
+            component={SeoManagerPage}
+            requireAdmin
+            layout={AdminLayout}
+          />
+        )}
+      />
+      <Route
+        path="/admin/users"
+        component={() => (
+          <ProtectedRoute
+            component={UsersPage}
+            requireAdmin
+            layout={AdminLayout}
+          />
+        )}
+      />
+      <Route
+        path="/admin/categories"
+        component={() => (
+          <ProtectedRoute
+            component={CategoriesPage}
+            requireAdmin
+            layout={AdminLayout}
+          />
+        )}
+      />
+      <Route
+        path="/admin/settings"
+        component={() => (
+          <ProtectedRoute
+            component={SiteSettingsPage}
+            requireAdmin
+            layout={AdminLayout}
+          />
+        )}
+      />
+      <Route
+        path="/admin/theme"
+        component={() => (
+          <ProtectedRoute
+            component={ThemeManagerPage}
+            requireAdmin
+            layout={AdminLayout}
+          />
+        )}
+      />
+      <Route
+        path="/admin/notifications"
+        component={() => (
+          <ProtectedRoute
+            component={SiteNotificationsPage}
+            requireAdmin
+            layout={AdminLayout}
+          />
+        )}
+      />
+      <Route
+        path="/admin/merchandise-sources"
+        component={() => (
+          <ProtectedRoute
+            component={MerchandiseSourcesPage}
             requireAdmin
             layout={AdminLayout}
           />
