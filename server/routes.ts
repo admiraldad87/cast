@@ -40,6 +40,7 @@ import { registerCreekReportsRoutes } from "./routes/creek-reports-routes";
 import { registerCreatorImportRoutes } from "./routes/creator-import-routes";
 import creatorRoutes from "./routes/creator-routes";
 import mediaRoutes from "./routes/media-routes";
+import mediaLibraryRoutes from "./routes/media-library-routes";
 import { faqs, insertFaqSchema } from '@shared/schema';
 
 // Import our newly created API routes
@@ -9111,6 +9112,9 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   
   // Register tournament routes
   app.use('/api/tournaments', tournamentRoutes);
+
+  // Register media library routes
+  app.use('/', mediaLibraryRoutes);
 
   // Simple admin lure management interface
   app.get('/admin-lures', (req, res) => {

@@ -63,15 +63,15 @@ export default function MediaManager() {
 
   // Fetch media files
   const { data: mediaFiles = [], isLoading, error } = useQuery({
-    queryKey: ['/api/media'],
-    queryFn: () => apiRequest('/api/media')
+    queryKey: ['/api/admin/media'],
+    queryFn: () => apiRequest('/api/admin/media')
   });
 
   // Delete mutation
   const deleteMutation = useMutation({
-    mutationFn: (id: number) => apiRequest(`/api/media/${id}`, { method: 'DELETE' }),
+    mutationFn: (id: number) => apiRequest(`/api/admin/media/${id}`, { method: 'DELETE' }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/media'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/media'] });
       toast({
         title: 'Success',
         description: 'File deleted successfully',
@@ -97,13 +97,13 @@ export default function MediaManager() {
         const formData = new FormData();
         formData.append('file', file);
 
-        await apiRequest('/api/media/upload', {
+        await apiRequest('/api/admin/media/upload', {
           method: 'POST',
           body: formData,
         });
       }
 
-      queryClient.invalidateQueries({ queryKey: ['/api/media'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/media'] });
       setUploadDialogOpen(false);
       toast({
         title: 'Success',
