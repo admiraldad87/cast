@@ -343,7 +343,7 @@ export default function MediaManager() {
       <Dialog open={previewDialogOpen} onOpenChange={setPreviewDialogOpen}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
-            <DialogTitle>{selectedFile?.originalName}</DialogTitle>
+            <DialogTitle>{selectedFile?.original_name}</DialogTitle>
             <DialogDescription>
               File details and preview
             </DialogDescription>
@@ -357,15 +357,15 @@ export default function MediaManager() {
                 </div>
                 <div>
                   <p className="font-medium">Original name:</p>
-                  <p className="text-muted-foreground">{selectedFile.originalName}</p>
+                  <p className="text-muted-foreground">{selectedFile.original_name}</p>
                 </div>
                 <div>
                   <p className="font-medium">Type:</p>
-                  <p className="text-muted-foreground">{selectedFile.mimeType}</p>
+                  <p className="text-muted-foreground">{selectedFile.mime_type}</p>
                 </div>
                 <div>
                   <p className="font-medium">Size:</p>
-                  <p className="text-muted-foreground">{formatFileSize(selectedFile.size)}</p>
+                  <p className="text-muted-foreground">{formatFileSize(selectedFile.file_size)}</p>
                 </div>
                 <div>
                   <p className="font-medium">Category:</p>
@@ -376,7 +376,7 @@ export default function MediaManager() {
                 <div>
                   <p className="font-medium">Uploaded:</p>
                   <p className="text-muted-foreground">
-                    {format(new Date(selectedFile.uploadedAt), 'MMM d, yyyy h:mm a')}
+                    {format(new Date(selectedFile.uploaded_at), 'MMM d, yyyy h:mm a')}
                   </p>
                 </div>
               </div>
@@ -385,7 +385,7 @@ export default function MediaManager() {
                 <div className="border rounded-lg p-4">
                   <img 
                     src={selectedFile.url} 
-                    alt={selectedFile.originalName}
+                    alt={selectedFile.original_name}
                     className="max-w-full max-h-96 mx-auto"
                   />
                 </div>
@@ -394,15 +394,18 @@ export default function MediaManager() {
               <div className="flex space-x-2">
                 <Button
                   variant="outline"
-                  onClick={() => window.open(selectedFile.url, '_blank')}
+                  onClick={() => selectedFile.url && window.open(selectedFile.url, '_blank')}
+                  disabled={!selectedFile.url}
                 >
                   <Download className="mr-2 h-4 w-4" />
                   Download
                 </Button>
                 <Button
                   variant="outline"
-                  onClick={() => navigator.clipboard.writeText(selectedFile.url)}
+                  onClick={() => selectedFile.url && navigator.clipboard.writeText(selectedFile.url)}
+                  disabled={!selectedFile.url}
                 >
+                  <Copy className="mr-2 h-4 w-4" />
                   Copy URL
                 </Button>
               </div>
