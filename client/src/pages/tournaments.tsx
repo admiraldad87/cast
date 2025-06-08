@@ -263,7 +263,7 @@ function TournamentCard({ tournament }: { tournament: Tournament }) {
           {tournament.entryFee !== null && (
             <div className="flex items-center gap-2">
               <DollarSign className="h-4 w-4 text-gray-500" />
-              <span>${tournament.entryFee.toFixed(2)}</span>
+              <span>${parseFloat(tournament.entryFee.toString()).toFixed(2)}</span>
             </div>
           )}
         </div>
@@ -273,7 +273,7 @@ function TournamentCard({ tournament }: { tournament: Tournament }) {
             <div className="flex items-center gap-2">
               <Trophy className="h-4 w-4 text-yellow-600" />
               <span className="font-medium text-yellow-800">
-                Prize Pool: ${tournament.prizePool.toFixed(2)}
+                Prize Pool: ${parseFloat(tournament.prizePool.toString()).toFixed(2)}
               </span>
             </div>
           </div>

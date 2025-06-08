@@ -484,8 +484,8 @@ export default function TournamentsPage() {
                     </TableCell>
                     <TableCell>{getStatusBadge(tournament.status)}</TableCell>
                     <TableCell className="capitalize">{tournament.tournamentType}</TableCell>
-                    <TableCell>${tournament.entryFee?.toFixed(2) || '0.00'}</TableCell>
-                    <TableCell>${tournament.prizePool?.toFixed(2) || '0.00'}</TableCell>
+                    <TableCell>${tournament.entryFee ? parseFloat(tournament.entryFee.toString()).toFixed(2) : '0.00'}</TableCell>
+                    <TableCell>${tournament.prizePool ? parseFloat(tournament.prizePool.toString()).toFixed(2) : '0.00'}</TableCell>
                     <TableCell>
                       <div className="flex space-x-2">
                         <Button
