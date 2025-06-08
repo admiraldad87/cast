@@ -34,6 +34,7 @@ import { simpleLureApi } from "./routes/simple-lure-api";
 import priceMonitoringRoutes from "./routes/price-monitoring-routes";
 import lureSlugApi from "./routes/lure-slug-api";
 import adminCronRoutes from "./routes/admin-cron-routes";
+import adminDocumentationRoutes from "./routes/admin-documentation";
 import creatorProfileRoutes from "./routes/creator-profile";
 import { registerCreekReportsRoutes } from "./routes/creek-reports-routes";
 import { registerCreatorImportRoutes } from "./routes/creator-import-routes";
@@ -9100,6 +9101,9 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
 
   // Register lure management routes
   app.use('/api', lureRoutes);
+  
+  // Register admin documentation routes
+  app.use('/', adminDocumentationRoutes);
 
   // Simple admin lure management interface
   app.get('/admin-lures', (req, res) => {

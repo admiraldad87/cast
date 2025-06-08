@@ -101,11 +101,12 @@ export default function AdminDocumentation() {
   const [viewingDocument, setViewingDocument] = useState<string | null>(null);
   const [documentContent, setDocumentContent] = useState<string>('');
 
-  // Redirect non-admin users
-  if (!isLoading && (!user || !user.isAdmin)) {
-    setLocation(`/login?ref=${encodeURIComponent('/admin/documentation')}`);
-    return null;
-  }
+  // Redirect non-admin users using React routing instead of hard redirects
+  React.useEffect(() => {
+    if (!isLoading && (!user || !user.isAdmin)) {
+      setLocation(`/login?ref=${encodeURIComponent('/admin/documentation')}`);
+    }
+  }, [user, isLoading, setLocation]);
 
   if (isLoading) {
     return (
