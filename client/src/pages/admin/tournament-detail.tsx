@@ -103,6 +103,11 @@ export default function TournamentDetailPage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
+  // Debug logging
+  console.log('Tournament Detail Page - match:', match);
+  console.log('Tournament Detail Page - params:', params);
+  console.log('Tournament Detail Page - tournamentId:', tournamentId);
+
   // Fetch tournament details
   const {
     data: tournament,
@@ -667,7 +672,7 @@ export default function TournamentDetailPage() {
                       <TableRow key={participant.id}>
                         <TableCell>
                           <div className="flex items-center gap-3">
-                            {participant.user.avatarUrl && (
+                            {participant.user?.avatarUrl && (
                               <img
                                 src={participant.user.avatarUrl}
                                 alt={participant.user.username}
@@ -675,8 +680,8 @@ export default function TournamentDetailPage() {
                               />
                             )}
                             <div>
-                              <p className="font-medium">{participant.user.username}</p>
-                              <p className="text-sm text-gray-500">{participant.user.email}</p>
+                              <p className="font-medium">{participant.user?.username || 'Unknown User'}</p>
+                              <p className="text-sm text-gray-500">{participant.user?.email || 'No email'}</p>
                             </div>
                           </div>
                         </TableCell>
