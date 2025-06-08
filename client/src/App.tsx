@@ -52,6 +52,7 @@ function ProtectedRoute({
   [key: string]: any;
 }) {
   const { user, isLoading } = useUser();
+  const [, setLocation] = useLocation();
 
   if (isLoading) {
     return (
@@ -61,9 +62,18 @@ function ProtectedRoute({
     );
   }
 
-  if (!user || (requireAdmin && !(user as any).isAdmin)) {
+  // Check if user exists and has required permissions
+  if (!user || user.id === undefined) {
+    // Store the current path for redirect after login
     sessionStorage.setItem("redirectUrl", window.location.pathname);
-    window.location.href = "/login";
+    setLocation("/login");
+    return null;
+  }
+
+  // Check admin requirement
+  if (requireAdmin && !user.isAdmin) {
+    // User is logged in but not admin, redirect to home
+    setLocation("/");
     return null;
   }
 
