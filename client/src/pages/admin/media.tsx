@@ -16,14 +16,14 @@ import { format } from "date-fns";
 interface MediaFile {
   id: number;
   filename: string;
-  originalName: string;
-  mimeType: string;
-  size: number;
-  uploadedAt: string;
-  uploadedBy: number;
-  url: string;
+  original_name: string;
+  mime_type: string;
+  file_size: number;
+  uploaded_at: string;
+  uploaded_by: number;
+  url?: string;
   thumbnailUrl?: string;
-  category: 'image' | 'video' | 'audio' | 'document' | 'other';
+  category?: 'image' | 'video' | 'audio' | 'document' | 'other';
 }
 
 const formatFileSize = (bytes: number) => {
@@ -120,19 +120,55 @@ export default function MediaManager() {
     }
   };
 
+  const getFileCategory = (mimeType: string): 'image' | 'video' | 'audio' | 'document' | 'other' => {
+    if (mimeType.startsWith('image/')) return 'image';
+    if (mimeType.startsWith('video/')) return 'video';
+    if (mimeType.startsWith('audio/')) return 'audio';
+    if (mimeType.includes('pdf') || mimeType.includes('document') || mimeType.includes('text')) return 'document';
+    return 'other';
+  };
+
+  const getFileIcon = (category: string) => {
+    switch (category) {
+      case 'image': return <Image className="h-4 w-4" />;
+      case 'video': return <Video className="h-4 w-4" />;
+      case 'audio': return <Music className="h-4 w-4" />;
+      case 'document': return <FileText className="h-4 w-4" />;
+      default: return <File className="h-4 w-4" />;
+    }
+  };
+
+  const getCategoryColor = (category?: string) => {
+    switch (category) {
+      case 'image': return 'bg-blue-100 text-blue-800';
+      case 'video': return 'bg-purple-100 text-purple-800';
+      case 'audio': return 'bg-green-100 text-green-800';
+      case 'document': return 'bg-orange-100 text-orange-800';
+      default: return 'bg-gray-100 text-gray-800';
+    }
+  };
+
   // Ensure mediaFiles is an array before processing
   const safeMediaFiles = Array.isArray(mediaFiles) ? mediaFiles : [];
 
+  // Add category to files and filter
+  const filesWithCategory = safeMediaFiles.map((file: MediaFile) => ({
+    ...file,
+    category: file.category || getFileCategory(file.mime_type)
+  }));
+
   // Filter files by category
   const filteredFiles = selectedCategory === 'all' 
-    ? safeMediaFiles 
-    : safeMediaFiles.filter((file: MediaFile) => file.category === selectedCategory);
+    ? filesWithCategory 
+    : filesWithCategory.filter((file: MediaFile) => file.category === selectedCategory);
 
   // Get category counts
-  const categoryCounts = safeMediaFiles.reduce((acc: any, file: MediaFile) => {
-    acc[file.category] = (acc[file.category] || 0) + 1;
+  const categoryCounts = filesWithCategory.reduce((acc: any, file: MediaFile) => {
+    const category = file.category || 'other';
+    acc[category] = (acc[category] || 0) + 1;
+    acc.all = (acc.all || 0) + 1;
     return acc;
-  }, {});
+  }, { all: 0, image: 0, video: 0, audio: 0, document: 0, other: 0 });
 
   if (isLoading) {
     return (
@@ -215,9 +251,9 @@ export default function MediaManager() {
                       <TableRow key={file.id}>
                         <TableCell>
                           <div className="flex items-center space-x-3">
-                            {getFileIcon(file.mimeType)}
+                            {getFileIcon(file.mime_type)}
                             <div>
-                              <p className="font-medium">{file.originalName}</p>
+                              <p className="font-medium">{file.original_name}</p>
                               <p className="text-sm text-muted-foreground">{file.filename}</p>
                             </div>
                           </div>
@@ -227,9 +263,9 @@ export default function MediaManager() {
                             {file.category}
                           </Badge>
                         </TableCell>
-                        <TableCell>{formatFileSize(file.size)}</TableCell>
+                        <TableCell>{formatFileSize(file.file_size)}</TableCell>
                         <TableCell>
-                          {format(new Date(file.uploadedAt), 'MMM d, yyyy')}
+                          {format(new Date(file.uploaded_at), 'MMM d, yyyy')}
                         </TableCell>
                         <TableCell>
                           <div className="flex space-x-2">
