@@ -36,6 +36,24 @@ import ThemeManager from "@/pages/admin/theme-manager";
 import SiteNotificationsAdmin from "@/pages/admin/site-notifications";
 import MerchandiseSourcesPage from "@/pages/admin/merchandise-sources";
 import MediaManager from "@/pages/admin/media";
+import PermissionsMatrix from "@/pages/admin/permissions";
+import AdminBassCoinsPage from "@/pages/admin/bass-coins";
+import AdminMenu from "@/pages/admin/menu";
+import AdminCreators from "@/pages/admin/creators";
+import CreatorTypes from "@/pages/admin/creator-types";
+import CreatorLevels from "@/pages/admin/creator-levels";
+import CreatorImport from "@/pages/admin/creator-import";
+import AdminCasts from "@/pages/admin/casts";
+import EmailPage from "@/pages/admin/email";
+import RoadmapPage from "@/pages/admin/roadmap";
+import TutorialManagement from "@/pages/admin/tutorial-management";
+import FAQManagement from "@/pages/admin/faq-management";
+import LazyLoadManager from "@/pages/admin/lazy-load-manager";
+import PagesIndex from "@/pages/admin/pages/index";
+import PagesNew from "@/pages/admin/pages/new";
+import AchievementsPage from "@/pages/admin/achievements";
+import CreekManagement from "@/pages/admin/creek-management";
+import ThemeManagement from "@/pages/admin/theme-management";
 
 import MaintenancePage from "./pages/maintenance";
 import { useUser } from "@/hooks/use-user";
@@ -271,6 +289,226 @@ function Router() {
         component={() => (
           <ProtectedRoute
             component={MediaManager}
+            requireAdmin
+            layout={AdminLayout}
+          />
+        )}
+      />
+      <Route
+        path="/admin/site-settings"
+        component={() => (
+          <ProtectedRoute
+            component={SiteSettings}
+            requireAdmin
+            layout={AdminLayout}
+          />
+        )}
+      />
+      <Route
+        path="/admin/permissions"
+        component={() => (
+          <ProtectedRoute
+            component={PermissionsMatrix}
+            requireAdmin
+            layout={AdminLayout}
+          />
+        )}
+      />
+      <Route
+        path="/admin/bass-coins"
+        component={() => (
+          <ProtectedRoute
+            component={AdminBassCoinsPage}
+            requireAdmin
+            layout={AdminLayout}
+          />
+        )}
+      />
+      <Route
+        path="/admin/menu"
+        component={() => (
+          <ProtectedRoute
+            component={AdminMenu}
+            requireAdmin
+            layout={AdminLayout}
+          />
+        )}
+      />
+      <Route
+        path="/admin/creators"
+        component={() => (
+          <ProtectedRoute
+            component={AdminCreators}
+            requireAdmin
+            layout={AdminLayout}
+          />
+        )}
+      />
+      <Route
+        path="/admin/creator-types"
+        component={() => (
+          <ProtectedRoute
+            component={CreatorTypes}
+            requireAdmin
+            layout={AdminLayout}
+          />
+        )}
+      />
+      <Route
+        path="/admin/creator-levels"
+        component={() => (
+          <ProtectedRoute
+            component={CreatorLevels}
+            requireAdmin
+            layout={AdminLayout}
+          />
+        )}
+      />
+      <Route
+        path="/admin/creator-import"
+        component={() => (
+          <ProtectedRoute
+            component={CreatorImport}
+            requireAdmin
+            layout={AdminLayout}
+          />
+        )}
+      />
+      <Route
+        path="/admin/casts"
+        component={() => (
+          <ProtectedRoute
+            component={AdminCasts}
+            requireAdmin
+            layout={AdminLayout}
+          />
+        )}
+      />
+      <Route
+        path="/admin/email"
+        component={() => (
+          <ProtectedRoute
+            component={EmailPage}
+            requireAdmin
+            layout={AdminLayout}
+          />
+        )}
+      />
+      <Route
+        path="/admin/roadmap"
+        component={() => (
+          <ProtectedRoute
+            component={RoadmapPage}
+            requireAdmin
+            layout={AdminLayout}
+          />
+        )}
+      />
+      <Route
+        path="/admin/tutorial-management"
+        component={() => (
+          <ProtectedRoute
+            component={TutorialManagement}
+            requireAdmin
+            layout={AdminLayout}
+          />
+        )}
+      />
+      <Route
+        path="/admin/faq-management"
+        component={() => (
+          <ProtectedRoute
+            component={FAQManagement}
+            requireAdmin
+            layout={AdminLayout}
+          />
+        )}
+      />
+      <Route
+        path="/admin/lazy-load-manager"
+        component={() => (
+          <ProtectedRoute
+            component={LazyLoadManager}
+            requireAdmin
+            layout={AdminLayout}
+          />
+        )}
+      />
+      <Route
+        path="/admin/pages"
+        component={() => (
+          <ProtectedRoute
+            component={PagesIndex}
+            requireAdmin
+            layout={AdminLayout}
+          />
+        )}
+      />
+      <Route
+        path="/admin/pages/new"
+        component={() => (
+          <ProtectedRoute
+            component={PagesNew}
+            requireAdmin
+            layout={AdminLayout}
+          />
+        )}
+      />
+      <Route
+        path="/admin/achievements"
+        component={() => (
+          <ProtectedRoute
+            component={AchievementsPage}
+            requireAdmin
+            layout={AdminLayout}
+          />
+        )}
+      />
+      <Route
+        path="/admin/creeks"
+        component={() => (
+          <ProtectedRoute
+            component={CreekManagement}
+            requireAdmin
+            layout={AdminLayout}
+          />
+        )}
+      />
+      <Route
+        path="/admin/creek-baseline"
+        component={() => (
+          <ProtectedRoute
+            component={CreekManagement}
+            requireAdmin
+            layout={AdminLayout}
+          />
+        )}
+      />
+      <Route
+        path="/admin/themes"
+        component={() => (
+          <ProtectedRoute
+            component={ThemeManager}
+            requireAdmin
+            layout={AdminLayout}
+          />
+        )}
+      />
+      <Route
+        path="/admin/theme-management"
+        component={() => (
+          <ProtectedRoute
+            component={ThemeManagement}
+            requireAdmin
+            layout={AdminLayout}
+          />
+        )}
+      />
+      <Route
+        path="/admin/seo-manager"
+        component={() => (
+          <ProtectedRoute
+            component={SEOManager}
             requireAdmin
             layout={AdminLayout}
           />

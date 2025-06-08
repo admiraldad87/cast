@@ -39,6 +39,7 @@ import creatorProfileRoutes from "./routes/creator-profile";
 import { registerCreekReportsRoutes } from "./routes/creek-reports-routes";
 import { registerCreatorImportRoutes } from "./routes/creator-import-routes";
 import creatorRoutes from "./routes/creator-routes";
+import mediaRoutes from "./routes/media-routes";
 import { faqs, insertFaqSchema } from '@shared/schema';
 
 // Import our newly created API routes
