@@ -21,13 +21,18 @@ router.get('/public', async (req, res) => {
   }
 });
 
-// Validate user is admin
+// Validate user is admin using the existing middleware pattern
 const validateAdminOnly = async (req, res, next) => {
   try {
+    console.log('Tournament Admin Check - User:', req.user ? `${req.user.username} (admin: ${req.user.isAdmin})` : 'none');
+    
     // Check if the user is authenticated and is an admin
-    if (!req.user || !req.user.isAdmin) {
+    if (!req.user || req.user.id === -1 || !req.user.isAdmin) {
+      console.log('Tournament Admin Check - Access denied');
       return res.status(403).json({ error: 'Forbidden: Admin access required' });
     }
+    
+    console.log('Tournament Admin Check - Access granted');
     next();
   } catch (error) {
     console.error('Error validating admin access:', error);

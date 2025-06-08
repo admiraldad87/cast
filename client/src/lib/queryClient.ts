@@ -96,7 +96,39 @@ export async function apiRequest(
       errorMessage = `${response.status}: ${response.statusText}`;
     }
 
-    if (response.status === 401) {
+    if (response.status === 401 || response.status === 403) {
+      // Try to refresh token automatically
+      try {
+        const refreshResponse = await fetch('/api/auth/refresh', {
+          method: 'POST',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+          }
+        });
+        
+        if (refreshResponse.ok) {
+          const refreshData = await refreshResponse.json();
+          if (refreshData.token) {
+            localStorage.setItem('auth_token', refreshData.token);
+            // Retry the original request with new token
+            const retryResponse = await fetch(url, {
+              ...requestOptions,
+              headers: {
+                ...requestOptions.headers,
+                'Authorization': `Bearer ${refreshData.token}`
+              }
+            });
+            if (retryResponse.ok) {
+              return retryResponse.json();
+            }
+          }
+        }
+      } catch (refreshError) {
+        console.log('Token refresh failed:', refreshError);
+      }
+      
       // Don't use hard redirects - they cause refresh loops
       console.log('Authentication error detected, but not redirecting to prevent loops');
     }
