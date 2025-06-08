@@ -9104,6 +9104,9 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   
   // Register admin documentation routes
   app.use('/', adminDocumentationRoutes);
+  
+  // Register tournament routes
+  app.use('/api/tournaments', tournamentRoutes);
 
   // Simple admin lure management interface
   app.get('/admin-lures', (req, res) => {

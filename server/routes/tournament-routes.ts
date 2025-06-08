@@ -6,6 +6,21 @@ import { z } from 'zod';
 
 const router = Router();
 
+// Public endpoint for viewing tournaments (before admin validation)
+router.get('/public', async (req, res) => {
+  try {
+    const publicTournaments = await db.select()
+      .from(tournaments)
+      .where(eq(tournaments.isPrivate, false))
+      .orderBy(desc(tournaments.createdAt));
+    
+    res.json(publicTournaments);
+  } catch (error) {
+    console.error('Error fetching public tournaments:', error);
+    res.status(500).json({ error: 'Failed to fetch public tournaments' });
+  }
+});
+
 // Validate user is admin
 const validateAdminOnly = async (req, res, next) => {
   try {
@@ -20,7 +35,7 @@ const validateAdminOnly = async (req, res, next) => {
   }
 };
 
-// Apply admin access validation to all tournament routes
+// Apply admin access validation to all remaining tournament routes
 router.use(validateAdminOnly);
 
 // Get all tournaments (admin only)

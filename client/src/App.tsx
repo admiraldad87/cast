@@ -20,6 +20,8 @@ import AdminLuresPage from "@/pages/admin/lures";
 import { AdminLureEditPage } from "@/pages/admin/lures/edit/[id]";
 import AdminCronJobsPage from "@/pages/admin/cron-jobs";
 import AdminDocumentationPage from "@/pages/admin/documentation";
+import AdminTournamentsPage from "@/pages/admin/tournaments";
+import TournamentsPage from "@/pages/tournaments";
 
 import MaintenancePage from "./pages/maintenance";
 import { useUser } from "@/hooks/use-user";
@@ -150,6 +152,16 @@ function Router() {
           />
         )}
       />
+      <Route
+        path="/admin/tournaments"
+        component={() => (
+          <ProtectedRoute
+            component={AdminTournamentsPage}
+            requireAdmin
+            layout={AdminLayout}
+          />
+        )}
+      />
       
       {/* Public routes */}
       <Route path="/" component={() => <PublicRoute component={Home} />} />
@@ -164,6 +176,9 @@ function Router() {
       <Route path="/lure/:brand/:name/:id" component={() => <PublicRoute component={LureDetailPage} />} />
       <Route path="/lures/:id" component={() => <PublicRoute component={LureDetailPage} />} />
       <Route path="/lures" component={() => <PublicRoute component={LuresPage} />} />
+      
+      {/* Tournament routes */}
+      <Route path="/tournaments" component={() => <PublicRoute component={TournamentsPage} />} />
       
       {/* 404 fallback */}
       <Route component={NotFound} />
