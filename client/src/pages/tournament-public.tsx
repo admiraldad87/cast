@@ -251,9 +251,20 @@ export default function PublicTournamentPage() {
                 </Dialog>
               )}
               {isRegistered && (
-                <div className="flex items-center gap-2 text-green-600">
-                  <CheckCircle className="h-4 w-4" />
-                  <span className="font-medium">Registered</span>
+                <div className="flex items-center gap-4">
+                  <div className="flex items-center gap-2 text-green-600">
+                    <CheckCircle className="h-4 w-4" />
+                    <span className="font-medium">Registered</span>
+                  </div>
+                  {tournamentActive && (
+                    <Button 
+                      onClick={() => setLocation(`/tournament/${tournamentId}/submit`)}
+                      size="sm"
+                    >
+                      <Fish className="h-4 w-4 mr-2" />
+                      Submit Catch
+                    </Button>
+                  )}
                 </div>
               )}
             </div>

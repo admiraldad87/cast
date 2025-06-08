@@ -24,6 +24,7 @@ import AdminTournamentsPage from "@/pages/admin/tournaments";
 import TournamentDetailPage from "@/pages/admin/tournament-detail";
 import TournamentsPage from "@/pages/tournaments";
 import PublicTournamentPage from "@/pages/tournament-public";
+import TournamentSubmitPage from "@/pages/tournament-submit";
 
 import MaintenancePage from "./pages/maintenance";
 import { useUser } from "@/hooks/use-user";
@@ -192,6 +193,7 @@ function Router() {
       {/* Tournament routes */}
       <Route path="/tournaments" component={() => <PublicRoute component={TournamentsPage} />} />
       <Route path="/tournament/:id" component={() => <PublicRoute component={PublicTournamentPage} />} />
+      <Route path="/tournament/:id/submit" component={() => <ProtectedRoute component={TournamentSubmitPage} />} />
       
       {/* 404 fallback */}
       <Route component={NotFound} />
