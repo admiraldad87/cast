@@ -58,20 +58,24 @@ function ProtectedRoute({
     if (!isLoading) {
       // Check if user exists and has required permissions
       if (!user || user.id === undefined) {
-        // Store the current path for redirect after login
-        sessionStorage.setItem("redirectUrl", window.location.pathname);
-        setLocation("/login");
+        // Only redirect if we're not already on the login page
+        if (window.location.pathname !== '/login') {
+          sessionStorage.setItem("redirectUrl", window.location.pathname);
+          setLocation("/login");
+        }
         return;
       }
 
       // Check admin requirement
       if (requireAdmin && !user.isAdmin) {
-        // User is logged in but not admin, redirect to home
-        setLocation("/");
+        // Only redirect if we're not already on the home page
+        if (window.location.pathname !== '/') {
+          setLocation("/");
+        }
         return;
       }
     }
-  }, [user, isLoading, requireAdmin, setLocation]);
+  }, [user?.id, user?.isAdmin, isLoading, requireAdmin, setLocation]);
 
   if (isLoading) {
     return (
