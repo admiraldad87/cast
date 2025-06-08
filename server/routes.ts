@@ -373,6 +373,9 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   // Register creator routes
   app.use(creatorRoutes);
   
+  // Register media routes for admin media manager
+  app.use('/api/media', mediaRoutes);
+  
   // Register our newly created API routes to fix missing endpoints
   app.use(popularCreeksRoutes);
   app.use(bassCoinsLeaderboardRoutes);

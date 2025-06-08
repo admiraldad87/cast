@@ -58,7 +58,7 @@ function getFileCategory(mimeType: string): string {
 }
 
 // List all media files
-router.get('/', jwtAuthMiddleware, requireAdmin, async (req, res) => {
+router.get('/', checkIsAuthenticated, checkIsAdmin, async (req, res) => {
   try {
     const uploadsDir = path.join(process.cwd(), 'uploads');
     
@@ -108,7 +108,7 @@ router.get('/', jwtAuthMiddleware, requireAdmin, async (req, res) => {
 });
 
 // Upload media files
-router.post('/upload', jwtAuthMiddleware, requireAdmin, upload.array('files', 10), async (req, res) => {
+router.post('/upload', checkIsAuthenticated, checkIsAdmin, upload.array('files', 10), async (req, res) => {
   try {
     if (!req.files || !Array.isArray(req.files) || req.files.length === 0) {
       return res.status(400).json({ message: 'No files uploaded' });
@@ -137,7 +137,7 @@ router.post('/upload', jwtAuthMiddleware, requireAdmin, upload.array('files', 10
 });
 
 // Delete media file
-router.delete('/:filename', jwtAuthMiddleware, requireAdmin, async (req, res) => {
+router.delete('/:filename', checkIsAuthenticated, checkIsAdmin, async (req, res) => {
   try {
     const { filename } = req.params;
     const filePath = path.join(process.cwd(), 'uploads', filename);
