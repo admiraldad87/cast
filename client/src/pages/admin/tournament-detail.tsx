@@ -46,8 +46,8 @@ interface Tournament {
   registrationEndDate: string;
   location: string | null;
   maxParticipants: number | null;
-  entryFee: number | null;
-  prizePool: number | null;
+  entryFee: string | null;
+  prizePool: string | null;
   rules: string | null;
   status: 'draft' | 'open' | 'in-progress' | 'completed' | 'cancelled';
   creekId: number | null;
@@ -159,8 +159,8 @@ export default function TournamentDetailPage() {
         registrationEndDate: tournament.registrationEndDate ? tournament.registrationEndDate.substring(0, 10) : '',
         location: tournament.location || '',
         maxParticipants: tournament.maxParticipants || undefined,
-        entryFee: tournament.entryFee || undefined,
-        prizePool: tournament.prizePool || undefined,
+        entryFee: tournament.entryFee ? parseFloat(tournament.entryFee) : undefined,
+        prizePool: tournament.prizePool ? parseFloat(tournament.prizePool) : undefined,
         rules: tournament.rules || '',
         status: tournament.status,
         isPrivate: tournament.isPrivate,
@@ -576,7 +576,7 @@ export default function TournamentDetailPage() {
                         <DollarSign className="h-4 w-4 text-gray-500" />
                         <div>
                           <Label className="text-sm font-medium text-gray-500">Entry Fee</Label>
-                          <p className="text-sm">${tournament.entryFee.toFixed(2)}</p>
+                          <p className="text-sm">${parseFloat(tournament.entryFee.toString()).toFixed(2)}</p>
                         </div>
                       </div>
                     )}
@@ -585,7 +585,7 @@ export default function TournamentDetailPage() {
                         <Trophy className="h-4 w-4 text-gray-500" />
                         <div>
                           <Label className="text-sm font-medium text-gray-500">Prize Pool</Label>
-                          <p className="text-sm">${tournament.prizePool.toFixed(2)}</p>
+                          <p className="text-sm">${parseFloat(tournament.prizePool.toString()).toFixed(2)}</p>
                         </div>
                       </div>
                     )}
