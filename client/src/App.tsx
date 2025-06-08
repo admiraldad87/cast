@@ -35,6 +35,7 @@ import SiteSettings from "@/pages/admin/site-settings";
 import ThemeManager from "@/pages/admin/theme-manager";
 import SiteNotificationsAdmin from "@/pages/admin/site-notifications";
 import MerchandiseSourcesPage from "@/pages/admin/merchandise-sources";
+import MediaManager from "@/pages/admin/media";
 
 import MaintenancePage from "./pages/maintenance";
 import { useUser } from "@/hooks/use-user";
@@ -260,6 +261,16 @@ function Router() {
         component={() => (
           <ProtectedRoute
             component={MerchandiseSourcesPage}
+            requireAdmin
+            layout={AdminLayout}
+          />
+        )}
+      />
+      <Route
+        path="/admin/media"
+        component={() => (
+          <ProtectedRoute
+            component={MediaManager}
             requireAdmin
             layout={AdminLayout}
           />

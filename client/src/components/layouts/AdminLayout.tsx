@@ -20,6 +20,7 @@ import {
   X,
   ChevronRight,
   ShoppingBag,
+  Image,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
@@ -64,6 +65,12 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
       name: 'Pages',
       href: '/admin/pages',
       icon: <FileText className="w-5 h-5" />,
+      exact: false,
+    },
+    {
+      name: 'Media Manager',
+      href: '/admin/media',
+      icon: <Image className="w-5 h-5" />,
       exact: false,
     },
     {
