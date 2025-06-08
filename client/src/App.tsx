@@ -19,6 +19,7 @@ import AdminPage from "@/pages/admin";
 import AdminLuresPage from "@/pages/admin/lures";
 import { AdminLureEditPage } from "@/pages/admin/lures/edit/[id]";
 import AdminCronJobsPage from "@/pages/admin/cron-jobs";
+import AdminDocumentationPage from "@/pages/admin/documentation";
 
 import MaintenancePage from "./pages/maintenance";
 import { useUser } from "@/hooks/use-user";
@@ -134,6 +135,16 @@ function Router() {
         component={() => (
           <ProtectedRoute
             component={AdminCronJobsPage}
+            requireAdmin
+            layout={AdminLayout}
+          />
+        )}
+      />
+      <Route
+        path="/admin/documentation"
+        component={() => (
+          <ProtectedRoute
+            component={AdminDocumentationPage}
             requireAdmin
             layout={AdminLayout}
           />
