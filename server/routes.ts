@@ -34,7 +34,6 @@ import { simpleLureApi } from "./routes/simple-lure-api";
 import priceMonitoringRoutes from "./routes/price-monitoring-routes";
 import lureSlugApi from "./routes/lure-slug-api";
 import adminCronRoutes from "./routes/admin-cron-routes";
-import adminDocumentationRoutes from "./routes/admin-documentation-routes";
 import creatorProfileRoutes from "./routes/creator-profile";
 import { registerCreekReportsRoutes } from "./routes/creek-reports-routes";
 import { registerCreatorImportRoutes } from "./routes/creator-import-routes";
@@ -8490,7 +8489,6 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   app.use('/', countyRoutes); // Add county filtering routes
   app.use('/api/tutorials', tutorialRoutes); // Add tutorial routes
   app.use('/api/admin/cron', adminCronRoutes); // Add cron job management routes
-  app.use('/api/admin/documentation', adminDocumentationRoutes); // Add documentation management routes
   registerCreatorImportRoutes(app); // Add creator import routes
   
   // Simple lure API endpoints that work with authentic data

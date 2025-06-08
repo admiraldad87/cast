@@ -97,8 +97,8 @@ export async function apiRequest(
     }
 
     if (response.status === 401) {
-      const currentPath = window.location.pathname;
-      window.location.href = `/login?ref=${encodeURIComponent(currentPath)}`;
+      // Don't use hard redirects - they cause refresh loops
+      console.log('Authentication error detected, but not redirecting to prevent loops');
     }
 
     throw new Error(errorMessage);
@@ -152,8 +152,8 @@ export const queryClient = new QueryClient({
       staleTime: Infinity,
       retry: (failureCount, error: any) => {
         if (error?.response?.status === 401) {
-          const currentPath = window.location.pathname;
-          window.location.href = `/login?ref=${encodeURIComponent(currentPath)}`;
+          // Don't use hard redirects - they cause refresh loops
+          console.log('Query retry: Authentication error detected, not redirecting');
           return false;
         }
         return failureCount < 3;

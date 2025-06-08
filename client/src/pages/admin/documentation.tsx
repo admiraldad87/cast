@@ -126,23 +126,16 @@ export default function AdminDocumentation() {
 
   const handleViewDocument = async (doc: DocumentItem) => {
     try {
-      const response = await fetch(`/api/admin/documentation/${encodeURIComponent(doc.path)}`, {
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        }
-      });
+      const response = await fetch(`/api/admin/documentation/${encodeURIComponent(doc.path)}`);
       if (response.ok) {
         const content = await response.text();
         setDocumentContent(content);
         setViewingDocument(doc.title);
       } else {
-        const errorText = await response.text();
-        console.error('Failed to load document:', response.status, errorText);
-        setDocumentContent(`Unable to load document content. Error: ${response.status} ${response.statusText}`);
+        setDocumentContent('Unable to load document content.');
         setViewingDocument(doc.title);
       }
     } catch (error) {
-      console.error('Error loading document:', error);
       setDocumentContent('Error loading document content.');
       setViewingDocument(doc.title);
     }
@@ -270,25 +263,7 @@ export default function AdminDocumentation() {
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => {
-                    const token = localStorage.getItem('token');
-                    const url = `/api/admin/documentation/download/${encodeURIComponent(doc.path)}`;
-                    if (token) {
-                      fetch(url, {
-                        headers: { 'Authorization': `Bearer ${token}` }
-                      }).then(response => response.blob())
-                        .then(blob => {
-                          const url = window.URL.createObjectURL(blob);
-                          const a = document.createElement('a');
-                          a.href = url;
-                          a.download = doc.path.split('/').pop() || 'document';
-                          document.body.appendChild(a);
-                          a.click();
-                          window.URL.revokeObjectURL(url);
-                          document.body.removeChild(a);
-                        });
-                    }
-                  }}
+                  onClick={() => window.open(`/api/admin/documentation/download/${encodeURIComponent(doc.path)}`, '_blank')}
                 >
                   <Download className="h-3 w-3" />
                 </Button>

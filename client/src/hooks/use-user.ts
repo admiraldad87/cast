@@ -175,12 +175,17 @@ export function useUser() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['user'] });
-      // Don't use hard redirects - let React routing handle it
-      console.log('Login successful, user data will refresh automatically');
+      const storedRedirect = sessionStorage.getItem('redirectUrl');
+      const redirectUrl = storedRedirect || '/';
+      sessionStorage.removeItem('redirectUrl');
+      window.location.href = redirectUrl;
     },
     onError: (error: any) => {
       console.error('Login error:', error);
-      // Don't cause redirect loops - just log the error
+      if (error?.response?.status === 401) {
+        const currentPath = window.location.pathname;
+        window.location.href = `/login?ref=${encodeURIComponent(currentPath)}`;
+      }
     },
   });
 

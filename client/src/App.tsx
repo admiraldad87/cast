@@ -52,30 +52,6 @@ function ProtectedRoute({
   [key: string]: any;
 }) {
   const { user, isLoading } = useUser();
-  const [, setLocation] = useLocation();
-
-  useEffect(() => {
-    if (!isLoading) {
-      // Check if user exists and has required permissions
-      if (!user || user.id === undefined) {
-        // Only redirect if we're not already on the login page
-        if (window.location.pathname !== '/login') {
-          sessionStorage.setItem("redirectUrl", window.location.pathname);
-          setLocation("/login");
-        }
-        return;
-      }
-
-      // Check admin requirement
-      if (requireAdmin && !user.isAdmin) {
-        // Only redirect if we're not already on the home page
-        if (window.location.pathname !== '/') {
-          setLocation("/");
-        }
-        return;
-      }
-    }
-  }, [user?.id, user?.isAdmin, isLoading, requireAdmin, setLocation]);
 
   if (isLoading) {
     return (
@@ -85,13 +61,10 @@ function ProtectedRoute({
     );
   }
 
-  // If user doesn't meet requirements, show loading while redirect happens
-  if (!user || user.id === undefined || (requireAdmin && !user.isAdmin)) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="animate-spin h-8 w-8 border-4 border-primary rounded-full border-t-transparent" />
-      </div>
-    );
+  if (!user || (requireAdmin && !(user as any).isAdmin)) {
+    sessionStorage.setItem("redirectUrl", window.location.pathname);
+    window.location.href = "/login";
+    return null;
   }
 
   return (
@@ -117,16 +90,13 @@ function PublicRoute({
   );
 }
 
-const VerificationRequestsPage = lazy(() => import("@/pages/admin/verification-requests"));
-const AdminDocumentation = lazy(() => import("@/pages/admin/documentation"));
-
 function Router() {
   return (
     <Switch>
       <Route path="/login" component={AuthPage} />
       <Route path="/auth-test" component={() => <PublicRoute component={AuthTestPage} />} />
       <Route path="/maintenance" component={MaintenancePage} />
-
+      
       {/* Admin routes */}
       <Route
         path="/admin"
@@ -169,47 +139,7 @@ function Router() {
           />
         )}
       />
-      <Route
-            path="/admin/verification-requests"
-            component={() => (
-              <ProtectedRoute
-                component={() => (
-                  <Suspense
-                    fallback={
-                      <div className="flex items-center justify-center min-h-[50vh]">
-                        <div className="animate-spin h-8 w-8 border-4 border-primary rounded-full border-t-transparent" />
-                      </div>
-                    }
-                  >
-                    <VerificationRequestsPage />
-                  </Suspense>
-                )}
-                requireAdmin
-                layout={AdminLayout}
-              />
-            )}
-          />
-          <Route
-            path="/admin/documentation"
-            component={() => (
-              <ProtectedRoute
-                component={() => (
-                  <Suspense
-                    fallback={
-                      <div className="flex items-center justify-center min-h-[50vh]">
-                        <div className="animate-spin h-8 w-8 border-4 border-primary rounded-full border-t-transparent" />
-                      </div>
-                    }
-                  >
-                    <AdminDocumentation />
-                  </Suspense>
-                )}
-                requireAdmin
-                layout={AdminLayout}
-              />
-            )}
-          />
-
+      
       {/* Public routes */}
       <Route path="/" component={() => <PublicRoute component={Home} />} />
       <Route path="/add-cast" component={() => <PublicRoute component={AddCast} />} />
@@ -217,13 +147,13 @@ function Router() {
       <Route path="/creator/:id" component={() => <PublicRoute component={Creator} />} />
       <Route path="/profile" component={() => <ProtectedRoute component={Profile} />} />
       <Route path="/collections" component={() => <ProtectedRoute component={Collections} />} />
-
+      
       {/* Lure Encyclopedia */}
       <Route path="/lure/:species/:maker/:name" component={() => <PublicRoute component={LureDetailSEOPage} />} />
       <Route path="/lure/:brand/:name/:id" component={() => <PublicRoute component={LureDetailPage} />} />
       <Route path="/lures/:id" component={() => <PublicRoute component={LureDetailPage} />} />
       <Route path="/lures" component={() => <PublicRoute component={LuresPage} />} />
-
+      
       {/* 404 fallback */}
       <Route component={NotFound} />
     </Switch>
