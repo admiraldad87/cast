@@ -540,8 +540,8 @@ export default function TournamentDetailPage() {
                       <div>
                         <Label className="text-sm font-medium text-gray-500">Tournament Dates</Label>
                         <p className="text-sm">
-                          {format(new Date(tournament.startDate), 'MMM dd, yyyy')} -{' '}
-                          {format(new Date(tournament.endDate), 'MMM dd, yyyy')}
+                          {tournament.startDate ? format(new Date(tournament.startDate), 'MMM dd, yyyy') : 'N/A'} -{' '}
+                          {tournament.endDate ? format(new Date(tournament.endDate), 'MMM dd, yyyy') : 'N/A'}
                         </p>
                       </div>
                     </div>
@@ -595,8 +595,8 @@ export default function TournamentDetailPage() {
                   <div>
                     <Label className="text-sm font-medium text-gray-500">Registration Period</Label>
                     <p className="text-sm">
-                      {format(new Date(tournament.registrationStartDate), 'MMM dd, yyyy')} -{' '}
-                      {format(new Date(tournament.registrationEndDate), 'MMM dd, yyyy')}
+                      {tournament.registrationStartDate ? format(new Date(tournament.registrationStartDate), 'MMM dd, yyyy') : 'N/A'} -{' '}
+                      {tournament.registrationEndDate ? format(new Date(tournament.registrationEndDate), 'MMM dd, yyyy') : 'N/A'}
                     </p>
                   </div>
                   <div className="flex items-center justify-between">
@@ -681,7 +681,7 @@ export default function TournamentDetailPage() {
                           </div>
                         </TableCell>
                         <TableCell>
-                          {format(new Date(participant.registrationDate), 'MMM dd, yyyy')}
+                          {participant.registrationDate ? format(new Date(participant.registrationDate), 'MMM dd, yyyy') : 'N/A'}
                         </TableCell>
                         <TableCell>
                           <Badge variant={participant.status === 'confirmed' ? 'default' : 'outline'}>
