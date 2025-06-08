@@ -120,13 +120,16 @@ export default function MediaManager() {
     }
   };
 
+  // Ensure mediaFiles is an array before processing
+  const safeMediaFiles = Array.isArray(mediaFiles) ? mediaFiles : [];
+
   // Filter files by category
   const filteredFiles = selectedCategory === 'all' 
-    ? mediaFiles 
-    : mediaFiles.filter((file: MediaFile) => file.category === selectedCategory);
+    ? safeMediaFiles 
+    : safeMediaFiles.filter((file: MediaFile) => file.category === selectedCategory);
 
   // Get category counts
-  const categoryCounts = mediaFiles.reduce((acc: any, file: MediaFile) => {
+  const categoryCounts = safeMediaFiles.reduce((acc: any, file: MediaFile) => {
     acc[file.category] = (acc[file.category] || 0) + 1;
     return acc;
   }, {});
