@@ -776,4 +776,168 @@ router.get('/:tournamentId/prizes', async (req, res) => {
   }
 });
 
+// Register for a tournament
+router.post('/:id/register', async (req, res) => {
+  try {
+    const tournamentId = parseInt(req.params.id);
+    const userId = req.user?.id;
+
+    if (!userId) {
+      return res.status(401).json({ error: 'Authentication required' });
+    }
+
+    if (isNaN(tournamentId)) {
+      return res.status(400).json({ error: 'Invalid tournament ID' });
+    }
+
+    // Check if tournament exists and is open for registration
+    const [tournament] = await db
+      .select()
+      .from(tournaments)
+      .where(eq(tournaments.id, tournamentId));
+
+    if (!tournament) {
+      return res.status(404).json({ error: 'Tournament not found' });
+    }
+
+    const now = new Date();
+    const registrationStart = new Date(tournament.registrationStartDate);
+    const registrationEnd = new Date(tournament.registrationEndDate);
+
+    if (now < registrationStart || now > registrationEnd) {
+      return res.status(400).json({ error: 'Registration is not currently open' });
+    }
+
+    if (tournament.status !== 'open') {
+      return res.status(400).json({ error: 'Tournament is not open for registration' });
+    }
+
+    // Check if user is already registered
+    const [existingParticipant] = await db
+      .select()
+      .from(tournamentParticipants)
+      .where(
+        and(
+          eq(tournamentParticipants.tournamentId, tournamentId),
+          eq(tournamentParticipants.userId, userId)
+        )
+      );
+
+    if (existingParticipant) {
+      return res.status(400).json({ error: 'Already registered for this tournament' });
+    }
+
+    // Check participant limit
+    if (tournament.maxParticipants) {
+      const participantCount = await db
+        .select({ count: sql<number>`count(*)` })
+        .from(tournamentParticipants)
+        .where(eq(tournamentParticipants.tournamentId, tournamentId));
+
+      if (participantCount[0].count >= tournament.maxParticipants) {
+        return res.status(400).json({ error: 'Tournament is full' });
+      }
+    }
+
+    // Register user
+    const [newParticipant] = await db
+      .insert(tournamentParticipants)
+      .values({
+        tournamentId,
+        userId,
+        registrationDate: now.toISOString(),
+        status: 'registered'
+      })
+      .returning();
+
+    res.json(newParticipant);
+  } catch (error) {
+    console.error('Error registering for tournament:', error);
+    res.status(500).json({ error: 'Failed to register for tournament' });
+  }
+});
+
+// Check user's registration status for a tournament
+router.get('/:id/my-registration', async (req, res) => {
+  try {
+    const tournamentId = parseInt(req.params.id);
+    const userId = req.user?.id;
+
+    if (!userId) {
+      return res.json(null);
+    }
+
+    if (isNaN(tournamentId)) {
+      return res.status(400).json({ error: 'Invalid tournament ID' });
+    }
+
+    const [registration] = await db
+      .select()
+      .from(tournamentParticipants)
+      .where(
+        and(
+          eq(tournamentParticipants.tournamentId, tournamentId),
+          eq(tournamentParticipants.userId, userId)
+        )
+      );
+
+    res.json(registration || null);
+  } catch (error) {
+    console.error('Error checking registration status:', error);
+    res.status(500).json({ error: 'Failed to check registration status' });
+  }
+});
+
+// Get tournament leaderboard
+router.get('/:id/leaderboard', async (req, res) => {
+  try {
+    const tournamentId = parseInt(req.params.id);
+
+    if (isNaN(tournamentId)) {
+      return res.status(400).json({ error: 'Invalid tournament ID' });
+    }
+
+    // Check if tournament exists and is in progress or completed
+    const [tournament] = await db
+      .select()
+      .from(tournaments)
+      .where(eq(tournaments.id, tournamentId));
+
+    if (!tournament) {
+      return res.status(404).json({ error: 'Tournament not found' });
+    }
+
+    if (!['in-progress', 'completed'].includes(tournament.status)) {
+      return res.json([]);
+    }
+
+    // Get leaderboard data from tournament_leaderboards table
+    const leaderboard = await db
+      .select({
+        id: tournamentLeaderboards.id,
+        participantId: tournamentLeaderboards.participantId,
+        catchCount: tournamentLeaderboards.catchCount,
+        totalWeight: tournamentLeaderboards.totalWeight,
+        points: tournamentLeaderboards.points,
+        position: tournamentLeaderboards.position,
+        participant: {
+          user: {
+            username: users.username,
+            avatarUrl: users.avatarUrl,
+          }
+        }
+      })
+      .from(tournamentLeaderboards)
+      .leftJoin(tournamentParticipants, eq(tournamentLeaderboards.participantId, tournamentParticipants.id))
+      .leftJoin(users, eq(tournamentParticipants.userId, users.id))
+      .where(eq(tournamentLeaderboards.tournamentId, tournamentId))
+      .orderBy(tournamentLeaderboards.position);
+
+    res.json(leaderboard);
+  } catch (error) {
+    console.error('Error fetching tournament leaderboard:', error);
+    res.status(500).json({ error: 'Failed to fetch leaderboard' });
+  }
+});
+
 export default router;
