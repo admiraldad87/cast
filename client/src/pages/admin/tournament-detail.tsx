@@ -97,8 +97,8 @@ const tournamentFormSchema = z.object({
 type TournamentFormValues = z.infer<typeof tournamentFormSchema>;
 
 export default function TournamentDetailPage() {
-  const [match] = useRoute('/admin/tournament/:id');
-  const tournamentId = match?.id ? parseInt(match.id) : null;
+  const [match, params] = useRoute('/admin/tournament/:id');
+  const tournamentId = params?.id ? parseInt(params.id) : null;
   const [isEditing, setIsEditing] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
