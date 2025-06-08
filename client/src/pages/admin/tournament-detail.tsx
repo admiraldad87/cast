@@ -114,7 +114,7 @@ export default function TournamentDetailPage() {
     isLoading: tournamentLoading,
     error: tournamentError,
   } = useQuery<Tournament>({
-    queryKey: ['/api/tournaments', tournamentId],
+    queryKey: [`/api/tournaments/${tournamentId}`],
     enabled: !!tournamentId,
   });
 
@@ -123,7 +123,7 @@ export default function TournamentDetailPage() {
     data: participants = [],
     isLoading: participantsLoading,
   } = useQuery<Participant[]>({
-    queryKey: ['/api/tournaments', tournamentId, 'participants'],
+    queryKey: [`/api/tournaments/${tournamentId}/participants`],
     enabled: !!tournamentId,
   });
 
