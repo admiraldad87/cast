@@ -28,6 +28,79 @@ interface Tournament {
   isPrivate: boolean;
 }
 
+function TournamentGrid({ tournaments }: { tournaments: Tournament[] }) {
+  const [, setLocation] = useLocation();
+
+  const handleTournamentClick = (tournament: Tournament) => {
+    setLocation(`/tournaments/${tournament.id}`);
+  };
+
+  if (tournaments.length === 0) {
+    return (
+      <div className="text-center py-12">
+        <Trophy className="mx-auto h-12 w-12 text-gray-400 mb-4" />
+        <h3 className="text-lg font-medium text-gray-900 mb-2">No tournaments found</h3>
+        <p className="text-gray-500">Check back later for upcoming tournaments.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      {tournaments.map((tournament) => (
+        <Card 
+          key={tournament.id} 
+          className="cursor-pointer hover:shadow-lg transition-shadow"
+          onClick={() => handleTournamentClick(tournament)}
+        >
+          <CardHeader>
+            <div className="flex justify-between items-start mb-2">
+              <CardTitle className="text-xl">{tournament.name}</CardTitle>
+              <Badge variant={
+                tournament.status === 'open' ? 'default' :
+                tournament.status === 'in-progress' ? 'secondary' :
+                tournament.status === 'completed' ? 'outline' : 'destructive'
+              }>
+                {tournament.status.replace('-', ' ')}
+              </Badge>
+            </div>
+            {tournament.description && (
+              <CardDescription>{tournament.description}</CardDescription>
+            )}
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-3">
+              <div className="flex items-center text-sm text-gray-600">
+                <Calendar className="h-4 w-4 mr-2" />
+                {format(new Date(tournament.startDate), 'MMM dd, yyyy')}
+              </div>
+              
+              {tournament.location && (
+                <div className="flex items-center text-sm text-gray-600">
+                  <MapPin className="h-4 w-4 mr-2" />
+                  {tournament.location}
+                </div>
+              )}
+              
+              <div className="flex items-center text-sm text-gray-600">
+                <Users className="h-4 w-4 mr-2" />
+                {tournament.maxParticipants ? `${tournament.maxParticipants} max participants` : 'Unlimited participants'}
+              </div>
+              
+              {tournament.entryFee && (
+                <div className="flex items-center text-sm text-gray-600">
+                  <DollarSign className="h-4 w-4 mr-2" />
+                  ${tournament.entryFee} entry fee
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  );
+}
+
 export default function TournamentsPage() {
   const [activeTab, setActiveTab] = useState('upcoming');
   const [, setLocation] = useLocation();
@@ -155,30 +228,6 @@ export default function TournamentsPage() {
           <TournamentGrid tournaments={filterTournaments('completed')} />
         </TabsContent>
       </Tabs>
-    </div>
-  );
-}
-
-function TournamentGrid({ tournaments, type }: { tournaments: Tournament[]; type: string }) {
-  if (tournaments.length === 0) {
-    return (
-      <div className="text-center py-12">
-        <Trophy className="mx-auto h-12 w-12 text-gray-400 mb-4" />
-        <h3 className="text-lg font-medium text-gray-900 mb-2">
-          No {type} tournaments
-        </h3>
-        <p className="text-gray-500">
-          Check back later for new tournament announcements.
-        </p>
-      </div>
-    );
-  }
-
-  return (
-    <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-      {tournaments.map((tournament) => (
-        <TournamentCard key={tournament.id} tournament={tournament} />
-      ))}
     </div>
   );
 }
