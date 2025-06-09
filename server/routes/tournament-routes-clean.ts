@@ -230,6 +230,168 @@ const validateAdminOnly = async (req: any, res: any, next: any) => {
   }
 };
 
+// User tournament creation endpoint
+router.post('/create', async (req, res) => {
+  try {
+    if (!req.user || req.user.id === -1) {
+      return res.status(401).json({ error: 'Authentication required' });
+    }
+
+    const {
+      name,
+      description,
+      startDate,
+      endDate,
+      registrationStartDate,
+      registrationEndDate,
+      location,
+      maxParticipants,
+      entryFee,
+      prizePool,
+      rules,
+      creekId,
+      isPrivate,
+      tournamentType,
+      paymentMethod,
+      paymentInstructions,
+      requiresPayment
+    } = req.body;
+
+    // Validate required fields
+    if (!name || !startDate || !endDate || !registrationStartDate || !registrationEndDate) {
+      return res.status(400).json({ error: 'Missing required fields' });
+    }
+
+    // Validate dates
+    const start = new Date(startDate);
+    const end = new Date(endDate);
+    const regStart = new Date(registrationStartDate);
+    const regEnd = new Date(registrationEndDate);
+
+    if (start >= end) {
+      return res.status(400).json({ error: 'Start date must be before end date' });
+    }
+
+    if (regStart >= regEnd) {
+      return res.status(400).json({ error: 'Registration start must be before registration end' });
+    }
+
+    if (regEnd > start) {
+      return res.status(400).json({ error: 'Registration must end before tournament starts' });
+    }
+
+    const newTournament = await db.insert(tournaments)
+      .values({
+        name,
+        description,
+        startDate: start,
+        endDate: end,
+        registrationStartDate: regStart,
+        registrationEndDate: regEnd,
+        location,
+        maxParticipants: maxParticipants || 100,
+        entryFee: entryFee ? entryFee.toString() : "0",
+        prizePool: prizePool ? prizePool.toString() : "0",
+        rules,
+        createdBy: req.user.id,
+        creekId,
+        isPrivate: isPrivate || false,
+        tournamentType: tournamentType || 'standard',
+        status: 'draft',
+        isAdminOnly: false, // User-created tournaments are not admin-only
+        paymentMethod: paymentMethod || 'none',
+        paymentInstructions,
+        requiresPayment: requiresPayment || false
+      })
+      .returning();
+
+    res.json({ 
+      success: true, 
+      message: 'Tournament created successfully',
+      tournament: newTournament[0]
+    });
+
+  } catch (error) {
+    console.error('Error creating tournament:', error);
+    res.status(500).json({ error: 'Failed to create tournament' });
+  }
+});
+
+// Get tournaments created by the current user
+router.get('/my-tournaments', async (req, res) => {
+  try {
+    if (!req.user || req.user.id === -1) {
+      return res.status(401).json({ error: 'Authentication required' });
+    }
+
+    const userTournaments = await db.select()
+      .from(tournaments)
+      .where(eq(tournaments.createdBy, req.user.id))
+      .orderBy(desc(tournaments.createdAt));
+    
+    res.json(userTournaments);
+  } catch (error) {
+    console.error('Error fetching user tournaments:', error);
+    res.status(500).json({ error: 'Failed to fetch tournaments' });
+  }
+});
+
+// Update user's own tournament
+router.put('/:id/update', async (req, res) => {
+  try {
+    if (!req.user || req.user.id === -1) {
+      return res.status(401).json({ error: 'Authentication required' });
+    }
+
+    const tournamentId = parseInt(req.params.id);
+    if (isNaN(tournamentId)) {
+      return res.status(400).json({ error: 'Invalid tournament ID' });
+    }
+
+    // Verify user owns this tournament
+    const tournament = await db.select()
+      .from(tournaments)
+      .where(and(
+        eq(tournaments.id, tournamentId),
+        eq(tournaments.createdBy, req.user.id)
+      ))
+      .limit(1);
+
+    if (tournament.length === 0) {
+      return res.status(404).json({ error: 'Tournament not found or access denied' });
+    }
+
+    const updateData = req.body;
+    delete updateData.id; // Don't allow ID updates
+    delete updateData.createdBy; // Don't allow changing creator
+
+    // Convert numeric fields to strings for decimal columns
+    if (updateData.entryFee !== undefined) {
+      updateData.entryFee = updateData.entryFee.toString();
+    }
+    if (updateData.prizePool !== undefined) {
+      updateData.prizePool = updateData.prizePool.toString();
+    }
+
+    updateData.updatedAt = new Date();
+
+    const updatedTournament = await db.update(tournaments)
+      .set(updateData)
+      .where(eq(tournaments.id, tournamentId))
+      .returning();
+
+    res.json({
+      success: true,
+      message: 'Tournament updated successfully',
+      tournament: updatedTournament[0]
+    });
+
+  } catch (error) {
+    console.error('Error updating tournament:', error);
+    res.status(500).json({ error: 'Failed to update tournament' });
+  }
+});
+
 // Apply admin validation to remaining routes
 router.use(validateAdminOnly);
 
