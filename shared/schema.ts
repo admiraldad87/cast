@@ -980,6 +980,58 @@ export const insertTournamentAnnouncementSchema = createInsertSchema(tournamentA
 export const insertTournamentRuleSchema = createInsertSchema(tournamentRules);
 export const insertTournamentPrizeSchema = createInsertSchema(tournamentPrizes);
 
+// Tournament discussions table
+export const tournamentDiscussions = pgTable("tournament_discussions", {
+  id: serial("id").primaryKey(),
+  tournamentId: integer("tournament_id").notNull().references(() => tournaments.id),
+  userId: integer("user_id").notNull().references(() => users.id),
+  message: text("message").notNull(),
+  isPublic: boolean("is_public").default(true),
+  isPinned: boolean("is_pinned").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Tournament payments table
+export const tournamentPayments = pgTable("tournament_payments", {
+  id: serial("id").primaryKey(),
+  tournamentId: integer("tournament_id").notNull().references(() => tournaments.id),
+  userId: integer("user_id").notNull().references(() => users.id),
+  amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
+  platformFee: decimal("platform_fee", { precision: 10, scale: 2 }).default("0.00"),
+  paymentMethod: text("payment_method").notNull(), // 'paypal', 'credit_card', 'bass_coins'
+  paymentStatus: text("payment_status").default("pending"), // 'pending', 'completed', 'failed', 'refunded'
+  transactionId: text("transaction_id"),
+  paypalLink: text("paypal_link"), // Creator's PayPal.me link
+  creatorPhoneNumber: text("creator_phone_number"), // For SMS submissions
+  creatorFacebookName: text("creator_facebook_name"), // For Messenger submissions
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Tournament catch submissions table (enhanced)
+export const tournamentCatchSubmissions = pgTable("tournament_catch_submissions", {
+  id: serial("id").primaryKey(),
+  tournamentId: integer("tournament_id").notNull().references(() => tournaments.id),
+  userId: integer("user_id").notNull().references(() => users.id),
+  photoUrl: text("photo_url").notNull(),
+  species: text("species"),
+  lengthInches: decimal("length_inches", { precision: 4, scale: 2 }),
+  weightPounds: decimal("weight_pounds", { precision: 5, scale: 2 }),
+  aiVerified: boolean("ai_verified").default(false),
+  aiConfidence: decimal("ai_confidence", { precision: 3, scale: 2 }),
+  speciesConfidence: decimal("species_confidence", { precision: 3, scale: 2 }),
+  lengthConfidence: decimal("length_confidence", { precision: 3, scale: 2 }),
+  mouthClosedConfidence: decimal("mouth_closed_confidence", { precision: 3, scale: 2 }),
+  verificationNotes: text("verification_notes"),
+  submissionMethod: text("submission_method"), // 'website', 'messenger', 'sms'
+  gpsLatitude: decimal("gps_latitude", { precision: 10, scale: 8 }),
+  gpsLongitude: decimal("gps_longitude", { precision: 11, scale: 8 }),
+  status: text("status").default("pending"), // 'pending', 'approved', 'rejected'
+  reviewedBy: integer("reviewed_by").references(() => users.id),
+  reviewedAt: timestamp("reviewed_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // Export insert types
 export type InsertTournament = z.infer<typeof insertTournamentSchema>;
 export type InsertTournamentParticipant = z.infer<typeof insertTournamentParticipantSchema>;
@@ -988,6 +1040,19 @@ export type InsertTournamentLeaderboard = z.infer<typeof insertTournamentLeaderb
 export type InsertTournamentAnnouncement = z.infer<typeof insertTournamentAnnouncementSchema>;
 export type InsertTournamentRule = z.infer<typeof insertTournamentRuleSchema>;
 export type InsertTournamentPrize = z.infer<typeof insertTournamentPrizeSchema>;
+
+// New table schemas and types
+export const insertTournamentDiscussionSchema = createInsertSchema(tournamentDiscussions);
+export const insertTournamentPaymentSchema = createInsertSchema(tournamentPayments);
+export const insertTournamentCatchSubmissionSchema = createInsertSchema(tournamentCatchSubmissions);
+
+export type TournamentDiscussion = typeof tournamentDiscussions.$inferSelect;
+export type TournamentPayment = typeof tournamentPayments.$inferSelect;
+export type TournamentCatchSubmission = typeof tournamentCatchSubmissions.$inferSelect;
+
+export type InsertTournamentDiscussion = z.infer<typeof insertTournamentDiscussionSchema>;
+export type InsertTournamentPayment = z.infer<typeof insertTournamentPaymentSchema>;
+export type InsertTournamentCatchSubmission = z.infer<typeof insertTournamentCatchSubmissionSchema>;
 
 export const insertCommentSchema = createInsertSchema(comments);
 export const selectCommentSchema = createSelectSchema(comments);
