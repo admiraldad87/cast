@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useLocation } from 'wouter';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -169,6 +170,8 @@ function TournamentGrid({ tournaments, type }: { tournaments: Tournament[]; type
 }
 
 function TournamentCard({ tournament }: { tournament: Tournament }) {
+  const [location, setLocation] = useLocation();
+
   const getStatusBadge = (status: string) => {
     const colors = {
       draft: 'bg-gray-500',
@@ -204,8 +207,17 @@ function TournamentCard({ tournament }: { tournament: Tournament }) {
     return now >= regStart && now <= regEnd && tournament.status === 'open';
   };
 
+  const handleTournamentClick = () => {
+    setLocation(`/tournament/${tournament.id}`);
+  };
+
+  const handleRegisterClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setLocation(`/tournament/${tournament.id}`);
+  };
+
   return (
-    <Card className="overflow-hidden hover:shadow-lg transition-shadow">
+    <Card className="overflow-hidden hover:shadow-lg transition-shadow cursor-pointer" onClick={handleTournamentClick}>
       {tournament.bannerUrl && (
         <div className="h-48 bg-gray-200 relative">
           <img 
@@ -281,7 +293,7 @@ function TournamentCard({ tournament }: { tournament: Tournament }) {
 
         <div className="space-y-2">
           {isRegistrationOpen() ? (
-            <Button className="w-full" size="sm">
+            <Button className="w-full" size="sm" onClick={handleRegisterClick}>
               Register Now
             </Button>
           ) : tournament.status === 'open' ? (
@@ -290,7 +302,7 @@ function TournamentCard({ tournament }: { tournament: Tournament }) {
               Registration opens {format(new Date(tournament.registrationStartDate), 'MMM dd, yyyy')}
             </div>
           ) : (
-            <Button variant="outline" className="w-full" size="sm">
+            <Button variant="outline" className="w-full" size="sm" onClick={handleRegisterClick}>
               View Details
             </Button>
           )}
