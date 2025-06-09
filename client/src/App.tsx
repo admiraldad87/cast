@@ -35,7 +35,7 @@ import SiteSettings from "@/pages/admin/site-settings";
 import ThemeManager from "@/pages/admin/theme-manager";
 import SiteNotificationsAdmin from "@/pages/admin/site-notifications";
 import MerchandiseSourcesPage from "@/pages/admin/merchandise-sources";
-import MediaManager from "@/pages/admin/media";
+import MediaManager from "@/pages/admin/media-library";
 import PermissionsMatrix from "@/pages/admin/permissions";
 import AdminBassCoinsPage from "@/pages/admin/bass-coins";
 import AdminMenu from "@/pages/admin/menu";
