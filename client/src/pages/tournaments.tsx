@@ -5,8 +5,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Calendar, Users, Trophy, MapPin, DollarSign, Clock } from 'lucide-react';
+import { Calendar, Users, Trophy, MapPin, DollarSign, Clock, Plus } from 'lucide-react';
 import { format } from 'date-fns';
+import { useUser } from '@/hooks/use-user';
 
 interface Tournament {
   id: number;
@@ -29,6 +30,8 @@ interface Tournament {
 
 export default function TournamentsPage() {
   const [activeTab, setActiveTab] = useState('upcoming');
+  const [, setLocation] = useLocation();
+  const { user } = useUser();
 
   // Query to fetch public tournaments
   const {
@@ -115,11 +118,22 @@ export default function TournamentsPage() {
 
   return (
     <div className="container mx-auto py-8">
-      <div className="mb-8">
-        <h1 className="text-4xl font-bold mb-2">Fishing Tournaments</h1>
-        <p className="text-gray-600 text-lg">
+      <div className="mb-8 flex justify-between items-start">
+        <div>
+          <h1 className="text-4xl font-bold mb-2">Fishing Tournaments</h1>
+          <p className="text-gray-600 text-lg">
           Join competitive fishing tournaments and showcase your angling skills
         </p>
+        </div>
+        {user && (
+          <Button 
+            onClick={() => setLocation('/tournaments/create')}
+            className="flex items-center gap-2"
+          >
+            <Plus className="h-4 w-4" />
+            Create Tournament
+          </Button>
+        )}
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="mb-8">
@@ -130,15 +144,15 @@ export default function TournamentsPage() {
         </TabsList>
 
         <TabsContent value="upcoming">
-          <TournamentGrid tournaments={filterTournaments('upcoming')} type="upcoming" />
+          <TournamentGrid tournaments={filterTournaments('upcoming')} />
         </TabsContent>
 
         <TabsContent value="active">
-          <TournamentGrid tournaments={filterTournaments('active')} type="active" />
+          <TournamentGrid tournaments={filterTournaments('active')} />
         </TabsContent>
 
         <TabsContent value="completed">
-          <TournamentGrid tournaments={filterTournaments('completed')} type="completed" />
+          <TournamentGrid tournaments={filterTournaments('completed')} />
         </TabsContent>
       </Tabs>
     </div>
