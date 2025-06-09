@@ -54,6 +54,8 @@ import PagesNew from "@/pages/admin/pages/new";
 import AchievementsPage from "@/pages/admin/achievements";
 import CreekManagement from "@/pages/admin/creek-management";
 import ThemeManagement from "@/pages/admin/theme-management";
+import BlogCategories from "@/pages/admin/blog-categories";
+import VerificationRequests from "@/pages/admin/verification-requests";
 
 import MaintenancePage from "./pages/maintenance";
 import { useUser } from "@/hooks/use-user";
@@ -509,6 +511,26 @@ function Router() {
         component={() => (
           <ProtectedRoute
             component={SEOManager}
+            requireAdmin
+            layout={AdminLayout}
+          />
+        )}
+      />
+      <Route
+        path="/admin/blog-categories"
+        component={() => (
+          <ProtectedRoute
+            component={BlogCategories}
+            requireAdmin
+            layout={AdminLayout}
+          />
+        )}
+      />
+      <Route
+        path="/admin/verification-requests"
+        component={() => (
+          <ProtectedRoute
+            component={VerificationRequests}
             requireAdmin
             layout={AdminLayout}
           />
