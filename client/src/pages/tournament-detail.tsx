@@ -129,7 +129,7 @@ export default function TournamentDetailPage() {
     if (tournament.status !== 'open') return false;
     
     // Check if user is already registered
-    const isAlreadyRegistered = participants.some(p => p.userId === user.id);
+    const isAlreadyRegistered = participants.some((p: Participant) => p.userId === user.id);
     if (isAlreadyRegistered) return false;
     
     // Check if tournament is full
@@ -140,7 +140,7 @@ export default function TournamentDetailPage() {
 
   const isUserRegistered = () => {
     if (!user) return false;
-    return participants.some(p => p.userId === user.id);
+    return participants.some((p: Participant) => p.userId === user.id);
   };
 
   if (tournamentLoading) {

@@ -556,6 +556,7 @@ function Router() {
       {/* Tournament routes */}
       <Route path="/tournaments" component={() => <PublicRoute component={TournamentsPage} />} />
       <Route path="/tournaments/create" component={() => <ProtectedRoute component={CreateTournamentPage} />} />
+      <Route path="/tournaments/:id" component={() => <PublicRoute component={TournamentDetailPagePublic} />} />
       <Route path="/tournament/:id" component={() => <PublicRoute component={PublicTournamentPage} />} />
       <Route path="/tournament/:id/submit" component={() => <ProtectedRoute component={TournamentSubmitPage} />} />
       
