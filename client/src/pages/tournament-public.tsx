@@ -15,7 +15,8 @@ import {
   ArrowLeft,
   FileText,
   Target,
-  Award
+  Award,
+  Fish
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
