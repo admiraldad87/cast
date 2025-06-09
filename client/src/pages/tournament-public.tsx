@@ -86,25 +86,25 @@ export default function PublicTournamentPage() {
 
   // Fetch tournament data
   const { data: tournament, isLoading: tournamentLoading } = useQuery<Tournament>({
-    queryKey: ['/api/tournaments', tournamentId],
+    queryKey: [`/api/tournaments/${tournamentId}`],
     enabled: !!tournamentId,
   });
 
   // Fetch participants
   const { data: participants = [], isLoading: participantsLoading } = useQuery<Participant[]>({
-    queryKey: ['/api/tournaments', tournamentId, 'participants'],
+    queryKey: [`/api/tournaments/${tournamentId}/participants`],
     enabled: !!tournamentId,
   });
 
   // Fetch leaderboard
   const { data: leaderboard = [], isLoading: leaderboardLoading } = useQuery<TournamentResult[]>({
-    queryKey: ['/api/tournaments', tournamentId, 'leaderboard'],
+    queryKey: [`/api/tournaments/${tournamentId}/leaderboard`],
     enabled: !!tournamentId && tournament?.status === 'in-progress',
   });
 
   // Check user registration status
   const { data: userRegistration } = useQuery<Participant | null>({
-    queryKey: ['/api/tournaments', tournamentId, 'my-registration'],
+    queryKey: [`/api/tournaments/${tournamentId}/my-registration`],
     enabled: !!tournamentId,
   });
 
