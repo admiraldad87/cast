@@ -18,6 +18,7 @@ import featuredCastsRoutes from "./routes/featured-casts";
 import siteNotificationRoutes from "./routes/site-notifications";
 import notificationRoutes from "./routes/notification-routes";
 import tournamentRoutes from "./routes/tournament-routes-clean";
+import tournamentCreatorRoutes from "./routes/tournament-creator-routes";
 import themesRoutes from "./routes/themes";
 import adminRoutes from "./routes/admin-routes";
 import { eq } from "drizzle-orm";
