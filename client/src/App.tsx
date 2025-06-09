@@ -26,6 +26,7 @@ import TournamentsPage from "@/pages/tournaments";
 import CreateTournamentPage from "@/pages/create-tournament";
 import PublicTournamentPage from "@/pages/tournament-public";
 import TournamentSubmitPage from "@/pages/tournament-submit";
+import TournamentDetailPagePublic from "@/pages/tournament-detail";
 
 // Additional admin pages
 import PagesAdmin from "@/pages/admin/pages";
