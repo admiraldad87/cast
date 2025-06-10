@@ -8,42 +8,7 @@ const router = Router();
 
 // IMPORTANT: Specific routes MUST come before parameterized routes to avoid conflicts
 
-// Get tournaments created by the current user (moved to avoid /:id conflict)
-router.get('/user/created', async (req, res) => {
-  try {
-    if (!req.user || req.user.id === -1) {
-      return res.status(401).json({ error: 'Authentication required' });
-    }
 
-    const userTournaments = await db
-      .select({
-        id: tournaments.id,
-        name: tournaments.name,
-        description: tournaments.description,
-        startDate: tournaments.startDate,
-        endDate: tournaments.endDate,
-        registrationStartDate: tournaments.registrationStartDate,
-        registrationEndDate: tournaments.registrationEndDate,
-        entryFee: tournaments.entryFee,
-        maxParticipants: tournaments.maxParticipants,
-        status: tournaments.status,
-        createdAt: tournaments.createdAt,
-        participantCount: sql<number>`CAST(COUNT(DISTINCT ${tournamentParticipants.userId}) AS INTEGER)`,
-        totalRevenue: sql<number>`CAST(COALESCE(SUM(${tournamentPayments.amount}), 0) AS INTEGER)`
-      })
-      .from(tournaments)
-      .leftJoin(tournamentParticipants, eq(tournaments.id, tournamentParticipants.tournamentId))
-      .leftJoin(tournamentPayments, eq(tournaments.id, tournamentPayments.tournamentId))
-      .where(eq(tournaments.createdBy, req.user.id))
-      .groupBy(tournaments.id)
-      .orderBy(desc(tournaments.createdAt));
-
-    res.json(userTournaments);
-  } catch (error) {
-    console.error('Error fetching user tournaments:', error);
-    res.status(500).json({ error: 'Failed to fetch tournaments' });
-  }
-});
 
 // Public endpoint for viewing tournaments
 router.get('/public', async (req, res) => {
@@ -259,6 +224,43 @@ router.get('/:id/my-registration', async (req, res) => {
   } catch (error) {
     console.error('Error checking registration status:', error);
     res.status(500).json({ error: 'Failed to check registration status' });
+  }
+});
+
+// Get tournaments created by the current user (MUST be before admin middleware)
+router.get('/user/created', async (req, res) => {
+  try {
+    if (!req.user || req.user.id === -1) {
+      return res.status(401).json({ error: 'Authentication required' });
+    }
+
+    const userTournaments = await db
+      .select({
+        id: tournaments.id,
+        name: tournaments.name,
+        description: tournaments.description,
+        startDate: tournaments.startDate,
+        endDate: tournaments.endDate,
+        registrationStartDate: tournaments.registrationStartDate,
+        registrationEndDate: tournaments.registrationEndDate,
+        entryFee: tournaments.entryFee,
+        maxParticipants: tournaments.maxParticipants,
+        status: tournaments.status,
+        createdAt: tournaments.createdAt,
+        participantCount: sql<number>`CAST(COUNT(DISTINCT ${tournamentParticipants.userId}) AS INTEGER)`,
+        totalRevenue: sql<number>`CAST(COALESCE(SUM(${tournamentPayments.amount}), 0) AS INTEGER)`
+      })
+      .from(tournaments)
+      .leftJoin(tournamentParticipants, eq(tournaments.id, tournamentParticipants.tournamentId))
+      .leftJoin(tournamentPayments, eq(tournaments.id, tournamentPayments.tournamentId))
+      .where(eq(tournaments.createdBy, req.user.id))
+      .groupBy(tournaments.id)
+      .orderBy(desc(tournaments.createdAt));
+
+    res.json(userTournaments);
+  } catch (error) {
+    console.error('Error fetching user tournaments:', error);
+    res.status(500).json({ error: 'Failed to fetch tournaments' });
   }
 });
 
