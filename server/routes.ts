@@ -9111,7 +9111,10 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   app.use('/', adminDocumentationRoutes);
   
   // Register tournament routes (my-tournaments route moved here to avoid conflicts)
-  app.use('/api/tournaments', tournamentRoutes);
+  app.use('/api/tournaments', (req, res, next) => {
+    console.log(`Tournament route accessed: ${req.method} ${req.path}`);
+    next();
+  }, tournamentRoutes);
   
   // Register tournament creator routes under separate path to avoid conflicts
   app.use('/api/tournament-creator', tournamentCreatorRoutes);

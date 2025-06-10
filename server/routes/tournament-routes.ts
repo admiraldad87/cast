@@ -3,6 +3,7 @@ import { db } from '../db';
 import { tournaments, tournamentParticipants, tournamentPayments, users } from '@shared/schema';
 import { eq, desc, and, sql } from 'drizzle-orm';
 import { z } from 'zod';
+import { requireAuth } from '../jwt-auth';
 
 const router = Router();
 
@@ -325,7 +326,7 @@ router.get('/:id', async (req, res) => {
 });
 
 // Create a new tournament
-router.post('/', async (req, res) => {
+router.post('/', requireAuth, async (req, res) => {
   try {
     console.log('Tournament creation request received:', req.body);
     console.log('User:', req.user ? `${req.user.username} (admin: ${req.user.isAdmin})` : 'none');
