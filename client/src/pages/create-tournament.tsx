@@ -84,7 +84,16 @@ export default function CreateTournamentPage() {
   const createTournamentMutation = useMutation({
     mutationFn: async (data: TournamentFormData) => {
       console.log('Submitting tournament data:', data);
+      
+      // Check if we have a token
+      const token = localStorage.getItem('auth_token');
+      console.log('Auth token available:', !!token);
+      console.log('Token length:', token ? token.length : 0);
+      
       const response = await apiRequest('POST', '/api/tournaments/create', data);
+      console.log('Response status:', response.status);
+      console.log('Response ok:', response.ok);
+      
       if (!response.ok) {
         const errorData = await response.json();
         console.error('Tournament creation failed:', errorData);
