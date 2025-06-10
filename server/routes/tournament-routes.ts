@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { db } from '../db';
-import { tournaments, tournamentParticipants, users } from '@shared/schema';
+import { tournaments, tournamentParticipants, tournamentPayments, users } from '@shared/schema';
 import { eq, desc, and, sql } from 'drizzle-orm';
 import { z } from 'zod';
 
@@ -35,16 +35,18 @@ router.get('/my-tournaments', async (req, res) => {
         description: tournaments.description,
         startDate: tournaments.startDate,
         endDate: tournaments.endDate,
-        registrationDeadline: tournaments.registrationDeadline,
+        registrationStartDate: tournaments.registrationStartDate,
+        registrationEndDate: tournaments.registrationEndDate,
         entryFee: tournaments.entryFee,
         maxParticipants: tournaments.maxParticipants,
         status: tournaments.status,
         createdAt: tournaments.createdAt,
-        participantCount: sql<number>`CAST(COUNT(DISTINCT ${tournamentRegistrations.userId}) AS INTEGER)`,
-        totalRevenue: sql<number>`CAST(COALESCE(SUM(${tournamentRegistrations.amountPaid}), 0) AS INTEGER)`
+        participantCount: sql<number>`CAST(COUNT(DISTINCT ${tournamentParticipants.userId}) AS INTEGER)`,
+        totalRevenue: sql<number>`CAST(COALESCE(SUM(${tournamentPayments.amount}), 0) AS INTEGER)`
       })
       .from(tournaments)
-      .leftJoin(tournamentRegistrations, eq(tournaments.id, tournamentRegistrations.tournamentId))
+      .leftJoin(tournamentParticipants, eq(tournaments.id, tournamentParticipants.tournamentId))
+      .leftJoin(tournamentPayments, eq(tournaments.id, tournamentPayments.tournamentId))
       .where(eq(tournaments.createdBy, req.user.id))
       .groupBy(tournaments.id)
       .orderBy(desc(tournaments.createdAt));
