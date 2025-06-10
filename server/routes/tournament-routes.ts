@@ -284,11 +284,8 @@ const validateAdminOnly = async (req, res, next) => {
   }
 };
 
-// Apply admin access validation to all remaining tournament routes
-router.use(validateAdminOnly);
-
 // Get all tournaments (admin only)
-router.get('/', async (req, res) => {
+router.get('/', validateAdminOnly, async (req, res) => {
   try {
     const allTournaments = await db.select()
       .from(tournaments)
@@ -385,8 +382,8 @@ router.post('/', requireAuth, async (req, res) => {
   }
 });
 
-// Update a tournament
-router.put('/:id', async (req, res) => {
+// Update a tournament (requires auth - creator or admin)
+router.put('/:id', requireAuth, async (req, res) => {
   try {
     const tournamentId = parseInt(req.params.id);
     
