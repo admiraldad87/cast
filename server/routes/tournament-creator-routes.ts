@@ -13,6 +13,7 @@ import { z } from 'zod';
 
 const router = Router();
 
+// IMPORTANT: Specific routes must come before parameterized routes
 // Get tournaments created by the current user
 router.get('/my-tournaments', async (req, res) => {
   try {
