@@ -794,8 +794,10 @@ export const tournaments = pgTable("tournaments", {
   logoUrl: text("logo_url"),
   bannerUrl: text("banner_url"),
   isAdminOnly: boolean("is_admin_only").default(true).notNull(), // Set to true by default for admin-only access
-  // Payment processing options
-  paymentMethod: text("payment_method").default("none"), // none, stripe, paypal, both
+  // Payment processing options - multiple options allowed
+  paymentMethods: json("payment_methods").default('[]'), // Array of payment method objects
+  // Communication methods - multiple options allowed
+  communicationMethods: json("communication_methods").default('[]'), // Array of communication method objects
   stripeProductId: text("stripe_product_id"), // For Stripe integration
   paypalButtonId: text("paypal_button_id"), // For PayPal integration
   requiresPayment: boolean("requires_payment").default(false),

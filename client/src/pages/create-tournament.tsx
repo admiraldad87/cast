@@ -35,8 +35,16 @@ const tournamentSchema = z.object({
   creekId: z.number().optional(),
   isPrivate: z.boolean().default(false),
   tournamentType: z.enum(['standard', 'team', 'special']).default('standard'),
-  paymentMethod: z.enum(['none', 'stripe', 'paypal', 'both']).default('none'),
-  paymentInstructions: z.string().optional(),
+  paymentMethods: z.array(z.object({
+    type: z.enum(['bass_coins', 'credit_card', 'paypal', 'offline']),
+    amount: z.number().optional(),
+    paypalEmail: z.string().optional(),
+    instructions: z.string().optional()
+  })).default([]),
+  communicationMethods: z.array(z.object({
+    type: z.enum(['messenger', 'sms', 'in_app']),
+    contactInfo: z.string().optional()
+  })).default([]),
   requiresPayment: z.boolean().default(false)
 });
 
@@ -58,8 +66,13 @@ export default function CreateTournamentPage() {
       rules: '',
       isPrivate: false,
       tournamentType: 'standard',
-      paymentMethod: 'none',
-      requiresPayment: false
+      paymentMethods: [],
+      communicationMethods: [],
+      requiresPayment: false,
+      startDate: new Date().toISOString().split('T')[0],
+      endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+      registrationStartDate: new Date().toISOString().split('T')[0],
+      registrationEndDate: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
     }
   });
 
