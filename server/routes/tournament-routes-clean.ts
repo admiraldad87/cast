@@ -298,8 +298,8 @@ router.post('/create', async (req, res) => {
         tournamentType: tournamentType || 'standard',
         status: 'draft',
         isAdminOnly: false, // User-created tournaments are not admin-only
-        paymentMethods: paymentMethods ? JSON.stringify(paymentMethods) : null,
-        communicationMethods: communicationMethods ? JSON.stringify(communicationMethods) : null
+        paymentMethods: paymentMethods || [],
+        communicationMethods: communicationMethods || []
       })
       .returning();
 
@@ -310,8 +310,16 @@ router.post('/create', async (req, res) => {
     });
 
   } catch (error) {
-    console.error('Error creating tournament:', error);
-    res.status(500).json({ error: 'Failed to create tournament' });
+    console.error('Tournament creation error details:', {
+      error: error.message,
+      stack: error.stack,
+      body: req.body,
+      user: req.user
+    });
+    res.status(500).json({ 
+      error: 'Failed to create tournament',
+      details: error.message 
+    });
   }
 });
 
