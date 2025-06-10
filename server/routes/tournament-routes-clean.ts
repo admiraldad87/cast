@@ -311,14 +311,14 @@ router.post('/create', async (req, res) => {
 
   } catch (error) {
     console.error('Tournament creation error details:', {
-      error: error.message,
-      stack: error.stack,
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : 'No stack trace',
       body: req.body,
       user: req.user
     });
     res.status(500).json({ 
       error: 'Failed to create tournament',
-      details: error.message 
+      details: error instanceof Error ? error.message : String(error)
     });
   }
 });

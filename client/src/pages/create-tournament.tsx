@@ -83,9 +83,12 @@ export default function CreateTournamentPage() {
 
   const createTournamentMutation = useMutation({
     mutationFn: async (data: TournamentFormData) => {
+      console.log('Submitting tournament data:', data);
       const response = await apiRequest('POST', '/api/tournaments/create', data);
       if (!response.ok) {
-        throw new Error('Failed to create tournament');
+        const errorData = await response.json();
+        console.error('Tournament creation failed:', errorData);
+        throw new Error(errorData.details || 'Failed to create tournament');
       }
       return response.json();
     },
@@ -142,7 +145,7 @@ export default function CreateTournamentPage() {
     // Transform the data to match backend expectations
     const transformedData = {
       ...data,
-      paymentOptions: data.paymentMethods,
+      paymentMethods: data.paymentMethods,
       communicationMethods: data.communicationMethods
     };
 
