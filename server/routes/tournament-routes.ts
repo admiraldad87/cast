@@ -337,8 +337,8 @@ router.post('/', requireAuth, async (req, res) => {
       registrationEndDate: z.string().transform(s => new Date(s)),
       location: z.string().optional(),
       maxParticipants: z.number().int().positive().optional(),
-      entryFee: z.number().nonnegative().optional(),
-      prizePool: z.number().nonnegative().optional(),
+      entryFee: z.string().optional(),
+      prizePool: z.string().optional(),
       rules: z.string().optional(),
       status: z.enum(['draft', 'open', 'in-progress', 'completed', 'cancelled']).default('draft'),
       creekId: z.number().int().positive().optional(),
@@ -346,17 +346,11 @@ router.post('/', requireAuth, async (req, res) => {
       tournamentType: z.enum(['standard', 'team', 'special']).default('standard'),
       logoUrl: z.string().optional(),
       bannerUrl: z.string().optional(),
-      isAdminOnly: z.boolean().default(true),
-      paymentOptions: z.array(z.object({
-        type: z.enum(['bass_coins', 'credit_card', 'paypal', 'offline']),
-        amount: z.number().optional(),
-        paypalEmail: z.string().optional(),
-        instructions: z.string().optional()
-      })).default([]),
-      communicationMethods: z.array(z.object({
-        type: z.enum(['messenger', 'sms', 'in_app']),
-        contactInfo: z.string().optional()
-      })).default([]),
+      isAdminOnly: z.boolean().default(false),
+      paymentMethods: z.array(z.string()).optional(),
+      communicationMethods: z.array(z.string()).optional(),
+      paypalEmail: z.string().optional(),
+      paymentInstructions: z.string().optional(),
       requiresPayment: z.boolean().default(false)
     });
 
@@ -365,10 +359,32 @@ router.post('/', requireAuth, async (req, res) => {
     // Add the current user as the creator
     const [newTournament] = await db.insert(tournaments)
       .values({
-        ...validatedData,
-        createdBy: req.user.id,
-        createdAt: new Date(),
-        updatedAt: new Date()
+        name: validatedData.name,
+        description: validatedData.description,
+        start_date: validatedData.startDate,
+        end_date: validatedData.endDate,
+        registration_start_date: validatedData.registrationStartDate,
+        registration_end_date: validatedData.registrationEndDate,
+        location: validatedData.location,
+        max_participants: validatedData.maxParticipants,
+        entry_fee: validatedData.entryFee,
+        prize_pool: validatedData.prizePool,
+        rules: validatedData.rules,
+        status: validatedData.status,
+        creek_id: validatedData.creekId,
+        is_private: validatedData.isPrivate,
+        tournament_type: validatedData.tournamentType,
+        logo_url: validatedData.logoUrl,
+        banner_url: validatedData.bannerUrl,
+        is_admin_only: validatedData.isAdminOnly,
+        payment_methods: validatedData.paymentMethods ? JSON.stringify(validatedData.paymentMethods) : null,
+        communication_methods: validatedData.communicationMethods ? JSON.stringify(validatedData.communicationMethods) : null,
+        paypal_email: validatedData.paypalEmail,
+        payment_instructions: validatedData.paymentInstructions,
+        requires_payment: validatedData.requiresPayment,
+        created_by: req.user!.id,
+        created_at: new Date(),
+        updated_at: new Date()
       })
       .returning();
     
