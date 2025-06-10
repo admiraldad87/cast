@@ -130,6 +130,21 @@ export default function TournamentsPage() {
     }
   });
 
+  // Query to fetch user's tournaments
+  const {
+    data: myTournaments = [] as Tournament[],
+    isLoading: isLoadingMyTournaments,
+    error: myTournamentsError
+  } = useQuery({
+    queryKey: ['/api/tournaments/my-tournaments'],
+    queryFn: async () => {
+      const response = await fetch('/api/tournaments/my-tournaments');
+      if (!response.ok) throw new Error('Failed to fetch my tournaments');
+      return response.json();
+    },
+    enabled: !!user // Only fetch when user is authenticated
+  });
+
   const filterTournaments = (status: string) => {
     const now = new Date();
     
@@ -192,10 +207,13 @@ export default function TournamentsPage() {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="mb-8">
-        <TabsList className="grid w-full grid-cols-3">
+        <TabsList className={`grid w-full ${user ? 'grid-cols-4' : 'grid-cols-3'}`}>
           <TabsTrigger value="upcoming">Upcoming</TabsTrigger>
           <TabsTrigger value="active">Active</TabsTrigger>
           <TabsTrigger value="completed">Completed</TabsTrigger>
+          {user && (
+            <TabsTrigger value="my-tournaments">My Tournaments</TabsTrigger>
+          )}
         </TabsList>
 
         <TabsContent value="upcoming">
@@ -209,6 +227,23 @@ export default function TournamentsPage() {
         <TabsContent value="completed">
           <TournamentGrid tournaments={filterTournaments('completed')} />
         </TabsContent>
+
+        {user && (
+          <TabsContent value="my-tournaments">
+            {isLoadingMyTournaments ? (
+              <div className="flex items-center justify-center h-32">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+              </div>
+            ) : myTournamentsError ? (
+              <div className="text-center py-12">
+                <h3 className="text-lg font-medium text-gray-900 mb-2">Error loading your tournaments</h3>
+                <p className="text-gray-500">Please try refreshing the page.</p>
+              </div>
+            ) : (
+              <TournamentGrid tournaments={myTournaments} />
+            )}
+          </TabsContent>
+        )}
       </Tabs>
     </div>
   );

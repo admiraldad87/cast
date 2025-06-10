@@ -8,8 +8,8 @@ const router = Router();
 
 // IMPORTANT: Specific routes MUST come before parameterized routes to avoid conflicts
 
-// Get tournaments created by the current user (MUST be first to avoid /:id conflict)
-router.get('/my-tournaments', async (req, res) => {
+// Get tournaments created by the current user (moved to avoid /:id conflict)
+router.get('/user/created', async (req, res) => {
   try {
     if (!req.user || req.user.id === -1) {
       return res.status(401).json({ error: 'Authentication required' });
@@ -60,9 +60,14 @@ router.get('/public', async (req, res) => {
   }
 });
 
-// Public endpoint for individual tournament details (only numeric IDs)
-router.get('/:id(\\d+)', async (req, res) => {
+// Public endpoint for individual tournament details (strict numeric check to avoid my-tournaments conflict)
+router.get('/:id', async (req, res) => {
   try {
+    // Explicitly reject non-numeric IDs to avoid conflicts with specific routes
+    if (req.params.id === 'my-tournaments' || req.params.id === 'public') {
+      return res.status(404).json({ error: 'Route not found' });
+    }
+    
     const tournamentId = parseInt(req.params.id);
     if (isNaN(tournamentId)) {
       return res.status(400).json({ error: 'Invalid tournament ID' });
