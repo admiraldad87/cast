@@ -13,58 +13,7 @@ import { z } from 'zod';
 
 const router = Router();
 
-// IMPORTANT: Specific routes must come before parameterized routes
-// Get tournaments created by the current user
-router.get('/my-tournaments', async (req, res) => {
-  try {
-    if (!req.user || req.user.id === -1) {
-      return res.status(401).json({ error: 'Authentication required' });
-    }
-
-    const userTournaments = await db
-      .select({
-        id: tournaments.id,
-        name: tournaments.name,
-        description: tournaments.description,
-        startDate: tournaments.startDate,
-        endDate: tournaments.endDate,
-        registrationStartDate: tournaments.registrationStartDate,
-        registrationEndDate: tournaments.registrationEndDate,
-        location: tournaments.location,
-        maxParticipants: tournaments.maxParticipants,
-        entryFee: tournaments.entryFee,
-        prizePool: tournaments.prizePool,
-        status: tournaments.status,
-        tournamentType: tournaments.tournamentType,
-        logoUrl: tournaments.logoUrl,
-        bannerUrl: tournaments.bannerUrl,
-        isPrivate: tournaments.isPrivate,
-        rules: tournaments.rules,
-        paymentMethod: tournaments.paymentMethod,
-        requiresPayment: tournaments.requiresPayment,
-        paymentInstructions: tournaments.paymentInstructions,
-        createdBy: tournaments.createdBy,
-        participantCount: sql<number>`(
-          SELECT COUNT(*) FROM ${tournamentParticipants} 
-          WHERE ${tournamentParticipants.tournamentId} = ${tournaments.id}
-        )`,
-        totalRevenue: sql<number>`(
-          SELECT COALESCE(SUM(${tournamentPayments.amount}), 0) 
-          FROM ${tournamentPayments} 
-          WHERE ${tournamentPayments.tournamentId} = ${tournaments.id} 
-          AND ${tournamentPayments.paymentStatus} = 'completed'
-        )`
-      })
-      .from(tournaments)
-      .where(eq(tournaments.createdBy, req.user.id))
-      .orderBy(desc(tournaments.createdAt));
-
-    res.json(userTournaments);
-  } catch (error) {
-    console.error('Error fetching user tournaments:', error);
-    res.status(500).json({ error: 'Failed to fetch tournaments' });
-  }
-});
+// Tournament creator routes moved to main tournament-routes.ts to fix routing conflicts
 
 // Cancel a tournament (creator only)
 router.put('/:id/cancel', async (req, res) => {

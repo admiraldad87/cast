@@ -21,6 +21,41 @@ router.get('/public', async (req, res) => {
   }
 });
 
+// Get tournaments created by the current user (must come before /:id route)
+router.get('/my-tournaments', async (req, res) => {
+  try {
+    if (!req.user || req.user.id === -1) {
+      return res.status(401).json({ error: 'Authentication required' });
+    }
+
+    const userTournaments = await db
+      .select({
+        id: tournaments.id,
+        name: tournaments.name,
+        description: tournaments.description,
+        startDate: tournaments.startDate,
+        endDate: tournaments.endDate,
+        registrationDeadline: tournaments.registrationDeadline,
+        entryFee: tournaments.entryFee,
+        maxParticipants: tournaments.maxParticipants,
+        status: tournaments.status,
+        createdAt: tournaments.createdAt,
+        participantCount: sql<number>`CAST(COUNT(DISTINCT ${tournamentRegistrations.userId}) AS INTEGER)`,
+        totalRevenue: sql<number>`CAST(COALESCE(SUM(${tournamentRegistrations.amountPaid}), 0) AS INTEGER)`
+      })
+      .from(tournaments)
+      .leftJoin(tournamentRegistrations, eq(tournaments.id, tournamentRegistrations.tournamentId))
+      .where(eq(tournaments.createdBy, req.user.id))
+      .groupBy(tournaments.id)
+      .orderBy(desc(tournaments.createdAt));
+
+    res.json(userTournaments);
+  } catch (error) {
+    console.error('Error fetching user tournaments:', error);
+    res.status(500).json({ error: 'Failed to fetch tournaments' });
+  }
+});
+
 // Public endpoint for individual tournament details
 router.get('/:id', async (req, res) => {
   try {

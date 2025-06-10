@@ -9110,11 +9110,11 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   // Register admin documentation routes
   app.use('/', adminDocumentationRoutes);
   
-  // Register tournament routes
-  app.use('/api/tournaments', tournamentRoutes);
-
-  // Register tournament creator routes
+  // Register tournament creator routes first (contains specific routes like /my-tournaments)
   app.use('/api/tournaments', tournamentCreatorRoutes);
+  
+  // Register general tournament routes (contains parameterized routes)
+  app.use('/api/tournaments', tournamentRoutes);
 
   // Register media library routes
   app.use('/', mediaLibraryRoutes);
