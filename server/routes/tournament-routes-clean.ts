@@ -252,7 +252,7 @@ router.post('/create', async (req, res) => {
       creekId,
       isPrivate,
       tournamentType,
-      paymentOptions,
+      paymentMethods,
       communicationMethods
     } = req.body;
 
@@ -293,13 +293,13 @@ router.post('/create', async (req, res) => {
         prizePool: prizePool ? prizePool.toString() : "0",
         rules,
         createdBy: req.user.id,
-        creekId,
+        creekId: creekId,
         isPrivate: isPrivate || false,
         tournamentType: tournamentType || 'standard',
         status: 'draft',
         isAdminOnly: false, // User-created tournaments are not admin-only
-        paymentOptions: paymentOptions || [],
-        communicationMethods: communicationMethods || []
+        paymentMethods: paymentMethods ? JSON.stringify(paymentMethods) : null,
+        communicationMethods: communicationMethods ? JSON.stringify(communicationMethods) : null
       })
       .returning();
 
