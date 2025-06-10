@@ -6,22 +6,9 @@ import { z } from 'zod';
 
 const router = Router();
 
-// Public endpoint for viewing tournaments (before admin validation)
-router.get('/public', async (req, res) => {
-  try {
-    const publicTournaments = await db.select()
-      .from(tournaments)
-      .where(eq(tournaments.isPrivate, false))
-      .orderBy(desc(tournaments.createdAt));
-    
-    res.json(publicTournaments);
-  } catch (error) {
-    console.error('Error fetching public tournaments:', error);
-    res.status(500).json({ error: 'Failed to fetch public tournaments' });
-  }
-});
+// IMPORTANT: Specific routes MUST come before parameterized routes to avoid conflicts
 
-// Get tournaments created by the current user (must come before /:id route)
+// Get tournaments created by the current user (MUST be first to avoid /:id conflict)
 router.get('/my-tournaments', async (req, res) => {
   try {
     if (!req.user || req.user.id === -1) {
@@ -58,8 +45,23 @@ router.get('/my-tournaments', async (req, res) => {
   }
 });
 
-// Public endpoint for individual tournament details
-router.get('/:id', async (req, res) => {
+// Public endpoint for viewing tournaments
+router.get('/public', async (req, res) => {
+  try {
+    const publicTournaments = await db.select()
+      .from(tournaments)
+      .where(eq(tournaments.isPrivate, false))
+      .orderBy(desc(tournaments.createdAt));
+    
+    res.json(publicTournaments);
+  } catch (error) {
+    console.error('Error fetching public tournaments:', error);
+    res.status(500).json({ error: 'Failed to fetch public tournaments' });
+  }
+});
+
+// Public endpoint for individual tournament details (only numeric IDs)
+router.get('/:id(\\d+)', async (req, res) => {
   try {
     const tournamentId = parseInt(req.params.id);
     if (isNaN(tournamentId)) {
