@@ -9114,6 +9114,9 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   // Register tournament routes
   app.use('/api/tournaments', tournamentRoutes);
 
+  // Register tournament creator routes
+  app.use('/api/tournaments', tournamentCreatorRoutes);
+
   // Register media library routes
   app.use('/', mediaLibraryRoutes);
 
