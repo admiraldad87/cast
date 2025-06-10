@@ -142,8 +142,7 @@ export default function CreateTournamentPage() {
     createTournamentMutation.mutate(data);
   };
 
-  const watchEntryFee = form.watch('entryFee');
-  const watchPaymentMethod = form.watch('paymentMethod');
+
 
   return (
     <div className="container mx-auto px-4 py-6 max-w-4xl">
@@ -464,93 +463,249 @@ export default function CreateTournamentPage() {
                 />
               </div>
 
-              {(watchEntryFee && watchEntryFee > 0) && (
-                <>
-                  <Separator />
-                  <div className="space-y-4">
-                    <div>
-                      <h4 className="text-lg font-medium mb-2">Payment Processing</h4>
-                      <p className="text-sm text-muted-foreground">
-                        Choose how participants will pay their entry fees
-                      </p>
-                    </div>
+              <Separator />
+              <div className="space-y-6">
+                <div>
+                  <h4 className="text-lg font-medium mb-2">Payment Methods</h4>
+                  <p className="text-sm text-muted-foreground">
+                    Select one or more payment options for participants (leave empty for free tournament)
+                  </p>
+                </div>
 
-                    <FormField
-                      control={form.control}
-                      name="paymentMethod"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Payment Method</FormLabel>
-                          <Select onValueChange={field.onChange} defaultValue={field.value}>
-                            <FormControl>
-                              <SelectTrigger>
-                                <SelectValue placeholder="Select payment method" />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              <SelectItem value="none">No Online Payment (Manual)</SelectItem>
-                              <SelectItem value="stripe">Credit Card (Stripe)</SelectItem>
-                              <SelectItem value="paypal">PayPal</SelectItem>
-                              <SelectItem value="both">Credit Card & PayPal</SelectItem>
-                            </SelectContent>
-                          </Select>
-                          <FormDescription>
-                            {watchPaymentMethod === 'none' && 'Participants pay manually (cash, check, etc.)'}
-                            {watchPaymentMethod === 'stripe' && 'Secure credit card processing via Stripe'}
-                            {watchPaymentMethod === 'paypal' && 'PayPal payment processing'}
-                            {watchPaymentMethod === 'both' && 'Both credit card and PayPal options'}
-                          </FormDescription>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    {watchPaymentMethod === 'none' && (
-                      <FormField
-                        control={form.control}
-                        name="paymentInstructions"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Payment Instructions</FormLabel>
-                            <FormControl>
-                              <Textarea 
-                                placeholder="Provide instructions for manual payment (e.g., 'Pay at registration desk', 'Send check to...', etc.)"
-                                {...field} 
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {/* Bass Coins Payment */}
+                  <Card className="p-4">
+                    <div className="flex items-start space-x-3">
+                      <Switch 
+                        checked={form.watch('paymentMethods').some(p => p.type === 'bass_coins')}
+                        onCheckedChange={(checked) => {
+                          const current = form.watch('paymentMethods') || [];
+                          if (checked) {
+                            form.setValue('paymentMethods', [...current, { type: 'bass_coins', amount: 100 }]);
+                          } else {
+                            form.setValue('paymentMethods', current.filter(p => p.type !== 'bass_coins'));
+                          }
+                        }}
                       />
-                    )}
-
-                    {(watchPaymentMethod === 'stripe' || watchPaymentMethod === 'both') && (
-                      <div className="p-4 bg-blue-50 rounded-lg">
-                        <div className="flex items-center gap-2 mb-2">
-                          <CreditCard className="h-4 w-4 text-blue-600" />
-                          <span className="font-medium text-blue-900">Stripe Integration</span>
-                        </div>
-                        <p className="text-sm text-blue-800">
-                          Secure credit card processing will be automatically set up for your tournament.
-                          Processing fees: 2.9% + 30¢ per transaction.
-                        </p>
+                      <div className="flex-1">
+                        <h5 className="font-medium">Bass Coins</h5>
+                        <p className="text-sm text-muted-foreground mb-2">Virtual currency goes to creator's purse</p>
+                        {form.watch('paymentMethods').some(p => p.type === 'bass_coins') && (
+                          <Input
+                            type="number"
+                            placeholder="Amount"
+                            value={form.watch('paymentMethods').find(p => p.type === 'bass_coins')?.amount || ''}
+                            onChange={(e) => {
+                              const current = form.watch('paymentMethods') || [];
+                              const updated = current.map(p => 
+                                p.type === 'bass_coins' ? { ...p, amount: parseInt(e.target.value) || 0 } : p
+                              );
+                              form.setValue('paymentMethods', updated);
+                            }}
+                            className="mt-2"
+                          />
+                        )}
                       </div>
-                    )}
+                    </div>
+                  </Card>
 
-                    {(watchPaymentMethod === 'paypal' || watchPaymentMethod === 'both') && (
-                      <div className="p-4 bg-yellow-50 rounded-lg">
-                        <div className="flex items-center gap-2 mb-2">
-                          <span className="font-medium text-yellow-900">PayPal Integration</span>
-                        </div>
-                        <p className="text-sm text-yellow-800">
-                          PayPal payment buttons will be automatically generated for your tournament.
-                          Processing fees: 3.49% + fixed fee per transaction.
-                        </p>
+                  {/* Credit Card Payment */}
+                  <Card className="p-4">
+                    <div className="flex items-start space-x-3">
+                      <Switch 
+                        checked={form.watch('paymentMethods').some(p => p.type === 'credit_card')}
+                        onCheckedChange={(checked) => {
+                          const current = form.watch('paymentMethods') || [];
+                          if (checked) {
+                            form.setValue('paymentMethods', [...current, { type: 'credit_card' }]);
+                          } else {
+                            form.setValue('paymentMethods', current.filter(p => p.type !== 'credit_card'));
+                          }
+                        }}
+                      />
+                      <div className="flex-1">
+                        <h5 className="font-medium">Credit Card</h5>
+                        <p className="text-sm text-muted-foreground">Platform processes with $1 fee</p>
                       </div>
-                    )}
-                  </div>
-                </>
-              )}
+                    </div>
+                  </Card>
+
+                  {/* PayPal Payment */}
+                  <Card className="p-4">
+                    <div className="flex items-start space-x-3">
+                      <Switch 
+                        checked={form.watch('paymentMethods').some(p => p.type === 'paypal')}
+                        onCheckedChange={(checked) => {
+                          const current = form.watch('paymentMethods') || [];
+                          if (checked) {
+                            form.setValue('paymentMethods', [...current, { type: 'paypal', paypalEmail: '' }]);
+                          } else {
+                            form.setValue('paymentMethods', current.filter(p => p.type !== 'paypal'));
+                          }
+                        }}
+                      />
+                      <div className="flex-1">
+                        <h5 className="font-medium">PayPal</h5>
+                        <p className="text-sm text-muted-foreground mb-2">Creator provides PayPal email</p>
+                        {form.watch('paymentMethods').some(p => p.type === 'paypal') && (
+                          <Input
+                            type="email"
+                            placeholder="your-paypal@email.com"
+                            value={form.watch('paymentMethods').find(p => p.type === 'paypal')?.paypalEmail || ''}
+                            onChange={(e) => {
+                              const current = form.watch('paymentMethods') || [];
+                              const updated = current.map(p => 
+                                p.type === 'paypal' ? { ...p, paypalEmail: e.target.value } : p
+                              );
+                              form.setValue('paymentMethods', updated);
+                            }}
+                            className="mt-2"
+                          />
+                        )}
+                      </div>
+                    </div>
+                  </Card>
+
+                  {/* Offline Payment */}
+                  <Card className="p-4">
+                    <div className="flex items-start space-x-3">
+                      <Switch 
+                        checked={form.watch('paymentMethods').some(p => p.type === 'offline')}
+                        onCheckedChange={(checked) => {
+                          const current = form.watch('paymentMethods') || [];
+                          if (checked) {
+                            form.setValue('paymentMethods', [...current, { type: 'offline', instructions: '' }]);
+                          } else {
+                            form.setValue('paymentMethods', current.filter(p => p.type !== 'offline'));
+                          }
+                        }}
+                      />
+                      <div className="flex-1">
+                        <h5 className="font-medium">Offline Payment</h5>
+                        <p className="text-sm text-muted-foreground mb-2">Cash, check, or custom instructions</p>
+                        {form.watch('paymentMethods').some(p => p.type === 'offline') && (
+                          <Textarea
+                            placeholder="Payment instructions (e.g., 'Pay cash at check-in')"
+                            value={form.watch('paymentMethods').find(p => p.type === 'offline')?.instructions || ''}
+                            onChange={(e) => {
+                              const current = form.watch('paymentMethods') || [];
+                              const updated = current.map(p => 
+                                p.type === 'offline' ? { ...p, instructions: e.target.value } : p
+                              );
+                              form.setValue('paymentMethods', updated);
+                            }}
+                            className="mt-2"
+                          />
+                        )}
+                      </div>
+                    </div>
+                  </Card>
+                </div>
+              </div>
+
+              <Separator />
+              <div className="space-y-6">
+                <div>
+                  <h4 className="text-lg font-medium mb-2">Communication Methods</h4>
+                  <p className="text-sm text-muted-foreground">
+                    Choose how participants can submit catches and communicate during the tournament
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  {/* Messenger */}
+                  <Card className="p-4">
+                    <div className="flex items-start space-x-3">
+                      <Switch 
+                        checked={form.watch('communicationMethods').some(c => c.type === 'messenger')}
+                        onCheckedChange={(checked) => {
+                          const current = form.watch('communicationMethods') || [];
+                          if (checked) {
+                            form.setValue('communicationMethods', [...current, { type: 'messenger', contactInfo: '' }]);
+                          } else {
+                            form.setValue('communicationMethods', current.filter(c => c.type !== 'messenger'));
+                          }
+                        }}
+                      />
+                      <div className="flex-1">
+                        <h5 className="font-medium">Messenger</h5>
+                        <p className="text-sm text-muted-foreground mb-2">Facebook Messenger submissions</p>
+                        {form.watch('communicationMethods').some(c => c.type === 'messenger') && (
+                          <Input
+                            placeholder="Your Facebook name"
+                            value={form.watch('communicationMethods').find(c => c.type === 'messenger')?.contactInfo || ''}
+                            onChange={(e) => {
+                              const current = form.watch('communicationMethods') || [];
+                              const updated = current.map(c => 
+                                c.type === 'messenger' ? { ...c, contactInfo: e.target.value } : c
+                              );
+                              form.setValue('communicationMethods', updated);
+                            }}
+                            className="mt-2"
+                          />
+                        )}
+                      </div>
+                    </div>
+                  </Card>
+
+                  {/* SMS */}
+                  <Card className="p-4">
+                    <div className="flex items-start space-x-3">
+                      <Switch 
+                        checked={form.watch('communicationMethods').some(c => c.type === 'sms')}
+                        onCheckedChange={(checked) => {
+                          const current = form.watch('communicationMethods') || [];
+                          if (checked) {
+                            form.setValue('communicationMethods', [...current, { type: 'sms', contactInfo: '' }]);
+                          } else {
+                            form.setValue('communicationMethods', current.filter(c => c.type !== 'sms'));
+                          }
+                        }}
+                      />
+                      <div className="flex-1">
+                        <h5 className="font-medium">SMS</h5>
+                        <p className="text-sm text-muted-foreground mb-2">Text message submissions</p>
+                        {form.watch('communicationMethods').some(c => c.type === 'sms') && (
+                          <Input
+                            placeholder="Your phone number"
+                            value={form.watch('communicationMethods').find(c => c.type === 'sms')?.contactInfo || ''}
+                            onChange={(e) => {
+                              const current = form.watch('communicationMethods') || [];
+                              const updated = current.map(c => 
+                                c.type === 'sms' ? { ...c, contactInfo: e.target.value } : c
+                              );
+                              form.setValue('communicationMethods', updated);
+                            }}
+                            className="mt-2"
+                          />
+                        )}
+                      </div>
+                    </div>
+                  </Card>
+
+                  {/* In-App Tools */}
+                  <Card className="p-4">
+                    <div className="flex items-start space-x-3">
+                      <Switch 
+                        checked={form.watch('communicationMethods').some(c => c.type === 'in_app')}
+                        onCheckedChange={(checked) => {
+                          const current = form.watch('communicationMethods') || [];
+                          if (checked) {
+                            form.setValue('communicationMethods', [...current, { type: 'in_app' }]);
+                          } else {
+                            form.setValue('communicationMethods', current.filter(c => c.type !== 'in_app'));
+                          }
+                        }}
+                      />
+                      <div className="flex-1">
+                        <h5 className="font-medium">In-App Tools</h5>
+                        <p className="text-sm text-muted-foreground">Advanced photo submission with AI verification</p>
+                        <Badge variant="secondary" className="mt-1">SUPER ADVANCED</Badge>
+                      </div>
+                    </div>
+                  </Card>
+                </div>
+              </div>
             </CardContent>
           </Card>
 

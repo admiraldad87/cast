@@ -252,9 +252,8 @@ router.post('/create', async (req, res) => {
       creekId,
       isPrivate,
       tournamentType,
-      paymentMethod,
-      paymentInstructions,
-      requiresPayment
+      paymentOptions,
+      communicationMethods
     } = req.body;
 
     // Validate required fields
@@ -299,9 +298,8 @@ router.post('/create', async (req, res) => {
         tournamentType: tournamentType || 'standard',
         status: 'draft',
         isAdminOnly: false, // User-created tournaments are not admin-only
-        paymentMethod: paymentMethod || 'none',
-        paymentInstructions,
-        requiresPayment: requiresPayment || false
+        paymentOptions: paymentOptions || [],
+        communicationMethods: communicationMethods || []
       })
       .returning();
 
