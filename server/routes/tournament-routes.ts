@@ -29,7 +29,7 @@ router.get('/public', async (req, res) => {
 router.get('/:id', async (req, res) => {
   try {
     // Explicitly reject non-numeric IDs to avoid conflicts with specific routes
-    if (req.params.id === 'my-tournaments' || req.params.id === 'public') {
+    if (req.params.id === 'my-tournaments' || req.params.id === 'public' || req.params.id === 'user') {
       return res.status(404).json({ error: 'Route not found' });
     }
     

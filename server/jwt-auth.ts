@@ -92,7 +92,7 @@ export function verifyToken(req: Request, res: Response, next: NextFunction) {
     
     // Add the user to the request
     req.user = {
-      id: decoded.id,
+      id: decoded.userId || decoded.id, // Handle both userId and id fields
       username: decoded.username,
       email: decoded.email,
       isAdmin: !!decoded.isAdmin, // Ensure boolean value
