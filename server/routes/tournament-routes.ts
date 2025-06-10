@@ -327,6 +327,9 @@ router.get('/:id', async (req, res) => {
 // Create a new tournament
 router.post('/', async (req, res) => {
   try {
+    console.log('Tournament creation request received:', req.body);
+    console.log('User:', req.user ? `${req.user.username} (admin: ${req.user.isAdmin})` : 'none');
+    
     const tournamentSchema = z.object({
       name: z.string().min(1, 'Tournament name is required'),
       description: z.string().optional(),

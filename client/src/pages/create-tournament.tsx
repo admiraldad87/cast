@@ -83,7 +83,7 @@ export default function CreateTournamentPage() {
 
   const createTournamentMutation = useMutation({
     mutationFn: async (data: TournamentFormData) => {
-      const response = await apiRequest('POST', '/api/tournaments/create', data);
+      const response = await apiRequest('POST', '/api/tournaments', data);
       if (!response.ok) {
         throw new Error('Failed to create tournament');
       }
