@@ -346,6 +346,17 @@ router.post('/', async (req, res) => {
       logoUrl: z.string().optional(),
       bannerUrl: z.string().optional(),
       isAdminOnly: z.boolean().default(true),
+      paymentOptions: z.array(z.object({
+        type: z.enum(['bass_coins', 'credit_card', 'paypal', 'offline']),
+        amount: z.number().optional(),
+        paypalEmail: z.string().optional(),
+        instructions: z.string().optional()
+      })).default([]),
+      communicationMethods: z.array(z.object({
+        type: z.enum(['messenger', 'sms', 'in_app']),
+        contactInfo: z.string().optional()
+      })).default([]),
+      requiresPayment: z.boolean().default(false)
     });
 
     const validatedData = tournamentSchema.parse(req.body);

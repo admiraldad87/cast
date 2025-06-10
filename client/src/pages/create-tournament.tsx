@@ -139,7 +139,14 @@ export default function CreateTournamentPage() {
       return;
     }
 
-    createTournamentMutation.mutate(data);
+    // Transform the data to match backend expectations
+    const transformedData = {
+      ...data,
+      paymentOptions: data.paymentMethods,
+      communicationMethods: data.communicationMethods
+    };
+
+    createTournamentMutation.mutate(transformedData);
   };
 
 
