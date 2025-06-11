@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
-import { Calendar, Users, Trophy, MapPin, DollarSign, Clock, ArrowLeft, UserPlus } from 'lucide-react';
+import { Calendar, Users, Trophy, MapPin, DollarSign, Clock, ArrowLeft, UserPlus, Edit } from 'lucide-react';
 import { format } from 'date-fns';
 import { useUser } from '@/hooks/use-user';
 import { useToast } from '@/hooks/use-toast';
@@ -31,6 +31,7 @@ interface Tournament {
   paymentMethod: string | null;
   requiresPayment: boolean;
   paymentInstructions: string | null;
+  createdBy: number;
 }
 
 interface Participant {
