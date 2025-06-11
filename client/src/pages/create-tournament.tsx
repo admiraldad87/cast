@@ -17,7 +17,7 @@ import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
 import { ArrowLeft, Plus, DollarSign, CreditCard, MapPin, Users, Calendar, Trophy } from 'lucide-react';
 
-import { apiRequest } from '@/lib/query-client';
+import { apiRequest, queryClient } from '@/lib/queryClient';
 import { toast } from '@/hooks/use-toast';
 
 const tournamentSchema = z.object({
@@ -120,6 +120,8 @@ export default function CreateTournamentPage() {
         title: 'Tournament Created',
         description: 'Your tournament has been created successfully!',
       });
+      // Invalidate My Tournaments cache to refresh the list
+      queryClient.invalidateQueries({ queryKey: ['/api/tournaments/my-tournaments'] });
       setLocation(`/tournament/${data.tournament.id}`);
     },
     onError: (error) => {
