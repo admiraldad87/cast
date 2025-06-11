@@ -197,13 +197,25 @@ export default function TournamentDetailPage() {
             <CardHeader>
               <div className="flex justify-between items-start mb-2">
                 <CardTitle className="text-3xl">{tournament.name}</CardTitle>
-                <Badge variant={
-                  tournament.status === 'open' ? 'default' :
-                  tournament.status === 'in-progress' ? 'secondary' :
-                  tournament.status === 'completed' ? 'outline' : 'destructive'
-                }>
-                  {tournament.status.replace('-', ' ')}
-                </Badge>
+                <div className="flex items-center gap-2">
+                  {user && tournament.createdBy === user.id && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setLocation(`/tournaments/${tournament.id}/edit`)}
+                    >
+                      <Edit className="h-4 w-4 mr-2" />
+                      Edit Tournament
+                    </Button>
+                  )}
+                  <Badge variant={
+                    tournament.status === 'open' ? 'default' :
+                    tournament.status === 'in-progress' ? 'secondary' :
+                    tournament.status === 'completed' ? 'outline' : 'destructive'
+                  }>
+                    {tournament.status.replace('-', ' ')}
+                  </Badge>
+                </div>
               </div>
               {tournament.description && (
                 <CardDescription className="text-base">{tournament.description}</CardDescription>

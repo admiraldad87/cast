@@ -196,18 +196,21 @@ export default function EditTournamentPage() {
     
     setSelectedPaymentMethods(updatedMethods);
     
-    const paymentMethods = updatedMethods.map(type => ({ type }));
+    const paymentMethods = updatedMethods.map(type => ({ 
+      type: type as 'bass_coins' | 'credit_card' | 'paypal' | 'offline' 
+    }));
     form.setValue('paymentMethods', paymentMethods);
     form.setValue('requiresPayment', paymentMethods.length > 0);
   };
 
   const handleCommunicationMethodChange = (method: string, checked: boolean) => {
+    const validMethod = method as 'messenger' | 'sms' | 'in_app';
     const updatedMethods = checked
-      ? [...selectedCommunicationMethods, method]
-      : selectedCommunicationMethods.filter(m => m !== method);
+      ? [...selectedCommunicationMethods, validMethod]
+      : selectedCommunicationMethods.filter(m => m !== validMethod);
     
     setSelectedCommunicationMethods(updatedMethods);
-    form.setValue('communicationMethods', updatedMethods);
+    form.setValue('communicationMethods', updatedMethods as ('messenger' | 'sms' | 'in_app')[]);
   };
 
   if (isLoadingTournament || isLoadingCreeks) {
