@@ -456,18 +456,18 @@ export default function CreateTournamentPage() {
                       <FormControl>
                         <Input 
                           type="number" 
-                          step="0.01"
-                          placeholder="0.00"
+                          step="1"
+                          placeholder="0"
                           {...field}
                           onChange={e => {
-                            const value = parseFloat(e.target.value) || 0;
+                            const value = parseInt(e.target.value) || 0;
                             field.onChange(value);
                             setShowPaymentOptions(value > 0);
                           }}
                         />
                       </FormControl>
                       <FormDescription>
-                        Set to 0 for free tournaments
+                        Please use whole numbers only (e.g., 25 instead of 25.50). Set to 0 for free tournaments.
                       </FormDescription>
                       <FormMessage />
                     </FormItem>
@@ -483,14 +483,14 @@ export default function CreateTournamentPage() {
                       <FormControl>
                         <Input 
                           type="number" 
-                          step="0.01"
-                          placeholder="0.00"
+                          step="1"
+                          placeholder="0"
                           {...field}
-                          onChange={e => field.onChange(parseFloat(e.target.value) || 0)}
+                          onChange={e => field.onChange(parseInt(e.target.value) || 0)}
                         />
                       </FormControl>
                       <FormDescription>
-                        Total prize money available
+                        Please use whole numbers only (e.g., 100 instead of 100.50). Total prize money available.
                       </FormDescription>
                       <FormMessage />
                     </FormItem>
