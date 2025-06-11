@@ -83,23 +83,37 @@ export default function CreateTournamentPage() {
 
   const createTournamentMutation = useMutation({
     mutationFn: async (data: TournamentFormData) => {
-      console.log('Submitting tournament data:', data);
-      
-      // Check if we have a token
-      const token = localStorage.getItem('auth_token');
-      console.log('Auth token available:', !!token);
-      console.log('Token length:', token ? token.length : 0);
-      
-      const response = await apiRequest('POST', '/api/tournaments/create', data);
-      console.log('Response status:', response.status);
-      console.log('Response ok:', response.ok);
-      
-      if (!response.ok) {
-        const errorData = await response.json();
-        console.error('Tournament creation failed:', errorData);
-        throw new Error(errorData.details || 'Failed to create tournament');
+      try {
+        console.log('Submitting tournament data:', data);
+        
+        // Check if we have a token
+        const token = localStorage.getItem('auth_token');
+        console.log('Auth token available:', !!token);
+        console.log('Token length:', token ? token.length : 0);
+        
+        console.log('Making API request...');
+        const response = await fetch('/api/tournaments/create', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`,
+          },
+          body: JSON.stringify(data),
+        });
+        console.log('API request completed');
+        console.log('Response status:', response.status);
+        console.log('Response ok:', response.ok);
+        
+        if (!response.ok) {
+          const errorData = await response.json();
+          console.error('Tournament creation failed:', errorData);
+          throw new Error(errorData.details || errorData.error || 'Failed to create tournament');
+        }
+        return response.json();
+      } catch (error) {
+        console.error('Exception during tournament creation:', error);
+        throw error;
       }
-      return response.json();
     },
     onSuccess: (data) => {
       toast({
