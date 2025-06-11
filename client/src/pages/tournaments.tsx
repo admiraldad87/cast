@@ -136,9 +136,14 @@ export default function TournamentsPage() {
     isLoading: isLoadingMyTournaments,
     error: myTournamentsError
   } = useQuery({
-    queryKey: ['/api/tournaments/user/created'],
+    queryKey: ['/api/tournaments/my-tournaments'],
     queryFn: async () => {
-      const response = await fetch('/api/tournaments/user/created');
+      const token = localStorage.getItem('auth_token');
+      const response = await fetch('/api/tournaments/my-tournaments', {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      });
       if (!response.ok) throw new Error('Failed to fetch my tournaments');
       return response.json();
     },
