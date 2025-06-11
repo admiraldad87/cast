@@ -29,8 +29,8 @@ const tournamentSchema = z.object({
   registrationEndDate: z.string().min(1, 'Registration end date is required'),
   location: z.string().optional(),
   maxParticipants: z.number().min(1, 'Must allow at least 1 participant'),
-  entryFee: z.number().min(0, 'Entry fee cannot be negative'),
-  prizePool: z.number().min(0, 'Prize pool cannot be negative'),
+  entryFee: z.number().int('Entry fee must be a whole number').min(0, 'Entry fee cannot be negative'),
+  prizePool: z.number().int('Prize pool must be a whole number').min(0, 'Prize pool cannot be negative'),
   rules: z.string().optional(),
   creekId: z.number().min(1, 'Please select a creek'),
   isPrivate: z.boolean(),
@@ -475,11 +475,14 @@ export default function EditTournamentPage() {
                         <Input
                           type="number"
                           min="0"
-                          step="0.01"
+                          step="1"
                           {...field}
-                          onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
+                          onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
                         />
                       </FormControl>
+                      <FormDescription>
+                        Please use whole numbers only (e.g., 25 instead of 25.50)
+                      </FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -495,11 +498,14 @@ export default function EditTournamentPage() {
                         <Input
                           type="number"
                           min="0"
-                          step="0.01"
+                          step="1"
                           {...field}
-                          onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
+                          onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
                         />
                       </FormControl>
+                      <FormDescription>
+                        Please use whole numbers only (e.g., 100 instead of 100.50)
+                      </FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}
