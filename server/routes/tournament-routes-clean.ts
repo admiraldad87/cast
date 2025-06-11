@@ -308,8 +308,8 @@ router.post('/create', async (req, res) => {
         registrationEndDate: regEnd,
         location,
         maxParticipants: maxParticipants || 100,
-        entryFee: entryFee ? entryFee.toString() : "0",
-        prizePool: prizePool ? prizePool.toString() : "0",
+        entryFee: entryFee ? Number(entryFee).toFixed(2) : "0.00",
+        prizePool: prizePool ? Number(prizePool).toFixed(2) : "0.00",
         rules,
         createdBy: req.user.id,
         creekId: creekId,
@@ -371,12 +371,12 @@ router.put('/:id/update', async (req, res) => {
     delete updateData.id; // Don't allow ID updates
     delete updateData.createdBy; // Don't allow changing creator
 
-    // Convert numeric fields to strings for decimal columns
+    // Convert numeric fields to properly formatted decimal strings
     if (updateData.entryFee !== undefined) {
-      updateData.entryFee = updateData.entryFee.toString();
+      updateData.entryFee = Number(updateData.entryFee).toFixed(2);
     }
     if (updateData.prizePool !== undefined) {
-      updateData.prizePool = updateData.prizePool.toString();
+      updateData.prizePool = Number(updateData.prizePool).toFixed(2);
     }
 
     updateData.updatedAt = new Date();
