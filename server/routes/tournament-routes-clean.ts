@@ -20,6 +20,25 @@ router.get('/public', async (req, res) => {
   }
 });
 
+// Get tournaments created by the current user
+router.get('/my-tournaments', async (req, res) => {
+  try {
+    if (!req.user || req.user.id === -1) {
+      return res.status(401).json({ error: 'Authentication required' });
+    }
+
+    const userTournaments = await db.select()
+      .from(tournaments)
+      .where(eq(tournaments.createdBy, req.user.id))
+      .orderBy(desc(tournaments.createdAt));
+    
+    res.json(userTournaments);
+  } catch (error) {
+    console.error('Error fetching user tournaments:', error);
+    res.status(500).json({ error: 'Failed to fetch tournaments' });
+  }
+});
+
 // Public endpoint for individual tournament details
 router.get('/:id', async (req, res) => {
   try {
@@ -320,25 +339,6 @@ router.post('/create', async (req, res) => {
       error: 'Failed to create tournament',
       details: error instanceof Error ? error.message : String(error)
     });
-  }
-});
-
-// Get tournaments created by the current user
-router.get('/my-tournaments', async (req, res) => {
-  try {
-    if (!req.user || req.user.id === -1) {
-      return res.status(401).json({ error: 'Authentication required' });
-    }
-
-    const userTournaments = await db.select()
-      .from(tournaments)
-      .where(eq(tournaments.createdBy, req.user.id))
-      .orderBy(desc(tournaments.createdAt));
-    
-    res.json(userTournaments);
-  } catch (error) {
-    console.error('Error fetching user tournaments:', error);
-    res.status(500).json({ error: 'Failed to fetch tournaments' });
   }
 });
 
