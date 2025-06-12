@@ -781,8 +781,8 @@ export const tournaments = pgTable("tournaments", {
   registrationEndDate: timestamp("registration_end_date").notNull(),
   location: text("location"),
   maxParticipants: integer("max_participants").default(100),
-  entryFee: decimal("entry_fee", { precision: 10, scale: 2 }).default("0"),
-  prizePool: decimal("prize_pool", { precision: 10, scale: 2 }).default("0"),
+  entryFee: integer("entry_fee").default(0),
+  prizePool: integer("prize_pool").default(0),
   rules: text("rules"),
   status: text("status").default("draft").notNull(), // draft, open, in-progress, completed, cancelled
   creekId: integer("creek_id").references(() => creeks.id),

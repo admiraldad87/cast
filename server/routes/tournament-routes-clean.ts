@@ -308,8 +308,8 @@ router.post('/create', async (req, res) => {
         registrationEndDate: regEnd,
         location,
         maxParticipants: maxParticipants || 100,
-        entryFee: entryFee ? Number(entryFee).toFixed(2) : "0.00",
-        prizePool: prizePool ? Number(prizePool).toFixed(2) : "0.00",
+        entryFee: entryFee ? Math.floor(Number(entryFee)) : 0,
+        prizePool: prizePool ? Math.floor(Number(prizePool)) : 0,
         rules,
         createdBy: req.user.id,
         creekId: creekId,
@@ -373,12 +373,12 @@ router.put('/:id/update', async (req, res) => {
 
     console.log('Raw update data:', updateData);
 
-    // Convert numeric fields to properly formatted decimal strings
+    // Convert numeric fields to integers (no decimals)
     if (updateData.entryFee !== undefined) {
-      updateData.entryFee = Number(updateData.entryFee).toFixed(2);
+      updateData.entryFee = Math.floor(Number(updateData.entryFee));
     }
     if (updateData.prizePool !== undefined) {
-      updateData.prizePool = Number(updateData.prizePool).toFixed(2);
+      updateData.prizePool = Math.floor(Number(updateData.prizePool));
     }
 
     // Handle JSON fields properly - they come as arrays from the client
