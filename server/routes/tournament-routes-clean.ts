@@ -373,6 +373,20 @@ router.put('/:id/update', async (req, res) => {
 
     console.log('Raw update data:', updateData);
 
+    // Convert date strings to Date objects
+    if (updateData.startDate !== undefined) {
+      updateData.startDate = new Date(updateData.startDate);
+    }
+    if (updateData.endDate !== undefined) {
+      updateData.endDate = new Date(updateData.endDate);
+    }
+    if (updateData.registrationStartDate !== undefined) {
+      updateData.registrationStartDate = new Date(updateData.registrationStartDate);
+    }
+    if (updateData.registrationEndDate !== undefined) {
+      updateData.registrationEndDate = new Date(updateData.registrationEndDate);
+    }
+
     // Convert numeric fields to integers (no decimals)
     if (updateData.entryFee !== undefined) {
       updateData.entryFee = Math.floor(Number(updateData.entryFee));
