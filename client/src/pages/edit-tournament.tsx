@@ -51,6 +51,8 @@ export default function EditTournamentPage() {
   const [, setLocation] = useLocation();
   const [selectedPaymentMethods, setSelectedPaymentMethods] = useState<string[]>([]);
   const [selectedCommunicationMethods, setSelectedCommunicationMethods] = useState<string[]>([]);
+  const [bassCoinsAmount, setBassCoinsAmount] = useState<number>(0);
+  const [paypalLink, setPaypalLink] = useState<string>('');
 
   // Fetch tournament data
   const {
@@ -547,18 +549,37 @@ export default function EditTournamentPage() {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="flex items-center space-x-2">
-                  <input
-                    type="checkbox"
-                    id="bass_coins"
-                    checked={selectedPaymentMethods.includes('bass_coins')}
-                    onChange={(e) => handlePaymentMethodChange('bass_coins', e.target.checked)}
-                    className="rounded border-gray-300"
-                  />
-                  <label htmlFor="bass_coins" className="text-sm font-medium">
-                    BASS Coins
-                  </label>
-                  <Badge variant="secondary">Platform Currency</Badge>
+                <div className="space-y-3">
+                  <div className="flex items-center space-x-2">
+                    <input
+                      type="checkbox"
+                      id="bass_coins"
+                      checked={selectedPaymentMethods.includes('bass_coins')}
+                      onChange={(e) => handlePaymentMethodChange('bass_coins', e.target.checked)}
+                      className="rounded border-gray-300"
+                    />
+                    <label htmlFor="bass_coins" className="text-sm font-medium">
+                      BASS Coins
+                    </label>
+                    <Badge variant="secondary">Platform Currency</Badge>
+                  </div>
+                  {selectedPaymentMethods.includes('bass_coins') && (
+                    <div className="ml-6 space-y-2">
+                      <label htmlFor="bass_coins_amount" className="text-sm text-muted-foreground">
+                        BASS Coins Amount
+                      </label>
+                      <Input
+                        id="bass_coins_amount"
+                        type="number"
+                        min="1"
+                        step="1"
+                        placeholder="e.g., 50"
+                        className="w-32"
+                        value={bassCoinsAmount}
+                        onChange={(e) => setBassCoinsAmount(parseInt(e.target.value) || 0)}
+                      />
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex items-center space-x-2">
@@ -575,18 +596,34 @@ export default function EditTournamentPage() {
                   <Badge variant="secondary">$1 Platform Fee</Badge>
                 </div>
 
-                <div className="flex items-center space-x-2">
-                  <input
-                    type="checkbox"
-                    id="paypal"
-                    checked={selectedPaymentMethods.includes('paypal')}
-                    onChange={(e) => handlePaymentMethodChange('paypal', e.target.checked)}
-                    className="rounded border-gray-300"
-                  />
-                  <label htmlFor="paypal" className="text-sm font-medium">
-                    PayPal
-                  </label>
-                  <Badge variant="secondary">Direct Payment</Badge>
+                <div className="space-y-3">
+                  <div className="flex items-center space-x-2">
+                    <input
+                      type="checkbox"
+                      id="paypal"
+                      checked={selectedPaymentMethods.includes('paypal')}
+                      onChange={(e) => handlePaymentMethodChange('paypal', e.target.checked)}
+                      className="rounded border-gray-300"
+                    />
+                    <label htmlFor="paypal" className="text-sm font-medium">
+                      PayPal
+                    </label>
+                    <Badge variant="secondary">Direct Payment</Badge>
+                  </div>
+                  {selectedPaymentMethods.includes('paypal') && (
+                    <div className="ml-6 space-y-2">
+                      <label htmlFor="paypal_link" className="text-sm text-muted-foreground">
+                        PayPal Button Link
+                      </label>
+                      <Input
+                        id="paypal_link"
+                        type="url"
+                        placeholder="https://paypal.me/yourname"
+                        value={paypalLink}
+                        onChange={(e) => setPaypalLink(e.target.value)}
+                      />
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex items-center space-x-2">

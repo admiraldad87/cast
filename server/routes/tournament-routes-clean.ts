@@ -393,8 +393,17 @@ router.put('/:id/update', async (req, res) => {
     });
 
   } catch (error) {
-    console.error('Error updating tournament:', error);
-    res.status(500).json({ error: 'Failed to update tournament' });
+    console.error('Error updating tournament:', {
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : 'No stack trace',
+      tournamentId: parseInt(req.params.id),
+      updateData: req.body,
+      user: req.user
+    });
+    res.status(500).json({ 
+      error: 'Failed to update tournament',
+      details: error instanceof Error ? error.message : String(error)
+    });
   }
 });
 
