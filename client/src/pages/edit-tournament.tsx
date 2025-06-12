@@ -194,6 +194,13 @@ export default function EditTournamentPage() {
   });
 
   const onSubmit = (data: TournamentFormData) => {
+    console.log('Form submission data:', {
+      raw: data,
+      paymentMethods: data.paymentMethods,
+      communicationMethods: data.communicationMethods,
+      entryFee: data.entryFee,
+      prizePool: data.prizePool
+    });
     updateTournamentMutation.mutate(data);
   };
 

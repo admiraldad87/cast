@@ -367,9 +367,11 @@ router.put('/:id/update', async (req, res) => {
       return res.status(404).json({ error: 'Tournament not found or access denied' });
     }
 
-    const updateData = req.body;
+    const updateData = { ...req.body };
     delete updateData.id; // Don't allow ID updates
     delete updateData.createdBy; // Don't allow changing creator
+
+    console.log('Raw update data:', updateData);
 
     // Convert numeric fields to properly formatted decimal strings
     if (updateData.entryFee !== undefined) {
@@ -379,7 +381,30 @@ router.put('/:id/update', async (req, res) => {
       updateData.prizePool = Number(updateData.prizePool).toFixed(2);
     }
 
+    // Handle JSON fields properly - they come as arrays from the client
+    if (updateData.paymentMethods !== undefined) {
+      if (Array.isArray(updateData.paymentMethods)) {
+        console.log('Payment methods as array:', updateData.paymentMethods);
+        updateData.paymentMethods = JSON.stringify(updateData.paymentMethods);
+      } else if (typeof updateData.paymentMethods === 'string') {
+        // Already a string, keep as is
+        console.log('Payment methods as string:', updateData.paymentMethods);
+      }
+    }
+
+    if (updateData.communicationMethods !== undefined) {
+      if (Array.isArray(updateData.communicationMethods)) {
+        console.log('Communication methods as array:', updateData.communicationMethods);
+        updateData.communicationMethods = JSON.stringify(updateData.communicationMethods);
+      } else if (typeof updateData.communicationMethods === 'string') {
+        // Already a string, keep as is
+        console.log('Communication methods as string:', updateData.communicationMethods);
+      }
+    }
+
     updateData.updatedAt = new Date();
+
+    console.log('Final update data before database:', updateData);
 
     const updatedTournament = await db.update(tournaments)
       .set(updateData)
