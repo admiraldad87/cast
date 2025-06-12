@@ -141,6 +141,12 @@ export default function EditTournamentPage() {
 
       setSelectedPaymentMethods(tournament.paymentMethods?.map((pm: any) => pm.type) || []);
       setSelectedCommunicationMethods(tournament.communicationMethods || []);
+      
+      // Initialize Bass Coins amount and PayPal link from existing payment methods
+      const bassCoinsMethod = tournament.paymentMethods?.find((pm: any) => pm.type === 'bass_coins');
+      const paypalMethod = tournament.paymentMethods?.find((pm: any) => pm.type === 'paypal');
+      setBassCoinsAmount(bassCoinsMethod?.details?.amount || 0);
+      setPaypalLink(paypalMethod?.details?.paypalLink || '');
     }
   }, [tournament, form]);
 
@@ -197,10 +203,26 @@ export default function EditTournamentPage() {
       : selectedPaymentMethods.filter(m => m !== method);
     
     setSelectedPaymentMethods(updatedMethods);
+    updatePaymentMethodsForm(updatedMethods);
+  };
+
+  const updatePaymentMethodsForm = (methods: string[]) => {
+    const paymentMethods = methods.map(type => {
+      const details: Record<string, any> = {};
+      
+      if (type === 'bass_coins' && bassCoinsAmount > 0) {
+        details.amount = bassCoinsAmount;
+      }
+      if (type === 'paypal' && paypalLink) {
+        details.paypalLink = paypalLink;
+      }
+      
+      return { 
+        type: type as 'bass_coins' | 'credit_card' | 'paypal' | 'offline',
+        details 
+      };
+    });
     
-    const paymentMethods = updatedMethods.map(type => ({ 
-      type: type as 'bass_coins' | 'credit_card' | 'paypal' | 'offline' 
-    }));
     form.setValue('paymentMethods', paymentMethods);
     form.setValue('requiresPayment', paymentMethods.length > 0);
   };
@@ -576,7 +598,11 @@ export default function EditTournamentPage() {
                         placeholder="e.g., 50"
                         className="w-32"
                         value={bassCoinsAmount}
-                        onChange={(e) => setBassCoinsAmount(parseInt(e.target.value) || 0)}
+                        onChange={(e) => {
+                          const amount = parseInt(e.target.value) || 0;
+                          setBassCoinsAmount(amount);
+                          updatePaymentMethodsForm(selectedPaymentMethods);
+                        }}
                       />
                     </div>
                   )}
@@ -620,7 +646,10 @@ export default function EditTournamentPage() {
                         type="url"
                         placeholder="https://paypal.me/yourname"
                         value={paypalLink}
-                        onChange={(e) => setPaypalLink(e.target.value)}
+                        onChange={(e) => {
+                          setPaypalLink(e.target.value);
+                          updatePaymentMethodsForm(selectedPaymentMethods);
+                        }}
                       />
                     </div>
                   )}
