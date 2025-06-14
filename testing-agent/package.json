@@ -1,0 +1,30 @@
+{
+  "name": "ai-testing-agent",
+  "version": "1.0.0",
+  "description": "AI-powered automated testing system for bug discovery and documentation",
+  "type": "module",
+  "main": "ai-testing-system.js",
+  "bin": {
+    "ai-test": "./run-tests.js"
+  },
+  "scripts": {
+    "test": "node run-tests.js",
+    "test:headless": "node run-tests.js --headless true",
+    "test:security": "node run-tests.js --scenarios user_authentication,api_edge_cases",
+    "test:ui": "node run-tests.js --scenarios tournament_creation,tournament_editing,responsive_design",
+    "test:payments": "node run-tests.js --scenarios payment_flows",
+    "install-browsers": "npx playwright install"
+  },
+  "dependencies": {
+    "playwright": "^1.40.0",
+    "@anthropic-ai/sdk": "^0.20.0"
+  },
+  "keywords": [
+    "testing",
+    "automation",
+    "ai",
+    "bug-detection",
+    "playwright",
+    "anthropic"
+  ]
+}
