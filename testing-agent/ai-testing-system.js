@@ -31,16 +31,30 @@ class AITestingAgent {
   async initialize() {
     console.log('🤖 Initializing AI Testing Agent...');
     
-    // Launch browser
+    // Launch browser with system Chromium
     this.browser = await chromium.launch({
-      headless: false, // Set to true for production
-      slowMo: 100 // Slow down for better observation
+      headless: true,
+      args: [
+        '--no-sandbox',
+        '--disable-setuid-sandbox',
+        '--disable-dev-shm-usage',
+        '--disable-gpu',
+        '--no-first-run',
+        '--disable-background-timer-throttling',
+        '--disable-backgrounding-occluded-windows',
+        '--disable-renderer-backgrounding',
+        '--disable-web-security',
+        '--disable-features=VizDisplayCompositor'
+      ]
     });
     
     this.page = await this.browser.newPage();
     
     // Set viewport for consistent testing
     await this.page.setViewportSize({ width: 1280, height: 720 });
+    
+    // Set user agent
+    await this.page.setUserAgent('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36');
     
     console.log('✅ Browser initialized');
   }
