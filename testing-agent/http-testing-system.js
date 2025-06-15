@@ -15,6 +15,8 @@ class HTTPTestingSystem {
     this.testStats = { passed: 0, failed: 0, warnings: 0 };
     this.authToken = null;
     this.userId = null;
+    this.isManualTest = false;
+    this.manualTestConfig = null;
   }
 
   async initialize() {

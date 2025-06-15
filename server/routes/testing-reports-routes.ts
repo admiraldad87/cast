@@ -13,6 +13,9 @@ let executionStatus = {
   currentJobId: null as string | null
 };
 
+// Manual test results storage
+let manualTestResults: any[] = [];
+
 class TestingReportsManager {
   private reportsDir: string;
   private screenshotsDir: string;
@@ -222,6 +225,112 @@ router.get('/admin/api/dashboard', async (req, res) => {
 router.get('/admin/api/status', async (req, res) => {
   try {
     res.json(executionStatus);
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Manual AI testing endpoint
+router.post('/admin/api/manual-test', async (req, res) => {
+  try {
+    const { testType, instructions } = req.body;
+    
+    if (!testType || !instructions) {
+      return res.status(400).json({ error: 'Test type and instructions are required' });
+    }
+
+    const testId = `manual-test-${Date.now()}`;
+    
+    // Create a targeted test configuration for the HTTP testing system
+    const testConfig = {
+      testId,
+      testType,
+      instructions,
+      timestamp: new Date().toISOString(),
+      focusArea: testType,
+      customInstructions: instructions
+    };
+
+    // Write test config for the HTTP testing system to pick up
+    const configPath = path.join(process.cwd(), 'testing-agent', 'manual-test-config.json');
+    await fs.writeFile(configPath, JSON.stringify(testConfig, null, 2));
+
+    // Run targeted HTTP testing
+    const testingProcess = spawn('node', ['http-testing-system.js', '--manual', testId], {
+      cwd: path.join(process.cwd(), 'testing-agent'),
+      stdio: 'pipe'
+    });
+
+    let output = '';
+    let errorOutput = '';
+
+    testingProcess.stdout?.on('data', (data) => {
+      output += data.toString();
+    });
+
+    testingProcess.stderr?.on('data', (data) => {
+      errorOutput += data.toString();
+    });
+
+    testingProcess.on('close', async (code) => {
+      try {
+        // Look for the specific test results
+        const resultFiles = await fs.readdir(path.join(process.cwd(), 'testing-agent', 'reports'));
+        const testResultFile = resultFiles.find(f => f.includes(testId));
+        
+        let testResults = null;
+        if (testResultFile) {
+          const resultContent = await fs.readFile(
+            path.join(process.cwd(), 'testing-agent', 'reports', testResultFile), 
+            'utf-8'
+          );
+          testResults = JSON.parse(resultContent);
+        }
+
+        const result = {
+          testId,
+          testType,
+          instructions,
+          exitCode: code,
+          output: output.substring(0, 1000), // Limit output size
+          timestamp: new Date().toISOString(),
+          success: code === 0,
+          testResults: testResults || {
+            passed: 0,
+            failed: 0,
+            total: 0,
+            bugs: [],
+            summary: { passed: 0, failed: 0, total: 0 },
+            recommendations: []
+          }
+        };
+
+        manualTestResults.unshift(result);
+        // Keep only the last 20 manual test results
+        if (manualTestResults.length > 20) {
+          manualTestResults = manualTestResults.slice(0, 20);
+        }
+
+        // Clean up config file
+        try {
+          await fs.unlink(configPath);
+        } catch (e) {
+          // Ignore cleanup errors
+        }
+      } catch (error) {
+        console.error('Error processing manual test results:', error);
+      }
+    });
+
+    // Don't wait for completion, return immediately
+    setTimeout(() => {
+      res.json({
+        testId,
+        message: 'Manual test started',
+        status: 'running'
+      });
+    }, 100);
+
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
