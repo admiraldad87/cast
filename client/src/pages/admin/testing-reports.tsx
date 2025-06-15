@@ -2,11 +2,13 @@ import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { AlertTriangle, Bug, TrendingUp, FileText, Download, RefreshCw, Play, Square, Clock, CheckCircle, XCircle, Eye, ExternalLink } from 'lucide-react';
+import { AlertTriangle, Bug, TrendingUp, FileText, Download, RefreshCw, Play, Square, Clock, CheckCircle, XCircle, Eye, ExternalLink, Target, Zap, MessageSquare } from 'lucide-react';
 
 interface BugReport {
   id: string;
@@ -90,6 +92,12 @@ export default function TestingReports() {
   const [selectedReport, setSelectedReport] = useState<DetailedReport | null>(null);
   const [showReportDialog, setShowReportDialog] = useState(false);
   const [executionLoading, setExecutionLoading] = useState(false);
+  
+  // Manual AI Testing Controls
+  const [customTestType, setCustomTestType] = useState('');
+  const [customTestInstructions, setCustomTestInstructions] = useState('');
+  const [lastTestResults, setLastTestResults] = useState<any>(null);
+  const [isManualTestRunning, setIsManualTestRunning] = useState(false);
 
   useEffect(() => {
     loadDashboardData();
