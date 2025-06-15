@@ -331,6 +331,12 @@ export default function TestingReports() {
       report.detailedBugs?.some((reportBug: BugReport) => reportBug.id === bug.id)
     );
 
+    // If no containing report found, try to find the most recent report as fallback
+    const fallbackReport = !containingReport && dashboardData?.recentReports?.length ? 
+      dashboardData.recentReports[0] : null;
+
+    const reportToUse = containingReport || fallbackReport;
+
     return (
       <Card key={bug.id} className={`border-l-4 ${
         bug.severity === 'critical' ? 'border-l-red-500' :
@@ -367,11 +373,16 @@ export default function TestingReports() {
                 <Button 
                   variant="outline" 
                   size="sm"
-                  onClick={() => containingReport ? viewDetailedReport(containingReport) : null}
-                  disabled={!containingReport}
+                  onClick={() => reportToUse ? viewDetailedReport(reportToUse) : null}
+                  disabled={!reportToUse}
+                  title={
+                    containingReport ? "View detailed report containing this bug" :
+                    fallbackReport ? "View most recent report (bug not found in specific report)" :
+                    "No detailed report available"
+                  }
                 >
                   <Eye className="h-4 w-4 mr-2" />
-                  View Details
+                  {reportToUse ? "View Details" : "No Details Available"}
                 </Button>
               </div>
             </div>
