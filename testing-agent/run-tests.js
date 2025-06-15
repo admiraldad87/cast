@@ -7,6 +7,7 @@
  */
 
 import AITestingAgent from './ai-testing-system.js';
+import DemoTestingSystem from './demo-mode.js';
 import fs from 'fs/promises';
 
 async function main() {

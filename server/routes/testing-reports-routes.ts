@@ -240,7 +240,7 @@ router.post('/admin/api/execute', async (req, res) => {
     executionStatus.lastExecution = new Date();
 
     // Start the testing process
-    const testingProcess = spawn('npm', ['run', 'test:ai'], {
+    const testingProcess = spawn('node', ['run-tests.js'], {
       cwd: path.join(process.cwd(), 'testing-agent'),
       stdio: 'pipe'
     });
