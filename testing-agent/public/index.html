@@ -201,7 +201,7 @@
         // Initialize dashboard
         async function initDashboard() {
             try {
-                const response = await fetch('/api/dashboard');
+                const response = await fetch('/admin/api/dashboard');
                 dashboardData = await response.json();
                 
                 updateStats(dashboardData.overview);
@@ -377,7 +377,7 @@
                 if (severity) params.append('severity', severity);
                 if (type) params.append('type', type);
 
-                const response = await fetch(`/api/bugs/search?${params}`);
+                const response = await fetch(`/admin/api/bugs/search?${params}`);
                 const bugs = await response.json();
                 
                 displaySearchResults(bugs);
@@ -440,7 +440,7 @@
 
         async function viewReport(filename) {
             try {
-                const response = await fetch(`/api/reports/${filename}`);
+                const response = await fetch(`/admin/api/reports/${filename}`);
                 const report = await response.json();
                 
                 // Create modal or new page to show full report
@@ -451,7 +451,7 @@
         }
 
         function viewScreenshot(path) {
-            window.open(`/${path}`, '_blank');
+            window.open(`/admin/${path}`, '_blank');
         }
 
         async function refreshData() {
@@ -462,7 +462,7 @@
 
         async function exportData() {
             try {
-                const response = await fetch('/api/reports/export', {
+                const response = await fetch('/admin/api/reports/export', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ format: 'csv', filters: {} })

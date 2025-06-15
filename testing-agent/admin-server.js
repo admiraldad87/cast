@@ -144,8 +144,17 @@ class TestingReportsManager {
 
 const reportsManager = new TestingReportsManager();
 
+// Admin Routes (prefixed with /admin)
+app.get('/admin', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+
+app.get('/admin/testing-reports', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+
 // API Routes
-app.get('/api/reports', async (req, res) => {
+app.get('/admin/api/reports', async (req, res) => {
   try {
     const reports = await reportsManager.getAllReports();
     res.json(reports);
@@ -154,7 +163,7 @@ app.get('/api/reports', async (req, res) => {
   }
 });
 
-app.get('/api/reports/:filename', async (req, res) => {
+app.get('/admin/api/reports/:filename', async (req, res) => {
   try {
     const report = await reportsManager.getReportById(req.params.filename);
     res.json(report);
@@ -163,7 +172,7 @@ app.get('/api/reports/:filename', async (req, res) => {
   }
 });
 
-app.get('/api/statistics', async (req, res) => {
+app.get('/admin/api/statistics', async (req, res) => {
   try {
     const stats = await reportsManager.getStatistics();
     res.json(stats);
@@ -172,7 +181,7 @@ app.get('/api/statistics', async (req, res) => {
   }
 });
 
-app.get('/api/bugs/search', async (req, res) => {
+app.get('/admin/api/bugs/search', async (req, res) => {
   try {
     const { query, severity, type } = req.query;
     const bugs = await reportsManager.searchBugs(query, severity, type);
@@ -183,7 +192,7 @@ app.get('/api/bugs/search', async (req, res) => {
 });
 
 // Serve screenshots
-app.get('/screenshots/:filename', async (req, res) => {
+app.get('/admin/screenshots/:filename', async (req, res) => {
   try {
     const screenshotPath = path.join(reportsManager.screenshotsDir, req.params.filename);
     res.sendFile(screenshotPath);
@@ -193,7 +202,7 @@ app.get('/screenshots/:filename', async (req, res) => {
 });
 
 // Dashboard endpoint
-app.get('/api/dashboard', async (req, res) => {
+app.get('/admin/api/dashboard', async (req, res) => {
   try {
     const [reports, stats] = await Promise.all([
       reportsManager.getAllReports(),
@@ -216,7 +225,7 @@ app.get('/api/dashboard', async (req, res) => {
 });
 
 // Export report data
-app.post('/api/reports/export', async (req, res) => {
+app.post('/admin/api/reports/export', async (req, res) => {
   try {
     const { format, filters } = req.body;
     const bugs = await reportsManager.searchBugs(

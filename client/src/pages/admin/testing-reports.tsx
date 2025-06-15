@@ -1,0 +1,411 @@
+import { useState, useEffect } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { AlertTriangle, Bug, TrendingUp, FileText, Download, RefreshCw } from 'lucide-react';
+
+interface BugReport {
+  id: string;
+  type: string;
+  description: string;
+  severity: 'critical' | 'high' | 'medium' | 'low';
+  location: string;
+  aiAnalysis?: {
+    recommendedFix: string;
+    rootCause: string;
+    impact: string;
+  };
+  priority?: number;
+  screenshot?: string;
+  timestamp: string;
+}
+
+interface TestingStats {
+  totalReports: number;
+  totalBugs: number;
+  severityCounts: {
+    critical: number;
+    high: number;
+    medium: number;
+    low: number;
+  };
+  averageBugsPerReport: number;
+}
+
+interface DashboardData {
+  overview: TestingStats;
+  recentReports: any[];
+  criticalIssues: BugReport[];
+  highPriorityIssues: BugReport[];
+}
+
+export default function TestingReports() {
+  const [dashboardData, setDashboardData] = useState<DashboardData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchSeverity, setSearchSeverity] = useState('');
+  const [searchType, setSearchType] = useState('');
+  const [searchResults, setSearchResults] = useState<BugReport[]>([]);
+  const [bugTypes, setBugTypes] = useState<string[]>([]);
+
+  useEffect(() => {
+    loadDashboardData();
+  }, []);
+
+  const loadDashboardData = async () => {
+    try {
+      setLoading(true);
+      
+      // Check if testing reports server is running on port 3001
+      const response = await fetch('http://localhost:3001/admin/api/dashboard');
+      
+      if (!response.ok) {
+        throw new Error('Testing reports server not available');
+      }
+      
+      const data = await response.json();
+      setDashboardData(data);
+      
+      // Extract bug types for filter dropdown
+      const types = new Set<string>();
+      [...data.criticalIssues, ...data.highPriorityIssues].forEach(bug => {
+        types.add(bug.type);
+      });
+      setBugTypes(Array.from(types));
+      
+    } catch (error) {
+      console.error('Failed to load testing reports:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const performSearch = async () => {
+    try {
+      const params = new URLSearchParams();
+      if (searchQuery) params.append('query', searchQuery);
+      if (searchSeverity) params.append('severity', searchSeverity);
+      if (searchType) params.append('type', searchType);
+
+      const response = await fetch(`http://localhost:3001/admin/api/bugs/search?${params}`);
+      const bugs = await response.json();
+      setSearchResults(bugs);
+    } catch (error) {
+      console.error('Search failed:', error);
+    }
+  };
+
+  const exportData = async () => {
+    try {
+      const response = await fetch('http://localhost:3001/admin/api/reports/export', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ format: 'csv', filters: {} })
+      });
+      
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'testing-report.csv';
+      a.click();
+      window.URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error('Export failed:', error);
+    }
+  };
+
+  const getSeverityColor = (severity: string) => {
+    switch (severity) {
+      case 'critical': return 'bg-red-100 text-red-800';
+      case 'high': return 'bg-orange-100 text-orange-800';
+      case 'medium': return 'bg-yellow-100 text-yellow-800';
+      case 'low': return 'bg-green-100 text-green-800';
+      default: return 'bg-gray-100 text-gray-800';
+    }
+  };
+
+  const renderBugCard = (bug: BugReport) => (
+    <Card key={bug.id} className={`border-l-4 ${
+      bug.severity === 'critical' ? 'border-l-red-500' :
+      bug.severity === 'high' ? 'border-l-orange-500' :
+      bug.severity === 'medium' ? 'border-l-yellow-500' : 'border-l-green-500'
+    }`}>
+      <CardContent className="p-4">
+        <div className="flex justify-between items-start">
+          <div className="flex-1">
+            <div className="flex items-center space-x-2 mb-2">
+              <Badge className={getSeverityColor(bug.severity)}>
+                {bug.severity.toUpperCase()}
+              </Badge>
+              <span className="text-sm text-gray-600">
+                {bug.type.replace(/_/g, ' ')}
+              </span>
+            </div>
+            <h3 className="font-semibold mb-1">{bug.description}</h3>
+            <p className="text-sm text-gray-600 mb-2">Location: {bug.location}</p>
+            {bug.aiAnalysis && (
+              <div className="mt-3 p-3 bg-blue-50 rounded-md">
+                <p className="text-sm font-medium text-blue-800">AI Recommendation:</p>
+                <p className="text-sm text-blue-700">{bug.aiAnalysis.recommendedFix}</p>
+              </div>
+            )}
+          </div>
+          <div className="ml-4 text-right">
+            <div className="text-sm text-gray-600">
+              Priority: {bug.priority || 'N/A'}
+            </div>
+            {bug.screenshot && (
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="mt-2"
+                onClick={() => window.open(`http://localhost:3001/admin/${bug.screenshot}`, '_blank')}
+              >
+                View Screenshot
+              </Button>
+            )}
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+
+  if (loading) {
+    return (
+      <div className="container mx-auto p-6">
+        <div className="flex items-center justify-center h-64">
+          <div className="text-center">
+            <RefreshCw className="h-8 w-8 animate-spin mx-auto mb-4" />
+            <p>Loading testing reports...</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!dashboardData) {
+    return (
+      <div className="container mx-auto p-6">
+        <Card className="border-orange-200 bg-orange-50">
+          <CardContent className="p-6">
+            <div className="flex items-center space-x-3">
+              <AlertTriangle className="h-6 w-6 text-orange-600" />
+              <div>
+                <h3 className="font-semibold text-orange-800">Testing Reports Server Not Available</h3>
+                <p className="text-orange-700 mt-1">
+                  The AI testing reports server is not running. To view testing reports:
+                </p>
+                <div className="mt-3 text-sm text-orange-600">
+                  <p>1. Navigate to the testing-agent directory</p>
+                  <p>2. Run: <code className="bg-orange-100 px-1 rounded">npm run admin</code></p>
+                  <p>3. The dashboard will be available at http://localhost:3001</p>
+                </div>
+                <Button 
+                  onClick={loadDashboardData} 
+                  className="mt-4" 
+                  variant="outline"
+                >
+                  <RefreshCw className="h-4 w-4 mr-2" />
+                  Retry Connection
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  return (
+    <div className="container mx-auto p-6 space-y-6">
+      {/* Header */}
+      <div className="flex justify-between items-center">
+        <div>
+          <h1 className="text-3xl font-bold">AI Testing Reports</h1>
+          <p className="text-gray-600">Automated bug discovery and analysis dashboard</p>
+        </div>
+        <div className="flex space-x-2">
+          <Button onClick={loadDashboardData} variant="outline">
+            <RefreshCw className="h-4 w-4 mr-2" />
+            Refresh
+          </Button>
+          <Button onClick={exportData}>
+            <Download className="h-4 w-4 mr-2" />
+            Export CSV
+          </Button>
+        </div>
+      </div>
+
+      {/* Statistics Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center space-x-3">
+              <div className="p-2 bg-blue-100 rounded-full">
+                <FileText className="h-5 w-5 text-blue-600" />
+              </div>
+              <div>
+                <p className="text-sm text-gray-600">Total Reports</p>
+                <p className="text-2xl font-bold">{dashboardData.overview.totalReports}</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center space-x-3">
+              <div className="p-2 bg-red-100 rounded-full">
+                <Bug className="h-5 w-5 text-red-600" />
+              </div>
+              <div>
+                <p className="text-sm text-gray-600">Total Bugs</p>
+                <p className="text-2xl font-bold">{dashboardData.overview.totalBugs}</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center space-x-3">
+              <div className="p-2 bg-orange-100 rounded-full">
+                <AlertTriangle className="h-5 w-5 text-orange-600" />
+              </div>
+              <div>
+                <p className="text-sm text-gray-600">Critical Issues</p>
+                <p className="text-2xl font-bold">
+                  {dashboardData.overview.severityCounts.critical + dashboardData.overview.severityCounts.high}
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center space-x-3">
+              <div className="p-2 bg-green-100 rounded-full">
+                <TrendingUp className="h-5 w-5 text-green-600" />
+              </div>
+              <div>
+                <p className="text-sm text-gray-600">Avg per Report</p>
+                <p className="text-2xl font-bold">{dashboardData.overview.averageBugsPerReport}</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Main Content Tabs */}
+      <Tabs defaultValue="critical" className="space-y-4">
+        <TabsList>
+          <TabsTrigger value="critical">Critical Issues</TabsTrigger>
+          <TabsTrigger value="reports">All Reports</TabsTrigger>
+          <TabsTrigger value="search">Search & Filter</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="critical" className="space-y-4">
+          <h2 className="text-xl font-semibold">Critical & High Priority Issues</h2>
+          <div className="space-y-4">
+            {[...dashboardData.criticalIssues, ...dashboardData.highPriorityIssues].map(renderBugCard)}
+          </div>
+        </TabsContent>
+
+        <TabsContent value="reports" className="space-y-4">
+          <h2 className="text-xl font-semibold">Recent Testing Reports</h2>
+          <div className="grid gap-4">
+            {dashboardData.recentReports.map((report, index) => (
+              <Card key={index}>
+                <CardContent className="p-4">
+                  <div className="flex justify-between items-start">
+                    <div>
+                      <h3 className="font-semibold">
+                        {new Date(report.sessionInfo.startTime).toLocaleString()}
+                      </h3>
+                      <p className="text-gray-600">
+                        Duration: {Math.round(report.sessionInfo.duration / 1000)}s
+                      </p>
+                      <div className="mt-2 flex space-x-4">
+                        <span className="text-sm text-red-600">
+                          Critical: {report.bugSummary.critical}
+                        </span>
+                        <span className="text-sm text-orange-600">
+                          High: {report.bugSummary.high}
+                        </span>
+                        <span className="text-sm text-yellow-600">
+                          Medium: {report.bugSummary.medium}
+                        </span>
+                        <span className="text-sm text-green-600">
+                          Low: {report.bugSummary.low}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-2xl font-bold">{report.sessionInfo.totalBugs}</div>
+                      <div className="text-sm text-gray-600">Total Bugs</div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </TabsContent>
+
+        <TabsContent value="search" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Search & Filter Bugs</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <Input
+                  placeholder="Search description, type, location..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+                <Select value={searchSeverity} onValueChange={setSearchSeverity}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="All Severities" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="">All Severities</SelectItem>
+                    <SelectItem value="critical">Critical</SelectItem>
+                    <SelectItem value="high">High</SelectItem>
+                    <SelectItem value="medium">Medium</SelectItem>
+                    <SelectItem value="low">Low</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Select value={searchType} onValueChange={setSearchType}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="All Types" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="">All Types</SelectItem>
+                    {bugTypes.map(type => (
+                      <SelectItem key={type} value={type}>
+                        {type.replace(/_/g, ' ')}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Button onClick={performSearch}>Search</Button>
+              </div>
+            </CardContent>
+          </Card>
+
+          {searchResults.length > 0 && (
+            <div className="space-y-4">
+              <p className="text-gray-600">Found {searchResults.length} bug(s)</p>
+              {searchResults.map(renderBugCard)}
+            </div>
+          )}
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}
