@@ -1,0 +1,118 @@
+{
+  "timestamp": "2025-06-15T19:59:37.341Z",
+  "testResults": {
+    "passed": 11,
+    "failed": 11,
+    "warnings": 0,
+    "total": 22
+  },
+  "bugSummary": {
+    "total": 11,
+    "critical": 1,
+    "high": 7,
+    "medium": 3,
+    "low": 0
+  },
+  "bugs": [
+    {
+      "id": "BUG-1750017575453-up48y1lmu",
+      "type": "auth_failure",
+      "severity": "critical",
+      "description": "Authentication endpoint failed or returned invalid token",
+      "timestamp": "2025-06-15T19:59:35.453Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1750017575519-lvj9tpqvz",
+      "type": "user_endpoint_error",
+      "severity": "high",
+      "description": "Get user balance failed: 401",
+      "timestamp": "2025-06-15T19:59:35.519Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1750017575653-vkpfvrppn",
+      "type": "tournament_endpoint_error",
+      "severity": "high",
+      "description": "Get tournaments list failed: 403",
+      "timestamp": "2025-06-15T19:59:35.653Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1750017575713-tb6n4kqu2",
+      "type": "tournament_endpoint_error",
+      "severity": "high",
+      "description": "Get active tournaments failed: 400",
+      "timestamp": "2025-06-15T19:59:35.713Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1750017575776-s8b1k3kq7",
+      "type": "tournament_endpoint_error",
+      "severity": "high",
+      "description": "Get upcoming tournaments failed: 400",
+      "timestamp": "2025-06-15T19:59:35.776Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1750017575838-nb22tllxa",
+      "type": "tournament_creation_failed",
+      "severity": "high",
+      "description": "Tournament creation failed: 403 - {\"error\":\"Forbidden: Admin access required\"}",
+      "timestamp": "2025-06-15T19:59:35.838Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1750017576655-x393sjtf5",
+      "type": "cast_endpoint_error",
+      "severity": "medium",
+      "description": "Get recent casts failed: 400",
+      "timestamp": "2025-06-15T19:59:36.655Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1750017576686-n3aahwvi7",
+      "type": "admin_access_denied",
+      "severity": "high",
+      "description": "Get admin users list access denied - check admin permissions",
+      "timestamp": "2025-06-15T19:59:36.686Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1750017576746-ndcx0qcaz",
+      "type": "admin_endpoint_error",
+      "severity": "high",
+      "description": "Get admin tournaments failed: 404",
+      "timestamp": "2025-06-15T19:59:36.746Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1750017576867-um1jnq62s",
+      "type": "payment_endpoint_error",
+      "severity": "medium",
+      "description": "Get BASS coins balance failed: 404",
+      "timestamp": "2025-06-15T19:59:36.867Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1750017576927-uptrjqbtu",
+      "type": "payment_endpoint_error",
+      "severity": "medium",
+      "description": "Get BASS coins transactions failed: 401",
+      "timestamp": "2025-06-15T19:59:36.927Z",
+      "endpoint": "HTTP API"
+    }
+  ],
+  "recommendations": [
+    {
+      "priority": "Critical",
+      "action": "Fix critical API failures immediately - these prevent core functionality",
+      "count": 1
+    },
+    {
+      "priority": "High",
+      "action": "Fix authentication and authorization issues",
+      "count": 1
+    }
+  ]
+}
