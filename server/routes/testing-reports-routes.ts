@@ -483,6 +483,16 @@ router.get('/admin/api/status', async (req, res) => {
   }
 });
 
+// Serve screenshots
+router.get('/admin/screenshots/:filename', async (req, res) => {
+  try {
+    const screenshotPath = path.join(process.cwd(), 'testing-agent', 'screenshots', req.params.filename);
+    res.sendFile(screenshotPath);
+  } catch (error) {
+    res.status(404).json({ error: 'Screenshot not found' });
+  }
+});
+
 // Manual AI testing endpoint
 router.post('/admin/api/manual-test', async (req, res) => {
   try {
