@@ -328,7 +328,7 @@ export default function TestingReports() {
   const renderBugCard = (bug: BugReport) => {
     // Find the report that contains this bug
     const containingReport = dashboardData?.recentReports?.find(report => 
-      report.detailedBugs?.some(reportBug => reportBug.id === bug.id)
+      report.detailedBugs?.some((reportBug: BugReport) => reportBug.id === bug.id)
     );
 
     return (
