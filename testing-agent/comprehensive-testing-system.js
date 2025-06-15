@@ -29,17 +29,35 @@ class ComprehensiveTestingAgent {
   async initialize() {
     console.log('🚀 Initializing Comprehensive Testing System...');
     
-    this.browser = await chromium.launch({
-      headless: true,
-      args: [
-        '--no-sandbox',
-        '--disable-setuid-sandbox',
-        '--disable-dev-shm-usage',
-        '--disable-gpu',
-        '--disable-web-security',
-        '--disable-features=VizDisplayCompositor'
-      ]
-    });
+    try {
+      this.browser = await chromium.launch({
+        headless: true,
+        executablePath: process.env.CHROMIUM_PATH || '/nix/store/*/bin/chromium',
+        args: [
+          '--no-sandbox',
+          '--disable-setuid-sandbox',
+          '--disable-dev-shm-usage',
+          '--disable-gpu',
+          '--disable-web-security',
+          '--disable-features=VizDisplayCompositor',
+          '--single-process'
+        ]
+      });
+    } catch (error) {
+      // Fallback to system chromium
+      console.log('Trying system chromium...');
+      this.browser = await chromium.launch({
+        headless: true,
+        args: [
+          '--no-sandbox',
+          '--disable-setuid-sandbox',
+          '--disable-dev-shm-usage',
+          '--disable-gpu',
+          '--disable-web-security',
+          '--disable-features=VizDisplayCompositor'
+        ]
+      });
+    }
     
     this.page = await this.browser.newPage();
     await this.page.setViewportSize({ width: 1280, height: 720 });

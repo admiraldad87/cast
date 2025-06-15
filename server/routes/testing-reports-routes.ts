@@ -239,8 +239,8 @@ router.post('/admin/api/execute', async (req, res) => {
     executionStatus.currentJobId = jobId;
     executionStatus.lastExecution = new Date();
 
-    // Start the comprehensive testing process
-    const testingProcess = spawn('node', ['run-comprehensive-tests.js'], {
+    // Start the HTTP testing process
+    const testingProcess = spawn('node', ['http-testing-system.js'], {
       cwd: path.join(process.cwd(), 'testing-agent'),
       stdio: 'pipe'
     });
