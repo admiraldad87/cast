@@ -99,6 +99,39 @@ export default function TestingReports() {
   const [lastTestResults, setLastTestResults] = useState<any>(null);
   const [isManualTestRunning, setIsManualTestRunning] = useState(false);
 
+  const predefinedTests = [
+    {
+      value: 'cast_creation',
+      label: 'Cast Creation & Submission',
+      instructions: 'Test the complete cast creation flow including image upload, description, location selection, and validation. Check for bugs in form handling, file upload, and database storage.'
+    },
+    {
+      value: 'creator_following',
+      label: 'Creator Following & Social Features',
+      instructions: 'Test creator profile viewing, following/unfollowing functionality, creator content display, and social interactions. Verify notification systems and user engagement features.'
+    },
+    {
+      value: 'tournament_management',
+      label: 'Tournament Creation & Management',
+      instructions: 'Test tournament creation, editing, participant management, payment processing, and tournament rules enforcement. Check admin controls and user participation flows.'
+    },
+    {
+      value: 'payment_systems',
+      label: 'Payment Processing (All Methods)',
+      instructions: 'Test BASS Coins, PayPal, and Stripe payment flows. Verify transaction processing, error handling, refunds, and balance updates across all payment methods.'
+    },
+    {
+      value: 'creek_explorer',
+      label: 'Creek Explorer & Data',
+      instructions: 'Test creek search, filtering, favorites, real-time data display, and creek details. Verify USGS data integration and location-based features.'
+    },
+    {
+      value: 'admin_panels',
+      label: 'Admin Controls & Management',
+      instructions: 'Test all admin interfaces including user management, content moderation, system settings, and administrative controls. Verify permissions and security.'
+    }
+  ];
+
   useEffect(() => {
     loadDashboardData();
     loadExecutionStatus();
@@ -194,6 +227,64 @@ export default function TestingReports() {
       setSearchResults(bugs);
     } catch (error) {
       console.error('Search failed:', error);
+    }
+  };
+
+  const handlePredefinedTest = (value: string) => {
+    const test = predefinedTests.find(t => t.value === value);
+    if (test) {
+      setCustomTestType(test.label);
+      setCustomTestInstructions(test.instructions);
+    }
+  };
+
+  const runFullAudit = async () => {
+    setIsManualTestRunning(true);
+    try {
+      const response = await fetch('/admin/api/manual-test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          testType: 'full_platform_audit',
+          instructions: 'Perform a comprehensive audit of all platform features including authentication, content creation, payment systems, admin controls, and user interactions. Test as a logged-in user and identify any bugs or issues.'
+        })
+      });
+
+      const result = await response.json();
+      if (result.success) {
+        setLastTestResults(result);
+        await loadDashboardData();
+      }
+    } catch (error) {
+      console.error('Full audit failed:', error);
+    } finally {
+      setIsManualTestRunning(false);
+    }
+  };
+
+  const runManualTest = async () => {
+    if (!customTestType || !customTestInstructions) return;
+    
+    setIsManualTestRunning(true);
+    try {
+      const response = await fetch('/admin/api/manual-test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          testType: customTestType,
+          instructions: customTestInstructions
+        })
+      });
+
+      const result = await response.json();
+      if (result.success) {
+        setLastTestResults(result);
+        await loadDashboardData();
+      }
+    } catch (error) {
+      console.error('Manual test failed:', error);
+    } finally {
+      setIsManualTestRunning(false);
     }
   };
 
