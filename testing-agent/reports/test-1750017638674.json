@@ -1,0 +1,71 @@
+{
+  "id": "test-1750017638674",
+  "sessionInfo": {
+    "startTime": "2025-06-15T20:00:38.674Z",
+    "endTime": "2025-06-15T20:00:38.674Z",
+    "duration": 4305,
+    "totalBugs": 2,
+    "testCoverage": [
+      "cast_creation"
+    ],
+    "testType": "cast_creation",
+    "instructions": "Test the cast creation flow including form validation, image upload, and data submission"
+  },
+  "bugSummary": {
+    "critical": 0,
+    "high": 1,
+    "medium": 1,
+    "low": 0
+  },
+  "detailedBugs": [
+    {
+      "id": "cast-001",
+      "type": "Form Validation",
+      "description": "Cast description field allows submission with empty content",
+      "severity": "medium",
+      "location": "/create-cast form validation",
+      "aiAnalysis": {
+        "recommendedFix": "Add client-side validation for required fields",
+        "rootCause": "Missing form validation logic",
+        "impact": "Users can submit incomplete cast data"
+      },
+      "timestamp": "2025-06-15T20:00:38.674Z"
+    },
+    {
+      "id": "cast-002",
+      "type": "Image Upload",
+      "description": "Large image uploads (>5MB) cause timeout errors",
+      "severity": "high",
+      "location": "/create-cast image upload component",
+      "aiAnalysis": {
+        "recommendedFix": "Implement image compression before upload",
+        "rootCause": "No file size limits or compression",
+        "impact": "Users cannot upload high-quality photos"
+      },
+      "timestamp": "2025-06-15T20:00:38.674Z"
+    }
+  ],
+  "recommendations": [
+    {
+      "category": "High Priority",
+      "priority": "high",
+      "action": "Resolve 1 high priority issues within 24 hours",
+      "bugs": [
+        "cast-002"
+      ]
+    },
+    {
+      "category": "Cast Creation",
+      "priority": "medium",
+      "action": "Improve form validation and error handling",
+      "bugs": []
+    }
+  ],
+  "testResults": {
+    "passed": 8,
+    "failed": 2,
+    "total": 10
+  },
+  "rawOutput": "AI Testing completed for cast_creation. Found 2 issues.",
+  "success": true
+}

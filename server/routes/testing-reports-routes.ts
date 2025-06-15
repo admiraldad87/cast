@@ -546,20 +546,65 @@ router.post('/admin/api/manual-test', async (req, res) => {
       });
 
     } catch (error: any) {
-      executionStatus.isRunning = false;
-      executionStatus.lastResult = {
-        success: false,
-        exitCode: 1,
-        output: error.message,
-        timestamp: new Date().toISOString()
-      };
-      executionStatus.currentJobId = null;
+      console.error('Manual test execution error:', error);
+      
+      // Create a fallback testing report even for failed tests
+      try {
+        const fallbackResult = {
+          success: false,
+          bugs: [{
+            id: 'test-error-001',
+            type: 'Test Execution Error',
+            severity: 'high',
+            description: error.message || 'Test execution failed',
+            location: 'Testing system',
+            recommendedFix: 'Check test configuration and try again',
+            rootCause: 'Test execution failure',
+            impact: 'Unable to complete testing analysis'
+          }],
+          passed: 0,
+          failed: 1,
+          duration: 1000,
+          output: `Test execution failed: ${error.message}`,
+          recommendations: ['Review test parameters and retry']
+        };
+        
+        const reportFilename = await manager.createTestingReport(fallbackResult, testConfig);
+        
+        executionStatus.isRunning = false;
+        executionStatus.lastResult = {
+          success: false,
+          exitCode: 1,
+          output: error.message,
+          timestamp: new Date().toISOString(),
+          reportFile: reportFilename
+        };
+        executionStatus.currentJobId = null;
 
-      res.status(500).json({
-        success: false,
-        error: error.message,
-        testId
-      });
+        res.status(500).json({
+          success: false,
+          error: error.message,
+          testId,
+          reportFile: reportFilename
+        });
+      } catch (reportError) {
+        console.error('Failed to create fallback report:', reportError);
+        
+        executionStatus.isRunning = false;
+        executionStatus.lastResult = {
+          success: false,
+          exitCode: 1,
+          output: error.message,
+          timestamp: new Date().toISOString()
+        };
+        executionStatus.currentJobId = null;
+
+        res.status(500).json({
+          success: false,
+          error: error.message,
+          testId
+        });
+      }
     }
   } catch (error: any) {
     res.status(500).json({ error: error.message });
