@@ -61,7 +61,6 @@ import ThemeManagement from "@/pages/admin/theme-management";
 import BlogCategories from "@/pages/admin/blog-categories";
 import VerificationRequests from "@/pages/admin/verification-requests";
 import TestingReports from "@/pages/admin/testing-reports";
-import AITestingControl from "@/pages/admin/ai-testing-control";
 
 import MaintenancePage from "./pages/maintenance";
 import { useUser } from "@/hooks/use-user";
@@ -552,16 +551,7 @@ function Router() {
           />
         )}
       />
-      <Route
-        path="/admin/ai-testing-control"
-        component={() => (
-          <ProtectedRoute
-            component={AITestingControl}
-            requireAdmin
-            layout={AdminLayout}
-          />
-        )}
-      />
+
       
       {/* Public routes */}
       <Route path="/" component={() => <PublicRoute component={Home} />} />

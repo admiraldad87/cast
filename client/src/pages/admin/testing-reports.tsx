@@ -610,6 +610,7 @@ export default function TestingReports() {
         <TabsList>
           <TabsTrigger value="critical">Critical Issues</TabsTrigger>
           <TabsTrigger value="reports">All Reports</TabsTrigger>
+          <TabsTrigger value="manual">Manual Testing</TabsTrigger>
           <TabsTrigger value="search">Search & Filter</TabsTrigger>
         </TabsList>
 
@@ -658,6 +659,120 @@ export default function TestingReports() {
               </Card>
             ))}
           </div>
+        </TabsContent>
+
+        <TabsContent value="manual" className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-xl font-semibold">Manual AI Testing Control</h2>
+              <p className="text-muted-foreground">Direct the AI to test specific features and get real bug reports</p>
+            </div>
+            <div className="flex gap-2">
+              <Button 
+                onClick={runFullAudit} 
+                disabled={isManualTestRunning}
+                className="flex items-center gap-2"
+              >
+                {isManualTestRunning ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Zap className="h-4 w-4" />}
+                Full Platform Audit
+              </Button>
+            </div>
+          </div>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Target className="h-5 w-5" />
+                Direct AI Testing
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Quick Test Templates</Label>
+                  <Select onValueChange={handlePredefinedTest}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Choose a predefined test..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {predefinedTests.map(test => (
+                        <SelectItem key={test.value} value={test.value}>
+                          {test.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Test Type</Label>
+                  <Input
+                    value={customTestType}
+                    onChange={(e) => setCustomTestType(e.target.value)}
+                    placeholder="e.g., cast_creation, payment_flow"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Custom Test Instructions</Label>
+                <Textarea
+                  value={customTestInstructions}
+                  onChange={(e) => setCustomTestInstructions(e.target.value)}
+                  placeholder="Describe what you want the AI to test. Be specific about the features, user flows, and potential issues to look for..."
+                  rows={4}
+                />
+              </div>
+
+              <div className="flex justify-between items-center">
+                <div className="text-sm text-muted-foreground">
+                  {isManualTestRunning && (
+                    <div className="flex items-center gap-2">
+                      <RefreshCw className="h-4 w-4 animate-spin" />
+                      AI testing in progress...
+                    </div>
+                  )}
+                </div>
+                <Button 
+                  onClick={runManualTest}
+                  disabled={!customTestType || !customTestInstructions || isManualTestRunning}
+                  className="flex items-center gap-2"
+                >
+                  <Play className="h-4 w-4" />
+                  Run Manual Test
+                </Button>
+              </div>
+
+              {lastTestResults && (
+                <Card className="border-green-200 bg-green-50">
+                  <CardHeader>
+                    <CardTitle className="text-green-800 flex items-center gap-2">
+                      <CheckCircle className="h-5 w-5" />
+                      Last Test Results
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-2">
+                      <p className="text-sm text-green-700">
+                        Test ID: {lastTestResults.testId}
+                      </p>
+                      <p className="text-sm text-green-700">
+                        Status: {lastTestResults.success ? 'Completed' : 'Failed'}
+                      </p>
+                      {lastTestResults.result && (
+                        <div className="mt-3">
+                          <p className="text-sm font-medium text-green-800">Results Summary:</p>
+                          <pre className="text-xs text-green-700 whitespace-pre-wrap bg-white p-2 rounded border">
+                            {JSON.stringify(lastTestResults.result, null, 2)}
+                          </pre>
+                        </div>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+            </CardContent>
+          </Card>
         </TabsContent>
 
         <TabsContent value="search" className="space-y-4">
