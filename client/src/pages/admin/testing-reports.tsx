@@ -633,9 +633,111 @@ export default function TestingReports() {
         </TabsList>
 
         <TabsContent value="critical" className="space-y-4">
-          <h2 className="text-xl font-semibold">Critical & High Priority Issues</h2>
-          <div className="space-y-4">
-            {[...dashboardData.criticalIssues, ...dashboardData.highPriorityIssues].map(renderBugCard)}
+          <h2 className="text-xl font-semibold">Critical & High Priority Issues by Report</h2>
+          <div className="space-y-6">
+            {dashboardData.recentReports
+              .filter(report => {
+                const reportBugs = report.detailedBugs || [];
+                return reportBugs.some(bug => bug.severity === 'critical' || bug.severity === 'high');
+              })
+              .map((report, index) => {
+                const criticalAndHighBugs = (report.detailedBugs || []).filter(
+                  bug => bug.severity === 'critical' || bug.severity === 'high'
+                );
+                
+                return (
+                  <Card key={index} className="border-l-4 border-l-red-500">
+                    <CardContent className="p-4">
+                      <div className="flex justify-between items-start mb-4">
+                        <div className="flex-1">
+                          <div className="flex items-center space-x-2 mb-2">
+                            <Badge className="bg-red-100 text-red-800">
+                              REPORT: {criticalAndHighBugs.length} CRITICAL/HIGH ISSUES
+                            </Badge>
+                            <span className="text-sm text-gray-600">
+                              {report.sessionInfo?.startTime 
+                                ? new Date(report.sessionInfo.startTime).toLocaleString()
+                                : report.timestamp 
+                                ? new Date(report.timestamp).toLocaleString()
+                                : 'Unknown Date'
+                              }
+                            </span>
+                          </div>
+                          <h3 className="font-semibold mb-1">
+                            Test Session Report - {report.sessionInfo?.totalBugs || 0} Total Bugs
+                          </h3>
+                          <p className="text-sm text-gray-600 mb-2">
+                            Duration: {report.sessionInfo?.duration 
+                              ? Math.round(report.sessionInfo.duration / 1000) 
+                              : 0
+                            }s
+                          </p>
+                        </div>
+                        <Button 
+                          variant="outline" 
+                          size="sm"
+                          onClick={() => viewDetailedReport(report)}
+                        >
+                          <Eye className="h-4 w-4 mr-2" />
+                          View Full Report
+                        </Button>
+                      </div>
+                      
+                      <div className="space-y-3">
+                        <h4 className="font-medium text-gray-700">Critical & High Priority Issues:</h4>
+                        {criticalAndHighBugs.map((bug, bugIndex) => (
+                          <div key={bugIndex} className={`p-3 rounded-md border-l-4 ${
+                            bug.severity === 'critical' ? 'border-l-red-500 bg-red-50' :
+                            'border-l-orange-500 bg-orange-50'
+                          }`}>
+                            <div className="flex items-start justify-between">
+                              <div className="flex-1">
+                                <div className="flex items-center space-x-2 mb-1">
+                                  <Badge className={getSeverityColor(bug.severity)}>
+                                    {bug.severity.toUpperCase()}
+                                  </Badge>
+                                  <span className="text-sm text-gray-600">
+                                    {bug.type?.replace(/_/g, ' ') || 'Unknown Type'}
+                                  </span>
+                                </div>
+                                <p className="font-medium mb-1">{bug.description || 'No description available'}</p>
+                                <p className="text-sm text-gray-600">
+                                  Location: {bug.location || 'Location not specified'}
+                                </p>
+                                {bug.aiAnalysis && (
+                                  <div className="mt-2 p-2 bg-blue-50 rounded-md">
+                                    <p className="text-sm font-medium text-blue-800">AI Recommendation:</p>
+                                    <p className="text-sm text-blue-700">{bug.aiAnalysis.recommendedFix}</p>
+                                  </div>
+                                )}
+                              </div>
+                              <div className="ml-4 text-right">
+                                <div className="text-sm text-gray-600">
+                                  Priority: {bug.priority || 'N/A'}
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })
+            }
+            
+            {dashboardData.recentReports.filter(report => {
+              const reportBugs = report.detailedBugs || [];
+              return reportBugs.some(bug => bug.severity === 'critical' || bug.severity === 'high');
+            }).length === 0 && (
+              <Card>
+                <CardContent className="p-8 text-center">
+                  <AlertTriangle className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                  <h3 className="text-lg font-medium text-gray-900 mb-2">No Critical or High Priority Issues</h3>
+                  <p className="text-gray-600">No reports contain critical or high priority issues at this time.</p>
+                </CardContent>
+              </Card>
+            )}
           </div>
         </TabsContent>
 
