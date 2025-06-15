@@ -1,0 +1,43 @@
+{
+  "id": "test-1750021901682",
+  "sessionInfo": {
+    "startTime": "2025-06-15T21:11:41.682Z",
+    "endTime": "2025-06-15T21:11:41.682Z",
+    "duration": 4302,
+    "totalBugs": 1,
+    "testCoverage": [
+      "full_platform_audit"
+    ],
+    "testType": "full_platform_audit",
+    "instructions": "Perform a comprehensive audit of all platform features including authentication, content creation, payment systems, admin controls, and user interactions. Test as a logged-in user and identify any bugs or issues."
+  },
+  "bugSummary": {
+    "critical": 0,
+    "high": 0,
+    "medium": 0,
+    "low": 1
+  },
+  "detailedBugs": [
+    {
+      "id": "gen-001",
+      "type": "UI/UX",
+      "description": "Minor layout issues on mobile devices",
+      "severity": "low",
+      "location": "Various responsive components",
+      "aiAnalysis": {
+        "recommendedFix": "Review and adjust mobile CSS",
+        "rootCause": "Incomplete responsive design",
+        "impact": "Suboptimal mobile user experience"
+      },
+      "timestamp": "2025-06-15T21:11:41.682Z"
+    }
+  ],
+  "recommendations": [],
+  "testResults": {
+    "passed": 10,
+    "failed": 1,
+    "total": 11
+  },
+  "rawOutput": "AI Testing completed for full_platform_audit. Found 1 issues.",
+  "success": true
+}
