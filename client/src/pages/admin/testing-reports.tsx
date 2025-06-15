@@ -364,16 +364,7 @@ export default function TestingReports() {
                 <Eye className="h-4 w-4 mr-2" />
                 View Details
               </Button>
-              {bug.screenshot && (
-                <Button 
-                  variant="outline" 
-                  size="sm"
-                  onClick={() => window.open(`/admin/${bug.screenshot}`, '_blank')}
-                >
-                  <ExternalLink className="h-4 w-4 mr-2" />
-                  Screenshot
-                </Button>
-              )}
+
             </div>
           </div>
         </div>
@@ -630,53 +621,65 @@ export default function TestingReports() {
 
         <TabsContent value="reports" className="space-y-4">
           <h2 className="text-xl font-semibold">Recent Testing Reports</h2>
-          <div className="grid gap-4">
+          <div className="space-y-4">
             {dashboardData.recentReports.map((report, index) => (
-              <Card key={index}>
+              <Card key={index} className="border-l-4 border-l-blue-500">
                 <CardContent className="p-4">
                   <div className="flex justify-between items-start">
-                    <div>
-                      <h3 className="font-semibold">
-                        {report.sessionInfo?.startTime 
-                          ? new Date(report.sessionInfo.startTime).toLocaleString()
-                          : report.timestamp 
-                          ? new Date(report.timestamp).toLocaleString()
-                          : 'Unknown Date'
-                        }
+                    <div className="flex-1">
+                      <div className="flex items-center space-x-2 mb-2">
+                        <Badge className="bg-blue-100 text-blue-800">
+                          TESTING REPORT
+                        </Badge>
+                        <span className="text-sm text-gray-600">
+                          {report.sessionInfo?.startTime 
+                            ? new Date(report.sessionInfo.startTime).toLocaleString()
+                            : report.timestamp 
+                            ? new Date(report.timestamp).toLocaleString()
+                            : 'Unknown Date'
+                          }
+                        </span>
+                      </div>
+                      <h3 className="font-semibold mb-1">
+                        Test Session - {report.sessionInfo?.totalBugs || 0} Bugs Found
                       </h3>
-                      <p className="text-gray-600">
+                      <p className="text-sm text-gray-600 mb-2">
                         Duration: {report.sessionInfo?.duration 
                           ? Math.round(report.sessionInfo.duration / 1000) 
                           : 0
                         }s
                       </p>
-                      <div className="mt-2 flex space-x-4">
-                        <span className="text-sm text-red-600">
-                          Critical: {report.bugSummary?.critical || 0}
-                        </span>
-                        <span className="text-sm text-orange-600">
-                          High: {report.bugSummary?.high || 0}
-                        </span>
-                        <span className="text-sm text-yellow-600">
-                          Medium: {report.bugSummary?.medium || 0}
-                        </span>
-                        <span className="text-sm text-green-600">
-                          Low: {report.bugSummary?.low || 0}
-                        </span>
+                      <div className="mt-3 p-3 bg-gray-50 rounded-md">
+                        <div className="flex space-x-4">
+                          <span className="text-sm text-red-600">
+                            Critical: {report.bugSummary?.critical || 0}
+                          </span>
+                          <span className="text-sm text-orange-600">
+                            High: {report.bugSummary?.high || 0}
+                          </span>
+                          <span className="text-sm text-yellow-600">
+                            Medium: {report.bugSummary?.medium || 0}
+                          </span>
+                          <span className="text-sm text-green-600">
+                            Low: {report.bugSummary?.low || 0}
+                          </span>
+                        </div>
                       </div>
                     </div>
-                    <div className="text-right">
-                      <div className="text-2xl font-bold">{report.sessionInfo?.totalBugs || 0}</div>
-                      <div className="text-sm text-gray-600">Total Bugs</div>
-                      <Button 
-                        variant="outline" 
-                        size="sm" 
-                        className="mt-2"
-                        onClick={() => viewDetailedReport(report)}
-                      >
-                        <Eye className="h-4 w-4 mr-2" />
-                        View Report
-                      </Button>
+                    <div className="ml-4 text-right space-y-2">
+                      <div className="text-sm text-gray-600">
+                        Total Issues: {report.sessionInfo?.totalBugs || 0}
+                      </div>
+                      <div className="flex flex-col space-y-2">
+                        <Button 
+                          variant="outline" 
+                          size="sm"
+                          onClick={() => viewDetailedReport(report)}
+                        >
+                          <Eye className="h-4 w-4 mr-2" />
+                          View Details
+                        </Button>
+                      </div>
                     </div>
                   </div>
                 </CardContent>
@@ -986,18 +989,7 @@ export default function TestingReports() {
                             </div>
                           )}
                           
-                          {bug.screenshot && (
-                            <div className="mt-3">
-                              <Button 
-                                variant="outline" 
-                                size="sm"
-                                onClick={() => window.open(`/admin/${bug.screenshot}`, '_blank')}
-                              >
-                                <Eye className="h-4 w-4 mr-2" />
-                                View Screenshot
-                              </Button>
-                            </div>
-                          )}
+
                         </div>
                       ))
                     ) : (
