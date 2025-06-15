@@ -239,8 +239,8 @@ router.post('/admin/api/execute', async (req, res) => {
     executionStatus.currentJobId = jobId;
     executionStatus.lastExecution = new Date();
 
-    // Start the testing process
-    const testingProcess = spawn('node', ['run-tests.js'], {
+    // Start the testing process using demo mode
+    const testingProcess = spawn('node', ['run-demo.js'], {
       cwd: path.join(process.cwd(), 'testing-agent'),
       stdio: 'pipe'
     });
