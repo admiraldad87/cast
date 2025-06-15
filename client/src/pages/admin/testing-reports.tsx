@@ -90,7 +90,7 @@ export default function TestingReports() {
       if (searchSeverity) params.append('severity', searchSeverity);
       if (searchType) params.append('type', searchType);
 
-      const response = await fetch(`http://localhost:3001/admin/api/bugs/search?${params}`);
+      const response = await fetch(`/admin/api/bugs/search?${params}`);
       const bugs = await response.json();
       setSearchResults(bugs);
     } catch (error) {
@@ -100,7 +100,7 @@ export default function TestingReports() {
 
   const exportData = async () => {
     try {
-      const response = await fetch('http://localhost:3001/admin/api/reports/export', {
+      const response = await fetch('/admin/api/reports/export', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ format: 'csv', filters: {} })
@@ -163,7 +163,7 @@ export default function TestingReports() {
                 variant="outline" 
                 size="sm" 
                 className="mt-2"
-                onClick={() => window.open(`http://localhost:3001/admin/${bug.screenshot}`, '_blank')}
+                onClick={() => window.open(`/admin/${bug.screenshot}`, '_blank')}
               >
                 View Screenshot
               </Button>
@@ -202,7 +202,7 @@ export default function TestingReports() {
                 <div className="mt-3 text-sm text-orange-600">
                   <p>1. Navigate to the testing-agent directory</p>
                   <p>2. Run: <code className="bg-orange-100 px-1 rounded">npm run admin</code></p>
-                  <p>3. The dashboard will be available at http://localhost:3001</p>
+                  <p>3. The dashboard will be available in this admin panel</p>
                 </div>
                 <Button 
                   onClick={loadDashboardData} 
