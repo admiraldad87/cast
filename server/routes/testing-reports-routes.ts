@@ -1,8 +1,17 @@
 import { Router } from 'express';
 import fs from 'fs/promises';
 import path from 'path';
+import { spawn } from 'child_process';
 
 const router = Router();
+
+// Status tracking
+let executionStatus = {
+  isRunning: false,
+  lastExecution: null as Date | null,
+  lastResult: null as any,
+  currentJobId: null as string | null
+};
 
 class TestingReportsManager {
   private reportsDir: string;
@@ -205,6 +214,65 @@ router.get('/admin/api/dashboard', async (req, res) => {
       highPriorityIssues: highPriorityBugs.slice(0, 10)
     });
   } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Get execution status
+router.get('/admin/api/status', async (req, res) => {
+  try {
+    res.json(executionStatus);
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Manual execution trigger
+router.post('/admin/api/execute', async (req, res) => {
+  try {
+    if (executionStatus.isRunning) {
+      return res.status(409).json({ error: 'Testing execution already in progress' });
+    }
+
+    const jobId = `job-${Date.now()}`;
+    executionStatus.isRunning = true;
+    executionStatus.currentJobId = jobId;
+    executionStatus.lastExecution = new Date();
+
+    // Start the testing process
+    const testingProcess = spawn('npm', ['run', 'test:ai'], {
+      cwd: path.join(process.cwd(), 'testing-agent'),
+      stdio: 'pipe'
+    });
+
+    let output = '';
+    testingProcess.stdout?.on('data', (data) => {
+      output += data.toString();
+    });
+
+    testingProcess.stderr?.on('data', (data) => {
+      output += data.toString();
+    });
+
+    testingProcess.on('close', async (code) => {
+      executionStatus.isRunning = false;
+      executionStatus.currentJobId = null;
+      executionStatus.lastResult = {
+        success: code === 0,
+        exitCode: code,
+        output: output,
+        timestamp: new Date()
+      };
+    });
+
+    res.json({ 
+      message: 'Testing execution started',
+      jobId,
+      status: 'running'
+    });
+  } catch (error: any) {
+    executionStatus.isRunning = false;
+    executionStatus.currentJobId = null;
     res.status(500).json({ error: error.message });
   }
 });

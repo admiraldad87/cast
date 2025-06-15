@@ -5,7 +5,8 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { AlertTriangle, Bug, TrendingUp, FileText, Download, RefreshCw } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { AlertTriangle, Bug, TrendingUp, FileText, Download, RefreshCw, Play, Square, Clock, CheckCircle, XCircle, Eye, ExternalLink } from 'lucide-react';
 
 interface BugReport {
   id: string;
@@ -35,6 +36,18 @@ interface TestingStats {
   averageBugsPerReport: number;
 }
 
+interface ExecutionStatus {
+  isRunning: boolean;
+  lastExecution: string | null;
+  lastResult: {
+    success: boolean;
+    exitCode: number;
+    output: string;
+    timestamp: string;
+  } | null;
+  currentJobId: string | null;
+}
+
 interface DashboardData {
   overview: TestingStats;
   recentReports: any[];
@@ -42,24 +55,54 @@ interface DashboardData {
   highPriorityIssues: BugReport[];
 }
 
+interface DetailedReport {
+  sessionInfo: {
+    startTime: string;
+    endTime: string;
+    duration: number;
+    totalBugs: number;
+    testCoverage: string[];
+  };
+  bugSummary: {
+    critical: number;
+    high: number;
+    medium: number;
+    low: number;
+  };
+  detailedBugs: BugReport[];
+  recommendations: Array<{
+    category: string;
+    priority: string;
+    action: string;
+    bugs: string[];
+  }>;
+}
+
 export default function TestingReports() {
   const [dashboardData, setDashboardData] = useState<DashboardData | null>(null);
+  const [executionStatus, setExecutionStatus] = useState<ExecutionStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchSeverity, setSearchSeverity] = useState('');
   const [searchType, setSearchType] = useState('');
   const [searchResults, setSearchResults] = useState<BugReport[]>([]);
   const [bugTypes, setBugTypes] = useState<string[]>([]);
+  const [selectedReport, setSelectedReport] = useState<DetailedReport | null>(null);
+  const [showReportDialog, setShowReportDialog] = useState(false);
+  const [executionLoading, setExecutionLoading] = useState(false);
 
   useEffect(() => {
     loadDashboardData();
+    loadExecutionStatus();
+    // Poll status every 5 seconds
+    const interval = setInterval(loadExecutionStatus, 5000);
+    return () => clearInterval(interval);
   }, []);
 
   const loadDashboardData = async () => {
     try {
       setLoading(true);
       
-      // Check if testing reports server is running on port 3001
       const response = await fetch('/admin/api/dashboard');
       
       if (!response.ok) {
@@ -80,6 +123,54 @@ export default function TestingReports() {
       console.error('Failed to load testing reports:', error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const loadExecutionStatus = async () => {
+    try {
+      const response = await fetch('/admin/api/status');
+      if (response.ok) {
+        const status = await response.json();
+        setExecutionStatus(status);
+      }
+    } catch (error) {
+      console.error('Failed to load execution status:', error);
+    }
+  };
+
+  const triggerExecution = async () => {
+    try {
+      setExecutionLoading(true);
+      const response = await fetch('/admin/api/execute', {
+        method: 'POST'
+      });
+      
+      if (response.ok) {
+        await loadExecutionStatus();
+        setTimeout(() => {
+          loadDashboardData(); // Refresh data after execution
+        }, 2000);
+      } else {
+        const error = await response.json();
+        console.error('Failed to trigger execution:', error);
+      }
+    } catch (error) {
+      console.error('Failed to trigger execution:', error);
+    } finally {
+      setExecutionLoading(false);
+    }
+  };
+
+  const viewDetailedReport = async (filename: string) => {
+    try {
+      const response = await fetch(`/admin/api/reports/${filename}`);
+      if (response.ok) {
+        const report = await response.json();
+        setSelectedReport(report);
+        setShowReportDialog(true);
+      }
+    } catch (error) {
+      console.error('Failed to load detailed report:', error);
     }
   };
 
