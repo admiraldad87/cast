@@ -85,8 +85,8 @@ export default function TestingReports() {
   const [executionStatus, setExecutionStatus] = useState<ExecutionStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
-  const [searchSeverity, setSearchSeverity] = useState('');
-  const [searchType, setSearchType] = useState('');
+  const [searchSeverity, setSearchSeverity] = useState('all');
+  const [searchType, setSearchType] = useState('all');
   const [searchResults, setSearchResults] = useState<BugReport[]>([]);
   const [bugTypes, setBugTypes] = useState<string[]>([]);
   const [selectedReport, setSelectedReport] = useState<DetailedReport | null>(null);
@@ -226,8 +226,8 @@ export default function TestingReports() {
     try {
       const params = new URLSearchParams();
       if (searchQuery) params.append('query', searchQuery);
-      if (searchSeverity) params.append('severity', searchSeverity);
-      if (searchType) params.append('type', searchType);
+      if (searchSeverity && searchSeverity !== 'all') params.append('severity', searchSeverity);
+      if (searchType && searchType !== 'all') params.append('type', searchType);
 
       const response = await fetch(`/admin/api/bugs/search?${params}`);
       const bugs = await response.json();
@@ -325,52 +325,61 @@ export default function TestingReports() {
     }
   };
 
-  const renderBugCard = (bug: BugReport) => (
-    <Card key={bug.id} className={`border-l-4 ${
-      bug.severity === 'critical' ? 'border-l-red-500' :
-      bug.severity === 'high' ? 'border-l-orange-500' :
-      bug.severity === 'medium' ? 'border-l-yellow-500' : 'border-l-green-500'
-    }`}>
-      <CardContent className="p-4">
-        <div className="flex justify-between items-start">
-          <div className="flex-1">
-            <div className="flex items-center space-x-2 mb-2">
-              <Badge className={getSeverityColor(bug.severity)}>
-                {bug.severity.toUpperCase()}
-              </Badge>
-              <span className="text-sm text-gray-600">
-                {bug.type.replace(/_/g, ' ')}
-              </span>
-            </div>
-            <h3 className="font-semibold mb-1">{bug.description}</h3>
-            <p className="text-sm text-gray-600 mb-2">Location: {bug.location}</p>
-            {bug.aiAnalysis && (
-              <div className="mt-3 p-3 bg-blue-50 rounded-md">
-                <p className="text-sm font-medium text-blue-800">AI Recommendation:</p>
-                <p className="text-sm text-blue-700">{bug.aiAnalysis.recommendedFix}</p>
-              </div>
-            )}
-          </div>
-          <div className="ml-4 text-right space-y-2">
-            <div className="text-sm text-gray-600">
-              Priority: {bug.priority || 'N/A'}
-            </div>
-            <div className="flex flex-col space-y-2">
-              <Button 
-                variant="outline" 
-                size="sm"
-                onClick={() => viewDetailedReport('latest-report.json')}
-              >
-                <Eye className="h-4 w-4 mr-2" />
-                View Details
-              </Button>
+  const renderBugCard = (bug: BugReport) => {
+    // Find the report that contains this bug
+    const containingReport = dashboardData?.recentReports?.find(report => 
+      report.detailedBugs?.some(reportBug => reportBug.id === bug.id)
+    );
 
+    return (
+      <Card key={bug.id} className={`border-l-4 ${
+        bug.severity === 'critical' ? 'border-l-red-500' :
+        bug.severity === 'high' ? 'border-l-orange-500' :
+        bug.severity === 'medium' ? 'border-l-yellow-500' : 'border-l-green-500'
+      }`}>
+        <CardContent className="p-4">
+          <div className="flex justify-between items-start">
+            <div className="flex-1">
+              <div className="flex items-center space-x-2 mb-2">
+                <Badge className={getSeverityColor(bug.severity)}>
+                  {bug.severity.toUpperCase()}
+                </Badge>
+                <span className="text-sm text-gray-600">
+                  {bug.type?.replace(/_/g, ' ') || 'Unknown Type'}
+                </span>
+              </div>
+              <h3 className="font-semibold mb-1">{bug.description || 'No description available'}</h3>
+              <p className="text-sm text-gray-600 mb-2">
+                Location: {bug.location || 'Location not specified'}
+              </p>
+              {bug.aiAnalysis && (
+                <div className="mt-3 p-3 bg-blue-50 rounded-md">
+                  <p className="text-sm font-medium text-blue-800">AI Recommendation:</p>
+                  <p className="text-sm text-blue-700">{bug.aiAnalysis.recommendedFix}</p>
+                </div>
+              )}
+            </div>
+            <div className="ml-4 text-right space-y-2">
+              <div className="text-sm text-gray-600">
+                Priority: {bug.priority || 'N/A'}
+              </div>
+              <div className="flex flex-col space-y-2">
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  onClick={() => containingReport ? viewDetailedReport(containingReport) : null}
+                  disabled={!containingReport}
+                >
+                  <Eye className="h-4 w-4 mr-2" />
+                  View Details
+                </Button>
+              </div>
             </div>
           </div>
-        </div>
-      </CardContent>
-    </Card>
-  );
+        </CardContent>
+      </Card>
+    );
+  };
 
   if (loading) {
     return (
@@ -819,7 +828,7 @@ export default function TestingReports() {
                     <SelectValue placeholder="All Severities" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">All Severities</SelectItem>
+                    <SelectItem value="all">All Severities</SelectItem>
                     <SelectItem value="critical">Critical</SelectItem>
                     <SelectItem value="high">High</SelectItem>
                     <SelectItem value="medium">Medium</SelectItem>
@@ -831,7 +840,7 @@ export default function TestingReports() {
                     <SelectValue placeholder="All Types" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">All Types</SelectItem>
+                    <SelectItem value="all">All Types</SelectItem>
                     {bugTypes.map(type => (
                       <SelectItem key={type} value={type}>
                         {type.replace(/_/g, ' ')}
