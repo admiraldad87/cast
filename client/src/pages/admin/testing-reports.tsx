@@ -951,54 +951,60 @@ export default function TestingReports() {
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-4">
-                    {selectedReport.detailedBugs.map(bug => (
-                      <div key={bug.id} className="border rounded-lg p-4">
-                        <div className="flex justify-between items-start mb-3">
-                          <div className="flex items-center space-x-2">
-                            <Badge className={getSeverityColor(bug.severity)}>
-                              {bug.severity.toUpperCase()}
-                            </Badge>
-                            <span className="text-sm text-gray-600">
-                              {bug.type.replace(/_/g, ' ')}
-                            </span>
+                    {selectedReport.detailedBugs?.length > 0 ? (
+                      selectedReport.detailedBugs.map(bug => (
+                        <div key={bug.id} className="border rounded-lg p-4">
+                          <div className="flex justify-between items-start mb-3">
+                            <div className="flex items-center space-x-2">
+                              <Badge className={getSeverityColor(bug.severity)}>
+                                {bug.severity.toUpperCase()}
+                              </Badge>
+                              <span className="text-sm text-gray-600">
+                                {bug.type.replace(/_/g, ' ')}
+                              </span>
+                            </div>
+                            <div className="text-sm text-gray-500">
+                              Priority: {bug.priority || 'N/A'}
+                            </div>
                           </div>
-                          <div className="text-sm text-gray-500">
-                            Priority: {bug.priority || 'N/A'}
-                          </div>
+                          
+                          <h4 className="font-semibold mb-2">{bug.description}</h4>
+                          <p className="text-sm text-gray-600 mb-2">Location: {bug.location}</p>
+                          
+                          {bug.aiAnalysis && (
+                            <div className="bg-blue-50 rounded-md p-3 mt-3">
+                              <p className="text-sm font-medium text-blue-800 mb-1">AI Analysis:</p>
+                              <p className="text-sm text-blue-700 mb-2">
+                                <strong>Root Cause:</strong> {bug.aiAnalysis.rootCause}
+                              </p>
+                              <p className="text-sm text-blue-700 mb-2">
+                                <strong>Impact:</strong> {bug.aiAnalysis.impact}
+                              </p>
+                              <p className="text-sm text-blue-700">
+                                <strong>Recommended Fix:</strong> {bug.aiAnalysis.recommendedFix}
+                              </p>
+                            </div>
+                          )}
+                          
+                          {bug.screenshot && (
+                            <div className="mt-3">
+                              <Button 
+                                variant="outline" 
+                                size="sm"
+                                onClick={() => window.open(`/admin/${bug.screenshot}`, '_blank')}
+                              >
+                                <Eye className="h-4 w-4 mr-2" />
+                                View Screenshot
+                              </Button>
+                            </div>
+                          )}
                         </div>
-                        
-                        <h4 className="font-semibold mb-2">{bug.description}</h4>
-                        <p className="text-sm text-gray-600 mb-2">Location: {bug.location}</p>
-                        
-                        {bug.aiAnalysis && (
-                          <div className="bg-blue-50 rounded-md p-3 mt-3">
-                            <p className="text-sm font-medium text-blue-800 mb-1">AI Analysis:</p>
-                            <p className="text-sm text-blue-700 mb-2">
-                              <strong>Root Cause:</strong> {bug.aiAnalysis.rootCause}
-                            </p>
-                            <p className="text-sm text-blue-700 mb-2">
-                              <strong>Impact:</strong> {bug.aiAnalysis.impact}
-                            </p>
-                            <p className="text-sm text-blue-700">
-                              <strong>Recommended Fix:</strong> {bug.aiAnalysis.recommendedFix}
-                            </p>
-                          </div>
-                        )}
-                        
-                        {bug.screenshot && (
-                          <div className="mt-3">
-                            <Button 
-                              variant="outline" 
-                              size="sm"
-                              onClick={() => window.open(`/admin/${bug.screenshot}`, '_blank')}
-                            >
-                              <Eye className="h-4 w-4 mr-2" />
-                              View Screenshot
-                            </Button>
-                          </div>
-                        )}
+                      ))
+                    ) : (
+                      <div className="text-center py-8 text-gray-500">
+                        No detailed bug information available
                       </div>
-                    ))}
+                    )}
                   </div>
                 </CardContent>
               </Card>
@@ -1010,21 +1016,27 @@ export default function TestingReports() {
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-4">
-                    {selectedReport.recommendations.map((rec, index) => (
-                      <div key={index} className="border rounded-lg p-4">
-                        <div className="flex items-center space-x-2 mb-2">
-                          <Badge variant={rec.priority === 'High' ? 'destructive' : 
-                                      rec.priority === 'Medium' ? 'default' : 'secondary'}>
-                            {rec.priority} Priority
-                          </Badge>
-                          <span className="font-medium">{rec.category}</span>
+                    {selectedReport.recommendations?.length > 0 ? (
+                      selectedReport.recommendations.map((rec, index) => (
+                        <div key={index} className="border rounded-lg p-4">
+                          <div className="flex items-center space-x-2 mb-2">
+                            <Badge variant={rec.priority === 'High' ? 'destructive' : 
+                                        rec.priority === 'Medium' ? 'default' : 'secondary'}>
+                              {rec.priority} Priority
+                            </Badge>
+                            <span className="font-medium">{rec.category}</span>
+                          </div>
+                          <p className="text-sm text-gray-700 mb-2">{rec.action}</p>
+                          <div className="text-xs text-gray-500">
+                            Related bugs: {rec.bugs?.join(', ') || 'None specified'}
+                          </div>
                         </div>
-                        <p className="text-sm text-gray-700 mb-2">{rec.action}</p>
-                        <div className="text-xs text-gray-500">
-                          Related bugs: {rec.bugs.join(', ')}
-                        </div>
+                      ))
+                    ) : (
+                      <div className="text-center py-8 text-gray-500">
+                        No recommendations available
                       </div>
-                    ))}
+                    )}
                   </div>
                 </CardContent>
               </Card>
