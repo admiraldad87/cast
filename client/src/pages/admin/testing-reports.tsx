@@ -60,7 +60,7 @@ export default function TestingReports() {
       setLoading(true);
       
       // Check if testing reports server is running on port 3001
-      const response = await fetch('http://localhost:3001/admin/api/dashboard');
+      const response = await fetch('/admin/api/dashboard');
       
       if (!response.ok) {
         throw new Error('Testing reports server not available');

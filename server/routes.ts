@@ -48,6 +48,7 @@ import { faqs, insertFaqSchema } from '@shared/schema';
 import popularCreeksRoutes from './routes/popular-creeks';
 import bassCoinsLeaderboardRoutes from './routes/bass-coins-leaderboard';
 import tutorialsLatestRoutes from './routes/tutorials-latest';
+import testingReportsRoutes from './routes/testing-reports-routes';
 import creatorProfileRoutes from './routes/creator-profile';
 import {
   casts,
@@ -9121,6 +9122,9 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
 
   // Register media library routes
   app.use('/', mediaLibraryRoutes);
+
+  // Register testing reports routes
+  app.use('/', testingReportsRoutes);
 
   // Simple admin lure management interface
   app.get('/admin-lures', (req, res) => {
