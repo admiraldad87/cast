@@ -487,8 +487,12 @@ router.get('/admin/api/status', async (req, res) => {
 router.get('/admin/screenshots/:filename', async (req, res) => {
   try {
     const screenshotPath = path.join(process.cwd(), 'testing-agent', 'screenshots', req.params.filename);
+    
+    // Check if file exists before serving
+    await fs.access(screenshotPath);
     res.sendFile(screenshotPath);
   } catch (error) {
+    console.error(`Screenshot not found: ${req.params.filename}`, error);
     res.status(404).json({ error: 'Screenshot not found' });
   }
 });
