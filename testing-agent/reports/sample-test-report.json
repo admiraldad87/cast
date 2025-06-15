@@ -1,0 +1,205 @@
+{
+  "sessionInfo": {
+    "startTime": "2025-01-15T17:06:00.000Z",
+    "endTime": "2025-01-15T17:11:00.000Z",
+    "duration": 300000,
+    "totalBugs": 7,
+    "testCoverage": [
+      "user_authentication",
+      "tournament_creation", 
+      "tournament_editing",
+      "cast_submission",
+      "payment_flows",
+      "responsive_design",
+      "api_edge_cases"
+    ]
+  },
+  "bugSummary": {
+    "critical": 0,
+    "high": 1,
+    "medium": 4,
+    "low": 2
+  },
+  "detailedBugs": [
+    {
+      "id": "bug-1735689600000",
+      "type": "tournament_update_failure",
+      "description": "Tournament editing fails when payment methods are modified",
+      "severity": "high",
+      "location": "/tournaments/edit/:id",
+      "scenario": "tournament_editing",
+      "payload": {
+        "bassCoinsAmount": 75,
+        "paypalEnabled": true
+      },
+      "expectedBehavior": "Tournament should update successfully with new payment methods",
+      "actualBehavior": "Update fails silently or shows error message",
+      "timestamp": "2025-01-15T17:11:45.000Z",
+      "screenshot": "screenshots/bug-1735689600000.png",
+      "aiAnalysis": {
+        "rootCause": "Database transaction handling incomplete payment method updates",
+        "impact": "Blocks core user workflows and may cause data loss",
+        "recommendedFix": "Implement proper transaction rollback and comprehensive error handling in payment method updates",
+        "testingStrategy": "Add automated test coverage for this scenario using the AI testing system to prevent regression",
+        "priorityReason": "Critical functionality affecting user workflows and data integrity"
+      },
+      "priority": 72.5,
+      "reproducibilityScore": 0.85
+    },
+    {
+      "id": "bug-1735689601000",
+      "type": "decimal_validation_missing",
+      "description": "Entry fee and prize pool accept decimal values despite requirements",
+      "severity": "medium",
+      "location": "/tournaments/create",
+      "scenario": "tournament_creation",
+      "payload": {
+        "entryFee": "25.50",
+        "prizePool": "100.75"
+      },
+      "expectedBehavior": "Should only accept whole numbers",
+      "actualBehavior": "Accepts and processes decimal values",
+      "timestamp": "2025-01-15T17:11:45.000Z",
+      "screenshot": "screenshots/bug-1735689601000.png",
+      "aiAnalysis": {
+        "rootCause": "Frontend validation rules not enforcing integer-only constraints",
+        "impact": "Degrades user experience but workflow can continue",
+        "recommendedFix": "Add client-side number validation with step=\"1\" and server-side integer validation",
+        "testingStrategy": "Add automated test coverage for this scenario using the AI testing system to prevent regression",
+        "priorityReason": "Important UX issue that should be addressed in next development cycle"
+      },
+      "priority": 55,
+      "reproducibilityScore": 0.85
+    },
+    {
+      "id": "bug-1735689602000",
+      "type": "missing_form_validation",
+      "description": "Cast submission allows empty form submission",
+      "severity": "medium",
+      "location": "/casts/new",
+      "scenario": "cast_submission",
+      "expectedBehavior": "Should show validation errors for required fields",
+      "actualBehavior": "Form submits without proper validation",
+      "timestamp": "2025-01-15T17:11:45.000Z",
+      "screenshot": "screenshots/bug-1735689602000.png",
+      "aiAnalysis": {
+        "rootCause": "Client-side validation logic missing for required fields",
+        "impact": "Degrades user experience but workflow can continue",
+        "recommendedFix": "Implement form validation with react-hook-form and zod schema validation",
+        "testingStrategy": "Add automated test coverage for this scenario using the AI testing system to prevent regression",
+        "priorityReason": "Important UX issue that should be addressed in next development cycle"
+      },
+      "priority": 52.5,
+      "reproducibilityScore": 0.85
+    },
+    {
+      "id": "bug-1735689603000",
+      "type": "authentication_error_feedback",
+      "description": "Login form lacks clear error messaging for invalid credentials",
+      "severity": "medium",
+      "location": "/login",
+      "scenario": "user_authentication",
+      "expectedBehavior": "Clear error message for failed login attempts",
+      "actualBehavior": "No visible error feedback to user",
+      "timestamp": "2025-01-15T17:11:45.000Z",
+      "screenshot": "screenshots/bug-1735689603000.png",
+      "aiAnalysis": {
+        "rootCause": "Error state management not properly connected to UI components",
+        "impact": "Degrades user experience but workflow can continue",
+        "recommendedFix": "Add error state management with proper toast notifications for login failures",
+        "testingStrategy": "Add automated test coverage for this scenario using the AI testing system to prevent regression",
+        "priorityReason": "Important UX issue that should be addressed in next development cycle"
+      },
+      "priority": 50,
+      "reproducibilityScore": 0.85
+    },
+    {
+      "id": "bug-1735689604000",
+      "type": "bass_coins_balance_display",
+      "description": "Bass Coins balance not displayed during transactions",
+      "severity": "medium",
+      "location": "/tournaments/join",
+      "scenario": "payment_flows",
+      "expectedBehavior": "Current balance should be visible before payment",
+      "actualBehavior": "Balance information missing from payment flow",
+      "timestamp": "2025-01-15T17:11:45.000Z",
+      "screenshot": "screenshots/bug-1735689604000.png",
+      "aiAnalysis": {
+        "rootCause": "Balance fetch not integrated into payment workflow components",
+        "impact": "Degrades user experience but workflow can continue",
+        "recommendedFix": "Integrate balance API call into payment components with loading states",
+        "testingStrategy": "Add automated test coverage for this scenario using the AI testing system to prevent regression",
+        "priorityReason": "Important UX issue that should be addressed in next development cycle"
+      },
+      "priority": 47.5,
+      "reproducibilityScore": 0.85
+    },
+    {
+      "id": "bug-1735689605000",
+      "type": "responsive_horizontal_scroll",
+      "description": "Horizontal scroll appears on mobile devices",
+      "severity": "low",
+      "location": "/tournaments",
+      "scenario": "responsive_design",
+      "viewport": {
+        "width": 375,
+        "height": 667,
+        "device": "iPhone SE"
+      },
+      "expectedBehavior": "No horizontal scroll on mobile",
+      "actualBehavior": "Content overflows causing horizontal scroll",
+      "timestamp": "2025-01-15T17:11:45.000Z",
+      "screenshot": "screenshots/bug-1735689605000.png",
+      "aiAnalysis": {
+        "rootCause": "CSS grid/flexbox not properly configured for mobile breakpoints",
+        "impact": "Minor inconvenience with workarounds available",
+        "recommendedFix": "Review CSS grid configurations and add proper responsive breakpoints",
+        "testingStrategy": "Add automated test coverage for this scenario using the AI testing system to prevent regression",
+        "priorityReason": "Minor issue that can be resolved during maintenance cycles"
+      },
+      "priority": 27.5,
+      "reproducibilityScore": 0.85
+    },
+    {
+      "id": "bug-1735689606000",
+      "type": "collections_authentication_requirement",
+      "description": "Collections API returns 401 for unauthenticated users",
+      "severity": "low",
+      "location": "/api/collections",
+      "scenario": "api_edge_cases",
+      "expectedBehavior": "Should return empty array or public collections",
+      "actualBehavior": "Returns authentication error for public data",
+      "timestamp": "2025-01-15T17:11:45.000Z",
+      "screenshot": "screenshots/bug-1735689606000.png",
+      "aiAnalysis": {
+        "rootCause": "API middleware overly restrictive for public data endpoints",
+        "impact": "Minor inconvenience with workarounds available",
+        "recommendedFix": "Modify API middleware to allow public access for non-sensitive collection data",
+        "testingStrategy": "Add automated test coverage for this scenario using the AI testing system to prevent regression",
+        "priorityReason": "Minor issue that can be resolved during maintenance cycles"
+      },
+      "priority": 25,
+      "reproducibilityScore": 0.85
+    }
+  ],
+  "recommendations": [
+    {
+      "category": "Payment System",
+      "priority": "High",
+      "action": "Fix tournament payment method updates and improve validation",
+      "bugs": ["bug-1735689600000", "bug-1735689601000"]
+    },
+    {
+      "category": "User Experience", 
+      "priority": "Medium",
+      "action": "Improve form validation and error messaging across the platform",
+      "bugs": ["bug-1735689602000", "bug-1735689603000", "bug-1735689604000"]
+    },
+    {
+      "category": "Mobile Experience",
+      "priority": "Low",
+      "action": "Optimize responsive design and API access patterns",
+      "bugs": ["bug-1735689605000", "bug-1735689606000"]
+    }
+  ]
+}

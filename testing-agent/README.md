@@ -69,6 +69,74 @@ node run-tests.js --scenarios payment_flows
 node run-tests.js --headless false
 ```
 
+## Admin Dashboard
+
+The AI testing system includes a comprehensive web-based admin dashboard for viewing and managing test reports.
+
+### Starting the Admin Dashboard
+```bash
+# Start the admin server
+npm run admin
+
+# Or directly
+node admin-server.js
+```
+
+The dashboard will be available at: `http://localhost:3001`
+
+### Dashboard Features
+
+#### Overview Statistics
+- Total reports and bugs discovered
+- Severity distribution (Critical, High, Medium, Low)
+- Average bugs per testing session
+- Trend analysis over time
+
+#### Interactive Charts
+- Bug severity distribution (doughnut chart)
+- Testing trends over time (line chart)
+- Visual representation of bug patterns
+
+#### Report Management
+- **All Reports**: Browse chronological list of all testing sessions
+- **Critical Issues**: View only critical and high-priority bugs requiring immediate attention
+- **Search & Filter**: Advanced search by keywords, severity, bug type
+
+#### Data Export
+- Export filtered bug data to CSV format
+- Suitable for management reporting and issue tracking
+
+#### Bug Details
+Each bug entry displays:
+- Description and severity level
+- Location in application
+- AI-generated fix recommendations
+- Screenshots (when available)
+- Priority scoring and reproducibility metrics
+
+### Admin API Endpoints
+
+The admin backend provides REST API endpoints:
+
+```bash
+GET /api/dashboard        # Complete dashboard overview
+GET /api/reports         # List all testing reports
+GET /api/reports/:id     # Get specific report details
+GET /api/statistics      # Testing statistics and metrics
+GET /api/bugs/search     # Search bugs with filters
+POST /api/reports/export # Export data to CSV
+GET /screenshots/:file   # Serve screenshot images
+```
+
+### Integration with CI/CD
+
+The admin dashboard can be integrated into your development workflow:
+
+1. **Automated Testing**: Run tests on deployment
+2. **Report Generation**: Automatic report creation
+3. **Management Dashboard**: Track testing metrics over time
+4. **Issue Tracking**: Export critical bugs to ticketing systems
+
 ## Test Scenarios
 
 | Scenario | Description | What It Tests |
