@@ -630,28 +630,36 @@ export default function TestingReports() {
                   <div className="flex justify-between items-start">
                     <div>
                       <h3 className="font-semibold">
-                        {new Date(report.sessionInfo.startTime).toLocaleString()}
+                        {report.sessionInfo?.startTime 
+                          ? new Date(report.sessionInfo.startTime).toLocaleString()
+                          : report.timestamp 
+                          ? new Date(report.timestamp).toLocaleString()
+                          : 'Unknown Date'
+                        }
                       </h3>
                       <p className="text-gray-600">
-                        Duration: {Math.round(report.sessionInfo.duration / 1000)}s
+                        Duration: {report.sessionInfo?.duration 
+                          ? Math.round(report.sessionInfo.duration / 1000) 
+                          : 0
+                        }s
                       </p>
                       <div className="mt-2 flex space-x-4">
                         <span className="text-sm text-red-600">
-                          Critical: {report.bugSummary.critical}
+                          Critical: {report.bugSummary?.critical || 0}
                         </span>
                         <span className="text-sm text-orange-600">
-                          High: {report.bugSummary.high}
+                          High: {report.bugSummary?.high || 0}
                         </span>
                         <span className="text-sm text-yellow-600">
-                          Medium: {report.bugSummary.medium}
+                          Medium: {report.bugSummary?.medium || 0}
                         </span>
                         <span className="text-sm text-green-600">
-                          Low: {report.bugSummary.low}
+                          Low: {report.bugSummary?.low || 0}
                         </span>
                       </div>
                     </div>
                     <div className="text-right">
-                      <div className="text-2xl font-bold">{report.sessionInfo.totalBugs}</div>
+                      <div className="text-2xl font-bold">{report.sessionInfo?.totalBugs || 0}</div>
                       <div className="text-sm text-gray-600">Total Bugs</div>
                     </div>
                   </div>
