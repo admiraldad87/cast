@@ -117,7 +117,12 @@ class TestingReportsManager {
         jsonFiles.map(async file => {
           try {
             const content = await fs.readFile(path.join(this.reportsDir, file), 'utf-8');
-            return JSON.parse(content);
+            const reportData = JSON.parse(content);
+            return {
+              filename: file,
+              timestamp: reportData.sessionInfo?.startTime || new Date().toISOString(),
+              ...reportData
+            };
           } catch (error) {
             console.error(`Error reading report ${file}:`, error);
             return null;
@@ -126,10 +131,10 @@ class TestingReportsManager {
       );
       
       return reports.filter(Boolean).sort((a, b) => 
-        new Date(b.sessionInfo.startTime).getTime() - new Date(a.sessionInfo.startTime).getTime()
+        new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
       );
     } catch (error) {
-      console.error('Error reading reports directory:', error);
+      console.error('Error getting reports:', error);
       return [];
     }
   }
@@ -140,7 +145,8 @@ class TestingReportsManager {
       const content = await fs.readFile(path.join(this.reportsDir, filename), 'utf-8');
       return JSON.parse(content);
     } catch (error) {
-      throw new Error(`Report not found: ${filename}`);
+      console.error(`Error reading report ${filename}:`, error);
+      return null;
     }
   }
 
@@ -156,16 +162,19 @@ class TestingReportsManager {
       };
     }
 
-    const totalBugs = reports.reduce((sum, report) => sum + (report.sessionInfo?.totalBugs || 0), 0);
-    const severityCounts = reports.reduce((counts, report) => {
-      if (report.bugSummary) {
-        counts.critical += report.bugSummary.critical || 0;
-        counts.high += report.bugSummary.high || 0;
-        counts.medium += report.bugSummary.medium || 0;
-        counts.low += report.bugSummary.low || 0;
+    let totalBugs = 0;
+    const severityCounts = { critical: 0, high: 0, medium: 0, low: 0 };
+
+    reports.forEach(report => {
+      if (report.bugs && Array.isArray(report.bugs)) {
+        totalBugs += report.bugs.length;
+        report.bugs.forEach((bug: any) => {
+          if (bug.severity && severityCounts.hasOwnProperty(bug.severity)) {
+            severityCounts[bug.severity as keyof typeof severityCounts]++;
+          }
+        });
       }
-      return counts;
-    }, { critical: 0, high: 0, medium: 0, low: 0 });
+    });
 
     return {
       totalReports: reports.length,
@@ -181,11 +190,13 @@ class TestingReportsManager {
 
     reports.forEach(report => {
       if (report.bugs && Array.isArray(report.bugs)) {
-        const reportBugs = report.bugs.map((bug: any) => ({
-          ...bug,
-          reportDate: report.sessionInfo?.startTime || new Date().toISOString()
-        }));
-        allBugs.push(...reportBugs);
+        report.bugs.forEach((bug: any) => {
+          allBugs.push({
+            ...bug,
+            reportFile: report.filename,
+            reportTimestamp: report.timestamp
+          });
+        });
       }
     });
 
@@ -194,8 +205,8 @@ class TestingReportsManager {
       const queryLower = query.toLowerCase();
       allBugs = allBugs.filter(bug => 
         bug.description?.toLowerCase().includes(queryLower) ||
-        bug.location?.toLowerCase().includes(queryLower) ||
-        bug.type?.toLowerCase().includes(queryLower)
+        bug.type?.toLowerCase().includes(queryLower) ||
+        bug.location?.toLowerCase().includes(queryLower)
       );
     }
 
@@ -207,55 +218,44 @@ class TestingReportsManager {
       allBugs = allBugs.filter(bug => bug.type === type);
     }
 
-    // Sort by priority and timestamp
     return allBugs.sort((a, b) => {
       const severityOrder = { critical: 4, high: 3, medium: 2, low: 1 };
-      const aSeverity = severityOrder[a.severity as keyof typeof severityOrder] || 0;
-      const bSeverity = severityOrder[b.severity as keyof typeof severityOrder] || 0;
-      
-      if (aSeverity !== bSeverity) {
-        return bSeverity - aSeverity;
-      }
-      
-      return new Date(b.reportDate).getTime() - new Date(a.reportDate).getTime();
+      return (severityOrder[b.severity as keyof typeof severityOrder] || 0) - 
+             (severityOrder[a.severity as keyof typeof severityOrder] || 0);
     });
   }
 }
 
-const reportsManager = new TestingReportsManager();
+const manager = new TestingReportsManager();
 
-// API Routes
+// Get all reports
 router.get('/admin/api/reports', async (req, res) => {
   try {
-    const reports = await reportsManager.getAllReports();
+    const reports = await manager.getAllReports();
     res.json(reports);
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
 });
 
+// Get specific report
 router.get('/admin/api/reports/:filename', async (req, res) => {
   try {
-    const report = await reportsManager.getReportById(req.params.filename);
+    const report = await manager.getReportById(req.params.filename);
+    if (!report) {
+      return res.status(404).json({ error: 'Report not found' });
+    }
     res.json(report);
-  } catch (error: any) {
-    res.status(404).json({ error: error.message });
-  }
-});
-
-router.get('/admin/api/statistics', async (req, res) => {
-  try {
-    const stats = await reportsManager.getStatistics();
-    res.json(stats);
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
 });
 
+// Search bugs
 router.get('/admin/api/bugs/search', async (req, res) => {
   try {
     const { query, severity, type } = req.query;
-    const bugs = await reportsManager.searchBugs(
+    const bugs = await manager.searchBugs(
       query as string, 
       severity as string, 
       type as string
@@ -266,17 +266,14 @@ router.get('/admin/api/bugs/search', async (req, res) => {
   }
 });
 
-// Dashboard endpoint
+// Get dashboard data
 router.get('/admin/api/dashboard', async (req, res) => {
   try {
-    const [reports, stats] = await Promise.all([
-      reportsManager.getAllReports(),
-      reportsManager.getStatistics()
-    ]);
-
-    const recentReports = reports.slice(0, 5);
-    const criticalBugs = await reportsManager.searchBugs('', 'critical', '');
-    const highPriorityBugs = await reportsManager.searchBugs('', 'high', '');
+    const stats = await manager.getStatistics();
+    const recentReports = (await manager.getAllReports()).slice(0, 5);
+    const allBugs = await manager.searchBugs();
+    const criticalBugs = allBugs.filter(bug => bug.severity === 'critical');
+    const highPriorityBugs = allBugs.filter(bug => bug.severity === 'high');
 
     res.json({
       overview: stats,
@@ -382,95 +379,47 @@ router.post('/admin/api/execute', async (req, res) => {
       return res.status(409).json({ error: 'Testing execution already in progress' });
     }
 
-    const jobId = `job-${Date.now()}`;
     executionStatus.isRunning = true;
-    executionStatus.currentJobId = jobId;
-    executionStatus.lastExecution = new Date();
+    executionStatus.currentJobId = `execution-${Date.now()}`;
 
-    // Start the HTTP testing process
     const testingProcess = spawn('node', ['http-testing-system.js'], {
       cwd: path.join(process.cwd(), 'testing-agent'),
       stdio: 'pipe'
     });
 
     let output = '';
+    let errorOutput = '';
+
     testingProcess.stdout?.on('data', (data) => {
       output += data.toString();
     });
 
     testingProcess.stderr?.on('data', (data) => {
-      output += data.toString();
+      errorOutput += data.toString();
     });
 
-    testingProcess.on('close', async (code) => {
+    testingProcess.on('close', (code) => {
       executionStatus.isRunning = false;
-      executionStatus.currentJobId = null;
+      executionStatus.lastExecution = new Date();
       executionStatus.lastResult = {
         success: code === 0,
         exitCode: code,
-        output: output,
-        timestamp: new Date()
+        output: output.substring(0, 1000),
+        timestamp: new Date().toISOString()
       };
+      executionStatus.currentJobId = null;
     });
 
-    res.json({ 
+    res.json({
+      success: true,
       message: 'Testing execution started',
-      jobId,
-      status: 'running'
+      jobId: executionStatus.currentJobId
     });
+
   } catch (error: any) {
     executionStatus.isRunning = false;
     executionStatus.currentJobId = null;
     res.status(500).json({ error: error.message });
-  }
-});
-
-// Export report data
-router.post('/admin/api/reports/export', async (req, res) => {
-  try {
-    const { format, filters } = req.body;
-    const bugs = await reportsManager.searchBugs(
-      filters?.query, 
-      filters?.severity, 
-      filters?.type
-    );
-
-    if (format === 'csv') {
-      const csvData = bugs.map(bug => ({
-        ID: bug.id,
-        Type: bug.type,
-        Severity: bug.severity,
-        Description: bug.description,
-        Location: bug.location,
-        'AI Fix': bug.aiAnalysis?.recommendedFix || 'N/A',
-        Priority: bug.priority || 'N/A',
-        'Report Date': bug.reportDate
-      }));
-
-      const csvHeaders = Object.keys(csvData[0] || {}).join(',');
-      const csvRows = csvData.map(row => 
-        Object.values(row).map(val => `"${String(val).replace(/"/g, '""')}"`).join(',')
-      );
-      const csv = [csvHeaders, ...csvRows].join('\n');
-      
-      res.setHeader('Content-Type', 'text/csv');
-      res.setHeader('Content-Disposition', 'attachment; filename=testing-reports.csv');
-      res.send(csv);
-    } else {
-      res.json(bugs);
-    }
-  } catch (error: any) {
-    res.status(500).json({ error: error.message });
-  }
-});
-
-// Serve screenshots
-router.get('/admin/screenshots/:filename', async (req, res) => {
-  try {
-    const screenshotPath = path.join(reportsManager['screenshotsDir'], req.params.filename);
-    res.sendFile(screenshotPath);
-  } catch (error) {
-    res.status(404).json({ error: 'Screenshot not found' });
   }
 });
 
