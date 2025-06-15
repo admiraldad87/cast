@@ -60,6 +60,7 @@ import CreekManagement from "@/pages/admin/creek-management";
 import ThemeManagement from "@/pages/admin/theme-management";
 import BlogCategories from "@/pages/admin/blog-categories";
 import VerificationRequests from "@/pages/admin/verification-requests";
+import TestingReports from "@/pages/admin/testing-reports";
 
 import MaintenancePage from "./pages/maintenance";
 import { useUser } from "@/hooks/use-user";
@@ -535,6 +536,16 @@ function Router() {
         component={() => (
           <ProtectedRoute
             component={VerificationRequests}
+            requireAdmin
+            layout={AdminLayout}
+          />
+        )}
+      />
+      <Route
+        path="/admin/testing-reports"
+        component={() => (
+          <ProtectedRoute
+            component={TestingReports}
             requireAdmin
             layout={AdminLayout}
           />
