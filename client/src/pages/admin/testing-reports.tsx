@@ -245,20 +245,30 @@ export default function TestingReports() {
               </div>
             )}
           </div>
-          <div className="ml-4 text-right">
+          <div className="ml-4 text-right space-y-2">
             <div className="text-sm text-gray-600">
               Priority: {bug.priority || 'N/A'}
             </div>
-            {bug.screenshot && (
+            <div className="flex flex-col space-y-2">
               <Button 
                 variant="outline" 
-                size="sm" 
-                className="mt-2"
-                onClick={() => window.open(`/admin/${bug.screenshot}`, '_blank')}
+                size="sm"
+                onClick={() => viewDetailedReport('latest-report.json')}
               >
-                View Screenshot
+                <Eye className="h-4 w-4 mr-2" />
+                View Details
               </Button>
-            )}
+              {bug.screenshot && (
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  onClick={() => window.open(`/admin/${bug.screenshot}`, '_blank')}
+                >
+                  <ExternalLink className="h-4 w-4 mr-2" />
+                  Screenshot
+                </Button>
+              )}
+            </div>
           </div>
         </div>
       </CardContent>
@@ -328,8 +338,112 @@ export default function TestingReports() {
             <Download className="h-4 w-4 mr-2" />
             Export CSV
           </Button>
+          <Button 
+            onClick={() => window.open('/admin/documentation/', '_blank')}
+            variant="outline"
+          >
+            <FileText className="h-4 w-4 mr-2" />
+            Documentation
+          </Button>
         </div>
       </div>
+
+      {/* Status Dashboard */}
+      <Card className="border-blue-200 bg-gradient-to-r from-blue-50 to-indigo-50">
+        <CardHeader>
+          <CardTitle className="flex items-center space-x-2">
+            <div className={`w-3 h-3 rounded-full ${
+              executionStatus?.isRunning ? 'bg-green-500 animate-pulse' : 'bg-gray-400'
+            }`} />
+            <span>Execution Status</span>
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div className="flex items-center space-x-3">
+              <div className={`p-2 rounded-full ${
+                executionStatus?.isRunning ? 'bg-green-100' : 'bg-gray-100'
+              }`}>
+                {executionStatus?.isRunning ? (
+                  <RefreshCw className="h-5 w-5 text-green-600 animate-spin" />
+                ) : (
+                  <Square className="h-5 w-5 text-gray-600" />
+                )}
+              </div>
+              <div>
+                <p className="text-sm font-medium">Current Status</p>
+                <p className={`text-lg font-bold ${
+                  executionStatus?.isRunning ? 'text-green-600' : 'text-gray-600'
+                }`}>
+                  {executionStatus?.isRunning ? 'Running' : 'Stopped'}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center space-x-3">
+              <div className="p-2 rounded-full bg-blue-100">
+                <Clock className="h-5 w-5 text-blue-600" />
+              </div>
+              <div>
+                <p className="text-sm font-medium">Last Execution</p>
+                <p className="text-sm text-gray-600">
+                  {executionStatus?.lastExecution 
+                    ? new Date(executionStatus.lastExecution).toLocaleString()
+                    : 'Never'
+                  }
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center space-x-3">
+              <div className={`p-2 rounded-full ${
+                executionStatus?.lastResult?.success ? 'bg-green-100' : 'bg-red-100'
+              }`}>
+                {executionStatus?.lastResult?.success ? (
+                  <CheckCircle className="h-5 w-5 text-green-600" />
+                ) : (
+                  <XCircle className="h-5 w-5 text-red-600" />
+                )}
+              </div>
+              <div>
+                <p className="text-sm font-medium">Last Result</p>
+                <p className={`text-sm ${
+                  executionStatus?.lastResult?.success ? 'text-green-600' : 'text-red-600'
+                }`}>
+                  {executionStatus?.lastResult 
+                    ? (executionStatus.lastResult.success ? 'Success' : 'Failed')
+                    : 'No data'
+                  }
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center">
+              <Button
+                onClick={triggerExecution}
+                disabled={executionStatus?.isRunning || executionLoading}
+                className="w-full"
+              >
+                {executionLoading ? (
+                  <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
+                ) : (
+                  <Play className="h-4 w-4 mr-2" />
+                )}
+                {executionStatus?.isRunning ? 'Running...' : 'Run Tests'}
+              </Button>
+            </div>
+          </div>
+
+          {executionStatus?.lastResult?.output && (
+            <div className="mt-4 p-3 bg-gray-50 rounded-md">
+              <p className="text-sm font-medium mb-2">Last Execution Output:</p>
+              <pre className="text-xs text-gray-700 whitespace-pre-wrap max-h-32 overflow-y-auto">
+                {executionStatus.lastResult.output}
+              </pre>
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       {/* Statistics Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -497,6 +611,180 @@ export default function TestingReports() {
           )}
         </TabsContent>
       </Tabs>
+
+      {/* Detailed Report Dialog */}
+      <Dialog open={showReportDialog} onOpenChange={setShowReportDialog}>
+        <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center space-x-2">
+              <FileText className="h-5 w-5" />
+              <span>Detailed Test Report</span>
+            </DialogTitle>
+          </DialogHeader>
+          
+          {selectedReport && (
+            <div className="space-y-6">
+              {/* Session Info */}
+              <Card>
+                <CardHeader>
+                  <CardTitle>Session Information</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div>
+                      <p className="text-sm font-medium">Start Time</p>
+                      <p className="text-sm text-gray-600">
+                        {new Date(selectedReport.sessionInfo.startTime).toLocaleString()}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium">End Time</p>
+                      <p className="text-sm text-gray-600">
+                        {new Date(selectedReport.sessionInfo.endTime).toLocaleString()}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium">Duration</p>
+                      <p className="text-sm text-gray-600">
+                        {Math.round(selectedReport.sessionInfo.duration / 1000)}s
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium">Total Bugs</p>
+                      <p className="text-sm text-gray-600">
+                        {selectedReport.sessionInfo.totalBugs}
+                      </p>
+                    </div>
+                  </div>
+                  
+                  <div className="mt-4">
+                    <p className="text-sm font-medium mb-2">Test Coverage</p>
+                    <div className="flex flex-wrap gap-2">
+                      {selectedReport.sessionInfo.testCoverage.map(area => (
+                        <Badge key={area} variant="outline">
+                          {area.replace(/_/g, ' ')}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Bug Summary */}
+              <Card>
+                <CardHeader>
+                  <CardTitle>Bug Summary</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div className="flex items-center space-x-2">
+                      <div className="w-3 h-3 bg-red-500 rounded-full"></div>
+                      <span className="text-sm">Critical: {selectedReport.bugSummary.critical}</span>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <div className="w-3 h-3 bg-orange-500 rounded-full"></div>
+                      <span className="text-sm">High: {selectedReport.bugSummary.high}</span>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <div className="w-3 h-3 bg-yellow-500 rounded-full"></div>
+                      <span className="text-sm">Medium: {selectedReport.bugSummary.medium}</span>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <div className="w-3 h-3 bg-green-500 rounded-full"></div>
+                      <span className="text-sm">Low: {selectedReport.bugSummary.low}</span>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Detailed Bugs */}
+              <Card>
+                <CardHeader>
+                  <CardTitle>Detailed Bug Analysis</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    {selectedReport.detailedBugs.map(bug => (
+                      <div key={bug.id} className="border rounded-lg p-4">
+                        <div className="flex justify-between items-start mb-3">
+                          <div className="flex items-center space-x-2">
+                            <Badge className={getSeverityColor(bug.severity)}>
+                              {bug.severity.toUpperCase()}
+                            </Badge>
+                            <span className="text-sm text-gray-600">
+                              {bug.type.replace(/_/g, ' ')}
+                            </span>
+                          </div>
+                          <div className="text-sm text-gray-500">
+                            Priority: {bug.priority || 'N/A'}
+                          </div>
+                        </div>
+                        
+                        <h4 className="font-semibold mb-2">{bug.description}</h4>
+                        <p className="text-sm text-gray-600 mb-2">Location: {bug.location}</p>
+                        
+                        {bug.aiAnalysis && (
+                          <div className="bg-blue-50 rounded-md p-3 mt-3">
+                            <p className="text-sm font-medium text-blue-800 mb-1">AI Analysis:</p>
+                            <p className="text-sm text-blue-700 mb-2">
+                              <strong>Root Cause:</strong> {bug.aiAnalysis.rootCause}
+                            </p>
+                            <p className="text-sm text-blue-700 mb-2">
+                              <strong>Impact:</strong> {bug.aiAnalysis.impact}
+                            </p>
+                            <p className="text-sm text-blue-700">
+                              <strong>Recommended Fix:</strong> {bug.aiAnalysis.recommendedFix}
+                            </p>
+                          </div>
+                        )}
+                        
+                        {bug.screenshot && (
+                          <div className="mt-3">
+                            <Button 
+                              variant="outline" 
+                              size="sm"
+                              onClick={() => window.open(`/admin/${bug.screenshot}`, '_blank')}
+                            >
+                              <Eye className="h-4 w-4 mr-2" />
+                              View Screenshot
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Recommendations */}
+              <Card>
+                <CardHeader>
+                  <CardTitle>AI Recommendations</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    {selectedReport.recommendations.map((rec, index) => (
+                      <div key={index} className="border rounded-lg p-4">
+                        <div className="flex items-center space-x-2 mb-2">
+                          <Badge variant={rec.priority === 'High' ? 'destructive' : 
+                                      rec.priority === 'Medium' ? 'default' : 'secondary'}>
+                            {rec.priority} Priority
+                          </Badge>
+                          <span className="font-medium">{rec.category}</span>
+                        </div>
+                        <p className="text-sm text-gray-700 mb-2">{rec.action}</p>
+                        <div className="text-xs text-gray-500">
+                          Related bugs: {rec.bugs.join(', ')}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
