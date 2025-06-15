@@ -16,6 +16,74 @@ let executionStatus = {
 // Manual test results storage
 let manualTestResults: any[] = [];
 
+// Manual test execution function
+async function executeManualTest(testConfig: any): Promise<any> {
+  return new Promise((resolve, reject) => {
+    const testId = testConfig.testId;
+    
+    // Create temporary config file
+    const configPath = path.join(process.cwd(), 'manual-test-config.json');
+    fs.writeFile(configPath, JSON.stringify(testConfig))
+      .then(() => {
+        // Execute the testing system with manual mode
+        const testProcess = spawn('node', [
+          'testing-agent/http-testing-system.js',
+          '--manual',
+          testId
+        ], {
+          cwd: process.cwd(),
+          stdio: ['pipe', 'pipe', 'pipe']
+        });
+
+        let output = '';
+        let errorOutput = '';
+        let jsonReportStarted = false;
+        let jsonReport = '';
+
+        testProcess.stdout.on('data', (data) => {
+          const chunk = data.toString();
+          output += chunk;
+          
+          if (chunk.includes('=== JSON_REPORT_START ===')) {
+            jsonReportStarted = true;
+            jsonReport = '';
+          } else if (chunk.includes('=== JSON_REPORT_END ===')) {
+            jsonReportStarted = false;
+            try {
+              const reportData = JSON.parse(jsonReport.trim());
+              resolve(reportData);
+            } catch (e) {
+              reject(new Error('Failed to parse JSON report'));
+            }
+          } else if (jsonReportStarted) {
+            jsonReport += chunk;
+          }
+        });
+
+        testProcess.stderr.on('data', (data) => {
+          errorOutput += data.toString();
+        });
+
+        testProcess.on('close', (code) => {
+          // Clean up config file
+          fs.unlink(configPath).catch(() => {});
+          
+          if (code !== 0 && !jsonReport) {
+            reject(new Error(`Test process failed with code ${code}: ${errorOutput}`));
+          }
+        });
+
+        // Set timeout for manual tests
+        setTimeout(() => {
+          testProcess.kill();
+          fs.unlink(configPath).catch(() => {});
+          reject(new Error('Manual test timed out after 5 minutes'));
+        }, 300000); // 5 minutes
+      })
+      .catch(reject);
+  });
+}
+
 class TestingReportsManager {
   private reportsDir: string;
   private screenshotsDir: string;
@@ -239,9 +307,15 @@ router.post('/admin/api/manual-test', async (req, res) => {
       return res.status(400).json({ error: 'Test type and instructions are required' });
     }
 
+    if (executionStatus.isRunning) {
+      return res.status(429).json({ error: 'A test is already running. Please wait for it to complete.' });
+    }
+
     const testId = `manual-test-${Date.now()}`;
+    executionStatus.isRunning = true;
+    executionStatus.currentJobId = testId;
     
-    // Create a targeted test configuration for the HTTP testing system
+    // Create test configuration
     const testConfig = {
       testId,
       testType,
@@ -251,86 +325,51 @@ router.post('/admin/api/manual-test', async (req, res) => {
       customInstructions: instructions
     };
 
-    // Write test config for the HTTP testing system to pick up
-    const configPath = path.join(process.cwd(), 'testing-agent', 'manual-test-config.json');
-    await fs.writeFile(configPath, JSON.stringify(testConfig, null, 2));
-
-    // Run targeted HTTP testing
-    const testingProcess = spawn('node', ['http-testing-system.js', '--manual', testId], {
-      cwd: path.join(process.cwd(), 'testing-agent'),
-      stdio: 'pipe'
-    });
-
-    let output = '';
-    let errorOutput = '';
-
-    testingProcess.stdout?.on('data', (data) => {
-      output += data.toString();
-    });
-
-    testingProcess.stderr?.on('data', (data) => {
-      errorOutput += data.toString();
-    });
-
-    testingProcess.on('close', async (code) => {
-      try {
-        // Look for the specific test results
-        const resultFiles = await fs.readdir(path.join(process.cwd(), 'testing-agent', 'reports'));
-        const testResultFile = resultFiles.find(f => f.includes(testId));
-        
-        let testResults = null;
-        if (testResultFile) {
-          const resultContent = await fs.readFile(
-            path.join(process.cwd(), 'testing-agent', 'reports', testResultFile), 
-            'utf-8'
-          );
-          testResults = JSON.parse(resultContent);
-        }
-
-        const result = {
-          testId,
-          testType,
-          instructions,
-          exitCode: code,
-          output: output.substring(0, 1000), // Limit output size
-          timestamp: new Date().toISOString(),
-          success: code === 0,
-          testResults: testResults || {
-            passed: 0,
-            failed: 0,
-            total: 0,
-            bugs: [],
-            summary: { passed: 0, failed: 0, total: 0 },
-            recommendations: []
-          }
-        };
-
-        manualTestResults.unshift(result);
-        // Keep only the last 20 manual test results
-        if (manualTestResults.length > 20) {
-          manualTestResults = manualTestResults.slice(0, 20);
-        }
-
-        // Clean up config file
-        try {
-          await fs.unlink(configPath);
-        } catch (e) {
-          // Ignore cleanup errors
-        }
-      } catch (error) {
-        console.error('Error processing manual test results:', error);
-      }
-    });
-
-    // Don't wait for completion, return immediately
-    setTimeout(() => {
-      res.json({
+    try {
+      const result = await executeManualTest(testConfig);
+      
+      // Store result
+      manualTestResults.push({
+        ...result,
         testId,
-        message: 'Manual test started',
-        status: 'running'
+        testType,
+        instructions,
+        timestamp: new Date().toISOString()
       });
-    }, 100);
 
+      executionStatus.isRunning = false;
+      executionStatus.lastExecution = new Date();
+      executionStatus.lastResult = {
+        success: true,
+        exitCode: 0,
+        output: 'Manual test completed successfully',
+        timestamp: new Date().toISOString()
+      };
+      executionStatus.currentJobId = null;
+
+      res.json({
+        success: true,
+        testId,
+        result,
+        message: 'Manual test completed successfully'
+      });
+
+    } catch (error: any) {
+      executionStatus.isRunning = false;
+      executionStatus.lastResult = {
+        success: false,
+        exitCode: 1,
+        output: error.message,
+        timestamp: new Date().toISOString()
+      };
+      executionStatus.currentJobId = null;
+
+      res.status(500).json({
+        success: false,
+        error: error.message,
+        testId
+      });
+    }
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }

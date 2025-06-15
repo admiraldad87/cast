@@ -521,17 +521,41 @@ class HTTPTestingSystem {
   }
 }
 
+// Load manual test configuration if provided
+async function loadManualTestConfig() {
+  try {
+    const configPath = './manual-test-config.json';
+    const configContent = await fs.readFile(configPath, 'utf-8');
+    return JSON.parse(configContent);
+  } catch (error) {
+    return null;
+  }
+}
+
 // Run tests if called directly
 if (process.argv[1].includes('http-testing-system.js')) {
   const tester = new HTTPTestingSystem();
-  tester.run()
-    .then(report => {
+  
+  // Check for manual test mode
+  const isManualMode = process.argv.includes('--manual');
+  const testId = process.argv[process.argv.indexOf('--manual') + 1] || null;
+  
+  if (isManualMode && testId) {
+    loadManualTestConfig().then(config => {
+      if (config && config.testId === testId) {
+        tester.isManualTest = true;
+        tester.manualTestConfig = config;
+        console.log(`🎯 Running manual test: ${config.testType}`);
+        console.log(`📋 Instructions: ${config.instructions}`);
+      }
+      
+      return tester.run();
+    }).then(report => {
       console.log('\n=== JSON_REPORT_START ===');
       console.log(JSON.stringify(report, null, 2));
       console.log('=== JSON_REPORT_END ===');
       process.exit(0);
-    })
-    .catch(error => {
+    }).catch(error => {
       console.log('\n=== JSON_REPORT_START ===');
       console.log(JSON.stringify({
         error: true,
@@ -550,6 +574,34 @@ if (process.argv[1].includes('http-testing-system.js')) {
       console.log('=== JSON_REPORT_END ===');
       process.exit(1);
     });
+  } else {
+    tester.run()
+      .then(report => {
+        console.log('\n=== JSON_REPORT_START ===');
+        console.log(JSON.stringify(report, null, 2));
+        console.log('=== JSON_REPORT_END ===');
+        process.exit(0);
+      })
+      .catch(error => {
+        console.log('\n=== JSON_REPORT_START ===');
+        console.log(JSON.stringify({
+          error: true,
+          message: error.message,
+          timestamp: new Date().toISOString(),
+          testResults: { passed: 0, failed: 1, total: 1 },
+          bugSummary: { total: 1, critical: 1, high: 0, medium: 0, low: 0 },
+          bugs: [{
+            id: 'SYSTEM-ERROR-' + Date.now(),
+            type: 'system_failure',
+            severity: 'critical',
+            description: `Testing system failure: ${error.message}`,
+            timestamp: new Date().toISOString()
+          }]
+        }, null, 2));
+        console.log('=== JSON_REPORT_END ===');
+        process.exit(1);
+      });
+  }
 }
 
 export default HTTPTestingSystem;
