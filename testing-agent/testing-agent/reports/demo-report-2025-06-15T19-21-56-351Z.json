@@ -1,0 +1,294 @@
+{
+  "sessionInfo": {
+    "startTime": "2025-06-15T19:19:36.570Z",
+    "endTime": "2025-06-15T19:21:56.350Z",
+    "duration": 139780,
+    "totalBugs": 15,
+    "testCoverage": [
+      "tournament_creation",
+      "payment_processing",
+      "user_authentication",
+      "admin_dashboard",
+      "creator_management"
+    ]
+  },
+  "bugSummary": {
+    "critical": 2,
+    "high": 3,
+    "medium": 4,
+    "low": 6
+  },
+  "detailedBugs": [
+    {
+      "id": "bug-1750015316349-0",
+      "type": "ui_inconsistency",
+      "severity": "critical",
+      "location": "/admin/users",
+      "description": "Navigation menu items are not properly aligned on mobile devices - Found at /admin/users",
+      "timestamp": "2025-06-15T10:50:28.391Z",
+      "priority": 98,
+      "screenshot": null,
+      "aiAnalysis": {
+        "rootCause": "Inconsistent CSS class application across components",
+        "impact": "System functionality completely broken, affecting core user workflows",
+        "recommendedFix": "Implement consistent design system and component library"
+      }
+    },
+    {
+      "id": "bug-1750015316350-1",
+      "type": "navigation_issue",
+      "severity": "low",
+      "location": "/admin/dashboard",
+      "description": "Back button functionality broken in tournament management - Found at /admin/dashboard",
+      "timestamp": "2025-06-12T04:36:22.107Z",
+      "priority": 38,
+      "screenshot": "screenshot-1.png",
+      "aiAnalysis": {
+        "rootCause": "Router configuration conflicts with authentication middleware",
+        "impact": "Minor cosmetic or edge case issue, minimal user impact",
+        "recommendedFix": "Review routing configuration and authentication flows"
+      }
+    },
+    {
+      "id": "bug-1750015316350-2",
+      "type": "form_validation_error",
+      "severity": "low",
+      "location": "/tournaments/create",
+      "description": "Prize pool calculation fails with decimal entries - Found at /tournaments/create",
+      "timestamp": "2025-06-10T09:38:30.330Z",
+      "priority": 1,
+      "screenshot": null,
+      "aiAnalysis": {
+        "rootCause": "Missing or incomplete validation logic in form handlers",
+        "impact": "Minor cosmetic or edge case issue, minimal user impact",
+        "recommendedFix": "Add comprehensive client and server-side validation"
+      }
+    },
+    {
+      "id": "bug-1750015316350-3",
+      "type": "payment_processing_error",
+      "severity": "low",
+      "location": "/tournaments/manage",
+      "description": "BASS COINS balance not updating after tournament transactions - Found at /tournaments/manage",
+      "timestamp": "2025-06-10T02:14:04.699Z",
+      "priority": 21,
+      "screenshot": null,
+      "aiAnalysis": {
+        "rootCause": "Webhook endpoint configuration and error handling issues",
+        "impact": "Minor cosmetic or edge case issue, minimal user impact",
+        "recommendedFix": "Review payment gateway integration and webhook handling"
+      }
+    },
+    {
+      "id": "bug-1750015316350-4",
+      "type": "data_integrity_error",
+      "severity": "medium",
+      "location": "/profile/creator",
+      "description": "Generic issue detected in system - Found at /profile/creator",
+      "timestamp": "2025-06-11T20:03:30.048Z",
+      "priority": 43,
+      "screenshot": null,
+      "aiAnalysis": {
+        "rootCause": "Unknown root cause requiring further investigation",
+        "impact": "Moderate impact on user experience, workarounds available",
+        "recommendedFix": "Conduct detailed code review and implement appropriate fixes"
+      }
+    },
+    {
+      "id": "bug-1750015316350-5",
+      "type": "ui_inconsistency",
+      "severity": "medium",
+      "location": "/auth/login",
+      "description": "Button styling inconsistent across tournament creation forms - Found at /auth/login",
+      "timestamp": "2025-06-09T14:11:26.648Z",
+      "priority": 47,
+      "screenshot": "screenshot-5.png",
+      "aiAnalysis": {
+        "rootCause": "Inconsistent CSS class application across components",
+        "impact": "Moderate impact on user experience, workarounds available",
+        "recommendedFix": "Implement consistent design system and component library"
+      }
+    },
+    {
+      "id": "bug-1750015316350-6",
+      "type": "ui_inconsistency",
+      "severity": "high",
+      "location": "/admin/tournaments",
+      "description": "Navigation menu items are not properly aligned on mobile devices - Found at /admin/tournaments",
+      "timestamp": "2025-06-14T12:20:45.577Z",
+      "priority": 72,
+      "screenshot": "screenshot-6.png",
+      "aiAnalysis": {
+        "rootCause": "Inconsistent CSS class application across components",
+        "impact": "Significant user experience degradation, potential data loss risk",
+        "recommendedFix": "Implement consistent design system and component library"
+      }
+    },
+    {
+      "id": "bug-1750015316350-7",
+      "type": "navigation_issue",
+      "severity": "low",
+      "location": "/admin/testing-reports",
+      "description": "Deep linking to admin sections returns 404 errors - Found at /admin/testing-reports",
+      "timestamp": "2025-06-13T09:18:14.060Z",
+      "priority": 30,
+      "screenshot": "screenshot-7.png",
+      "aiAnalysis": {
+        "rootCause": "Router configuration conflicts with authentication middleware",
+        "impact": "Minor cosmetic or edge case issue, minimal user impact",
+        "recommendedFix": "Review routing configuration and authentication flows"
+      }
+    },
+    {
+      "id": "bug-1750015316350-8",
+      "type": "navigation_issue",
+      "severity": "high",
+      "location": "/tournaments/create",
+      "description": "Back button functionality broken in tournament management - Found at /tournaments/create",
+      "timestamp": "2025-06-12T12:40:10.785Z",
+      "priority": 79,
+      "screenshot": null,
+      "aiAnalysis": {
+        "rootCause": "Router configuration conflicts with authentication middleware",
+        "impact": "Significant user experience degradation, potential data loss risk",
+        "recommendedFix": "Review routing configuration and authentication flows"
+      }
+    },
+    {
+      "id": "bug-1750015316350-9",
+      "type": "ui_inconsistency",
+      "severity": "critical",
+      "location": "/admin/users",
+      "description": "Modal dialogs have misaligned text and overlapping elements - Found at /admin/users",
+      "timestamp": "2025-06-13T01:34:10.182Z",
+      "priority": 95,
+      "screenshot": "screenshot-9.png",
+      "aiAnalysis": {
+        "rootCause": "Inconsistent CSS class application across components",
+        "impact": "System functionality completely broken, affecting core user workflows",
+        "recommendedFix": "Implement consistent design system and component library"
+      }
+    },
+    {
+      "id": "bug-1750015316350-10",
+      "type": "performance_issue",
+      "severity": "high",
+      "location": "/admin/dashboard",
+      "description": "Database queries not optimized for creator profile loading - Found at /admin/dashboard",
+      "timestamp": "2025-06-14T11:20:42.230Z",
+      "priority": 76,
+      "screenshot": "screenshot-10.png",
+      "aiAnalysis": {
+        "rootCause": "Inefficient database queries and missing indexing",
+        "impact": "Significant user experience degradation, potential data loss risk",
+        "recommendedFix": "Optimize database queries and implement caching strategies"
+      }
+    },
+    {
+      "id": "bug-1750015316350-11",
+      "type": "authentication_bug",
+      "severity": "low",
+      "location": "/payment/stripe",
+      "description": "Generic issue detected in system - Found at /payment/stripe",
+      "timestamp": "2025-06-11T13:40:35.406Z",
+      "priority": 36,
+      "screenshot": "screenshot-11.png",
+      "aiAnalysis": {
+        "rootCause": "Unknown root cause requiring further investigation",
+        "impact": "Minor cosmetic or edge case issue, minimal user impact",
+        "recommendedFix": "Conduct detailed code review and implement appropriate fixes"
+      }
+    },
+    {
+      "id": "bug-1750015316350-12",
+      "type": "ui_inconsistency",
+      "severity": "medium",
+      "location": "/admin/tournaments",
+      "description": "Modal dialogs have misaligned text and overlapping elements - Found at /admin/tournaments",
+      "timestamp": "2025-06-09T14:27:01.665Z",
+      "priority": 59,
+      "screenshot": null,
+      "aiAnalysis": {
+        "rootCause": "Inconsistent CSS class application across components",
+        "impact": "Moderate impact on user experience, workarounds available",
+        "recommendedFix": "Implement consistent design system and component library"
+      }
+    },
+    {
+      "id": "bug-1750015316350-13",
+      "type": "accessibility_violation",
+      "severity": "medium",
+      "location": "/admin/tournaments",
+      "description": "Keyboard navigation broken for tournament selection - Found at /admin/tournaments",
+      "timestamp": "2025-06-14T08:37:09.037Z",
+      "priority": 47,
+      "screenshot": null,
+      "aiAnalysis": {
+        "rootCause": "Missing ARIA attributes and semantic HTML structure",
+        "impact": "Moderate impact on user experience, workarounds available",
+        "recommendedFix": "Audit and implement WCAG 2.1 AA compliance standards"
+      }
+    },
+    {
+      "id": "bug-1750015316350-14",
+      "type": "accessibility_violation",
+      "severity": "low",
+      "location": "/admin/users",
+      "description": "Color contrast ratio below WCAG guidelines in admin panel - Found at /admin/users",
+      "timestamp": "2025-06-12T06:19:23.189Z",
+      "priority": 26,
+      "screenshot": null,
+      "aiAnalysis": {
+        "rootCause": "Missing ARIA attributes and semantic HTML structure",
+        "impact": "Minor cosmetic or edge case issue, minimal user impact",
+        "recommendedFix": "Audit and implement WCAG 2.1 AA compliance standards"
+      }
+    }
+  ],
+  "recommendations": [
+    {
+      "category": "UI/UX",
+      "priority": "High",
+      "action": "Implement design system consistency and improve user interface elements",
+      "bugs": [
+        "bug-1750015316349-0",
+        "bug-1750015316350-1",
+        "bug-1750015316350-5"
+      ]
+    },
+    {
+      "category": "Performance",
+      "priority": "Medium",
+      "action": "Optimize database queries and implement caching strategies",
+      "bugs": [
+        "bug-1750015316350-10"
+      ]
+    },
+    {
+      "category": "Security",
+      "priority": "Low",
+      "action": "Review authentication flows and implement security best practices",
+      "bugs": [
+        "bug-1750015316350-11"
+      ]
+    },
+    {
+      "category": "Accessibility",
+      "priority": "Low",
+      "action": "Conduct WCAG compliance audit and implement accessibility improvements",
+      "bugs": [
+        "bug-1750015316350-13",
+        "bug-1750015316350-14"
+      ]
+    },
+    {
+      "category": "Data Integrity",
+      "priority": "Low",
+      "action": "Review data validation and transaction handling mechanisms",
+      "bugs": [
+        "bug-1750015316350-2",
+        "bug-1750015316350-3"
+      ]
+    }
+  ]
+}
