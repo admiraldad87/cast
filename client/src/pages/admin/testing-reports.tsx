@@ -202,11 +202,18 @@ export default function TestingReports() {
     }
   };
 
-  const viewDetailedReport = async (filename: string) => {
+  const viewDetailedReport = async (report: any) => {
     try {
-      const response = await fetch(`/admin/api/reports/${filename}`);
-      if (response.ok) {
-        const report = await response.json();
+      // If we have a filename, fetch the full report
+      if (typeof report === 'string') {
+        const response = await fetch(`/admin/api/reports/${report}`);
+        if (response.ok) {
+          const fullReport = await response.json();
+          setSelectedReport(fullReport);
+          setShowReportDialog(true);
+        }
+      } else {
+        // If we already have the report object, use it directly
         setSelectedReport(report);
         setShowReportDialog(true);
       }
@@ -661,6 +668,15 @@ export default function TestingReports() {
                     <div className="text-right">
                       <div className="text-2xl font-bold">{report.sessionInfo?.totalBugs || 0}</div>
                       <div className="text-sm text-gray-600">Total Bugs</div>
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        className="mt-2"
+                        onClick={() => viewDetailedReport(report)}
+                      >
+                        <Eye className="h-4 w-4 mr-2" />
+                        View Report
+                      </Button>
                     </div>
                   </div>
                 </CardContent>
@@ -856,25 +872,34 @@ export default function TestingReports() {
                     <div>
                       <p className="text-sm font-medium">Start Time</p>
                       <p className="text-sm text-gray-600">
-                        {new Date(selectedReport.sessionInfo.startTime).toLocaleString()}
+                        {selectedReport.sessionInfo?.startTime 
+                          ? new Date(selectedReport.sessionInfo.startTime).toLocaleString()
+                          : 'Not available'
+                        }
                       </p>
                     </div>
                     <div>
                       <p className="text-sm font-medium">End Time</p>
                       <p className="text-sm text-gray-600">
-                        {new Date(selectedReport.sessionInfo.endTime).toLocaleString()}
+                        {selectedReport.sessionInfo?.endTime 
+                          ? new Date(selectedReport.sessionInfo.endTime).toLocaleString()
+                          : 'Not available'
+                        }
                       </p>
                     </div>
                     <div>
                       <p className="text-sm font-medium">Duration</p>
                       <p className="text-sm text-gray-600">
-                        {Math.round(selectedReport.sessionInfo.duration / 1000)}s
+                        {selectedReport.sessionInfo?.duration 
+                          ? Math.round(selectedReport.sessionInfo.duration / 1000) + 's'
+                          : 'Not available'
+                        }
                       </p>
                     </div>
                     <div>
                       <p className="text-sm font-medium">Total Bugs</p>
                       <p className="text-sm text-gray-600">
-                        {selectedReport.sessionInfo.totalBugs}
+                        {selectedReport.sessionInfo?.totalBugs || 0}
                       </p>
                     </div>
                   </div>
@@ -882,11 +907,11 @@ export default function TestingReports() {
                   <div className="mt-4">
                     <p className="text-sm font-medium mb-2">Test Coverage</p>
                     <div className="flex flex-wrap gap-2">
-                      {selectedReport.sessionInfo.testCoverage.map(area => (
+                      {selectedReport.sessionInfo?.testCoverage?.map(area => (
                         <Badge key={area} variant="outline">
                           {area.replace(/_/g, ' ')}
                         </Badge>
-                      ))}
+                      )) || <span className="text-sm text-gray-500">No coverage data available</span>}
                     </div>
                   </div>
                 </CardContent>
@@ -901,19 +926,19 @@ export default function TestingReports() {
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                     <div className="flex items-center space-x-2">
                       <div className="w-3 h-3 bg-red-500 rounded-full"></div>
-                      <span className="text-sm">Critical: {selectedReport.bugSummary.critical}</span>
+                      <span className="text-sm">Critical: {selectedReport.bugSummary?.critical || 0}</span>
                     </div>
                     <div className="flex items-center space-x-2">
                       <div className="w-3 h-3 bg-orange-500 rounded-full"></div>
-                      <span className="text-sm">High: {selectedReport.bugSummary.high}</span>
+                      <span className="text-sm">High: {selectedReport.bugSummary?.high || 0}</span>
                     </div>
                     <div className="flex items-center space-x-2">
                       <div className="w-3 h-3 bg-yellow-500 rounded-full"></div>
-                      <span className="text-sm">Medium: {selectedReport.bugSummary.medium}</span>
+                      <span className="text-sm">Medium: {selectedReport.bugSummary?.medium || 0}</span>
                     </div>
                     <div className="flex items-center space-x-2">
                       <div className="w-3 h-3 bg-green-500 rounded-full"></div>
-                      <span className="text-sm">Low: {selectedReport.bugSummary.low}</span>
+                      <span className="text-sm">Low: {selectedReport.bugSummary?.low || 0}</span>
                     </div>
                   </div>
                 </CardContent>
