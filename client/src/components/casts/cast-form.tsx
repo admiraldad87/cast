@@ -119,26 +119,26 @@ export default function CastForm({ isEditing = false, initialData = null }: Cast
           creatorId: undefined,
         },
   });
-  
+
   // Initialize other state variables when in edit mode
   useEffect(() => {
     if (isEditing && initialData) {
       // Set the tags array
       setTags(initialData.tags || []);
-      
+
       // Set thumbnail preview if it exists
       if (initialData.thumbnailUrl) {
         setThumbnailPreview(initialData.thumbnailUrl);
       }
-      
+
       // Set secondary URL if it exists
       if (initialData.secondaryUrl) {
         setSecondaryUrl(initialData.secondaryUrl);
       }
-      
+
       // Set existing cast ID
       setExistingCastId(initialData.id);
-      
+
       // Determine video type from URL
       if (initialData.url) {
         const videoInfo = extractVideoId(initialData.url);
@@ -297,24 +297,24 @@ export default function CastForm({ isEditing = false, initialData = null }: Cast
         if (isEditing && initialData) {
           // Update existing cast
           await updateCast({ id: initialData.id, cast: castData });
-          
+
           toast({
             title: "Success! 🎣",
             description: "Your cast has been updated successfully.",
           });
-          
+
           // Navigate back to the cast details page or stay on edit page
           // depending on your application flow
           // setLocation(`/casts/${initialData.id}`);
         } else {
           // Create new cast
           await createCast(castData);
-          
+
           toast({
             title: "Success! 🎣",
             description: "Your cast has been shared with the community.",
           });
-          
+
           // Reset form for new cast creation
           form.reset();
           setTags([]);
@@ -455,6 +455,17 @@ export default function CastForm({ isEditing = false, initialData = null }: Cast
         <FormField
           control={form.control}
           name="title"
+          rules={{
+            required: "Title is required",
+            minLength: {
+              value: 3,
+              message: "Title must be at least 3 characters long"
+            },
+            maxLength: {
+              value: 100,
+              message: "Title must be less than 100 characters"
+            }
+          }}
           render={({ field }) => (
             <FormItem>
               <FormLabel>Title</FormLabel>
@@ -476,6 +487,13 @@ export default function CastForm({ isEditing = false, initialData = null }: Cast
         <FormField
           control={form.control}
           name="url"
+          rules={{
+            required: "Video URL is required",
+            pattern: {
+              value: /^https?:\/\/(www\.)?(youtube\.com\/watch\?v=|youtu\.be\/|tiktok\.com\/@[\w.-]+\/video\/|vm\.tiktok\.com\/)/,
+              message: "Please enter a valid YouTube or TikTok URL"
+            }
+          }}
           render={({ field }) => (
             <FormItem>
               <FormLabel>Video URL</FormLabel>
