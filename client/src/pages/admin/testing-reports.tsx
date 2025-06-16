@@ -506,25 +506,26 @@ export default function TestingReports() {
   }
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
+    <div className="container mx-auto p-3 sm:p-6 space-y-4 sm:space-y-6">
       {/* Header */}
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-bold">AI Testing Reports</h1>
-          <p className="text-gray-600">Automated bug discovery and analysis dashboard</p>
+          <h1 className="text-2xl sm:text-3xl font-bold">AI Testing Reports</h1>
+          <p className="text-gray-600 text-sm sm:text-base">Automated bug discovery and analysis dashboard</p>
         </div>
-        <div className="flex space-x-2">
-          <Button onClick={loadDashboardData} variant="outline">
+        <div className="flex flex-col sm:flex-row gap-2">
+          <Button onClick={loadDashboardData} variant="outline" className="w-full sm:w-auto">
             <RefreshCw className="h-4 w-4 mr-2" />
             Refresh
           </Button>
-          <Button onClick={exportData}>
+          <Button onClick={exportData} className="w-full sm:w-auto">
             <Download className="h-4 w-4 mr-2" />
             Export CSV
           </Button>
           <Button 
             onClick={() => window.open('/admin/documentation/', '_blank')}
             variant="outline"
+            className="w-full sm:w-auto"
           >
             <FileText className="h-4 w-4 mr-2" />
             Documentation
@@ -543,7 +544,7 @@ export default function TestingReports() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="flex items-center space-x-3">
               <div className={`p-2 rounded-full ${
                 executionStatus?.isRunning ? 'bg-green-100' : 'bg-gray-100'

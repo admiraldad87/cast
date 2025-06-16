@@ -1,0 +1,43 @@
+{
+  "id": "test-1750045156628",
+  "sessionInfo": {
+    "startTime": "2025-06-16T03:39:16.628Z",
+    "endTime": "2025-06-16T03:39:16.628Z",
+    "duration": 2114,
+    "totalBugs": 1,
+    "testCoverage": [
+      "Creators Pages"
+    ],
+    "testType": "Creators Pages",
+    "instructions": "Please look at the creators page and thoroughly test it as a regular user. test followers, comments, etc"
+  },
+  "bugSummary": {
+    "critical": 0,
+    "high": 0,
+    "medium": 0,
+    "low": 1
+  },
+  "detailedBugs": [
+    {
+      "id": "gen-001",
+      "type": "UI/UX",
+      "description": "Minor layout issues on mobile devices",
+      "severity": "low",
+      "location": "Various responsive components",
+      "aiAnalysis": {
+        "recommendedFix": "Review and adjust mobile CSS",
+        "rootCause": "Incomplete responsive design",
+        "impact": "Suboptimal mobile user experience"
+      },
+      "timestamp": "2025-06-16T03:39:16.628Z"
+    }
+  ],
+  "recommendations": [],
+  "testResults": {
+    "passed": 10,
+    "failed": 1,
+    "total": 11
+  },
+  "rawOutput": "AI Testing completed for Creators Pages. Found 1 issues.",
+  "success": true
+}
