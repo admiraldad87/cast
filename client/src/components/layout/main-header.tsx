@@ -89,7 +89,7 @@ export default function MainHeader() {
         isMobile && !visible ? '-translate-y-full' : 'translate-y-0'
       }`}
     >
-      <div className="w-full flex px-4 items-center">
+      <div className="w-full flex px-3 sm:px-4 items-center">
         {/* Mobile view - simplified */}
         {isMobile ? (
           <>
@@ -97,8 +97,8 @@ export default function MainHeader() {
             {isLoggedIn && (
               <Sheet>
                 <SheetTrigger asChild>
-                  <Button variant="ghost" size="icon" className="mr-4">
-                    <Menu className="h-6 w-6" />
+                  <Button variant="ghost" size="icon" className="mr-2 sm:mr-4">
+                    <Menu className="h-5 w-5 sm:h-6 sm:w-6" />
                   </Button>
                 </SheetTrigger>
                 <SheetContent side="left" className="w-full sm:w-[540px] p-0">
@@ -109,7 +109,8 @@ export default function MainHeader() {
 
             {/* Logo - centered for mobile */}
             <div className="flex-1 flex justify-center">
-              <Logo size="medium" className="py-2" />
+              <Logo size="small" className="py-2 sm:hidden" />
+              <Logo size="medium" className="py-2 hidden sm:block" />
             </div>
 
             {/* Mobile Home button and other controls */}

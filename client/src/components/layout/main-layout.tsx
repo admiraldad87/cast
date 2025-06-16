@@ -68,8 +68,8 @@ export default function MainLayout({ children }: MainLayoutProps) {
           </div>
         </div>
 
-        <main className="flex-1 p-4 lg:p-6 pb-20 md:pb-4">
-          <div className="rounded-xl w-full mx-auto">
+        <main className="flex-1 p-3 sm:p-4 lg:p-6 pb-20 md:pb-4">
+          <div className="rounded-xl w-full mx-auto max-w-none">
             {children}
           </div>
         </main>

@@ -768,32 +768,32 @@ export default function TestingReports() {
                             bug.severity === 'critical' ? 'border-l-red-500 bg-red-50' :
                             'border-l-orange-500 bg-orange-50'
                           }`}>
-                            <div className="flex items-start justify-between">
+                            <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
                               <div className="flex-1">
-                                <div className="flex items-center space-x-2 mb-1">
+                                <div className="flex flex-wrap items-center gap-2 mb-1">
                                   <Badge className={getSeverityColor(bug.severity)}>
                                     {bug.severity.toUpperCase()}
                                   </Badge>
-                                  <span className="text-sm text-gray-600">
+                                  <span className="text-xs sm:text-sm text-gray-600">
                                     {bug.type?.replace(/_/g, ' ') || 'Unknown Type'}
                                   </span>
                                 </div>
-                                <p className="font-medium mb-1">{bug.description || 'No description available'}</p>
-                                <p className="text-sm text-gray-600">
+                                <p className="font-medium mb-1 text-sm sm:text-base">{bug.description || 'No description available'}</p>
+                                <p className="text-xs sm:text-sm text-gray-600">
                                   Location: {bug.location || 'Location not specified'}
                                 </p>
                                 {bug.aiAnalysis && (
                                   <div className="mt-2 p-2 bg-blue-50 rounded-md">
-                                    <p className="text-sm font-medium text-blue-800">AI Recommendation:</p>
-                                    <p className="text-sm text-blue-700">{bug.aiAnalysis.recommendedFix}</p>
+                                    <p className="text-xs sm:text-sm font-medium text-blue-800">AI Recommendation:</p>
+                                    <p className="text-xs sm:text-sm text-blue-700">{bug.aiAnalysis.recommendedFix}</p>
                                   </div>
                                 )}
                               </div>
-                              <div className="ml-4 flex flex-col space-y-2">
-                                <div className="text-sm text-gray-600">
+                              <div className="flex flex-col space-y-2 lg:ml-4">
+                                <div className="text-xs sm:text-sm text-gray-600">
                                   Priority: {bug.priority || 'N/A'}
                                 </div>
-                                <div className="flex space-x-1">
+                                <div className="flex flex-col sm:flex-row gap-2 lg:space-x-1">
                                   <Button
                                     size="sm"
                                     variant="outline"

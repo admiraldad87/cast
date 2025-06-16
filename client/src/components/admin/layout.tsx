@@ -181,7 +181,7 @@ export default function AdminLayout({ children, title, description }: AdminLayou
         )}
 
         <main className="w-full lg:ml-64">
-          <div className="px-2 sm:px-3 md:px-4 lg:px-6 pt-10 lg:pt-4">
+          <div className="px-3 sm:px-4 md:px-6 lg:px-8 pt-12 sm:pt-10 lg:pt-4 pb-6">
             {children}
           </div>
         </main>
