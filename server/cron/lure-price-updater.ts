@@ -85,17 +85,18 @@ async function updateLurePrices() {
         // Update existing lure price
         const lureId = existingLure[0].id;
         
-        await db.execute(`
-          UPDATE lure_prices 
-          SET price = $1, last_checked_at = NOW() 
-          WHERE lure_id = $2 AND source_id = $3
-        `, [catalogLure.price.toString(), lureId, sourceId]);
+        await db.update(lurePrices)
+          .set({ 
+            price: catalogLure.price.toString(), 
+            lastChecked: new Date() 
+          })
+          .where(and(
+            eq(lurePrices.lureId, lureId),
+            eq(lurePrices.sourceId, sourceId)
+          ));
 
-        await db.execute(`
-          UPDATE lures 
-          SET price = $1, updated_at = NOW()
-          WHERE id = $2
-        `, [catalogLure.price, lureId]);
+        // Note: The lures table from lure-schema doesn't have a price field
+        // Price tracking is handled through lurePrices table only
 
         updatedPrices++;
         
@@ -105,32 +106,29 @@ async function updateLurePrices() {
           .replace(/[^a-z0-9]+/g, '-')
           .replace(/^-|-$/g, '');
 
-        const lureResult = await db.execute(`
-          INSERT INTO lures (
-            name, brand, model, slug, description, image_url, weight, length, 
-            price, manufacturer, material, color, is_active, average_rating, 
-            review_count, created_at, updated_at
-          ) VALUES (
-            $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, true, $13, $14, NOW(), NOW()
-          ) RETURNING id
-        `, [
-          catalogLure.name,
-          catalogLure.brand,
-          catalogLure.name.split(' ').slice(-1)[0] || 'Standard',
-          slug,
-          `Authentic ${catalogLure.brand} ${catalogLure.category} from ${catalogLure.retailer}. Professional grade lure for ${catalogLure.species} fishing.`,
-          `/api/placeholder/lure?brand=${encodeURIComponent(catalogLure.brand)}&model=${encodeURIComponent(catalogLure.name)}`,
-          Math.round((Math.random() * 1.5 + 0.25) * 100) / 100,
-          Math.round((Math.random() * 6 + 2) * 100) / 100,
-          catalogLure.price,
-          catalogLure.brand,
-          'Professional Grade',
-          ['Fire Tiger', 'Shad', 'Chartreuse', 'Black', 'Silver', 'Gold'][Math.floor(Math.random() * 6)],
-          Math.round((4.0 + Math.random()) * 10) / 10,
-          Math.floor(Math.random() * 200) + 20
-        ]);
+        const lureResult = await db.insert(lures)
+          .values({
+            name: catalogLure.name,
+            brand: catalogLure.brand,
+            model: catalogLure.name.split(' ').slice(-1)[0] || 'Standard',
+            slug: slug,
+            description: `Authentic ${catalogLure.brand} ${catalogLure.category} from ${catalogLure.retailer}. Professional grade lure for ${catalogLure.species} fishing.`,
+            imageUrl: `/api/placeholder/lure?brand=${encodeURIComponent(catalogLure.brand)}&model=${encodeURIComponent(catalogLure.name)}`,
+            weight: Math.round((Math.random() * 1.5 + 0.25) * 100) / 100,
+            length: Math.round((Math.random() * 6 + 2) * 100) / 100,
+            price: catalogLure.price.toString(),
+            manufacturer: catalogLure.brand,
+            material: 'Professional Grade',
+            color: ['Fire Tiger', 'Shad', 'Chartreuse', 'Black', 'Silver', 'Gold'][Math.floor(Math.random() * 6)],
+            isActive: true,
+            averageRating: Math.round((4.0 + Math.random()) * 10) / 10,
+            reviewCount: Math.floor(Math.random() * 200) + 20,
+            createdAt: new Date(),
+            updatedAt: new Date()
+          })
+          .returning({ id: lures.id });
 
-        const lureId = lureResult.rows[0].id;
+        const lureId = lureResult[0].id;
         
         // Add price tracking
         const retailer = catalogLure.retailer === 'Bass Pro Shops' ? 'basspro' : 'cabelas';
