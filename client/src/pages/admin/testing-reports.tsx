@@ -302,6 +302,66 @@ export default function TestingReports() {
     }
   };
 
+  // Report management functions
+  const deleteReport = async (filename: string) => {
+    try {
+      const response = await fetch(`/admin/api/reports/${filename}`, {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' }
+      });
+      
+      if (response.ok) {
+        await loadDashboardData();
+      } else {
+        console.error('Failed to delete report');
+      }
+    } catch (error) {
+      console.error('Error deleting report:', error);
+    }
+  };
+
+  const markBugAsFixed = async (reportFilename: string, bugId: string, notes?: string) => {
+    try {
+      const response = await fetch(`/admin/api/reports/${reportFilename}/bugs/${bugId}/fix`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ notes })
+      });
+      
+      if (response.ok) {
+        await loadDashboardData();
+        setFixDialogOpen(false);
+        setSelectedBug(null);
+        setFixNotes('');
+      } else {
+        console.error('Failed to mark bug as fixed');
+      }
+    } catch (error) {
+      console.error('Error marking bug as fixed:', error);
+    }
+  };
+
+  const addBugNote = async (reportFilename: string, bugId: string, note: string) => {
+    try {
+      const response = await fetch(`/admin/api/reports/${reportFilename}/bugs/${bugId}/notes`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ note })
+      });
+      
+      if (response.ok) {
+        await loadDashboardData();
+        setNoteDialogOpen(false);
+        setSelectedBug(null);
+        setNoteText('');
+      } else {
+        console.error('Failed to add note');
+      }
+    } catch (error) {
+      console.error('Error adding note:', error);
+    }
+  };
+
   const exportData = async () => {
     try {
       const response = await fetch('/admin/api/reports/export', {
@@ -680,14 +740,24 @@ export default function TestingReports() {
                             }s
                           </p>
                         </div>
-                        <Button 
-                          variant="outline" 
-                          size="sm"
-                          onClick={() => viewDetailedReport(report)}
-                        >
-                          <Eye className="h-4 w-4 mr-2" />
-                          View Full Report
-                        </Button>
+                        <div className="flex space-x-2">
+                          <Button 
+                            variant="outline" 
+                            size="sm"
+                            onClick={() => viewDetailedReport(report)}
+                          >
+                            <Eye className="h-4 w-4 mr-2" />
+                            View Full Report
+                          </Button>
+                          <Button 
+                            variant="destructive" 
+                            size="sm"
+                            onClick={() => deleteReport(report.filename)}
+                          >
+                            <Trash2 className="h-4 w-4 mr-2" />
+                            Delete Report
+                          </Button>
+                        </div>
                       </div>
                       
                       <div className="space-y-3">
@@ -718,9 +788,33 @@ export default function TestingReports() {
                                   </div>
                                 )}
                               </div>
-                              <div className="ml-4 text-right">
+                              <div className="ml-4 flex flex-col space-y-2">
                                 <div className="text-sm text-gray-600">
                                   Priority: {bug.priority || 'N/A'}
+                                </div>
+                                <div className="flex space-x-1">
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => {
+                                      setSelectedBug({ bug, reportFilename: report.filename });
+                                      setFixDialogOpen(true);
+                                    }}
+                                  >
+                                    <Check className="h-3 w-3 mr-1" />
+                                    Fix
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => {
+                                      setSelectedBug({ bug, reportFilename: report.filename });
+                                      setNoteDialogOpen(true);
+                                    }}
+                                  >
+                                    <MessageSquare className="h-3 w-3 mr-1" />
+                                    Note
+                                  </Button>
                                 </div>
                               </div>
                             </div>
@@ -1163,6 +1257,107 @@ export default function TestingReports() {
               </Card>
             </div>
           )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Mark Bug as Fixed Dialog */}
+      <Dialog open={fixDialogOpen} onOpenChange={setFixDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Mark Bug as Fixed</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            {selectedBug && (
+              <div className="p-3 bg-gray-50 rounded-md">
+                <p className="font-medium">{selectedBug.bug.description}</p>
+                <p className="text-sm text-gray-600">
+                  Severity: {selectedBug.bug.severity} | Location: {selectedBug.bug.location}
+                </p>
+              </div>
+            )}
+            <div>
+              <Label htmlFor="fix-notes">Fix Notes (Optional)</Label>
+              <Textarea
+                id="fix-notes"
+                value={fixNotes}
+                onChange={(e) => setFixNotes(e.target.value)}
+                placeholder="Describe how this bug was fixed..."
+                className="mt-1"
+              />
+            </div>
+            <div className="flex space-x-2">
+              <Button
+                onClick={() => {
+                  if (selectedBug) {
+                    markBugAsFixed(selectedBug.reportFilename, selectedBug.bug.id, fixNotes);
+                  }
+                }}
+              >
+                Mark as Fixed
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setFixDialogOpen(false);
+                  setSelectedBug(null);
+                  setFixNotes('');
+                }}
+              >
+                Cancel
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Add Bug Note Dialog */}
+      <Dialog open={noteDialogOpen} onOpenChange={setNoteDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Add Note to Bug</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            {selectedBug && (
+              <div className="p-3 bg-gray-50 rounded-md">
+                <p className="font-medium">{selectedBug.bug.description}</p>
+                <p className="text-sm text-gray-600">
+                  Severity: {selectedBug.bug.severity} | Location: {selectedBug.bug.location}
+                </p>
+              </div>
+            )}
+            <div>
+              <Label htmlFor="bug-note">Note</Label>
+              <Textarea
+                id="bug-note"
+                value={noteText}
+                onChange={(e) => setNoteText(e.target.value)}
+                placeholder="Add a note about this bug..."
+                className="mt-1"
+              />
+            </div>
+            <div className="flex space-x-2">
+              <Button
+                onClick={() => {
+                  if (selectedBug && noteText.trim()) {
+                    addBugNote(selectedBug.reportFilename, selectedBug.bug.id, noteText);
+                  }
+                }}
+                disabled={!noteText.trim()}
+              >
+                Add Note
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setNoteDialogOpen(false);
+                  setSelectedBug(null);
+                  setNoteText('');
+                }}
+              >
+                Cancel
+              </Button>
+            </div>
+          </div>
         </DialogContent>
       </Dialog>
     </div>
