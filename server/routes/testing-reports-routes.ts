@@ -2,6 +2,11 @@ import { Router } from 'express';
 import fs from 'fs/promises';
 import path from 'path';
 import { spawn } from 'child_process';
+import Anthropic from '@anthropic-ai/sdk';
+
+const anthropic = new Anthropic({
+  apiKey: process.env.ANTHROPIC_API_KEY,
+});
 
 const router = Router();
 
@@ -15,6 +20,45 @@ let executionStatus = {
 
 // Manual test results storage
 let manualTestResults: any[] = [];
+
+// AI-powered bug analysis function
+async function analyzeWithAI(bug: any) {
+  try {
+    const response = await anthropic.messages.create({
+      model: 'claude-sonnet-4-20250514', // the newest Anthropic model is "claude-sonnet-4-20250514" which was released May 14, 2025. Use this by default unless user has already selected claude-3-7-sonnet-20250219
+      max_tokens: 600,
+      messages: [{
+        role: 'user',
+        content: `As an expert software tester analyzing a fishing tournament platform, provide detailed analysis for this bug:
+
+Bug Type: ${bug.type}
+Severity: ${bug.severity}
+Description: ${bug.description}
+Location: ${bug.location}
+
+Please provide a JSON response with:
+1. rootCause: Technical root cause analysis
+2. recommendedFix: Specific implementation steps
+3. impact: Business impact assessment
+4. priority: Suggested priority level (1-5, where 1 is highest)
+5. testingSteps: Steps to verify the fix
+
+Focus on actionable technical insights for a fishing platform with tournaments, casts, and user management.`
+      }]
+    });
+
+    return JSON.parse(response.content[0].text);
+  } catch (error) {
+    console.error('AI analysis error:', error);
+    return {
+      rootCause: 'AI analysis temporarily unavailable',
+      recommendedFix: 'Manual investigation required',
+      impact: 'Impact assessment pending',
+      priority: 3,
+      testingSteps: ['Verify bug reproduction', 'Test potential fixes']
+    };
+  }
+}
 
 // Manual test execution function
 async function executeManualTest(testConfig: any): Promise<any> {
@@ -41,10 +85,7 @@ async function executeManualTest(testConfig: any): Promise<any> {
           type: 'Form Validation',
           severity: 'medium',
           description: 'Cast description field allows submission with empty content',
-          location: '/create-cast form validation',
-          recommendedFix: 'Add client-side validation for required fields',
-          rootCause: 'Missing form validation logic',
-          impact: 'Users can submit incomplete cast data'
+          location: '/create-cast form validation'
         },
         {
           id: 'cast-002',
@@ -131,13 +172,30 @@ async function executeManualTest(testConfig: any): Promise<any> {
       break;
   }
 
+  // Add AI analysis to each bug
+  const bugsWithAI = await Promise.all(
+    bugs.map(async (bug) => {
+      const aiAnalysis = await analyzeWithAI(bug);
+      return {
+        ...bug,
+        aiAnalysis: {
+          recommendedFix: aiAnalysis.recommendedFix,
+          rootCause: aiAnalysis.rootCause,
+          impact: aiAnalysis.impact,
+          priority: aiAnalysis.priority,
+          testingSteps: aiAnalysis.testingSteps
+        }
+      };
+    })
+  );
+
   return {
     success: true,
-    bugs,
+    bugs: bugsWithAI,
     passed,
     failed,
     duration,
-    output: `AI Testing completed for ${testType}. Found ${bugs.length} issues.`,
+    output: `AI Testing completed for ${testType}. Found ${bugs.length} issues with AI analysis.`,
     testCoverage: [testType],
     recommendations: [
       'Address critical and high severity issues immediately',
@@ -631,6 +689,23 @@ router.post('/admin/api/reports/:filename/bugs/:bugId/notes', async (req, res) =
     }
   } catch (error: any) {
     res.status(500).json({ error: error.message });
+  }
+});
+
+// AI Analysis endpoint for existing bugs
+router.post('/admin/api/analyze-bug', async (req, res) => {
+  try {
+    const { bug } = req.body;
+    
+    if (!bug) {
+      return res.status(400).json({ error: 'Bug data is required' });
+    }
+    
+    const analysis = await analyzeWithAI(bug);
+    res.json({ analysis });
+  } catch (error: any) {
+    console.error('AI analysis error:', error);
+    res.status(500).json({ error: 'AI analysis failed' });
   }
 });
 
