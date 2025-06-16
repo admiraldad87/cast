@@ -8,9 +8,57 @@
 import { CronJob } from 'cron';
 import { calculateBaselines } from './creek-baseline-calculator';
 import { logger } from './logger';
+import fetch from 'node-fetch';
 
 // Store of active cron jobs
 const scheduledJobs: Record<string, CronJob> = {};
+
+// Test rotation state
+let currentTestIndex = 0;
+const testTypes = [
+  'cast_creation',
+  'user_authentication', 
+  'tournament_management',
+  'lure_tracking',
+  'creek_reports',
+  'payment_processing',
+  'admin_dashboard',
+  'mobile_responsiveness'
+];
+
+// Function to execute automatic testing
+async function executeAutomaticTest() {
+  try {
+    const testType = testTypes[currentTestIndex];
+    currentTestIndex = (currentTestIndex + 1) % testTypes.length;
+    
+    logger.info(`Running automatic test: ${testType} (${currentTestIndex}/${testTypes.length})`);
+    
+    // Make request to testing system
+    const response = await fetch('http://localhost:5000/admin/api/test/custom', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        testType,
+        instructions: `Automated ${testType.replace('_', ' ')} test - rotating every 30 minutes`,
+        automated: true
+      })
+    });
+    
+    if (response.ok) {
+      const result = await response.json();
+      logger.info(`Automatic test ${testType} completed successfully`, { 
+        testId: result.testId,
+        bugsFound: result.result?.bugs?.length || 0
+      });
+    } else {
+      logger.error(`Automatic test ${testType} failed with status: ${response.status}`);
+    }
+    
+  } catch (error) {
+    logger.error('Error executing automatic test:', error);
+  }
+}
 
 /**
  * Initialize scheduler with all background jobs
@@ -34,6 +82,19 @@ export function initScheduler() {
     
     // Store the job for later reference
     scheduledJobs.baselineCalculation = baselineJob;
+    
+    // Automatic testing every 30 minutes
+    const testingJob = new CronJob('0 */30 * * * *', async () => {
+      logger.info('Running scheduled automatic testing');
+      try {
+        await executeAutomaticTest();
+      } catch (error) {
+        logger.error('Error in scheduled automatic testing:', error);
+      }
+    }, null, true);
+    
+    // Store the testing job
+    scheduledJobs.automaticTesting = testingJob;
     
     logger.info('Scheduler initialized successfully');
     logger.info(`Scheduled jobs: ${Object.keys(scheduledJobs).join(', ')}`);

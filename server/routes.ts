@@ -9126,6 +9126,75 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   // Register testing reports routes
   app.use('/', testingReportsRoutes);
 
+  // Cron job management API endpoints
+  app.get('/api/admin/cron/jobs', requireAdmin, async (req, res) => {
+    try {
+      const { getScheduledJobs, getNextRunTimes } = await import('./utils/scheduler');
+      const jobs = getScheduledJobs();
+      const nextRuns = getNextRunTimes();
+      
+      const jobsArray = Object.entries(jobs).map(([name, job]) => ({
+        name,
+        isRunning: job.running,
+        cronTime: job.cronTime.toString(),
+        nextRun: nextRuns[name] || null,
+        lastRun: null, // Could be tracked if needed
+        timezone: 'UTC'
+      }));
+      
+      const status = {
+        schedulerActive: Object.keys(jobs).length > 0,
+        totalJobs: Object.keys(jobs).length,
+        activeJobs: Object.values(jobs).filter(job => job.running).length,
+        nextJobName: jobsArray.length > 0 ? jobsArray[0].name : null,
+        nextJobTime: jobsArray.length > 0 ? jobsArray[0].nextRun : null
+      };
+      
+      res.json({ jobs: jobsArray, status });
+    } catch (error) {
+      console.error('Error fetching cron jobs:', error);
+      res.status(500).json({ error: 'Failed to fetch cron jobs' });
+    }
+  });
+
+  app.get('/api/admin/cron/status', requireAdmin, async (req, res) => {
+    try {
+      const { getScheduledJobs } = await import('./utils/scheduler');
+      const jobs = getScheduledJobs();
+      
+      const status = {
+        schedulerActive: Object.keys(jobs).length > 0,
+        totalJobs: Object.keys(jobs).length,
+        activeJobs: Object.values(jobs).filter(job => job.running).length,
+        nextJobName: Object.keys(jobs)[0] || null,
+        nextJobTime: Object.keys(jobs).length > 0 ? new Date().toISOString() : null
+      };
+      
+      res.json(status);
+    } catch (error) {
+      console.error('Error fetching cron status:', error);
+      res.status(500).json({ error: 'Failed to fetch cron status' });
+    }
+  });
+
+  app.post('/api/admin/cron/trigger/:jobName', requireAdmin, async (req, res) => {
+    try {
+      const { jobName } = req.params;
+      
+      if (jobName === 'automaticTesting') {
+        // Trigger automatic test manually
+        const { executeAutomaticTest } = await import('./utils/scheduler');
+        await executeAutomaticTest();
+        res.json({ success: true, message: `Job ${jobName} triggered successfully` });
+      } else {
+        res.status(400).json({ error: 'Unknown job name' });
+      }
+    } catch (error) {
+      console.error('Error triggering cron job:', error);
+      res.status(500).json({ error: 'Failed to trigger job' });
+    }
+  });
+
   // Simple admin lure management interface
   app.get('/admin-lures', (req, res) => {
     res.sendFile(path.join(process.cwd(), 'public/admin-lures.html'));
