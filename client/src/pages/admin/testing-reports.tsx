@@ -322,22 +322,31 @@ export default function TestingReports() {
 
   const markBugAsFixed = async (reportFilename: string, bugId: string, notes?: string) => {
     try {
+      console.log('Marking bug as fixed:', { reportFilename, bugId, notes });
+      
       const response = await fetch(`/admin/api/reports/${reportFilename}/bugs/${bugId}/fix`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ notes })
       });
       
+      console.log('Response status:', response.status);
+      
       if (response.ok) {
+        const result = await response.json();
+        console.log('Bug marked as fixed successfully:', result);
         await loadDashboardData();
         setFixDialogOpen(false);
         setSelectedBug(null);
         setFixNotes('');
       } else {
-        console.error('Failed to mark bug as fixed');
+        const errorData = await response.json();
+        console.error('Failed to mark bug as fixed:', errorData);
+        alert(`Failed to mark bug as fixed: ${errorData.error || 'Unknown error'}`);
       }
     } catch (error) {
       console.error('Error marking bug as fixed:', error);
+      alert(`Error marking bug as fixed: ${error.message}`);
     }
   };
 
