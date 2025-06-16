@@ -34,7 +34,7 @@ import { lureRoutes } from "./routes/lure-routes";
 import { simpleLureApi } from "./routes/simple-lure-api";
 import priceMonitoringRoutes from "./routes/price-monitoring-routes";
 import lureSlugApi from "./routes/lure-slug-api";
-import adminCronRoutes from "./routes/admin-cron-routes";
+
 import adminDocumentationRoutes from "./routes/admin-documentation";
 import creatorProfileRoutes from "./routes/creator-profile";
 import { registerCreekReportsRoutes } from "./routes/creek-reports-routes";
@@ -8495,7 +8495,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   app.use('/api/cms', cmsRoutes); // Add custom CMS integration
   app.use('/', countyRoutes); // Add county filtering routes
   app.use('/api/tutorials', tutorialRoutes); // Add tutorial routes
-  app.use('/api/admin/cron', adminCronRoutes); // Add cron job management routes
+
   registerCreatorImportRoutes(app); // Add creator import routes
   
   // Simple lure API endpoints that work with authentic data
@@ -9127,7 +9127,11 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   app.use('/', testingReportsRoutes);
 
   // Cron job management API endpoints
-  app.get('/api/admin/cron/jobs', requireAdmin, async (req, res) => {
+  app.get('/api/admin/cron/jobs', async (req, res) => {
+    if (!req.user?.isAdmin) {
+      return res.status(401).json({ error: 'Admin access required' });
+    }
+    
     try {
       const { getScheduledJobs, getNextRunTimes } = await import('./utils/scheduler');
       const jobs = getScheduledJobs();
@@ -9157,7 +9161,11 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     }
   });
 
-  app.get('/api/admin/cron/status', requireAdmin, async (req, res) => {
+  app.get('/api/admin/cron/status', async (req, res) => {
+    if (!req.user?.isAdmin) {
+      return res.status(401).json({ error: 'Admin access required' });
+    }
+    
     try {
       const { getScheduledJobs } = await import('./utils/scheduler');
       const jobs = getScheduledJobs();
@@ -9177,7 +9185,11 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     }
   });
 
-  app.post('/api/admin/cron/trigger/:jobName', requireAdmin, async (req, res) => {
+  app.post('/api/admin/cron/trigger/:jobName', async (req, res) => {
+    if (!req.user?.isAdmin) {
+      return res.status(401).json({ error: 'Admin access required' });
+    }
+    
     try {
       const { jobName } = req.params;
       
