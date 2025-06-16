@@ -79,6 +79,7 @@ export default function CastForm({ isEditing = false, initialData = null }: Cast
   const { createCast, updateCast } = useCasts();
   const [isLoading, setIsLoading] = useState(false);
   const [isFetchingVideo, setIsFetchingVideo] = useState(false);
+  const [isUploadingThumbnail, setIsUploadingThumbnail] = useState(false);
   const [tags, setTags] = useState<string[]>([]);
   const [thumbnailPreview, setThumbnailPreview] = useState<string>("");
   const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
@@ -269,20 +270,40 @@ export default function CastForm({ isEditing = false, initialData = null }: Cast
 
       // If we have a file, we need to upload it first
       if (thumbnailFile) {
+        setIsUploadingThumbnail(true);
         const formData = new FormData();
         formData.append("thumbnail", thumbnailFile);
 
-        const uploadResponse = await fetch("/api/upload-thumbnail", {
-          method: "POST",
-          body: formData,
-        });
+        // Create abort controller for timeout handling
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => {
+          controller.abort();
+        }, 30000); // 30 second timeout
 
-        if (!uploadResponse.ok) {
-          throw new Error("Failed to upload thumbnail");
+        try {
+          const uploadResponse = await fetch("/api/upload-thumbnail", {
+            method: "POST",
+            body: formData,
+            signal: controller.signal,
+          });
+
+          clearTimeout(timeoutId);
+
+          if (!uploadResponse.ok) {
+            throw new Error("Failed to upload thumbnail");
+          }
+
+          const { url } = await uploadResponse.json();
+          data.thumbnailUrl = url;
+        } catch (error: any) {
+          clearTimeout(timeoutId);
+          if (error.name === 'AbortError') {
+            throw new Error("Upload timeout - please try with a smaller image or check your connection");
+          }
+          throw error;
+        } finally {
+          setIsUploadingThumbnail(false);
         }
-
-        const { url } = await uploadResponse.json();
-        data.thumbnailUrl = url;
       }
 
       try {
@@ -774,10 +795,15 @@ export default function CastForm({ isEditing = false, initialData = null }: Cast
 
         <Button
           type="submit"
-          disabled={isLoading || isSubmitting} // Disable button during submission
+          disabled={isLoading || isSubmitting || isUploadingThumbnail} // Disable button during submission or upload
           className="w-full"
         >
-          {isLoading || isSubmitting ? (
+          {isUploadingThumbnail ? (
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              Uploading image...
+            </>
+          ) : isLoading || isSubmitting ? (
             <>
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               {isEditing ? "Updating..." : "Sharing..."}
