@@ -27,7 +27,7 @@ const testTypes = [
 ];
 
 // Function to execute automatic testing
-async function executeAutomaticTest() {
+export async function executeAutomaticTest() {
   try {
     const testType = testTypes[currentTestIndex];
     currentTestIndex = (currentTestIndex + 1) % testTypes.length;
