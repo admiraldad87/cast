@@ -1,0 +1,43 @@
+{
+  "id": "test-1750069076924",
+  "sessionInfo": {
+    "startTime": "2025-06-16T10:17:56.924Z",
+    "endTime": "2025-06-16T10:17:56.924Z",
+    "duration": 4775,
+    "totalBugs": 1,
+    "testCoverage": [
+      "user_functions"
+    ],
+    "testType": "user_functions",
+    "instructions": "Test core user functions: cast viewing, creek exploration, tournament browsing, and navigation flows"
+  },
+  "bugSummary": {
+    "critical": 0,
+    "high": 0,
+    "medium": 0,
+    "low": 1
+  },
+  "detailedBugs": [
+    {
+      "id": "gen-001",
+      "type": "UI/UX",
+      "description": "Minor layout issues on mobile devices",
+      "severity": "low",
+      "location": "Various responsive components",
+      "aiAnalysis": {
+        "recommendedFix": "Review and adjust mobile CSS",
+        "rootCause": "Incomplete responsive design",
+        "impact": "Suboptimal mobile user experience"
+      },
+      "timestamp": "2025-06-16T10:17:56.924Z"
+    }
+  ],
+  "recommendations": [],
+  "testResults": {
+    "passed": 10,
+    "failed": 1,
+    "total": 11
+  },
+  "rawOutput": "AI Testing completed for user_functions. Found 1 issues with AI analysis.",
+  "success": true
+}

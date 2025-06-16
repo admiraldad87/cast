@@ -47,7 +47,10 @@ Focus on actionable technical insights for a fishing platform with tournaments, 
       }]
     });
 
-    return JSON.parse(response.content[0].text);
+    const responseText = response.content[0].text;
+    // Clean up any markdown formatting
+    const cleanText = responseText.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
+    return JSON.parse(cleanText);
   } catch (error) {
     console.error('AI analysis error:', error);
     return {
