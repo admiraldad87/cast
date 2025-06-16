@@ -213,6 +213,95 @@ class TestingReportsManager {
     }
   }
 
+  async deleteReport(filename: string): Promise<boolean> {
+    await this.ensureDirectoriesExist();
+    try {
+      await fs.unlink(path.join(this.reportsDir, filename));
+      return true;
+    } catch (error) {
+      console.error(`Error deleting report ${filename}:`, error);
+      return false;
+    }
+  }
+
+  async updateReport(filename: string, updates: any): Promise<boolean> {
+    await this.ensureDirectoriesExist();
+    try {
+      const report = await this.getReportById(filename);
+      if (!report) return false;
+
+      const updatedReport = { ...report, ...updates };
+      await fs.writeFile(
+        path.join(this.reportsDir, filename),
+        JSON.stringify(updatedReport, null, 2)
+      );
+      return true;
+    } catch (error) {
+      console.error(`Error updating report ${filename}:`, error);
+      return false;
+    }
+  }
+
+  async markBugAsFixed(filename: string, bugId: string, notes?: string): Promise<boolean> {
+    await this.ensureDirectoriesExist();
+    try {
+      const report = await this.getReportById(filename);
+      if (!report) return false;
+
+      // Update the bug in detailedBugs array
+      if (report.detailedBugs) {
+        const bugIndex = report.detailedBugs.findIndex((bug: any) => bug.id === bugId);
+        if (bugIndex !== -1) {
+          report.detailedBugs[bugIndex].status = 'fixed';
+          report.detailedBugs[bugIndex].fixedAt = new Date().toISOString();
+          if (notes) {
+            report.detailedBugs[bugIndex].fixNotes = notes;
+          }
+        }
+      }
+
+      await fs.writeFile(
+        path.join(this.reportsDir, filename),
+        JSON.stringify(report, null, 2)
+      );
+      return true;
+    } catch (error) {
+      console.error(`Error marking bug as fixed in ${filename}:`, error);
+      return false;
+    }
+  }
+
+  async addBugNote(filename: string, bugId: string, note: string): Promise<boolean> {
+    await this.ensureDirectoriesExist();
+    try {
+      const report = await this.getReportById(filename);
+      if (!report) return false;
+
+      // Add note to the bug in detailedBugs array
+      if (report.detailedBugs) {
+        const bugIndex = report.detailedBugs.findIndex((bug: any) => bug.id === bugId);
+        if (bugIndex !== -1) {
+          if (!report.detailedBugs[bugIndex].notes) {
+            report.detailedBugs[bugIndex].notes = [];
+          }
+          report.detailedBugs[bugIndex].notes.push({
+            text: note,
+            timestamp: new Date().toISOString()
+          });
+        }
+      }
+
+      await fs.writeFile(
+        path.join(this.reportsDir, filename),
+        JSON.stringify(report, null, 2)
+      );
+      return true;
+    } catch (error) {
+      console.error(`Error adding note to bug in ${filename}:`, error);
+      return false;
+    }
+  }
+
   async createTestingReport(testResult: any, testConfig: any): Promise<string> {
     await this.ensureDirectoriesExist();
     
@@ -494,6 +583,54 @@ router.get('/admin/screenshots/:filename', async (req, res) => {
   } catch (error) {
     console.error(`Screenshot not found: ${req.params.filename}`, error);
     res.status(404).json({ error: 'Screenshot not found' });
+  }
+});
+
+// Delete report endpoint
+router.delete('/admin/api/reports/:filename', async (req, res) => {
+  try {
+    const success = await manager.deleteReport(req.params.filename);
+    if (success) {
+      res.json({ message: 'Report deleted successfully' });
+    } else {
+      res.status(404).json({ error: 'Report not found' });
+    }
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Mark bug as fixed endpoint
+router.patch('/admin/api/reports/:filename/bugs/:bugId/fix', async (req, res) => {
+  try {
+    const { notes } = req.body;
+    const success = await manager.markBugAsFixed(req.params.filename, req.params.bugId, notes);
+    if (success) {
+      res.json({ message: 'Bug marked as fixed' });
+    } else {
+      res.status(404).json({ error: 'Report or bug not found' });
+    }
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Add bug note endpoint
+router.post('/admin/api/reports/:filename/bugs/:bugId/notes', async (req, res) => {
+  try {
+    const { note } = req.body;
+    if (!note || note.trim() === '') {
+      return res.status(400).json({ error: 'Note text is required' });
+    }
+    
+    const success = await manager.addBugNote(req.params.filename, req.params.bugId, note.trim());
+    if (success) {
+      res.json({ message: 'Note added successfully' });
+    } else {
+      res.status(404).json({ error: 'Report or bug not found' });
+    }
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
   }
 });
 

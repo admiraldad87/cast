@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { AlertTriangle, Bug, TrendingUp, FileText, Download, RefreshCw, Play, Square, Clock, CheckCircle, XCircle, Eye, ExternalLink, Target, Zap, MessageSquare } from 'lucide-react';
+import { AlertTriangle, Bug, TrendingUp, FileText, Download, RefreshCw, Play, Square, Clock, CheckCircle, XCircle, Eye, ExternalLink, Target, Zap, MessageSquare, Trash2, Edit, Check } from 'lucide-react';
 
 interface BugReport {
   id: string;
@@ -98,6 +98,13 @@ export default function TestingReports() {
   const [customTestInstructions, setCustomTestInstructions] = useState('');
   const [lastTestResults, setLastTestResults] = useState<any>(null);
   const [isManualTestRunning, setIsManualTestRunning] = useState(false);
+  
+  // Report management state
+  const [noteDialogOpen, setNoteDialogOpen] = useState(false);
+  const [fixDialogOpen, setFixDialogOpen] = useState(false);
+  const [selectedBug, setSelectedBug] = useState<{bug: BugReport, reportFilename: string} | null>(null);
+  const [noteText, setNoteText] = useState('');
+  const [fixNotes, setFixNotes] = useState('');
 
   const predefinedTests = [
     {
