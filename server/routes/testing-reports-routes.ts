@@ -966,6 +966,8 @@ router.post('/admin/api/manual-test', async (req, res) => {
       }
     }
   } catch (error: any) {
+    executionStatus.isRunning = false;
+    executionStatus.currentJobId = null;
     res.status(500).json({ error: error.message });
   }
 });
