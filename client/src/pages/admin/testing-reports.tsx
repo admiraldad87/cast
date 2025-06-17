@@ -957,15 +957,46 @@ export default function TestingReports() {
                         
                         {bug.aiAnalysis && (
                           <div className="mb-3 p-3 bg-blue-50 rounded-md">
-                            <p className="text-sm font-medium text-blue-800">AI Recommendation:</p>
-                            <p className="text-sm text-blue-700">
-                              {typeof bug.aiAnalysis.recommendedFix === 'string' 
-                                ? bug.aiAnalysis.recommendedFix 
-                                : typeof bug.aiAnalysis.recommendedFix === 'object'
-                                ? JSON.stringify(bug.aiAnalysis.recommendedFix, null, 2)
-                                : 'No recommendation available'
-                              }
-                            </p>
+                            <p className="text-sm font-medium text-blue-800 mb-2">AI Recommendation:</p>
+                            {typeof bug.aiAnalysis.recommendedFix === 'string' ? (
+                              <p className="text-sm text-blue-700">{bug.aiAnalysis.recommendedFix}</p>
+                            ) : typeof bug.aiAnalysis.recommendedFix === 'object' ? (
+                              <div className="space-y-2">
+                                {bug.aiAnalysis.recommendedFix.immediate && (
+                                  <div>
+                                    <p className="text-xs font-semibold text-blue-800 mb-1">Immediate Actions:</p>
+                                    <ul className="text-xs text-blue-700 list-disc list-inside space-y-1">
+                                      {bug.aiAnalysis.recommendedFix.immediate.map((action, idx) => (
+                                        <li key={idx}>{action}</li>
+                                      ))}
+                                    </ul>
+                                  </div>
+                                )}
+                                {bug.aiAnalysis.recommendedFix.shortTerm && (
+                                  <div>
+                                    <p className="text-xs font-semibold text-blue-800 mb-1">Short-term Actions:</p>
+                                    <ul className="text-xs text-blue-700 list-disc list-inside space-y-1">
+                                      {bug.aiAnalysis.recommendedFix.shortTerm.map((action, idx) => (
+                                        <li key={idx}>{action}</li>
+                                      ))}
+                                    </ul>
+                                  </div>
+                                )}
+                                {bug.aiAnalysis.recommendedFix.testing && (
+                                  <div>
+                                    <p className="text-xs font-semibold text-blue-800 mb-1">Testing Strategy:</p>
+                                    <p className="text-xs text-blue-700">{bug.aiAnalysis.recommendedFix.testing}</p>
+                                  </div>
+                                )}
+                                {(!bug.aiAnalysis.recommendedFix.immediate && !bug.aiAnalysis.recommendedFix.shortTerm && !bug.aiAnalysis.recommendedFix.testing) && (
+                                  <pre className="text-xs text-blue-700 whitespace-pre-wrap">
+                                    {JSON.stringify(bug.aiAnalysis.recommendedFix, null, 2)}
+                                  </pre>
+                                )}
+                              </div>
+                            ) : (
+                              <p className="text-sm text-blue-700">No recommendation available</p>
+                            )}
                           </div>
                         )}
 
