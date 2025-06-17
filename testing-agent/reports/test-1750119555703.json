@@ -1,0 +1,43 @@
+{
+  "id": "test-1750119555703",
+  "sessionInfo": {
+    "startTime": "2025-06-17T00:19:15.703Z",
+    "endTime": "2025-06-17T00:19:15.703Z",
+    "duration": 2840,
+    "totalBugs": 1,
+    "testCoverage": [
+      "critical errors"
+    ],
+    "testType": "critical errors",
+    "instructions": "Please find critical errors"
+  },
+  "bugSummary": {
+    "critical": 0,
+    "high": 0,
+    "medium": 0,
+    "low": 1
+  },
+  "detailedBugs": [
+    {
+      "id": "gen-001",
+      "type": "UI/UX",
+      "description": "Minor layout issues on mobile devices",
+      "severity": "low",
+      "location": "Various responsive components",
+      "aiAnalysis": {
+        "recommendedFix": "Review and adjust mobile CSS",
+        "rootCause": "Incomplete responsive design",
+        "impact": "Suboptimal mobile user experience"
+      },
+      "timestamp": "2025-06-17T00:19:15.703Z"
+    }
+  ],
+  "recommendations": [],
+  "testResults": {
+    "passed": 10,
+    "failed": 1,
+    "total": 11
+  },
+  "rawOutput": "AI Testing completed for critical errors. Found 1 issues with AI analysis.",
+  "success": true
+}
