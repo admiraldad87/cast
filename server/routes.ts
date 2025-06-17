@@ -382,7 +382,6 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   app.use(popularCreeksRoutes);
   app.use(bassCoinsLeaderboardRoutes);
   app.use(tutorialsLatestRoutes);
-  app.use(creatorProfileRoutes);
   
   // Register merchandise sources admin routes
   app.use('/api/admin/merchandise-sources', merchandiseSourcesRoutes);
