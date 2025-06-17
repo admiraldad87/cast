@@ -392,6 +392,39 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   // Register testing reports routes
   app.use(testingReportsRoutes);
   
+  // JWT Login endpoint for API token access
+  app.post('/api/jwt-login', async (req, res) => {
+    const { username, password } = req.body;
+    
+    if (!username || !password) {
+      return res.status(400).json({ error: 'Username and password required' });
+    }
+    
+    try {
+      const { loginUser } = await import('./jwt-auth');
+      const result = await loginUser(username, password);
+      
+      if (result.success) {
+        res.json({
+          success: true,
+          token: result.token,
+          user: result.user
+        });
+      } else {
+        res.status(401).json({
+          success: false,
+          error: result.message
+        });
+      }
+    } catch (error: any) {
+      console.error('JWT login error:', error);
+      res.status(500).json({
+        success: false,
+        error: 'Authentication error'
+      });
+    }
+  });
+  
   // Register lure slug API routes for SEO-friendly URLs
   const lureSlugRoutes = await import('./routes/lure-slug-api');
   app.use('/api', lureSlugRoutes.default);
