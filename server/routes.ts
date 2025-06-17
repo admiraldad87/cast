@@ -9157,8 +9157,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   // Register media library routes
   app.use('/', mediaLibraryRoutes);
 
-  // Register testing reports routes
-  app.use('/', testingReportsRoutes);
+  // Testing reports routes already registered above
 
   // Cron job management API endpoints
   app.get('/api/admin/cron/jobs', async (req, res) => {
