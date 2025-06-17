@@ -726,7 +726,7 @@ router.get('/admin/api/manual-test-results', verifyToken, requireAdmin, async (r
   }
 });
 
-router.post('/admin/api/ai-analyze/:filename/:bugId', async (req, res) => {
+router.post('/admin/api/ai-analyze/:filename/:bugId', verifyToken, requireAdmin, async (req, res) => {
   try {
     const report = await manager.getReportById(req.params.filename);
     const bug = report.bugs?.find((b: any) => b.id === req.params.bugId);
@@ -744,7 +744,7 @@ router.post('/admin/api/ai-analyze/:filename/:bugId', async (req, res) => {
 });
 
 // Manual AI testing endpoint
-router.post('/admin/api/manual-test', requireAdmin, async (req, res) => {
+router.post('/admin/api/manual-test', verifyToken, requireAdmin, async (req, res) => {
   try {
     const { testType, instructions } = req.body;
     
