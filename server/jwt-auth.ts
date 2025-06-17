@@ -57,7 +57,8 @@ export const crypto = {
 export function generateToken(user: any) {
   // Create a sanitized user object (without password)
   const tokenUser = {
-    id: user.id,
+    userId: user.id, // Use userId for consistency
+    id: user.id,     // Keep id for backward compatibility
     username: user.username,
     email: user.email,
     isAdmin: user.isAdmin || false,
