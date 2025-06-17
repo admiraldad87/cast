@@ -153,10 +153,20 @@ export default function TestingReports() {
       setLoading(true);
       
       const response = await apiRequest('GET', '/admin/api/reports');
-      console.log('API Response:', response);
+      console.log('Raw Response:', response);
+      
+      // Parse JSON if it's a Response object
+      let data;
+      if (response instanceof Response) {
+        data = await response.json();
+      } else {
+        data = response;
+      }
+      
+      console.log('Parsed data:', data);
       
       // Ensure we have an array
-      const data = Array.isArray(response) ? response : [];
+      data = Array.isArray(data) ? data : [];
       console.log('Processed data:', data);
       
       // Calculate overview stats

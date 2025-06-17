@@ -1,0 +1,156 @@
+{
+  "id": "report-1750127196953",
+  "timestamp": "2025-06-17T02:26:36.953Z",
+  "testType": "full_platform_audit",
+  "testConfig": {
+    "testId": "manual-test-1750127177878",
+    "testType": "full_platform_audit",
+    "instructions": "Perform a comprehensive audit of all platform features including authentication, content creation, payment systems, admin controls, and user interactions. Test as a logged-in user and identify any bugs or issues.",
+    "timestamp": "2025-06-17T02:26:17.878Z",
+    "focusArea": "full_platform_audit",
+    "customInstructions": "Perform a comprehensive audit of all platform features including authentication, content creation, payment systems, admin controls, and user interactions. Test as a logged-in user and identify any bugs or issues."
+  },
+  "summary": {
+    "totalTests": 4,
+    "passed": 2,
+    "failed": 2,
+    "successRate": 50,
+    "duration": 323,
+    "bugsFound": 2
+  },
+  "bugs": [
+    {
+      "id": "api-tournament-api-authentication",
+      "type": "API Response Error",
+      "severity": "medium",
+      "description": "Tournament API Authentication returned unexpected status 403",
+      "location": "http://localhost:5000/api/tournaments",
+      "expectedStatus": [
+        200,
+        401
+      ],
+      "actualStatus": 403,
+      "aiAnalysis": {
+        "analysis": "```json\n{\n  \"analysis\": {\n    \"technical\": \"The Tournament API is returning HTTP 403 (Forbidden) instead of expected 200 (success) or 401 (unauthorized). This indicates the request is authenticated but lacks sufficient permissions to access tournament resources. The issue suggests a role-based access control (RBAC) problem where the authenticated user doesn't have the required permissions for tournament operations.\",\n    \"context\": \"In a fishing tournament platform, this could prevent users from",
+        "severity": "medium",
+        "recommendedFix": "Review the detailed analysis above",
+        "rootCause": "Analysis provided in text format"
+      },
+      "timestamp": "2025-06-17T02:26:36.468Z",
+      "status": "open",
+      "reportedAt": "2025-06-17T02:26:36.468Z",
+      "priority": "medium",
+      "estimatedFixTime": "1-2 days"
+    },
+    {
+      "id": "api-user-authentication-flow",
+      "type": "API Response Error",
+      "severity": "medium",
+      "description": "User Authentication Flow returned unexpected status 404",
+      "location": "http://localhost:5000/api/auth/profile",
+      "expectedStatus": [
+        401
+      ],
+      "actualStatus": 404,
+      "aiAnalysis": {
+        "analysis": {
+          "technicalDetails": "API endpoint /api/auth/profile is returning HTTP 404 (Not Found) instead of expected 401 (Unauthorized), indicating a routing or endpoint configuration issue rather than proper authentication handling",
+          "context": "In a fishing platform, user profile authentication is critical for accessing tournament registrations, cast submissions, and personal fishing statistics",
+          "symptoms": [
+            "Authentication middleware may not be properly configured",
+            "Route handler missing or incorrectly mapped",
+            "API versioning conflict possible",
+            "Server-side routing table misconfiguration"
+          ],
+          "dataFlow": "User attempts to access profile → API router fails to find endpoint → Returns 404 instead of processing authentication logic"
+        },
+        "severity": "high",
+        "rootCause": {
+          "primary": "Missing or misconfigured API route handler for /api/auth/profile endpoint",
+          "secondary": [
+            "Authentication middleware not properly attached to route",
+            "Route definition syntax error or typo",
+            "API gateway/proxy configuration redirecting to non-existent endpoint",
+            "Database connection failure causing route handler to not register"
+          ]
+        },
+        "impact": {
+          "business": [
+            "Users cannot access tournament dashboards or register for competitions",
+            "Cast logging and fishing statistics become inaccessible",
+            "User retention may decrease due to broken authentication flow",
+            "Tournament organizers cannot verify participant credentials"
+          ],
+          "user": [
+            "Complete inability to access personalized fishing data",
+            "Frustration with broken login experience",
+            "Potential data loss if users cannot sync their catches",
+            "Inability to view tournament standings and achievements"
+          ],
+          "technical": "Authentication system appears completely broken from user perspective"
+        },
+        "recommendedFix": {
+          "immediate": [
+            "Verify route definition exists in API router configuration",
+            "Check server logs for route registration errors during startup",
+            "Validate authentication middleware is properly attached to /api/auth/profile route",
+            "Test endpoint accessibility directly via server debugging tools"
+          ],
+          "implementation": [
+            "Add/fix route handler: app.get('/api/auth/profile', authenticateToken, getUserProfile)",
+            "Ensure authentication middleware returns 401 for invalid tokens",
+            "Implement proper error handling for database connection failures",
+            "Add route existence validation in API health checks"
+          ],
+          "validation": [
+            "Test with valid JWT token - should return 200 with user profile",
+            "Test with invalid/expired token - should return 401 Unauthorized",
+            "Test with no token - should return 401 Unauthorized",
+            "Verify tournament and cast data accessibility after profile authentication"
+          ]
+        },
+        "preventionStrategy": {
+          "codeQuality": [
+            "Implement comprehensive API route testing in CI/CD pipeline",
+            "Add route registration validation during application startup",
+            "Use API documentation tools (Swagger/OpenAPI) to maintain endpoint contracts"
+          ],
+          "monitoring": [
+            "Set up alerts for 404 responses on critical authentication endpoints",
+            "Monitor authentication success/failure rates in real-time",
+            "Track user profile access patterns to detect routing issues early"
+          ],
+          "development": [
+            "Mandatory API endpoint testing before deployment",
+            "Code review checklist including route configuration verification",
+            "Integration tests covering complete user authentication flows for fishing platform features",
+            "Automated smoke tests for all tournament and cast management endpoints"
+          ]
+        }
+      },
+      "timestamp": "2025-06-17T02:26:36.953Z",
+      "status": "open",
+      "reportedAt": "2025-06-17T02:26:36.953Z",
+      "priority": "medium",
+      "estimatedFixTime": "1-2 days"
+    }
+  ],
+  "bugCategories": {
+    "bySeverity": {
+      "critical": 0,
+      "high": 0,
+      "medium": 2,
+      "low": 0
+    },
+    "byType": {
+      "API Response Error": 2
+    }
+  },
+  "recommendations": [],
+  "testOutput": "Completed full_platform_audit testing. Found 2 issues, 2 tests passed.",
+  "metadata": {
+    "generatedBy": "AI Testing System",
+    "version": "2.0",
+    "environment": "development"
+  }
+}
