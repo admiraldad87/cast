@@ -4,6 +4,7 @@ import path from 'path';
 import { spawn } from 'child_process';
 import Anthropic from '@anthropic-ai/sdk';
 import fetch from 'node-fetch';
+import { verifyToken } from '../jwt-auth';
 
 // Admin authentication middleware
 const requireAdmin = (req: any, res: any, next: any) => {
@@ -608,7 +609,7 @@ class TestingReportsManager {
 const manager = new TestingReportsManager();
 
 // Routes with admin authentication
-router.get('/admin/api/reports', requireAdmin, async (req, res) => {
+router.get('/admin/api/reports', verifyToken, requireAdmin, async (req, res) => {
   try {
     const reports = await manager.getAllReports();
     res.json(reports);
@@ -618,7 +619,7 @@ router.get('/admin/api/reports', requireAdmin, async (req, res) => {
   }
 });
 
-router.get('/admin/api/reports/:filename', requireAdmin, async (req, res) => {
+router.get('/admin/api/reports/:filename', verifyToken, requireAdmin, async (req, res) => {
   try {
     const report = await manager.getReportById(req.params.filename);
     res.json(report);
