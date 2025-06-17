@@ -660,10 +660,18 @@ router.put('/admin/api/reports/:filename', verifyToken, requireAdmin, async (req
   }
 });
 
-router.post('/admin/api/reports/:filename/bugs/:bugId/fix', verifyToken, requireAdmin, async (req, res) => {
+router.patch('/admin/api/reports/:filename/bugs/:bugId/fix', verifyToken, requireAdmin, async (req, res) => {
   try {
+    console.log('PATCH route hit - marking bug as fixed');
+    console.log('Filename:', req.params.filename);
+    console.log('Bug ID:', req.params.bugId);
+    console.log('Request body:', req.body);
+    
     const { notes } = req.body;
     const success = await manager.markBugAsFixed(req.params.filename, req.params.bugId, notes);
+    
+    console.log('Mark bug as fixed result:', success);
+    
     if (success) {
       res.json({ success: true });
     } else {
