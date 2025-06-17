@@ -814,7 +814,14 @@ export default function TestingReports() {
                                 {bug.aiAnalysis && (
                                   <div className="mt-2 p-2 bg-blue-50 rounded-md">
                                     <p className="text-xs sm:text-sm font-medium text-blue-800">AI Recommendation:</p>
-                                    <p className="text-xs sm:text-sm text-blue-700">{bug.aiAnalysis.recommendedFix}</p>
+                                    <p className="text-xs sm:text-sm text-blue-700">
+                                      {typeof bug.aiAnalysis.recommendedFix === 'string' 
+                                        ? bug.aiAnalysis.recommendedFix 
+                                        : typeof bug.aiAnalysis.recommendedFix === 'object'
+                                        ? JSON.stringify(bug.aiAnalysis.recommendedFix, null, 2)
+                                        : 'No recommendation available'
+                                      }
+                                    </p>
                                   </div>
                                 )}
                               </div>
@@ -951,7 +958,14 @@ export default function TestingReports() {
                         {bug.aiAnalysis && (
                           <div className="mb-3 p-3 bg-blue-50 rounded-md">
                             <p className="text-sm font-medium text-blue-800">AI Recommendation:</p>
-                            <p className="text-sm text-blue-700">{bug.aiAnalysis.recommendedFix}</p>
+                            <p className="text-sm text-blue-700">
+                              {typeof bug.aiAnalysis.recommendedFix === 'string' 
+                                ? bug.aiAnalysis.recommendedFix 
+                                : typeof bug.aiAnalysis.recommendedFix === 'object'
+                                ? JSON.stringify(bug.aiAnalysis.recommendedFix, null, 2)
+                                : 'No recommendation available'
+                              }
+                            </p>
                           </div>
                         )}
 
@@ -1367,13 +1381,31 @@ export default function TestingReports() {
                             <div className="bg-blue-50 rounded-md p-3 mt-3">
                               <p className="text-sm font-medium text-blue-800 mb-1">AI Analysis:</p>
                               <p className="text-sm text-blue-700 mb-2">
-                                <strong>Root Cause:</strong> {bug.aiAnalysis.rootCause}
+                                <strong>Root Cause:</strong> {
+                                  typeof bug.aiAnalysis.rootCause === 'string' 
+                                    ? bug.aiAnalysis.rootCause 
+                                    : typeof bug.aiAnalysis.rootCause === 'object'
+                                    ? JSON.stringify(bug.aiAnalysis.rootCause, null, 2)
+                                    : 'No root cause analysis available'
+                                }
                               </p>
                               <p className="text-sm text-blue-700 mb-2">
-                                <strong>Impact:</strong> {bug.aiAnalysis.impact}
+                                <strong>Impact:</strong> {
+                                  typeof bug.aiAnalysis.impact === 'string' 
+                                    ? bug.aiAnalysis.impact 
+                                    : typeof bug.aiAnalysis.impact === 'object'
+                                    ? JSON.stringify(bug.aiAnalysis.impact, null, 2)
+                                    : 'No impact analysis available'
+                                }
                               </p>
                               <p className="text-sm text-blue-700">
-                                <strong>Recommended Fix:</strong> {bug.aiAnalysis.recommendedFix}
+                                <strong>Recommended Fix:</strong> {
+                                  typeof bug.aiAnalysis.recommendedFix === 'string' 
+                                    ? bug.aiAnalysis.recommendedFix 
+                                    : typeof bug.aiAnalysis.recommendedFix === 'object'
+                                    ? JSON.stringify(bug.aiAnalysis.recommendedFix, null, 2)
+                                    : 'No recommendation available'
+                                }
                               </p>
                             </div>
                           )}
