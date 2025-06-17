@@ -12,6 +12,7 @@ const router = Router();
 // Get tournaments created by the current user
 router.get('/my-tournaments', requireAuth, async (req, res) => {
   try {
+    console.log('Tournament route accessed: GET /my-tournaments');
     if (!req.user || req.user.id === -1) {
       return res.status(401).json({ error: 'Authentication required' });
     }
@@ -54,6 +55,70 @@ router.get('/my-tournaments', requireAuth, async (req, res) => {
   } catch (error) {
     console.error('Error fetching user tournaments:', error);
     res.status(500).json({ error: 'Failed to fetch tournaments' });
+  }
+});
+
+// Get specific tournament for management by owner
+router.get('/my-tournaments/:id/manage', requireAuth, async (req, res) => {
+  try {
+    console.log('Tournament route accessed: GET /my-tournaments/:id/manage');
+    if (!req.user || req.user.id === -1) {
+      return res.status(401).json({ error: 'Authentication required' });
+    }
+
+    const tournamentId = parseInt(req.params.id);
+    if (isNaN(tournamentId)) {
+      return res.status(400).json({ error: 'Invalid tournament ID' });
+    }
+
+    // Get tournament details with participant info - only if user owns the tournament
+    const tournament = await db
+      .select({
+        id: tournaments.id,
+        name: tournaments.name,
+        description: tournaments.description,
+        startDate: tournaments.startDate,
+        endDate: tournaments.endDate,
+        registrationStartDate: tournaments.registrationStartDate,
+        registrationEndDate: tournaments.registrationEndDate,
+        location: tournaments.location,
+        maxParticipants: tournaments.maxParticipants,
+        entryFee: tournaments.entryFee,
+        prizePool: tournaments.prizePool,
+        status: tournaments.status,
+        tournamentType: tournaments.tournamentType,
+        logoUrl: tournaments.logoUrl,
+        bannerUrl: tournaments.bannerUrl,
+        isPrivate: tournaments.isPrivate,
+        rules: tournaments.rules,
+        paymentMethod: tournaments.paymentMethod,
+        requiresPayment: tournaments.requiresPayment,
+        paymentInstructions: tournaments.paymentInstructions,
+        createdBy: tournaments.createdBy,
+        createdAt: tournaments.createdAt,
+        updatedAt: tournaments.updatedAt,
+        creekId: tournaments.creekId,
+        isAdminOnly: tournaments.isAdminOnly,
+        paymentMethods: tournaments.paymentMethods,
+        communicationMethods: tournaments.communicationMethods,
+        stripeProductId: tournaments.stripeProductId,
+        paypalButtonId: tournaments.paypalButtonId
+      })
+      .from(tournaments)
+      .where(and(
+        eq(tournaments.id, tournamentId),
+        eq(tournaments.createdBy, req.user.id)
+      ))
+      .limit(1);
+
+    if (tournament.length === 0) {
+      return res.status(404).json({ error: 'Tournament not found or access denied' });
+    }
+
+    res.json(tournament[0]);
+  } catch (error) {
+    console.error('Error fetching tournament for management:', error);
+    res.status(500).json({ error: 'Failed to fetch tournament' });
   }
 });
 

@@ -42,6 +42,38 @@ router.get('/my-tournaments', async (req, res) => {
 // Public endpoint for individual tournament details
 router.get('/:id', async (req, res) => {
   try {
+    // Explicitly reject paths that should be handled by specific routes
+    if (req.params.id === 'my-tournaments' || req.params.id === 'public') {
+      return res.status(404).json({ error: 'Route not found' });
+    }
+
+    const tournamentId = parseInt(req.params.id);
+    if (isNaN(tournamentId)) {
+      return res.status(400).json({ error: 'Invalid tournament ID' });
+    }
+
+    const tournament = await db.select()
+      .from(tournaments)
+      .where(and(
+        eq(tournaments.id, tournamentId),
+        eq(tournaments.isPrivate, false)
+      ))
+      .limit(1);
+
+    if (tournament.length === 0) {
+      return res.status(404).json({ error: 'Tournament not found' });
+    }
+
+    res.json(tournament[0]);
+  } catch (error) {
+    console.error('Error fetching tournament:', error);
+    res.status(500).json({ error: 'Failed to fetch tournament' });
+  }
+});
+
+// Get specific tournament for management by owner
+router.get('/my-tournaments/:id/manage', async (req, res) => {
+  try {
     const tournamentId = parseInt(req.params.id);
     if (isNaN(tournamentId)) {
       return res.status(400).json({ error: 'Invalid tournament ID' });
