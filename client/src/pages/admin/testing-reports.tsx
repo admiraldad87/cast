@@ -723,6 +723,7 @@ export default function TestingReports() {
       <Tabs defaultValue="critical" className="space-y-4">
         <TabsList>
           <TabsTrigger value="critical">Critical Issues</TabsTrigger>
+          <TabsTrigger value="bugs">Bugs</TabsTrigger>
           <TabsTrigger value="reports">All Reports</TabsTrigger>
           <TabsTrigger value="manual">Manual Testing</TabsTrigger>
           <TabsTrigger value="search">Search & Filter</TabsTrigger>
@@ -868,6 +869,144 @@ export default function TestingReports() {
                 </CardContent>
               </Card>
             )}
+          </div>
+        </TabsContent>
+
+        <TabsContent value="bugs" className="space-y-4">
+          <h2 className="text-xl font-semibold">All Bugs</h2>
+          <div className="space-y-4">
+            {(() => {
+              // Create a map to deduplicate bugs by ID and track which reports found them
+              const bugMap = new Map();
+              
+              dashboardData.recentReports.forEach(report => {
+                (report.bugs || []).forEach(bug => {
+                  const bugId = bug.id || `${bug.type}-${bug.description}`.slice(0, 50);
+                  if (bugMap.has(bugId)) {
+                    bugMap.get(bugId).foundInReports.push({
+                      reportId: report.id,
+                      filename: report.filename,
+                      timestamp: report.timestamp
+                    });
+                  } else {
+                    bugMap.set(bugId, {
+                      ...bug,
+                      bugId,
+                      foundInReports: [{
+                        reportId: report.id,
+                        filename: report.filename,
+                        timestamp: report.timestamp
+                      }],
+                      occurrenceCount: 1
+                    });
+                  }
+                });
+              });
+
+              const uniqueBugs = Array.from(bugMap.values()).sort((a, b) => {
+                const severityOrder = { critical: 0, high: 1, medium: 2, low: 3 };
+                return severityOrder[a.severity] - severityOrder[b.severity];
+              });
+
+              if (uniqueBugs.length === 0) {
+                return (
+                  <Card>
+                    <CardContent className="p-8 text-center">
+                      <Bug className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                      <h3 className="text-lg font-medium text-gray-900 mb-2">No Bugs Found</h3>
+                      <p className="text-gray-600">No bugs have been detected in the testing reports.</p>
+                    </CardContent>
+                  </Card>
+                );
+              }
+
+              return uniqueBugs.map((bug, index) => (
+                <Card key={bug.bugId} className={`border-l-4 ${
+                  bug.severity === 'critical' ? 'border-l-red-500' :
+                  bug.severity === 'high' ? 'border-l-orange-500' :
+                  bug.severity === 'medium' ? 'border-l-yellow-500' :
+                  'border-l-green-500'
+                }`}>
+                  <CardContent className="p-4">
+                    <div className="flex justify-between items-start mb-4">
+                      <div className="flex-1">
+                        <div className="flex flex-wrap items-center gap-2 mb-2">
+                          <Badge className={getSeverityColor(bug.severity)}>
+                            {bug.severity.toUpperCase()}
+                          </Badge>
+                          <Badge variant="outline">
+                            {bug.type?.replace(/_/g, ' ') || 'Unknown Type'}
+                          </Badge>
+                          <Badge variant="secondary">
+                            Found {bug.foundInReports.length} time{bug.foundInReports.length !== 1 ? 's' : ''}
+                          </Badge>
+                        </div>
+                        <h3 className="font-semibold mb-2 text-lg">
+                          {bug.description || 'No description available'}
+                        </h3>
+                        <p className="text-sm text-gray-600 mb-3">
+                          Location: {bug.location || 'Location not specified'}
+                        </p>
+                        
+                        {bug.aiAnalysis && (
+                          <div className="mb-3 p-3 bg-blue-50 rounded-md">
+                            <p className="text-sm font-medium text-blue-800">AI Recommendation:</p>
+                            <p className="text-sm text-blue-700">{bug.aiAnalysis.recommendedFix}</p>
+                          </div>
+                        )}
+
+                        <div className="border-t pt-3">
+                          <p className="text-sm font-medium text-gray-700 mb-2">Found in Reports:</p>
+                          <div className="space-y-1">
+                            {bug.foundInReports.map((reportRef, idx) => (
+                              <div key={idx} className="flex items-center justify-between text-xs bg-gray-50 p-2 rounded">
+                                <span className="font-mono text-gray-600">
+                                  {reportRef.filename || reportRef.reportId}
+                                </span>
+                                <span className="text-gray-500">
+                                  {reportRef.timestamp ? new Date(reportRef.timestamp).toLocaleString() : 'Unknown date'}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                      
+                      <div className="flex flex-col space-y-2 ml-4">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            setSelectedBug({ 
+                              bug, 
+                              reportFilename: bug.foundInReports[0]?.filename || 'unknown' 
+                            });
+                            setFixDialogOpen(true);
+                          }}
+                        >
+                          <Check className="h-3 w-3 mr-1" />
+                          Mark Fixed
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            setSelectedBug({ 
+                              bug, 
+                              reportFilename: bug.foundInReports[0]?.filename || 'unknown' 
+                            });
+                            setNoteDialogOpen(true);
+                          }}
+                        >
+                          <MessageSquare className="h-3 w-3 mr-1" />
+                          Add Note
+                        </Button>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ));
+            })()}
           </div>
         </TabsContent>
 
