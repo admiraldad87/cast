@@ -611,7 +611,10 @@ const manager = new TestingReportsManager();
 // Routes with admin authentication
 router.get('/admin/api/reports', verifyToken, requireAdmin, async (req, res) => {
   try {
+    console.log('GET /admin/api/reports - Fetching reports...');
     const reports = await manager.getAllReports();
+    console.log('Reports found:', reports.length);
+    console.log('First report structure:', reports[0] ? Object.keys(reports[0]) : 'No reports');
     res.json(reports);
   } catch (error: any) {
     console.error('Error fetching reports:', error);
