@@ -739,7 +739,7 @@ export default function TestingReports() {
                 );
               })
               .map((report, index) => {
-                const criticalAndHighBugs = (report.detailedBugs || []).filter(
+                const criticalAndHighBugs = (report.bugs || []).filter(
                   bug => (bug.severity === 'critical' || bug.severity === 'high') && bug.status !== 'fixed'
                 );
                 
@@ -753,20 +753,18 @@ export default function TestingReports() {
                               REPORT: {criticalAndHighBugs.length} CRITICAL/HIGH ISSUES
                             </Badge>
                             <span className="text-sm text-gray-600">
-                              {report.sessionInfo?.startTime 
-                                ? new Date(report.sessionInfo.startTime).toLocaleString()
-                                : report.timestamp 
+                              {report.timestamp 
                                 ? new Date(report.timestamp).toLocaleString()
                                 : 'Unknown Date'
                               }
                             </span>
                           </div>
                           <h3 className="font-semibold mb-1">
-                            Test Session Report - {report.sessionInfo?.totalBugs || 0} Total Bugs
+                            Test Session Report - {report.summary?.bugsFound || report.bugs?.length || 0} Total Bugs
                           </h3>
                           <p className="text-sm text-gray-600 mb-2">
-                            Duration: {report.sessionInfo?.duration 
-                              ? Math.round(report.sessionInfo.duration / 1000) 
+                            Duration: {report.summary?.duration 
+                              ? Math.round(report.summary.duration / 1000) 
                               : 0
                             }s
                           </p>
@@ -859,7 +857,7 @@ export default function TestingReports() {
             }
             
             {dashboardData.recentReports.filter(report => {
-              const reportBugs = report.detailedBugs || [];
+              const reportBugs = report.bugs || [];
               return reportBugs.some(bug => bug.severity === 'critical' || bug.severity === 'high');
             }).length === 0 && (
               <Card>
@@ -886,36 +884,34 @@ export default function TestingReports() {
                           TESTING REPORT
                         </Badge>
                         <span className="text-sm text-gray-600">
-                          {report.sessionInfo?.startTime 
-                            ? new Date(report.sessionInfo.startTime).toLocaleString()
-                            : report.timestamp 
+                          {report.timestamp 
                             ? new Date(report.timestamp).toLocaleString()
                             : 'Unknown Date'
                           }
                         </span>
                       </div>
                       <h3 className="font-semibold mb-1">
-                        Test Session - {report.sessionInfo?.totalBugs || 0} Bugs Found
+                        Test Session - {report.summary?.bugsFound || report.bugs?.length || 0} Bugs Found
                       </h3>
                       <p className="text-sm text-gray-600 mb-2">
-                        Duration: {report.sessionInfo?.duration 
-                          ? Math.round(report.sessionInfo.duration / 1000) 
+                        Duration: {report.summary?.duration 
+                          ? Math.round(report.summary.duration / 1000) 
                           : 0
                         }s
                       </p>
                       <div className="mt-3 p-3 bg-gray-50 rounded-md">
                         <div className="flex space-x-4">
                           <span className="text-sm text-red-600">
-                            Critical: {report.bugSummary?.critical || 0}
+                            Critical: {report.bugCategories?.critical || 0}
                           </span>
                           <span className="text-sm text-orange-600">
-                            High: {report.bugSummary?.high || 0}
+                            High: {report.bugCategories?.high || 0}
                           </span>
                           <span className="text-sm text-yellow-600">
-                            Medium: {report.bugSummary?.medium || 0}
+                            Medium: {report.bugCategories?.medium || 0}
                           </span>
                           <span className="text-sm text-green-600">
-                            Low: {report.bugSummary?.low || 0}
+                            Low: {report.bugCategories?.low || 0}
                           </span>
                         </div>
                       </div>
