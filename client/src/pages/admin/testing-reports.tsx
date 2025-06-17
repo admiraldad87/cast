@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { AlertTriangle, Bug, TrendingUp, FileText, Download, RefreshCw, Play, Square, Clock, CheckCircle, XCircle, Eye, ExternalLink, Target, Zap, MessageSquare, Trash2, Edit, Check } from 'lucide-react';
+import { apiRequest } from '@/lib/queryClient';
 
 interface BugReport {
   id: string;
@@ -151,19 +152,18 @@ export default function TestingReports() {
     try {
       setLoading(true);
       
-      const response = await fetch('/admin/api/dashboard');
-      
-      if (!response.ok) {
-        throw new Error('Testing reports server not available');
-      }
-      
-      const data = await response.json();
-      setDashboardData(data);
+      const data = await apiRequest('GET', '/admin/api/reports');
+      setDashboardData({
+        totalReports: data.length,
+        recentReports: data.slice(0, 5),
+        criticalIssues: data.flatMap(report => report.bugs?.filter(bug => bug.severity === 'critical') || []),
+        highPriorityIssues: data.flatMap(report => report.bugs?.filter(bug => bug.severity === 'high') || [])
+      });
       
       // Extract bug types for filter dropdown
       const types = new Set<string>();
-      [...data.criticalIssues, ...data.highPriorityIssues].forEach(bug => {
-        types.add(bug.type);
+      data.forEach(report => {
+        report.bugs?.forEach(bug => types.add(bug.type));
       });
       setBugTypes(Array.from(types));
       
@@ -176,11 +176,8 @@ export default function TestingReports() {
 
   const loadExecutionStatus = async () => {
     try {
-      const response = await fetch('/admin/api/status');
-      if (response.ok) {
-        const status = await response.json();
-        setExecutionStatus(status);
-      }
+      const status = await apiRequest('GET', '/admin/api/execution-status');
+      setExecutionStatus(status);
     } catch (error) {
       console.error('Failed to load execution status:', error);
     }
