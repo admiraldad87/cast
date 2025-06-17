@@ -629,7 +629,7 @@ router.get('/admin/api/reports/:filename', verifyToken, requireAdmin, async (req
   }
 });
 
-router.delete('/admin/api/reports/:filename', async (req, res) => {
+router.delete('/admin/api/reports/:filename', verifyToken, requireAdmin, async (req, res) => {
   try {
     const success = await manager.deleteReport(req.params.filename);
     if (success) {
@@ -643,7 +643,7 @@ router.delete('/admin/api/reports/:filename', async (req, res) => {
   }
 });
 
-router.put('/admin/api/reports/:filename', async (req, res) => {
+router.put('/admin/api/reports/:filename', verifyToken, requireAdmin, async (req, res) => {
   try {
     const success = await manager.updateReport(req.params.filename, req.body);
     if (success) {
@@ -657,7 +657,7 @@ router.put('/admin/api/reports/:filename', async (req, res) => {
   }
 });
 
-router.post('/admin/api/reports/:filename/bugs/:bugId/fix', async (req, res) => {
+router.post('/admin/api/reports/:filename/bugs/:bugId/fix', verifyToken, requireAdmin, async (req, res) => {
   try {
     const { notes } = req.body;
     const success = await manager.markBugAsFixed(req.params.filename, req.params.bugId, notes);
@@ -672,7 +672,7 @@ router.post('/admin/api/reports/:filename/bugs/:bugId/fix', async (req, res) => 
   }
 });
 
-router.post('/admin/api/reports/:filename/bugs/:bugId/notes', async (req, res) => {
+router.post('/admin/api/reports/:filename/bugs/:bugId/notes', verifyToken, requireAdmin, async (req, res) => {
   try {
     const { note } = req.body;
     const success = await manager.addBugNote(req.params.filename, req.params.bugId, note);
@@ -687,7 +687,7 @@ router.post('/admin/api/reports/:filename/bugs/:bugId/notes', async (req, res) =
   }
 });
 
-router.get('/admin/api/statistics', async (req, res) => {
+router.get('/admin/api/statistics', verifyToken, requireAdmin, async (req, res) => {
   try {
     const stats = await manager.getStatistics();
     res.json(stats);
@@ -697,7 +697,7 @@ router.get('/admin/api/statistics', async (req, res) => {
   }
 });
 
-router.get('/admin/api/search-bugs', async (req, res) => {
+router.get('/admin/api/search-bugs', verifyToken, requireAdmin, async (req, res) => {
   try {
     const { query, severity, type } = req.query;
     const bugs = await manager.searchBugs(query as string, severity as string, type as string);
@@ -708,7 +708,7 @@ router.get('/admin/api/search-bugs', async (req, res) => {
   }
 });
 
-router.get('/admin/api/execution-status', requireAdmin, async (req, res) => {
+router.get('/admin/api/execution-status', verifyToken, requireAdmin, async (req, res) => {
   try {
     res.json(executionStatus);
   } catch (error: any) {
@@ -717,7 +717,7 @@ router.get('/admin/api/execution-status', requireAdmin, async (req, res) => {
   }
 });
 
-router.get('/admin/api/manual-test-results', requireAdmin, async (req, res) => {
+router.get('/admin/api/manual-test-results', verifyToken, requireAdmin, async (req, res) => {
   try {
     res.json(manualTestResults);
   } catch (error: any) {
