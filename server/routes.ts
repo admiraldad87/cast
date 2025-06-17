@@ -42,14 +42,13 @@ import { registerCreatorImportRoutes } from "./routes/creator-import-routes";
 import creatorRoutes from "./routes/creator-routes";
 import mediaRoutes from "./routes/media-routes";
 import mediaLibraryRoutes from "./routes/media-library-routes";
+import testingReportsRoutes from "./routes/testing-reports-routes";
 import { faqs, insertFaqSchema } from '@shared/schema';
 
 // Import our newly created API routes
 import popularCreeksRoutes from './routes/popular-creeks';
 import bassCoinsLeaderboardRoutes from './routes/bass-coins-leaderboard';
 import tutorialsLatestRoutes from './routes/tutorials-latest';
-import testingReportsRoutes from './routes/testing-reports-routes';
-import creatorProfileRoutes from './routes/creator-profile';
 import {
   casts,
   creators,
@@ -390,6 +389,9 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   
   // Register price monitoring routes
   app.use('/api/price-monitoring', priceMonitoringRoutes);
+  
+  // Register testing reports routes
+  app.use(testingReportsRoutes);
   
   // Register lure slug API routes for SEO-friendly URLs
   const lureSlugRoutes = await import('./routes/lure-slug-api');
