@@ -78,7 +78,7 @@ async function updateLurePrices() {
         .from(lures)
         .where(and(
           eq(lures.name, catalogLure.name),
-          eq(lures.brand, catalogLure.brand)
+          eq(lures.brandId, catalogLure.brandId || 1)
         ));
 
       if (existingLure.length > 0) {
@@ -88,7 +88,7 @@ async function updateLurePrices() {
         await db.update(lurePrices)
           .set({ 
             price: catalogLure.price.toString(), 
-            lastChecked: new Date() 
+            lastCheckedAt: new Date() 
           })
           .where(and(
             eq(lurePrices.lureId, lureId),
