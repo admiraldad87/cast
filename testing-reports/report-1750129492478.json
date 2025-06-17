@@ -72,10 +72,12 @@
         }
       },
       "timestamp": "2025-06-17T03:04:52.478Z",
-      "status": "open",
+      "status": "fixed",
       "reportedAt": "2025-06-17T03:04:52.478Z",
       "priority": "medium",
-      "estimatedFixTime": "1-2 days"
+      "estimatedFixTime": "1-2 days",
+      "fixedAt": "2025-06-17T03:34:51.929Z",
+      "fixNotes": "Tournament authentication route fixed"
     },
     {
       "id": "api-user-authentication-flow",

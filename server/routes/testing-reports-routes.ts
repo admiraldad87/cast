@@ -660,6 +660,37 @@ router.put('/admin/api/reports/:filename', verifyToken, requireAdmin, async (req
   }
 });
 
+// Alternative route using encoded bug ID path
+router.patch('/admin/api/reports/:filename/bugs/*/fix', verifyToken, requireAdmin, async (req, res) => {
+  try {
+    console.log('PATCH route hit - marking bug as fixed (wildcard)');
+    console.log('Full URL path:', req.path);
+    console.log('Filename:', req.params.filename);
+    console.log('Request body:', req.body);
+    
+    // Extract bug ID from the full path since it contains special characters
+    const pathParts = req.path.split('/');
+    const bugIdIndex = pathParts.indexOf('bugs') + 1;
+    const bugId = pathParts[bugIdIndex];
+    
+    console.log('Extracted bug ID:', bugId);
+    
+    const { notes } = req.body;
+    const success = await manager.markBugAsFixed(req.params.filename, bugId, notes);
+    
+    console.log('Mark bug as fixed result:', success);
+    
+    if (success) {
+      res.json({ success: true });
+    } else {
+      res.status(404).json({ error: 'Bug not found' });
+    }
+  } catch (error: any) {
+    console.error('Error marking bug as fixed:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 router.patch('/admin/api/reports/:filename/bugs/:bugId/fix', verifyToken, requireAdmin, async (req, res) => {
   try {
     console.log('PATCH route hit - marking bug as fixed');
