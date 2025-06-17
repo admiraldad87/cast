@@ -152,10 +152,15 @@ export default function TestingReports() {
     try {
       setLoading(true);
       
-      const data = await apiRequest('GET', '/admin/api/reports');
+      const response = await apiRequest('GET', '/admin/api/reports');
+      console.log('API Response:', response);
+      
+      // Ensure we have an array
+      const data = Array.isArray(response) ? response : [];
+      console.log('Processed data:', data);
       
       // Calculate overview stats
-      const totalBugs = data.reduce((sum: any, report: any) => sum + (report.bugs?.length || 0), 0);
+      const totalBugs = data.reduce((sum: number, report: any) => sum + (report.bugs?.length || 0), 0);
       const severityCounts = { critical: 0, high: 0, medium: 0, low: 0 };
       
       data.forEach((report: any) => {
