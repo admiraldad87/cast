@@ -78,7 +78,7 @@ async function updateLurePrices() {
         .from(lures)
         .where(and(
           eq(lures.name, catalogLure.name),
-          eq(lures.brandId, catalogLure.brandId || 1)
+          eq(lures.name, catalogLure.brand)
         ));
 
       if (existingLure.length > 0) {
