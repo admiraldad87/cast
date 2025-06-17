@@ -10,6 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { AlertTriangle, Bug, TrendingUp, FileText, Download, RefreshCw, Play, Square, Clock, CheckCircle, XCircle, Eye, ExternalLink, Target, Zap, MessageSquare, Trash2, Edit, Check } from 'lucide-react';
 import { apiRequest } from '@/lib/queryClient';
+import { useToast } from '@/hooks/use-toast';
 
 interface BugReport {
   id: string;
@@ -25,6 +26,9 @@ interface BugReport {
   priority?: number;
   screenshot?: string;
   timestamp: string;
+  status?: 'open' | 'fixed';
+  fixNotes?: string;
+  fixedAt?: string;
 }
 
 interface TestingStats {
@@ -82,6 +86,7 @@ interface DetailedReport {
 }
 
 export default function TestingReports() {
+  const { toast } = useToast();
   const [dashboardData, setDashboardData] = useState<DashboardData | null>(null);
   const [executionStatus, setExecutionStatus] = useState<ExecutionStatus | null>(null);
   const [loading, setLoading] = useState(true);
@@ -351,7 +356,10 @@ export default function TestingReports() {
     try {
       const response = await fetch(`/admin/api/reports/${reportFilename}/bugs/${bugId}/fix`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('token')}`
+        },
         body: JSON.stringify({ notes })
       });
       
@@ -360,12 +368,33 @@ export default function TestingReports() {
         setFixDialogOpen(false);
         setSelectedBug(null);
         setFixNotes('');
+        
+        // Show success toast
+        toast({
+          title: "Bug Marked as Fixed",
+          description: `Bug "${bugId}" has been successfully marked as fixed.`,
+          variant: "default",
+        });
       } else {
         const errorData = await response.json();
         console.error('Failed to mark bug as fixed:', errorData);
+        
+        // Show error toast
+        toast({
+          title: "Failed to Mark Bug as Fixed",
+          description: errorData.error || "An error occurred while marking the bug as fixed.",
+          variant: "destructive",
+        });
       }
     } catch (error) {
       console.error('Error marking bug as fixed:', error);
+      
+      // Show error toast
+      toast({
+        title: "Error",
+        description: "Failed to mark bug as fixed. Please try again.",
+        variant: "destructive",
+      });
     }
   };
 
@@ -803,6 +832,11 @@ export default function TestingReports() {
                                   <Badge className={getSeverityColor(bug.severity)}>
                                     {bug.severity.toUpperCase()}
                                   </Badge>
+                                  {bug.status === 'fixed' && (
+                                    <Badge className="bg-green-100 text-green-800 border-green-300">
+                                      PATCHED
+                                    </Badge>
+                                  )}
                                   <span className="text-xs sm:text-sm text-gray-600">
                                     {bug.type?.replace(/_/g, ' ') || 'Unknown Type'}
                                   </span>
