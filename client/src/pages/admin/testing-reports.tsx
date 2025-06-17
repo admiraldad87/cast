@@ -155,11 +155,11 @@ export default function TestingReports() {
       const data = await apiRequest('GET', '/admin/api/reports');
       
       // Calculate overview stats
-      const totalBugs = data.reduce((sum, report) => sum + (report.detailedBugs?.length || 0), 0);
+      const totalBugs = data.reduce((sum: any, report: any) => sum + (report.bugs?.length || 0), 0);
       const severityCounts = { critical: 0, high: 0, medium: 0, low: 0 };
       
-      data.forEach(report => {
-        report.detailedBugs?.forEach(bug => {
+      data.forEach((report: any) => {
+        report.bugs?.forEach((bug: any) => {
           if (severityCounts[bug.severity] !== undefined) {
             severityCounts[bug.severity]++;
           }
@@ -174,8 +174,8 @@ export default function TestingReports() {
           averageBugsPerReport: data.length > 0 ? totalBugs / data.length : 0
         },
         recentReports: data.slice(0, 5),
-        criticalIssues: data.flatMap(report => report.detailedBugs?.filter(bug => bug.severity === 'critical') || []),
-        highPriorityIssues: data.flatMap(report => report.detailedBugs?.filter(bug => bug.severity === 'high') || [])
+        criticalIssues: data.flatMap((report: any) => report.bugs?.filter((bug: any) => bug.severity === 'critical') || []),
+        highPriorityIssues: data.flatMap((report: any) => report.bugs?.filter((bug: any) => bug.severity === 'high') || [])
       });
       
       // Extract bug types for filter dropdown
