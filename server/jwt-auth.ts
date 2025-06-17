@@ -217,7 +217,52 @@ export function setupJwtAuth(app: any) {
   app.use(verifyToken);
   app.use(setupJwtCompatibility);
   
-  // Add the login route
+  // Add the main login route (used by frontend)
+  app.post('/api/login', async (req: Request, res: Response) => {
+    console.log('Login request received:', { 
+      username: req.body?.username, 
+      hasPassword: !!req.body?.password 
+    });
+    
+    const { username, password } = req.body;
+    
+    if (!username || !password) {
+      console.log('Login failed: Username or password missing');
+      return res.status(400).json({ error: 'Username and password are required' });
+    }
+    
+    const result = await loginUser(username, password);
+    console.log('Login result:', { 
+      success: result.success, 
+      hasToken: !!result.token, 
+      message: result.message 
+    });
+    
+    if (result.success) {
+      // Set the token as a cookie too, for environments where that works better
+      res.cookie('token', result.token, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        maxAge: 24 * 60 * 60 * 1000 // 24 hours
+      });
+      
+      console.log('Login successful for user:', username);
+      return res.json({
+        ok: true,
+        token: result.token,
+        user: result.user
+      });
+    } else {
+      console.log('Login failed:', result.message);
+      return res.status(401).json({ 
+        error: "Authentication failed", 
+        message: result.message
+      });
+    }
+  });
+
+  // Add the alternative login route (for compatibility)
   app.post('/api/auth/login', async (req: Request, res: Response) => {
     console.log('JWT login endpoint called with body:', { 
       username: req.body?.username, 
