@@ -153,17 +153,35 @@ export default function TestingReports() {
       setLoading(true);
       
       const data = await apiRequest('GET', '/admin/api/reports');
+      
+      // Calculate overview stats
+      const totalBugs = data.reduce((sum, report) => sum + (report.detailedBugs?.length || 0), 0);
+      const severityCounts = { critical: 0, high: 0, medium: 0, low: 0 };
+      
+      data.forEach(report => {
+        report.detailedBugs?.forEach(bug => {
+          if (severityCounts[bug.severity] !== undefined) {
+            severityCounts[bug.severity]++;
+          }
+        });
+      });
+      
       setDashboardData({
-        totalReports: data.length,
+        overview: {
+          totalReports: data.length,
+          totalBugs,
+          severityCounts,
+          averageBugsPerReport: data.length > 0 ? totalBugs / data.length : 0
+        },
         recentReports: data.slice(0, 5),
-        criticalIssues: data.flatMap(report => report.bugs?.filter(bug => bug.severity === 'critical') || []),
-        highPriorityIssues: data.flatMap(report => report.bugs?.filter(bug => bug.severity === 'high') || [])
+        criticalIssues: data.flatMap(report => report.detailedBugs?.filter(bug => bug.severity === 'critical') || []),
+        highPriorityIssues: data.flatMap(report => report.detailedBugs?.filter(bug => bug.severity === 'high') || [])
       });
       
       // Extract bug types for filter dropdown
       const types = new Set<string>();
       data.forEach(report => {
-        report.bugs?.forEach(bug => types.add(bug.type));
+        report.detailedBugs?.forEach(bug => types.add(bug.type));
       });
       setBugTypes(Array.from(types));
       
