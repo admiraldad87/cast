@@ -186,18 +186,15 @@ export default function TestingReports() {
   const triggerExecution = async () => {
     try {
       setExecutionLoading(true);
-      const response = await fetch('/admin/api/execute', {
-        method: 'POST'
-      });
+      const response = await apiRequest('POST', '/admin/api/execute');
       
-      if (response.ok) {
+      if (response.success) {
         await loadExecutionStatus();
         setTimeout(() => {
           loadDashboardData(); // Refresh data after execution
         }, 2000);
       } else {
-        const error = await response.json();
-        console.error('Failed to trigger execution:', error);
+        console.error('Failed to trigger execution:', response);
       }
     } catch (error) {
       console.error('Failed to trigger execution:', error);
