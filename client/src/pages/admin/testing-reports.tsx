@@ -975,6 +975,11 @@ export default function TestingReports() {
                           <Badge className={getSeverityColor(bug.severity)}>
                             {bug.severity.toUpperCase()}
                           </Badge>
+                          {bug.status === 'fixed' && (
+                            <Badge className="bg-green-100 text-green-800 border-green-300">
+                              PATCHED
+                            </Badge>
+                          )}
                           <Badge variant="outline">
                             {bug.type?.replace(/_/g, ' ') || 'Unknown Type'}
                           </Badge>
