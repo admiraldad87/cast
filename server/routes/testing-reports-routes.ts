@@ -5,6 +5,17 @@ import { spawn } from 'child_process';
 import Anthropic from '@anthropic-ai/sdk';
 import fetch from 'node-fetch';
 
+// Admin authentication middleware
+const requireAdmin = (req: any, res: any, next: any) => {
+  if (!req.user) {
+    return res.status(401).json({ error: 'Authentication required' });
+  }
+  if (!req.user.isAdmin) {
+    return res.status(403).json({ error: 'Admin permission required' });
+  }
+  next();
+};
+
 const anthropic = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY,
 });
@@ -596,8 +607,8 @@ class TestingReportsManager {
 
 const manager = new TestingReportsManager();
 
-// Routes
-router.get('/admin/api/reports', async (req, res) => {
+// Routes with admin authentication
+router.get('/admin/api/reports', requireAdmin, async (req, res) => {
   try {
     const reports = await manager.getAllReports();
     res.json(reports);
@@ -607,7 +618,7 @@ router.get('/admin/api/reports', async (req, res) => {
   }
 });
 
-router.get('/admin/api/reports/:filename', async (req, res) => {
+router.get('/admin/api/reports/:filename', requireAdmin, async (req, res) => {
   try {
     const report = await manager.getReportById(req.params.filename);
     res.json(report);
@@ -696,7 +707,7 @@ router.get('/admin/api/search-bugs', async (req, res) => {
   }
 });
 
-router.get('/admin/api/execution-status', async (req, res) => {
+router.get('/admin/api/execution-status', requireAdmin, async (req, res) => {
   try {
     res.json(executionStatus);
   } catch (error: any) {
@@ -705,7 +716,7 @@ router.get('/admin/api/execution-status', async (req, res) => {
   }
 });
 
-router.get('/admin/api/manual-test-results', async (req, res) => {
+router.get('/admin/api/manual-test-results', requireAdmin, async (req, res) => {
   try {
     res.json(manualTestResults);
   } catch (error: any) {
@@ -732,7 +743,7 @@ router.post('/admin/api/ai-analyze/:filename/:bugId', async (req, res) => {
 });
 
 // Manual AI testing endpoint
-router.post('/admin/api/manual-test', async (req, res) => {
+router.post('/admin/api/manual-test', requireAdmin, async (req, res) => {
   try {
     const { testType, instructions } = req.body;
     
