@@ -39,6 +39,39 @@ router.get('/my-tournaments', async (req, res) => {
   }
 });
 
+// Get specific tournament for management by owner - MUST be before /:id route
+router.get('/my-tournaments/:id/manage', async (req, res) => {
+  try {
+    if (!req.user || req.user.id === -1) {
+      return res.status(401).json({ error: 'Authentication required' });
+    }
+
+    const tournamentId = parseInt(req.params.id);
+    if (isNaN(tournamentId)) {
+      return res.status(400).json({ error: 'Invalid tournament ID' });
+    }
+
+    // Get tournament details - only if user owns the tournament
+    const tournament = await db
+      .select()
+      .from(tournaments)
+      .where(and(
+        eq(tournaments.id, tournamentId),
+        eq(tournaments.createdBy, req.user.id)
+      ))
+      .limit(1);
+
+    if (tournament.length === 0) {
+      return res.status(404).json({ error: 'Tournament not found or access denied' });
+    }
+
+    res.json(tournament[0]);
+  } catch (error) {
+    console.error('Error fetching tournament for management:', error);
+    res.status(500).json({ error: 'Failed to fetch tournament' });
+  }
+});
+
 // Public endpoint for individual tournament details
 router.get('/:id', async (req, res) => {
   try {
@@ -71,32 +104,7 @@ router.get('/:id', async (req, res) => {
   }
 });
 
-// Get specific tournament for management by owner
-router.get('/my-tournaments/:id/manage', async (req, res) => {
-  try {
-    const tournamentId = parseInt(req.params.id);
-    if (isNaN(tournamentId)) {
-      return res.status(400).json({ error: 'Invalid tournament ID' });
-    }
 
-    const tournament = await db.select()
-      .from(tournaments)
-      .where(and(
-        eq(tournaments.id, tournamentId),
-        eq(tournaments.isPrivate, false)
-      ))
-      .limit(1);
-
-    if (tournament.length === 0) {
-      return res.status(404).json({ error: 'Tournament not found' });
-    }
-
-    res.json(tournament[0]);
-  } catch (error) {
-    console.error('Error fetching tournament:', error);
-    res.status(500).json({ error: 'Failed to fetch tournament' });
-  }
-});
 
 // Public endpoint for tournament participants
 router.get('/:id/participants', async (req, res) => {
