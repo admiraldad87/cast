@@ -146,6 +146,42 @@ router.post('/reset-password', async (req, res) => {
   }
 });
 
+// Get user profile
+router.get('/profile', async (req, res) => {
+  try {
+    if (!req.user) {
+      return res.status(401).json({
+        error: 'Unauthorized',
+        message: 'Authentication required'
+      });
+    }
+
+    // Return user profile information
+    const userProfile = {
+      id: req.user.id,
+      username: req.user.username,
+      email: req.user.email,
+      avatarUrl: req.user.avatarUrl,
+      isAdmin: req.user.isAdmin,
+      role: req.user.role,
+      emailVerified: req.user.emailVerified,
+      createdAt: req.user.createdAt,
+      updatedAt: req.user.updatedAt
+    };
+
+    res.json({
+      success: true,
+      user: userProfile
+    });
+  } catch (error) {
+    console.error('Error fetching user profile:', error);
+    res.status(500).json({
+      error: 'Server error',
+      message: 'An error occurred while fetching user profile.'
+    });
+  }
+});
+
 // Test route to verify email sending from info@ourcasts.com
 router.post('/test-email', checkPermission('feature', 'manage-email'), async (req, res) => {
   try {
