@@ -825,7 +825,7 @@ router.post('/admin/api/ai-analyze/:filename/:bugId', verifyToken, requireAdmin,
 });
 
 // Manual AI testing endpoint
-router.post('/admin/api/manual-test', verifyToken, requireAdmin, async (req, res) => {
+router.post('/admin/api/testing/run-manual', verifyToken, requireAdmin, async (req, res) => {
   try {
     const { testType, instructions } = req.body;
     

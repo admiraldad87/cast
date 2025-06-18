@@ -446,33 +446,28 @@ export default function TestingReports() {
     `;
 
     try {
-      const response = await apiRequest('POST', '/admin/api/testing/run-manual', {
+      const result = await apiRequest('POST', '/admin/api/testing/run-manual', {
         testType: 'bug_verification',
         instructions: verificationInstructions,
         bugId: bug.id
       });
 
-      if (response.ok) {
-        const result = await response.json();
-        setLastTestResults(result);
-        
-        // Check if verification passed
-        if (result.success && result.bugs && result.bugs.length === 0) {
-          // Mark bug as verified
-          await markBugAsVerified(bug);
-          toast({
-            title: "Bug Verified",
-            description: "The bug has been successfully verified as fixed!",
-          });
-        } else {
-          toast({
-            title: "Verification Failed",
-            description: "The bug still appears to exist. Please check the fix implementation.",
-            variant: "destructive",
-          });
-        }
+      setLastTestResults(result);
+      
+      // Check if verification passed
+      if (result.success && result.bugs && result.bugs.length === 0) {
+        // Mark bug as verified
+        await markBugAsVerified(bug);
+        toast({
+          title: "Bug Verified",
+          description: "The bug has been successfully verified as fixed!",
+        });
       } else {
-        throw new Error('Verification test failed');
+        toast({
+          title: "Verification Failed",
+          description: "The bug still appears to exist. Please check the fix implementation.",
+          variant: "destructive",
+        });
       }
     } catch (error) {
       console.error('Verification error:', error);
@@ -489,19 +484,24 @@ export default function TestingReports() {
 
   const markBugAsVerified = async (bug: any) => {
     try {
-      const reportFilename = bug.foundInReports[0]?.filename || 'unknown';
-      const response = await fetch(`/admin/api/reports/${reportFilename}/bugs/${bug.id}/verify`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ 
-          verified: true,
-          verifiedAt: new Date().toISOString()
-        })
-      });
-
-      if (response.ok) {
-        await loadDashboardData();
+      // Find the report filename from the dashboardData
+      let reportFilename = 'unknown';
+      
+      // Search through all reports to find which one contains this bug
+      for (const report of dashboardData.recentReports) {
+        const foundBug = report.bugs?.find((b: any) => b.id === bug.id);
+        if (foundBug) {
+          reportFilename = report.filename;
+          break;
+        }
       }
+      
+      await apiRequest('PATCH', `/admin/api/reports/${reportFilename}/bugs/${bug.id}/verify`, { 
+        verified: true,
+        verifiedAt: new Date().toISOString()
+      });
+      
+      await loadDashboardData();
     } catch (error) {
       console.error('Error marking bug as verified:', error);
     }
