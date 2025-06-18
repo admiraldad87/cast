@@ -1,0 +1,67 @@
+{
+  "timestamp": "2025-06-18T10:29:05.852Z",
+  "testResults": {
+    "passed": 17,
+    "failed": 6,
+    "warnings": 0,
+    "total": 23
+  },
+  "bugSummary": {
+    "total": 6,
+    "critical": 0,
+    "high": 4,
+    "medium": 2,
+    "low": 0
+  },
+  "bugs": [
+    {
+      "id": "BUG-1750242543476-k4oa3qy20",
+      "type": "tournament_endpoint_error",
+      "severity": "high",
+      "description": "Get active tournaments failed: 400",
+      "timestamp": "2025-06-18T10:29:03.476Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1750242543479-xo5pkuzm6",
+      "type": "tournament_endpoint_error",
+      "severity": "high",
+      "description": "Get upcoming tournaments failed: 400",
+      "timestamp": "2025-06-18T10:29:03.479Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1750242543483-x0cnk059u",
+      "type": "tournament_creation_failed",
+      "severity": "high",
+      "description": "Tournament creation failed: 404 - {\"error\":\"API endpoint not found\",\"message\":\"The requested endpoint /api/tournaments does not exist or is not implemented\",\"path\":\"/api/tournaments\",\"method\":\"POST\"}",
+      "timestamp": "2025-06-18T10:29:03.483Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1750242545434-3x8498xsl",
+      "type": "cast_endpoint_error",
+      "severity": "medium",
+      "description": "Get recent casts failed: 400",
+      "timestamp": "2025-06-18T10:29:05.434Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1750242545499-p09hla9ro",
+      "type": "admin_endpoint_error",
+      "severity": "high",
+      "description": "Get admin tournaments failed: 404",
+      "timestamp": "2025-06-18T10:29:05.499Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1750242545536-ixk1vwbsn",
+      "type": "payment_endpoint_error",
+      "severity": "medium",
+      "description": "Get BASS coins balance failed: 404",
+      "timestamp": "2025-06-18T10:29:05.536Z",
+      "endpoint": "HTTP API"
+    }
+  ],
+  "recommendations": []
+}

@@ -798,6 +798,24 @@ router.get('/admin/api/execution-status', verifyToken, requireAdmin, async (req,
   }
 });
 
+router.post('/admin/api/reset-execution', verifyToken, requireAdmin, async (req, res) => {
+  try {
+    executionStatus.isRunning = false;
+    executionStatus.currentJobId = null;
+    executionStatus.lastExecution = null;
+    executionStatus.lastResult = null;
+    
+    res.json({ 
+      success: true, 
+      message: 'Execution status reset successfully',
+      status: executionStatus 
+    });
+  } catch (error: any) {
+    console.error('Error resetting execution status:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 router.get('/admin/api/manual-test-results', verifyToken, requireAdmin, async (req, res) => {
   try {
     res.json(manualTestResults);

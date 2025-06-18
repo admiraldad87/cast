@@ -284,6 +284,24 @@ export default function TestingReports() {
     }
   };
 
+  const resetExecution = async () => {
+    try {
+      await apiRequest('POST', '/admin/api/reset-execution');
+      await loadExecutionStatus();
+      toast({
+        title: "Execution Reset",
+        description: "The testing system has been reset and is ready for new tests.",
+      });
+    } catch (error) {
+      console.error('Reset failed:', error);
+      toast({
+        title: "Reset Failed",
+        description: "Failed to reset the execution system.",
+        variant: "destructive",
+      });
+    }
+  };
+
   const handlePredefinedTest = (value: string) => {
     const test = predefinedTests.find(t => t.value === value);
     if (test) {
