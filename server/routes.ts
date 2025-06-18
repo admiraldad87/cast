@@ -39,6 +39,7 @@ import adminDocumentationRoutes from "./routes/admin-documentation";
 import creatorProfileRoutes from "./routes/creator-profile";
 import { registerCreekReportsRoutes } from "./routes/creek-reports-routes";
 import { registerCreatorImportRoutes } from "./routes/creator-import-routes";
+import { registerFollowRoutes } from "./routes/follows-routes";
 import creatorRoutes from "./routes/creator-routes";
 import mediaRoutes from "./routes/media-routes";
 import mediaLibraryRoutes from "./routes/media-library-routes";
@@ -8510,6 +8511,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   app.use('/', siteNotificationRoutes);
   app.use('/', weatherRoutes);
   registerCreekReportsRoutes(app); // Add creek reports routes
+  registerFollowRoutes(app); // Register follow system routes
   
   // Tournament management system (admin only) - removed duplicate mounting
   
