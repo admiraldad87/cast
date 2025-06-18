@@ -133,10 +133,11 @@
         }
       },
       "timestamp": "2025-06-17T03:04:50.077Z",
-      "status": "open",
+      "status": "fixed",
       "reportedAt": "2025-06-17T03:04:50.077Z",
       "priority": "medium",
-      "estimatedFixTime": "1-2 days"
+      "estimatedFixTime": "1-2 days",
+      "fixedAt": "2025-06-18T10:02:07.920Z"
     }
   ],
   "bugCategories": {

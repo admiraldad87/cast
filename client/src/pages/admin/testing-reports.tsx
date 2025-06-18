@@ -29,6 +29,8 @@ interface BugReport {
   status?: 'open' | 'fixed';
   fixNotes?: string;
   fixedAt?: string;
+  verified?: boolean;
+  verifiedAt?: string;
 }
 
 interface TestingStats {
@@ -114,6 +116,9 @@ export default function TestingReports() {
   
   // Tab state for main view
   const [activeTab, setActiveTab] = useState<'bugs' | 'patched'>('bugs');
+  
+  // Verification state
+  const [verifyingBugId, setVerifyingBugId] = useState<string | null>(null);
 
   const predefinedTests = [
     {
@@ -419,6 +424,86 @@ export default function TestingReports() {
       }
     } catch (error) {
       console.error('Error adding note:', error);
+    }
+  };
+
+  const handleVerifyFix = async (bug: any) => {
+    setVerifyingBugId(bug.id);
+    setIsManualTestRunning(true);
+    
+    const verificationInstructions = `
+      Verify that the following bug has been fixed:
+      
+      Bug Type: ${bug.type}
+      Description: ${bug.description}
+      Location: ${bug.location}
+      Severity: ${bug.severity}
+      
+      Please specifically test this functionality to confirm the bug no longer exists. 
+      Focus your testing on the exact area where this bug was reported.
+      
+      Expected outcome: The bug should no longer be reproducible.
+    `;
+
+    try {
+      const response = await apiRequest('POST', '/admin/api/testing/run-manual', {
+        testType: 'bug_verification',
+        instructions: verificationInstructions,
+        bugId: bug.id
+      });
+
+      if (response.ok) {
+        const result = await response.json();
+        setLastTestResults(result);
+        
+        // Check if verification passed
+        if (result.success && result.bugs && result.bugs.length === 0) {
+          // Mark bug as verified
+          await markBugAsVerified(bug);
+          toast({
+            title: "Bug Verified",
+            description: "The bug has been successfully verified as fixed!",
+          });
+        } else {
+          toast({
+            title: "Verification Failed",
+            description: "The bug still appears to exist. Please check the fix implementation.",
+            variant: "destructive",
+          });
+        }
+      } else {
+        throw new Error('Verification test failed');
+      }
+    } catch (error) {
+      console.error('Verification error:', error);
+      toast({
+        title: "Verification Error",
+        description: "Failed to run verification test. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setVerifyingBugId(null);
+      setIsManualTestRunning(false);
+    }
+  };
+
+  const markBugAsVerified = async (bug: any) => {
+    try {
+      const reportFilename = bug.foundInReports[0]?.filename || 'unknown';
+      const response = await fetch(`/admin/api/reports/${reportFilename}/bugs/${bug.id}/verify`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          verified: true,
+          verifiedAt: new Date().toISOString()
+        })
+      });
+
+      if (response.ok) {
+        await loadDashboardData();
+      }
+    } catch (error) {
+      console.error('Error marking bug as verified:', error);
     }
   };
 
@@ -1044,6 +1129,11 @@ export default function TestingReports() {
                               PATCHED
                             </Badge>
                           )}
+                          {bug.verified && (
+                            <Badge className="bg-emerald-100 text-emerald-800 border-emerald-300">
+                              VERIFIED
+                            </Badge>
+                          )}
                           <Badge variant="outline">
                             {bug.type?.replace(/_/g, ' ') || 'Unknown Type'}
                           </Badge>
@@ -1121,20 +1211,33 @@ export default function TestingReports() {
                       </div>
                       
                       <div className="flex flex-col space-y-2 ml-4">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => {
-                            setSelectedBug({ 
-                              bug, 
-                              reportFilename: bug.foundInReports[0]?.filename || 'unknown' 
-                            });
-                            setFixDialogOpen(true);
-                          }}
-                        >
-                          <Check className="h-3 w-3 mr-1" />
-                          Mark Fixed
-                        </Button>
+                        {bug.status === 'fixed' && !bug.verified && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => handleVerifyFix(bug)}
+                            disabled={isManualTestRunning}
+                          >
+                            <Target className="h-3 w-3 mr-1" />
+                            {isManualTestRunning ? 'Testing...' : 'Verify Fix'}
+                          </Button>
+                        )}
+                        {bug.status !== 'fixed' && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              setSelectedBug({ 
+                                bug, 
+                                reportFilename: bug.foundInReports[0]?.filename || 'unknown' 
+                              });
+                              setFixDialogOpen(true);
+                            }}
+                          >
+                            <Check className="h-3 w-3 mr-1" />
+                            Mark Fixed
+                          </Button>
+                        )}
                         <Button
                           size="sm"
                           variant="outline"
