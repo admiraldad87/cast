@@ -254,6 +254,502 @@ class HTTPTestingSystem {
     }
   }
 
+  async testCommentingSystem() {
+    console.log('💬 Testing Commenting System...');
+    
+    // First get some casts to comment on
+    let testCastId = null;
+    try {
+      const castsResponse = await this.makeAuthenticatedRequest('/api/casts', 'GET');
+      if (castsResponse.ok) {
+        const casts = await castsResponse.json();
+        if (casts && casts.length > 0) {
+          testCastId = casts[0].id;
+        }
+      }
+    } catch (error) {
+      this.reportBug('comment_setup_error', 'high', `Failed to get casts for comment testing: ${error.message}`);
+    }
+
+    const commentTests = [
+      { endpoint: '/api/comments', method: 'GET', description: 'Get comments list' },
+      { endpoint: '/api/comments/recent', method: 'GET', description: 'Get recent comments' }
+    ];
+
+    // Test comment creation if we have a cast to comment on
+    if (testCastId) {
+      commentTests.push({
+        endpoint: '/api/comments',
+        method: 'POST',
+        data: {
+          castId: testCastId,
+          content: 'Test comment from automated testing system',
+          parentId: null
+        },
+        description: 'Create new comment'
+      });
+    }
+
+    for (const test of commentTests) {
+      try {
+        const response = await this.makeAuthenticatedRequest(test.endpoint, test.method, test.data);
+        
+        if (response.ok) {
+          const data = await response.json();
+          console.log(`✅ ${test.description}`);
+          this.testStats.passed++;
+          
+          // If we created a comment, test retrieval and voting
+          if (test.method === 'POST' && data && data.id) {
+            await this.testCommentInteractions(data.id);
+          }
+        } else {
+          this.reportBug('comment_endpoint_error', 'high', `${test.description} failed: ${response.status} - ${await response.text()}`);
+          this.testStats.failed++;
+        }
+      } catch (error) {
+        this.reportBug('comment_endpoint_exception', 'high', `${test.description} error: ${error.message}`);
+        this.testStats.failed++;
+      }
+    }
+
+    // Test comment voting endpoints
+    await this.testCommentVoting();
+  }
+
+  async testCommentInteractions(commentId) {
+    console.log(`💬 Testing Comment Interactions for comment ${commentId}...`);
+    
+    const interactionTests = [
+      { endpoint: `/api/comments/${commentId}`, method: 'GET', description: 'Get specific comment' },
+      { endpoint: `/api/comments/${commentId}/replies`, method: 'GET', description: 'Get comment replies' },
+      { endpoint: `/api/comments/${commentId}/vote`, method: 'POST', data: { voteType: 'up' }, description: 'Upvote comment' },
+      { endpoint: `/api/comments/${commentId}/vote`, method: 'POST', data: { voteType: 'down' }, description: 'Downvote comment' },
+      { endpoint: `/api/comments/${commentId}/vote`, method: 'DELETE', description: 'Remove vote from comment' }
+    ];
+
+    for (const test of interactionTests) {
+      try {
+        const response = await this.makeAuthenticatedRequest(test.endpoint, test.method, test.data);
+        
+        if (response.ok) {
+          console.log(`✅ ${test.description}`);
+          this.testStats.passed++;
+        } else {
+          this.reportBug('comment_interaction_error', 'medium', `${test.description} failed: ${response.status}`);
+          this.testStats.failed++;
+        }
+      } catch (error) {
+        this.reportBug('comment_interaction_exception', 'medium', `${test.description} error: ${error.message}`);
+        this.testStats.failed++;
+      }
+    }
+  }
+
+  async testCommentVoting() {
+    console.log('🗳️ Testing Comment Voting System...');
+    
+    // Get a comment to test voting on
+    try {
+      const commentsResponse = await this.makeAuthenticatedRequest('/api/comments', 'GET');
+      if (commentsResponse.ok) {
+        const comments = await commentsResponse.json();
+        if (comments && comments.length > 0) {
+          const testComment = comments[0];
+          await this.testCommentInteractions(testComment.id);
+        }
+      }
+    } catch (error) {
+      this.reportBug('comment_voting_setup_error', 'medium', `Failed to setup comment voting test: ${error.message}`);
+    }
+  }
+
+  async testFollowSystem() {
+    console.log('👥 Testing Follow System...');
+    
+    // First get some users to test following
+    let testUserId = null;
+    try {
+      const usersResponse = await this.makeAuthenticatedRequest('/api/users', 'GET');
+      if (usersResponse.ok) {
+        const users = await usersResponse.json();
+        if (users && users.length > 1) {
+          // Find a user that's not the current user
+          testUserId = users.find(user => user.id !== this.userId)?.id;
+        }
+      }
+    } catch (error) {
+      this.reportBug('follow_setup_error', 'high', `Failed to get users for follow testing: ${error.message}`);
+    }
+
+    const followTests = [
+      { endpoint: '/api/follows', method: 'GET', description: 'Get follows list' },
+      { endpoint: '/api/followers', method: 'GET', description: 'Get followers list' },
+      { endpoint: '/api/following', method: 'GET', description: 'Get following list' },
+      { endpoint: '/api/user/followers', method: 'GET', description: 'Get user followers' },
+      { endpoint: '/api/user/following', method: 'GET', description: 'Get user following' }
+    ];
+
+    // Test follow/unfollow if we have a user to follow
+    if (testUserId) {
+      followTests.push(
+        {
+          endpoint: '/api/follow',
+          method: 'POST',
+          data: { userId: testUserId },
+          description: 'Follow user'
+        },
+        {
+          endpoint: `/api/follow/${testUserId}`,
+          method: 'DELETE',
+          description: 'Unfollow user'
+        },
+        {
+          endpoint: `/api/user/${testUserId}/follow-status`,
+          method: 'GET',
+          description: 'Check follow status'
+        }
+      );
+    }
+
+    for (const test of followTests) {
+      try {
+        const response = await this.makeAuthenticatedRequest(test.endpoint, test.method, test.data);
+        
+        if (response.ok) {
+          const data = await response.json();
+          console.log(`✅ ${test.description}`);
+          this.testStats.passed++;
+        } else {
+          this.reportBug('follow_endpoint_error', 'high', `${test.description} failed: ${response.status} - ${await response.text()}`);
+          this.testStats.failed++;
+        }
+      } catch (error) {
+        this.reportBug('follow_endpoint_exception', 'high', `${test.description} error: ${error.message}`);
+        this.testStats.failed++;
+      }
+    }
+  }
+
+  async testCreatorFollowSystem() {
+    console.log('👨‍🎨 Testing Creator Follow System...');
+    
+    // Get creators to test following
+    let testCreatorId = null;
+    try {
+      const creatorsResponse = await this.makeAuthenticatedRequest('/api/creators', 'GET');
+      if (creatorsResponse.ok) {
+        const creators = await creatorsResponse.json();
+        if (creators && creators.length > 0) {
+          testCreatorId = creators[0].id;
+        }
+      }
+    } catch (error) {
+      this.reportBug('creator_follow_setup_error', 'medium', `Failed to get creators for follow testing: ${error.message}`);
+    }
+
+    const creatorFollowTests = [
+      { endpoint: '/api/creator-followers', method: 'GET', description: 'Get creator followers' },
+      { endpoint: '/api/creators/followed', method: 'GET', description: 'Get followed creators' }
+    ];
+
+    if (testCreatorId) {
+      creatorFollowTests.push(
+        {
+          endpoint: '/api/creator-follow',
+          method: 'POST',
+          data: { creatorId: testCreatorId },
+          description: 'Follow creator'
+        },
+        {
+          endpoint: `/api/creator-follow/${testCreatorId}`,
+          method: 'DELETE',
+          description: 'Unfollow creator'
+        }
+      );
+    }
+
+    for (const test of creatorFollowTests) {
+      try {
+        const response = await this.makeAuthenticatedRequest(test.endpoint, test.method, test.data);
+        
+        if (response.ok) {
+          console.log(`✅ ${test.description}`);
+          this.testStats.passed++;
+        } else {
+          this.reportBug('creator_follow_error', 'medium', `${test.description} failed: ${response.status}`);
+          this.testStats.failed++;
+        }
+      } catch (error) {
+        this.reportBug('creator_follow_exception', 'medium', `${test.description} error: ${error.message}`);
+        this.testStats.failed++;
+      }
+    }
+  }
+
+  async testKnownProblematicAreas() {
+    console.log('🔍 Testing Known Problematic Areas...');
+    
+    // Test specific endpoints that are known to have issues
+    const problematicTests = [
+      // Collection follow endpoints
+      { endpoint: '/api/collection-follows', method: 'GET', description: 'Collection follows endpoint', severity: 'high' },
+      { endpoint: '/api/collections/follow', method: 'POST', data: { collectionId: 1 }, description: 'Follow collection endpoint', severity: 'high' },
+      { endpoint: '/api/collections/unfollow', method: 'POST', data: { collectionId: 1 }, description: 'Unfollow collection endpoint', severity: 'high' },
+      
+      // User following variations
+      { endpoint: '/api/users/follow', method: 'POST', data: { targetUserId: 1 }, description: 'User follow endpoint', severity: 'high' },
+      { endpoint: '/api/users/unfollow', method: 'POST', data: { targetUserId: 1 }, description: 'User unfollow endpoint', severity: 'high' },
+      { endpoint: '/api/user-follows', method: 'GET', description: 'User follows list', severity: 'high' },
+      { endpoint: '/api/follow-status', method: 'GET', description: 'Follow status check', severity: 'medium' },
+      
+      // Comment interaction endpoints (known issues)
+      { endpoint: '/api/cast-comments', method: 'GET', description: 'Cast comments endpoint', severity: 'high' },
+      { endpoint: '/api/comment-votes', method: 'GET', description: 'Comment votes endpoint', severity: 'medium' },
+      { endpoint: '/api/comments/vote-status', method: 'GET', description: 'Comment vote status', severity: 'medium' },
+      
+      // Deep creek data testing (baseline depths issue)
+      { endpoint: '/api/creeks/depths', method: 'GET', description: 'Creek depth data', severity: 'high' },
+      { endpoint: '/api/creeks/baseline-depths', method: 'GET', description: 'Creek baseline depths (known missing)', severity: 'critical' },
+      { endpoint: '/api/creek-reports/depths', method: 'GET', description: 'Creek report depths', severity: 'high' },
+      
+      // Award system endpoints
+      { endpoint: '/api/awards', method: 'GET', description: 'Awards system', severity: 'medium' },
+      { endpoint: '/api/award-items', method: 'GET', description: 'Award items', severity: 'medium' },
+      { endpoint: '/api/awards/grant', method: 'POST', data: { userId: 1, awardId: 1 }, description: 'Grant award', severity: 'medium' },
+      
+      // Notification system edge cases
+      { endpoint: '/api/notifications/mark-read', method: 'POST', data: { notificationId: 1 }, description: 'Mark notification read', severity: 'medium' },
+      { endpoint: '/api/notifications/bulk-read', method: 'POST', data: { notificationIds: [1,2,3] }, description: 'Bulk mark notifications', severity: 'medium' },
+      
+      // Tournament edge cases
+      { endpoint: '/api/tournaments/join', method: 'POST', data: { tournamentId: 1 }, description: 'Join tournament', severity: 'medium' },
+      { endpoint: '/api/tournaments/leave', method: 'POST', data: { tournamentId: 1 }, description: 'Leave tournament', severity: 'medium' },
+      { endpoint: '/api/tournament-participants', method: 'GET', description: 'Tournament participants', severity: 'medium' },
+      
+      // BASS coins transaction edge cases
+      { endpoint: '/api/bass-coins/transfer', method: 'POST', data: { toUserId: 1, amount: 10 }, description: 'Transfer BASS coins', severity: 'medium' },
+      { endpoint: '/api/bass-coins/purchase', method: 'POST', data: { amount: 100 }, description: 'Purchase BASS coins', severity: 'medium' },
+      { endpoint: '/api/bass-coins/history', method: 'GET', description: 'BASS coins history', severity: 'low' }
+    ];
+
+    for (const test of problematicTests) {
+      try {
+        const response = await this.makeAuthenticatedRequest(test.endpoint, test.method, test.data);
+        
+        if (response.ok) {
+          const data = await response.json();
+          console.log(`✅ ${test.description} - working properly`);
+          this.testStats.passed++;
+          
+          // Additional validation for specific endpoints
+          if (test.endpoint.includes('baseline-depths')) {
+            if (!data || (Array.isArray(data) && data.length === 0)) {
+              this.reportBug('missing_baseline_depths', 'critical', 'Creek baseline depths are missing or empty - this is a known issue');
+            }
+          }
+          
+          if (test.endpoint.includes('depths') && data) {
+            if (Array.isArray(data)) {
+              const depthsWithoutBaseline = data.filter(item => !item.baselineDepth);
+              if (depthsWithoutBaseline.length > 0) {
+                this.reportBug('incomplete_depth_data', 'high', `${depthsWithoutBaseline.length} creek records missing baseline depth data`);
+              }
+            }
+          }
+          
+        } else {
+          const errorText = await response.text();
+          this.reportBug('known_problematic_endpoint', test.severity, `${test.description} failed: ${response.status} - ${errorText}`);
+          this.testStats.failed++;
+        }
+      } catch (error) {
+        this.reportBug('known_problematic_exception', test.severity, `${test.description} error: ${error.message}`);
+        this.testStats.failed++;
+      }
+    }
+
+    // Test complex comment workflows
+    await this.testCommentWorkflows();
+    
+    // Test follow relationship consistency
+    await this.testFollowConsistency();
+  }
+
+  async testCommentWorkflows() {
+    console.log('💬 Testing Complex Comment Workflows...');
+    
+    try {
+      // Get a cast to test comprehensive commenting on
+      const castsResponse = await this.makeAuthenticatedRequest('/api/casts', 'GET');
+      if (castsResponse.ok) {
+        const casts = await castsResponse.json();
+        if (casts && casts.length > 0) {
+          const testCast = casts[0];
+          
+          // Test complete comment lifecycle
+          const workflows = [
+            {
+              name: 'Create parent comment',
+              endpoint: '/api/comments',
+              method: 'POST',
+              data: { castId: testCast.id, content: 'Parent comment test', parentId: null }
+            },
+            {
+              name: 'Get cast comments',
+              endpoint: `/api/casts/${testCast.id}/comments`,
+              method: 'GET'
+            },
+            {
+              name: 'Get comment count',
+              endpoint: `/api/casts/${testCast.id}/comment-count`,
+              method: 'GET'
+            }
+          ];
+          
+          let parentCommentId = null;
+          
+          for (const workflow of workflows) {
+            try {
+              const response = await this.makeAuthenticatedRequest(workflow.endpoint, workflow.method, workflow.data);
+              
+              if (response.ok) {
+                const data = await response.json();
+                console.log(`✅ ${workflow.name}`);
+                this.testStats.passed++;
+                
+                if (workflow.name === 'Create parent comment' && data.id) {
+                  parentCommentId = data.id;
+                }
+              } else {
+                this.reportBug('comment_workflow_error', 'high', `${workflow.name} failed: ${response.status}`);
+                this.testStats.failed++;
+              }
+            } catch (error) {
+              this.reportBug('comment_workflow_exception', 'high', `${workflow.name} error: ${error.message}`);
+              this.testStats.failed++;
+            }
+          }
+          
+          // Test reply workflow if we created a parent comment
+          if (parentCommentId) {
+            await this.testReplyWorkflow(testCast.id, parentCommentId);
+          }
+        }
+      }
+    } catch (error) {
+      this.reportBug('comment_workflow_setup', 'high', `Comment workflow setup failed: ${error.message}`);
+    }
+  }
+
+  async testReplyWorkflow(castId, parentCommentId) {
+    console.log(`💬 Testing Reply Workflow for comment ${parentCommentId}...`);
+    
+    const replyWorkflows = [
+      {
+        name: 'Create reply comment',
+        endpoint: '/api/comments',
+        method: 'POST',
+        data: { castId: castId, content: 'Reply comment test', parentId: parentCommentId }
+      },
+      {
+        name: 'Get comment replies',
+        endpoint: `/api/comments/${parentCommentId}/replies`,
+        method: 'GET'
+      },
+      {
+        name: 'Get comment thread',
+        endpoint: `/api/comments/${parentCommentId}/thread`,
+        method: 'GET'
+      }
+    ];
+    
+    for (const workflow of replyWorkflows) {
+      try {
+        const response = await this.makeAuthenticatedRequest(workflow.endpoint, workflow.method, workflow.data);
+        
+        if (response.ok) {
+          console.log(`✅ ${workflow.name}`);
+          this.testStats.passed++;
+        } else {
+          this.reportBug('reply_workflow_error', 'high', `${workflow.name} failed: ${response.status}`);
+          this.testStats.failed++;
+        }
+      } catch (error) {
+        this.reportBug('reply_workflow_exception', 'high', `${workflow.name} error: ${error.message}`);
+        this.testStats.failed++;
+      }
+    }
+  }
+
+  async testFollowConsistency() {
+    console.log('👥 Testing Follow Relationship Consistency...');
+    
+    try {
+      // Get current user's following/followers and check consistency
+      const consistencyTests = [
+        {
+          name: 'Get following list',
+          endpoint: '/api/user/following',
+          method: 'GET'
+        },
+        {
+          name: 'Get followers list', 
+          endpoint: '/api/user/followers',
+          method: 'GET'
+        },
+        {
+          name: 'Get follow counts',
+          endpoint: '/api/user/follow-counts',
+          method: 'GET'
+        }
+      ];
+      
+      let followingData = null;
+      let followersData = null;
+      let countsData = null;
+      
+      for (const test of consistencyTests) {
+        try {
+          const response = await this.makeAuthenticatedRequest(test.endpoint, test.method);
+          
+          if (response.ok) {
+            const data = await response.json();
+            console.log(`✅ ${test.name}`);
+            this.testStats.passed++;
+            
+            if (test.name.includes('following')) followingData = data;
+            if (test.name.includes('followers')) followersData = data;
+            if (test.name.includes('counts')) countsData = data;
+            
+          } else {
+            this.reportBug('follow_consistency_error', 'medium', `${test.name} failed: ${response.status}`);
+            this.testStats.failed++;
+          }
+        } catch (error) {
+          this.reportBug('follow_consistency_exception', 'medium', `${test.name} error: ${error.message}`);
+          this.testStats.failed++;
+        }
+      }
+      
+      // Validate consistency between lists and counts
+      if (followingData && countsData && Array.isArray(followingData)) {
+        if (followingData.length !== countsData.followingCount) {
+          this.reportBug('follow_count_mismatch', 'medium', `Following list length (${followingData.length}) doesn't match count (${countsData.followingCount})`);
+        }
+      }
+      
+      if (followersData && countsData && Array.isArray(followersData)) {
+        if (followersData.length !== countsData.followersCount) {
+          this.reportBug('follower_count_mismatch', 'medium', `Followers list length (${followersData.length}) doesn't match count (${countsData.followersCount})`);
+        }
+      }
+      
+    } catch (error) {
+      this.reportBug('follow_consistency_setup', 'medium', `Follow consistency test setup failed: ${error.message}`);
+    }
+  }
+
   async testAdminEndpoints() {
     console.log('⚙️ Testing Admin Endpoints...');
     
@@ -498,6 +994,13 @@ class HTTPTestingSystem {
       await this.testTournamentEndpoints();
       await this.testCreekEndpoints();
       await this.testCastEndpoints();
+      
+      // NEW: Comprehensive feature testing
+      await this.testCommentingSystem();
+      await this.testFollowSystem();
+      await this.testCreatorFollowSystem();
+      await this.testKnownProblematicAreas();
+      
       await this.testAdminEndpoints();
       await this.testPaymentEndpoints();
       await this.testValidationErrors();
