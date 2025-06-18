@@ -925,12 +925,51 @@ class HTTPTestingSystem {
       recommendations: this.generateRecommendations()
     };
     
-    // Save report
+    // Save report locally
     const filename = `http-test-${Date.now()}.json`;
     await fs.mkdir('testing-agent/reports', { recursive: true });
     await fs.writeFile(`testing-agent/reports/${filename}`, JSON.stringify(report, null, 2));
     
+    // Submit to testing reports API
+    await this.submitToReportsAPI(report);
+    
     return report;
+  }
+
+  async submitToReportsAPI(report) {
+    try {
+      console.log('📤 Submitting test results to reports API...');
+      
+      const testConfig = this.manualTestConfig || {
+        testId: `http-test-${Date.now()}`,
+        testType: 'comprehensive_endpoint_testing',
+        instructions: 'Comprehensive testing of all API endpoints, commenting system, follow functionality, and known problematic areas',
+        timestamp: new Date().toISOString(),
+        focusArea: 'api_endpoints_and_features'
+      };
+
+      const response = await fetch(`${this.baseUrl}/admin/api/submit-http-test-results`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${this.authToken}`
+        },
+        body: JSON.stringify({
+          testResults: report,
+          testConfig: testConfig
+        })
+      });
+
+      if (response.ok) {
+        const result = await response.json();
+        console.log(`✅ Test results submitted successfully. Report: ${result.reportFile}`);
+        console.log(`🐛 ${result.bugsFound} bugs logged in admin interface`);
+      } else {
+        console.log(`⚠️ Failed to submit test results: ${response.status}`);
+      }
+    } catch (error) {
+      console.log(`⚠️ Error submitting test results: ${error.message}`);
+    }
   }
 
   generateRecommendations() {

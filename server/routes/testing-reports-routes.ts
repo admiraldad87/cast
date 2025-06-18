@@ -798,6 +798,61 @@ router.get('/admin/api/execution-status', verifyToken, requireAdmin, async (req,
   }
 });
 
+// POST /admin/api/submit-http-test-results - Submit HTTP testing results
+router.post('/admin/api/submit-http-test-results', verifyToken, requireAdmin, async (req, res) => {
+  try {
+    const { testResults, testConfig } = req.body;
+    
+    console.log('Receiving HTTP test results:', {
+      bugsFound: testResults.bugs?.length || 0,
+      testType: testConfig?.testType || 'unknown'
+    });
+    
+    // Format the results to match our report structure
+    const formattedReport = {
+      timestamp: new Date().toISOString(),
+      testType: testConfig?.testType || 'comprehensive_http_testing',
+      testConfig: testConfig || {
+        testId: `http-test-${Date.now()}`,
+        testType: 'comprehensive_http_testing',
+        instructions: 'Comprehensive HTTP endpoint testing',
+        timestamp: new Date().toISOString(),
+        focusArea: 'api_endpoints'
+      },
+      summary: {
+        totalTests: (testResults.testResults?.passed || 0) + (testResults.testResults?.failed || 0),
+        passed: testResults.testResults?.passed || 0,
+        failed: testResults.testResults?.failed || 0,
+        successRate: testResults.testResults?.passed && testResults.testResults?.total ? 
+          Math.round((testResults.testResults.passed / testResults.testResults.total) * 100) : 0,
+        duration: 300, // Default duration
+        bugsFound: testResults.bugs?.length || 0
+      },
+      bugs: testResults.bugs || []
+    };
+    
+    // Save the test results as a proper report
+    const report = await manager.createTestingReport(formattedReport, formattedReport.testConfig);
+    
+    console.log('HTTP test results saved as report:', report.filename);
+    
+    res.json({
+      success: true,
+      reportFile: report.filename,
+      bugsFound: formattedReport.bugs.length,
+      message: 'HTTP test results saved successfully'
+    });
+    
+  } catch (error: any) {
+    console.error('HTTP test results submission error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to save HTTP test results',
+      error: error.message
+    });
+  }
+});
+
 router.post('/admin/api/reset-execution', verifyToken, requireAdmin, async (req, res) => {
   try {
     executionStatus.isRunning = false;
