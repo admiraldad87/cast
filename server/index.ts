@@ -293,7 +293,8 @@ if (isProduction) {
         '/api/follows',
         '/api/followers',
         '/api/following',
-        '/api/comments/recent'
+        '/api/comments/recent',
+        '/api/collection-follows'
       ];
       
       if (skipRoutes.includes(req.path)) {

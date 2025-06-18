@@ -124,6 +124,32 @@ export function registerSimpleApiEndpoints(app: Express) {
     }
   });
 
+  // GET /api/collection-follows - Get collection follows
+  app.get("/api/collection-follows", verifyToken, async (req, res) => {
+    try {
+      const result = await db.execute(`
+        SELECT 
+          cf.id,
+          cf.user_id,
+          cf.collection_id,
+          cf.created_at,
+          u.username,
+          u.avatar_url,
+          c.name as collection_name,
+          c.description as collection_description
+        FROM collection_follows cf
+        LEFT JOIN users u ON cf.user_id = u.id
+        LEFT JOIN collections c ON cf.collection_id = c.id
+        ORDER BY cf.created_at DESC
+      `);
+
+      res.json(result.rows);
+    } catch (error) {
+      console.error("Error fetching collection follows:", error);
+      res.status(500).json({ error: "Failed to fetch collection follows" });
+    }
+  });
+
   // Follow/unfollow routes removed - these are now handled by the dedicated follows-routes.ts file
   // to prevent route conflicts and ensure proper functionality
 }
