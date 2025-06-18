@@ -284,8 +284,30 @@ if (isProduction) {
       // Non-fatal error, continue server startup
     }
 
-    // Note: Catch-all API route handler removed to prevent interference with registered routes
-    // The Vite middleware and Express will handle 404s naturally
+    // Add a catch-all for unmatched API routes (but allow registered routes to work)
+    app.use('/api/*', (req, res, next) => {
+      // Skip catch-all for specific routes that are properly registered
+      const skipRoutes = [
+        '/api/users/follow',
+        '/api/users/unfollow',
+        '/api/follows',
+        '/api/followers',
+        '/api/following'
+      ];
+      
+      if (skipRoutes.includes(req.path)) {
+        return next(); // Let the registered route handle it
+      }
+      
+      // If we reach here, it means no registered route handled this API request
+      // This is a proper 404 for an API endpoint that doesn't exist
+      res.status(404).json({
+        error: 'API endpoint not found',
+        message: `The requested endpoint ${req.path} does not exist`,
+        path: req.path,
+        method: req.method
+      });
+    });
 
     // Add another barrier to prevent Vite from handling API routes
     app.use((req, res, next) => {
