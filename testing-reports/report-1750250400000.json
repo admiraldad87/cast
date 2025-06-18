@@ -33,7 +33,9 @@
         "recommendation": "Implement comments API endpoints with proper authentication and validation"
       },
       "status": "fixed",
-      "fixedAt": "2025-06-18T12:47:28.540Z"
+      "fixedAt": "2025-06-18T12:47:28.540Z",
+      "verified": true,
+      "verifiedAt": "2025-06-18T20:31:50.037Z"
     },
     {
       "id": "missing-comments-post",
@@ -49,7 +51,9 @@
         "recommendation": "Implement comment creation with proper validation and authentication"
       },
       "status": "fixed",
-      "fixedAt": "2025-06-18T20:27:04.504Z"
+      "fixedAt": "2025-06-18T20:27:04.504Z",
+      "verified": true,
+      "verifiedAt": "2025-06-18T20:32:06.472Z"
     },
     {
       "id": "missing-comments-recent",

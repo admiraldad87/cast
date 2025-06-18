@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { AlertTriangle, Bug, TrendingUp, FileText, Download, RefreshCw, Play, Square, Clock, CheckCircle, XCircle, Eye, ExternalLink, Target, Zap, MessageSquare, Trash2, Edit, Check } from 'lucide-react';
+import { AlertTriangle, Bug, TrendingUp, FileText, Download, RefreshCw, Play, Square, Clock, CheckCircle, XCircle, Eye, ExternalLink, Target, Zap, MessageSquare, Trash2, Edit, Check, X } from 'lucide-react';
 import { apiRequest } from '@/lib/queryClient';
 import { useToast } from '@/hooks/use-toast';
 
@@ -1886,6 +1886,83 @@ export default function TestingReports() {
                 Cancel
               </Button>
             </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Verification Result Modal */}
+      <Dialog open={verificationModalOpen} onOpenChange={setVerificationModalOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              {verificationResult?.verified ? (
+                <div className="flex items-center gap-2 text-green-600">
+                  <div className="animate-bounce">
+                    <Check className="h-6 w-6" />
+                  </div>
+                  Bug Fix Verified
+                </div>
+              ) : (
+                <div className="flex items-center gap-2 text-red-600">
+                  <div className="animate-pulse">
+                    <XCircle className="h-6 w-6" />
+                  </div>
+                  Bug Still Present
+                </div>
+              )}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            {verificationResult && (
+              <>
+                <div className={`p-4 rounded-lg border-l-4 ${
+                  verificationResult.verified 
+                    ? 'bg-green-50 border-l-green-500' 
+                    : 'bg-red-50 border-l-red-500'
+                }`}>
+                  <div className="flex items-start gap-3">
+                    {verificationResult.verified ? (
+                      <div className="animate-spin-slow">
+                        <Check className="h-8 w-8 text-green-500 animate-pulse" />
+                      </div>
+                    ) : (
+                      <div className="animate-bounce">
+                        <AlertTriangle className="h-8 w-8 text-red-500" />
+                      </div>
+                    )}
+                    <div className="flex-1">
+                      <p className={`font-medium ${
+                        verificationResult.verified ? 'text-green-800' : 'text-red-800'
+                      }`}>
+                        {verificationResult.message}
+                      </p>
+                      {verificationResult.details && (
+                        <div className="mt-2 text-sm text-gray-600">
+                          {verificationResult.details.endpoint && (
+                            <p><strong>Endpoint:</strong> {verificationResult.details.endpoint}</p>
+                          )}
+                          {verificationResult.details.originalError && (
+                            <p><strong>Original Error:</strong> {verificationResult.details.originalError}</p>
+                          )}
+                          {verificationResult.details.currentStatus && (
+                            <p><strong>Current Status:</strong> {verificationResult.details.currentStatus}</p>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="text-center">
+                  <Button 
+                    onClick={() => setVerificationModalOpen(false)}
+                    className={verificationResult.verified ? 'bg-green-600 hover:bg-green-700' : 'bg-gray-600 hover:bg-gray-700'}
+                  >
+                    {verificationResult.verified ? 'Excellent!' : 'Understood'}
+                  </Button>
+                </div>
+              </>
+            )}
           </div>
         </DialogContent>
       </Dialog>
