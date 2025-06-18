@@ -11,7 +11,7 @@ export function registerSimpleApiEndpoints(app: Express) {
       const limit = parseInt(req.query.limit as string) || 20;
       const offset = (page - 1) * limit;
 
-      const result = await db.execute(sql`
+      const result = await db.execute(`
         SELECT 
           c.id,
           c.content,
@@ -20,11 +20,11 @@ export function registerSimpleApiEndpoints(app: Express) {
           u.id as user_id,
           u.username,
           u.avatar_url,
-          cast.id as cast_id,
-          cast.title as cast_title
+          cs.id as cast_id,
+          cs.title as cast_title
         FROM comments c
         LEFT JOIN users u ON c.user_id = u.id
-        LEFT JOIN casts cast ON c.cast_id = cast.id
+        LEFT JOIN casts cs ON c.cast_id = cs.id
         ORDER BY c.created_at DESC
         LIMIT ${limit} OFFSET ${offset}
       `);
