@@ -81,7 +81,11 @@
         "priority": "High",
         "estimatedFixTime": "3-5 hours",
         "recommendation": "Implement complete follow system with user relationships"
-      }
+      },
+      "status": "fixed",
+      "fixedAt": "2025-06-18T20:33:45.246Z",
+      "verified": true,
+      "verifiedAt": "2025-06-18T20:33:54.606Z"
     },
     {
       "id": "missing-followers-get",
