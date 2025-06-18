@@ -284,18 +284,8 @@ if (isProduction) {
       // Non-fatal error, continue server startup
     }
 
-    // Add a custom route handler to capture any unhandled API routes
-    // This will ensure API routes never fall through to Vite middleware
-    app.all('/api/*', (req, res) => {
-      // If we got here, the route exists but wasn't handled by any specific logic
-      // or the route doesn't exist
-      res.status(404).json({
-        error: 'API endpoint not found',
-        message: `The requested endpoint ${req.path} does not exist or is not implemented`,
-        path: req.path,
-        method: req.method
-      });
-    });
+    // Note: Catch-all API route handler removed to prevent interference with registered routes
+    // The Vite middleware and Express will handle 404s naturally
 
     // Add another barrier to prevent Vite from handling API routes
     app.use((req, res, next) => {
