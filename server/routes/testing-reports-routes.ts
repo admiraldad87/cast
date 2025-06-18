@@ -431,6 +431,30 @@ class TestingReportsManager {
     }
   }
 
+  async markBugAsVerified(filename: string, bugId: string, verified: boolean, verifiedAt?: string): Promise<boolean> {
+    try {
+      const report = await this.getReportById(filename);
+      
+      if (report.bugs) {
+        const bugIndex = report.bugs.findIndex((bug: any) => bug.id === bugId);
+        if (bugIndex !== -1) {
+          report.bugs[bugIndex].verified = verified;
+          if (verifiedAt) {
+            report.bugs[bugIndex].verifiedAt = verifiedAt;
+          }
+          
+          const filePath = path.join(this.reportsDir, filename);
+          await fs.writeFile(filePath, JSON.stringify(report, null, 2));
+          return true;
+        }
+      }
+      return false;
+    } catch (error) {
+      console.error(`Error marking bug as verified:`, error);
+      return false;
+    }
+  }
+
   async createTestingReport(testResult: any, testConfig: any): Promise<string> {
     await this.ensureDirectoriesExist();
     
@@ -710,6 +734,21 @@ router.patch('/admin/api/reports/:filename/bugs/:bugId/fix', verifyToken, requir
     }
   } catch (error: any) {
     console.error('Error marking bug as fixed:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.patch('/admin/api/reports/:filename/bugs/:bugId/verify', verifyToken, requireAdmin, async (req, res) => {
+  try {
+    const { verified, verifiedAt } = req.body;
+    const success = await manager.markBugAsVerified(req.params.filename, req.params.bugId, verified, verifiedAt);
+    if (success) {
+      res.json({ success: true });
+    } else {
+      res.status(404).json({ error: 'Bug not found' });
+    }
+  } catch (error: any) {
+    console.error('Error marking bug as verified:', error);
     res.status(500).json({ error: error.message });
   }
 });

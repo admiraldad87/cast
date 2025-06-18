@@ -1216,10 +1216,10 @@ export default function TestingReports() {
                             size="sm"
                             variant="outline"
                             onClick={() => handleVerifyFix(bug)}
-                            disabled={isManualTestRunning}
+                            disabled={isManualTestRunning || verifyingBugId === bug.id}
                           >
                             <Target className="h-3 w-3 mr-1" />
-                            {isManualTestRunning ? 'Testing...' : 'Verify Fix'}
+                            {verifyingBugId === bug.id ? 'Testing...' : 'Verify Fix'}
                           </Button>
                         )}
                         {bug.status !== 'fixed' && (
