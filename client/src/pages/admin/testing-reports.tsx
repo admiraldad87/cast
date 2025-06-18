@@ -111,6 +111,9 @@ export default function TestingReports() {
   const [selectedBug, setSelectedBug] = useState<{bug: BugReport, reportFilename: string} | null>(null);
   const [noteText, setNoteText] = useState('');
   const [fixNotes, setFixNotes] = useState('');
+  
+  // Tab state for main view
+  const [activeTab, setActiveTab] = useState<'bugs' | 'patched'>('bugs');
 
   const predefinedTests = [
     {
@@ -914,7 +917,31 @@ export default function TestingReports() {
         </TabsContent>
 
         <TabsContent value="bugs" className="space-y-4">
-          <h2 className="text-xl font-semibold">All Bugs</h2>
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-xl font-semibold">Bug Management</h2>
+            <div className="flex space-x-2">
+              <button
+                onClick={() => setActiveTab('bugs')}
+                className={`px-4 py-2 rounded-lg transition-colors ${
+                  activeTab === 'bugs'
+                    ? 'bg-blue-600 text-white'
+                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                }`}
+              >
+                Active Bugs
+              </button>
+              <button
+                onClick={() => setActiveTab('patched')}
+                className={`px-4 py-2 rounded-lg transition-colors ${
+                  activeTab === 'patched'
+                    ? 'bg-green-600 text-white'
+                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                }`}
+              >
+                Patched
+              </button>
+            </div>
+          </div>
           <div className="space-y-4">
             {(() => {
               // Create a map to deduplicate bugs by ID and track which reports found them
