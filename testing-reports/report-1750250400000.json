@@ -47,7 +47,9 @@
         "priority": "High",
         "estimatedFixTime": "2-4 hours",
         "recommendation": "Implement comment creation with proper validation and authentication"
-      }
+      },
+      "status": "fixed",
+      "fixedAt": "2025-06-18T20:27:04.504Z"
     },
     {
       "id": "missing-comments-recent",

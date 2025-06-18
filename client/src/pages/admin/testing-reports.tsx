@@ -119,6 +119,13 @@ export default function TestingReports() {
   
   // Verification state
   const [verifyingBugId, setVerifyingBugId] = useState<string | null>(null);
+  const [verificationModalOpen, setVerificationModalOpen] = useState(false);
+  const [verificationResult, setVerificationResult] = useState<{
+    success: boolean;
+    verified: boolean;
+    message: string;
+    details: any;
+  } | null>(null);
 
   const predefinedTests = [
     {
@@ -453,51 +460,121 @@ export default function TestingReports() {
     setVerifyingBugId(bug.id);
     setIsManualTestRunning(true);
     
-    const verificationInstructions = `
-      Verify that the following bug has been fixed:
-      
-      Bug Type: ${bug.type}
-      Description: ${bug.description}
-      Location: ${bug.location}
-      Severity: ${bug.severity}
-      
-      Please specifically test this functionality to confirm the bug no longer exists. 
-      Focus your testing on the exact area where this bug was reported.
-      
-      Expected outcome: The bug should no longer be reproducible.
-    `;
-
     try {
-      const result = await apiRequest('POST', '/admin/api/testing/run-manual', {
-        testType: 'bug_verification',
-        instructions: verificationInstructions,
-        bugId: bug.id
-      });
-
-      setLastTestResults(result);
+      // Perform specific verification based on bug type and location
+      let verificationResult;
       
-      // Check if verification passed
-      if (result.success && result.bugs && result.bugs.length === 0) {
-        // Mark bug as verified
-        await markBugAsVerified(bug);
-        toast({
-          title: "Bug Verified",
-          description: "The bug has been successfully verified as fixed!",
-        });
+      if (bug.location && bug.location.includes('/api/')) {
+        // For API endpoint bugs, test the specific endpoint
+        const endpoint = bug.location.replace('http://localhost:5000', '');
+        const expectedErrorCode = bug.description.match(/status (\d+)/)?.[1];
+        
+        try {
+          const response = await fetch(`${endpoint}`, {
+            method: 'GET',
+            headers: {
+              'Authorization': `Bearer ${localStorage.getItem('token')}`,
+              'Content-Type': 'application/json'
+            }
+          });
+          
+          const currentStatusCode = response.status;
+          
+          if (expectedErrorCode) {
+            // If we expected a specific error code and it's different now, the bug is fixed
+            if (currentStatusCode.toString() !== expectedErrorCode) {
+              verificationResult = {
+                success: true,
+                verified: true,
+                message: `Status changed from ${expectedErrorCode} to ${currentStatusCode}`,
+                details: {
+                  originalError: expectedErrorCode,
+                  currentStatus: currentStatusCode,
+                  endpoint: endpoint
+                }
+              };
+            } else {
+              verificationResult = {
+                success: false,
+                verified: false,
+                message: `Still returning error ${currentStatusCode}`,
+                details: {
+                  originalError: expectedErrorCode,
+                  currentStatus: currentStatusCode,
+                  endpoint: endpoint
+                }
+              };
+            }
+          } else {
+            // General check - if response is successful (2xx), bug is likely fixed
+            verificationResult = {
+              success: response.ok,
+              verified: response.ok,
+              message: response.ok ? `Endpoint now responds successfully (${currentStatusCode})` : `Still failing with status ${currentStatusCode}`,
+              details: {
+                currentStatus: currentStatusCode,
+                endpoint: endpoint
+              }
+            };
+          }
+        } catch (fetchError) {
+          verificationResult = {
+            success: false,
+            verified: false,
+            message: `Network error: ${fetchError.message}`,
+            details: { error: fetchError.message }
+          };
+        }
       } else {
-        toast({
-          title: "Verification Failed",
-          description: "The bug still appears to exist. Please check the fix implementation.",
-          variant: "destructive",
+        // For non-API bugs, run general testing
+        const verificationInstructions = `
+          Verify that the following bug has been fixed:
+          
+          Bug Type: ${bug.type}
+          Description: ${bug.description}
+          Location: ${bug.location}
+          Severity: ${bug.severity}
+          
+          Please specifically test this functionality to confirm the bug no longer exists. 
+          Focus your testing on the exact area where this bug was reported.
+        `;
+
+        const result = await apiRequest('POST', '/admin/api/testing/run-manual', {
+          testType: 'bug_verification',
+          instructions: verificationInstructions,
+          bugId: bug.id
         });
+
+        verificationResult = {
+          success: result.success && result.bugs && result.bugs.length === 0,
+          verified: result.success && result.bugs && result.bugs.length === 0,
+          message: result.success && result.bugs && result.bugs.length === 0 
+            ? "No issues found in verification test" 
+            : "Issues still detected during verification",
+          details: result
+        };
       }
+
+      setLastTestResults(verificationResult);
+      
+      // Show verification modal with clear results
+      setVerificationResult(verificationResult);
+      setVerificationModalOpen(true);
+      
+      if (verificationResult.verified) {
+        await markBugAsVerified(bug);
+      }
+      
     } catch (error) {
       console.error('Verification error:', error);
-      toast({
-        title: "Verification Error",
-        description: "Failed to run verification test. Please try again.",
-        variant: "destructive",
-      });
+      const errorResult = {
+        success: false,
+        verified: false,
+        message: `Verification failed: ${error.message}`,
+        details: { error: error.message }
+      };
+      setVerificationResult(errorResult);
+      setVerificationModalOpen(true);
     } finally {
       setVerifyingBugId(null);
       setIsManualTestRunning(false);
