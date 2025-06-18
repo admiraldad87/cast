@@ -249,6 +249,15 @@ export default function TestingReports() {
   // Sorting function for bug reports
   const sortBugs = (bugs: BugReport[]): BugReport[] => {
     return [...bugs].sort((a, b) => {
+      // First priority: unverified bugs always come first
+      const aVerified = a.verified || false;
+      const bVerified = b.verified || false;
+      
+      if (aVerified !== bVerified) {
+        return aVerified ? 1 : -1; // unverified (false) comes before verified (true)
+      }
+      
+      // Then apply the selected sorting criteria
       let comparison = 0;
       
       switch (sortBy) {
