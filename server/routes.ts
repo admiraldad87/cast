@@ -48,8 +48,7 @@ import { faqs, insertFaqSchema } from '@shared/schema';
 // Import our newly created API routes
 import popularCreeksRoutes from './routes/popular-creeks';
 import bassCoinsLeaderboardRoutes from './routes/bass-coins-leaderboard';
-import { registerCommentRoutes } from './routes/comments-routes';
-import { registerFollowRoutes } from './routes/follows-routes';
+import { registerSimpleApiEndpoints } from './routes/simple-api-endpoints';
 import tutorialsLatestRoutes from './routes/tutorials-latest';
 import {
   casts,
@@ -9246,5 +9245,8 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   app.get('/admin-lures', (req, res) => {
     res.sendFile(path.join(process.cwd(), 'public/admin-lures.html'));
   });
+
+  // Register the missing API endpoints for comments and user follows
+  registerSimpleApiEndpoints(app);
 
 }

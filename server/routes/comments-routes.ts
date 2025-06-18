@@ -11,30 +11,25 @@ export function registerCommentRoutes(app: Express) {
       const limit = parseInt(req.query.limit as string) || 20;
       const offset = (page - 1) * limit;
 
-      const commentsData = await db
-        .select({
-          id: comments.id,
-          content: comments.content,
-          createdAt: comments.createdAt,
-          updatedAt: comments.updatedAt,
-          user: {
-            id: users.id,
-            username: users.username,
-            avatarUrl: users.avatarUrl,
-          },
-          cast: {
-            id: casts.id,
-            title: casts.title,
-          },
-        })
-        .from(comments)
-        .leftJoin(users, eq(comments.userId, users.id))
-        .leftJoin(casts, eq(comments.castId, casts.id))
-        .orderBy(desc(comments.createdAt))
-        .limit(limit)
-        .offset(offset);
+      const commentsData = await db.execute(sql`
+        SELECT 
+          c.id,
+          c.content,
+          c.created_at,
+          c.updated_at,
+          u.id as user_id,
+          u.username,
+          u.avatar_url,
+          cast.id as cast_id,
+          cast.title as cast_title
+        FROM comments c
+        LEFT JOIN users u ON c.user_id = u.id
+        LEFT JOIN casts cast ON c.cast_id = cast.id
+        ORDER BY c.created_at DESC
+        LIMIT ${limit} OFFSET ${offset}
+      `);
 
-      res.json(commentsData);
+      res.json(commentsData.rows);
     } catch (error) {
       console.error("Error fetching comments:", error);
       res.status(500).json({ error: "Failed to fetch comments" });
@@ -46,28 +41,24 @@ export function registerCommentRoutes(app: Express) {
     try {
       const limit = parseInt(req.query.limit as string) || 10;
 
-      const recentComments = await db
-        .select({
-          id: comments.id,
-          content: comments.content,
-          createdAt: comments.createdAt,
-          user: {
-            id: users.id,
-            username: users.username,
-            avatarUrl: users.avatarUrl,
-          },
-          cast: {
-            id: casts.id,
-            title: casts.title,
-          },
-        })
-        .from(comments)
-        .leftJoin(users, eq(comments.userId, users.id))
-        .leftJoin(casts, eq(comments.castId, casts.id))
-        .orderBy(desc(comments.createdAt))
-        .limit(limit);
+      const recentComments = await db.execute(sql`
+        SELECT 
+          c.id,
+          c.content,
+          c.created_at,
+          u.id as user_id,
+          u.username,
+          u.avatar_url,
+          cast.id as cast_id,
+          cast.title as cast_title
+        FROM comments c
+        LEFT JOIN users u ON c.user_id = u.id
+        LEFT JOIN casts cast ON c.cast_id = cast.id
+        ORDER BY c.created_at DESC
+        LIMIT ${limit}
+      `);
 
-      res.json(recentComments);
+      res.json(recentComments.rows);
     } catch (error) {
       console.error("Error fetching recent comments:", error);
       res.status(500).json({ error: "Failed to fetch recent comments" });
