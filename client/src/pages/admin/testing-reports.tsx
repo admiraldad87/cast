@@ -1314,23 +1314,23 @@ export default function TestingReports() {
                       <div className="mt-3 p-3 bg-gray-50 rounded-md">
                         <div className="flex space-x-4">
                           <span className="text-sm text-red-600">
-                            Critical: {report.bugCategories?.critical || 0}
+                            Critical: {report.bugs?.filter((bug: any) => bug.severity === 'critical').length || 0}
                           </span>
                           <span className="text-sm text-orange-600">
-                            High: {report.bugCategories?.high || 0}
+                            High: {report.bugs?.filter((bug: any) => bug.severity === 'high').length || 0}
                           </span>
                           <span className="text-sm text-yellow-600">
-                            Medium: {report.bugCategories?.medium || 0}
+                            Medium: {report.bugs?.filter((bug: any) => bug.severity === 'medium').length || 0}
                           </span>
                           <span className="text-sm text-green-600">
-                            Low: {report.bugCategories?.low || 0}
+                            Low: {report.bugs?.filter((bug: any) => bug.severity === 'low').length || 0}
                           </span>
                         </div>
                       </div>
                     </div>
                     <div className="ml-4 text-right space-y-2">
                       <div className="text-sm text-gray-600">
-                        Total Issues: {report.sessionInfo?.totalBugs || 0}
+                        Total Issues: {report.bugs?.length || 0}
                       </div>
                       <div className="flex flex-col space-y-2">
                         <Button 
