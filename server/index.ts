@@ -292,7 +292,8 @@ if (isProduction) {
         '/api/users/unfollow',
         '/api/follows',
         '/api/followers',
-        '/api/following'
+        '/api/following',
+        '/api/comments/recent'
       ];
       
       if (skipRoutes.includes(req.path)) {

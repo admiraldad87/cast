@@ -81,10 +81,13 @@
         }
       },
       "timestamp": "2025-06-18T20:27:30.245Z",
-      "status": "open",
+      "status": "fixed",
       "reportedAt": "2025-06-18T20:27:30.245Z",
       "priority": "medium",
-      "estimatedFixTime": "1-2 days"
+      "estimatedFixTime": "1-2 days",
+      "fixedAt": "2025-06-18T23:48:31.454Z",
+      "verified": true,
+      "verifiedAt": "2025-06-18T23:48:42.202Z"
     },
     {
       "id": "api-user-authentication-flow",
@@ -158,10 +161,11 @@
         }
       },
       "timestamp": "2025-06-18T20:27:30.071Z",
-      "status": "open",
+      "status": "fixed",
       "reportedAt": "2025-06-18T20:27:30.071Z",
       "priority": "medium",
-      "estimatedFixTime": "1-2 days"
+      "estimatedFixTime": "1-2 days",
+      "fixedAt": "2025-06-18T23:49:16.269Z"
     }
   ],
   "bugCategories": {

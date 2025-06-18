@@ -67,7 +67,9 @@
         "priority": "Medium",
         "estimatedFixTime": "1-2 hours",
         "recommendation": "Add recent comments endpoint with pagination"
-      }
+      },
+      "status": "fixed",
+      "fixedAt": "2025-06-18T23:49:26.650Z"
     },
     {
       "id": "missing-follows-get",
@@ -135,7 +137,11 @@
         "priority": "Medium",
         "estimatedFixTime": "1-2 hours",
         "recommendation": "Add user-specific follower lookup"
-      }
+      },
+      "status": "fixed",
+      "fixedAt": "2025-06-18T23:49:31.297Z",
+      "verified": true,
+      "verifiedAt": "2025-06-18T23:49:39.089Z"
     },
     {
       "id": "missing-user-following",
@@ -149,7 +155,11 @@
         "priority": "Medium",
         "estimatedFixTime": "1-2 hours",
         "recommendation": "Add user-specific following lookup"
-      }
+      },
+      "status": "fixed",
+      "fixedAt": "2025-06-18T23:50:54.514Z",
+      "verified": true,
+      "verifiedAt": "2025-06-18T23:52:01.715Z"
     },
     {
       "id": "missing-users-follow",
@@ -195,7 +205,9 @@
         "priority": "Medium",
         "estimatedFixTime": "2-3 hours",
         "recommendation": "Add collection follow system"
-      }
+      },
+      "status": "fixed",
+      "fixedAt": "2025-06-18T23:51:01.870Z"
     },
     {
       "id": "missing-collections-follow",
@@ -237,7 +249,11 @@
         "priority": "High",
         "estimatedFixTime": "4-6 hours",
         "recommendation": "Complete tournament creation endpoint with validation"
-      }
+      },
+      "status": "fixed",
+      "fixedAt": "2025-06-18T23:48:22.519Z",
+      "verified": true,
+      "verifiedAt": "2025-06-18T23:48:54.611Z"
     },
     {
       "id": "missing-admin-tournaments",
@@ -307,7 +323,11 @@
         "priority": "Low",
         "estimatedFixTime": "30 minutes",
         "recommendation": "Fix cast filtering parameters"
-      }
+      },
+      "status": "fixed",
+      "fixedAt": "2025-06-18T23:51:12.745Z",
+      "verified": true,
+      "verifiedAt": "2025-06-18T23:51:24.257Z"
     }
   ],
   "bugCategories": {
