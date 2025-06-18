@@ -170,6 +170,14 @@ export default function TestingReports() {
     return () => clearInterval(interval);
   }, []);
 
+  // Re-sort search results when sort criteria change
+  useEffect(() => {
+    if (searchResults.length > 0) {
+      const sortedBugs = sortBugs(searchResults);
+      setSearchResults(sortedBugs);
+    }
+  }, [sortBy, sortOrder]);
+
   const loadDashboardData = async () => {
     try {
       setLoading(true);
@@ -1638,7 +1646,33 @@ export default function TestingReports() {
 
           {searchResults.length > 0 && (
             <div className="space-y-4">
-              <p className="text-gray-600">Found {searchResults.length} bug(s)</p>
+              <div className="flex items-center justify-between">
+                <p className="text-gray-600">Found {searchResults.length} bug(s)</p>
+                <div className="flex items-center space-x-2">
+                  <span className="text-sm text-gray-500">Quick Sort:</span>
+                  <Button 
+                    variant={sortBy === 'timestamp' && sortOrder === 'desc' ? "default" : "outline"} 
+                    size="sm"
+                    onClick={() => {setSortBy('timestamp'); setSortOrder('desc');}}
+                  >
+                    Most Recent
+                  </Button>
+                  <Button 
+                    variant={sortBy === 'severity' && sortOrder === 'desc' ? "default" : "outline"} 
+                    size="sm"
+                    onClick={() => {setSortBy('severity'); setSortOrder('desc');}}
+                  >
+                    Highest Priority
+                  </Button>
+                  <Button 
+                    variant={sortBy === 'type' && sortOrder === 'asc' ? "default" : "outline"} 
+                    size="sm"
+                    onClick={() => {setSortBy('type'); setSortOrder('asc');}}
+                  >
+                    By Type
+                  </Button>
+                </div>
+              </div>
               {searchResults.map(renderBugCard)}
             </div>
           )}
