@@ -313,22 +313,24 @@ export default function TestingReports() {
   const runFullAudit = async () => {
     setIsManualTestRunning(true);
     try {
-      const response = await fetch('/admin/api/manual-test', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          testType: 'full_platform_audit',
-          instructions: 'Perform a comprehensive audit of all platform features including authentication, content creation, payment systems, admin controls, and user interactions. Test as a logged-in user and identify any bugs or issues.'
-        })
+      const result = await apiRequest('POST', '/admin/api/testing/run-manual', {
+        testType: 'full_platform_audit',
+        instructions: 'Perform a comprehensive audit of all platform features including authentication, content creation, payment systems, admin controls, and user interactions. Test as a logged-in user and identify any bugs or issues.'
       });
 
-      const result = await response.json();
-      if (result.success) {
-        setLastTestResults(result);
-        await loadDashboardData();
-      }
+      setLastTestResults(result);
+      await loadDashboardData();
+      toast({
+        title: "Full Audit Complete",
+        description: "Platform audit has finished. Check the results below.",
+      });
     } catch (error) {
       console.error('Full audit failed:', error);
+      toast({
+        title: "Audit Failed",
+        description: "Failed to run platform audit. Please try again.",
+        variant: "destructive",
+      });
     } finally {
       setIsManualTestRunning(false);
     }
@@ -339,22 +341,24 @@ export default function TestingReports() {
     
     setIsManualTestRunning(true);
     try {
-      const response = await fetch('/admin/api/manual-test', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          testType: customTestType,
-          instructions: customTestInstructions
-        })
+      const result = await apiRequest('POST', '/admin/api/testing/run-manual', {
+        testType: customTestType,
+        instructions: customTestInstructions
       });
 
-      const result = await response.json();
-      if (result.success) {
-        setLastTestResults(result);
-        await loadDashboardData();
-      }
+      setLastTestResults(result);
+      await loadDashboardData();
+      toast({
+        title: "Manual Test Complete",
+        description: "Custom test has finished. Check the results below.",
+      });
     } catch (error) {
       console.error('Manual test failed:', error);
+      toast({
+        title: "Test Failed",
+        description: "Failed to run manual test. Please try again.",
+        variant: "destructive",
+      });
     } finally {
       setIsManualTestRunning(false);
     }
