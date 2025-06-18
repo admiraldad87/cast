@@ -739,6 +739,30 @@ export default function TestingReports() {
         <Card>
           <CardContent className="p-4">
             <div className="flex items-center space-x-3">
+              <div className="p-2 bg-emerald-100 rounded-full">
+                <CheckCircle className="h-5 w-5 text-emerald-600" />
+              </div>
+              <div>
+                <p className="text-sm text-gray-600">Patched Bugs</p>
+                <p className="text-2xl font-bold">
+                  {(() => {
+                    let patchedCount = 0;
+                    dashboardData.recentReports.forEach(report => {
+                      (report.bugs || []).forEach(bug => {
+                        if (bug.status === 'fixed') patchedCount++;
+                      });
+                    });
+                    return patchedCount;
+                  })()}
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center space-x-3">
               <div className="p-2 bg-green-100 rounded-full">
                 <TrendingUp className="h-5 w-5 text-green-600" />
               </div>
@@ -971,24 +995,37 @@ export default function TestingReports() {
                 });
               });
 
-              const uniqueBugs = Array.from(bugMap.values()).sort((a, b) => {
+              const allBugs = Array.from(bugMap.values()).sort((a, b) => {
                 const severityOrder = { critical: 0, high: 1, medium: 2, low: 3 };
                 return severityOrder[a.severity] - severityOrder[b.severity];
               });
 
-              if (uniqueBugs.length === 0) {
+              // Filter bugs based on active tab
+              const filteredBugs = allBugs.filter(bug => {
+                const isPatched = bug.status === 'fixed';
+                return activeTab === 'patched' ? isPatched : !isPatched;
+              });
+
+              if (filteredBugs.length === 0) {
                 return (
                   <Card>
                     <CardContent className="p-8 text-center">
                       <Bug className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                      <h3 className="text-lg font-medium text-gray-900 mb-2">No Bugs Found</h3>
-                      <p className="text-gray-600">No bugs have been detected in the testing reports.</p>
+                      <h3 className="text-lg font-medium text-gray-900 mb-2">
+                        {activeTab === 'patched' ? 'No Patched Bugs' : 'No Active Bugs'}
+                      </h3>
+                      <p className="text-gray-600">
+                        {activeTab === 'patched' 
+                          ? 'No bugs have been marked as patched yet.'
+                          : 'No active bugs found in the testing reports.'
+                        }
+                      </p>
                     </CardContent>
                   </Card>
                 );
               }
 
-              return uniqueBugs.map((bug, index) => (
+              return filteredBugs.map((bug, index) => (
                 <Card key={bug.bugId} className={`border-l-4 ${
                   bug.severity === 'critical' ? 'border-l-red-500' :
                   bug.severity === 'high' ? 'border-l-orange-500' :
