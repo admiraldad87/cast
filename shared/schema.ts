@@ -535,11 +535,15 @@ export type TutorialStep = InferModel<typeof tutorialSteps>;
 export type UserTutorialProgress = InferModel<typeof userTutorialProgress>;
 export type User = InferModel<typeof users>;
 
+
+
 export const insertTutorialSchema = createInsertSchema(tutorials);
 export const insertTutorialStepSchema = createInsertSchema(tutorialSteps);
 export const insertUserTutorialProgressSchema = createInsertSchema(userTutorialProgress);
 // Import from db/schema to prevent circular dependencies
 import { creators, casts, creeks } from '@db/schema';
+
+
 
 // Creator scoring history table
 // Creator levels table definition

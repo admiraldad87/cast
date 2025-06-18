@@ -48,6 +48,8 @@ import { faqs, insertFaqSchema } from '@shared/schema';
 // Import our newly created API routes
 import popularCreeksRoutes from './routes/popular-creeks';
 import bassCoinsLeaderboardRoutes from './routes/bass-coins-leaderboard';
+import { registerCommentRoutes } from './routes/comments-routes';
+import { registerFollowRoutes } from './routes/follows-routes';
 import tutorialsLatestRoutes from './routes/tutorials-latest';
 import {
   casts,
