@@ -1537,26 +1537,23 @@ export default function TestingReports() {
                     <div>
                       <p className="text-sm font-medium">Start Time</p>
                       <p className="text-sm text-gray-600">
-                        {selectedReport.sessionInfo?.startTime 
-                          ? new Date(selectedReport.sessionInfo.startTime).toLocaleString()
+                        {(selectedReport as any).timestamp 
+                          ? new Date((selectedReport as any).timestamp).toLocaleString()
                           : 'Not available'
                         }
                       </p>
                     </div>
                     <div>
-                      <p className="text-sm font-medium">End Time</p>
+                      <p className="text-sm font-medium">Test Type</p>
                       <p className="text-sm text-gray-600">
-                        {selectedReport.sessionInfo?.endTime 
-                          ? new Date(selectedReport.sessionInfo.endTime).toLocaleString()
-                          : 'Not available'
-                        }
+                        {(selectedReport as any).testType || 'Not specified'}
                       </p>
                     </div>
                     <div>
                       <p className="text-sm font-medium">Duration</p>
                       <p className="text-sm text-gray-600">
-                        {selectedReport.sessionInfo?.duration 
-                          ? Math.round(selectedReport.sessionInfo.duration / 1000) + 's'
+                        {(selectedReport as any).summary?.duration 
+                          ? Math.round((selectedReport as any).summary.duration / 1000) + 's'
                           : 'Not available'
                         }
                       </p>
@@ -1564,19 +1561,17 @@ export default function TestingReports() {
                     <div>
                       <p className="text-sm font-medium">Total Bugs</p>
                       <p className="text-sm text-gray-600">
-                        {selectedReport.sessionInfo?.totalBugs || 0}
+                        {(selectedReport as any).bugs?.length || 0}
                       </p>
                     </div>
                   </div>
                   
                   <div className="mt-4">
-                    <p className="text-sm font-medium mb-2">Test Coverage</p>
-                    <div className="flex flex-wrap gap-2">
-                      {selectedReport.sessionInfo?.testCoverage?.map(area => (
-                        <Badge key={area} variant="outline">
-                          {area.replace(/_/g, ' ')}
-                        </Badge>
-                      )) || <span className="text-sm text-gray-500">No coverage data available</span>}
+                    <p className="text-sm font-medium mb-2">Test Instructions</p>
+                    <div className="bg-gray-50 p-3 rounded-md">
+                      <p className="text-sm text-gray-700">
+                        {(selectedReport as any).testConfig?.instructions || 'No instructions available'}
+                      </p>
                     </div>
                   </div>
                 </CardContent>
@@ -1591,19 +1586,19 @@ export default function TestingReports() {
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                     <div className="flex items-center space-x-2">
                       <div className="w-3 h-3 bg-red-500 rounded-full"></div>
-                      <span className="text-sm">Critical: {selectedReport.bugSummary?.critical || 0}</span>
+                      <span className="text-sm">Critical: {(selectedReport as any).bugs?.filter((bug: any) => bug.severity === 'critical').length || 0}</span>
                     </div>
                     <div className="flex items-center space-x-2">
                       <div className="w-3 h-3 bg-orange-500 rounded-full"></div>
-                      <span className="text-sm">High: {selectedReport.bugSummary?.high || 0}</span>
+                      <span className="text-sm">High: {(selectedReport as any).bugs?.filter((bug: any) => bug.severity === 'high').length || 0}</span>
                     </div>
                     <div className="flex items-center space-x-2">
                       <div className="w-3 h-3 bg-yellow-500 rounded-full"></div>
-                      <span className="text-sm">Medium: {selectedReport.bugSummary?.medium || 0}</span>
+                      <span className="text-sm">Medium: {(selectedReport as any).bugs?.filter((bug: any) => bug.severity === 'medium').length || 0}</span>
                     </div>
                     <div className="flex items-center space-x-2">
                       <div className="w-3 h-3 bg-green-500 rounded-full"></div>
-                      <span className="text-sm">Low: {selectedReport.bugSummary?.low || 0}</span>
+                      <span className="text-sm">Low: {(selectedReport as any).bugs?.filter((bug: any) => bug.severity === 'low').length || 0}</span>
                     </div>
                   </div>
                 </CardContent>
@@ -1616,8 +1611,8 @@ export default function TestingReports() {
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-4">
-                    {selectedReport.detailedBugs?.length > 0 ? (
-                      selectedReport.detailedBugs.map(bug => (
+                    {(selectedReport as any).bugs?.length > 0 ? (
+                      (selectedReport as any).bugs.map((bug: any) => (
                         <div key={bug.id} className="border rounded-lg p-4">
                           <div className="flex justify-between items-start mb-3">
                             <div className="flex items-center space-x-2">
