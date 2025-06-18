@@ -94,61 +94,8 @@ export function registerSimpleApiEndpoints(app: Express) {
     }
   });
 
-  // GET /api/comments/recent - Get recent comments
-  app.get("/api/comments/recent", verifyToken, async (req, res) => {
-    try {
-      const limit = parseInt(req.query.limit as string) || 10;
-      
-      const result = await db.execute(`
-        SELECT 
-          c.id,
-          c.content,
-          c.created_at,
-          c.updated_at,
-          u.id as user_id,
-          u.username,
-          u.avatar_url,
-          cs.id as cast_id,
-          cs.title as cast_title
-        FROM comments c
-        LEFT JOIN users u ON c.user_id = u.id
-        LEFT JOIN casts cs ON c.cast_id = cs.id
-        ORDER BY c.created_at DESC
-        LIMIT ${limit}
-      `);
-
-      res.json(result.rows);
-    } catch (error) {
-      console.error("Error fetching recent comments:", error);
-      res.status(500).json({ error: "Failed to fetch recent comments" });
-    }
-  });
-
-  // GET /api/collection-follows - Get collection follows
-  app.get("/api/collection-follows", verifyToken, async (req, res) => {
-    try {
-      const result = await db.execute(`
-        SELECT 
-          cf.id,
-          cf.user_id,
-          cf.collection_id,
-          cf.created_at,
-          u.username,
-          u.avatar_url,
-          c.name as collection_name,
-          c.description as collection_description
-        FROM collection_follows cf
-        LEFT JOIN users u ON cf.user_id = u.id
-        LEFT JOIN collections c ON cf.collection_id = c.id
-        ORDER BY cf.created_at DESC
-      `);
-
-      res.json(result.rows);
-    } catch (error) {
-      console.error("Error fetching collection follows:", error);
-      res.status(500).json({ error: "Failed to fetch collection follows" });
-    }
-  });
+  // Note: /api/comments/recent and /api/collection-follows endpoints are now registered 
+  // in server/index.ts to avoid catch-all route conflicts
 
   // Follow/unfollow routes removed - these are now handled by the dedicated follows-routes.ts file
   // to prevent route conflicts and ensure proper functionality

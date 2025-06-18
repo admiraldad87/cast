@@ -26,6 +26,8 @@ import creekRoutes from './routes/creek-routes';
 import mediaLibraryRoutes from './routes/media-library-routes';
 import priceTrackerRoutes from './routes/price-tracker-routes';
 import lurePriceRoutes from './routes/lure-price-routes';
+import { db } from '../db';
+import { verifyToken } from './jwt-auth';
 
 // Run scoring every 15 days at midnight
 new CronJob('0 0 */15 * *', calculateCreatorScores, null, true);
@@ -140,6 +142,62 @@ if (isProduction) {
       role: 'guest',
       emailVerified: false
     });
+  });
+
+  // Collection follows endpoint - registered early to avoid catch-all issues
+  app.get('/api/collection-follows', verifyToken, async (req, res) => {
+    try {
+      const result = await db.execute(`
+        SELECT 
+          cf.id,
+          cf.user_id,
+          cf.collection_id,
+          cf.created_at,
+          u.username,
+          u.avatar_url,
+          c.name as collection_name,
+          c.description as collection_description
+        FROM collection_follows cf
+        LEFT JOIN users u ON cf.user_id = u.id
+        LEFT JOIN collections c ON cf.collection_id = c.id
+        ORDER BY cf.created_at DESC
+      `);
+
+      res.json(result.rows);
+    } catch (error) {
+      console.error("Error fetching collection follows:", error);
+      res.status(500).json({ error: "Failed to fetch collection follows" });
+    }
+  });
+
+  // Recent comments endpoint - registered early to avoid catch-all issues  
+  app.get('/api/comments/recent', verifyToken, async (req, res) => {
+    try {
+      const limit = parseInt(req.query.limit as string) || 10;
+      
+      const result = await db.execute(`
+        SELECT 
+          c.id,
+          c.content,
+          c.created_at,
+          c.updated_at,
+          u.id as user_id,
+          u.username,
+          u.avatar_url,
+          cs.id as cast_id,
+          cs.title as cast_title
+        FROM comments c
+        LEFT JOIN users u ON c.user_id = u.id
+        LEFT JOIN casts cs ON c.cast_id = cs.id
+        ORDER BY c.created_at DESC
+        LIMIT ${limit}
+      `);
+
+      res.json(result.rows);
+    } catch (error) {
+      console.error("Error fetching recent comments:", error);
+      res.status(500).json({ error: "Failed to fetch recent comments" });
+    }
   });
 
   // Login endpoint - DISABLED: Using JWT authentication instead
