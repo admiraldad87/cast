@@ -1,0 +1,197 @@
+{
+  "id": "report-1750250111772",
+  "timestamp": "2025-06-18T12:35:11.772Z",
+  "testType": "creek data",
+  "testConfig": {
+    "testId": "manual-test-1750250092887",
+    "testType": "creek data",
+    "instructions": " need you to specifically test if the creek data being returned seems accurate. Some baseline depths dont exist, please find them. Please also test commenting and awarding of items.",
+    "timestamp": "2025-06-18T12:34:52.887Z",
+    "focusArea": "creek data",
+    "customInstructions": " need you to specifically test if the creek data being returned seems accurate. Some baseline depths dont exist, please find them. Please also test commenting and awarding of items."
+  },
+  "summary": {
+    "totalTests": 4,
+    "passed": 2,
+    "failed": 2,
+    "successRate": 50,
+    "duration": 314,
+    "bugsFound": 2
+  },
+  "bugs": [
+    {
+      "id": "api-tournament-api-authentication",
+      "type": "API Response Error",
+      "severity": "medium",
+      "description": "Tournament API Authentication returned unexpected status 403",
+      "location": "http://localhost:5000/api/tournaments",
+      "expectedStatus": [
+        200,
+        401
+      ],
+      "actualStatus": 403,
+      "aiAnalysis": {
+        "analysis": {
+          "technicalDetails": "The Tournament API is returning HTTP 403 (Forbidden) instead of expected 200 (success) or 401 (unauthorized). This indicates the request is properly authenticated but lacks sufficient permissions to access tournament resources.",
+          "contextualFactors": [
+            "User may have valid authentication but insufficient role/permissions for tournament access",
+            "Tournament-specific permissions (view/join/manage) may not be properly assigned",
+            "API endpoint may be checking for tournament-specific authorization beyond basic authentication",
+            "Possible middleware misconfiguration in permission checking order"
+          ],
+          "apiFlowIssue": "Authentication passed but authorization failed at tournament resource level"
+        },
+        "severity": "medium",
+        "rootCause": {
+          "primary": "Authorization/permission misconfiguration in tournament access control",
+          "specificCauses": [
+            "User role lacks tournament viewing permissions",
+            "Tournament visibility settings restricting access",
+            "Missing or incorrect role-based access control (RBAC) implementation",
+            "Tournament status (private/invite-only) blocking general access"
+          ]
+        },
+        "impact": {
+          "userImpact": "Users cannot view available tournaments, preventing tournament participation and reducing platform engagement",
+          "businessImpact": "Reduced tournament participation leads to decreased user retention and potential revenue loss from tournament entry fees or premium features",
+          "functionalImpact": "Core tournament discovery and participation workflow is broken, affecting the primary value proposition of the fishing platform"
+        },
+        "recommendedFix": {
+          "immediate": [
+            "Check user permissions table for tournament-related permissions (tournament.view, tournament.join)",
+            "Verify tournament visibility settings and access control rules",
+            "Review API middleware order - ensure authentication occurs before authorization checks",
+            "Add detailed logging to identify exact permission check that's failing"
+          ],
+          "implementation": [
+            "Update user role assignments to include necessary tournament permissions",
+            "Implement proper permission hierarchy: authenticated users should have basic tournament viewing rights",
+            "Add tournament access level checks (public/private/invite-only) in authorization logic",
+            "Create default permission sets for new users including tournament access"
+          ],
+          "testing": [
+            "Test with different user roles (angler, tournament_organizer, admin)",
+            "Verify public tournament access for all authenticated users",
+            "Test private tournament access with proper invitations/permissions"
+          ]
+        },
+        "preventionStrategy": {
+          "codeLevel": [
+            "Implement comprehensive API response testing including edge cases for 403 responses",
+            "Add integration tests for different user permission levels",
+            "Create permission matrix documentation for all tournament-related endpoints"
+          ],
+          "processLevel": [
+            "Establish permission review process for new features",
+            "Implement automated testing for authentication/authorization flows",
+            "Add monitoring alerts for unexpected 403 responses on public endpoints"
+          ],
+          "architecturalLevel": [
+            "Design clear permission inheritance model for tournament features",
+            "Implement consistent authorization middleware across all tournament endpoints",
+            "Create user onboarding flow that ensures proper default permissions"
+          ]
+        }
+      },
+      "timestamp": "2025-06-18T12:35:11.733Z",
+      "status": "open",
+      "reportedAt": "2025-06-18T12:35:11.733Z",
+      "priority": "medium",
+      "estimatedFixTime": "1-2 days"
+    },
+    {
+      "id": "api-user-authentication-flow",
+      "type": "API Response Error",
+      "severity": "medium",
+      "description": "User Authentication Flow returned unexpected status 200",
+      "location": "http://localhost:5000/api/auth/profile",
+      "expectedStatus": [
+        401
+      ],
+      "actualStatus": 200,
+      "aiAnalysis": {
+        "analysis": {
+          "technical": "The /api/auth/profile endpoint is returning HTTP 200 (success) when it should return HTTP 401 (unauthorized). This indicates a critical authentication bypass where the endpoint is serving user profile data without proper authentication validation. The middleware chain likely has a gap where authentication checks are missing or incorrectly implemented.",
+          "context": "In a fishing platform context, this means unauthorized users could potentially access profile data including tournament registrations, cast history, personal fishing statistics, and potentially sensitive user information without proper credentials.",
+          "securityImplications": "This represents an authentication bypass vulnerability that could expose user PII, fishing tournament data, location history from casts, and competitive advantages in tournaments."
+        },
+        "severity": "high",
+        "rootCause": {
+          "primary": "Missing or bypassed authentication middleware on the /api/auth/profile route",
+          "likely_scenarios": [
+            "Authentication middleware not properly attached to route",
+            "Middleware order issue where profile route is processed before auth checks",
+            "JWT token validation logic returning success for invalid/missing tokens",
+            "Route accidentally marked as public in routing configuration"
+          ]
+        },
+        "impact": {
+          "business": "High risk of data breach, potential regulatory compliance violations (GDPR/CCPA), loss of user trust, and unfair competitive advantages in tournaments due to exposed user data",
+          "user": "Privacy violation through unauthorized access to fishing profiles, tournament history, favorite fishing spots, cast statistics, and personal information",
+          "tournament_integrity": "Competitors could gain unfair advantages by accessing other users' fishing patterns, successful locations, and tournament strategies"
+        },
+        "recommendedFix": {
+          "immediate": [
+            "1. Temporarily disable the /api/auth/profile endpoint until fix is deployed",
+            "2. Audit access logs to identify any unauthorized profile access attempts",
+            "3. Verify JWT middleware is properly configured: app.use('/api/auth/profile', authenticateJWT, profileController)"
+          ],
+          "implementation": [
+            "4. Add explicit authentication check in profile controller: if (!req.user) return res.status(401).json({error: 'Authentication required'})",
+            "5. Implement request validation: ensure valid JWT token exists and user ID matches requested profile",
+            "6. Add rate limiting to profile endpoints to prevent enumeration attacks",
+            "7. Deploy fix and verify 401 response for unauthenticated requests"
+          ],
+          "testing": [
+            "8. Test with valid JWT token (should return 200)",
+            "9. Test with invalid/expired JWT token (should return 401)",
+            "10. Test with no token (should return 401)",
+            "11. Test cross-user profile access attempts (should return 403)"
+          ]
+        },
+        "preventionStrategy": {
+          "code_practices": [
+            "Implement authentication middleware as default for all /api/auth/* routes",
+            "Use route guards with explicit whitelist for public endpoints",
+            "Implement automated security testing in CI/CD pipeline",
+            "Add authentication integration tests for all protected endpoints"
+          ],
+          "monitoring": [
+            "Set up alerts for unexpected 200 responses on auth endpoints",
+            "Monitor for unusual profile access patterns during tournaments",
+            "Implement logging for all profile access attempts with user correlation"
+          ],
+          "architecture": [
+            "Adopt 'secure by default' routing where authentication is required unless explicitly bypassed",
+            "Implement centralized auth service for consistent token validation",
+            "Use API gateway with built-in authentication policies",
+            "Regular security audits focusing on fishing platform specific data flows"
+          ]
+        }
+      },
+      "timestamp": "2025-06-18T12:35:11.772Z",
+      "status": "open",
+      "reportedAt": "2025-06-18T12:35:11.772Z",
+      "priority": "medium",
+      "estimatedFixTime": "1-2 days"
+    }
+  ],
+  "bugCategories": {
+    "bySeverity": {
+      "critical": 0,
+      "high": 0,
+      "medium": 2,
+      "low": 0
+    },
+    "byType": {
+      "API Response Error": 2
+    }
+  },
+  "recommendations": [],
+  "testOutput": "Completed creek data testing. Found 2 issues, 2 tests passed.",
+  "metadata": {
+    "generatedBy": "AI Testing System",
+    "version": "2.0",
+    "environment": "development"
+  }
+}
