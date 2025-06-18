@@ -99,7 +99,11 @@
         "priority": "High",
         "estimatedFixTime": "3-5 hours",
         "recommendation": "Implement followers endpoint with proper privacy controls"
-      }
+      },
+      "status": "fixed",
+      "fixedAt": "2025-06-18T22:01:47.151Z",
+      "verified": true,
+      "verifiedAt": "2025-06-18T22:02:05.284Z"
     },
     {
       "id": "missing-following-get",
@@ -113,7 +117,9 @@
         "priority": "High",
         "estimatedFixTime": "2-3 hours",
         "recommendation": "Add following endpoint with user data"
-      }
+      },
+      "status": "fixed",
+      "fixedAt": "2025-06-18T22:22:27.189Z"
     },
     {
       "id": "missing-user-followers",

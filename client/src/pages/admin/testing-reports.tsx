@@ -97,6 +97,8 @@ export default function TestingReports() {
   const [searchType, setSearchType] = useState('all');
   const [searchResults, setSearchResults] = useState<BugReport[]>([]);
   const [bugTypes, setBugTypes] = useState<string[]>([]);
+  const [sortBy, setSortBy] = useState<'timestamp' | 'severity' | 'type' | 'status'>('timestamp');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
   const [selectedReport, setSelectedReport] = useState<DetailedReport | null>(null);
   const [showReportDialog, setShowReportDialog] = useState(false);
   const [executionLoading, setExecutionLoading] = useState(false);
@@ -236,6 +238,34 @@ export default function TestingReports() {
     }
   };
 
+  // Sorting function for bug reports
+  const sortBugs = (bugs: BugReport[]): BugReport[] => {
+    return [...bugs].sort((a, b) => {
+      let comparison = 0;
+      
+      switch (sortBy) {
+        case 'timestamp':
+          comparison = new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime();
+          break;
+        case 'severity':
+          const severityOrder = { critical: 4, high: 3, medium: 2, low: 1 };
+          comparison = severityOrder[b.severity] - severityOrder[a.severity];
+          break;
+        case 'type':
+          comparison = a.type.localeCompare(b.type);
+          break;
+        case 'status':
+          const statusOrder = { open: 2, fixed: 1 };
+          comparison = (statusOrder[a.status || 'open'] || 2) - (statusOrder[b.status || 'open'] || 2);
+          break;
+        default:
+          comparison = 0;
+      }
+      
+      return sortOrder === 'desc' ? -comparison : comparison;
+    });
+  };
+
   const triggerExecution = async () => {
     try {
       setExecutionLoading(true);
@@ -285,7 +315,10 @@ export default function TestingReports() {
 
       const response = await fetch(`/admin/api/bugs/search?${params}`);
       const bugs = await response.json();
-      setSearchResults(bugs);
+      
+      // Apply sorting to search results
+      const sortedBugs = sortBugs(bugs);
+      setSearchResults(sortedBugs);
     } catch (error) {
       console.error('Search failed:', error);
     }
@@ -1547,7 +1580,7 @@ export default function TestingReports() {
               <CardTitle>Search & Filter Bugs</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-6 gap-4 mb-4">
                 <Input
                   placeholder="Search description, type, location..."
                   value={searchQuery}
@@ -1576,6 +1609,26 @@ export default function TestingReports() {
                         {type.replace(/_/g, ' ')}
                       </SelectItem>
                     ))}
+                  </SelectContent>
+                </Select>
+                <Select value={sortBy} onValueChange={(value: 'timestamp' | 'severity' | 'type' | 'status') => setSortBy(value)}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Sort by..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="timestamp">Most Recent</SelectItem>
+                    <SelectItem value="severity">Severity</SelectItem>
+                    <SelectItem value="type">Bug Type</SelectItem>
+                    <SelectItem value="status">Status</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Select value={sortOrder} onValueChange={(value: 'asc' | 'desc') => setSortOrder(value)}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Order..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="desc">High to Low</SelectItem>
+                    <SelectItem value="asc">Low to High</SelectItem>
                   </SelectContent>
                 </Select>
                 <Button onClick={performSearch}>Search</Button>
