@@ -1,0 +1,181 @@
+{
+  "id": "report-1750242047556",
+  "timestamp": "2025-06-18T10:20:47.556Z",
+  "testType": "bug_verification",
+  "testConfig": {
+    "testId": "manual-test-1750242026521",
+    "testType": "bug_verification",
+    "instructions": "\n      Verify that the following bug has been fixed:\n      \n      Bug Type: API Response Error\n      Description: Tournament API Authentication returned unexpected status 403\n      Location: http://localhost:5000/api/tournaments\n      Severity: medium\n      \n      Please specifically test this functionality to confirm the bug no longer exists. \n      Focus your testing on the exact area where this bug was reported.\n      \n      Expected outcome: The bug should no longer be reproducible.\n    ",
+    "timestamp": "2025-06-18T10:20:26.521Z",
+    "focusArea": "bug_verification",
+    "customInstructions": "\n      Verify that the following bug has been fixed:\n      \n      Bug Type: API Response Error\n      Description: Tournament API Authentication returned unexpected status 403\n      Location: http://localhost:5000/api/tournaments\n      Severity: medium\n      \n      Please specifically test this functionality to confirm the bug no longer exists. \n      Focus your testing on the exact area where this bug was reported.\n      \n      Expected outcome: The bug should no longer be reproducible.\n    "
+  },
+  "summary": {
+    "totalTests": 4,
+    "passed": 2,
+    "failed": 2,
+    "successRate": 50,
+    "duration": 354,
+    "bugsFound": 2
+  },
+  "bugs": [
+    {
+      "id": "api-tournament-api-authentication",
+      "type": "API Response Error",
+      "severity": "medium",
+      "description": "Tournament API Authentication returned unexpected status 403",
+      "location": "http://localhost:5000/api/tournaments",
+      "expectedStatus": [
+        200,
+        401
+      ],
+      "actualStatus": 403,
+      "aiAnalysis": {
+        "analysis": {
+          "technicalDetails": "The Tournament API is returning HTTP 403 (Forbidden) instead of expected 200 (success) or 401 (unauthorized). This indicates the request is properly authenticated but lacks sufficient permissions to access tournament resources.",
+          "contextualFactors": [
+            "User may have valid credentials but insufficient role permissions",
+            "Tournament-specific access controls may be misconfigured",
+            "Role-based access control (RBAC) logic may have gaps",
+            "Tournament status (active/inactive/private) may affect permissions"
+          ],
+          "apiBehavior": "Authentication layer is working (no 401), but authorization layer is rejecting valid users",
+          "dataFlowImpact": "Tournament data retrieval blocked, affecting tournament listings, registration, and management workflows"
+        },
+        "severity": "medium",
+        "rootCause": {
+          "primary": "Authorization policy mismatch between user permissions and tournament access requirements",
+          "likelyCauses": [
+            "User role lacks 'tournament:read' or equivalent permission",
+            "Tournament visibility settings restricting access to private/invite-only tournaments",
+            "Missing or incorrect tournament participant/organizer role assignment",
+            "Authorization middleware incorrectly evaluating user context against tournament resources"
+          ]
+        },
+        "impact": {
+          "business": [
+            "Reduced tournament participation due to access barriers",
+            "Potential revenue loss from blocked tournament registrations",
+            "User frustration leading to platform abandonment",
+            "Administrative overhead from support tickets"
+          ],
+          "user": [
+            "Cannot view available tournaments",
+            "Unable to register for competitions",
+            "Blocked from accessing tournament leaderboards and results",
+            "Degraded user experience and engagement"
+          ],
+          "technical": [
+            "API inconsistency affecting client application reliability",
+            "Potential cascade failures in tournament-dependent features"
+          ]
+        },
+        "recommendedFix": {
+          "immediate": [
+            "Review and validate user role assignments in user management system",
+            "Check tournament visibility/privacy settings configuration",
+            "Verify authorization middleware logic for tournament endpoints",
+            "Test with different user roles (angler, tournament organizer, admin) to identify permission gaps"
+          ],
+          "shortTerm": [
+            "Implement proper error logging to capture authorization decision details",
+            "Add detailed error responses indicating specific permission requirements",
+            "Create tournament access validation service to centralize permission logic",
+            "Update API documentation with clear permission requirements"
+          ],
+          "codeExample": "Add authorization debugging: `logger.debug('Tournament access denied', { userId, tournamentId, userRoles, requiredPermissions })`"
+        },
+        "preventionStrategy": {
+          "development": [
+            "Implement comprehensive authorization test suite covering all user roles",
+            "Create permission matrix documentation for tournament features",
+            "Add API integration tests validating expected status codes",
+            "Implement authorization policy as code with version control"
+          ],
+          "operational": [
+            "Set up monitoring alerts for unexpected 403 responses",
+            "Create automated permission validation checks in CI/CD pipeline",
+            "Implement permission audit logging for compliance and debugging",
+            "Regular review of role-permission mappings during releases"
+          ],
+          "architecture": [
+            "Design centralized authorization service for consistent permission evaluation",
+            "Implement feature flags for tournament access controls",
+            "Create user permission preview functionality for administrators",
+            "Add graceful degradation for limited tournament access scenarios"
+          ]
+        }
+      },
+      "timestamp": "2025-06-18T10:20:47.556Z",
+      "status": "open",
+      "reportedAt": "2025-06-18T10:20:47.556Z",
+      "priority": "medium",
+      "estimatedFixTime": "1-2 days"
+    },
+    {
+      "id": "api-user-authentication-flow",
+      "type": "API Response Error",
+      "severity": "medium",
+      "description": "User Authentication Flow returned unexpected status 200",
+      "location": "http://localhost:5000/api/auth/profile",
+      "expectedStatus": [
+        401
+      ],
+      "actualStatus": 200,
+      "aiAnalysis": {
+        "analysis": {
+          "technical": "The authentication middleware is failing to properly validate user tokens or session state. The /api/auth/profile endpoint is returning HTTP 200 (success) when it should return 401 (unauthorized), indicating that either: 1) Authentication checks are bypassed, 2) Invalid/expired tokens are being treated as valid, 3) Session validation logic has a bug, or 4) The endpoint lacks proper authentication middleware entirely.",
+          "context": "In a fishing platform context, this means unauthorized users could potentially access profile data, tournament registrations, cast histories, and other sensitive user information without proper authentication.",
+          "dataFlow": "Request → Authentication Middleware → Profile Controller → Database Query → Response (should fail at middleware step but isn't)"
+        },
+        "severity": "high",
+        "rootCause": "Most likely causes: 1) Missing or misconfigured authentication middleware on the /api/auth/profile route, 2) JWT token validation logic returning true for invalid/expired tokens, 3) Session management bug where expired sessions aren't properly invalidated, 4) Environment-specific configuration issue where authentication is disabled in development but should be enabled",
+        "impact": {
+          "business": "High risk of unauthorized access to user profiles, tournament data, and fishing statistics. Could lead to data breaches, privacy violations, and loss of user trust. Potential regulatory compliance issues if personal data is exposed.",
+          "user": "Users' personal information, tournament history, fishing locations, and catch data could be accessible to unauthorized parties. Privacy breach could result in users leaving the platform.",
+          "operational": "Security vulnerability could be exploited for data scraping, fake tournament entries, or unauthorized profile modifications"
+        },
+        "recommendedFix": {
+          "immediate": [
+            "Verify authentication middleware is applied to /api/auth/profile route",
+            "Check JWT token validation logic for edge cases with expired/malformed tokens",
+            "Review session management implementation for proper expiration handling",
+            "Add explicit authentication checks in the profile controller as a secondary validation"
+          ],
+          "codeExample": "// Ensure middleware is applied\napp.get('/api/auth/profile', authenticateToken, getUserProfile);\n\n// Add explicit validation in controller\nconst getUserProfile = (req, res) => {\n  if (!req.user || !req.user.id) {\n    return res.status(401).json({ error: 'Unauthorized' });\n  }\n  // Continue with profile logic\n};",
+          "testing": "Create automated tests for: expired tokens, malformed tokens, missing tokens, and valid tokens to ensure proper 401/200 responses"
+        },
+        "preventionStrategy": {
+          "development": "Implement comprehensive authentication test suite covering all edge cases (expired, malformed, missing, and valid tokens)",
+          "deployment": "Add API security scanning to CI/CD pipeline to catch authentication bypass issues",
+          "monitoring": "Set up alerts for unusual patterns of 200 responses on auth-protected endpoints",
+          "codeReview": "Establish security-focused code review checklist requiring verification of authentication middleware on all protected routes",
+          "architecture": "Consider implementing API gateway with centralized authentication or adopting zero-trust security model for all fishing platform endpoints"
+        }
+      },
+      "timestamp": "2025-06-18T10:20:44.086Z",
+      "status": "open",
+      "reportedAt": "2025-06-18T10:20:44.086Z",
+      "priority": "medium",
+      "estimatedFixTime": "1-2 days"
+    }
+  ],
+  "bugCategories": {
+    "bySeverity": {
+      "critical": 0,
+      "high": 0,
+      "medium": 2,
+      "low": 0
+    },
+    "byType": {
+      "API Response Error": 2
+    }
+  },
+  "recommendations": [],
+  "testOutput": "Completed bug_verification testing. Found 2 issues, 2 tests passed.",
+  "metadata": {
+    "generatedBy": "AI Testing System",
+    "version": "2.0",
+    "environment": "development"
+  }
+}
