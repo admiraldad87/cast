@@ -90,6 +90,9 @@ import {
   userAchievements,
   bassCoinsFeatureStats,
   creatorVerificationRequests,
+  tournaments,
+  tournamentParticipants,
+  tournamentPayments,
   type Tutorial,
   type TutorialStep,
   type UserTutorialProgress,
@@ -1276,6 +1279,85 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     }
   });
 
+  // Admin tournaments endpoint
+  app.get("/api/admin/tournaments", requireAdmin, async (req, res) => {
+    try {
+      const page = parseInt(req.query.page as string) || 1;
+      const perPage = parseInt(req.query.perPage as string) || 10;
+      const search = (req.query.search as string) || "";
+      const offset = (page - 1) * perPage;
+
+      let whereConditions = [];
+      
+      if (search) {
+        whereConditions.push(
+          or(
+            like(tournaments.name, `%${search}%`),
+            like(tournaments.description, `%${search}%`),
+            like(tournaments.location, `%${search}%`)
+          )
+        );
+      }
+
+      const whereClause = whereConditions.length > 0 ? and(...whereConditions) : undefined;
+
+      // Get tournaments with participant counts and revenue
+      const allTournaments = await db
+        .select({
+          id: tournaments.id,
+          name: tournaments.name,
+          description: tournaments.description,
+          startDate: tournaments.startDate,
+          endDate: tournaments.endDate,
+          registrationStartDate: tournaments.registrationStartDate,
+          registrationEndDate: tournaments.registrationEndDate,
+          location: tournaments.location,
+          maxParticipants: tournaments.maxParticipants,
+          entryFee: tournaments.entryFee,
+          prizePool: tournaments.prizePool,
+          status: tournaments.status,
+          tournamentType: tournaments.tournamentType,
+          isPrivate: tournaments.isPrivate,
+          requiresPayment: tournaments.requiresPayment,
+          createdBy: tournaments.createdBy,
+          createdAt: tournaments.createdAt,
+          updatedAt: tournaments.updatedAt,
+          participantCount: sql<number>`CAST(COUNT(DISTINCT ${tournamentParticipants.userId}) AS INTEGER)`,
+          totalRevenue: sql<number>`CAST(COALESCE(SUM(${tournamentPayments.amount}), 0) AS INTEGER)`
+        })
+        .from(tournaments)
+        .leftJoin(tournamentParticipants, eq(tournaments.id, tournamentParticipants.tournamentId))
+        .leftJoin(tournamentPayments, eq(tournaments.id, tournamentPayments.tournamentId))
+        .where(whereClause)
+        .groupBy(tournaments.id)
+        .limit(perPage)
+        .offset(offset)
+        .orderBy(desc(tournaments.createdAt));
+
+      // Get total count for pagination
+      const [{ count }] = await db
+        .select({ count: sql<number>`count(*)` })
+        .from(tournaments)
+        .where(whereClause);
+
+      res.json({
+        tournaments: allTournaments,
+        pagination: {
+          total: Number(count),
+          page,
+          perPage,
+          totalPages: Math.ceil(Number(count) / perPage)
+        }
+      });
+    } catch (error) {
+      console.error("Error fetching admin tournaments:", error);
+      res.status(500).json({
+        error: 'Internal Server Error',
+        message: 'Failed to fetch tournaments'
+      });
+    }
+  });
+
   app.post("/api/collections", async (req, res) => {
     if (!req.user?.id || req.user.id === -1) {
       return res.status(401).json({
@@ -1632,17 +1714,45 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   });
 
   app.get("/api/casts", async (req, res) => {
-    const sort = (req.query.sort as string) || "random";
-    const allCasts = await db.query.casts.findMany({
-      with: {
-        creator: true,
-        category: true,
-      },
-      orderBy: (casts, { desc }) => [
-        sort === "random" ? sql`RANDOM()` : desc(casts.createdAt),
-      ],
-    });
-    res.json(allCasts);
+    try {
+      const sort = (req.query.sort as string) || "random";
+      const filter = req.query.filter as string;
+      
+      let orderBy;
+      let whereClause;
+      
+      // Handle filter parameter
+      if (filter === "recent") {
+        // Get casts from the last 30 days, ordered by creation date
+        const thirtyDaysAgo = new Date();
+        thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+        
+        whereClause = sql`${casts.createdAt} >= ${thirtyDaysAgo.toISOString()}`;
+        orderBy = (casts: any, { desc }: any) => [desc(casts.createdAt)];
+      } else {
+        // Default ordering
+        orderBy = (casts: any, { desc }: any) => [
+          sort === "random" ? sql`RANDOM()` : desc(casts.createdAt),
+        ];
+      }
+
+      const allCasts = await db.query.casts.findMany({
+        where: whereClause,
+        with: {
+          creator: true,
+          category: true,
+        },
+        orderBy: orderBy,
+      });
+      
+      res.json(allCasts);
+    } catch (error) {
+      console.error("Error fetching casts:", error);
+      res.status(500).json({
+        error: 'Internal Server Error',
+        message: 'Failed to fetch casts'
+      });
+    }
   });
 
   app.get("/api/casts/:id", async (req, res) => {
