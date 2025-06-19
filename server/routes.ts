@@ -10090,18 +10090,21 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     try {
       const tournamentId = parseInt(req.params.id);
 
-      const participants = await db.select({
-        id: users.id,
-        username: users.username,
-        avatarUrl: users.avatarUrl,
-        joinedAt: tournamentParticipants.registrationDate
-      })
+      const participants = await db.select()
       .from(tournamentParticipants)
       .innerJoin(users, eq(tournamentParticipants.userId, users.id))
       .where(eq(tournamentParticipants.tournamentId, tournamentId))
       .orderBy(desc(tournamentParticipants.registrationDate));
 
-      res.json(participants);
+      // Transform the data to match expected format
+      const transformedParticipants = participants.map(row => ({
+        id: row.users.id,
+        username: row.users.username,
+        avatarUrl: row.users.avatarUrl,
+        joinedAt: row.tournament_participants.registrationDate
+      }));
+
+      res.json(transformedParticipants);
     } catch (error) {
       console.error('Error fetching tournament participants:', error);
       res.status(500).json({ error: 'Failed to fetch participants' });
