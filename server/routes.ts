@@ -10014,38 +10014,237 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     }
   });
 
-  app.post('/api/tournaments', async (req, res) => {
+
+
+  // Tournament participation endpoints
+  app.post('/api/tournaments/:id/join', verifyToken, async (req, res) => {
     try {
-      if (!req.user || !req.user.id) {
+      const tournamentId = parseInt(req.params.id);
+      const userId = req.user?.id;
+
+      if (!userId) {
         return res.status(401).json({ error: 'Authentication required' });
       }
 
-      const { title, description, startDate, endDate, entryFee, maxParticipants, rules, prizes } = req.body;
-      
-      if (!title || !description || !startDate || !endDate) {
+      // Check if tournament exists
+      const tournament = await db.select()
+        .from(tournaments)
+        .where(eq(tournaments.id, tournamentId))
+        .limit(1);
+
+      if (!tournament.length) {
+        return res.status(404).json({ error: 'Tournament not found' });
+      }
+
+      // Check if already joined
+      const existingParticipant = await db.select()
+        .from(tournamentParticipants)
+        .where(and(
+          eq(tournamentParticipants.tournamentId, tournamentId),
+          eq(tournamentParticipants.userId, userId)
+        ))
+        .limit(1);
+
+      if (existingParticipant.length > 0) {
+        return res.status(400).json({ error: 'Already joined tournament' });
+      }
+
+      // Add participant
+      await db.insert(tournamentParticipants).values({
+        tournamentId,
+        userId,
+        joinedAt: new Date()
+      });
+
+      res.json({ success: true, message: 'Successfully joined tournament' });
+    } catch (error) {
+      console.error('Error joining tournament:', error);
+      res.status(500).json({ error: 'Failed to join tournament' });
+    }
+  });
+
+  app.post('/api/tournaments/:id/leave', verifyToken, async (req, res) => {
+    try {
+      const tournamentId = parseInt(req.params.id);
+      const userId = req.user?.id;
+
+      if (!userId) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+
+      // Remove participant
+      await db.delete(tournamentParticipants)
+        .where(and(
+          eq(tournamentParticipants.tournamentId, tournamentId),
+          eq(tournamentParticipants.userId, userId)
+        ));
+
+      res.json({ success: true, message: 'Successfully left tournament' });
+    } catch (error) {
+      console.error('Error leaving tournament:', error);
+      res.status(500).json({ error: 'Failed to leave tournament' });
+    }
+  });
+
+  app.get('/api/tournaments/:id/participants', async (req, res) => {
+    try {
+      const tournamentId = parseInt(req.params.id);
+
+      const participants = await db.select({
+        id: users.id,
+        username: users.username,
+        avatarUrl: users.avatarUrl,
+        joinedAt: tournamentParticipants.joinedAt
+      })
+      .from(tournamentParticipants)
+      .innerJoin(users, eq(tournamentParticipants.userId, users.id))
+      .where(eq(tournamentParticipants.tournamentId, tournamentId))
+      .orderBy(desc(tournamentParticipants.joinedAt));
+
+      res.json(participants);
+    } catch (error) {
+      console.error('Error fetching tournament participants:', error);
+      res.status(500).json({ error: 'Failed to fetch participants' });
+    }
+  });
+
+  // BASS coins transaction endpoints
+  app.post('/api/bass-coins/transfer', verifyToken, async (req, res) => {
+    try {
+      const fromUserId = req.user?.id;
+      const { toUserId, amount, description } = req.body;
+
+      if (!fromUserId) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+
+      if (!toUserId || !amount || !description) {
         return res.status(400).json({ error: 'Missing required fields' });
       }
 
-      const newTournament = await db.insert(tournaments).values({
-        name: title,
-        description,
-        startDate: new Date(startDate),
-        endDate: new Date(endDate),
-        entryFee: entryFee || '0.00',
-        maxParticipants: maxParticipants || 100,
-        rules: rules || '',
-        prizes: prizes || '',
-        status: 'upcoming',
-        isPrivate: false,
-        createdBy: req.user.id,
-        createdAt: new Date(),
-        updatedAt: new Date()
-      }).returning();
+      const transferAmount = parseFloat(amount);
+      if (transferAmount <= 0) {
+        return res.status(400).json({ error: 'Invalid transfer amount' });
+      }
 
-      res.json(newTournament[0]);
+      // Check sender balance
+      const senderBalance = await getBassCoinsBalance(fromUserId);
+      if (senderBalance < transferAmount) {
+        return res.status(400).json({ error: 'Insufficient balance' });
+      }
+
+      // Deduct from sender
+      await db.insert(bassCoinsTransactions).values({
+        userId: fromUserId,
+        amount: `-${transferAmount}`,
+        description: `Transfer to user ${toUserId}: ${description}`,
+        transactionType: 'spent',
+        metadata: { transferTo: toUserId }
+      });
+
+      // Add to recipient
+      await db.insert(bassCoinsTransactions).values({
+        userId: toUserId,
+        amount: transferAmount.toString(),
+        description: `Transfer from user ${fromUserId}: ${description}`,
+        transactionType: 'earned',
+        metadata: { transferFrom: fromUserId }
+      });
+
+      res.json({ success: true, message: 'Transfer completed successfully' });
     } catch (error) {
-      console.error('Error creating tournament:', error);
-      res.status(500).json({ error: 'Failed to create tournament' });
+      console.error('Error transferring BASS coins:', error);
+      res.status(500).json({ error: 'Failed to transfer BASS coins' });
+    }
+  });
+
+  app.post('/api/bass-coins/purchase', verifyToken, async (req, res) => {
+    try {
+      const userId = req.user?.id;
+      const { amount, paymentMethod } = req.body;
+
+      if (!userId) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+
+      if (!amount || !paymentMethod) {
+        return res.status(400).json({ error: 'Missing required fields' });
+      }
+
+      const purchaseAmount = parseFloat(amount);
+      if (purchaseAmount <= 0) {
+        return res.status(400).json({ error: 'Invalid purchase amount' });
+      }
+
+      // Add purchased coins to user balance
+      await db.insert(bassCoinsTransactions).values({
+        userId,
+        amount: purchaseAmount.toString(),
+        description: `Purchased ${purchaseAmount} BASS coins via ${paymentMethod}`,
+        transactionType: 'awarded',
+        metadata: { paymentMethod, purchaseType: 'direct' }
+      });
+
+      res.json({ 
+        success: true, 
+        message: 'BASS coins purchased successfully',
+        newBalance: await getBassCoinsBalance(userId)
+      });
+    } catch (error) {
+      console.error('Error purchasing BASS coins:', error);
+      res.status(500).json({ error: 'Failed to purchase BASS coins' });
+    }
+  });
+
+  app.get('/api/bass-coins/history', verifyToken, async (req, res) => {
+    try {
+      const userId = req.user?.id;
+
+      if (!userId) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+
+      const transactions = await db.select()
+        .from(bassCoinsTransactions)
+        .where(eq(bassCoinsTransactions.userId, userId))
+        .orderBy(desc(bassCoinsTransactions.createdAt))
+        .limit(50);
+
+      res.json(transactions);
+    } catch (error) {
+      console.error('Error fetching BASS coins history:', error);
+      res.status(500).json({ error: 'Failed to fetch transaction history' });
+    }
+  });
+
+  // Comment count endpoint
+  app.get('/api/comments/:id/count', async (req, res) => {
+    try {
+      const itemId = parseInt(req.params.id);
+      const { itemType } = req.query;
+
+      if (!itemType) {
+        return res.status(400).json({ error: 'Item type required' });
+      }
+
+      let count = 0;
+      
+      if (itemType === 'cast') {
+        const result = await db.select({ count: sql`count(*)` })
+          .from(comments)
+          .where(eq(comments.castId, itemId));
+        count = parseInt(result[0]?.count as string) || 0;
+      } else if (itemType === 'creek') {
+        const result = await db.select({ count: sql`count(*)` })
+          .from(creekComments)
+          .where(eq(creekComments.creekId, itemId));
+        count = parseInt(result[0]?.count as string) || 0;
+      }
+
+      res.json({ count });
+    } catch (error) {
+      console.error('Error fetching comment count:', error);
+      res.status(500).json({ error: 'Failed to fetch comment count' });
     }
   });
 
@@ -11003,12 +11202,30 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
         return res.status(404).json({ error: 'Creek not found' });
       }
 
-      // Return current depth data or default values
+      // Extract current depth from metadata
+      let currentDepth = '0.0';
+      let lastUpdated = new Date();
+
+      if (creek[0].metadata) {
+        const metadata = creek[0].metadata as any;
+        const timeSeries = metadata?.value?.timeSeries || [];
+        
+        // Find depth data (USGS parameter code 00065)
+        const depthSeries = timeSeries.find((series: any) => 
+          series.variable?.variableCode?.[0]?.value === '00065'
+        );
+        
+        if (depthSeries?.values?.[0]?.value?.[0]) {
+          currentDepth = depthSeries.values[0].value[0].value;
+          lastUpdated = new Date(depthSeries.values[0].value[0].dateTime);
+        }
+      }
+
       res.json({
         creekId,
-        currentDepth: creek[0].currentDepth || '0.0',
-        averageDepth: creek[0].averageDepth || '0.0',
-        lastUpdated: creek[0].updatedAt || new Date()
+        currentDepth,
+        baselineDepth: creek[0].baselineDepth || '0.0',
+        lastUpdated: creek[0].lastUpdated || lastUpdated
       });
     } catch (error) {
       console.error('Error fetching creek depth:', error);
@@ -11032,18 +11249,108 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
         return res.status(404).json({ error: 'Creek not found' });
       }
 
-      // Return baseline depth data or default values
+      // Extract baseline data from metadata if available
+      let baselineData = {
+        depth: { mean: null, min: null, median: null },
+        flow: { mean: null, min: null, median: null }
+      };
+
+      if (creek[0].metadata) {
+        const metadata = creek[0].metadata as any;
+        baselineData = metadata?.baselineData || baselineData;
+      }
+
       res.json({
         creekId,
-        baselineDepth: creek[0].baselineDepth || '0.0',
-        seasonalAverage: creek[0].seasonalAverage || '0.0',
-        historicalLow: creek[0].historicalLow || '0.0',
-        historicalHigh: creek[0].historicalHigh || '0.0',
-        lastCalculated: creek[0].updatedAt || new Date()
+        baselineDepth: creek[0].baselineDepth || baselineData.depth.mean || '0.0',
+        baselineFlow: creek[0].baselineFlow || baselineData.flow.mean || '0.0',
+        seasonalAverage: baselineData.depth.median || '0.0',
+        historicalLow: baselineData.depth.min || '0.0',
+        historicalHigh: baselineData.depth.mean || '0.0',
+        lastCalculated: creek[0].baselineLastUpdated || creek[0].lastUpdated || new Date()
       });
     } catch (error) {
       console.error('Error fetching creek baseline depths:', error);
       res.status(500).json({ error: 'Failed to fetch creek details' });
+    }
+  });
+
+  // Creek depth report endpoint
+  app.get('/api/creeks/:id/depth-report', async (req, res) => {
+    try {
+      const creekId = parseInt(req.params.id);
+      if (isNaN(creekId)) {
+        return res.status(400).json({ error: 'Invalid creek ID' });
+      }
+
+      const creek = await db.select()
+        .from(creeks)
+        .where(eq(creeks.id, creekId))
+        .limit(1);
+
+      if (!creek.length) {
+        return res.status(404).json({ error: 'Creek not found' });
+      }
+
+      // Extract both current and baseline data
+      let currentDepth = '0.0';
+      let currentFlow = '0.0';
+      let baselineData = {
+        depth: { mean: null, min: null, median: null },
+        flow: { mean: null, min: null, median: null }
+      };
+
+      if (creek[0].metadata) {
+        const metadata = creek[0].metadata as any;
+        const timeSeries = metadata?.value?.timeSeries || [];
+        baselineData = metadata?.baselineData || baselineData;
+        
+        // Find current depth and flow
+        const depthSeries = timeSeries.find((series: any) => 
+          series.variable?.variableCode?.[0]?.value === '00065'
+        );
+        const flowSeries = timeSeries.find((series: any) => 
+          series.variable?.variableCode?.[0]?.value === '00060'
+        );
+        
+        if (depthSeries?.values?.[0]?.value?.[0]) {
+          currentDepth = depthSeries.values[0].value[0].value;
+        }
+        if (flowSeries?.values?.[0]?.value?.[0]) {
+          currentFlow = flowSeries.values[0].value[0].value;
+        }
+      }
+
+      // Calculate percentage comparisons
+      const baselineDepthNum = parseFloat(creek[0].baselineDepth || baselineData.depth.mean || '0');
+      const currentDepthNum = parseFloat(currentDepth);
+      const depthPercentage = baselineDepthNum > 0 ? ((currentDepthNum / baselineDepthNum) * 100) : 0;
+
+      res.json({
+        creek: {
+          id: creek[0].id,
+          name: creek[0].name,
+          usgsId: creek[0].usgsId
+        },
+        current: {
+          depth: currentDepth,
+          flow: currentFlow,
+          lastUpdated: creek[0].lastUpdated
+        },
+        baseline: {
+          depth: creek[0].baselineDepth || baselineData.depth.mean || '0.0',
+          flow: creek[0].baselineFlow || baselineData.flow.mean || '0.0',
+          lastCalculated: creek[0].baselineLastUpdated
+        },
+        analysis: {
+          depthPercentage: Math.round(depthPercentage),
+          status: depthPercentage > 120 ? 'high' : depthPercentage < 80 ? 'low' : 'normal',
+          trend: currentDepthNum > baselineDepthNum ? 'rising' : 'falling'
+        }
+      });
+    } catch (error) {
+      console.error('Error fetching creek depth report:', error);
+      res.status(500).json({ error: 'Failed to fetch creek depth report' });
     }
   });
 
