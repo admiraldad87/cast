@@ -1,0 +1,257 @@
+{
+  "timestamp": "2025-06-19T16:28:08.171Z",
+  "testResults": {
+    "passed": 49,
+    "failed": 29,
+    "warnings": 0,
+    "total": 78
+  },
+  "bugSummary": {
+    "total": 29,
+    "critical": 1,
+    "high": 8,
+    "medium": 19,
+    "low": 1
+  },
+  "bugs": [
+    {
+      "id": "BUG-1750350483931-xq3pac0dt",
+      "type": "tournament_creation_failed",
+      "severity": "high",
+      "description": "Tournament creation failed: 400 - {\"error\":\"Missing Required Fields\",\"message\":\"Name, start date, end date, and registration dates are required\"}",
+      "timestamp": "2025-06-19T16:28:03.931Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1750350485869-mppyswte8",
+      "type": "cast_endpoint_error",
+      "severity": "medium",
+      "description": "Get recent casts failed: 400",
+      "timestamp": "2025-06-19T16:28:05.869Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1750350486108-m9w43zwwx",
+      "type": "comment_interaction_error",
+      "severity": "medium",
+      "description": "Upvote comment failed: 404",
+      "timestamp": "2025-06-19T16:28:06.108Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1750350486111-zi93t7mo7",
+      "type": "comment_interaction_error",
+      "severity": "medium",
+      "description": "Downvote comment failed: 404",
+      "timestamp": "2025-06-19T16:28:06.111Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1750350486282-3oavvtr56",
+      "type": "comment_interaction_error",
+      "severity": "medium",
+      "description": "Upvote comment failed: 404",
+      "timestamp": "2025-06-19T16:28:06.282Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1750350486286-o5cd7dmtp",
+      "type": "comment_interaction_error",
+      "severity": "medium",
+      "description": "Downvote comment failed: 404",
+      "timestamp": "2025-06-19T16:28:06.286Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1750350486555-x5pccan75",
+      "type": "creator_follow_error",
+      "severity": "medium",
+      "description": "Get creator followers failed: 500",
+      "timestamp": "2025-06-19T16:28:06.555Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1750350486627-1yq7n92fa",
+      "type": "creator_follow_error",
+      "severity": "medium",
+      "description": "Get followed creators failed: 404",
+      "timestamp": "2025-06-19T16:28:06.627Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1750350486815-pc77nikzr",
+      "type": "known_problematic_endpoint",
+      "severity": "high",
+      "description": "Follow collection endpoint failed: 404 - {\"error\":\"API endpoint not found\",\"message\":\"The requested endpoint / does not exist\",\"path\":\"/\",\"method\":\"POST\"}",
+      "timestamp": "2025-06-19T16:28:06.815Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1750350486856-gcie050c0",
+      "type": "known_problematic_endpoint",
+      "severity": "high",
+      "description": "User follow endpoint failed: 400 - {\"error\":\"User ID is required\"}",
+      "timestamp": "2025-06-19T16:28:06.856Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1750350486859-kpndegm6l",
+      "type": "known_problematic_endpoint",
+      "severity": "high",
+      "description": "User unfollow endpoint failed: 400 - {\"error\":\"User ID is required\"}",
+      "timestamp": "2025-06-19T16:28:06.859Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1750350486899-7zolhmdzf",
+      "type": "known_problematic_endpoint",
+      "severity": "medium",
+      "description": "Follow status check failed: 404 - {\"error\":\"API endpoint not found\",\"message\":\"The requested endpoint / does not exist\",\"path\":\"/\",\"method\":\"GET\"}",
+      "timestamp": "2025-06-19T16:28:06.899Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1750350486901-b53uvzay4",
+      "type": "known_problematic_endpoint",
+      "severity": "high",
+      "description": "Cast comments endpoint failed: 404 - {\"error\":\"API endpoint not found\",\"message\":\"The requested endpoint / does not exist\",\"path\":\"/\",\"method\":\"GET\"}",
+      "timestamp": "2025-06-19T16:28:06.901Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1750350486904-typwiswz7",
+      "type": "known_problematic_endpoint",
+      "severity": "medium",
+      "description": "Comment votes endpoint failed: 404 - {\"error\":\"API endpoint not found\",\"message\":\"The requested endpoint / does not exist\",\"path\":\"/\",\"method\":\"GET\"}",
+      "timestamp": "2025-06-19T16:28:06.904Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1750350486906-88wdpmi1w",
+      "type": "known_problematic_endpoint",
+      "severity": "medium",
+      "description": "Comment vote status failed: 400 - {\"error\":\"Invalid comment ID\"}",
+      "timestamp": "2025-06-19T16:28:06.906Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1750350486909-2c9d5xile",
+      "type": "known_problematic_endpoint",
+      "severity": "high",
+      "description": "Creek depth data failed: 500 - {\"error\":\"Failed to fetch creek details\"}",
+      "timestamp": "2025-06-19T16:28:06.910Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1750350486913-dbec8orik",
+      "type": "known_problematic_endpoint",
+      "severity": "critical",
+      "description": "Creek baseline depths (known missing) failed: 500 - {\"error\":\"Failed to fetch creek details\"}",
+      "timestamp": "2025-06-19T16:28:06.913Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1750350486915-61ty38luh",
+      "type": "known_problematic_endpoint",
+      "severity": "high",
+      "description": "Creek report depths failed: 404 - {\"error\":\"API endpoint not found\",\"message\":\"The requested endpoint / does not exist\",\"path\":\"/\",\"method\":\"GET\"}",
+      "timestamp": "2025-06-19T16:28:06.915Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1750350486954-f9462tggt",
+      "type": "known_problematic_endpoint",
+      "severity": "medium",
+      "description": "Award items failed: 404 - {\"error\":\"API endpoint not found\",\"message\":\"The requested endpoint / does not exist\",\"path\":\"/\",\"method\":\"GET\"}",
+      "timestamp": "2025-06-19T16:28:06.954Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1750350486991-kjj4k6jpt",
+      "type": "known_problematic_endpoint",
+      "severity": "medium",
+      "description": "Grant award failed: 500 - {\"error\":\"Failed to grant award\"}",
+      "timestamp": "2025-06-19T16:28:06.991Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1750350486994-l77c2tjyv",
+      "type": "known_problematic_endpoint",
+      "severity": "medium",
+      "description": "Mark notification read failed: 404 - {\"error\":\"API endpoint not found\",\"message\":\"The requested endpoint / does not exist\",\"path\":\"/\",\"method\":\"POST\"}",
+      "timestamp": "2025-06-19T16:28:06.994Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1750350487136-kt8xijtpp",
+      "type": "known_problematic_endpoint",
+      "severity": "medium",
+      "description": "Join tournament failed: 404 - {\"error\":\"API endpoint not found\",\"message\":\"The requested endpoint / does not exist\",\"path\":\"/\",\"method\":\"POST\"}",
+      "timestamp": "2025-06-19T16:28:07.136Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1750350487139-f7t7mt5tz",
+      "type": "known_problematic_endpoint",
+      "severity": "medium",
+      "description": "Leave tournament failed: 404 - {\"error\":\"API endpoint not found\",\"message\":\"The requested endpoint / does not exist\",\"path\":\"/\",\"method\":\"POST\"}",
+      "timestamp": "2025-06-19T16:28:07.139Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1750350487141-qx9v2dcqd",
+      "type": "known_problematic_endpoint",
+      "severity": "medium",
+      "description": "Tournament participants failed: 404 - {\"error\":\"API endpoint not found\",\"message\":\"The requested endpoint / does not exist\",\"path\":\"/\",\"method\":\"GET\"}",
+      "timestamp": "2025-06-19T16:28:07.141Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1750350487144-gsw9q0faj",
+      "type": "known_problematic_endpoint",
+      "severity": "medium",
+      "description": "Transfer BASS coins failed: 404 - {\"error\":\"API endpoint not found\",\"message\":\"The requested endpoint / does not exist\",\"path\":\"/\",\"method\":\"POST\"}",
+      "timestamp": "2025-06-19T16:28:07.144Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1750350487150-e8gr7xwcb",
+      "type": "known_problematic_endpoint",
+      "severity": "medium",
+      "description": "Purchase BASS coins failed: 404 - {\"error\":\"API endpoint not found\",\"message\":\"The requested endpoint / does not exist\",\"path\":\"/\",\"method\":\"POST\"}",
+      "timestamp": "2025-06-19T16:28:07.150Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1750350487153-cbayufvaz",
+      "type": "known_problematic_endpoint",
+      "severity": "low",
+      "description": "BASS coins history failed: 404 - {\"error\":\"API endpoint not found\",\"message\":\"The requested endpoint / does not exist\",\"path\":\"/\",\"method\":\"GET\"}",
+      "timestamp": "2025-06-19T16:28:07.153Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1750350487397-1ah9zju82",
+      "type": "comment_workflow_error",
+      "severity": "high",
+      "description": "Get comment count failed: 404",
+      "timestamp": "2025-06-19T16:28:07.397Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1750350487581-d4hw9k3yv",
+      "type": "follow_consistency_error",
+      "severity": "medium",
+      "description": "Get follow counts failed: 404",
+      "timestamp": "2025-06-19T16:28:07.581Z",
+      "endpoint": "HTTP API"
+    }
+  ],
+  "recommendations": [
+    {
+      "priority": "Critical",
+      "action": "Fix critical API failures immediately - these prevent core functionality",
+      "count": 1
+    }
+  ]
+}
