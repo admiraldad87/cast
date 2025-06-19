@@ -45,6 +45,7 @@ import mediaRoutes from "./routes/media-routes";
 import mediaLibraryRoutes from "./routes/media-library-routes";
 import testingReportsRoutes from "./routes/testing-reports-routes";
 import { faqs, insertFaqSchema } from '@shared/schema';
+import { verifyToken } from './jwt-auth';
 
 // Import our newly created API routes
 import popularCreeksRoutes from './routes/popular-creeks';
@@ -8504,6 +8505,39 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   
   // Register creator profile routes
   app.use('/', creatorProfileRoutes);
+  // Authentication profile endpoint with proper security
+  app.get('/api/auth/profile', verifyToken, async (req, res) => {
+    try {
+      // verifyToken middleware should have already validated the token
+      // If we reach here without a valid user, return 401
+      if (!req.user || req.user.id === -1 || req.user.username === 'guest') {
+        return res.status(401).json({
+          error: 'Unauthorized',
+          message: 'Valid authentication token required'
+        });
+      }
+
+      // Return authenticated user profile
+      res.status(200).json({
+        success: true,
+        user: {
+          id: req.user.id,
+          username: req.user.username,
+          email: req.user.email,
+          isAdmin: req.user.isAdmin || false,
+          emailVerified: req.user.emailVerified || false,
+          role: req.user.role || 'user'
+        }
+      });
+    } catch (error) {
+      console.error('Error in auth profile endpoint:', error);
+      res.status(500).json({
+        error: 'Internal Server Error',
+        message: 'Failed to retrieve user profile'
+      });
+    }
+  });
+
   app.use('/api/auth', authRoutes);
   app.use('/api/email-diagnostics', emailDiagnosticsRoutes);
   app.use('/', featuredCastsRoutes);

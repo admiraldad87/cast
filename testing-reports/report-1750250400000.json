@@ -207,7 +207,9 @@
         "recommendation": "Add collection follow system"
       },
       "status": "fixed",
-      "fixedAt": "2025-06-18T23:51:01.870Z"
+      "fixedAt": "2025-06-18T23:51:01.870Z",
+      "verified": true,
+      "verifiedAt": "2025-06-19T00:06:10.871Z"
     },
     {
       "id": "missing-collections-follow",
