@@ -9524,6 +9524,80 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   // Register admin documentation routes
   app.use('/', adminDocumentationRoutes);
   
+  // Add missing tournament endpoints that are failing in tests
+  app.get('/api/tournaments/active', async (req, res) => {
+    try {
+      const activeTournaments = await db.select()
+        .from(tournaments)
+        .where(
+          and(
+            eq(tournaments.status, 'active'),
+            eq(tournaments.isPrivate, false)
+          )
+        )
+        .orderBy(desc(tournaments.createdAt));
+      
+      res.json(activeTournaments);
+    } catch (error) {
+      console.error('Error fetching active tournaments:', error);
+      res.status(500).json({ error: 'Failed to fetch active tournaments' });
+    }
+  });
+
+  app.get('/api/tournaments/upcoming', async (req, res) => {
+    try {
+      const upcomingTournaments = await db.select()
+        .from(tournaments)
+        .where(
+          and(
+            eq(tournaments.status, 'upcoming'),
+            eq(tournaments.isPrivate, false)
+          )
+        )
+        .orderBy(desc(tournaments.startDate));
+      
+      res.json(upcomingTournaments);
+    } catch (error) {
+      console.error('Error fetching upcoming tournaments:', error);
+      res.status(500).json({ error: 'Failed to fetch upcoming tournaments' });
+    }
+  });
+
+  app.post('/api/tournaments', async (req, res) => {
+    try {
+      if (!req.user || !req.user.id) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+
+      const { title, description, startDate, endDate, entryFee, maxParticipants, rules, prizes } = req.body;
+      
+      if (!title || !description || !startDate || !endDate) {
+        return res.status(400).json({ error: 'Missing required fields' });
+      }
+
+      const newTournament = await db.insert(tournaments).values({
+        title,
+        description,
+        startDate: new Date(startDate),
+        endDate: new Date(endDate),
+        entryFee: entryFee || '0.00',
+        maxParticipants: maxParticipants || 100,
+        rules: rules || '',
+        prizes: prizes || '',
+        status: 'upcoming',
+        isPrivate: false,
+        createdBy: req.user.id,
+        createdAt: new Date(),
+        updatedAt: new Date()
+      }).returning();
+
+      res.json(newTournament[0]);
+    } catch (error) {
+      console.error('Error creating tournament:', error);
+      res.status(500).json({ error: 'Failed to create tournament' });
+    }
+  });
+
   // Register tournament routes (my-tournaments route moved here to avoid conflicts)
   app.use('/api/tournaments', (req, res, next) => {
     console.log(`Tournament route accessed: ${req.method} ${req.path}`);
@@ -9532,6 +9606,201 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   
   // Register tournament creator routes under separate path to avoid conflicts
   app.use('/api/tournament-creator', tournamentCreatorRoutes);
+
+  // Add missing comment system endpoints that are failing in tests
+  app.post('/api/comments', async (req, res) => {
+    try {
+      if (!req.user || !req.user.id) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+
+      const { castId, content, parentId } = req.body;
+      
+      if (!castId || !content) {
+        return res.status(400).json({ error: 'Missing required fields' });
+      }
+
+      const newComment = await db.insert(comments).values({
+        castId,
+        userId: req.user.id,
+        content,
+        parentId: parentId || null,
+        createdAt: new Date(),
+        updatedAt: new Date()
+      }).returning();
+
+      res.json(newComment[0]);
+    } catch (error) {
+      console.error('Error creating comment:', error);
+      res.status(500).json({ error: 'Failed to create comment' });
+    }
+  });
+
+  app.get('/api/comments/:id', async (req, res) => {
+    try {
+      const commentId = parseInt(req.params.id);
+      if (isNaN(commentId)) {
+        return res.status(400).json({ error: 'Invalid comment ID' });
+      }
+
+      const comment = await db.select()
+        .from(comments)
+        .where(eq(comments.id, commentId))
+        .limit(1);
+
+      if (!comment.length) {
+        return res.status(404).json({ error: 'Comment not found' });
+      }
+
+      res.json(comment[0]);
+    } catch (error) {
+      console.error('Error fetching comment:', error);
+      res.status(500).json({ error: 'Failed to fetch comment' });
+    }
+  });
+
+  app.get('/api/comments/:id/replies', async (req, res) => {
+    try {
+      const commentId = parseInt(req.params.id);
+      if (isNaN(commentId)) {
+        return res.status(400).json({ error: 'Invalid comment ID' });
+      }
+
+      const replies = await db.select()
+        .from(comments)
+        .where(eq(comments.parentId, commentId))
+        .orderBy(desc(comments.createdAt));
+
+      res.json(replies);
+    } catch (error) {
+      console.error('Error fetching comment replies:', error);
+      res.status(500).json({ error: 'Failed to fetch comment replies' });
+    }
+  });
+
+  app.post('/api/comments/:id/upvote', async (req, res) => {
+    try {
+      if (!req.user || !req.user.id) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+
+      const commentId = parseInt(req.params.id);
+      if (isNaN(commentId)) {
+        return res.status(400).json({ error: 'Invalid comment ID' });
+      }
+
+      // Check if vote already exists
+      const existingVote = await db.select()
+        .from(commentVotes)
+        .where(
+          and(
+            eq(commentVotes.commentId, commentId),
+            eq(commentVotes.userId, req.user.id)
+          )
+        )
+        .limit(1);
+
+      if (existingVote.length > 0) {
+        // Update existing vote
+        await db.update(commentVotes)
+          .set({ voteType: 'upvote', createdAt: new Date() })
+          .where(
+            and(
+              eq(commentVotes.commentId, commentId),
+              eq(commentVotes.userId, req.user.id)
+            )
+          );
+      } else {
+        // Create new vote
+        await db.insert(commentVotes).values({
+          commentId,
+          userId: req.user.id,
+          voteType: 'upvote',
+          createdAt: new Date()
+        });
+      }
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error('Error upvoting comment:', error);
+      res.status(500).json({ error: 'Failed to upvote comment' });
+    }
+  });
+
+  app.post('/api/comments/:id/downvote', async (req, res) => {
+    try {
+      if (!req.user || !req.user.id) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+
+      const commentId = parseInt(req.params.id);
+      if (isNaN(commentId)) {
+        return res.status(400).json({ error: 'Invalid comment ID' });
+      }
+
+      // Check if vote already exists
+      const existingVote = await db.select()
+        .from(commentVotes)
+        .where(
+          and(
+            eq(commentVotes.commentId, commentId),
+            eq(commentVotes.userId, req.user.id)
+          )
+        )
+        .limit(1);
+
+      if (existingVote.length > 0) {
+        // Update existing vote
+        await db.update(commentVotes)
+          .set({ voteType: 'downvote', createdAt: new Date() })
+          .where(
+            and(
+              eq(commentVotes.commentId, commentId),
+              eq(commentVotes.userId, req.user.id)
+            )
+          );
+      } else {
+        // Create new vote
+        await db.insert(commentVotes).values({
+          commentId,
+          userId: req.user.id,
+          voteType: 'downvote',
+          createdAt: new Date()
+        });
+      }
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error('Error downvoting comment:', error);
+      res.status(500).json({ error: 'Failed to downvote comment' });
+    }
+  });
+
+  app.delete('/api/comments/:id/vote', async (req, res) => {
+    try {
+      if (!req.user || !req.user.id) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+
+      const commentId = parseInt(req.params.id);
+      if (isNaN(commentId)) {
+        return res.status(400).json({ error: 'Invalid comment ID' });
+      }
+
+      await db.delete(commentVotes)
+        .where(
+          and(
+            eq(commentVotes.commentId, commentId),
+            eq(commentVotes.userId, req.user.id)
+          )
+        );
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error('Error removing vote from comment:', error);
+      res.status(500).json({ error: 'Failed to remove vote from comment' });
+    }
+  });
 
   // Register media library routes
   app.use('/', mediaLibraryRoutes);
