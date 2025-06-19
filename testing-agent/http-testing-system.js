@@ -512,9 +512,9 @@ class HTTPTestingSystem {
       { endpoint: '/api/comments/1/vote-status', method: 'GET', description: 'Comment vote status', severity: 'medium' },
       
       // Deep creek data testing (baseline depths issue)
-      { endpoint: '/api/creeks/depths', method: 'GET', description: 'Creek depth data', severity: 'high' },
-      { endpoint: '/api/creeks/baseline-depths', method: 'GET', description: 'Creek baseline depths (known missing)', severity: 'critical' },
-      { endpoint: '/api/creek-reports/depths', method: 'GET', description: 'Creek report depths', severity: 'high' },
+      { endpoint: '/api/creeks/1/depths', method: 'GET', description: 'Creek depth data', severity: 'high' },
+      { endpoint: '/api/creeks/1/baseline-depths', method: 'GET', description: 'Creek baseline depths', severity: 'critical' },
+      { endpoint: '/api/creeks/1/report-depths', method: 'GET', description: 'Creek report depths', severity: 'high' },
       
       // Award system endpoints
       { endpoint: '/api/awards', method: 'GET', description: 'Awards system', severity: 'medium' },
