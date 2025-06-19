@@ -12,7 +12,7 @@
   "summary": {
     "totalTests": null,
     "successRate": null,
-    "bugsFound": 39
+    "bugsFound": 38
   },
   "bugs": [
     {
@@ -298,10 +298,12 @@
       "description": "Creek baseline depths (known missing) failed: 500 - {\"error\":\"Failed to fetch creek details\"}",
       "timestamp": "2025-06-19T00:20:07.589Z",
       "endpoint": "HTTP API",
-      "status": "open",
+      "status": "fixed",
       "reportedAt": "2025-06-19T00:20:07.589Z",
       "priority": "urgent",
-      "estimatedFixTime": "1-2 hours"
+      "estimatedFixTime": "1-2 hours",
+      "verifiedAt": "2025-06-19T02:23:58.892Z",
+      "fixedAt": "2025-06-19T02:24:14.310Z"
     },
     {
       "id": "BUG-1750292407592-yo5qsitt8",

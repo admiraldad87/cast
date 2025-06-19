@@ -1,0 +1,164 @@
+{
+  "id": "report-1750299879937",
+  "timestamp": "2025-06-19T02:24:39.937Z",
+  "testType": "bug_verification",
+  "testConfig": {
+    "testId": "manual-test-1750299859997",
+    "testType": "bug_verification",
+    "instructions": "\n          Verify that the following bug has been fixed:\n          \n          Bug Type: known_problematic_endpoint\n          Description: Creek baseline depths (known missing) failed: 500 - {\"error\":\"Failed to fetch creek details\"}\n          Location: undefined\n          Severity: critical\n          \n          Please specifically test this functionality to confirm the bug no longer exists. \n          Focus your testing on the exact area where this bug was reported.\n        ",
+    "timestamp": "2025-06-19T02:24:19.997Z",
+    "focusArea": "bug_verification",
+    "customInstructions": "\n          Verify that the following bug has been fixed:\n          \n          Bug Type: known_problematic_endpoint\n          Description: Creek baseline depths (known missing) failed: 500 - {\"error\":\"Failed to fetch creek details\"}\n          Location: undefined\n          Severity: critical\n          \n          Please specifically test this functionality to confirm the bug no longer exists. \n          Focus your testing on the exact area where this bug was reported.\n        "
+  },
+  "summary": {
+    "totalTests": 4,
+    "passed": 2,
+    "failed": 2,
+    "successRate": 50,
+    "duration": 743,
+    "bugsFound": 2
+  },
+  "bugs": [
+    {
+      "id": "api-tournament-api-authentication",
+      "type": "API Response Error",
+      "severity": "medium",
+      "description": "Tournament API Authentication returned unexpected status 403",
+      "location": "http://localhost:5000/api/tournaments",
+      "expectedStatus": [
+        200,
+        401
+      ],
+      "actualStatus": 403,
+      "aiAnalysis": {
+        "analysis": {
+          "technicalDetails": "The Tournament API is returning HTTP 403 (Forbidden) instead of expected 200 (success) or 401 (unauthorized). This indicates the request is authenticated but lacks proper authorization permissions.",
+          "contextualAnalysis": "In a fishing tournament platform, this suggests role-based access control (RBAC) issues where the authenticated user may lack tournament-specific permissions (view tournaments, join tournaments, or manage tournament data).",
+          "apiEndpointContext": "The /api/tournaments endpoint likely handles tournament listing, creation, or management operations requiring specific user roles or tournament participation status.",
+          "authenticationVsAuthorization": "Authentication appears successful (no 401), but authorization logic is failing, suggesting middleware or permission validation issues."
+        },
+        "severity": "medium",
+        "rootCause": {
+          "primary": "Insufficient user permissions or role-based access control misconfiguration",
+          "secondaryCauses": [
+            "User role not properly assigned (e.g., missing 'tournament_participant' or 'angler' role)",
+            "Tournament-specific permissions not granted (private tournaments, invitation-only events)",
+            "Middleware authorization logic incorrectly validating user permissions",
+            "Database role/permission synchronization issues"
+          ]
+        },
+        "impact": {
+          "businessImpact": "Users cannot access tournament information, potentially blocking tournament registration, reducing participation rates, and affecting platform engagement",
+          "userExperience": "Anglers cannot view available tournaments, check leaderboards, or manage their tournament participation, leading to frustration and potential user churn",
+          "operationalImpact": "Tournament organizers may be unable to manage events, affecting revenue from tournament fees and sponsorships"
+        },
+        "recommendedFix": {
+          "immediateActions": [
+            "Verify user role assignments in the database for affected users",
+            "Check tournament visibility settings (public vs private tournaments)",
+            "Review authorization middleware logic for /api/tournaments endpoint",
+            "Validate JWT token contains required tournament permissions"
+          ],
+          "technicalSteps": [
+            "1. Examine user permissions table: SELECT * FROM user_roles WHERE user_id = <affected_user_id>",
+            "2. Check tournament access control: SELECT * FROM tournament_permissions WHERE tournament_id IN (SELECT id FROM tournaments WHERE is_public = true)",
+            "3. Review authorization middleware code for proper role validation",
+            "4. Test with different user roles (angler, tournament_admin, platform_admin)",
+            "5. Verify tournament status (active, registration_open, etc.) requirements"
+          ],
+          "codeChanges": "Update authorization middleware to properly handle tournament access levels and ensure default 'angler' role has read access to public tournaments"
+        },
+        "preventionStrategy": {
+          "codeReview": "Implement mandatory security review for all API endpoints with role-based access control",
+          "testing": "Create comprehensive test suite covering all user roles and tournament permission scenarios",
+          "monitoring": "Set up alerts for unexpected 403 responses and permission-related errors",
+          "documentation": "Maintain clear API documentation specifying required permissions for each endpoint",
+          "bestPractices": [
+            "Implement principle of least privilege with granular tournament permissions",
+            "Use consistent permission naming conventions (tournament:read, tournament:join, tournament:manage)",
+            "Add logging for authorization failures to identify permission gaps",
+            "Implement role inheritance (angler < tournament_admin < platform_admin)"
+          ]
+        }
+      },
+      "timestamp": "2025-06-19T02:24:39.936Z",
+      "status": "open",
+      "reportedAt": "2025-06-19T02:24:39.936Z",
+      "priority": "medium",
+      "estimatedFixTime": "1-2 days"
+    },
+    {
+      "id": "api-admin-tournament-creation",
+      "type": "API Response Error",
+      "severity": "medium",
+      "description": "Admin Tournament Creation returned unexpected status 400",
+      "location": "http://localhost:5000/api/tournaments",
+      "expectedStatus": [
+        401,
+        403
+      ],
+      "actualStatus": 400,
+      "aiAnalysis": {
+        "analysis": {
+          "technicalDetails": "The API endpoint /api/tournaments is returning HTTP 400 (Bad Request) instead of the expected authentication/authorization errors (401/403). This suggests the request is reaching the tournament creation logic but failing validation before authentication checks are properly executed.",
+          "requestFlow": "The bug indicates improper middleware ordering or missing authentication guards. The system should validate user credentials (401) and permissions (403) before processing request body validation that typically triggers 400 errors.",
+          "dataValidation": "HTTP 400 typically indicates malformed request data, missing required fields, or invalid tournament parameters (dates, entry fees, participant limits, fishing rules, etc.)",
+          "authenticationBypass": "The unexpected status suggests authentication middleware may not be properly configured or tournament creation endpoint lacks proper security guards"
+        },
+        "severity": "high",
+        "rootCause": "Middleware execution order issue where request validation occurs before authentication/authorization checks, or missing authentication guards on the tournament creation endpoint allowing unauthorized access attempts to reach business logic validation",
+        "impact": {
+          "business": "Potential security vulnerability allowing unauthorized users to probe tournament creation logic, possible data exposure through error messages, and compromised admin functionality integrity",
+          "user": "Admin users may experience confusion with unexpected error responses, potential for unauthorized tournament creation attempts, and degraded admin panel reliability",
+          "system": "API inconsistency may break client-side error handling, frontend applications expecting auth errors may not handle 400 responses properly"
+        },
+        "recommendedFix": {
+          "immediate": [
+            "Verify authentication middleware is properly configured on POST /api/tournaments route",
+            "Reorder middleware stack to prioritize authentication/authorization before request validation",
+            "Add explicit authentication check: if (!req.user || !req.user.isAdmin) return res.status(401/403)"
+          ],
+          "validation": [
+            "Review tournament creation schema validation - check for required fields: name, startDate, endDate, entryFee, maxParticipants",
+            "Validate tournament-specific rules: fishing zones, species restrictions, scoring methods",
+            "Ensure proper error handling for invalid date ranges, negative entry fees, or conflicting tournament schedules"
+          ],
+          "testing": [
+            "Test unauthenticated requests return 401",
+            "Test non-admin authenticated requests return 403",
+            "Test valid admin requests with invalid data return 400 with descriptive errors"
+          ]
+        },
+        "preventionStrategy": {
+          "codeReview": "Implement mandatory security review for all admin endpoints, establish middleware ordering standards, and create authentication/authorization decorators for consistent application",
+          "testing": "Add comprehensive API test suite covering authentication flows, implement automated security testing for all admin endpoints, and create integration tests for tournament lifecycle",
+          "monitoring": "Set up alerts for unexpected HTTP status code patterns, implement API response monitoring dashboards, and log authentication attempts for admin endpoints",
+          "documentation": "Create clear API documentation specifying expected error codes, document middleware execution order requirements, and maintain security checklist for new admin endpoints"
+        }
+      },
+      "timestamp": "2025-06-19T02:24:39.356Z",
+      "status": "open",
+      "reportedAt": "2025-06-19T02:24:39.356Z",
+      "priority": "medium",
+      "estimatedFixTime": "1-2 days"
+    }
+  ],
+  "bugCategories": {
+    "bySeverity": {
+      "critical": 0,
+      "high": 0,
+      "medium": 2,
+      "low": 0
+    },
+    "byType": {
+      "API Response Error": 2
+    }
+  },
+  "recommendations": [],
+  "testOutput": "Completed bug_verification testing. Found 2 issues, 2 tests passed.",
+  "metadata": {
+    "generatedBy": "AI Testing System",
+    "version": "2.0",
+    "environment": "development"
+  }
+}

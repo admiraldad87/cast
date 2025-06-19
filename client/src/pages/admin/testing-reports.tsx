@@ -117,17 +117,7 @@ export default function TestingReports() {
   const [fixNotes, setFixNotes] = useState('');
   
   // Tab state for main view
-  const [activeTab, setActiveTab] = useState<'bugs' | 'patched' | 'verified'>('bugs');
-  
-  // Verification state
-  const [verifyingBugId, setVerifyingBugId] = useState<string | null>(null);
-  const [verificationModalOpen, setVerificationModalOpen] = useState(false);
-  const [verificationResult, setVerificationResult] = useState<{
-    success: boolean;
-    verified: boolean;
-    message: string;
-    details: any;
-  } | null>(null);
+  const [activeTab, setActiveTab] = useState<'bugs' | 'patched'>('bugs');
 
   const predefinedTests = [
     {
@@ -1044,29 +1034,7 @@ export default function TestingReports() {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center space-x-3">
-              <div className="p-2 bg-purple-100 rounded-full">
-                <CheckCircle className="h-5 w-5 text-purple-600" />
-              </div>
-              <div>
-                <p className="text-sm text-gray-600">Verified Bugs</p>
-                <p className="text-2xl font-bold">
-                  {(() => {
-                    let verifiedBugsCount = 0;
-                    dashboardData.recentReports.forEach(report => {
-                      (report.bugs || []).forEach(bug => {
-                        if (bug.status === 'verified') verifiedBugsCount++;
-                      });
-                    });
-                    return verifiedBugsCount;
-                  })()}
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+
 
         <Card>
           <CardContent className="p-4">
@@ -1084,13 +1052,11 @@ export default function TestingReports() {
       </div>
 
       {/* Main Content Tabs */}
-      <Tabs defaultValue="critical" className="space-y-4">
+      <Tabs defaultValue="bugs" className="space-y-4">
         <TabsList>
-          <TabsTrigger value="critical">Critical Issues</TabsTrigger>
           <TabsTrigger value="bugs">Bugs</TabsTrigger>
           <TabsTrigger value="reports">All Reports</TabsTrigger>
           <TabsTrigger value="manual">Manual Testing</TabsTrigger>
-          <TabsTrigger value="search">Search & Filter</TabsTrigger>
         </TabsList>
 
         <TabsContent value="critical" className="space-y-4">
