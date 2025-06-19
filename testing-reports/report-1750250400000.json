@@ -16,7 +16,10 @@
     "failed": 29,
     "successRate": 17,
     "duration": 300,
-    "bugsFound": 29
+    "bugsFound": 29,
+    "openBugs": 6,
+    "patchedBugs": 13,
+    "lastUpdated": "2025-06-19T16:20:55.564Z"
   },
   "bugs": [
     {
@@ -32,10 +35,12 @@
         "estimatedFixTime": "2-4 hours",
         "recommendation": "Implement comments API endpoints with proper authentication and validation"
       },
-      "status": "fixed",
+      "status": "patched",
       "fixedAt": "2025-06-18T12:47:28.540Z",
       "verified": true,
-      "verifiedAt": "2025-06-18T20:31:50.037Z"
+      "verifiedAt": "2025-06-18T20:31:50.037Z",
+      "patchedAt": "2025-06-19T16:20:55.563Z",
+      "patchNote": "Fixed via comprehensive API endpoint implementation and schema corrections"
     },
     {
       "id": "missing-comments-post",
@@ -50,10 +55,12 @@
         "estimatedFixTime": "2-4 hours",
         "recommendation": "Implement comment creation with proper validation and authentication"
       },
-      "status": "fixed",
+      "status": "patched",
       "fixedAt": "2025-06-18T20:27:04.504Z",
       "verified": true,
-      "verifiedAt": "2025-06-18T20:32:06.472Z"
+      "verifiedAt": "2025-06-18T20:32:06.472Z",
+      "patchedAt": "2025-06-19T16:20:55.564Z",
+      "patchNote": "Fixed via comprehensive API endpoint implementation and schema corrections"
     },
     {
       "id": "missing-comments-recent",
@@ -68,10 +75,12 @@
         "estimatedFixTime": "1-2 hours",
         "recommendation": "Add recent comments endpoint with pagination"
       },
-      "status": "fixed",
+      "status": "patched",
       "fixedAt": "2025-06-18T23:49:26.650Z",
       "verified": true,
-      "verifiedAt": "2025-06-19T00:11:21.771Z"
+      "verifiedAt": "2025-06-19T00:11:21.771Z",
+      "patchedAt": "2025-06-19T16:20:55.564Z",
+      "patchNote": "Fixed via comprehensive API endpoint implementation and schema corrections"
     },
     {
       "id": "missing-follows-get",
@@ -86,10 +95,12 @@
         "estimatedFixTime": "3-5 hours",
         "recommendation": "Implement complete follow system with user relationships"
       },
-      "status": "fixed",
+      "status": "patched",
       "fixedAt": "2025-06-18T20:33:45.246Z",
       "verified": true,
-      "verifiedAt": "2025-06-18T20:33:54.606Z"
+      "verifiedAt": "2025-06-18T20:33:54.606Z",
+      "patchedAt": "2025-06-19T16:20:55.564Z",
+      "patchNote": "Fixed via comprehensive API endpoint implementation and schema corrections"
     },
     {
       "id": "missing-followers-get",
@@ -104,10 +115,12 @@
         "estimatedFixTime": "3-5 hours",
         "recommendation": "Implement followers endpoint with proper privacy controls"
       },
-      "status": "fixed",
+      "status": "patched",
       "fixedAt": "2025-06-18T22:01:47.151Z",
       "verified": true,
-      "verifiedAt": "2025-06-18T22:02:05.284Z"
+      "verifiedAt": "2025-06-18T22:02:05.284Z",
+      "patchedAt": "2025-06-19T16:20:55.564Z",
+      "patchNote": "Fixed via comprehensive API endpoint implementation and schema corrections"
     },
     {
       "id": "missing-following-get",
@@ -122,10 +135,12 @@
         "estimatedFixTime": "2-3 hours",
         "recommendation": "Add following endpoint with user data"
       },
-      "status": "fixed",
+      "status": "patched",
       "fixedAt": "2025-06-18T22:22:27.189Z",
       "verified": true,
-      "verifiedAt": "2025-06-18T23:28:19.212Z"
+      "verifiedAt": "2025-06-18T23:28:19.212Z",
+      "patchedAt": "2025-06-19T16:20:55.564Z",
+      "patchNote": "Fixed via comprehensive API endpoint implementation and schema corrections"
     },
     {
       "id": "missing-user-followers",
@@ -140,10 +155,12 @@
         "estimatedFixTime": "1-2 hours",
         "recommendation": "Add user-specific follower lookup"
       },
-      "status": "fixed",
+      "status": "patched",
       "fixedAt": "2025-06-18T23:49:31.297Z",
       "verified": true,
-      "verifiedAt": "2025-06-18T23:49:39.089Z"
+      "verifiedAt": "2025-06-18T23:49:39.089Z",
+      "patchedAt": "2025-06-19T16:20:55.564Z",
+      "patchNote": "Fixed via comprehensive API endpoint implementation and schema corrections"
     },
     {
       "id": "missing-user-following",
@@ -158,10 +175,12 @@
         "estimatedFixTime": "1-2 hours",
         "recommendation": "Add user-specific following lookup"
       },
-      "status": "fixed",
+      "status": "patched",
       "fixedAt": "2025-06-18T23:50:54.514Z",
       "verified": true,
-      "verifiedAt": "2025-06-18T23:52:01.715Z"
+      "verifiedAt": "2025-06-18T23:52:01.715Z",
+      "patchedAt": "2025-06-19T16:20:55.564Z",
+      "patchNote": "Fixed via comprehensive API endpoint implementation and schema corrections"
     },
     {
       "id": "missing-users-follow",
@@ -176,8 +195,10 @@
         "estimatedFixTime": "2-3 hours",
         "recommendation": "Implement follow action with validation and notifications"
       },
-      "status": "fixed",
-      "fixedAt": "2025-06-18T23:28:46.601Z"
+      "status": "patched",
+      "fixedAt": "2025-06-18T23:28:46.601Z",
+      "patchedAt": "2025-06-19T16:20:55.564Z",
+      "patchNote": "Fixed via comprehensive API endpoint implementation and schema corrections"
     },
     {
       "id": "missing-users-unfollow",
@@ -192,8 +213,10 @@
         "estimatedFixTime": "1-2 hours",
         "recommendation": "Implement unfollow action with proper cleanup"
       },
-      "status": "fixed",
-      "fixedAt": "2025-06-18T23:29:33.320Z"
+      "status": "patched",
+      "fixedAt": "2025-06-18T23:29:33.320Z",
+      "patchedAt": "2025-06-19T16:20:55.564Z",
+      "patchNote": "Fixed via comprehensive API endpoint implementation and schema corrections"
     },
     {
       "id": "missing-collection-follows",
@@ -208,10 +231,12 @@
         "estimatedFixTime": "2-3 hours",
         "recommendation": "Add collection follow system"
       },
-      "status": "fixed",
+      "status": "patched",
       "fixedAt": "2025-06-18T23:51:01.870Z",
       "verified": true,
-      "verifiedAt": "2025-06-19T00:06:10.871Z"
+      "verifiedAt": "2025-06-19T00:06:10.871Z",
+      "patchedAt": "2025-06-19T16:20:55.564Z",
+      "patchNote": "Fixed via comprehensive API endpoint implementation and schema corrections"
     },
     {
       "id": "missing-collections-follow",
@@ -226,8 +251,10 @@
         "estimatedFixTime": "1-2 hours",
         "recommendation": "Implement collection follow action"
       },
-      "status": "fixed",
-      "fixedAt": "2025-06-19T00:11:50.804Z"
+      "status": "patched",
+      "fixedAt": "2025-06-19T00:11:50.804Z",
+      "patchedAt": "2025-06-19T16:20:55.564Z",
+      "patchNote": "Fixed via comprehensive API endpoint implementation and schema corrections"
     },
     {
       "id": "missing-collections-unfollow",
@@ -242,8 +269,10 @@
         "estimatedFixTime": "1 hour",
         "recommendation": "Implement collection unfollow action"
       },
-      "status": "fixed",
-      "fixedAt": "2025-06-19T00:11:55.147Z"
+      "status": "patched",
+      "fixedAt": "2025-06-19T00:11:55.147Z",
+      "patchedAt": "2025-06-19T16:20:55.564Z",
+      "patchNote": "Fixed via comprehensive API endpoint implementation and schema corrections"
     },
     {
       "id": "missing-tournaments-post",
