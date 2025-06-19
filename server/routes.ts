@@ -2008,7 +2008,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
           // Award Bass Coins bonus
           await tx.insert(bassCoinsTransactions).values({
             userId: req.user.id,
-            amount: 500,
+            amount: "500",
             description: "First collection bonus!",
             transactionType: "awarded",
           });
