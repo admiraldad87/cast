@@ -117,7 +117,7 @@ export default function TestingReports() {
   const [fixNotes, setFixNotes] = useState('');
   
   // Tab state for main view
-  const [activeTab, setActiveTab] = useState<'bugs' | 'patched'>('bugs');
+  const [activeTab, setActiveTab] = useState<'bugs' | 'patched' | 'verified'>('bugs');
   
   // Verification state
   const [verifyingBugId, setVerifyingBugId] = useState<string | null>(null);
@@ -987,8 +987,18 @@ export default function TestingReports() {
                 <Bug className="h-5 w-5 text-red-600" />
               </div>
               <div>
-                <p className="text-sm text-gray-600">Total Bugs</p>
-                <p className="text-2xl font-bold">{dashboardData.overview.totalBugs}</p>
+                <p className="text-sm text-gray-600">Active Bugs</p>
+                <p className="text-2xl font-bold">
+                  {(() => {
+                    let activeBugsCount = 0;
+                    dashboardData.recentReports.forEach(report => {
+                      (report.bugs || []).forEach(bug => {
+                        if (bug.status !== 'fixed' && bug.status !== 'verified') activeBugsCount++;
+                      });
+                    });
+                    return activeBugsCount;
+                  })()}
+                </p>
               </div>
             </div>
           </CardContent>
@@ -1027,6 +1037,30 @@ export default function TestingReports() {
                       });
                     });
                     return patchedCount;
+                  })()}
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center space-x-3">
+              <div className="p-2 bg-purple-100 rounded-full">
+                <CheckCircle className="h-5 w-5 text-purple-600" />
+              </div>
+              <div>
+                <p className="text-sm text-gray-600">Verified Bugs</p>
+                <p className="text-2xl font-bold">
+                  {(() => {
+                    let verifiedBugsCount = 0;
+                    dashboardData.recentReports.forEach(report => {
+                      (report.bugs || []).forEach(bug => {
+                        if (bug.status === 'verified') verifiedBugsCount++;
+                      });
+                    });
+                    return verifiedBugsCount;
                   })()}
                 </p>
               </div>
@@ -1255,6 +1289,16 @@ export default function TestingReports() {
               >
                 Patched
               </button>
+              <button
+                onClick={() => setActiveTab('verified')}
+                className={`px-4 py-2 rounded-lg transition-colors ${
+                  activeTab === 'verified'
+                    ? 'bg-emerald-600 text-white'
+                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                }`}
+              >
+                Verified
+              </button>
             </div>
           </div>
           <div className="space-y-4">
@@ -1294,7 +1338,16 @@ export default function TestingReports() {
               // Filter bugs based on active tab
               const filteredBugs = allBugs.filter(bug => {
                 const isPatched = bug.status === 'fixed';
-                return activeTab === 'patched' ? isPatched : !isPatched;
+                const isVerified = bug.status === 'verified';
+                
+                if (activeTab === 'patched') {
+                  return isPatched;
+                } else if (activeTab === 'verified') {
+                  return isVerified;
+                } else {
+                  // Active bugs: not fixed and not verified
+                  return !isPatched && !isVerified;
+                }
               });
 
               if (filteredBugs.length === 0) {
@@ -1442,6 +1495,17 @@ export default function TestingReports() {
                           >
                             <Check className="h-3 w-3 mr-1" />
                             Mark Fixed
+                          </Button>
+                        )}
+                        {bug.status !== 'verified' && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="border-green-200 text-green-700 hover:bg-green-50"
+                            onClick={() => verifyBug(bug.foundInReports[0]?.filename || 'unknown', bug.id, 'verified')}
+                          >
+                            <CheckCircle className="h-3 w-3 mr-1" />
+                            Verify
                           </Button>
                         )}
                         <Button
