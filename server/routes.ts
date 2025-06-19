@@ -10053,7 +10053,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
       await db.insert(tournamentParticipants).values({
         tournamentId,
         userId,
-        joinedAt: new Date()
+        registrationDate: new Date()
       });
 
       res.json({ success: true, message: 'Successfully joined tournament' });
@@ -10094,12 +10094,12 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
         id: users.id,
         username: users.username,
         avatarUrl: users.avatarUrl,
-        joinedAt: tournamentParticipants.joinedAt
+        joinedAt: tournamentParticipants.registrationDate
       })
       .from(tournamentParticipants)
       .innerJoin(users, eq(tournamentParticipants.userId, users.id))
       .where(eq(tournamentParticipants.tournamentId, tournamentId))
-      .orderBy(desc(tournamentParticipants.joinedAt));
+      .orderBy(desc(tournamentParticipants.registrationDate));
 
       res.json(participants);
     } catch (error) {
