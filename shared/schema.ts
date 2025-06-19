@@ -189,6 +189,16 @@ export const bassCoinsFeatureStatsRelations = relations(bassCoinsFeatureStats, (
   }),
 }));
 
+// Comments table definition
+export const comments = pgTable("comments", {
+  id: serial("id").primaryKey(),
+  content: text("content").notNull(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  castId: integer("cast_id").notNull().references(() => casts.id),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // User cast likes table to track who liked which casts
 export const userCastLikes = pgTable("user_cast_likes", {
   id: serial("id").primaryKey(),
@@ -660,18 +670,7 @@ export type InsertFAQ = typeof faqs.$inferInsert;
 export const insertFaqSchema = createInsertSchema(faqs);
 export const selectFaqSchema = createSelectSchema(faqs);
 
-// Comments table for cast discussions
-export const comments = pgTable("comments", {
-  id: serial("id").primaryKey(),
-  content: text("content").notNull(),
-  userId: integer("user_id")
-    .references(() => users.id)
-    .notNull(),
-  castId: integer("cast_id")
-    .references(() => casts.id)
-    .notNull(),
-  upvotes: integer("upvotes").default(0).notNull(),
-  downvotes: integer("downvotes").default(0).notNull(),
+// Comments table already defined above - removing duplicate
   sortScore: decimal("sort_score", { precision: 10, scale: 4 }).default("0").notNull(), // For sorting algorithms
   isEdited: boolean("is_edited").default(false), // Track if the comment has been edited
   createdAt: timestamp("created_at").defaultNow(),

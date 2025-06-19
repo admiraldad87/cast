@@ -1358,6 +1358,165 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     }
   });
 
+  // Get active tournaments endpoint
+  app.get("/api/tournaments/active", async (req, res) => {
+    try {
+      const now = new Date();
+      
+      const activeTournaments = await db
+        .select({
+          id: tournaments.id,
+          name: tournaments.name,
+          description: tournaments.description,
+          startDate: tournaments.startDate,
+          endDate: tournaments.endDate,
+          registrationStartDate: tournaments.registrationStartDate,
+          registrationEndDate: tournaments.registrationEndDate,
+          location: tournaments.location,
+          maxParticipants: tournaments.maxParticipants,
+          entryFee: tournaments.entryFee,
+          prizePool: tournaments.prizePool,
+          status: tournaments.status,
+          tournamentType: tournaments.tournamentType,
+          isPrivate: tournaments.isPrivate,
+          participantCount: sql<number>`CAST(COUNT(DISTINCT ${tournamentParticipants.userId}) AS INTEGER)`
+        })
+        .from(tournaments)
+        .leftJoin(tournamentParticipants, eq(tournaments.id, tournamentParticipants.tournamentId))
+        .where(
+          and(
+            eq(tournaments.status, "in-progress"),
+            sql`${tournaments.startDate} <= ${now}`,
+            sql`${tournaments.endDate} >= ${now}`
+          )
+        )
+        .groupBy(tournaments.id)
+        .orderBy(asc(tournaments.startDate));
+
+      res.json(activeTournaments);
+    } catch (error) {
+      console.error("Error fetching active tournaments:", error);
+      res.status(500).json({
+        error: 'Internal Server Error',
+        message: 'Failed to fetch active tournaments'
+      });
+    }
+  });
+
+  // Get upcoming tournaments endpoint
+  app.get("/api/tournaments/upcoming", async (req, res) => {
+    try {
+      const now = new Date();
+      
+      const upcomingTournaments = await db
+        .select({
+          id: tournaments.id,
+          name: tournaments.name,
+          description: tournaments.description,
+          startDate: tournaments.startDate,
+          endDate: tournaments.endDate,
+          registrationStartDate: tournaments.registrationStartDate,
+          registrationEndDate: tournaments.registrationEndDate,
+          location: tournaments.location,
+          maxParticipants: tournaments.maxParticipants,
+          entryFee: tournaments.entryFee,
+          prizePool: tournaments.prizePool,
+          status: tournaments.status,
+          tournamentType: tournaments.tournamentType,
+          isPrivate: tournaments.isPrivate,
+          participantCount: sql<number>`CAST(COUNT(DISTINCT ${tournamentParticipants.userId}) AS INTEGER)`
+        })
+        .from(tournaments)
+        .leftJoin(tournamentParticipants, eq(tournaments.id, tournamentParticipants.tournamentId))
+        .where(
+          and(
+            or(
+              eq(tournaments.status, "open"),
+              eq(tournaments.status, "draft")
+            ),
+            sql`${tournaments.startDate} > ${now}`
+          )
+        )
+        .groupBy(tournaments.id)
+        .orderBy(asc(tournaments.startDate));
+
+      res.json(upcomingTournaments);
+    } catch (error) {
+      console.error("Error fetching upcoming tournaments:", error);
+      res.status(500).json({
+        error: 'Internal Server Error',
+        message: 'Failed to fetch upcoming tournaments'
+      });
+    }
+  });
+
+  // Tournament creation endpoint
+  app.post("/api/tournaments", verifyToken, async (req, res) => {
+    try {
+      if (!req.user?.id) {
+        return res.status(401).json({
+          error: "Authentication Required",
+          message: "Please sign in to create tournaments"
+        });
+      }
+
+      const {
+        name,
+        description,
+        startDate,
+        endDate,
+        registrationStartDate,
+        registrationEndDate,
+        location,
+        maxParticipants,
+        entryFee,
+        prizePool,
+        tournamentType,
+        isPrivate,
+        requiresPayment
+      } = req.body;
+
+      // Validate required fields
+      if (!name || !startDate || !endDate || !registrationStartDate || !registrationEndDate) {
+        return res.status(400).json({
+          error: "Missing Required Fields",
+          message: "Name, start date, end date, and registration dates are required"
+        });
+      }
+
+      const [tournament] = await db
+        .insert(tournaments)
+        .values({
+          name,
+          description: description || "",
+          startDate: new Date(startDate),
+          endDate: new Date(endDate),
+          registrationStartDate: new Date(registrationStartDate),
+          registrationEndDate: new Date(registrationEndDate),
+          location: location || "",
+          maxParticipants: maxParticipants || 100,
+          entryFee: entryFee || 0,
+          prizePool: prizePool || 0,
+          tournamentType: tournamentType || "standard",
+          isPrivate: isPrivate || false,
+          requiresPayment: requiresPayment || false,
+          status: "draft",
+          createdBy: req.user.id,
+          createdAt: new Date(),
+          updatedAt: new Date()
+        })
+        .returning();
+
+      res.json(tournament);
+    } catch (error) {
+      console.error("Error creating tournament:", error);
+      res.status(500).json({
+        error: 'Internal Server Error',
+        message: 'Failed to create tournament'
+      });
+    }
+  });
+
   app.post("/api/collections", async (req, res) => {
     if (!req.user?.id || req.user.id === -1) {
       return res.status(401).json({
