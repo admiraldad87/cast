@@ -9803,21 +9803,135 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   });
 
   // Add missing creator follow endpoints that are failing in tests
-  app.get('/api/creators/:id/followers', async (req, res) => {
+  app.get('/api/creator-followers', async (req, res) => {
     try {
+      if (!req.user || !req.user.id) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+
+      // Get all creators that the current user follows
+      const followedCreators = await db.select({
+        id: creators.id,
+        creatorChannelName: creators.creator_channel_name,
+        creatorChannelDescription: creators.creator_channel_description,
+        creatorChannelYoutube: creators.creator_channel_youtube,
+        creatorTotalFollowers: creators.creator_total_followers,
+        createdAt: creatorFollowers.createdAt
+      })
+        .from(creatorFollowers)
+        .innerJoin(creators, eq(creatorFollowers.creatorId, creators.id))
+        .where(eq(creatorFollowers.followerId, req.user.id));
+
+      res.json(followedCreators);
+    } catch (error) {
+      console.error('Error fetching creator followers:', error);
+      res.status(500).json({ error: 'Failed to fetch creator followers' });
+    }
+  });
+
+  app.get('/api/creators/followed', async (req, res) => {
+    try {
+      if (!req.user || !req.user.id) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+
+      // Get all creators that the current user follows
+      const followedCreators = await db.select({
+        id: creators.id,
+        creatorChannelName: creators.creator_channel_name,
+        creatorChannelDescription: creators.creator_channel_description,
+        creatorChannelYoutube: creators.creator_channel_youtube,
+        creatorTotalFollowers: creators.creator_total_followers,
+        followedAt: creatorFollowers.createdAt
+      })
+        .from(creatorFollowers)
+        .innerJoin(creators, eq(creatorFollowers.creatorId, creators.id))
+        .where(eq(creatorFollowers.followerId, req.user.id))
+        .orderBy(desc(creatorFollowers.createdAt));
+
+      res.json(followedCreators);
+    } catch (error) {
+      console.error('Error fetching followed creators:', error);
+      res.status(500).json({ error: 'Failed to fetch followed creators' });
+    }
+  });
+
+  app.post('/api/creator-follow', async (req, res) => {
+    try {
+      if (!req.user || !req.user.id) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+
+      const { creatorId } = req.body;
+      if (!creatorId || isNaN(parseInt(creatorId))) {
+        return res.status(400).json({ error: 'Valid creator ID is required' });
+      }
+
+      const parsedCreatorId = parseInt(creatorId);
+
+      // Check if creator exists
+      const creator = await db.select()
+        .from(creators)
+        .where(eq(creators.id, parsedCreatorId))
+        .limit(1);
+
+      if (!creator.length) {
+        return res.status(404).json({ error: 'Creator not found' });
+      }
+
+      // Check if already following
+      const existingFollow = await db.select()
+        .from(creatorFollowers)
+        .where(
+          and(
+            eq(creatorFollowers.creatorId, parsedCreatorId),
+            eq(creatorFollowers.followerId, req.user.id)
+          )
+        )
+        .limit(1);
+
+      if (existingFollow.length > 0) {
+        return res.status(400).json({ error: 'Already following this creator' });
+      }
+
+      // Create follow relationship
+      await db.insert(creatorFollowers).values({
+        creatorId: parsedCreatorId,
+        followerId: req.user.id,
+        createdAt: new Date()
+      });
+
+      res.json({ success: true, message: 'Successfully followed creator' });
+    } catch (error) {
+      console.error('Error following creator:', error);
+      res.status(500).json({ error: 'Failed to follow creator' });
+    }
+  });
+
+  app.delete('/api/creator-follow/:id', async (req, res) => {
+    try {
+      if (!req.user || !req.user.id) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+
       const creatorId = parseInt(req.params.id);
       if (isNaN(creatorId)) {
         return res.status(400).json({ error: 'Invalid creator ID' });
       }
 
-      const followers = await db.select()
-        .from(creatorFollowers)
-        .where(eq(creatorFollowers.creatorId, creatorId));
+      // Remove follow relationship
+      await db.delete(creatorFollowers)
+        .where(
+          and(
+            eq(creatorFollowers.creatorId, creatorId),
+            eq(creatorFollowers.followerId, req.user.id)
+          )
+        );
 
-      res.json(followers);
+      res.json({ success: true, message: 'Successfully unfollowed creator' });
     } catch (error) {
-      console.error('Error fetching creator followers:', error);
-      res.status(500).json({ error: 'Failed to fetch creator followers' });
+      console.error('Error unfollowing creator:', error);
+      res.status(500).json({ error: 'Failed to unfollow creator' });
     }
   });
 
