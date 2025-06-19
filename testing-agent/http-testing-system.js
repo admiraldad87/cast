@@ -144,13 +144,16 @@ class HTTPTestingSystem {
     
     try {
       const tournamentData = {
-        title: 'Test Tournament',
+        name: 'Test Tournament',
         description: 'Automated test tournament',
         startDate: new Date(Date.now() + 86400000).toISOString(), // Tomorrow
         endDate: new Date(Date.now() + 172800000).toISOString(), // Day after tomorrow
-        entryFee: '10.00',
+        registrationStartDate: new Date(Date.now() + 3600000).toISOString(), // 1 hour from now
+        registrationEndDate: new Date(Date.now() + 43200000).toISOString(), // 12 hours from now
+        entryFee: 10.00,
         maxParticipants: 50,
-        rules: 'Test rules'
+        location: 'Test Location',
+        tournamentType: 'standard'
       };
 
       const response = await this.makeAuthenticatedRequest('/api/tournaments', 'POST', tournamentData);
@@ -504,9 +507,9 @@ class HTTPTestingSystem {
       { endpoint: '/api/follow-status', method: 'GET', description: 'Follow status check', severity: 'medium' },
       
       // Comment interaction endpoints (known issues)
-      { endpoint: '/api/cast-comments', method: 'GET', description: 'Cast comments endpoint', severity: 'high' },
-      { endpoint: '/api/comment-votes', method: 'GET', description: 'Comment votes endpoint', severity: 'medium' },
-      { endpoint: '/api/comments/vote-status', method: 'GET', description: 'Comment vote status', severity: 'medium' },
+      { endpoint: '/api/casts/1/comments', method: 'GET', description: 'Cast comments endpoint', severity: 'high' },
+      { endpoint: '/api/comments/1/votes', method: 'GET', description: 'Comment votes endpoint', severity: 'medium' },
+      { endpoint: '/api/comments/1/vote-status', method: 'GET', description: 'Comment vote status', severity: 'medium' },
       
       // Deep creek data testing (baseline depths issue)
       { endpoint: '/api/creeks/depths', method: 'GET', description: 'Creek depth data', severity: 'high' },
@@ -523,9 +526,9 @@ class HTTPTestingSystem {
       { endpoint: '/api/notifications/bulk-read', method: 'POST', data: { notificationIds: [1,2,3] }, description: 'Bulk mark notifications', severity: 'medium' },
       
       // Tournament edge cases
-      { endpoint: '/api/tournaments/join', method: 'POST', data: { tournamentId: 1 }, description: 'Join tournament', severity: 'medium' },
-      { endpoint: '/api/tournaments/leave', method: 'POST', data: { tournamentId: 1 }, description: 'Leave tournament', severity: 'medium' },
-      { endpoint: '/api/tournament-participants', method: 'GET', description: 'Tournament participants', severity: 'medium' },
+      { endpoint: '/api/tournaments/1/join', method: 'POST', description: 'Join tournament', severity: 'medium' },
+      { endpoint: '/api/tournaments/1/leave', method: 'POST', description: 'Leave tournament', severity: 'medium' },
+      { endpoint: '/api/tournaments/1/participants', method: 'GET', description: 'Tournament participants', severity: 'medium' },
       
       // BASS coins transaction edge cases
       { endpoint: '/api/bass-coins/transfer', method: 'POST', data: { toUserId: 1, amount: 10 }, description: 'Transfer BASS coins', severity: 'medium' },
