@@ -341,6 +341,41 @@ class TestingReportsManager {
     }
   }
 
+  async updateBugStatus(filename: string, bugId: string, status: string) {
+    await this.ensureDirectoriesExist();
+    
+    try {
+      const filePath = path.join(this.reportsDir, filename);
+      const content = await fs.readFile(filePath, 'utf-8');
+      const report = JSON.parse(content);
+      
+      // Find and update the bug
+      if (report.bugs) {
+        const bug = report.bugs.find((b: any) => b.id === bugId);
+        if (bug) {
+          bug.status = status;
+          bug.verifiedAt = status === 'verified' ? new Date().toISOString() : null;
+          
+          // Recalculate bug count for verified bugs
+          const openBugs = report.bugs.filter((b: any) => b.status !== 'verified');
+          if (report.summary) {
+            report.summary.bugsFound = openBugs.length;
+          }
+          
+          // Save updated report
+          await fs.writeFile(filePath, JSON.stringify(report, null, 2));
+          
+          return { success: true, report };
+        }
+      }
+      
+      return { success: false, error: 'Bug not found' };
+    } catch (error) {
+      console.error('Error updating bug status:', error);
+      return { success: false, error: 'Failed to update bug status' };
+    }
+  }
+
   async getReportById(filename: string) {
     await this.ensureDirectoriesExist();
     
@@ -738,7 +773,29 @@ router.patch('/admin/api/reports/:filename/bugs/:bugId/fix', verifyToken, requir
   }
 });
 
+// New endpoint to verify bugs and update count
 router.patch('/admin/api/reports/:filename/bugs/:bugId/verify', verifyToken, requireAdmin, async (req, res) => {
+  try {
+    const { status } = req.body;
+    const result = await manager.updateBugStatus(req.params.filename, req.params.bugId, status);
+    
+    if (result.success) {
+      res.json({ 
+        success: true, 
+        message: status === 'verified' ? 'Bug marked as verified and removed from count' : 'Bug status updated',
+        report: result.report
+      });
+    } else {
+      res.status(404).json({ error: result.error || 'Bug not found' });
+    }
+  } catch (error: any) {
+    console.error('Error updating bug status:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Legacy endpoint for backward compatibility
+router.patch('/admin/api/reports/:filename/bugs/:bugId/verify-legacy', verifyToken, requireAdmin, async (req, res) => {
   try {
     const { verified, verifiedAt } = req.body;
     const success = await manager.markBugAsVerified(req.params.filename, req.params.bugId, verified, verifiedAt);

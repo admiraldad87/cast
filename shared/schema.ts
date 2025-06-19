@@ -670,9 +670,6 @@ export type InsertFAQ = typeof faqs.$inferInsert;
 export const insertFaqSchema = createInsertSchema(faqs);
 export const selectFaqSchema = createSelectSchema(faqs);
 
-// Comments table already defined above - duplicate removed
-});
-
 // Comment votes tracking who voted what
 export const commentVotes = pgTable("comment_votes", {
   id: serial("id").primaryKey(),

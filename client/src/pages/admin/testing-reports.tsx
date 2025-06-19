@@ -26,7 +26,7 @@ interface BugReport {
   priority?: number;
   screenshot?: string;
   timestamp: string;
-  status?: 'open' | 'fixed';
+  status?: 'open' | 'fixed' | 'verified';
   fixNotes?: string;
   fixedAt?: string;
   verified?: boolean;
@@ -338,6 +338,46 @@ export default function TestingReports() {
       setSearchResults(sortedBugs);
     } catch (error) {
       console.error('Search failed:', error);
+    }
+  };
+
+  const verifyBug = async (filename: string, bugId: string, status: string) => {
+    try {
+      const response = await fetch(`/admin/api/reports/${filename}/bugs/${bugId}/verify`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ status }),
+      });
+
+      const result = await response.json();
+      
+      if (result.success) {
+        toast({
+          title: "Bug Status Updated",
+          description: result.message || "Bug verification status updated successfully",
+        });
+        
+        // Refresh the data to reflect changes
+        loadDashboardData();
+        if (selectedReport) {
+          viewDetailedReport(selectedReport.filename || selectedReport.id);
+        }
+      } else {
+        toast({
+          title: "Error",
+          description: result.error || "Failed to update bug status",
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      console.error('Failed to verify bug:', error);
+      toast({
+        title: "Error",
+        description: "Failed to update bug verification status",
+        variant: "destructive",
+      });
     }
   };
 
@@ -1147,6 +1187,23 @@ export default function TestingReports() {
                                     <MessageSquare className="h-3 w-3 mr-1" />
                                     Note
                                   </Button>
+                                  {bug.status !== 'verified' && (
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      className="border-green-200 text-green-700 hover:bg-green-50"
+                                      onClick={() => verifyBug(report.filename, bug.id, 'verified')}
+                                    >
+                                      <CheckCircle className="h-3 w-3 mr-1" />
+                                      Verify
+                                    </Button>
+                                  )}
+                                  {bug.status === 'verified' && (
+                                    <Badge variant="secondary" className="bg-green-100 text-green-800">
+                                      <CheckCircle className="h-3 w-3 mr-1" />
+                                      Verified
+                                    </Badge>
+                                  )}
                                 </div>
                               </div>
                             </div>
