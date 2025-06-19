@@ -1234,6 +1234,48 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     }
   });
 
+  // Collection unfollow endpoint (POST method)
+  app.post("/api/collections/unfollow", verifyToken, async (req, res) => {
+    try {
+      if (!req.user?.id || req.user.id === -1) {
+        return res.status(401).json({
+          error: "Authentication Required",
+          message: "Please sign in to unfollow collections"
+        });
+      }
+
+      const { collectionId } = req.body;
+      if (!collectionId || isNaN(parseInt(collectionId))) {
+        return res.status(400).json({
+          error: "Bad Request",
+          message: "Valid collection ID is required"
+        });
+      }
+
+      const parsedCollectionId = parseInt(collectionId);
+
+      await db
+        .delete(collectionFollows)
+        .where(
+          and(
+            eq(collectionFollows.collectionId, parsedCollectionId),
+            eq(collectionFollows.userId, req.user.id),
+          ),
+        );
+
+      res.json({ 
+        success: true,
+        message: "Successfully unfollowed collection" 
+      });
+    } catch (error) {
+      console.error("Error unfollowing collection:", error);
+      res.status(500).json({
+        error: 'Internal Server Error',
+        message: 'Failed to unfollow collection'
+      });
+    }
+  });
+
   app.post("/api/collections", async (req, res) => {
     if (!req.user?.id || req.user.id === -1) {
       return res.status(401).json({
@@ -8534,6 +8576,37 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
       res.status(500).json({
         error: 'Internal Server Error',
         message: 'Failed to retrieve user profile'
+      });
+    }
+  });
+
+  // BASS Coins balance endpoint
+  app.get('/api/bass-coins/balance', verifyToken, async (req, res) => {
+    try {
+      if (!req.user?.id || req.user.id === -1) {
+        return res.status(401).json({
+          error: "Authentication Required",
+          message: "Please sign in to view your Bass Coins balance"
+        });
+      }
+
+      const result = await db.execute(sql`
+        SELECT COALESCE(SUM(CASE 
+          WHEN transaction_type = 'awarded' OR transaction_type = 'earned' THEN amount::numeric
+          WHEN transaction_type = 'spent' THEN -amount::numeric
+          ELSE 0
+        END), 0) as balance
+        FROM bass_coins_transactions
+        WHERE user_id = ${req.user.id}
+      `);
+
+      const balance = result.rows[0]?.balance ?? "0";
+      res.json({ balance });
+    } catch (error) {
+      console.error("Error fetching Bass Coins balance:", error);
+      res.status(500).json({ 
+        error: 'Internal Server Error',
+        message: 'Failed to fetch Bass Coins balance' 
       });
     }
   });

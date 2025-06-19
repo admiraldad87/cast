@@ -69,7 +69,9 @@
         "recommendation": "Add recent comments endpoint with pagination"
       },
       "status": "fixed",
-      "fixedAt": "2025-06-18T23:49:26.650Z"
+      "fixedAt": "2025-06-18T23:49:26.650Z",
+      "verified": true,
+      "verifiedAt": "2025-06-19T00:11:21.771Z"
     },
     {
       "id": "missing-follows-get",
@@ -223,7 +225,9 @@
         "priority": "Medium",
         "estimatedFixTime": "1-2 hours",
         "recommendation": "Implement collection follow action"
-      }
+      },
+      "status": "fixed",
+      "fixedAt": "2025-06-19T00:11:50.804Z"
     },
     {
       "id": "missing-collections-unfollow",
@@ -237,7 +241,9 @@
         "priority": "Medium",
         "estimatedFixTime": "1 hour",
         "recommendation": "Implement collection unfollow action"
-      }
+      },
+      "status": "fixed",
+      "fixedAt": "2025-06-19T00:11:55.147Z"
     },
     {
       "id": "missing-tournaments-post",
@@ -269,7 +275,9 @@
         "priority": "Medium",
         "estimatedFixTime": "2-3 hours",
         "recommendation": "Add admin tournament management interface"
-      }
+      },
+      "status": "fixed",
+      "fixedAt": "2025-06-19T00:11:58.639Z"
     },
     {
       "id": "missing-bass-coins-balance",
@@ -283,7 +291,9 @@
         "priority": "Medium",
         "estimatedFixTime": "1-2 hours",
         "recommendation": "Implement BASS coins balance lookup"
-      }
+      },
+      "status": "fixed",
+      "fixedAt": "2025-06-19T00:12:01.728Z"
     },
     {
       "id": "tournament-active-filter",
