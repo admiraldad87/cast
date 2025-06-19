@@ -915,6 +915,24 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     }
   });
 
+  // Collection follows endpoint - GET list
+  app.get('/api/collection-follows', async (req, res) => {
+    try {
+      if (!req.user || !req.user.id) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+
+      const follows = await db.select()
+        .from(collectionFollows)
+        .where(eq(collectionFollows.userId, req.user.id));
+
+      res.json(follows);
+    } catch (error) {
+      console.error('Error fetching collection follows:', error);
+      res.status(500).json({ error: 'Failed to fetch collection follows' });
+    }
+  });
+
   // Collection follow endpoints
   // Updated GET endpoint for permissions
   app.get("/api/admin/permissions", async (req, res) => {
@@ -9935,6 +9953,332 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     }
   });
 
+  // Add missing user follow endpoints
+  app.post('/api/user-follows', async (req, res) => {
+    try {
+      if (!req.user || !req.user.id) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+
+      const { userId } = req.body;
+      if (!userId || isNaN(parseInt(userId))) {
+        return res.status(400).json({ error: 'User ID is required' });
+      }
+
+      const targetUserId = parseInt(userId);
+
+      // Can't follow yourself
+      if (targetUserId === req.user.id) {
+        return res.status(400).json({ error: 'Cannot follow yourself' });
+      }
+
+      // Check if target user exists
+      const targetUser = await db.select()
+        .from(users)
+        .where(eq(users.id, targetUserId))
+        .limit(1);
+
+      if (!targetUser.length) {
+        return res.status(404).json({ error: 'User not found' });
+      }
+
+      // Use raw SQL for user follows since the table might not be in schema
+      const existingFollow = await db.execute(sql`
+        SELECT id FROM user_follows 
+        WHERE follower_id = ${req.user.id} AND following_id = ${targetUserId}
+      `);
+
+      if (existingFollow.rows.length > 0) {
+        return res.status(400).json({ error: 'Already following this user' });
+      }
+
+      // Create follow relationship
+      await db.execute(sql`
+        INSERT INTO user_follows (follower_id, following_id, created_at)
+        VALUES (${req.user.id}, ${targetUserId}, ${new Date()})
+      `);
+
+      res.json({ success: true, message: 'Successfully followed user' });
+    } catch (error) {
+      console.error('Error following user:', error);
+      res.status(500).json({ error: 'Failed to follow user' });
+    }
+  });
+
+  app.delete('/api/user-follows/:id', async (req, res) => {
+    try {
+      if (!req.user || !req.user.id) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+
+      const targetUserId = parseInt(req.params.id);
+      if (isNaN(targetUserId)) {
+        return res.status(400).json({ error: 'User ID is required' });
+      }
+
+      // Remove follow relationship
+      await db.execute(sql`
+        DELETE FROM user_follows 
+        WHERE follower_id = ${req.user.id} AND following_id = ${targetUserId}
+      `);
+
+      res.json({ success: true, message: 'Successfully unfollowed user' });
+    } catch (error) {
+      console.error('Error unfollowing user:', error);
+      res.status(500).json({ error: 'Failed to unfollow user' });
+    }
+  });
+
+  app.get('/api/user-follows', async (req, res) => {
+    try {
+      if (!req.user || !req.user.id) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+
+      const follows = await db.execute(sql`
+        SELECT 
+          uf.id,
+          uf.created_at,
+          u.id as user_id,
+          u.username,
+          u.avatar_url
+        FROM user_follows uf
+        JOIN users u ON uf.following_id = u.id
+        WHERE uf.follower_id = ${req.user.id}
+        ORDER BY uf.created_at DESC
+      `);
+
+      res.json(follows.rows);
+    } catch (error) {
+      console.error('Error fetching user follows:', error);
+      res.status(500).json({ error: 'Failed to fetch user follows' });
+    }
+  });
+
+  app.get('/api/user-follows/:id/status', async (req, res) => {
+    try {
+      if (!req.user || !req.user.id) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+
+      const targetUserId = parseInt(req.params.id);
+      if (isNaN(targetUserId)) {
+        return res.status(400).json({ error: 'Invalid comment ID' });
+      }
+
+      const followStatus = await db.execute(sql`
+        SELECT id FROM user_follows 
+        WHERE follower_id = ${req.user.id} AND following_id = ${targetUserId}
+      `);
+
+      res.json({ 
+        isFollowing: followStatus.rows.length > 0
+      });
+    } catch (error) {
+      console.error('Error checking follow status:', error);
+      res.status(500).json({ error: 'Failed to check follow status' });
+    }
+  });
+
+  // Add missing cast comments endpoints
+  app.get('/api/casts/:id/comments', async (req, res) => {
+    try {
+      const castId = parseInt(req.params.id);
+      if (isNaN(castId)) {
+        return res.status(400).json({ error: 'Invalid cast ID' });
+      }
+
+      const castComments = await db.select()
+        .from(comments)
+        .where(eq(comments.castId, castId))
+        .orderBy(desc(comments.createdAt));
+
+      res.json(castComments);
+    } catch (error) {
+      console.error('Error fetching cast comments:', error);
+      res.status(500).json({ error: 'Failed to fetch cast comments' });
+    }
+  });
+
+  // Add comment count endpoint
+  app.get('/api/comments/count', async (req, res) => {
+    try {
+      const result = await db.execute(sql`SELECT COUNT(*) as count FROM comments`);
+      const count = result.rows[0]?.count || 0;
+      res.json({ count: parseInt(count) });
+    } catch (error) {
+      console.error('Error getting comment count:', error);
+      res.status(500).json({ error: 'Failed to get comment count' });
+    }
+  });
+
+  // Add comment thread endpoint
+  app.get('/api/comments/:id/thread', async (req, res) => {
+    try {
+      const commentId = parseInt(req.params.id);
+      if (isNaN(commentId)) {
+        return res.status(400).json({ error: 'Invalid comment ID' });
+      }
+
+      // Get the comment and all its replies
+      const thread = await db.select()
+        .from(comments)
+        .where(
+          or(
+            eq(comments.id, commentId),
+            eq(comments.parentId, commentId)
+          )
+        )
+        .orderBy(asc(comments.createdAt));
+
+      res.json(thread);
+    } catch (error) {
+      console.error('Error getting comment thread:', error);
+      res.status(500).json({ error: 'Failed to get comment thread' });
+    }
+  });
+
+  // Add follow counts endpoint
+  app.get('/api/follows/counts', async (req, res) => {
+    try {
+      if (!req.user || !req.user.id) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+
+      const followersCount = await db.execute(sql`
+        SELECT COUNT(*) as count FROM user_follows WHERE following_id = ${req.user.id}
+      `);
+
+      const followingCount = await db.execute(sql`
+        SELECT COUNT(*) as count FROM user_follows WHERE follower_id = ${req.user.id}
+      `);
+
+      res.json({
+        followers: parseInt(followersCount.rows[0]?.count || 0),
+        following: parseInt(followingCount.rows[0]?.count || 0)
+      });
+    } catch (error) {
+      console.error('Error getting follow counts:', error);
+      res.status(500).json({ error: 'Failed to get follow counts' });
+    }
+  });
+
+  // Add awards system endpoints
+  app.get('/api/awards', async (req, res) => {
+    try {
+      const allAwards = await db.select()
+        .from(awards)
+        .orderBy(desc(awards.createdAt));
+
+      res.json(allAwards);
+    } catch (error) {
+      console.error('Error fetching awards:', error);
+      res.status(500).json({ error: 'Failed to fetch awards' });
+    }
+  });
+
+  app.get('/api/awards/items', async (req, res) => {
+    try {
+      // Get award items with their types
+      const awardItems = await db.select({
+        id: awards.id,
+        name: awards.name,
+        description: awards.description,
+        awardType: awardTypes.name,
+        createdAt: awards.createdAt
+      })
+        .from(awards)
+        .leftJoin(awardTypes, eq(awards.awardTypeId, awardTypes.id))
+        .orderBy(desc(awards.createdAt));
+
+      res.json(awardItems);
+    } catch (error) {
+      console.error('Error fetching award items:', error);
+      res.status(500).json({ error: 'Failed to fetch award items' });
+    }
+  });
+
+  app.post('/api/awards/grant', async (req, res) => {
+    try {
+      if (!req.user || !req.user.id || !req.user.isAdmin) {
+        return res.status(401).json({ error: 'Admin access required' });
+      }
+
+      const { userId, awardId, description } = req.body;
+      
+      if (!userId || !awardId) {
+        return res.status(400).json({ error: 'User ID and Award ID are required' });
+      }
+
+      // Create award record (assuming there's a user_awards table)
+      await db.execute(sql`
+        INSERT INTO user_awards (user_id, award_id, granted_by, description, granted_at)
+        VALUES (${parseInt(userId)}, ${parseInt(awardId)}, ${req.user.id}, ${description || ''}, ${new Date()})
+      `);
+
+      res.json({ success: true, message: 'Award granted successfully' });
+    } catch (error) {
+      console.error('Error granting award:', error);
+      res.status(500).json({ error: 'Failed to grant award' });
+    }
+  });
+
+  // Add notification management endpoints
+  app.post('/api/notifications/:id/read', async (req, res) => {
+    try {
+      if (!req.user || !req.user.id) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+
+      const notificationId = parseInt(req.params.id);
+      if (isNaN(notificationId)) {
+        return res.status(400).json({ error: 'Invalid notification ID' });
+      }
+
+      await db.update(notifications)
+        .set({ isRead: true })
+        .where(
+          and(
+            eq(notifications.id, notificationId),
+            eq(notifications.userId, req.user.id)
+          )
+        );
+
+      res.json({ success: true, message: 'Notification marked as read' });
+    } catch (error) {
+      console.error('Error marking notification as read:', error);
+      res.status(500).json({ error: 'Failed to mark notification as read' });
+    }
+  });
+
+  app.post('/api/notifications/bulk-read', async (req, res) => {
+    try {
+      if (!req.user || !req.user.id) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+
+      const { notificationIds } = req.body;
+      if (!Array.isArray(notificationIds) || notificationIds.length === 0) {
+        return res.status(400).json({ error: 'Notification IDs array is required' });
+      }
+
+      // Mark multiple notifications as read
+      await db.update(notifications)
+        .set({ isRead: true })
+        .where(
+          and(
+            inArray(notifications.id, notificationIds.map(id => parseInt(id))),
+            eq(notifications.userId, req.user.id)
+          )
+        );
+
+      res.json({ success: true, message: 'Notifications marked as read' });
+    } catch (error) {
+      console.error('Error bulk marking notifications as read:', error);
+      res.status(500).json({ error: 'Failed to bulk mark notifications as read' });
+    }
+  });
+
   app.get('/api/users/:id/following', async (req, res) => {
     try {
       const userId = parseInt(req.params.id);
@@ -10015,6 +10359,8 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
       res.status(500).json({ error: 'Failed to unfollow creator' });
     }
   });
+
+
 
   // Add missing collection follow endpoints
   app.post('/api/collections/:id/follow', async (req, res) => {
