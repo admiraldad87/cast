@@ -670,11 +670,7 @@ export type InsertFAQ = typeof faqs.$inferInsert;
 export const insertFaqSchema = createInsertSchema(faqs);
 export const selectFaqSchema = createSelectSchema(faqs);
 
-// Comments table already defined above - removing duplicate
-  sortScore: decimal("sort_score", { precision: 10, scale: 4 }).default("0").notNull(), // For sorting algorithms
-  isEdited: boolean("is_edited").default(false), // Track if the comment has been edited
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
+// Comments table already defined above - duplicate removed
 });
 
 // Comment votes tracking who voted what
