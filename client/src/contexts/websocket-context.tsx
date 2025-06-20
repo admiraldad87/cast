@@ -19,144 +19,89 @@ const WebSocketContext = createContext<WebSocketContextType>({
 // Custom hook to use the WebSocket context
 export const useWebSocket = () => useContext(WebSocketContext);
 
-// Provider component
+// Provider component - simplified to not block app loading
 export const WebSocketProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [socket, setSocket] = useState<WebSocket | null>(null);
   const [connected, setConnected] = useState<boolean>(false);
   const [lastMessage, setLastMessage] = useState<any | null>(null);
-  const [reconnectAttempts, setReconnectAttempts] = useState<number>(0);
   const { user } = useUser();
   const { toast } = useToast();
   
-  // Function to establish WebSocket connection
-  const connectWebSocket = useCallback(() => {
-    if (socket && (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)) {
-      console.log('WebSocket already connected or connecting, skipping connection');
-      return;
-    }
-    
-    // Construct the WebSocket URL based on the current protocol and host
-    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const wsUrl = `${protocol}//${window.location.host}/ws`;
-    
-    console.log(`Connecting to WebSocket at ${wsUrl}`);
-    
-    try {
-      const newSocket = new WebSocket(wsUrl);
-      
-      // Connection opened
-      newSocket.addEventListener('open', () => {
-        console.log('WebSocket connection established');
-        setConnected(true);
-        setReconnectAttempts(0);
-        
-        // If user is logged in, authenticate the WebSocket connection
-        if (user?.id) {
-          newSocket.send(JSON.stringify({
-            type: 'auth',
-            userId: user.id
-          }));
-        }
-      });
-      
-      // Listen for messages
-      newSocket.addEventListener('message', (event) => {
-        try {
-          const data = JSON.parse(event.data);
-          console.log('WebSocket message received:', data);
-          
-          // Handle different message types
-          if (data.type === 'notification') {
-            // Show toast notification if this is a new notification
-            toast({
-              title: data.notification.type || 'Notification',
-              description: data.notification.message || 'You have a new notification',
-              variant: 'default',
-            });
-          }
-          
-          // Update last message received
-          setLastMessage(data);
-        } catch (error) {
-          console.error('Error processing WebSocket message:', error);
-        }
-      });
-      
-      // Listen for connection close
-      newSocket.addEventListener('close', () => {
-        console.log('WebSocket connection closed');
-        setConnected(false);
-        
-        // Implement reconnection logic
-        if (reconnectAttempts < 5) {
-          const timeout = Math.min(1000 * Math.pow(2, reconnectAttempts), 30000);
-          console.log(`Attempting to reconnect in ${timeout / 1000} seconds...`);
-          
-          setTimeout(() => {
-            setReconnectAttempts(prev => prev + 1);
-            connectWebSocket();
-          }, timeout);
-        } else {
-          console.log('Maximum reconnection attempts reached');
-        }
-      });
-      
-      // Listen for errors
-      newSocket.addEventListener('error', (error) => {
-        console.error('WebSocket error:', error);
-      });
-      
-      // Save the socket instance
-      setSocket(newSocket);
-    } catch (error) {
-      console.error('Error creating WebSocket connection:', error);
-    }
-  }, [user, toast, reconnectAttempts, socket]);
+  // Function to send messages through the WebSocket (stub for now)
+  const sendMessage = useCallback((message: any) => {
+    console.log('WebSocket sendMessage called (stub):', message);
+    return false;
+  }, []);
   
-  // Connect WebSocket when component mounts or user changes
+  // Try to connect to WebSocket in the background without blocking the app
   useEffect(() => {
-    connectWebSocket();
+    let socket: WebSocket | null = null;
+    let timeoutId: NodeJS.Timeout;
     
-    // Clean up function
+    const attemptConnection = () => {
+      try {
+        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const wsUrl = `${protocol}//${window.location.host}/ws`;
+        
+        socket = new WebSocket(wsUrl);
+        
+        socket.addEventListener('open', () => {
+          console.log('WebSocket connected successfully');
+          setConnected(true);
+          
+          // Send auth message
+          socket?.send(JSON.stringify({
+            type: 'auth',
+            userId: user?.id || null,
+            anonymous: !user?.id
+          }));
+        });
+        
+        socket.addEventListener('message', (event) => {
+          try {
+            const data = JSON.parse(event.data);
+            setLastMessage(data);
+            
+            if (data.type === 'notification' && data.notification) {
+              toast({
+                title: data.notification.type || 'Notification',
+                description: data.notification.message || 'You have a new notification',
+                variant: 'default',
+              });
+            }
+          } catch (error) {
+            console.error('WebSocket message parsing error:', error);
+          }
+        });
+        
+        socket.addEventListener('close', () => {
+          console.log('WebSocket disconnected');
+          setConnected(false);
+          
+          // Retry connection after 5 seconds (non-blocking)
+          timeoutId = setTimeout(attemptConnection, 5000);
+        });
+        
+        socket.addEventListener('error', (error) => {
+          console.log('WebSocket connection failed, app will continue without real-time features');
+          setConnected(false);
+        });
+        
+      } catch (error) {
+        console.log('WebSocket initialization failed, app will continue without real-time features');
+        setConnected(false);
+      }
+    };
+    
+    // Start connection attempt after a short delay to avoid blocking app initialization
+    timeoutId = setTimeout(attemptConnection, 1000);
+    
     return () => {
+      clearTimeout(timeoutId);
       if (socket && socket.readyState === WebSocket.OPEN) {
         socket.close();
       }
     };
-  }, [user?.id, connectWebSocket, socket]);
-  
-  // Start a ping interval to keep the connection alive
-  useEffect(() => {
-    if (!socket || !connected) return;
-    
-    const pingInterval = setInterval(() => {
-      if (socket.readyState === WebSocket.OPEN) {
-        socket.send(JSON.stringify({
-          type: 'ping',
-          timestamp: new Date().toISOString()
-        }));
-      }
-    }, 30000); // Send ping every 30 seconds
-    
-    return () => clearInterval(pingInterval);
-  }, [socket, connected]);
-  
-  // Function to send messages through the WebSocket
-  const sendMessage = useCallback((message: any) => {
-    if (socket && socket.readyState === WebSocket.OPEN) {
-      socket.send(typeof message === 'string' ? message : JSON.stringify(message));
-      return true;
-    } else {
-      console.warn('WebSocket is not connected, cannot send message');
-      
-      // Try to reconnect if not connected
-      if (!connected) {
-        connectWebSocket();
-      }
-      
-      return false;
-    }
-  }, [socket, connected, connectWebSocket]);
+  }, [user?.id, toast]);
   
   // Context value
   const contextValue: WebSocketContextType = {

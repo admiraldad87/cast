@@ -3,6 +3,7 @@ import { Server } from 'http';
 import jwt from 'jsonwebtoken';
 import { db } from '../db';
 import { notifications } from '@db/schema';
+import { eq, and } from 'drizzle-orm';
 import { v4 as uuid } from 'uuid';
 
 // Get the JWT secret from environment variables or generate a stable one
@@ -62,47 +63,70 @@ export function initializeWebSocketServer(httpServer: Server) {
         const data = JSON.parse(message);
         
         if (data.type === 'auth') {
-          // Authenticate connection using JWT token
-          if (!data.token) {
-            console.log('WebSocket connection rejected: No token provided');
-            ws.send(JSON.stringify({ type: 'error', message: 'Authentication required' }));
-            ws.close();
+          // Handle both authenticated and anonymous connections
+          if (data.anonymous || !data.userId) {
+            // Anonymous connection - allow but don't add to clients map
+            console.log('Anonymous WebSocket connection established');
+            ws.send(JSON.stringify({ 
+              type: 'auth_success',
+              message: 'Anonymous connection established',
+              anonymous: true
+            }));
             return;
           }
           
-          try {
-            // Verify the JWT token
-            const payload = await verifyToken(data.token);
-            
-            if (!payload || !payload.userId) {
-              console.log('WebSocket connection rejected: Invalid token');
-              ws.send(JSON.stringify({ type: 'error', message: 'Invalid token' }));
-              ws.close();
-              return;
+          // For authenticated users, verify token if provided
+          if (data.token) {
+            try {
+              // Verify the JWT token
+              const payload = await verifyToken(data.token);
+              
+              if (!payload || !payload.userId) {
+                console.log('WebSocket connection: Invalid token, allowing as anonymous');
+                ws.send(JSON.stringify({ 
+                  type: 'auth_success',
+                  message: 'Anonymous connection established',
+                  anonymous: true
+                }));
+                return;
+              }
+              
+              const userId = payload.userId;
+              
+              // Create authenticated client
+              client = { ws, userId, isAlive: true };
+              
+              // Add to clients map
+              if (!clients.has(userId)) {
+                clients.set(userId, []);
+              }
+              clients.get(userId)?.push(client);
+              
+              console.log(`User ${userId} authenticated via WebSocket`);
+              
+              // Send acknowledgment
+              ws.send(JSON.stringify({ 
+                type: 'auth_success',
+                message: 'Successfully authenticated',
+                userId: userId
+              }));
+            } catch (error) {
+              console.error('WebSocket authentication error:', error);
+              // Allow as anonymous on auth error
+              ws.send(JSON.stringify({ 
+                type: 'auth_success',
+                message: 'Anonymous connection established',
+                anonymous: true
+              }));
             }
-            
-            const userId = payload.userId;
-            
-            // Create authenticated client
-            client = { ws, userId, isAlive: true };
-            
-            // Add to clients map
-            if (!clients.has(userId)) {
-              clients.set(userId, []);
-            }
-            clients.get(userId)?.push(client);
-            
-            console.log(`User ${userId} authenticated via WebSocket`);
-            
-            // Send acknowledgment
+          } else {
+            // No token provided but userId exists - treat as anonymous
+            console.log('WebSocket connection: No token provided, allowing as anonymous');
             ws.send(JSON.stringify({ 
               type: 'auth_success',
-              message: 'Successfully authenticated'
+              message: 'Anonymous connection established',
+              anonymous: true
             }));
-          } catch (error) {
-            console.error('WebSocket authentication error:', error);
-            ws.send(JSON.stringify({ type: 'error', message: 'Authentication failed' }));
-            ws.close();
           }
         } else if (data.type === 'mark_read') {
           // Mark notification as read
@@ -115,12 +139,10 @@ export function initializeWebSocketServer(httpServer: Server) {
             // Update notification read status in database
             await db.update(notifications)
               .set({ isRead: true })
-              .where(({ and, eq }) => 
-                and(
-                  eq(notifications.id, data.id),
-                  eq(notifications.userId, client!.userId)
-                )
-              );
+              .where(and(
+                eq(notifications.id, data.id),
+                eq(notifications.userId, client!.userId)
+              ));
             
             ws.send(JSON.stringify({ 
               type: 'read_success',
@@ -137,7 +159,7 @@ export function initializeWebSocketServer(httpServer: Server) {
           // Update all user's notifications to read in database
           await db.update(notifications)
             .set({ isRead: true })
-            .where(({ eq }) => eq(notifications.userId, client!.userId));
+            .where(eq(notifications.userId, client!.userId));
           
           ws.send(JSON.stringify({ 
             type: 'read_all_success',
