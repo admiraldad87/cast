@@ -199,6 +199,7 @@ export default function TestingReports() {
           response = await tryFetch(newToken);
         } else {
           console.error('Failed to authenticate');
+          setLoading(false);
           return;
         }
       }
@@ -208,23 +209,34 @@ export default function TestingReports() {
       }
       
       const data = await response.json();
+      console.log('Fetched reports data:', data);
       setReports(data);
       
-      // Calculate dashboard stats
+      // Calculate dashboard stats using all reports, not just recent ones
       const overview = calculateOverviewStats(data);
-      const recentReports = data.slice(0, 5);
+      const recentReports = data; // Use all reports for bug tracking
       const criticalIssues = extractCriticalIssues(data);
       const highPriorityIssues = extractHighPriorityIssues(data);
       
-      setDashboardData({
+      const dashboardInfo = {
         overview,
         recentReports,
         criticalIssues,
         highPriorityIssues
-      });
+      };
+      
+      console.log('Setting dashboard data:', dashboardInfo);
+      setDashboardData(dashboardInfo);
       
     } catch (fetchError: any) {
       console.error('Failed to fetch dashboard data:', fetchError.message);
+      // Set minimal dashboard data to prevent blank screen
+      setDashboardData({
+        overview: { totalReports: 0, totalBugs: 0, severityCounts: { critical: 0, high: 0, medium: 0, low: 0 }, averageBugsPerReport: 0 },
+        recentReports: [],
+        criticalIssues: [],
+        highPriorityIssues: []
+      });
     } finally {
       setLoading(false);
     }
@@ -556,7 +568,14 @@ export default function TestingReports() {
     return (
       <div className="p-6">
         <h1 className="text-2xl font-bold mb-4">Testing Reports</h1>
-        <p>No data available. Please try again later.</p>
+        <p>Loading dashboard data...</p>
+        <div className="mt-4">
+          <div className="animate-pulse space-y-4">
+            <div className="h-4 bg-gray-200 rounded w-3/4"></div>
+            <div className="h-4 bg-gray-200 rounded w-1/2"></div>
+            <div className="h-4 bg-gray-200 rounded w-5/6"></div>
+          </div>
+        </div>
       </div>
     );
   }
