@@ -33,6 +33,7 @@ import tutorialRoutes from "./routes/tutorial-routes";
 import { lureRoutes } from "./routes/lure-routes";
 import { simpleLureApi } from "./routes/simple-lure-api";
 import priceMonitoringRoutes from "./routes/price-monitoring-routes";
+import { registerSimpleApiEndpoints } from './routes/simple-api-endpoints';
 import lureSlugApi from "./routes/lure-slug-api";
 
 import adminDocumentationRoutes from "./routes/admin-documentation";
@@ -11491,6 +11492,12 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
       res.status(500).json({ error: 'Failed to sync database' });
     }
   });
+
+  // User follow endpoint
+  app.post('/api/users/follow', async (req, res) => {
+    try {
+      if (!req.user || !req.user.id) {
+        return res.status(401).json({ error: 'Authentication required' });
       }
 
       const { userId } = req.body;
@@ -11506,6 +11513,25 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
       // Prevent self-following
       if (targetUserId === req.user.id) {
         return res.status(400).json({ error: 'Cannot follow yourself' });
+      }
+
+      // Check if already following
+      const existingFollow = await db.select()
+        .from(userFollows)
+        .where(
+          and(
+            eq(userFollows.followerId, req.user.id),
+            eq(userFollows.followeeId, targetUserId)
+          )
+        )
+        .limit(1);
+
+      if (existingFollow.length === 0) {
+        await db.insert(userFollows).values({
+          followerId: req.user.id,
+          followeeId: targetUserId,
+          createdAt: new Date()
+        });
       }
 
       res.json({ success: true });
