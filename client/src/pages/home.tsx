@@ -7,6 +7,9 @@ import Masonry from "react-masonry-css";
 import { useIsMobile } from "@/hooks/use-mobile";
 import HomeFavoritedCreeks from "@/components/creeks/home-favorited-creeks";
 import PopularCreeks from "@/components/creeks/popular-creeks";
+import TrendingTopics from "@/components/home/trending-topics";
+import FeaturedContent from "@/components/home/featured-content";
+import CommunityHighlights from "@/components/home/community-highlights";
 import { useUser } from "@/hooks/use-user";
 
 const breakpointColumns = {
@@ -49,96 +52,119 @@ export default function Home() {
   }
 
   return (
-    <div className="space-y-6 relative w-full max-w-full mx-auto px-4">
-      {/* Removed hardcoded onboarding tutorial - no tutorials will be auto-displayed */}
-      
+    <div className="relative w-full max-w-full mx-auto">
       {/* Creek Sections - Show favorites for logged in users, popular for guests only */}
-      {isLoggedIn && userId !== null ? (
-        <HomeFavoritedCreeks userId={userId} />
-      ) : (
-        <PopularCreeks />
-      )}
-      
-      {/* No longer showing popular creeks section for logged in users */}
-      
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold text-primary">Casts</h1>
-        </div>
-        <div className="hidden md:flex gap-2">
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={() =>
-              setSortMode(sortMode === "latest" ? "random" : "latest")
-            }
-          >
-            {sortMode === "latest" ? (
-              <Shuffle className="h-4 w-4" />
-            ) : (
-              <Clock className="h-4 w-4" />
-            )}
-          </Button>
-          <Button
-            variant={viewMode === "grid" ? "default" : "outline"}
-            size="icon"
-            onClick={() => setViewMode("grid")}
-          >
-            <LayoutGrid className="h-4 w-4" />
-          </Button>
-          <Button
-            variant={viewMode === "list" ? "default" : "outline"}
-            size="icon"
-            onClick={() => setViewMode("list")}
-          >
-            <List className="h-4 w-4" />
-          </Button>
-        </div>
+      <div className="px-4 mb-6">
+        {isLoggedIn && userId !== null ? (
+          <HomeFavoritedCreeks userId={userId} />
+        ) : (
+          <PopularCreeks />
+        )}
       </div>
 
-      {viewMode === "list" ? (
-        <div className="grid gap-6 grid-cols-1">
-          {casts?.slice(0, displayedCasts).map((cast) => <CastCard key={cast.id} cast={cast} />)}
-        </div>
-      ) : (
-        <Masonry
-          breakpointCols={{
-            default: 3, // Changed to 3 columns on all desktop screens as requested
-            1800: 3,
-            1500: 3,
-            1310: 3, 
-            1100: 2,
-            768: 2,
-            640: 1,
-            480: 1,
-          }}
-          className="flex -ml-6 w-auto"
-          columnClassName="pl-6 bg-clip-padding"
-        >
-          {casts?.slice(0, displayedCasts).map((cast) => (
-            <div key={cast.id} className="mb-6 break-inside-avoid">
-              <CastCard
-                cast={cast}
-                className="h-full bg-white border shadow-sm hover:shadow-md transition-shadow duration-200"
-              />
+      {/* Main Content Grid - Inspired by major media sites */}
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 px-4">
+        
+        {/* Left Column - Main Content */}
+        <div className="lg:col-span-3 space-y-6">
+          
+          {/* Casts Section */}
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h1 className="text-3xl font-bold text-primary">Latest Casts</h1>
+                <p className="text-muted-foreground text-sm mt-1">Discover the best fishing content from our community</p>
+              </div>
+              <div className="hidden md:flex gap-2">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={() =>
+                    setSortMode(sortMode === "latest" ? "random" : "latest")
+                  }
+                >
+                  {sortMode === "latest" ? (
+                    <Shuffle className="h-4 w-4" />
+                  ) : (
+                    <Clock className="h-4 w-4" />
+                  )}
+                </Button>
+                <Button
+                  variant={viewMode === "grid" ? "default" : "outline"}
+                  size="icon"
+                  onClick={() => setViewMode("grid")}
+                >
+                  <LayoutGrid className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant={viewMode === "list" ? "default" : "outline"}
+                  size="icon"
+                  onClick={() => setViewMode("list")}
+                >
+                  <List className="h-4 w-4" />
+                </Button>
+              </div>
             </div>
-          ))}
-        </Masonry>
-      )}
 
-      {/* Load More Button */}
-      {casts && casts.length > displayedCasts && (
-        <div className="flex justify-center mt-8 mb-6">
-          <Button 
-            onClick={() => setDisplayedCasts(prev => prev + 10)}
-            variant="outline"
-            size="lg"
-            className="px-8 py-2"
-          >
-            Load More Casts
-          </Button>
+            {viewMode === "list" ? (
+              <div className="grid gap-6 grid-cols-1">
+                {casts?.slice(0, displayedCasts).map((cast) => <CastCard key={cast.id} cast={cast} />)}
+              </div>
+            ) : (
+              <Masonry
+                breakpointCols={{
+                  default: 2, // Adjusted for 3-column layout
+                  1536: 2,
+                  1280: 2,
+                  1024: 2,
+                  768: 2,
+                  640: 1,
+                  480: 1,
+                }}
+                className="flex -ml-6 w-auto"
+                columnClassName="pl-6 bg-clip-padding"
+              >
+                {casts?.slice(0, displayedCasts).map((cast) => (
+                  <div key={cast.id} className="mb-6 break-inside-avoid">
+                    <CastCard
+                      cast={cast}
+                      className="h-full bg-white border shadow-sm hover:shadow-md transition-shadow duration-200"
+                    />
+                  </div>
+                ))}
+              </Masonry>
+            )}
+
+            {/* Load More Button */}
+            {casts && casts.length > displayedCasts && (
+              <div className="flex justify-center mt-8 mb-6">
+                <Button 
+                  onClick={() => setDisplayedCasts(prev => prev + 10)}
+                  variant="outline"
+                  size="lg"
+                  className="px-8 py-2"
+                >
+                  Load More Casts
+                </Button>
+              </div>
+            )}
+          </div>
         </div>
-      )}
+
+        {/* Right Sidebar - Engaging Content */}
+        <div className="lg:col-span-1 space-y-6">
+          
+          {/* Trending Topics */}
+          <TrendingTopics />
+          
+          {/* Featured Content */}
+          <FeaturedContent />
+          
+          {/* Community Highlights */}
+          <CommunityHighlights />
+          
+        </div>
+      </div>
     </div>
   );
 }
