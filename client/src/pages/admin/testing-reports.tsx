@@ -149,6 +149,7 @@ export default function TestingReports() {
   ];
 
   useEffect(() => {
+    console.log('Testing Reports component mounted, fetching data...');
     fetchDashboardData();
     fetchExecutionStatus();
     const interval = setInterval(fetchExecutionStatus, 5000);
@@ -485,7 +486,7 @@ export default function TestingReports() {
                 size="sm"
                 variant="outline"
                 onClick={() => {
-                  setSelectedBug({ bug, reportFilename: dashboardData.recentReports.find(report => 
+                  setSelectedBug({ bug, reportFilename: dashboardData?.recentReports.find(report => 
                     report.bugs?.some((reportBug: BugReport) => reportBug.id === bug.id)
                   )?.filename || '' });
                   setNoteDialogOpen(true);
@@ -499,7 +500,7 @@ export default function TestingReports() {
                   size="sm"
                   variant="outline"
                   onClick={() => {
-                    setSelectedBug({ bug, reportFilename: dashboardData.recentReports.find(report => 
+                    setSelectedBug({ bug, reportFilename: dashboardData?.recentReports.find(report => 
                       report.bugs?.some((reportBug: BugReport) => reportBug.id === bug.id)
                     )?.filename || '' });
                     setFixDialogOpen(true);
