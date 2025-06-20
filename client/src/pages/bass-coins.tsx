@@ -72,9 +72,15 @@ const BassCoinsPage: React.FC = () => {
     enabled: isLoggedIn,
   });
 
-  // Fetch leaderboard
+  // Fetch leaderboard (top 5 users only)
   const { data: leaderboardData, isLoading: isLoadingLeaderboard } = useQuery({
-    queryKey: ['/api/bass-coins/leaderboard/enhanced'],
+    queryKey: ['/api/bass-coins/leaderboard'],
+    enabled: activeTab === 'leaderboard' && isLoggedIn,
+  });
+
+  // Fetch user rank (only if not excluded from leaderboard)
+  const { data: userRankData, isLoading: isLoadingUserRank } = useQuery({
+    queryKey: ['/api/bass-coins/leaderboard/user-rank'],
     enabled: activeTab === 'leaderboard' && isLoggedIn,
   });
 
@@ -161,8 +167,8 @@ const BassCoinsPage: React.FC = () => {
   const achievements = achievementsData?.achievements || [];
   const earnedAchievements = achievements.filter((a: Achievement) => a.earnedAt);
   const availableAchievements = achievements.filter((a: Achievement) => !a.earnedAt);
-  const leaderboard = leaderboardData?.leaderboard || [];
-  const userRank = leaderboardData?.userRank || 0;
+  const leaderboard = leaderboardData || [];
+  const userRank = userRankData?.rank || 0;
 
   // Calculate statistics
   const totalEarned = transactions
@@ -535,7 +541,7 @@ const BassCoinsPage: React.FC = () => {
               </div>
             </CardHeader>
             <CardContent>
-              {isLoadingLeaderboard ? (
+              {(isLoadingLeaderboard || isLoadingUserRank) ? (
                 <div className="flex justify-center py-8">
                   <Loader2 className="h-8 w-8 animate-spin" />
                 </div>
@@ -546,8 +552,8 @@ const BassCoinsPage: React.FC = () => {
                 </div>
               ) : (
                 <div className="space-y-6">
-                  {/* User's rank */}
-                  {userRank > 0 && (
+                  {/* User's rank - only show if participating in leaderboard */}
+                  {userRank > 0 && userRankData && (
                     <>
                       <div className="bg-muted/50 p-4 rounded-lg">
                         <div className="flex items-center justify-between">
@@ -562,11 +568,11 @@ const BassCoinsPage: React.FC = () => {
                               </Avatar>
                               <div>
                                 <p className="font-semibold">{user.username}</p>
-                                <p className="text-xs text-muted-foreground">You</p>
+                                <p className="text-xs text-muted-foreground">Your ranking</p>
                               </div>
                             </div>
                           </div>
-                          <div className="font-semibold text-primary">{formatNumber(totalEarned)} Coins</div>
+                          <div className="font-semibold text-primary">{formatNumber(userRankData.totalEarned)} Coins</div>
                         </div>
                       </div>
                       <Separator />

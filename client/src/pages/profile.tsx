@@ -408,8 +408,8 @@ function LeaderboardExclusionToggle({
       try {
         // Use the standardized apiRequest utility
         const response = await apiRequest(
-          'PUT', 
-          '/api/user/preferences', 
+          'PATCH', 
+          '/api/users/me/preferences', 
           { excludeFromLeaderboard }
         );
         

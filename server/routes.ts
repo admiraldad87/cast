@@ -7448,53 +7448,151 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     }
   });
 
+  // User preferences update endpoint
+  app.patch('/api/users/me/preferences', async (req, res) => {
+    try {
+      if (!req.user || !req.user.id) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+
+      const { excludeFromLeaderboard } = req.body;
+
+      if (typeof excludeFromLeaderboard !== 'boolean') {
+        return res.status(400).json({ error: 'excludeFromLeaderboard must be a boolean' });
+      }
+
+      await db.update(users)
+        .set({ excludeFromLeaderboard })
+        .where(eq(users.id, req.user.id));
+
+      res.json({ 
+        success: true, 
+        message: 'Preferences updated successfully',
+        excludeFromLeaderboard 
+      });
+    } catch (error) {
+      console.error('Error updating user preferences:', error);
+      res.status(500).json({ error: 'Failed to update preferences' });
+    }
+  });
+
   // Bass Coins Management Routes
   app.get("/api/bass-coins/leaderboard", async (req, res) => {
     try {
       const type = (req.query.type as string) || 'earned';
       console.log('[API] Fetching leaderboard with type:', type);
       
-      // First get all users who have opted out of leaderboards
-      const excludedUsers = await db
-        .select({ id: users.id })
-        .from(users)
-        .where(eq(users.excludeFromLeaderboard, true));
-      
-      const excludedUserIds = excludedUsers.map(user => user.id);
-      console.log('[API] Excluding users from leaderboard:', excludedUserIds);
-      
-      // Order by the appropriate column based on the requested type
-      let orderByColumns;
-      switch (type) {
-        case 'spent':
-          orderByColumns = (board, { desc }) => [desc(board.totalSpent), desc(board.streak)];
-          break;
-        case 'current':
-          orderByColumns = (board, { desc }) => [desc(board.currentBalance), desc(board.streak)];
-          break;
-        case 'earned':
-        default:
-          orderByColumns = (board, { desc }) => [desc(board.totalEarned), desc(board.streak)];
-          break;
-      }
-      
-      // Fetch leaderboard, filtering out excluded users
-      const leaderboard = await db.query.bassCoinsLeaderboard.findMany({
-        with: {
-          owner: true,
-        },
-        where: (board, { not, inArray }) => 
-          excludedUserIds.length > 0 
-            ? not(inArray(board.userId, excludedUserIds)) 
-            : undefined,
-        orderBy: orderByColumns,
-        limit: 100,
-      });
+      // Get leaderboard data using raw SQL for better control
+      const leaderboardQuery = await db.execute(sql`
+        SELECT 
+          bcl.user_id, 
+          bcl.total_earned, 
+          bcl.current_balance,
+          bcl.total_spent,
+          bcl.streak,
+          u.username,
+          u.avatar_url
+        FROM 
+          bass_coins_leaderboard bcl
+        JOIN 
+          users u ON bcl.user_id = u.id
+        WHERE 
+          u.exclude_from_leaderboard = false OR u.exclude_from_leaderboard IS NULL
+        ORDER BY 
+          CASE 
+            WHEN ${type} = 'earned' THEN bcl.total_earned
+            WHEN ${type} = 'current' THEN bcl.current_balance
+            WHEN ${type} = 'spent' THEN bcl.total_spent
+            ELSE bcl.total_earned
+          END DESC
+        LIMIT 5
+      `);
+
+      const leaderboard = leaderboardQuery.rows.map((entry, index) => ({
+        rank: index + 1,
+        userId: entry.user_id,
+        username: entry.username,
+        avatarUrl: entry.avatar_url,
+        totalEarned: entry.total_earned,
+        currentBalance: entry.current_balance,
+        totalSpent: entry.total_spent,
+        streak: entry.streak
+      }));
 
       res.json(leaderboard);
     } catch (error) {
-      console.error("Error fetching leaderboard:", error);
-      res.status(500).send("Internal server error");
+      console.error('Error fetching leaderboard:', error);
+      res.status(500).json({ error: 'Failed to fetch leaderboard' });
+    }
+  });
+
+  // User rank endpoint - only return rank if user is participating
+  app.get('/api/bass-coins/leaderboard/user-rank', async (req, res) => {
+    try {
+      if (!req.user || !req.user.id) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+
+      // Check if user has excluded themselves from leaderboard
+      const userInfo = await db.select({
+        excludeFromLeaderboard: users.excludeFromLeaderboard
+      })
+      .from(users)
+      .where(eq(users.id, req.user.id))
+      .limit(1);
+
+      if (userInfo.length === 0) {
+        return res.status(404).json({ error: 'User not found' });
+      }
+
+      // If user is excluded, don't show rank
+      if (userInfo[0].excludeFromLeaderboard) {
+        return res.json({
+          rank: null,
+          participating: false,
+          message: 'You have opted out of the leaderboard'
+        });
+      }
+
+      // Get user's leaderboard data
+      const userRankQuery = await db.execute(sql`
+        SELECT * FROM bass_coins_leaderboard
+        WHERE user_id = ${req.user.id}
+      `);
+      
+      const userRank = userRankQuery.rows[0];
+
+      if (!userRank) {
+        return res.json({
+          rank: null,
+          participating: true,
+          message: 'You are not on the leaderboard yet'
+        });
+      }
+
+      // Count how many users have more total earned (excluding opted-out users)
+      const higherRankedCountQuery = await db.execute(sql`
+        SELECT COUNT(*) as higher_rank_count
+        FROM bass_coins_leaderboard bcl
+        JOIN users u ON bcl.user_id = u.id
+        WHERE bcl.total_earned > ${userRank.total_earned}
+        AND bcl.user_id <> ${req.user.id}
+        AND (u.exclude_from_leaderboard = false OR u.exclude_from_leaderboard IS NULL)
+      `);
+
+      const rank = Number(higherRankedCountQuery.rows[0].higher_rank_count) + 1;
+
+      res.json({
+        rank,
+        participating: true,
+        totalEarned: userRank.total_earned,
+        currentBalance: userRank.current_balance,
+        totalSpent: userRank.total_spent,
+        streak: userRank.streak
+      });
+    } catch (error) {
+      console.error('Error fetching user leaderboard rank:', error);
+      res.status(500).json({ error: 'Failed to fetch leaderboard rank' });
     }
   });
 
