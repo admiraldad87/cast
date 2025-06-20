@@ -688,6 +688,40 @@ export const commentVotes = pgTable("comment_votes", {
   };
 });
 
+// User follows for social networking
+export const userFollows = pgTable("user_follows", {
+  id: serial("id").primaryKey(),
+  followerId: integer("follower_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  followeeId: integer("followee_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => {
+  return {
+    // Ensure a user can only follow another user once
+    followerFolloweeUnique: unique().on(table.followerId, table.followeeId),
+  };
+});
+
+// Collection follows
+export const collectionFollows = pgTable("collection_follows", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  collectionId: integer("collection_id")
+    .notNull()
+    .references(() => collections.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => {
+  return {
+    // Ensure a user can only follow a collection once
+    userCollectionUnique: unique().on(table.userId, table.collectionId),
+  };
+});
+
 // Awards that can be given to comments or casts
 export const awardTypes = pgTable("award_types", {
   id: serial("id").primaryKey(),
