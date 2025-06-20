@@ -432,26 +432,47 @@ export default function TestingReports() {
   };
 
   const getBugsByStatus = (status: string) => {
-    if (!dashboardData) return [];
+    if (!dashboardData || !dashboardData.recentReports) return [];
     
     const allBugs: any[] = [];
-    dashboardData.recentReports.forEach(report => {
-      (report.bugs || []).forEach((bug: any, bugIndex: any) => {
-        if (status === 'bugs' && bug.status !== 'fixed' && bug.status !== 'verified') {
-          allBugs.push({ ...bug, reportFilename: report.filename });
-        } else if (status === 'patched' && bug.status === 'fixed') {
-          allBugs.push({ ...bug, reportFilename: report.filename });
+    
+    try {
+      dashboardData.recentReports.forEach((report: any) => {
+        if (report && Array.isArray(report.bugs)) {
+          report.bugs.forEach((bug: any) => {
+            if (bug && bug.id) {
+              const enhancedBug = { 
+                ...bug, 
+                reportFilename: report.filename || '',
+                timestamp: bug.timestamp || report.timestamp || new Date().toISOString()
+              };
+              
+              if (status === 'bugs' && bug.status !== 'fixed' && bug.status !== 'verified') {
+                allBugs.push(enhancedBug);
+              } else if (status === 'patched' && bug.status === 'fixed') {
+                allBugs.push(enhancedBug);
+              }
+            }
+          });
         }
       });
-    });
+    } catch (error) {
+      console.error('Error processing bugs by status:', error);
+      return [];
+    }
     
     return allBugs.sort((a, b) => {
-      if (sortBy === 'timestamp') {
-        return sortOrder === 'desc' 
-          ? new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
-          : new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime();
+      try {
+        if (sortBy === 'timestamp') {
+          const dateA = new Date(a.timestamp || 0).getTime();
+          const dateB = new Date(b.timestamp || 0).getTime();
+          return sortOrder === 'desc' ? dateB - dateA : dateA - dateB;
+        }
+        return 0;
+      } catch (error) {
+        console.error('Error sorting bugs:', error);
+        return 0;
       }
-      return 0;
     });
   };
 
@@ -465,16 +486,20 @@ export default function TestingReports() {
     }
   };
 
-  const renderBugCard = (bug: BugReport) => {
+  const renderBugCard = (bug: any) => {
+    if (!bug || !bug.id) {
+      return null;
+    }
+    
     return (
-      <Card key={bug.id} className="mb-4">
+      <Card className="mb-4">
         <CardContent className="p-4">
           <div className="flex justify-between items-start mb-2">
             <div className="flex items-center space-x-2">
-              <Badge className={getSeverityColor(bug.severity)}>
-                {bug.severity}
+              <Badge className={getSeverityColor(bug.severity || 'low')}>
+                {bug.severity || 'unknown'}
               </Badge>
-              <Badge variant="outline">{bug.type}</Badge>
+              <Badge variant="outline">{bug.type || 'Unknown'}</Badge>
               {bug.status && (
                 <Badge className={bug.status === 'fixed' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}>
                   {bug.status}
@@ -486,9 +511,7 @@ export default function TestingReports() {
                 size="sm"
                 variant="outline"
                 onClick={() => {
-                  setSelectedBug({ bug, reportFilename: dashboardData?.recentReports.find(report => 
-                    report.bugs?.some((reportBug: BugReport) => reportBug.id === bug.id)
-                  )?.filename || '' });
+                  setSelectedBug({ bug, reportFilename: bug.reportFilename || '' });
                   setNoteDialogOpen(true);
                 }}
               >
@@ -500,9 +523,7 @@ export default function TestingReports() {
                   size="sm"
                   variant="outline"
                   onClick={() => {
-                    setSelectedBug({ bug, reportFilename: dashboardData?.recentReports.find(report => 
-                      report.bugs?.some((reportBug: BugReport) => reportBug.id === bug.id)
-                    )?.filename || '' });
+                    setSelectedBug({ bug, reportFilename: bug.reportFilename || '' });
                     setFixDialogOpen(true);
                   }}
                 >
@@ -513,7 +534,7 @@ export default function TestingReports() {
             </div>
           </div>
           
-          <h4 className="font-medium mb-2">{bug.description}</h4>
+          <h4 className="font-medium mb-2">{bug.description || 'No description available'}</h4>
           
           {bug.location && (
             <p className="text-sm text-gray-600 mb-2">
@@ -524,15 +545,21 @@ export default function TestingReports() {
           {bug.aiAnalysis && (
             <div className="bg-blue-50 p-3 rounded-lg mb-3">
               <h5 className="font-medium text-blue-900 mb-2">AI Analysis</h5>
-              <p className="text-sm text-blue-800 mb-1">
-                <strong>Root Cause:</strong> {bug.aiAnalysis.rootCause}
-              </p>
-              <p className="text-sm text-blue-800 mb-1">
-                <strong>Recommended Fix:</strong> {bug.aiAnalysis.recommendedFix}
-              </p>
-              <p className="text-sm text-blue-800">
-                <strong>Impact:</strong> {bug.aiAnalysis.impact}
-              </p>
+              {bug.aiAnalysis.rootCause && (
+                <p className="text-sm text-blue-800 mb-1">
+                  <strong>Root Cause:</strong> {bug.aiAnalysis.rootCause}
+                </p>
+              )}
+              {bug.aiAnalysis.recommendedFix && (
+                <p className="text-sm text-blue-800 mb-1">
+                  <strong>Recommended Fix:</strong> {bug.aiAnalysis.recommendedFix}
+                </p>
+              )}
+              {bug.aiAnalysis.impact && (
+                <p className="text-sm text-blue-800">
+                  <strong>Impact:</strong> {bug.aiAnalysis.impact}
+                </p>
+              )}
             </div>
           )}
           
@@ -549,8 +576,8 @@ export default function TestingReports() {
           )}
           
           <div className="flex justify-between items-center text-sm text-gray-500">
-            <span>{new Date(bug.timestamp).toLocaleString()}</span>
-            <span>ID: {bug.id.slice(-8)}</span>
+            <span>{bug.timestamp ? new Date(bug.timestamp).toLocaleString() : 'Unknown time'}</span>
+            <span>ID: {bug.id ? bug.id.slice(-8) : 'Unknown'}</span>
           </div>
         </CardContent>
       </Card>
@@ -717,15 +744,48 @@ export default function TestingReports() {
           </div>
 
           <div className="space-y-4">
-            {getBugsByStatus(activeTab).map((bug: any) => renderBugCard(bug))}
-            
-            {getBugsByStatus(activeTab).length === 0 && (
-              <Card>
-                <CardContent className="p-8 text-center">
-                  <p className="text-gray-500">No {activeTab === 'bugs' ? 'active' : 'patched'} bugs found.</p>
-                </CardContent>
-              </Card>
-            )}
+            {(() => {
+              try {
+                const bugs = getBugsByStatus(activeTab);
+                if (!bugs || bugs.length === 0) {
+                  return (
+                    <Card>
+                      <CardContent className="p-8 text-center">
+                        <p className="text-gray-500">No {activeTab === 'bugs' ? 'active' : 'patched'} bugs found.</p>
+                      </CardContent>
+                    </Card>
+                  );
+                }
+                
+                return bugs.map((bug: any, index: number) => {
+                  try {
+                    return (
+                      <div key={`${bug.id || 'bug'}-${index}`}>
+                        {renderBugCard(bug)}
+                      </div>
+                    );
+                  } catch (error) {
+                    console.error('Error rendering bug card:', error);
+                    return (
+                      <Card key={`error-${index}`} className="border-red-200">
+                        <CardContent className="p-4">
+                          <p className="text-red-600">Error displaying bug data</p>
+                        </CardContent>
+                      </Card>
+                    );
+                  }
+                });
+              } catch (error) {
+                console.error('Error getting bugs by status:', error);
+                return (
+                  <Card>
+                    <CardContent className="p-8 text-center">
+                      <p className="text-red-600">Error loading bug data</p>
+                    </CardContent>
+                  </Card>
+                );
+              }
+            })()}
           </div>
         </TabsContent>
 
