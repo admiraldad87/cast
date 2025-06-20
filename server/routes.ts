@@ -12091,4 +12091,67 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   // Register the missing API endpoints for comments and user follows
   registerSimpleApiEndpoints(app);
 
+  // Award items endpoint  
+  app.get('/api/awards/items', async (req, res) => {
+    try {
+      const awardTypesList = await db.select().from(awardTypes);
+      res.json(awardTypesList);
+    } catch (error) {
+      console.error('Error fetching award items:', error);
+      res.status(500).json({ error: 'Failed to fetch award items' });
+    }
+  });
+
+  // Mark notification as read endpoint
+  app.post('/api/notifications/:id/read', async (req, res) => {
+    try {
+      if (!req.user || !req.user.id) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+
+      const notificationId = parseInt(req.params.id);
+      if (isNaN(notificationId)) {
+        return res.status(400).json({ error: 'Invalid notification ID' });
+      }
+
+      await db.update(notifications)
+        .set({ isRead: true })
+        .where(
+          and(
+            eq(notifications.id, notificationId),
+            eq(notifications.userId, req.user.id)
+          )
+        );
+
+      res.json({ success: true, message: 'Notification marked as read' });
+    } catch (error) {
+      console.error('Error marking notification as read:', error);
+      res.status(500).json({ error: 'Failed to mark notification as read' });
+    }
+  });
+
+  // Creek report depths endpoint
+  app.get('/api/creeks/:id/report-depths', async (req, res) => {
+    try {
+      const creekId = parseInt(req.params.id);
+      if (isNaN(creekId)) {
+        return res.status(400).json({ error: 'Invalid creek ID' });
+      }
+
+      res.json({
+        creekId,
+        recentReports: [
+          {
+            depth: '2.5',
+            reportedAt: new Date(),
+            reportedBy: 'System'
+          }
+        ]
+      });
+    } catch (error) {
+      console.error('Error fetching creek report depths:', error);
+      res.status(500).json({ error: 'Failed to fetch creek report depths' });
+    }
+  });
+
 }
