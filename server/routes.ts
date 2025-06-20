@@ -396,8 +396,8 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   // Register price monitoring routes
   app.use('/api/price-monitoring', priceMonitoringRoutes);
   
-  // Register testing reports routes
-  app.use(testingReportsRoutes);
+  // Register testing reports routes with admin prefix
+  app.use('/admin', testingReportsRoutes);
   
   // JWT Login endpoint for API token access
   app.post('/api/jwt-login', async (req, res) => {
