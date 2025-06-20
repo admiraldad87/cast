@@ -11287,6 +11287,61 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     }
   });
 
+  // User follow status endpoint
+  app.get('/api/users/:id/follow-status', async (req, res) => {
+    try {
+      if (!req.user || !req.user.id) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+
+      const targetUserId = parseInt(req.params.id);
+      if (isNaN(targetUserId)) {
+        return res.status(400).json({ error: 'Invalid user ID' });
+      }
+
+      const followRecord = await db.select()
+        .from(userFollows)
+        .where(
+          and(
+            eq(userFollows.followerId, req.user.id),
+            eq(userFollows.followeeId, targetUserId)
+          )
+        )
+        .limit(1);
+
+      res.json({ isFollowing: followRecord.length > 0 });
+    } catch (error) {
+      console.error('Error checking follow status:', error);
+      res.status(500).json({ error: 'Failed to check follow status' });
+    }
+  });
+
+  // Follow counts endpoint
+  app.get('/api/users/:id/follow-counts', async (req, res) => {
+    try {
+      const userId = parseInt(req.params.id);
+      if (isNaN(userId)) {
+        return res.status(400).json({ error: 'Invalid user ID' });
+      }
+
+      const [followersResult] = await db.select({ count: sql<number>`count(*)` })
+        .from(userFollows)
+        .where(eq(userFollows.followeeId, userId));
+
+      const [followingResult] = await db.select({ count: sql<number>`count(*)` })
+        .from(userFollows)
+        .where(eq(userFollows.followerId, userId));
+
+      res.json({
+        followers: followersResult.count,
+        following: followingResult.count
+      });
+    } catch (error) {
+      console.error('Error fetching follow counts:', error);
+      res.status(500).json({ error: 'Failed to fetch follow counts' });
+    }
+  });
+
   app.post('/api/collections/:id/unfollow', async (req, res) => {
     try {
       if (!req.user || !req.user.id) {
@@ -11323,7 +11378,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
       const { recipientId, amount, description } = req.body;
 
       if (!recipientId || !amount) {
-        return res.status(400).json({ error: 'Recipient ID and amount are required' });
+        return res.status(400).json({ error: 'Missing required fields' });
       }
 
       const transferAmount = parseFloat(amount);
@@ -11534,7 +11589,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
         });
       }
 
-      res.json({ success: true });
+      res.json({ success: true, message: 'User followed successfully' });
     } catch (error) {
       console.error('Error following user:', error);
       res.status(500).json({ error: 'Failed to follow user' });
@@ -11557,7 +11612,15 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
         return res.status(400).json({ error: 'Invalid user ID' });
       }
 
-      res.json({ success: true });
+      await db.delete(userFollows)
+        .where(
+          and(
+            eq(userFollows.followerId, req.user.id),
+            eq(userFollows.followeeId, targetUserId)
+          )
+        );
+
+      res.json({ success: true, message: 'User unfollowed successfully' });
     } catch (error) {
       console.error('Error unfollowing user:', error);
       res.status(500).json({ error: 'Failed to unfollow user' });
@@ -11662,6 +11725,106 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     } catch (error) {
       console.error('Error checking comment vote status:', error);
       res.status(500).json({ error: 'Failed to check comment vote status' });
+    }
+  });
+
+  // Comment upvote endpoint
+  app.post('/api/comments/:id/upvote', async (req, res) => {
+    try {
+      if (!req.user || !req.user.id) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+
+      const commentId = parseInt(req.params.id);
+      if (isNaN(commentId)) {
+        return res.status(400).json({ error: 'Invalid comment ID' });
+      }
+
+      // Check if already voted
+      const existingVote = await db.select()
+        .from(commentVotes)
+        .where(
+          and(
+            eq(commentVotes.commentId, commentId),
+            eq(commentVotes.userId, req.user.id)
+          )
+        )
+        .limit(1);
+
+      if (existingVote.length > 0) {
+        // Update existing vote
+        await db.update(commentVotes)
+          .set({ voteType: 'up' })
+          .where(
+            and(
+              eq(commentVotes.commentId, commentId),
+              eq(commentVotes.userId, req.user.id)
+            )
+          );
+      } else {
+        // Create new vote
+        await db.insert(commentVotes).values({
+          commentId,
+          userId: req.user.id,
+          voteType: 'up',
+          createdAt: new Date()
+        });
+      }
+
+      res.json({ success: true, message: 'Comment upvoted successfully' });
+    } catch (error) {
+      console.error('Error upvoting comment:', error);
+      res.status(500).json({ error: 'Failed to upvote comment' });
+    }
+  });
+
+  // Comment downvote endpoint
+  app.post('/api/comments/:id/downvote', async (req, res) => {
+    try {
+      if (!req.user || !req.user.id) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+
+      const commentId = parseInt(req.params.id);
+      if (isNaN(commentId)) {
+        return res.status(400).json({ error: 'Invalid comment ID' });
+      }
+
+      // Check if already voted
+      const existingVote = await db.select()
+        .from(commentVotes)
+        .where(
+          and(
+            eq(commentVotes.commentId, commentId),
+            eq(commentVotes.userId, req.user.id)
+          )
+        )
+        .limit(1);
+
+      if (existingVote.length > 0) {
+        // Update existing vote
+        await db.update(commentVotes)
+          .set({ voteType: 'down' })
+          .where(
+            and(
+              eq(commentVotes.commentId, commentId),
+              eq(commentVotes.userId, req.user.id)
+            )
+          );
+      } else {
+        // Create new vote
+        await db.insert(commentVotes).values({
+          commentId,
+          userId: req.user.id,
+          voteType: 'down',
+          createdAt: new Date()
+        });
+      }
+
+      res.json({ success: true, message: 'Comment downvoted successfully' });
+    } catch (error) {
+      console.error('Error downvoting comment:', error);
+      res.status(500).json({ error: 'Failed to downvote comment' });
     }
   });
 
