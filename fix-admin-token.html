@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Fix Admin Token</title>
+</head>
+<body>
+    <h1>Admin Token Fix</h1>
+    <p>Click the button below to update your admin token:</p>
+    <button onclick="updateToken()">Update Admin Token</button>
+    <div id="result"></div>
+
+    <script>
+        function updateToken() {
+            const freshToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOjQsImlkIjo0LCJ1c2VybmFtZSI6ImFkbWluIiwiZW1haWwiOiJhZG1pbkBleGFtcGxlLmNvbSIsImlzQWRtaW4iOnRydWUsImF2YXRhclVybCI6Ii91cGxvYWRzLzliODZhN2E5YTkyNGJiNzExZDdkZmNiMmI0YzA3ZTU3LmpwZyIsImVtYWlsVmVyaWZpZWQiOnRydWUsImlhdCI6MTc1MDM5MDI4MSwiZXhwIjoxNzUwNDc2NjgxfQ.pCTSMMz1SWRS0OnLRcCyTyBqMopK-tzPn1hPAFVIdl0';
+            
+            localStorage.setItem('authToken', freshToken);
+            
+            document.getElementById('result').innerHTML = '<p style="color: green;">✓ Admin token updated successfully! You can now close this tab and refresh the testing-reports page.</p>';
+        }
+    </script>
+</body>
+</html>

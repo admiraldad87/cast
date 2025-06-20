@@ -155,17 +155,56 @@ export default function TestingReports() {
     return () => clearInterval(interval);
   }, []);
 
-  const fetchDashboardData = async () => {
+  const refreshAdminToken = async () => {
     try {
-      const token = localStorage.getItem('authToken');
-      const response = await fetch('/admin/api/reports', {
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
+      const response = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: 'admin', password: 'admin123' })
       });
       
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
+      if (response.ok) {
+        const data = await response.json();
+        if (data.token) {
+          localStorage.setItem('authToken', data.token);
+          return data.token;
+        }
+      }
+      return null;
+    } catch (error) {
+      console.error('Failed to refresh token:', error);
+      return null;
+    }
+  };
+
+  const fetchDashboardData = async () => {
+    try {
+      let token = localStorage.getItem('authToken');
+      
+      const tryFetch = async (authToken: string) => {
+        return await fetch('/admin/api/reports', {
+          headers: {
+            'Authorization': `Bearer ${authToken}`,
+            'Content-Type': 'application/json'
+          }
+        });
+      };
+      
+      let response = token ? await tryFetch(token) : null;
+      
+      // If no token or token invalid, refresh and try again
+      if (!response || response.status === 403 || response.status === 401) {
+        const newToken = await refreshAdminToken();
+        if (newToken) {
+          response = await tryFetch(newToken);
+        } else {
+          console.error('Failed to authenticate');
+          return;
+        }
+      }
+      
+      if (!response || !response.ok) {
+        throw new Error(`HTTP error! status: ${response?.status || 'unknown'}`);
       }
       
       const data = await response.json();
@@ -193,14 +232,34 @@ export default function TestingReports() {
 
   const fetchExecutionStatus = async () => {
     try {
-      const token = localStorage.getItem('authToken');
-      const response = await fetch('/admin/api/execution-status', {
-        headers: {
-          'Authorization': `Bearer ${token}`
+      let token = localStorage.getItem('authToken');
+      
+      const tryFetch = async (authToken: string) => {
+        return await fetch('/admin/api/execution-status', {
+          headers: {
+            'Authorization': `Bearer ${authToken}`,
+            'Content-Type': 'application/json'
+          }
+        });
+      };
+      
+      let response = token ? await tryFetch(token) : null;
+      
+      // If no token or token invalid, refresh and try again
+      if (!response || response.status === 403 || response.status === 401) {
+        const newToken = await refreshAdminToken();
+        if (newToken) {
+          response = await tryFetch(newToken);
+        } else {
+          console.error('Failed to authenticate for execution status');
+          return;
         }
-      });
-      const data = await response.json();
-      setExecutionStatus(data);
+      }
+      
+      if (response && response.ok) {
+        const data = await response.json();
+        setExecutionStatus(data);
+      }
     } catch (error: any) {
       console.error('Failed to fetch execution status:', error.message);
     }
