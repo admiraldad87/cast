@@ -1,5 +1,5 @@
 // Quick test to verify admin authentication is working
-const fetch = require('node-fetch');
+import fetch from 'node-fetch';
 
 async function testAdminAuth() {
   try {
@@ -12,9 +12,9 @@ async function testAdminAuth() {
     });
     
     const loginData = await loginResponse.json();
-    console.log('Login response:', loginData.success ? 'SUCCESS' : 'FAILED');
+    console.log('Login response:', loginData.ok ? 'SUCCESS' : 'FAILED');
     
-    if (!loginData.success) {
+    if (!loginData.ok || !loginData.token) {
       console.log('Login failed, cannot test admin routes');
       return;
     }
