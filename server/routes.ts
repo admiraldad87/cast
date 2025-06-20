@@ -12252,4 +12252,29 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     }
   });
 
+  // Menu route redirects for better navigation
+  app.get('/fishing-tips', (req, res) => {
+    res.redirect(301, '/tips');
+  });
+
+  app.get('/my-creeks', (req, res) => {
+    res.redirect(301, '/favorites');
+  });
+
+  app.get('/saved-locations', (req, res) => {
+    res.redirect(301, '/favorites');
+  });
+
+  app.get('/leaderboards', (req, res) => {
+    res.redirect(301, '/bass-coins');
+  });
+
+  app.get('/creators-to-follow', (req, res) => {
+    res.redirect(301, '/creators');
+  });
+
+  app.get('/events', (req, res) => {
+    res.redirect(301, '/tournaments');
+  });
+
 }
