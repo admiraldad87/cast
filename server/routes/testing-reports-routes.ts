@@ -668,7 +668,7 @@ class TestingReportsManager {
 const manager = new TestingReportsManager();
 
 // Routes with admin authentication
-router.get('/admin/api/reports', verifyToken, requireAdmin, async (req, res) => {
+router.get('/api/reports', verifyToken, requireAdmin, async (req, res) => {
   try {
     console.log('GET /admin/api/reports - Fetching reports...');
     const reports = await manager.getAllReports();
@@ -681,7 +681,7 @@ router.get('/admin/api/reports', verifyToken, requireAdmin, async (req, res) => 
   }
 });
 
-router.get('/admin/api/reports/:filename', verifyToken, requireAdmin, async (req, res) => {
+router.get('/api/reports/:filename', verifyToken, requireAdmin, async (req, res) => {
   try {
     const report = await manager.getReportById(req.params.filename);
     res.json(report);
@@ -846,7 +846,7 @@ router.get('/admin/api/search-bugs', verifyToken, requireAdmin, async (req, res)
   }
 });
 
-router.get('/admin/api/execution-status', verifyToken, requireAdmin, async (req, res) => {
+router.get('/api/execution-status', verifyToken, requireAdmin, async (req, res) => {
   try {
     res.json(executionStatus);
   } catch (error: any) {
@@ -955,7 +955,7 @@ router.post('/admin/api/ai-analyze/:filename/:bugId', verifyToken, requireAdmin,
 });
 
 // Manual AI testing endpoint
-router.post('/admin/api/testing/run-manual', verifyToken, requireAdmin, async (req, res) => {
+router.post('/api/run-test', verifyToken, requireAdmin, async (req, res) => {
   try {
     const { testType, instructions } = req.body;
     
