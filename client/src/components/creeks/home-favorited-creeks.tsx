@@ -101,10 +101,10 @@ export default function HomeFavoritedCreeks({ userId }: { userId: number | null 
     return measurements;
   };
 
-  // Set the top 5 favorited creeks when data loads
+  // Set all favorited creeks when data loads
   useEffect(() => {
     if (favorites && favorites.length > 0) {
-      setTopFavorites(favorites.slice(0, 5));
+      setTopFavorites(favorites);
     }
   }, [favorites]);
 

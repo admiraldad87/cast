@@ -61,20 +61,30 @@ export default function MainLayout({ children }: MainLayoutProps) {
         ))}
       </div>
       <MainHeader />
-      <div className="flex flex-col lg:flex-row">
-        <div className="hidden lg:block lg:max-w-[220px] lg:flex-shrink-0">
+      {/* Mobile: Stacked layout */}
+      <div className="flex flex-col lg:hidden">
+        <main className="flex-1 p-3 sm:p-4 pb-20">
+          <div className="rounded-xl w-full mx-auto max-w-none">
+            {children}
+          </div>
+        </main>
+      </div>
+
+      {/* Desktop: Always show sidebars */}
+      <div className="hidden lg:flex lg:flex-row min-h-[calc(100vh-4rem)]">
+        <div className="w-[220px] flex-shrink-0">
           <div className="sticky top-0 h-[calc(100vh-4rem)] overflow-y-auto hide-scrollbar">
             <LeftSidebar />
           </div>
         </div>
 
-        <main className="flex-1 p-3 sm:p-4 lg:p-6 pb-20 md:pb-4">
+        <main className="flex-1 p-6 min-w-0">
           <div className="rounded-xl w-full mx-auto max-w-none">
             {children}
           </div>
         </main>
 
-        <div className="hidden lg:block lg:max-w-[240px] lg:flex-shrink-0">
+        <div className="w-[280px] flex-shrink-0">
           <div className="sticky top-0 h-[calc(100vh-4rem)] overflow-y-auto hide-scrollbar">
             <RightSidebar />
           </div>
