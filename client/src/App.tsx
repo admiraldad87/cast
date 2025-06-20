@@ -75,6 +75,7 @@ import CreatorDashboard from "@/pages/creator-dashboard";
 import NotificationsPage from "@/pages/notifications";
 import NotificationsTestPage from "@/pages/notifications-test";
 import MainLayout from "@/components/layout/main-layout";
+import CreeksPage from "@/pages/creeks";
 
 // Lure Encyclopedia Pages
 import LuresPage from "@/pages/lures/index";
@@ -560,6 +561,7 @@ function Router() {
       <Route path="/creator/:id" component={() => <PublicRoute component={Creator} />} />
       <Route path="/profile" component={() => <ProtectedRoute component={Profile} />} />
       <Route path="/collections" component={() => <ProtectedRoute component={Collections} />} />
+      <Route path="/creeks" component={() => <PublicRoute component={CreeksPage} />} />
       
       {/* Lure Encyclopedia */}
       <Route path="/lure/:species/:maker/:name" component={() => <PublicRoute component={LureDetailSEOPage} />} />
