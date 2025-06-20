@@ -23,6 +23,7 @@ export default function Home() {
   const [sortMode, setSortMode] = useState<"latest" | "random">("random");
   const { casts, isLoading } = useCasts({ sort: sortMode });
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+  const [displayedCasts, setDisplayedCasts] = useState(13);
   const isMobile = useIsMobile();
 
   // Get the actual user state
@@ -97,7 +98,7 @@ export default function Home() {
 
       {viewMode === "list" ? (
         <div className="grid gap-6 grid-cols-1">
-          {casts?.map((cast) => <CastCard key={cast.id} cast={cast} />)}
+          {casts?.slice(0, displayedCasts).map((cast) => <CastCard key={cast.id} cast={cast} />)}
         </div>
       ) : (
         <Masonry
@@ -114,7 +115,7 @@ export default function Home() {
           className="flex -ml-6 w-auto"
           columnClassName="pl-6 bg-clip-padding"
         >
-          {casts?.map((cast) => (
+          {casts?.slice(0, displayedCasts).map((cast) => (
             <div key={cast.id} className="mb-6 break-inside-avoid">
               <CastCard
                 cast={cast}
@@ -123,6 +124,20 @@ export default function Home() {
             </div>
           ))}
         </Masonry>
+      )}
+
+      {/* Load More Button */}
+      {casts && casts.length > displayedCasts && (
+        <div className="flex justify-center mt-8 mb-6">
+          <Button 
+            onClick={() => setDisplayedCasts(prev => prev + 10)}
+            variant="outline"
+            size="lg"
+            className="px-8 py-2"
+          >
+            Load More Casts
+          </Button>
+        </div>
       )}
     </div>
   );
