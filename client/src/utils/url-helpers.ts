@@ -77,3 +77,19 @@ export function buildLureSearchQuery(components: { species?: string; maker?: str
   if (components.name) params.set('name', components.name);
   return params.toString();
 }
+
+// Export alias for backward compatibility
+export const slugify = createSlug;
+
+// Track creek slug for analytics (stub implementation)
+export function trackCreekSlug(slug: string): void {
+  // Analytics tracking would go here
+  console.log('Creek slug tracked:', slug);
+}
+
+// Get creek ID from slug (stub implementation)
+export function getCreekIdFromSlug(slug: string): string | null {
+  // This would normally query the database
+  // For now, return null to indicate not found
+  return null;
+}

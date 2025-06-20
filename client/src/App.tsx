@@ -588,10 +588,12 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <HelmetProvider>
-        <NotificationProvider>
-          <Router />
-          <Toaster />
-        </NotificationProvider>
+        <WebSocketProvider>
+          <NotificationProvider>
+            <Router />
+            <Toaster />
+          </NotificationProvider>
+        </WebSocketProvider>
       </HelmetProvider>
     </QueryClientProvider>
   );
