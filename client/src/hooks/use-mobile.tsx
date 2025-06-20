@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useWebSocket } from '@/contexts/websocket-context';
+// import { useWebSocket } from '@/contexts/websocket-context'; // Temporarily disabled
 
 interface MobileSettings {
   deviceToken?: string;
@@ -37,7 +37,9 @@ export function useMobile() {
     isMobileApp: false,
     isWebView: false
   });
-  const { connected, sendMessage } = useWebSocket();
+  // const { connected, sendMessage } = useWebSocket(); // Temporarily disabled
+  const connected = false;
+  const sendMessage = () => {};
 
   // Detect if the app is running in a mobile WebView
   useEffect(() => {
