@@ -430,8 +430,9 @@ function LeaderboardExclusionToggle({
       }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/user'] });
+      queryClient.invalidateQueries({ queryKey: ['user'] });
       queryClient.invalidateQueries({ queryKey: ['/api/bass-coins/leaderboard'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/bass-coins/leaderboard/user-rank'] });
       
       toast({
         title: 'Preferences Updated',

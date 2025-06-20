@@ -596,7 +596,7 @@ const BassCoinsPage: React.FC = () => {
                     <TabsContent value="lifetime-earnings" className="mt-0">
                       {/* Lifetime Earnings Leaderboard */}
                       <div className="space-y-2">
-                        {leaderboard.map((entry: LeaderboardEntry, index: number) => (
+                        {leaderboard.slice(0, 5).map((entry: LeaderboardEntry, index: number) => (
                           <div 
                             key={entry.userId} 
                             className={`flex items-center justify-between p-3 rounded-lg ${
