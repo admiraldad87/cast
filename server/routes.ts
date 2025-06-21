@@ -9468,11 +9468,13 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     const catchRoutes = await import("./routes/catch-routes.js");
     const achievementRoutes = await import("./routes/achievement-routes.js");
     const communityRoutes = await import("./routes/community-routes.js");
+    const testingReportsRoutes = await import("./routes/testing-reports-routes.js");
     
     app.use("/api/forum", forumRouter);
     app.use("/api/user-tutorials", tutorialRouter);
     app.use("/api/catch-submissions", catchSubmissionRouter);
     app.use("/api/community", communityRouter);
+    app.use("/admin/api", testingReportsRoutes.testingReportsRouter);
     
     console.log("✅ Forum and community routes loaded successfully");
   } catch (error) {
