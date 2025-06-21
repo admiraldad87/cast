@@ -44,7 +44,7 @@ import { registerFollowRoutes } from "./routes/follows-routes";
 import creatorRoutes from "./routes/creator-routes";
 import mediaRoutes from "./routes/media-routes";
 import mediaLibraryRoutes from "./routes/media-library-routes";
-import testingReportsRoutes from "./routes/testing-reports-routes";
+// Removed problematic import - will load dynamically
 import { faqs, insertFaqSchema } from '@shared/schema';
 import { verifyToken } from './jwt-auth';
 
@@ -400,7 +400,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   app.use('/api/price-monitoring', priceMonitoringRoutes);
   
   // Register testing reports routes with admin prefix
-  app.use('/admin', testingReportsRoutes);
+  // Testing reports routes loaded dynamically below
   
   // JWT Login endpoint for API token access
   app.post('/api/jwt-login', async (req, res) => {
@@ -9468,13 +9468,13 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     const catchRoutes = await import("./routes/catch-routes.js");
     const achievementRoutes = await import("./routes/achievement-routes.js");
     const communityRoutes = await import("./routes/community-routes.js");
-    const testingReportsRoutes = await import("./routes/testing-reports-routes.js");
+    const { testingReportsRouter } = await import("./routes/testing-reports-routes.js");
     
     app.use("/api/forum", forumRouter);
     app.use("/api/user-tutorials", tutorialRouter);
     app.use("/api/catch-submissions", catchSubmissionRouter);
     app.use("/api/community", communityRouter);
-    app.use("/admin/api", testingReportsRoutes.testingReportsRouter);
+    app.use("/admin/api", testingReportsRouter);
     
     console.log("✅ Forum and community routes loaded successfully");
   } catch (error) {
