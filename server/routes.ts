@@ -9457,7 +9457,25 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   app.use('/api/seo', seoRoutes); // Add SEO management routes
   app.use('/api/cms', cmsRoutes); // Add custom CMS integration
   app.use('/', countyRoutes); // Add county filtering routes
-  // Tutorial routes loaded dynamically above
+  
+  // Load forum and community routes
+  try {
+    const forumRoutes = await import("./routes/forum-routes.js");
+    const tutorialRoutes = await import("./routes/tutorial-routes.js");
+    const catchRoutes = await import("./routes/catch-routes.js");
+    const achievementRoutes = await import("./routes/achievement-routes.js");
+    const communityRoutes = await import("./routes/community-routes.js");
+    
+    app.use("/api/forum", forumRoutes.forumRouter);
+    app.use("/api/user-tutorials", tutorialRoutes.tutorialRouter);
+    app.use("/api/catches", catchRoutes.catchRouter);
+    app.use("/api/achievements", achievementRoutes.achievementRouter);
+    app.use("/api/community", communityRoutes.communityRouter);
+    
+    console.log("✅ Forum and community routes loaded successfully");
+  } catch (error) {
+    console.error("❌ Error loading forum routes:", error);
+  }
 
   registerCreatorImportRoutes(app); // Add creator import routes
   
