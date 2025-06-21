@@ -33,10 +33,12 @@ router.get("/categories", async (req, res) => {
     // Then get topic counts for each category
     const categoriesWithCounts = await Promise.all(
       categories.map(async (category) => {
-        const [{ count }] = await db
+        const topicCountResult = await db
           .select({ count: sql<number>`count(*)` })
           .from(forumTopics)
           .where(eq(forumTopics.categoryId, category.id));
+        
+        const count = topicCountResult[0]?.count || 0;
 
         const [lastTopic] = await db
           .select({ createdAt: forumTopics.createdAt })
@@ -47,7 +49,7 @@ router.get("/categories", async (req, res) => {
 
         return {
           ...category,
-          topicCount: count || 0,
+          topicCount: count,
           lastTopicAt: lastTopic?.createdAt || null,
         };
       })
