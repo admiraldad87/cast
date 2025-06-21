@@ -93,42 +93,43 @@ export default function CommunityHighlights() {
               {highlights.slice(0, 3).map((highlight) => (
                 <Link key={highlight.id} href={getHighlightUrl(highlight)} className="block">
                   <div className="flex items-center gap-4 p-4 border rounded-lg hover:bg-gray-50 transition-colors cursor-pointer">
-                  <div className="flex-shrink-0">
-                    {highlight.imageUrl ? (
-                      <img
-                        src={highlight.imageUrl}
-                        alt={highlight.title}
-                        className="w-16 h-16 object-cover rounded-lg"
-                      />
-                    ) : (
-                      <div className="w-16 h-16 bg-gray-200 rounded-lg flex items-center justify-center">
-                        <Fish className="w-8 h-8 text-muted-foreground" />
-                      </div>
-                    )}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <h4 className="font-semibold text-sm line-clamp-1">{highlight.title}</h4>
-                    <p className="text-sm text-muted-foreground line-clamp-2 mt-1">
-                      {highlight.description}
-                    </p>
-                    <div className="flex items-center gap-2 mt-2">
-                      <Avatar className="w-5 h-5">
-                        <AvatarImage src={highlight.user.avatarUrl} />
-                        <AvatarFallback>{highlight.user.username[0]}</AvatarFallback>
-                      </Avatar>
-                      <span className="text-xs text-muted-foreground">
-                        by {highlight.user.username}
-                      </span>
-                      <span className="text-xs text-muted-foreground">•</span>
-                      <span className="text-xs text-muted-foreground">
-                        {formatDistanceToNow(new Date(highlight.createdAt))} ago
-                      </span>
+                    <div className="flex-shrink-0">
+                      {highlight.imageUrl ? (
+                        <img
+                          src={highlight.imageUrl}
+                          alt={highlight.title}
+                          className="w-16 h-16 object-cover rounded-lg"
+                        />
+                      ) : (
+                        <div className="w-16 h-16 bg-gray-200 rounded-lg flex items-center justify-center">
+                          <Fish className="w-8 h-8 text-muted-foreground" />
+                        </div>
+                      )}
                     </div>
+                    <div className="flex-1 min-w-0">
+                      <h4 className="font-semibold text-sm line-clamp-1">{highlight.title}</h4>
+                      <p className="text-sm text-muted-foreground line-clamp-2 mt-1">
+                        {highlight.description}
+                      </p>
+                      <div className="flex items-center gap-2 mt-2">
+                        <Avatar className="w-5 h-5">
+                          <AvatarImage src={highlight.user.avatarUrl} />
+                          <AvatarFallback>{highlight.user.username[0]}</AvatarFallback>
+                        </Avatar>
+                        <span className="text-xs text-muted-foreground">
+                          by {highlight.user.username}
+                        </span>
+                        <span className="text-xs text-muted-foreground">•</span>
+                        <span className="text-xs text-muted-foreground">
+                          {formatDistanceToNow(new Date(highlight.createdAt))} ago
+                        </span>
+                      </div>
+                    </div>
+                    <Badge className={getTypeColor(highlight.highlightType)}>
+                      {highlight.highlightType.replace('_', ' ')}
+                    </Badge>
                   </div>
-                  <Badge className={getTypeColor(highlight.highlightType)}>
-                    {highlight.highlightType.replace('_', ' ')}
-                  </Badge>
-                </div>
+                </Link>
               ))}
             </div>
           </CardContent>

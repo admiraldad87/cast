@@ -67,15 +67,15 @@ export default function CatchesPage() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {catches?.map((catch: CatchSubmission) => (
-          <Card key={catch.id} className="overflow-hidden hover:shadow-lg transition-shadow">
+        {catches?.map((catchSubmission: CatchSubmission) => (
+          <Card key={catchSubmission.id} className="overflow-hidden hover:shadow-lg transition-shadow">
             <div className="relative">
               <img 
-                src={catch.imageUrl} 
-                alt={`${catch.species} catch`}
+                src={catchSubmission.imageUrl} 
+                alt={`${catchSubmission.species} catch`}
                 className="w-full h-48 object-cover"
               />
-              {catch.isVerified && (
+              {catchSubmission.isVerified && (
                 <Badge className="absolute top-2 right-2 bg-green-500">
                   <Award className="w-3 h-3 mr-1" />
                   Verified
@@ -86,15 +86,15 @@ export default function CatchesPage() {
             <CardHeader className="pb-2">
               <CardTitle className="flex items-center gap-2">
                 <Fish className="w-5 h-5" />
-                {catch.species}
+                {catchSubmission.species}
               </CardTitle>
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 <img 
-                  src={catch.user.avatarUrl} 
-                  alt={catch.user.username}
+                  src={catchSubmission.user.avatarUrl} 
+                  alt={catchSubmission.user.username}
                   className="w-6 h-6 rounded-full"
                 />
-                {catch.user.username}
+                {catchSubmission.user.username}
               </div>
             </CardHeader>
             
@@ -102,32 +102,32 @@ export default function CatchesPage() {
               <div className="grid grid-cols-2 gap-4 text-sm">
                 <div className="flex items-center gap-1">
                   <Weight className="w-4 h-4" />
-                  {catch.weight} lbs
+                  {catchSubmission.weight} lbs
                 </div>
                 <div className="flex items-center gap-1">
                   <Ruler className="w-4 h-4" />
-                  {catch.length}"
+                  {catchSubmission.length}"
                 </div>
               </div>
               
               <p className="text-sm text-muted-foreground line-clamp-2">
-                {catch.description}
+                {catchSubmission.description}
               </p>
               
               <div className="flex flex-wrap gap-2">
-                <Badge variant="outline">{catch.lureUsed}</Badge>
-                <Badge variant="outline">{catch.technique}</Badge>
+                <Badge variant="outline">{catchSubmission.lureUsed}</Badge>
+                <Badge variant="outline">{catchSubmission.technique}</Badge>
               </div>
               
-              {catch.bassCoinssAwarded > 0 && (
+              {catchSubmission.bassCoinssAwarded > 0 && (
                 <div className="flex items-center gap-1 text-sm text-yellow-600">
                   <Award className="w-4 h-4" />
-                  {catch.bassCoinssAwarded} Bass Coins Earned
+                  {catchSubmission.bassCoinssAwarded} Bass Coins Earned
                 </div>
               )}
               
               <div className="text-xs text-muted-foreground">
-                {new Date(catch.createdAt).toLocaleDateString()}
+                {new Date(catchSubmission.createdAt).toLocaleDateString()}
               </div>
             </CardContent>
           </Card>

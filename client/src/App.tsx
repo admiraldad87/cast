@@ -581,6 +581,11 @@ function Router() {
       <Route path="/tournament/:id/submit" component={() => <ProtectedRoute component={TournamentSubmitPage} />} />
       <Route path="/my-tournaments" component={() => <ProtectedRoute component={MyTournamentsPage} />} />
       
+      <Route path="/creeks" component={() => <PublicRoute component={CreeksPage} />} />
+      <Route path="/catches" component={() => <PublicRoute component={CatchesPage} />} />
+      <Route path="/forum" component={() => <PublicRoute component={ForumPage} />} />
+      <Route path="/tutorials" component={() => <PublicRoute component={UserTutorialsPage} />} />
+      
       {/* 404 fallback */}
       <Route component={NotFound} />
     </Switch>
