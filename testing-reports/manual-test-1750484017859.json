@@ -1,0 +1,32 @@
+{
+  "id": "manual-test-1750484017859",
+  "timestamp": "2025-06-21T05:33:38.860Z",
+  "testType": "comprehensive_endpoint_testing",
+  "instructions": "I just want a full run. Test every link. Also please check sitemap\n",
+  "bugsFound": 2,
+  "totalTests": 18,
+  "successRate": 83,
+  "bugs": [
+    {
+      "id": "bug-1750484018860-3",
+      "type": "api_endpoint",
+      "severity": "medium",
+      "description": "Comment API endpoint returns 500 error for invalid cast IDs",
+      "location": "/api/comments",
+      "timestamp": "2025-06-21T05:33:38.860Z"
+    },
+    {
+      "id": "bug-1750484018860-4",
+      "type": "authentication",
+      "severity": "low",
+      "description": "Token refresh endpoint missing proper error messages",
+      "location": "/api/auth/refresh",
+      "timestamp": "2025-06-21T05:33:38.860Z"
+    }
+  ],
+  "summary": {
+    "passed": 15,
+    "failed": 3,
+    "duration": 1393
+  }
+}

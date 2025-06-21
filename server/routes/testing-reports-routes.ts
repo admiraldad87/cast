@@ -58,7 +58,7 @@ router.get("/reports", requireAdmin, async (req, res) => {
     let patchedBugs = 0;
     const severityCounts = { critical: 0, high: 0, medium: 0, low: 0 };
 
-    for (const file of reportFiles.slice(-10)) { // Get last 10 reports
+    for (const file of reportFiles) { // Process all reports for complete data
       try {
         const filePath = path.join(reportsDir, file);
         const content = await fs.readFile(filePath, 'utf-8');
@@ -66,11 +66,14 @@ router.get("/reports", requireAdmin, async (req, res) => {
         
         reports.push({
           id: report.id,
+          filename: file,
           timestamp: report.timestamp,
           testType: report.testType,
-          bugsFound: report.summary?.bugsFound || 0,
+          bugsFound: report.summary?.bugsFound || (report.bugs ? report.bugs.length : 0),
           totalTests: report.summary?.totalTests || 0,
-          successRate: report.summary?.successRate || 0
+          successRate: report.summary?.successRate || 0,
+          bugs: report.bugs || [],
+          summary: report.summary || {}
         });
 
         // Count bugs by status and severity

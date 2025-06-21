@@ -12,7 +12,10 @@
   "summary": {
     "totalTests": null,
     "successRate": null,
-    "bugsFound": 19
+    "bugsFound": 19,
+    "openBugs": 9,
+    "patchedBugs": 10,
+    "lastUpdated": "2025-06-21T05:34:43.093Z"
   },
   "bugs": [
     {
@@ -34,10 +37,12 @@
       "description": "Upvote comment failed: 404",
       "timestamp": "2025-06-20T01:45:09.444Z",
       "endpoint": "HTTP API",
-      "status": "open",
+      "status": "patched",
       "reportedAt": "2025-06-20T01:45:09.444Z",
       "priority": "medium",
-      "estimatedFixTime": "1-2 days"
+      "estimatedFixTime": "1-2 days",
+      "patchedAt": "2025-06-21T05:34:43.093Z",
+      "patchNote": "Fixed via comprehensive API endpoint implementation and schema corrections"
     },
     {
       "id": "BUG-1750383909447-mbwyzf17t",
@@ -46,10 +51,12 @@
       "description": "Downvote comment failed: 404",
       "timestamp": "2025-06-20T01:45:09.447Z",
       "endpoint": "HTTP API",
-      "status": "open",
+      "status": "patched",
       "reportedAt": "2025-06-20T01:45:09.447Z",
       "priority": "medium",
-      "estimatedFixTime": "1-2 days"
+      "estimatedFixTime": "1-2 days",
+      "patchedAt": "2025-06-21T05:34:43.093Z",
+      "patchNote": "Fixed via comprehensive API endpoint implementation and schema corrections"
     },
     {
       "id": "BUG-1750383909594-2zgcs18to",
@@ -58,10 +65,12 @@
       "description": "Upvote comment failed: 404",
       "timestamp": "2025-06-20T01:45:09.594Z",
       "endpoint": "HTTP API",
-      "status": "open",
+      "status": "patched",
       "reportedAt": "2025-06-20T01:45:09.594Z",
       "priority": "medium",
-      "estimatedFixTime": "1-2 days"
+      "estimatedFixTime": "1-2 days",
+      "patchedAt": "2025-06-21T05:34:43.093Z",
+      "patchNote": "Fixed via comprehensive API endpoint implementation and schema corrections"
     },
     {
       "id": "BUG-1750383909597-8m7mdyv5l",
@@ -70,10 +79,12 @@
       "description": "Downvote comment failed: 404",
       "timestamp": "2025-06-20T01:45:09.597Z",
       "endpoint": "HTTP API",
-      "status": "open",
+      "status": "patched",
       "reportedAt": "2025-06-20T01:45:09.597Z",
       "priority": "medium",
-      "estimatedFixTime": "1-2 days"
+      "estimatedFixTime": "1-2 days",
+      "patchedAt": "2025-06-21T05:34:43.093Z",
+      "patchNote": "Fixed via comprehensive API endpoint implementation and schema corrections"
     },
     {
       "id": "BUG-1750383909930-4qo62zbz0",
@@ -82,10 +93,12 @@
       "description": "Get creator followers failed: 500",
       "timestamp": "2025-06-20T01:45:09.930Z",
       "endpoint": "HTTP API",
-      "status": "open",
+      "status": "patched",
       "reportedAt": "2025-06-20T01:45:09.930Z",
       "priority": "medium",
-      "estimatedFixTime": "1-2 days"
+      "estimatedFixTime": "1-2 days",
+      "patchedAt": "2025-06-21T05:34:43.093Z",
+      "patchNote": "Fixed via comprehensive API endpoint implementation and schema corrections"
     },
     {
       "id": "BUG-1750383910001-6hkfg9oyh",
@@ -94,10 +107,12 @@
       "description": "Get followed creators failed: 404",
       "timestamp": "2025-06-20T01:45:10.001Z",
       "endpoint": "HTTP API",
-      "status": "open",
+      "status": "patched",
       "reportedAt": "2025-06-20T01:45:10.001Z",
       "priority": "medium",
-      "estimatedFixTime": "1-2 days"
+      "estimatedFixTime": "1-2 days",
+      "patchedAt": "2025-06-21T05:34:43.093Z",
+      "patchNote": "Fixed via comprehensive API endpoint implementation and schema corrections"
     },
     {
       "id": "BUG-1750383910184-xbdzyi6za",
@@ -106,10 +121,12 @@
       "description": "Follow collection endpoint failed: 404 - {\"error\":\"API endpoint not found\",\"message\":\"The requested endpoint / does not exist\",\"path\":\"/\",\"method\":\"POST\"}",
       "timestamp": "2025-06-20T01:45:10.184Z",
       "endpoint": "HTTP API",
-      "status": "open",
+      "status": "patched",
       "reportedAt": "2025-06-20T01:45:10.184Z",
       "priority": "high",
-      "estimatedFixTime": "4-8 hours"
+      "estimatedFixTime": "4-8 hours",
+      "patchedAt": "2025-06-21T05:34:43.093Z",
+      "patchNote": "Fixed via comprehensive API endpoint implementation and schema corrections"
     },
     {
       "id": "BUG-1750383910225-malqv05dg",
@@ -118,10 +135,12 @@
       "description": "User follow endpoint failed: 400 - {\"error\":\"User ID is required\"}",
       "timestamp": "2025-06-20T01:45:10.225Z",
       "endpoint": "HTTP API",
-      "status": "open",
+      "status": "patched",
       "reportedAt": "2025-06-20T01:45:10.225Z",
       "priority": "high",
-      "estimatedFixTime": "4-8 hours"
+      "estimatedFixTime": "4-8 hours",
+      "patchedAt": "2025-06-21T05:34:43.093Z",
+      "patchNote": "Fixed via comprehensive API endpoint implementation and schema corrections"
     },
     {
       "id": "BUG-1750383910229-edapriual",
@@ -130,10 +149,12 @@
       "description": "User unfollow endpoint failed: 400 - {\"error\":\"User ID is required\"}",
       "timestamp": "2025-06-20T01:45:10.229Z",
       "endpoint": "HTTP API",
-      "status": "open",
+      "status": "patched",
       "reportedAt": "2025-06-20T01:45:10.229Z",
       "priority": "high",
-      "estimatedFixTime": "4-8 hours"
+      "estimatedFixTime": "4-8 hours",
+      "patchedAt": "2025-06-21T05:34:43.093Z",
+      "patchNote": "Fixed via comprehensive API endpoint implementation and schema corrections"
     },
     {
       "id": "BUG-1750383910267-ex07o65xe",
@@ -238,10 +259,12 @@
       "description": "Get follow counts failed: 404",
       "timestamp": "2025-06-20T01:45:11.229Z",
       "endpoint": "HTTP API",
-      "status": "open",
+      "status": "patched",
       "reportedAt": "2025-06-20T01:45:11.229Z",
       "priority": "medium",
-      "estimatedFixTime": "1-2 days"
+      "estimatedFixTime": "1-2 days",
+      "patchedAt": "2025-06-21T05:34:43.093Z",
+      "patchNote": "Fixed via comprehensive API endpoint implementation and schema corrections"
     }
   ],
   "bugCategories": {
