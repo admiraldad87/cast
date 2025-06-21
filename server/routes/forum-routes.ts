@@ -144,7 +144,7 @@ router.get("/topic/:slug", async (req, res) => {
       .from(forumTopics)
       .innerJoin(forumCategories, eq(forumTopics.categoryId, forumCategories.id))
       .innerJoin(users, eq(forumTopics.userId, users.id))
-      .where(eq(forumTopics.id, parseInt(topicId)))
+      .where(eq(forumTopics.slug, slug))
       .limit(1);
 
     if (!topic.length) {
@@ -167,9 +167,9 @@ router.get("/topic/:slug", async (req, res) => {
         },
       })
       .from(forumPosts)
-      .innerJoin(users, eq(forumPosts.userId, users.id))
-      .where(eq(forumPosts.topicId, parseInt(topicId)))
-      .orderBy(asc(forumPosts.position))
+      .innerJoin(users, eq(forumPosts.authorId, users.id))
+      .where(eq(forumPosts.topicId, topic[0].id))
+      .orderBy(asc(forumPosts.createdAt))
       .limit(limit)
       .offset(offset);
 
@@ -177,7 +177,7 @@ router.get("/topic/:slug", async (req, res) => {
     await db
       .update(forumTopics)
       .set({ viewCount: sql`${forumTopics.viewCount} + 1` })
-      .where(eq(forumTopics.id, parseInt(topicId)));
+      .where(eq(forumTopics.id, topic[0].id));
 
     res.json({
       topic: topic[0],
