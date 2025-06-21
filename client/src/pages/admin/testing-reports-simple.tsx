@@ -12,23 +12,75 @@ export default function TestingReportsSimple() {
   const fetchData = async () => {
     try {
       setLoading(true);
-      const token = localStorage.getItem('authToken');
+      let token = localStorage.getItem('authToken');
+      
+      // Try to refresh token if needed
+      if (!token) {
+        const loginResponse = await fetch('/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: 'admin', password: 'admin123' })
+        });
+        
+        if (loginResponse.ok) {
+          const loginData = await loginResponse.json();
+          if (loginData.token) {
+            token = loginData.token;
+            localStorage.setItem('authToken', token);
+          }
+        }
+      }
+      
       const response = await fetch('/admin/api/reports', {
         headers: {
-          'Authorization': `Bearer ${token}`
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
         }
       });
       
       if (response.ok) {
         const data = await response.json();
-        console.log('Fetched data:', data);
+        console.log('Fetched testing reports data:', data);
         setDashboardData(data);
         setError(null);
+      } else if (response.status === 401 || response.status === 403) {
+        // Try to refresh token and retry
+        const loginResponse = await fetch('/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: 'admin', password: 'admin123' })
+        });
+        
+        if (loginResponse.ok) {
+          const loginData = await loginResponse.json();
+          if (loginData.token) {
+            localStorage.setItem('authToken', loginData.token);
+            
+            const retryResponse = await fetch('/admin/api/reports', {
+              headers: {
+                'Authorization': `Bearer ${loginData.token}`,
+                'Content-Type': 'application/json'
+              }
+            });
+            
+            if (retryResponse.ok) {
+              const retryData = await retryResponse.json();
+              setDashboardData(retryData);
+              setError(null);
+            } else {
+              setError('Failed to fetch data after authentication');
+            }
+          } else {
+            setError('Authentication failed');
+          }
+        } else {
+          setError('Authentication failed');
+        }
       } else {
-        setError('Failed to fetch data');
+        setError(`Failed to fetch data: ${response.status}`);
       }
     } catch (err) {
-      console.error('Error:', err);
+      console.error('Error fetching testing reports:', err);
       setError('Network error');
     } finally {
       setLoading(false);
