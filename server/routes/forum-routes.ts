@@ -110,10 +110,10 @@ router.get("/categories/:categoryId/topics", async (req, res) => {
   }
 });
 
-// Get a specific topic with posts
-router.get("/topics/:topicId", async (req, res) => {
+// Get a specific topic by slug with posts
+router.get("/topic/:slug", async (req, res) => {
   try {
-    const { topicId } = req.params;
+    const { slug } = req.params;
     const page = parseInt(req.query.page as string) || 1;
     const limit = parseInt(req.query.limit as string) || 10;
     const offset = (page - 1) * limit;
