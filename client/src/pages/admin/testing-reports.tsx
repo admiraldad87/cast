@@ -211,23 +211,38 @@ export default function TestingReports() {
       
       const data = await response.json();
       console.log('Fetched reports data:', data);
-      setReports(data);
       
-      // Calculate dashboard stats using all reports, not just recent ones
-      const overview = calculateOverviewStats(data);
-      const recentReports = data; // Use all reports for bug tracking
-      const criticalIssues = extractCriticalIssues(data);
-      const highPriorityIssues = extractHighPriorityIssues(data);
-      
-      const dashboardInfo = {
-        overview,
-        recentReports,
-        criticalIssues,
-        highPriorityIssues
-      };
-      
-      console.log('Setting dashboard data:', dashboardInfo);
-      setDashboardData(dashboardInfo);
+      // Check if data has the expected structure
+      if (data.recentReports && Array.isArray(data.recentReports)) {
+        // Data comes in the new format with overview and recentReports
+        setReports(data.recentReports);
+        setDashboardData({
+          overview: data.overview,
+          recentReports: data.recentReports,
+          criticalIssues: extractCriticalIssues(data.recentReports),
+          highPriorityIssues: extractHighPriorityIssues(data.recentReports)
+        });
+      } else if (Array.isArray(data)) {
+        // Legacy format - data is direct array of reports
+        setReports(data);
+        const overview = calculateOverviewStats(data);
+        const dashboardInfo = {
+          overview,
+          recentReports: data,
+          criticalIssues: extractCriticalIssues(data),
+          highPriorityIssues: extractHighPriorityIssues(data)
+        };
+        setDashboardData(dashboardInfo);
+      } else {
+        console.error('Unexpected data format:', data);
+        setDashboardData({
+          overview: { totalReports: 0, totalBugs: 0, severityCounts: { critical: 0, high: 0, medium: 0, low: 0 }, averageBugsPerReport: 0 },
+          recentReports: [],
+          criticalIssues: [],
+          highPriorityIssues: []
+        });
+      }
+
       
     } catch (fetchError: any) {
       console.error('Failed to fetch dashboard data:', fetchError.message);
