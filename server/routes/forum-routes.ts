@@ -118,49 +118,48 @@ router.get("/topic/:slug", async (req, res) => {
     const limit = parseInt(req.query.limit as string) || 10;
     const offset = (page - 1) * limit;
 
-    // Get topic details
-    const topic = await db
-      .select({
-        id: forumTopics.id,
-        title: forumTopics.title,
-        slug: forumTopics.slug,
-        content: forumTopics.content,
-        isPinned: forumTopics.isPinned,
-        isLocked: forumTopics.isLocked,
-        viewCount: forumTopics.viewCount,
-        replyCount: forumTopics.replyCount,
-        createdAt: forumTopics.createdAt,
-        category: {
-          id: forumCategories.id,
-          name: forumCategories.name,
-          slug: forumCategories.slug,
-        },
-        user: {
-          id: users.id,
-          username: users.username,
-          avatarUrl: users.avatarUrl,
-        },
-      })
+    // Get topic details using a simpler query approach
+    const topicResults = await db
+      .select()
       .from(forumTopics)
-      .innerJoin(forumCategories, eq(forumTopics.categoryId, forumCategories.id))
-      .innerJoin(users, eq(forumTopics.userId, users.id))
       .where(eq(forumTopics.slug, slug))
       .limit(1);
 
-    if (!topic.length) {
+    if (!topicResults.length) {
       return res.status(404).json({ error: "Topic not found" });
     }
+
+    const topicData = topicResults[0];
+
+    // Get category details
+    const [category] = await db
+      .select()
+      .from(forumCategories)
+      .where(eq(forumCategories.id, topicData.categoryId))
+      .limit(1);
+
+    // Get author details
+    const [author] = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, topicData.userId))
+      .limit(1);
+
+    const topic = {
+      ...topicData,
+      category: category || null,
+      user: author || null
+    };
+
+
 
     // Get posts for this topic
     const posts = await db
       .select({
         id: forumPosts.id,
         content: forumPosts.content,
-        position: forumPosts.position,
-        isEdited: forumPosts.isEdited,
-        editedAt: forumPosts.editedAt,
         createdAt: forumPosts.createdAt,
-        user: {
+        author: {
           id: users.id,
           username: users.username,
           avatarUrl: users.avatarUrl,
@@ -168,7 +167,7 @@ router.get("/topic/:slug", async (req, res) => {
       })
       .from(forumPosts)
       .innerJoin(users, eq(forumPosts.authorId, users.id))
-      .where(eq(forumPosts.topicId, topic[0].id))
+      .where(eq(forumPosts.topicId, topic.id))
       .orderBy(asc(forumPosts.createdAt))
       .limit(limit)
       .offset(offset);
@@ -177,10 +176,10 @@ router.get("/topic/:slug", async (req, res) => {
     await db
       .update(forumTopics)
       .set({ viewCount: sql`${forumTopics.viewCount} + 1` })
-      .where(eq(forumTopics.id, topic[0].id));
+      .where(eq(forumTopics.id, topic.id));
 
     res.json({
-      topic: topic[0],
+      topic,
       posts,
       pagination: {
         page,
