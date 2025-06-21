@@ -185,8 +185,8 @@ export default function TestingReportsSimple() {
             <div className="flex items-center space-x-2">
               <Activity className="h-5 w-5 text-green-600" />
               <div>
-                <p className="text-sm font-medium text-gray-600">Avg Bugs/Report</p>
-                <p className="text-2xl font-bold">{overview.averageBugsPerReport?.toFixed(1) || '0.0'}</p>
+                <p className="text-sm font-medium text-gray-600">Open Bugs</p>
+                <p className="text-2xl font-bold">{overview.openBugs || 0}</p>
               </div>
             </div>
           </CardContent>
@@ -199,90 +199,67 @@ export default function TestingReportsSimple() {
           <CardTitle>Recent Testing Reports ({reports.length})</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="space-y-4">
-            {reports.slice(0, 10).map((report: any, index: number) => (
-              <div key={report.id || index} className="border rounded-lg p-4">
-                <div className="flex justify-between items-start mb-2">
-                  <div>
-                    <h4 className="font-medium">{report.testType || 'Unknown Test'}</h4>
-                    <p className="text-sm text-gray-600">
-                      {report.timestamp ? new Date(report.timestamp).toLocaleString() : 'Unknown time'}
-                    </p>
+          {reports.length === 0 ? (
+            <p className="text-gray-500 text-center py-4">No recent reports available</p>
+          ) : (
+            <div className="space-y-4">
+              {reports.slice(0, 5).map((report: any, index: number) => (
+                <div key={report.id || index} className="border-l-4 border-blue-500 pl-4 py-2">
+                  <div className="flex justify-between items-start mb-2">
+                    <h4 className="font-medium text-gray-900">
+                      Report #{report.id ? report.id.slice(-8) : index + 1}
+                    </h4>
+                    <Badge variant="outline" className="text-xs">
+                      {report.testType || 'Unknown'}
+                    </Badge>
                   </div>
-                  <div className="flex space-x-2">
-                    <Badge variant="outline">
-                      {report.summary?.bugsFound || 0} bugs
-                    </Badge>
-                    <Badge className={
-                      (report.summary?.successRate || 0) >= 80 ? 'bg-green-100 text-green-800' : 
-                      (report.summary?.successRate || 0) >= 60 ? 'bg-yellow-100 text-yellow-800' : 
-                      'bg-red-100 text-red-800'
-                    }>
-                      {report.summary?.successRate || 0}% success
-                    </Badge>
+                  <div className="flex items-center space-x-4 text-sm text-gray-600">
+                    <span>{report.bugsFound || 0} bugs found</span>
+                    <span>{new Date(report.timestamp).toLocaleDateString()}</span>
                   </div>
                 </div>
-                
-                {report.summary && (
-                  <div className="text-sm text-gray-600">
-                    <span>Tests: {report.summary.totalTests || 0}</span>
-                    <span className="ml-4">Passed: {report.summary.passed || 0}</span>
-                    <span className="ml-4">Failed: {report.summary.failed || 0}</span>
-                    <span className="ml-4">Duration: {report.summary.duration || 0}ms</span>
-                  </div>
-                )}
-              </div>
-            ))}
-            
-            {reports.length === 0 && (
-              <div className="text-center py-8 text-gray-500">
-                No testing reports found
-              </div>
-            )}
-          </div>
+              ))}
+            </div>
+          )}
         </CardContent>
       </Card>
-
-      {/* Severity Breakdown */}
-      {overview.severityCounts && (
+      
+      {/* Bug Status Summary */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
         <Card>
           <CardHeader>
-            <CardTitle>Bug Severity Breakdown</CardTitle>
+            <CardTitle className="flex items-center">
+              <AlertTriangle className="h-5 w-5 text-orange-500 mr-2" />
+              Open Issues
+            </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <div className="text-center">
-                <div className="text-2xl font-bold text-red-600">{overview.severityCounts.critical || 0}</div>
-                <div className="text-sm text-gray-600">Critical</div>
-              </div>
-              <div className="text-center">
-                <div className="text-2xl font-bold text-orange-600">{overview.severityCounts.high || 0}</div>
-                <div className="text-sm text-gray-600">High</div>
-              </div>
-              <div className="text-center">
-                <div className="text-2xl font-bold text-yellow-600">{overview.severityCounts.medium || 0}</div>
-                <div className="text-sm text-gray-600">Medium</div>
-              </div>
-              <div className="text-center">
-                <div className="text-2xl font-bold text-blue-600">{overview.severityCounts.low || 0}</div>
-                <div className="text-sm text-gray-600">Low</div>
-              </div>
+            <div className="text-3xl font-bold text-orange-600 mb-2">
+              {overview.openBugs || 0}
             </div>
+            <p className="text-sm text-gray-600">
+              Issues requiring attention
+            </p>
           </CardContent>
         </Card>
-      )}
-
-      {/* Raw Data Debug */}
-      <Card className="mt-8">
-        <CardHeader>
-          <CardTitle>Debug Information</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="text-xs bg-gray-100 p-4 rounded overflow-auto max-h-60">
-            <pre>{JSON.stringify(dashboardData, null, 2)}</pre>
-          </div>
-        </CardContent>
-      </Card>
+        
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center">
+              <Badge className="h-5 w-5 bg-green-500 mr-2" />
+              Patched Issues
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-3xl font-bold text-green-600 mb-2">
+              {overview.patchedBugs || 0}
+            </div>
+            <p className="text-sm text-gray-600">
+              Issues resolved and patched
+            </p>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }
