@@ -29,7 +29,7 @@ import creatorLevelsRoutes from "./routes/admin/creator-levels";
 import merchandiseSourcesRoutes from "./routes/admin/merchandise-sources";
 import cmsRoutes from "./routes/cms-routes";
 import { createTosPage } from "../create-tos-page";
-import tutorialRoutes from "./routes/tutorial-routes";
+// Tutorial routes will be imported dynamically
 import { lureRoutes } from "./routes/lure-routes";
 import { simpleLureApi } from "./routes/simple-lure-api";
 import priceMonitoringRoutes from "./routes/price-monitoring-routes";
@@ -9457,7 +9457,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   app.use('/api/seo', seoRoutes); // Add SEO management routes
   app.use('/api/cms', cmsRoutes); // Add custom CMS integration
   app.use('/', countyRoutes); // Add county filtering routes
-  app.use('/api/tutorials', tutorialRoutes); // Add tutorial routes
+  // Tutorial routes loaded dynamically above
 
   registerCreatorImportRoutes(app); // Add creator import routes
   
