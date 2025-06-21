@@ -588,10 +588,26 @@ export default function TestingReports() {
                       <strong>Recommended Fix:</strong>
                       {typeof bug.aiAnalysis.recommendedFix === 'string' ? (
                         <span> {bug.aiAnalysis.recommendedFix}</span>
+                      ) : bug.aiAnalysis.recommendedFix.immediateActions ? (
+                        <span> {Array.isArray(bug.aiAnalysis.recommendedFix.immediateActions) 
+                          ? (typeof bug.aiAnalysis.recommendedFix.immediateActions[0] === 'string' 
+                             ? bug.aiAnalysis.recommendedFix.immediateActions[0] 
+                             : 'Action steps available')
+                          : 'Immediate actions required'}</span>
+                      ) : bug.aiAnalysis.recommendedFix.technicalSteps ? (
+                        <span> {Array.isArray(bug.aiAnalysis.recommendedFix.technicalSteps) 
+                          ? (typeof bug.aiAnalysis.recommendedFix.technicalSteps[0] === 'string' 
+                             ? bug.aiAnalysis.recommendedFix.technicalSteps[0] 
+                             : 'Technical implementation steps available')
+                          : 'Technical steps required'}</span>
                       ) : bug.aiAnalysis.recommendedFix.immediate ? (
                         <span> {Array.isArray(bug.aiAnalysis.recommendedFix.immediate) 
-                          ? bug.aiAnalysis.recommendedFix.immediate[0] 
-                          : bug.aiAnalysis.recommendedFix.immediate}</span>
+                          ? (typeof bug.aiAnalysis.recommendedFix.immediate[0] === 'string' 
+                             ? bug.aiAnalysis.recommendedFix.immediate[0] 
+                             : 'Steps available')
+                          : (typeof bug.aiAnalysis.recommendedFix.immediate === 'string'
+                             ? bug.aiAnalysis.recommendedFix.immediate
+                             : 'Immediate action required')}</span>
                       ) : (
                         <span> Detailed fix recommendations available</span>
                       )}
