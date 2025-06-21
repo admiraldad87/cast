@@ -516,7 +516,11 @@ export default function TestingReports() {
               </Badge>
               <Badge variant="outline">{bug.type || 'Unknown'}</Badge>
               {bug.status && (
-                <Badge className={bug.status === 'fixed' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}>
+                <Badge className={
+                  bug.status === 'fixed' || bug.status === 'patched' 
+                    ? 'bg-green-100 text-green-800' 
+                    : 'bg-gray-100 text-gray-800'
+                }>
                   {bug.status}
                 </Badge>
               )}
@@ -533,7 +537,7 @@ export default function TestingReports() {
                 <Plus className="h-4 w-4 mr-1" />
                 Note
               </Button>
-              {bug.status !== 'fixed' && (
+              {bug.status !== 'fixed' && bug.status !== 'patched' && (
                 <Button
                   size="sm"
                   variant="outline"
@@ -560,31 +564,89 @@ export default function TestingReports() {
           {bug.aiAnalysis && (
             <div className="bg-blue-50 p-3 rounded-lg mb-3">
               <h5 className="font-medium text-blue-900 mb-2">AI Analysis</h5>
-              {bug.aiAnalysis.rootCause && (
-                <p className="text-sm text-blue-800 mb-1">
-                  <strong>Root Cause:</strong> {bug.aiAnalysis.rootCause}
-                </p>
-              )}
-              {bug.aiAnalysis.recommendedFix && (
-                <p className="text-sm text-blue-800 mb-1">
-                  <strong>Recommended Fix:</strong> {bug.aiAnalysis.recommendedFix}
-                </p>
-              )}
-              {bug.aiAnalysis.impact && (
-                <p className="text-sm text-blue-800">
-                  <strong>Impact:</strong> {bug.aiAnalysis.impact}
-                </p>
+              {typeof bug.aiAnalysis === 'string' ? (
+                <p className="text-sm text-blue-800">{bug.aiAnalysis}</p>
+              ) : (
+                <>
+                  {/* Handle nested rootCause object */}
+                  {bug.aiAnalysis.rootCause && (
+                    <div className="text-sm text-blue-800 mb-1">
+                      <strong>Root Cause:</strong>
+                      {typeof bug.aiAnalysis.rootCause === 'string' ? (
+                        <span> {bug.aiAnalysis.rootCause}</span>
+                      ) : bug.aiAnalysis.rootCause.primary ? (
+                        <span> {bug.aiAnalysis.rootCause.primary}</span>
+                      ) : (
+                        <span> Complex root cause analysis available</span>
+                      )}
+                    </div>
+                  )}
+                  
+                  {/* Handle nested recommendedFix object */}
+                  {bug.aiAnalysis.recommendedFix && (
+                    <div className="text-sm text-blue-800 mb-1">
+                      <strong>Recommended Fix:</strong>
+                      {typeof bug.aiAnalysis.recommendedFix === 'string' ? (
+                        <span> {bug.aiAnalysis.recommendedFix}</span>
+                      ) : bug.aiAnalysis.recommendedFix.immediate ? (
+                        <span> {Array.isArray(bug.aiAnalysis.recommendedFix.immediate) 
+                          ? bug.aiAnalysis.recommendedFix.immediate[0] 
+                          : bug.aiAnalysis.recommendedFix.immediate}</span>
+                      ) : (
+                        <span> Detailed fix recommendations available</span>
+                      )}
+                    </div>
+                  )}
+                  
+                  {/* Handle nested impact object */}
+                  {bug.aiAnalysis.impact && (
+                    <div className="text-sm text-blue-800 mb-1">
+                      <strong>Impact:</strong>
+                      {typeof bug.aiAnalysis.impact === 'string' ? (
+                        <span> {bug.aiAnalysis.impact}</span>
+                      ) : bug.aiAnalysis.impact.userExperience ? (
+                        <span> {bug.aiAnalysis.impact.userExperience}</span>
+                      ) : (
+                        <span> Impact analysis available</span>
+                      )}
+                    </div>
+                  )}
+                  
+                  {/* Handle simple string fields */}
+                  {bug.aiAnalysis.priority && typeof bug.aiAnalysis.priority === 'string' && (
+                    <p className="text-sm text-blue-800 mb-1">
+                      <strong>Priority:</strong> {bug.aiAnalysis.priority}
+                    </p>
+                  )}
+                  {bug.aiAnalysis.recommendation && typeof bug.aiAnalysis.recommendation === 'string' && (
+                    <p className="text-sm text-blue-800">
+                      <strong>Recommendation:</strong> {bug.aiAnalysis.recommendation}
+                    </p>
+                  )}
+                </>
               )}
             </div>
           )}
           
-          {bug.fixNotes && (
+          {bug.fixNotes && typeof bug.fixNotes === 'string' && (
             <div className="bg-green-50 p-3 rounded-lg mb-3">
               <h5 className="font-medium text-green-900 mb-2">Fix Notes</h5>
               <p className="text-sm text-green-800">{bug.fixNotes}</p>
               {bug.fixedAt && (
                 <p className="text-xs text-green-600 mt-1">
                   Fixed: {new Date(bug.fixedAt).toLocaleString()}
+                </p>
+              )}
+            </div>
+          )}
+          
+          {bug.patchNote && typeof bug.patchNote === 'string' && (
+            <div className="bg-purple-50 p-3 rounded-lg mb-3">
+              <h5 className="font-medium text-purple-900 mb-2">Patch Notes</h5>
+              <p className="text-sm text-purple-800">{bug.patchNote}</p>
+              {bug.patchedAt && (
+                <p className="text-xs text-purple-600 mt-1">
+                  Patched: {new Date(bug.patchedAt).toLocaleString()}
                 </p>
               )}
             </div>
@@ -706,7 +768,7 @@ export default function TestingReports() {
                     let patchedCount = 0;
                     dashboardData.recentReports.forEach(report => {
                       (report.bugs || []).forEach((bug: any) => {
-                        if (bug.status === 'fixed') patchedCount++;
+                        if (bug.status === 'fixed' || bug.status === 'patched') patchedCount++;
                       });
                     });
                     return patchedCount;
@@ -725,7 +787,10 @@ export default function TestingReports() {
               </div>
               <div>
                 <p className="text-sm text-gray-600">Avg per Report</p>
-                <p className="text-2xl font-bold">{dashboardData.overview.averageBugsPerReport}</p>
+                <p className="text-2xl font-bold">
+                  {dashboardData.overview.averageBugsPerReport || 
+                   Math.round((dashboardData.overview.totalBugs || 0) / Math.max(dashboardData.overview.totalReports || 1, 1) * 10) / 10}
+                </p>
               </div>
             </div>
           </CardContent>
@@ -814,9 +879,9 @@ export default function TestingReports() {
                       <h3 className="font-semibold">{report.testType || 'Test Report'}</h3>
                       <p className="text-sm text-gray-600">{new Date(report.timestamp).toLocaleString()}</p>
                       <div className="flex space-x-4 mt-2">
-                        <span className="text-sm">Bugs Found: {report.summary?.bugsFound || 0}</span>
-                        {report.summary?.successRate && (
-                          <span className="text-sm">Success Rate: {report.summary.successRate}%</span>
+                        <span className="text-sm">Bugs Found: {report.bugsFound || 0}</span>
+                        {report.successRate !== undefined && (
+                          <span className="text-sm">Success Rate: {report.successRate}%</span>
                         )}
                       </div>
                     </div>
