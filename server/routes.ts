@@ -51,8 +51,11 @@ import { verifyToken } from './jwt-auth';
 // Import our newly created API routes
 import popularCreeksRoutes from './routes/popular-creeks';
 import bassCoinsLeaderboardRoutes from './routes/bass-coins-leaderboard';
-import { registerSimpleApiEndpoints } from './routes/simple-api-endpoints';
 import tutorialsLatestRoutes from './routes/tutorials-latest';
+import { forumRouter } from "./routes/forum-routes";
+import { communityRouter } from "./routes/community-routes";
+import { tutorialRouter } from "./routes/tutorial-routes";
+import { catchSubmissionRouter } from "./routes/catch-submission-routes";
 import {
   casts,
   creators,

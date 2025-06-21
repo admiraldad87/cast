@@ -17,6 +17,7 @@ const router = Router();
 // Get all forum categories
 router.get("/categories", async (req, res) => {
   try {
+    // First get basic categories
     const categories = await db
       .select({
         id: forumCategories.id,
@@ -24,20 +25,35 @@ router.get("/categories", async (req, res) => {
         description: forumCategories.description,
         slug: forumCategories.slug,
         position: forumCategories.position,
-        isVisible: forumCategories.isVisible,
-        topicCount: sql<number>`count(${forumTopics.id})`.as('topicCount'),
-        postCount: sql<number>`count(${forumPosts.id})`.as('postCount'),
-        lastTopic: sql<string>`${forumTopics.title}`.as('lastTopic'),
-        lastTopicAt: sql<Date>`max(${forumTopics.createdAt})`.as('lastTopicAt'),
       })
       .from(forumCategories)
-      .leftJoin(forumTopics, eq(forumCategories.id, forumTopics.categoryId))
-      .leftJoin(forumPosts, eq(forumTopics.id, forumPosts.topicId))
       .where(eq(forumCategories.isVisible, true))
-      .groupBy(forumCategories.id)
       .orderBy(asc(forumCategories.position));
 
-    res.json(categories);
+    // Then get topic counts for each category
+    const categoriesWithCounts = await Promise.all(
+      categories.map(async (category) => {
+        const [{ count }] = await db
+          .select({ count: sql<number>`count(*)` })
+          .from(forumTopics)
+          .where(eq(forumTopics.categoryId, category.id));
+
+        const [lastTopic] = await db
+          .select({ createdAt: forumTopics.createdAt })
+          .from(forumTopics)
+          .where(eq(forumTopics.categoryId, category.id))
+          .orderBy(desc(forumTopics.createdAt))
+          .limit(1);
+
+        return {
+          ...category,
+          topicCount: count || 0,
+          lastTopicAt: lastTopic?.createdAt || null,
+        };
+      })
+    );
+
+    res.json(categoriesWithCounts);
   } catch (error) {
     console.error("Error fetching forum categories:", error);
     res.status(500).json({ error: "Failed to fetch categories" });
