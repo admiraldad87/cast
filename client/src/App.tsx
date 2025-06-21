@@ -76,6 +76,9 @@ import NotificationsPage from "@/pages/notifications";
 import NotificationsTestPage from "@/pages/notifications-test";
 import MainLayout from "@/components/layout/main-layout";
 import CreeksPage from "@/pages/creeks";
+import CatchesPage from "@/pages/catches";
+import ForumPage from "@/pages/forum";
+import UserTutorialsPage from "@/pages/user-tutorials";
 
 // Lure Encyclopedia Pages
 import LuresPage from "@/pages/lures/index";

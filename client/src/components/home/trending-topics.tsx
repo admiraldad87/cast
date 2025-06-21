@@ -60,7 +60,7 @@ export default function TrendingTopics() {
       </CardHeader>
       <CardContent className="p-4 space-y-3">
         {mockTrendingTopics.map((topic, index) => (
-          <Link key={topic.id} href="/discussions">
+          <Link key={topic.id} href="/forum">
             <div className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors cursor-pointer group">
               <div className="flex items-center gap-3">
                 <div className="flex items-center justify-center w-8 h-8 rounded-full bg-primary/10 text-primary font-semibold text-sm">

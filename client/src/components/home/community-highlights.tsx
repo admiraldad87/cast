@@ -59,6 +59,24 @@ export default function CommunityHighlights() {
     }
   };
 
+  const getHighlightUrl = (highlight: CommunityHighlight) => {
+    switch (highlight.contentType) {
+      case "forum_topic": return `/forum/topic/${highlight.contentId}`;
+      case "user_tutorial": return `/tutorials/${highlight.contentId}`;
+      case "catch_submission": return `/catches/${highlight.contentId}`;
+      default: return "/forum";
+    }
+  };
+
+  const getTrendingUrl = (item: TrendingItem) => {
+    switch (item.type) {
+      case "forum_topic": return `/forum/topic/${item.id}`;
+      case "tutorial": return `/tutorials/${item.id}`;
+      case "catch": return `/catches/${item.id}`;
+      default: return "/forum";
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Community Highlights */}
@@ -73,7 +91,8 @@ export default function CommunityHighlights() {
           <CardContent>
             <div className="space-y-4">
               {highlights.slice(0, 3).map((highlight) => (
-                <div key={highlight.id} className="flex items-center gap-4 p-4 border rounded-lg hover:bg-gray-50 transition-colors">
+                <Link key={highlight.id} href={getHighlightUrl(highlight)} className="block">
+                  <div className="flex items-center gap-4 p-4 border rounded-lg hover:bg-gray-50 transition-colors cursor-pointer">
                   <div className="flex-shrink-0">
                     {highlight.imageUrl ? (
                       <img
@@ -130,7 +149,8 @@ export default function CommunityHighlights() {
               {trending.slice(0, 5).map((item, index) => {
                 const Icon = getIcon(item.type);
                 return (
-                  <div key={item.id} className="flex items-center gap-3 p-3 border rounded-lg hover:bg-gray-50 transition-colors">
+                  <Link key={item.id} href={getTrendingUrl(item)} className="block">
+                    <div className="flex items-center gap-3 p-3 border rounded-lg hover:bg-gray-50 transition-colors cursor-pointer">
                     <div className="flex items-center justify-center w-8 h-8 rounded-full bg-primary/10">
                       <span className="text-sm font-bold text-primary">#{index + 1}</span>
                     </div>
@@ -146,7 +166,8 @@ export default function CommunityHighlights() {
                         </span>
                       </div>
                     </div>
-                  </div>
+                    </div>
+                  </Link>
                 );
               })}
             </div>
