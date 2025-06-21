@@ -43,6 +43,216 @@ export const usersRelations = relations(users, ({ many }) => ({
   castLikes: many(userCastLikes),
 }));
 
+// Discussion Forum System (MercuryBB-inspired)
+export const forumCategories = pgTable("forum_categories", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description"),
+  slug: text("slug").notNull().unique(),
+  position: integer("position").default(0),
+  isVisible: boolean("is_visible").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const forumTopics = pgTable("forum_topics", {
+  id: serial("id").primaryKey(),
+  categoryId: integer("category_id").references(() => forumCategories.id).notNull(),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  title: text("title").notNull(),
+  slug: text("slug").notNull().unique(),
+  content: text("content").notNull(),
+  isPinned: boolean("is_pinned").default(false),
+  isLocked: boolean("is_locked").default(false),
+  viewCount: integer("view_count").default(0),
+  replyCount: integer("reply_count").default(0),
+  lastReplyAt: timestamp("last_reply_at"),
+  lastReplyUserId: integer("last_reply_user_id").references(() => users.id),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const forumPosts = pgTable("forum_posts", {
+  id: serial("id").primaryKey(),
+  topicId: integer("topic_id").references(() => forumTopics.id).notNull(),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  content: text("content").notNull(),
+  position: integer("position").notNull(),
+  isEdited: boolean("is_edited").default(false),
+  editedAt: timestamp("edited_at"),
+  editedByUserId: integer("edited_by_user_id").references(() => users.id),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// User-Generated Tutorials
+export const userTutorials = pgTable("user_tutorials", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  title: text("title").notNull(),
+  description: text("description"),
+  content: text("content").notNull(),
+  thumbnailUrl: text("thumbnail_url"),
+  category: text("category").notNull(),
+  difficulty: text("difficulty").default("beginner"), // beginner, intermediate, advanced
+  estimatedTime: integer("estimated_time"), // minutes
+  isPublished: boolean("is_published").default(false),
+  isFeatured: boolean("is_featured").default(false),
+  viewCount: integer("view_count").default(0),
+  likeCount: integer("like_count").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const tutorialSteps = pgTable("tutorial_steps", {
+  id: serial("id").primaryKey(),
+  tutorialId: integer("tutorial_id").references(() => userTutorials.id).notNull(),
+  title: text("title").notNull(),
+  content: text("content").notNull(),
+  imageUrl: text("image_url"),
+  videoUrl: text("video_url"),
+  order: integer("order").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const tutorialLikes = pgTable("tutorial_likes", {
+  id: serial("id").primaryKey(),
+  tutorialId: integer("tutorial_id").references(() => userTutorials.id).notNull(),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => ({
+  uniqueTutorialUser: unique().on(table.tutorialId, table.userId),
+}));
+
+// Featured Content System
+export const featuredContent = pgTable("featured_content", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(),
+  description: text("description"),
+  contentType: text("content_type").notNull(), // "tutorial", "cast", "creek", "creator", "external"
+  contentId: integer("content_id"), // Reference to specific content
+  externalUrl: text("external_url"), // For external content
+  imageUrl: text("image_url"),
+  videoUrl: text("video_url"),
+  position: integer("position").default(0),
+  isActive: boolean("is_active").default(true),
+  startDate: timestamp("start_date"),
+  endDate: timestamp("end_date"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Catch Submission System
+export const catchSubmissions = pgTable("catch_submissions", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  creekId: integer("creek_id").references(() => creeks.id),
+  species: text("species").notNull(),
+  weight: decimal("weight", { precision: 5, scale: 2 }),
+  length: decimal("length", { precision: 5, scale: 2 }),
+  imageUrl: text("image_url").notNull(),
+  additionalImages: jsonb("additional_images").default([]),
+  description: text("description"),
+  lureUsed: text("lure_used"),
+  technique: text("technique"),
+  weatherConditions: text("weather_conditions"),
+  waterTemperature: decimal("water_temperature", { precision: 4, scale: 1 }),
+  coordinates: jsonb("coordinates"), // {lat, lng}
+  isVerified: boolean("is_verified").default(false),
+  verifiedAt: timestamp("verified_at"),
+  verifiedBy: integer("verified_by").references(() => users.id),
+  bassCoinsAwarded: integer("bass_coins_awarded").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Enhanced Achievement System
+export const achievementCategories = pgTable("achievement_categories", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description"),
+  iconUrl: text("icon_url"),
+  color: text("color").default("#3b82f6"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const achievements = pgTable("achievements", {
+  id: serial("id").primaryKey(),
+  categoryId: integer("category_id").references(() => achievementCategories.id).notNull(),
+  name: text("name").notNull(),
+  description: text("description").notNull(),
+  iconUrl: text("icon_url"),
+  badgeUrl: text("badge_url"),
+  criteria: jsonb("criteria").notNull(), // JSON defining achievement criteria
+  bassCoinsReward: integer("bass_coins_reward").default(0),
+  isSecret: boolean("is_secret").default(false),
+  rarity: text("rarity").default("common"), // common, uncommon, rare, epic, legendary
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const userAchievements = pgTable("user_achievements", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  achievementId: integer("achievement_id").references(() => achievements.id).notNull(),
+  progress: jsonb("progress").default({}), // Track progress towards achievement
+  isCompleted: boolean("is_completed").default(false),
+  completedAt: timestamp("completed_at"),
+  notificationSent: boolean("notification_sent").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => ({
+  uniqueUserAchievement: unique().on(table.userId, table.achievementId),
+}));
+
+// Milestone System
+export const milestones = pgTable("milestones", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description").notNull(),
+  iconUrl: text("icon_url"),
+  category: text("category").notNull(), // "fishing", "community", "exploration", "knowledge"
+  type: text("type").notNull(), // "count", "streak", "total", "unique"
+  targetValue: integer("target_value").notNull(),
+  metric: text("metric").notNull(), // "catches", "days_active", "creeks_visited", etc.
+  bassCoinsReward: integer("bass_coins_reward").default(0),
+  isRepeatable: boolean("is_repeatable").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const userMilestones = pgTable("user_milestones", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  milestoneId: integer("milestone_id").references(() => milestones.id).notNull(),
+  currentValue: integer("current_value").default(0),
+  isCompleted: boolean("is_completed").default(false),
+  completedAt: timestamp("completed_at"),
+  timesCompleted: integer("times_completed").default(0), // For repeatable milestones
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => ({
+  uniqueUserMilestone: unique().on(table.userId, table.milestoneId),
+}));
+
+// Community Highlights System
+export const communityHighlights = pgTable("community_highlights", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(),
+  description: text("description"),
+  highlightType: text("highlight_type").notNull(), // "catch", "achievement", "milestone", "tutorial", "discussion"
+  userId: integer("user_id").references(() => users.id).notNull(),
+  contentId: integer("content_id"), // Reference to specific content
+  contentType: text("content_type"), // "catch_submission", "achievement", "tutorial", etc.
+  imageUrl: text("image_url"),
+  isApproved: boolean("is_approved").default(false),
+  approvedBy: integer("approved_by").references(() => users.id),
+  approvedAt: timestamp("approved_at"),
+  position: integer("position").default(0),
+  isActive: boolean("is_active").default(true),
+  startDate: timestamp("start_date"),
+  endDate: timestamp("end_date"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 export const creatorLevels = pgTable("creator_levels", {
   id: serial("id").primaryKey(),
   level_number: integer("level_number").notNull().unique(),
@@ -1177,7 +1387,7 @@ export const tutorials = pgTable("tutorials", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-export const tutorialSteps = pgTable("tutorial_steps", {
+export const oldTutorialSteps = pgTable("old_tutorial_steps", {
   id: serial("id").primaryKey(),
   tutorialId: integer("tutorial_id").references(() => tutorials.id).notNull(),
   title: text("title").notNull(),
@@ -1233,3 +1443,197 @@ export const selectUserTutorialProgressSchema = createSelectSchema(userTutorialP
 export type Tutorial = typeof tutorials.$inferSelect;
 export type TutorialStep = typeof tutorialSteps.$inferSelect;
 export type UserTutorialProgress = typeof userTutorialProgress.$inferSelect;
+
+// Forum Relations
+export const forumCategoriesRelations = relations(forumCategories, ({ many }) => ({
+  topics: many(forumTopics),
+}));
+
+export const forumTopicsRelations = relations(forumTopics, ({ one, many }) => ({
+  category: one(forumCategories, {
+    fields: [forumTopics.categoryId],
+    references: [forumCategories.id],
+  }),
+  user: one(users, {
+    fields: [forumTopics.userId],
+    references: [users.id],
+  }),
+  lastReplyUser: one(users, {
+    fields: [forumTopics.lastReplyUserId],
+    references: [users.id],
+  }),
+  posts: many(forumPosts),
+}));
+
+export const forumPostsRelations = relations(forumPosts, ({ one }) => ({
+  topic: one(forumTopics, {
+    fields: [forumPosts.topicId],
+    references: [forumTopics.id],
+  }),
+  user: one(users, {
+    fields: [forumPosts.userId],
+    references: [users.id],
+  }),
+  editedByUser: one(users, {
+    fields: [forumPosts.editedByUserId],
+    references: [users.id],
+  }),
+}));
+
+// User Tutorial Relations
+export const userTutorialsRelations = relations(userTutorials, ({ one, many }) => ({
+  user: one(users, {
+    fields: [userTutorials.userId],
+    references: [users.id],
+  }),
+  steps: many(tutorialSteps),
+  likes: many(tutorialLikes),
+}));
+
+export const tutorialLikesRelations = relations(tutorialLikes, ({ one }) => ({
+  tutorial: one(userTutorials, {
+    fields: [tutorialLikes.tutorialId],
+    references: [userTutorials.id],
+  }),
+  user: one(users, {
+    fields: [tutorialLikes.userId],
+    references: [users.id],
+  }),
+}));
+
+// Catch Submission Relations
+export const catchSubmissionsRelations = relations(catchSubmissions, ({ one }) => ({
+  user: one(users, {
+    fields: [catchSubmissions.userId],
+    references: [users.id],
+  }),
+  creek: one(creeks, {
+    fields: [catchSubmissions.creekId],
+    references: [creeks.id],
+  }),
+  verifiedByUser: one(users, {
+    fields: [catchSubmissions.verifiedBy],
+    references: [users.id],
+  }),
+}));
+
+// Achievement Relations
+export const achievementCategoriesRelations = relations(achievementCategories, ({ many }) => ({
+  achievements: many(achievements),
+}));
+
+export const achievementsRelations = relations(achievements, ({ one, many }) => ({
+  category: one(achievementCategories, {
+    fields: [achievements.categoryId],
+    references: [achievementCategories.id],
+  }),
+  userAchievements: many(userAchievements),
+}));
+
+export const userAchievementsRelations = relations(userAchievements, ({ one }) => ({
+  user: one(users, {
+    fields: [userAchievements.userId],
+    references: [users.id],
+  }),
+  achievement: one(achievements, {
+    fields: [userAchievements.achievementId],
+    references: [achievements.id],
+  }),
+}));
+
+// Milestone Relations
+export const milestonesRelations = relations(milestones, ({ many }) => ({
+  userMilestones: many(userMilestones),
+}));
+
+export const userMilestonesRelations = relations(userMilestones, ({ one }) => ({
+  user: one(users, {
+    fields: [userMilestones.userId],
+    references: [users.id],
+  }),
+  milestone: one(milestones, {
+    fields: [userMilestones.milestoneId],
+    references: [milestones.id],
+  }),
+}));
+
+// Community Highlights Relations
+export const communityHighlightsRelations = relations(communityHighlights, ({ one }) => ({
+  user: one(users, {
+    fields: [communityHighlights.userId],
+    references: [users.id],
+  }),
+  approvedByUser: one(users, {
+    fields: [communityHighlights.approvedBy],
+    references: [users.id],
+  }),
+}));
+
+// Insert Schemas for new tables
+export const insertForumCategorySchema = createInsertSchema(forumCategories).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertForumTopicSchema = createInsertSchema(forumTopics).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  viewCount: true,
+  replyCount: true,
+});
+
+export const insertForumPostSchema = createInsertSchema(forumPosts).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  position: true,
+});
+
+export const insertUserTutorialSchema = createInsertSchema(userTutorials).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  viewCount: true,
+  likeCount: true,
+});
+
+export const insertCatchSubmissionSchema = createInsertSchema(catchSubmissions).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  isVerified: true,
+  verifiedAt: true,
+  verifiedBy: true,
+  bassCoinsAwarded: true,
+});
+
+export const insertAchievementSchema = createInsertSchema(achievements).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertMilestoneSchema = createInsertSchema(milestones).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertCommunityHighlightSchema = createInsertSchema(communityHighlights).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  isApproved: true,
+  approvedBy: true,
+  approvedAt: true,
+});
+
+// Types for new schemas
+export type ForumCategory = typeof forumCategories.$inferSelect;
+export type ForumTopic = typeof forumTopics.$inferSelect;
+export type ForumPost = typeof forumPosts.$inferSelect;
+export type UserTutorial = typeof userTutorials.$inferSelect;
+export type CatchSubmission = typeof catchSubmissions.$inferSelect;
+export type Achievement = typeof achievements.$inferSelect;
+export type Milestone = typeof milestones.$inferSelect;
+export type CommunityHighlight = typeof communityHighlights.$inferSelect;
