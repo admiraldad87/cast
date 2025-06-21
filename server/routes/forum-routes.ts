@@ -114,44 +114,53 @@ router.get("/categories/:categoryId/topics", async (req, res) => {
 router.get("/topic/:slug", async (req, res) => {
   try {
     const { slug } = req.params;
-    const page = parseInt(req.query.page as string) || 1;
-    const limit = parseInt(req.query.limit as string) || 10;
-    const offset = (page - 1) * limit;
 
-    // Get topic details using a simpler query approach
-    const topicResults = await db
-      .select()
+    // Use the same approach as trending topics - simple select queries
+    const topic = await db
+      .select({
+        id: forumTopics.id,
+        title: forumTopics.title,
+        slug: forumTopics.slug,
+        content: forumTopics.content,
+        viewCount: forumTopics.viewCount,
+        replyCount: forumTopics.replyCount,
+        isPinned: forumTopics.isPinned,
+        isLocked: forumTopics.isLocked,
+        createdAt: forumTopics.createdAt,
+        categoryId: forumTopics.categoryId,
+        userId: forumTopics.userId,
+      })
       .from(forumTopics)
       .where(eq(forumTopics.slug, slug))
       .limit(1);
 
-    if (!topicResults.length) {
+    if (!topic.length) {
       return res.status(404).json({ error: "Topic not found" });
     }
 
-    const topicData = topicResults[0];
+    const topicData = topic[0];
 
-    // Get category details
-    const [category] = await db
-      .select()
+    // Get category
+    const category = await db
+      .select({
+        id: forumCategories.id,
+        name: forumCategories.name,
+        slug: forumCategories.slug,
+      })
       .from(forumCategories)
       .where(eq(forumCategories.id, topicData.categoryId))
       .limit(1);
 
-    // Get author details
-    const [author] = await db
-      .select()
+    // Get user
+    const user = await db
+      .select({
+        id: users.id,
+        username: users.username,
+        avatarUrl: users.avatarUrl,
+      })
       .from(users)
       .where(eq(users.id, topicData.userId))
       .limit(1);
-
-    const topic = {
-      ...topicData,
-      category: category || null,
-      user: author || null
-    };
-
-
 
     // Get posts for this topic
     const posts = await db
@@ -159,32 +168,45 @@ router.get("/topic/:slug", async (req, res) => {
         id: forumPosts.id,
         content: forumPosts.content,
         createdAt: forumPosts.createdAt,
-        author: {
-          id: users.id,
-          username: users.username,
-          avatarUrl: users.avatarUrl,
-        },
+        authorId: forumPosts.authorId,
       })
       .from(forumPosts)
-      .innerJoin(users, eq(forumPosts.authorId, users.id))
-      .where(eq(forumPosts.topicId, topic.id))
+      .where(eq(forumPosts.topicId, topicData.id))
       .orderBy(asc(forumPosts.createdAt))
-      .limit(limit)
-      .offset(offset);
+      .limit(10);
+
+    // Get authors for posts
+    const postAuthors = await db
+      .select({
+        id: users.id,
+        username: users.username,
+        avatarUrl: users.avatarUrl,
+      })
+      .from(users)
+      .where(sql`${users.id} = ANY(${posts.map(p => p.authorId)})`);
+
+    const postsWithAuthors = posts.map(post => ({
+      ...post,
+      author: postAuthors.find(author => author.id === post.authorId) || null
+    }));
 
     // Increment view count
     await db
       .update(forumTopics)
       .set({ viewCount: sql`${forumTopics.viewCount} + 1` })
-      .where(eq(forumTopics.id, topic.id));
+      .where(eq(forumTopics.id, topicData.id));
 
     res.json({
-      topic,
-      posts,
+      topic: {
+        ...topicData,
+        category: category[0] || null,
+        user: user[0] || null
+      },
+      posts: postsWithAuthors,
       pagination: {
-        page,
-        limit,
-        hasMore: posts.length === limit,
+        page: 1,
+        limit: 10,
+        hasMore: posts.length === 10,
       },
     });
   } catch (error) {
