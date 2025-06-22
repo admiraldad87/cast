@@ -31,8 +31,8 @@ router.get('/api/creeks/lookup/:state/:name', async (req, res) => {
       .leftJoin(counties, eq(creeks.countyId, counties.id))
       .where(
         and(
-          sql`LOWER(${creeks.name}) LIKE ${`%${nameSearch}%`}`,
-          sql`LOWER(${creeks.state}) LIKE ${`%${stateSearch}%`}`
+          sql`${creeks.name} ILIKE ${`%${nameSearch}%`}`,
+          sql`${counties.stateName} ILIKE ${`%${stateSearch}%`}`
         )
       )
       .limit(1);
