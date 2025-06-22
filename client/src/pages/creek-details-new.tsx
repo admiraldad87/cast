@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { useParams, Link, useLocation } from 'wouter';
+import { useParams, Link, useLocation, useRoute } from 'wouter';
 import { useToast } from '@/hooks/use-toast';
 import { useCreek, useCreekBySlug, useRefreshCreekData } from '@/hooks/use-creeks';
 import { useCreekFavorite, useToggleFavorite } from '@/hooks/use-creek-favorites';
@@ -37,16 +37,58 @@ interface CreekComment {
  * the React Hooks rules to avoid the "rendered fewer hooks than expected" error.
  */
 export default function CreekDetailsNewPage() {
-  // Get URL parameters
-  const { slug } = useParams<{ slug: string }>();
+  // Get URL parameters for both old and new routing patterns
+  const [, params] = useRoute('/creek/:state/:name');
+  const [, legacyParams] = useRoute('/creek/:id');
+  
+  let initialCreekId = null;
+  let lookupBySlug = false;
+  
+  if (params?.state && params?.name) {
+    // SEO-friendly URL: need to lookup creek by state and name
+    lookupBySlug = true;
+  } else if (legacyParams?.id) {
+    // Legacy ID-based URL
+    initialCreekId = parseInt(legacyParams.id);
+  }
   
   // State hooks
   const [comment, setComment] = useState('');
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [showError, setShowError] = useState(false);
+  const [resolvedCreekId, setResolvedCreekId] = useState<number | null>(initialCreekId);
   
   // Toast hook
   const { toast } = useToast();
+  
+  // Effect to resolve creek ID from slug
+  useEffect(() => {
+    if (lookupBySlug && params?.state && params?.name) {
+      fetch(`/api/creeks/lookup/${params.state}/${params.name}`)
+        .then(res => res.json())
+        .then(data => {
+          if (data.creekId) {
+            setResolvedCreekId(data.creekId);
+          } else {
+            setShowError(true);
+            toast({
+              title: "Creek not found",
+              description: "The requested creek could not be found.",
+              variant: "destructive",
+            });
+          }
+        })
+        .catch(error => {
+          console.error('Error looking up creek:', error);
+          setShowError(true);
+          toast({
+            title: "Error loading creek",
+            description: "Failed to load creek information.",
+            variant: "destructive",
+          });
+        });
+    }
+  }, [lookupBySlug, params?.state, params?.name, toast]);
   
   // Get user data
   const { user, isLoggedIn } = useUser();

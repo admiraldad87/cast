@@ -11,6 +11,7 @@ import adminEmailRoutes from "./routes/admin-email";
 import authRoutes from "./routes/auth";
 import emailDiagnosticsRoutes from "./routes/email-diagnostics";
 import creekRoutes from "./routes/creek-routes";
+import creekSlugRoutes from "./routes/creek-slug-routes";
 import { setupFacebookDebugRoutes } from "./routes/facebook-debug";
 import { setupFacebookUrlDebugRoutes } from "./routes/facebook-debug-url";
 import weatherRoutes from "./routes/weather-routes";
@@ -9437,6 +9438,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   app.use('/api/email-diagnostics', emailDiagnosticsRoutes);
   app.use('/', featuredCastsRoutes);
   app.use('/', creekRoutes);
+  app.use('/', creekSlugRoutes);
   app.use('/', siteNotificationRoutes);
   app.use('/', weatherRoutes);
   registerCreekReportsRoutes(app); // Add creek reports routes
