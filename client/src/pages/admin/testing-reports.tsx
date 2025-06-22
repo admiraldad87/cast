@@ -1032,8 +1032,18 @@ export default function TestingReports() {
               <Button variant="outline" onClick={() => setFixDialogOpen(false)}>
                 Cancel
               </Button>
-              <Button onClick={handleMarkFixed}>
-                Mark as Fixed
+              <Button 
+                onClick={handleMarkFixed}
+                disabled={loadingStates[`mark-${selectedBug?.bug?.id}`]}
+              >
+                {loadingStates[`mark-${selectedBug?.bug?.id}`] ? (
+                  <>
+                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
+                    Verifying & Generating Fix...
+                  </>
+                ) : (
+                  'Verify & Mark Fixed'
+                )}
               </Button>
             </div>
           </div>
