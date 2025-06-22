@@ -7,6 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { AlertTriangle, Bug, CheckCircle, Calendar, Clock, TrendingUp, PlayCircle, StopCircle, FileText, Plus, Edit, CheckSquare } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useToast } from '@/hooks/use-toast';
 
 interface BugReport {
   id: string;
@@ -84,6 +85,7 @@ interface DetailedReport {
 }
 
 export default function TestingReports() {
+  const { toast } = useToast();
   const [dashboardData, setDashboardData] = useState<DashboardData | null>(null);
   const [executionStatus, setExecutionStatus] = useState<ExecutionStatus | null>(null);
   const [reports, setReports] = useState<any[]>([]);
@@ -109,6 +111,9 @@ export default function TestingReports() {
   
   // Tab state for main view
   const [activeTab, setActiveTab] = useState<'bugs' | 'patched'>('bugs');
+  
+  // Loading states for individual actions
+  const [loadingStates, setLoadingStates] = useState<Record<string, boolean>>({});
 
   const predefinedTests = [
     {
@@ -419,6 +424,8 @@ export default function TestingReports() {
     if (!selectedBug || !fixNotes.trim()) return;
     
     try {
+      setLoadingStates(prev => ({ ...prev, [`mark-${selectedBug.bug.id}`]: true }));
+      
       const token = localStorage.getItem('authToken');
       const response = await fetch('/admin/api/mark-fixed', {
         method: 'POST',
@@ -435,14 +442,85 @@ export default function TestingReports() {
       });
       
       if (response.ok) {
+        const result = await response.json();
+        
+        let message = "Bug marked as fixed successfully.";
+        
+        if (result.verification) {
+          if (result.verification.isFixed) {
+            message += " ✓ Verification test passed.";
+          } else {
+            message += " ⚠ Verification test failed - may need review.";
+          }
+        }
+        
+        toast({
+          title: "Bug Fixed",
+          description: message,
+        });
+        
         setFixDialogOpen(false);
-        fetchDashboardData();
+        await fetchDashboardData();
         setFixNotes('');
       } else {
-        console.error('Failed to mark as fixed');
+        throw new Error('Failed to mark bug as fixed');
       }
     } catch (error) {
-      console.error('Error marking as fixed:', error);
+      console.error('Error marking bug as fixed:', error);
+      toast({
+        title: "Error",
+        description: "Failed to mark bug as fixed",
+        variant: "destructive",
+      });
+    } finally {
+      setLoadingStates(prev => ({ ...prev, [`mark-${selectedBug.bug.id}`]: false }));
+    }
+  };
+
+  const markAsFixed = async (reportId: string, bugId: string) => {
+    try {
+      setLoadingStates(prev => ({ ...prev, [`mark-${bugId}`]: true }));
+      
+      const response = await fetch(`/admin/api/reports/${reportId}/bugs/${bugId}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('authToken')}`
+        },
+        body: JSON.stringify({ status: 'fixed' })
+      });
+
+      if (response.ok) {
+        const result = await response.json();
+        
+        let message = "Bug marked as fixed successfully.";
+        
+        if (result.verification) {
+          if (result.verification.isFixed) {
+            message += " ✓ Verification test passed - fix confirmed.";
+          } else {
+            message += " ⚠ Verification test failed - fix may need review.";
+          }
+        }
+        
+        toast({
+          title: "Bug Fixed",
+          description: message,
+        });
+        
+        await fetchDashboardData();
+      } else {
+        throw new Error('Failed to mark bug as fixed');
+      }
+    } catch (error) {
+      console.error('Error marking bug as fixed:', error);
+      toast({
+        title: "Error",
+        description: "Failed to mark bug as fixed",
+        variant: "destructive",
+      });
+    } finally {
+      setLoadingStates(prev => ({ ...prev, [`mark-${bugId}`]: false }));
     }
   };
 
