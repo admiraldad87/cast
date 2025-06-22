@@ -96,41 +96,13 @@ export default function CreekDetailsNewPage() {
   // Navigation
   const [, setLocation] = useLocation();
   
-  // First try to extract a creek ID from the slug if possible
-  const initialCreekId = useMemo(() => {
-    if (!slug) return null;
-    
-    if (!isNaN(parseInt(slug))) {
-      // Direct numeric ID
-      return parseInt(slug);
-    } else {
-      // Check for old style ID-name format
-      const extractedId = getCreekIdFromSlug(slug);
-      if (extractedId) {
-        return extractedId;
-      }
-    }
-    return null;
-  }, [slug]);
-  
-  // If we don't have a direct creek ID, use the slug to look it up
-  // Always call this hook unconditionally regardless of initialCreekId
-  const slugLookupResult = useCreekBySlug(
-    initialCreekId ? null : slug
-  );
-  
-  // Determine the final creek ID to use
-  const creekId = useMemo(() => {
-    return initialCreekId || slugLookupResult.creekId || 0;
-  }, [initialCreekId, slugLookupResult.creekId]);
-  
   // Always fetch creek data - this is critical
   const { 
     data: creek, 
     isLoading: isCreekLoading, 
     error: creekError 
   } = useCreek(
-    creekId || 0, // Always provide a valid number to avoid hook errors
+    finalCreekId || 0, // Always provide a valid number to avoid hook errors
     false,
     true // Force refresh to get latest data
   );
