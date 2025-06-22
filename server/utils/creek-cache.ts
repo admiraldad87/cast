@@ -144,11 +144,18 @@ export async function getCachedCreekSearch(params: {
     .offset(offset)
     .orderBy(desc(creeks.lastUpdated));
   
-  // Format results without caching
+  // Format results with proper state mapping for URL generation
   const results = {
     creeks: paginatedCreeks.map(row => ({
       ...row.creek,
-      county: row.county
+      // Add state field from county for URL generation compatibility
+      state: row.county?.stateName || null,
+      county: row.county ? {
+        id: row.county.id,
+        countyName: row.county.countyName,
+        stateName: row.county.stateName,
+        stateCode: row.county.stateCode
+      } : null
     })),
     total: count,
     currentPage: page,

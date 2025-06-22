@@ -96,6 +96,9 @@ export default function CreekDetailsNewPage() {
   // Navigation
   const [, setLocation] = useLocation();
   
+  // Calculate the final creek ID to use
+  const finalCreekId = resolvedCreekId || initialCreekId;
+  
   // Always fetch creek data - this is critical
   const { 
     data: creek, 
@@ -113,7 +116,7 @@ export default function CreekDetailsNewPage() {
     data: favoriteStatus, 
     isLoading: isFavoriteLoading 
   } = useCreekFavorite(
-    creekId || 0, 
+    finalCreekId || 0, 
     isLoggedIn ? user?.id : undefined
   );
   
@@ -125,7 +128,7 @@ export default function CreekDetailsNewPage() {
     data: comments, 
     isLoading: isCommentsLoading, 
     error: commentsError 
-  } = useCreekComments(creekId || 0); // Always provide a valid creek ID
+  } = useCreekComments(finalCreekId || 0); // Always provide a valid creek ID
   
   // Initialize comment mutation hooks
   const addComment = useAddComment();
