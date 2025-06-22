@@ -17,9 +17,9 @@
     "successRate": 17,
     "duration": 300,
     "bugsFound": 29,
-    "openBugs": 6,
-    "patchedBugs": 13,
-    "lastUpdated": "2025-06-19T16:20:55.564Z"
+    "openBugs": 2,
+    "patchedBugs": 17,
+    "lastUpdated": "2025-06-22T05:00:01.009Z"
   },
   "bugs": [
     {
@@ -35,7 +35,7 @@
         "estimatedFixTime": "2-4 hours",
         "recommendation": "Implement comments API endpoints with proper authentication and validation"
       },
-      "status": "patched",
+      "status": "fixed",
       "fixedAt": "2025-06-18T12:47:28.540Z",
       "verified": true,
       "verifiedAt": "2025-06-18T20:31:50.037Z",
@@ -55,7 +55,7 @@
         "estimatedFixTime": "2-4 hours",
         "recommendation": "Implement comment creation with proper validation and authentication"
       },
-      "status": "patched",
+      "status": "fixed",
       "fixedAt": "2025-06-18T20:27:04.504Z",
       "verified": true,
       "verifiedAt": "2025-06-18T20:32:06.472Z",
@@ -75,7 +75,7 @@
         "estimatedFixTime": "1-2 hours",
         "recommendation": "Add recent comments endpoint with pagination"
       },
-      "status": "patched",
+      "status": "fixed",
       "fixedAt": "2025-06-18T23:49:26.650Z",
       "verified": true,
       "verifiedAt": "2025-06-19T00:11:21.771Z",
@@ -95,7 +95,7 @@
         "estimatedFixTime": "3-5 hours",
         "recommendation": "Implement complete follow system with user relationships"
       },
-      "status": "patched",
+      "status": "fixed",
       "fixedAt": "2025-06-18T20:33:45.246Z",
       "verified": true,
       "verifiedAt": "2025-06-18T20:33:54.606Z",
@@ -115,7 +115,7 @@
         "estimatedFixTime": "3-5 hours",
         "recommendation": "Implement followers endpoint with proper privacy controls"
       },
-      "status": "patched",
+      "status": "fixed",
       "fixedAt": "2025-06-18T22:01:47.151Z",
       "verified": true,
       "verifiedAt": "2025-06-18T22:02:05.284Z",
@@ -135,7 +135,7 @@
         "estimatedFixTime": "2-3 hours",
         "recommendation": "Add following endpoint with user data"
       },
-      "status": "patched",
+      "status": "fixed",
       "fixedAt": "2025-06-18T22:22:27.189Z",
       "verified": true,
       "verifiedAt": "2025-06-18T23:28:19.212Z",
@@ -155,7 +155,7 @@
         "estimatedFixTime": "1-2 hours",
         "recommendation": "Add user-specific follower lookup"
       },
-      "status": "patched",
+      "status": "fixed",
       "fixedAt": "2025-06-18T23:49:31.297Z",
       "verified": true,
       "verifiedAt": "2025-06-18T23:49:39.089Z",
@@ -175,7 +175,7 @@
         "estimatedFixTime": "1-2 hours",
         "recommendation": "Add user-specific following lookup"
       },
-      "status": "patched",
+      "status": "fixed",
       "fixedAt": "2025-06-18T23:50:54.514Z",
       "verified": true,
       "verifiedAt": "2025-06-18T23:52:01.715Z",
@@ -195,7 +195,7 @@
         "estimatedFixTime": "2-3 hours",
         "recommendation": "Implement follow action with validation and notifications"
       },
-      "status": "patched",
+      "status": "fixed",
       "fixedAt": "2025-06-18T23:28:46.601Z",
       "patchedAt": "2025-06-19T16:20:55.564Z",
       "patchNote": "Fixed via comprehensive API endpoint implementation and schema corrections"
@@ -213,7 +213,7 @@
         "estimatedFixTime": "1-2 hours",
         "recommendation": "Implement unfollow action with proper cleanup"
       },
-      "status": "patched",
+      "status": "fixed",
       "fixedAt": "2025-06-18T23:29:33.320Z",
       "patchedAt": "2025-06-19T16:20:55.564Z",
       "patchNote": "Fixed via comprehensive API endpoint implementation and schema corrections"
@@ -231,7 +231,7 @@
         "estimatedFixTime": "2-3 hours",
         "recommendation": "Add collection follow system"
       },
-      "status": "patched",
+      "status": "fixed",
       "fixedAt": "2025-06-18T23:51:01.870Z",
       "verified": true,
       "verifiedAt": "2025-06-19T00:06:10.871Z",
@@ -251,7 +251,7 @@
         "estimatedFixTime": "1-2 hours",
         "recommendation": "Implement collection follow action"
       },
-      "status": "patched",
+      "status": "fixed",
       "fixedAt": "2025-06-19T00:11:50.804Z",
       "patchedAt": "2025-06-19T16:20:55.564Z",
       "patchNote": "Fixed via comprehensive API endpoint implementation and schema corrections"
@@ -269,7 +269,7 @@
         "estimatedFixTime": "1 hour",
         "recommendation": "Implement collection unfollow action"
       },
-      "status": "patched",
+      "status": "fixed",
       "fixedAt": "2025-06-19T00:11:55.147Z",
       "patchedAt": "2025-06-19T16:20:55.564Z",
       "patchNote": "Fixed via comprehensive API endpoint implementation and schema corrections"
