@@ -16,8 +16,30 @@ export function createSlug(text: string): string {
 
 // Creek URL helpers
 export function createCreekUrl(creek: any): string {
-  const nameSlug = createSlug(creek.name || '');
-  const stateSlug = createSlug(creek.state || '');
+  // Check if creek has county information with state
+  const state = creek.state || creek.county?.stateName || creek.county?.state || '';
+  const name = creek.name || '';
+  
+  const nameSlug = createSlug(name);
+  const stateSlug = createSlug(state);
+  
+  // Debug log to see what data we're getting
+  console.log('Creating creek URL for:', { 
+    name, 
+    state, 
+    county: creek.county,
+    nameSlug, 
+    stateSlug,
+    creekData: creek 
+  });
+  
+  // Handle cases where state might be missing or empty
+  if (!stateSlug || stateSlug === '') {
+    console.log('State missing, falling back to ID-based URL');
+    // Fallback to legacy ID-based URL if state is missing
+    return `/creek/${creek.id}`;
+  }
+  
   return `/creek/${stateSlug}/${nameSlug}`;
 }
 
