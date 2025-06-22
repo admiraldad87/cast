@@ -4,8 +4,12 @@
  * Checks for common vulnerabilities and security misconfigurations
  */
 
-const fs = require('fs');
-const path = require('path');
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const findings = [];
 const critical = [];
@@ -257,8 +261,7 @@ async function runSecurityAudit() {
   return report;
 }
 
-if (require.main === module) {
+// Run audit if this is the main module
+if (import.meta.url === `file://${process.argv[1]}`) {
   runSecurityAudit().catch(console.error);
 }
-
-module.exports = { runSecurityAudit };

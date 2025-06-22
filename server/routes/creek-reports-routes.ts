@@ -293,11 +293,13 @@ export function registerCreekReportsRoutes(router: Router) {
   // Admin routes for managing reports
   
   // Verify a report (admin only)
-  router.post('/admin/creek-reports/:reportId/verify', async (req, res) => {
+  router.post('/admin/creek-reports/:reportId/verify', (req, res, next) => {
+    if (!req.user?.isAdmin) {
+      return res.status(403).json({ error: 'Forbidden: Admin access required' });
+    }
+    next();
+  }, async (req, res) => {
     try {
-      if (!req.user?.isAdmin) {
-        return res.status(403).json({ error: 'Forbidden: Admin access required' });
-      }
       
       const reportId = parseInt(req.params.reportId);
       if (isNaN(reportId)) {
@@ -371,11 +373,13 @@ export function registerCreekReportsRoutes(router: Router) {
   });
   
   // Reject a report (admin only)
-  router.post('/admin/creek-reports/:reportId/reject', async (req, res) => {
+  router.post('/admin/creek-reports/:reportId/reject', (req, res, next) => {
+    if (!req.user?.isAdmin) {
+      return res.status(403).json({ error: 'Forbidden: Admin access required' });
+    }
+    next();
+  }, async (req, res) => {
     try {
-      if (!req.user?.isAdmin) {
-        return res.status(403).json({ error: 'Forbidden: Admin access required' });
-      }
       
       const reportId = parseInt(req.params.reportId);
       if (isNaN(reportId)) {
