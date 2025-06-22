@@ -16,102 +16,12 @@
     "failed": 2,
     "successRate": 50,
     "duration": 354,
-    "bugsFound": 2
+    "bugsFound": 1,
+    "lastUpdated": "2025-06-22T02:24:41.784Z",
+    "openBugs": 1,
+    "patchedBugs": 0
   },
   "bugs": [
-    {
-      "id": "api-tournament-api-authentication",
-      "type": "API Response Error",
-      "severity": "medium",
-      "description": "Tournament API Authentication returned unexpected status 403",
-      "location": "http://localhost:5000/api/tournaments",
-      "expectedStatus": [
-        200,
-        401
-      ],
-      "actualStatus": 403,
-      "aiAnalysis": {
-        "analysis": {
-          "technicalDetails": "The Tournament API is returning HTTP 403 (Forbidden) instead of expected 200 (success) or 401 (unauthorized). This indicates the request is properly authenticated but lacks sufficient permissions to access tournament resources.",
-          "contextualFactors": [
-            "User may have valid credentials but insufficient role permissions",
-            "Tournament-specific access controls may be misconfigured",
-            "Role-based access control (RBAC) logic may have gaps",
-            "Tournament status (active/inactive/private) may affect permissions"
-          ],
-          "apiBehavior": "Authentication layer is working (no 401), but authorization layer is rejecting valid users",
-          "dataFlowImpact": "Tournament data retrieval blocked, affecting tournament listings, registration, and management workflows"
-        },
-        "severity": "medium",
-        "rootCause": {
-          "primary": "Authorization policy mismatch between user permissions and tournament access requirements",
-          "likelyCauses": [
-            "User role lacks 'tournament:read' or equivalent permission",
-            "Tournament visibility settings restricting access to private/invite-only tournaments",
-            "Missing or incorrect tournament participant/organizer role assignment",
-            "Authorization middleware incorrectly evaluating user context against tournament resources"
-          ]
-        },
-        "impact": {
-          "business": [
-            "Reduced tournament participation due to access barriers",
-            "Potential revenue loss from blocked tournament registrations",
-            "User frustration leading to platform abandonment",
-            "Administrative overhead from support tickets"
-          ],
-          "user": [
-            "Cannot view available tournaments",
-            "Unable to register for competitions",
-            "Blocked from accessing tournament leaderboards and results",
-            "Degraded user experience and engagement"
-          ],
-          "technical": [
-            "API inconsistency affecting client application reliability",
-            "Potential cascade failures in tournament-dependent features"
-          ]
-        },
-        "recommendedFix": {
-          "immediate": [
-            "Review and validate user role assignments in user management system",
-            "Check tournament visibility/privacy settings configuration",
-            "Verify authorization middleware logic for tournament endpoints",
-            "Test with different user roles (angler, tournament organizer, admin) to identify permission gaps"
-          ],
-          "shortTerm": [
-            "Implement proper error logging to capture authorization decision details",
-            "Add detailed error responses indicating specific permission requirements",
-            "Create tournament access validation service to centralize permission logic",
-            "Update API documentation with clear permission requirements"
-          ],
-          "codeExample": "Add authorization debugging: `logger.debug('Tournament access denied', { userId, tournamentId, userRoles, requiredPermissions })`"
-        },
-        "preventionStrategy": {
-          "development": [
-            "Implement comprehensive authorization test suite covering all user roles",
-            "Create permission matrix documentation for tournament features",
-            "Add API integration tests validating expected status codes",
-            "Implement authorization policy as code with version control"
-          ],
-          "operational": [
-            "Set up monitoring alerts for unexpected 403 responses",
-            "Create automated permission validation checks in CI/CD pipeline",
-            "Implement permission audit logging for compliance and debugging",
-            "Regular review of role-permission mappings during releases"
-          ],
-          "architecture": [
-            "Design centralized authorization service for consistent permission evaluation",
-            "Implement feature flags for tournament access controls",
-            "Create user permission preview functionality for administrators",
-            "Add graceful degradation for limited tournament access scenarios"
-          ]
-        }
-      },
-      "timestamp": "2025-06-18T10:20:47.556Z",
-      "status": "open",
-      "reportedAt": "2025-06-18T10:20:47.556Z",
-      "priority": "medium",
-      "estimatedFixTime": "1-2 days"
-    },
     {
       "id": "api-user-authentication-flow",
       "type": "API Response Error",

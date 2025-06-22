@@ -12,36 +12,12 @@
   "summary": {
     "totalTests": null,
     "successRate": null,
-    "bugsFound": 30,
-    "openBugs": 16,
+    "bugsFound": 15,
+    "openBugs": 1,
     "patchedBugs": 14,
-    "lastUpdated": "2025-06-19T16:29:13.691Z"
+    "lastUpdated": "2025-06-22T02:24:41.828Z"
   },
   "bugs": [
-    {
-      "id": "BUG-1750350438123-yk9lq3oa1",
-      "type": "tournament_creation_failed",
-      "severity": "high",
-      "description": "Tournament creation failed: 400 - {\"error\":\"Missing Required Fields\",\"message\":\"Name, start date, end date, and registration dates are required\"}",
-      "timestamp": "2025-06-19T16:27:18.123Z",
-      "endpoint": "HTTP API",
-      "status": "open",
-      "reportedAt": "2025-06-19T16:27:18.123Z",
-      "priority": "high",
-      "estimatedFixTime": "4-8 hours"
-    },
-    {
-      "id": "BUG-1750350440115-nbwkrc4xa",
-      "type": "cast_endpoint_error",
-      "severity": "medium",
-      "description": "Get recent casts failed: 400",
-      "timestamp": "2025-06-19T16:27:20.115Z",
-      "endpoint": "HTTP API",
-      "status": "open",
-      "reportedAt": "2025-06-19T16:27:20.115Z",
-      "priority": "medium",
-      "estimatedFixTime": "1-2 days"
-    },
     {
       "id": "BUG-1750350440366-metjbbidq",
       "type": "comment_interaction_error",
@@ -183,18 +159,6 @@
       "patchNote": "Fixed via comprehensive API endpoint implementation and schema corrections"
     },
     {
-      "id": "BUG-1750350441131-0iu2xe3zt",
-      "type": "known_problematic_endpoint",
-      "severity": "medium",
-      "description": "Follow status check failed: 404 - {\"error\":\"API endpoint not found\",\"message\":\"The requested endpoint / does not exist\",\"path\":\"/\",\"method\":\"GET\"}",
-      "timestamp": "2025-06-19T16:27:21.131Z",
-      "endpoint": "HTTP API",
-      "status": "open",
-      "reportedAt": "2025-06-19T16:27:21.131Z",
-      "priority": "medium",
-      "estimatedFixTime": "1-2 days"
-    },
-    {
       "id": "BUG-1750350441134-3ooem38wf",
       "type": "known_problematic_endpoint",
       "severity": "high",
@@ -207,18 +171,6 @@
       "estimatedFixTime": "4-8 hours",
       "patchedAt": "2025-06-19T16:29:13.691Z",
       "patchNote": "Fixed via comprehensive API endpoint implementation and schema corrections"
-    },
-    {
-      "id": "BUG-1750350441136-31443ruby",
-      "type": "known_problematic_endpoint",
-      "severity": "medium",
-      "description": "Comment votes endpoint failed: 404 - {\"error\":\"API endpoint not found\",\"message\":\"The requested endpoint / does not exist\",\"path\":\"/\",\"method\":\"GET\"}",
-      "timestamp": "2025-06-19T16:27:21.136Z",
-      "endpoint": "HTTP API",
-      "status": "open",
-      "reportedAt": "2025-06-19T16:27:21.136Z",
-      "priority": "medium",
-      "estimatedFixTime": "1-2 days"
     },
     {
       "id": "BUG-1750350441138-7d2i3tyap",
@@ -235,54 +187,6 @@
       "patchNote": "Fixed via comprehensive API endpoint implementation and schema corrections"
     },
     {
-      "id": "BUG-1750350441142-avkqnuwp4",
-      "type": "known_problematic_endpoint",
-      "severity": "high",
-      "description": "Creek depth data failed: 500 - {\"error\":\"Failed to fetch creek details\"}",
-      "timestamp": "2025-06-19T16:27:21.142Z",
-      "endpoint": "HTTP API",
-      "status": "open",
-      "reportedAt": "2025-06-19T16:27:21.142Z",
-      "priority": "high",
-      "estimatedFixTime": "4-8 hours"
-    },
-    {
-      "id": "BUG-1750350441148-rwra165cb",
-      "type": "known_problematic_endpoint",
-      "severity": "critical",
-      "description": "Creek baseline depths (known missing) failed: 500 - {\"error\":\"Failed to fetch creek details\"}",
-      "timestamp": "2025-06-19T16:27:21.148Z",
-      "endpoint": "HTTP API",
-      "status": "open",
-      "reportedAt": "2025-06-19T16:27:21.148Z",
-      "priority": "urgent",
-      "estimatedFixTime": "1-2 hours"
-    },
-    {
-      "id": "BUG-1750350441150-1a3xp8l2y",
-      "type": "known_problematic_endpoint",
-      "severity": "high",
-      "description": "Creek report depths failed: 404 - {\"error\":\"API endpoint not found\",\"message\":\"The requested endpoint / does not exist\",\"path\":\"/\",\"method\":\"GET\"}",
-      "timestamp": "2025-06-19T16:27:21.150Z",
-      "endpoint": "HTTP API",
-      "status": "open",
-      "reportedAt": "2025-06-19T16:27:21.150Z",
-      "priority": "high",
-      "estimatedFixTime": "4-8 hours"
-    },
-    {
-      "id": "BUG-1750350441189-chz02024n",
-      "type": "known_problematic_endpoint",
-      "severity": "medium",
-      "description": "Award items failed: 404 - {\"error\":\"API endpoint not found\",\"message\":\"The requested endpoint / does not exist\",\"path\":\"/\",\"method\":\"GET\"}",
-      "timestamp": "2025-06-19T16:27:21.189Z",
-      "endpoint": "HTTP API",
-      "status": "open",
-      "reportedAt": "2025-06-19T16:27:21.189Z",
-      "priority": "medium",
-      "estimatedFixTime": "1-2 days"
-    },
-    {
       "id": "BUG-1750350441231-iehmqtlxj",
       "type": "known_problematic_endpoint",
       "severity": "medium",
@@ -293,90 +197,6 @@
       "reportedAt": "2025-06-19T16:27:21.231Z",
       "priority": "medium",
       "estimatedFixTime": "1-2 days"
-    },
-    {
-      "id": "BUG-1750350441238-f69kfiqjr",
-      "type": "known_problematic_endpoint",
-      "severity": "medium",
-      "description": "Mark notification read failed: 404 - {\"error\":\"API endpoint not found\",\"message\":\"The requested endpoint / does not exist\",\"path\":\"/\",\"method\":\"POST\"}",
-      "timestamp": "2025-06-19T16:27:21.238Z",
-      "endpoint": "HTTP API",
-      "status": "open",
-      "reportedAt": "2025-06-19T16:27:21.238Z",
-      "priority": "medium",
-      "estimatedFixTime": "1-2 days"
-    },
-    {
-      "id": "BUG-1750350441391-g67zyyowy",
-      "type": "known_problematic_endpoint",
-      "severity": "medium",
-      "description": "Join tournament failed: 404 - {\"error\":\"API endpoint not found\",\"message\":\"The requested endpoint / does not exist\",\"path\":\"/\",\"method\":\"POST\"}",
-      "timestamp": "2025-06-19T16:27:21.391Z",
-      "endpoint": "HTTP API",
-      "status": "open",
-      "reportedAt": "2025-06-19T16:27:21.391Z",
-      "priority": "medium",
-      "estimatedFixTime": "1-2 days"
-    },
-    {
-      "id": "BUG-1750350441394-rbph3169j",
-      "type": "known_problematic_endpoint",
-      "severity": "medium",
-      "description": "Leave tournament failed: 404 - {\"error\":\"API endpoint not found\",\"message\":\"The requested endpoint / does not exist\",\"path\":\"/\",\"method\":\"POST\"}",
-      "timestamp": "2025-06-19T16:27:21.394Z",
-      "endpoint": "HTTP API",
-      "status": "open",
-      "reportedAt": "2025-06-19T16:27:21.394Z",
-      "priority": "medium",
-      "estimatedFixTime": "1-2 days"
-    },
-    {
-      "id": "BUG-1750350441397-kpbqagwsp",
-      "type": "known_problematic_endpoint",
-      "severity": "medium",
-      "description": "Tournament participants failed: 404 - {\"error\":\"API endpoint not found\",\"message\":\"The requested endpoint / does not exist\",\"path\":\"/\",\"method\":\"GET\"}",
-      "timestamp": "2025-06-19T16:27:21.397Z",
-      "endpoint": "HTTP API",
-      "status": "open",
-      "reportedAt": "2025-06-19T16:27:21.397Z",
-      "priority": "medium",
-      "estimatedFixTime": "1-2 days"
-    },
-    {
-      "id": "BUG-1750350441400-7wkhufmc4",
-      "type": "known_problematic_endpoint",
-      "severity": "medium",
-      "description": "Transfer BASS coins failed: 404 - {\"error\":\"API endpoint not found\",\"message\":\"The requested endpoint / does not exist\",\"path\":\"/\",\"method\":\"POST\"}",
-      "timestamp": "2025-06-19T16:27:21.400Z",
-      "endpoint": "HTTP API",
-      "status": "open",
-      "reportedAt": "2025-06-19T16:27:21.400Z",
-      "priority": "medium",
-      "estimatedFixTime": "1-2 days"
-    },
-    {
-      "id": "BUG-1750350441403-26nli1x87",
-      "type": "known_problematic_endpoint",
-      "severity": "medium",
-      "description": "Purchase BASS coins failed: 404 - {\"error\":\"API endpoint not found\",\"message\":\"The requested endpoint / does not exist\",\"path\":\"/\",\"method\":\"POST\"}",
-      "timestamp": "2025-06-19T16:27:21.403Z",
-      "endpoint": "HTTP API",
-      "status": "open",
-      "reportedAt": "2025-06-19T16:27:21.403Z",
-      "priority": "medium",
-      "estimatedFixTime": "1-2 days"
-    },
-    {
-      "id": "BUG-1750350441405-273c20bht",
-      "type": "known_problematic_endpoint",
-      "severity": "low",
-      "description": "BASS coins history failed: 404 - {\"error\":\"API endpoint not found\",\"message\":\"The requested endpoint / does not exist\",\"path\":\"/\",\"method\":\"GET\"}",
-      "timestamp": "2025-06-19T16:27:21.405Z",
-      "endpoint": "HTTP API",
-      "status": "open",
-      "reportedAt": "2025-06-19T16:27:21.405Z",
-      "priority": "low",
-      "estimatedFixTime": "2-5 days"
     },
     {
       "id": "BUG-1750350441677-c2kd30srp",

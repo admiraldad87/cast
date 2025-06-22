@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { promises as fs } from "fs";
 import path from "path";
+import { globalDeduplicator } from "../utils/bug-deduplication.js";
 
 const router = Router();
 
@@ -14,6 +15,16 @@ let executionStatus = {
 
 // Manual test results storage
 const manualTestResults: any[] = [];
+
+// Initialize deduplicator with existing bugs
+let deduplicatorInitialized = false;
+async function initializeDeduplicator() {
+  if (!deduplicatorInitialized) {
+    const reportsDir = path.join(process.cwd(), "testing-reports");
+    await globalDeduplicator.loadExistingBugs(reportsDir);
+    deduplicatorInitialized = true;
+  }
+}
 
 // Admin middleware
 function requireAdmin(req: any, res: any, next: any) {
@@ -180,22 +191,28 @@ router.post("/run-manual-test", requireAdmin, async (req, res) => {
     // Simulate test execution
     setTimeout(async () => {
       try {
+        await initializeDeduplicator();
         const result = await executeManualTest({ testType, instructions });
         
-        // Create test report
+        // Remove duplicate bugs
+        const deduplicationResult = globalDeduplicator.processBugReport(result.bugs);
+        
+        // Create test report with deduplicated bugs
         const reportData = {
           id: testId,
           timestamp: new Date().toISOString(),
           testType,
           instructions,
-          bugsFound: result.bugs.length,
+          bugsFound: deduplicationResult.uniqueBugs.length,
           totalTests: result.passed + result.failed,
           successRate: result.passed + result.failed > 0 ? Math.round((result.passed / (result.passed + result.failed)) * 100) : 0,
-          bugs: result.bugs,
+          bugs: deduplicationResult.uniqueBugs,
           summary: {
             passed: result.passed,
             failed: result.failed,
-            duration: result.duration || 5000
+            duration: result.duration || 5000,
+            duplicatesRemoved: deduplicationResult.duplicatesRemoved,
+            originalBugCount: result.bugs.length
           }
         };
 
@@ -212,7 +229,7 @@ router.post("/run-manual-test", requireAdmin, async (req, res) => {
         executionStatus.lastResult = {
           success: true,
           exitCode: 0,
-          output: `Manual test completed: ${result.bugs.length} bugs found`,
+          output: `Manual test completed: ${deduplicationResult.uniqueBugs.length} unique bugs found (${deduplicationResult.duplicatesRemoved} duplicates removed)`,
           timestamp: new Date().toISOString(),
           reportFile: `${testId}.json`
         };
