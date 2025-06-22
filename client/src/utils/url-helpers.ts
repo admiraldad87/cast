@@ -23,19 +23,11 @@ export function createCreekUrl(creek: any): string {
   const nameSlug = createSlug(name);
   const stateSlug = createSlug(state);
   
-  // Debug log to see what data we're getting
-  console.log('Creating creek URL for:', { 
-    name, 
-    state, 
-    county: creek.county,
-    nameSlug, 
-    stateSlug,
-    creekData: creek 
-  });
+  // Debug log to see what data we're getting (remove after verification)
+  // console.log('Creating creek URL for:', { name, state, nameSlug, stateSlug });
   
   // Handle cases where state might be missing or empty
   if (!stateSlug || stateSlug === '') {
-    console.log('State missing, falling back to ID-based URL');
     // Fallback to legacy ID-based URL if state is missing
     return `/creek/${creek.id}`;
   }
