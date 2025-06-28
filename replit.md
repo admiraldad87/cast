@@ -1,0 +1,144 @@
+# OurCasts Platform
+
+## Overview
+
+OurCasts is a comprehensive fishing platform that combines social features, creek monitoring, lure tracking, and creator content management. The platform allows users to share fishing "casts" (stories/reports), track water conditions, manage fishing gear, and interact with a community of fishing enthusiasts.
+
+## System Architecture
+
+### Frontend Architecture
+- **Framework**: React with TypeScript
+- **Build Tool**: Vite for client-side bundling
+- **Styling**: Tailwind CSS with custom theme configuration
+- **UI Components**: Radix UI component library for consistent, accessible interfaces
+- **State Management**: TanStack React Query for server state management
+- **Routing**: React Router for client-side navigation
+
+### Backend Architecture
+- **Runtime**: Node.js 20 with ES modules
+- **Framework**: Express.js for REST API
+- **Language**: TypeScript compiled to JavaScript
+- **Authentication**: JWT-based authentication with support for TikTok, Google, and Facebook OAuth
+- **Session Management**: Express sessions with cookie-based storage
+- **API Structure**: RESTful endpoints with comprehensive admin management routes
+
+### Database Architecture
+- **Primary Database**: PostgreSQL with Drizzle ORM
+- **Schema Management**: Drizzle Kit for migrations and schema management
+- **Connection**: Neon serverless PostgreSQL with connection pooling
+- **Data Models**: Comprehensive schema including users, creators, casts, creeks, lures, collections, and CMS content
+
+## Key Components
+
+### User Management System
+- Multi-tier user system (users, creators, admins)
+- Social authentication integration (TikTok, Google, Facebook)
+- Creator verification and level management
+- Follow/unfollow relationships between users and creators
+
+### Content Management
+- Cast creation and management (fishing reports/stories)
+- Collection system for organizing related content
+- Comment system with voting capabilities
+- Award and achievement systems
+- Bass Coins virtual currency for user engagement
+
+### Creek Monitoring System
+- USGS integration for real-time water data
+- Creek favorites and reporting system
+- County-based geographic organization
+- Baseline depth tracking and notifications
+
+### Lure Price Tracking
+- Multi-source price monitoring system
+- Price history and trend analysis
+- Affiliate integration for e-commerce
+- Image management for lure catalog
+
+### CMS and Blog System
+- Dynamic page creation with block-based editor
+- Blog management with categories and permissions
+- FAQ system with import/export capabilities
+- Menu management for site navigation
+
+## Data Flow
+
+### User Authentication Flow
+1. User initiates login through social provider or direct credentials
+2. OAuth callback handles provider-specific authentication
+3. JWT token generated and stored in HTTP-only cookies
+4. Subsequent requests authenticated via JWT middleware
+5. Role-based access control enforced at route level
+
+### Creek Data Pipeline
+1. USGS API provides real-time water condition data
+2. Background jobs fetch and process creek information
+3. Baseline calculations determine normal vs. abnormal conditions
+4. User favorites trigger notifications for condition changes
+5. Data cached and served through REST endpoints
+
+### Content Creation Flow
+1. Users create casts through form submission
+2. Images uploaded to local storage with URL generation
+3. Content stored in database with metadata
+4. Social features (comments, likes) attached to content
+5. Search indexing for discovery features
+
+## External Dependencies
+
+### Authentication Services
+- **TikTok OAuth**: TIKTOK_CLIENT_ID, TIKTOK_CLIENT_SECRET
+- **Google OAuth**: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET  
+- **Facebook OAuth**: FACEBOOK_APP_ID, FACEBOOK_APP_SECRET
+
+### Data Sources
+- **USGS Water Services**: Real-time creek and river data
+- **SendGrid**: Email notifications and transactional emails
+- **Stripe**: Payment processing for premium features
+- **PayPal**: Alternative payment method integration
+
+### AI and External APIs
+- **Anthropic Claude**: AI-powered content analysis and testing
+- **Image Services**: Lure image sourcing and management
+
+## Deployment Strategy
+
+### Build Process
+The application uses a custom deployment preparation script (`prepare-deployment.js`) that:
+1. Cleans previous build artifacts
+2. Creates proper directory structure in `dist/`
+3. Builds client-side code with Vite (with Replit-optimized fallbacks)
+4. Bundles server code with esbuild
+5. Copies static assets and configuration files
+6. Creates production-ready entry points
+
+### Production Configuration
+- **Port**: 5001 (configured for Replit deployment)
+- **Environment**: Production mode with optimized builds
+- **Static Assets**: Served from `dist/client/` directory
+- **Database**: PostgreSQL with SSL configuration for production
+- **File Storage**: Local uploads directory with proper permissions
+
+### Environment Variables
+```
+DATABASE_URL=postgresql://connection_string
+NODE_ENV=production
+PORT=5001
+JWT_SECRET=your_jwt_secret
+TIKTOK_CLIENT_ID=your_tiktok_client_id
+TIKTOK_CLIENT_SECRET=your_tiktok_client_secret
+GOOGLE_CLIENT_ID=your_google_client_id
+GOOGLE_CLIENT_SECRET=your_google_client_secret
+FACEBOOK_APP_ID=your_facebook_app_id
+FACEBOOK_APP_SECRET=your_facebook_app_secret
+SENDGRID_API_KEY=your_sendgrid_key
+STRIPE_SECRET_KEY=your_stripe_key
+ANTHROPIC_API_KEY=your_anthropic_key
+```
+
+## Changelog
+- June 28, 2025. Initial setup
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
