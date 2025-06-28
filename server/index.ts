@@ -26,7 +26,7 @@ import creekRoutes from './routes/creek-routes';
 import mediaLibraryRoutes from './routes/media-library-routes';
 import priceTrackerRoutes from './routes/price-tracker-routes';
 import lurePriceRoutes from './routes/lure-price-routes';
-import { db } from '../db';
+import { db } from './db-fixed';
 import { verifyToken } from './jwt-auth';
 
 // Run scoring every 15 days at midnight
