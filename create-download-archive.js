@@ -1,7 +1,6 @@
-
-const fs = require('fs');
-const path = require('path');
-const { execSync } = require('child_process');
+import fs from 'fs';
+import path from 'path';
+import { execSync } from 'child_process';
 
 console.log('📦 Creating complete database export archive...');
 
@@ -31,7 +30,7 @@ try {
   } else {
     // Fallback: Create a simple zip using Node.js built-in
     console.log('🗜️  Creating archive using Node.js...');
-    const archiver = require('archiver');
+    const archiver = await import('archiver').then(m => m.default);
     const output = fs.createWriteStream(archiveName.replace('.tar.gz', '.zip'));
     const archive = archiver('zip', { zlib: { level: 9 } });
 
@@ -61,7 +60,7 @@ try {
   console.log('   • All JSON export files (MIGRATIONDB/json/*.json)');
   console.log('   • Complete export file (complete_export.sql)');
   console.log('   • README files with import instructions');
-  
+
   console.log('\n📥 To download:');
   console.log('   1. Right-click the file in Replit\'s file explorer');
   console.log('   2. Select "Download"');
