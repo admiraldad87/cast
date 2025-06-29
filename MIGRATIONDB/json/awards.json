@@ -1,1 +1,252 @@
-[]
+[
+  {
+    "id": 7,
+    "award_type_id": 2,
+    "granted_by_user_id": 4,
+    "receiving_user_id": 4,
+    "resource_type": "cast",
+    "resource_id": 25,
+    "message": null,
+    "created_at": "2025-04-09T02:16:40.448Z"
+  },
+  {
+    "id": 8,
+    "award_type_id": 4,
+    "granted_by_user_id": 4,
+    "receiving_user_id": 4,
+    "resource_type": "cast",
+    "resource_id": 17,
+    "message": null,
+    "created_at": "2025-04-09T02:17:09.731Z"
+  },
+  {
+    "id": 9,
+    "award_type_id": 3,
+    "granted_by_user_id": 4,
+    "receiving_user_id": 4,
+    "resource_type": "cast",
+    "resource_id": 10,
+    "message": null,
+    "created_at": "2025-04-09T02:17:20.230Z"
+  },
+  {
+    "id": 10,
+    "award_type_id": 4,
+    "granted_by_user_id": 16,
+    "receiving_user_id": 4,
+    "resource_type": "cast",
+    "resource_id": 15,
+    "message": null,
+    "created_at": "2025-04-09T21:41:29.718Z"
+  },
+  {
+    "id": 11,
+    "award_type_id": 4,
+    "granted_by_user_id": 16,
+    "receiving_user_id": 4,
+    "resource_type": "cast",
+    "resource_id": 10,
+    "message": null,
+    "created_at": "2025-04-09T21:41:52.024Z"
+  },
+  {
+    "id": 12,
+    "award_type_id": 4,
+    "granted_by_user_id": 4,
+    "receiving_user_id": 4,
+    "resource_type": "cast",
+    "resource_id": 9,
+    "message": null,
+    "created_at": "2025-04-09T21:42:56.839Z"
+  },
+  {
+    "id": 13,
+    "award_type_id": 4,
+    "granted_by_user_id": 17,
+    "receiving_user_id": 4,
+    "resource_type": "cast",
+    "resource_id": 19,
+    "message": null,
+    "created_at": "2025-04-10T00:55:28.952Z"
+  },
+  {
+    "id": 14,
+    "award_type_id": 4,
+    "granted_by_user_id": 17,
+    "receiving_user_id": 4,
+    "resource_type": "cast",
+    "resource_id": 19,
+    "message": null,
+    "created_at": "2025-04-10T01:10:25.669Z"
+  },
+  {
+    "id": 15,
+    "award_type_id": 3,
+    "granted_by_user_id": 4,
+    "receiving_user_id": 17,
+    "resource_type": "cast",
+    "resource_id": 33,
+    "message": null,
+    "created_at": "2025-04-10T15:42:11.184Z"
+  },
+  {
+    "id": 16,
+    "award_type_id": 4,
+    "granted_by_user_id": 4,
+    "receiving_user_id": 17,
+    "resource_type": "cast",
+    "resource_id": 34,
+    "message": null,
+    "created_at": "2025-04-10T17:39:38.343Z"
+  },
+  {
+    "id": 17,
+    "award_type_id": 3,
+    "granted_by_user_id": 4,
+    "receiving_user_id": 4,
+    "resource_type": "cast",
+    "resource_id": 10,
+    "message": null,
+    "created_at": "2025-04-10T19:48:49.290Z"
+  },
+  {
+    "id": 18,
+    "award_type_id": 4,
+    "granted_by_user_id": 4,
+    "receiving_user_id": 4,
+    "resource_type": "cast",
+    "resource_id": 15,
+    "message": null,
+    "created_at": "2025-04-10T21:47:24.324Z"
+  },
+  {
+    "id": 19,
+    "award_type_id": 1,
+    "granted_by_user_id": 5,
+    "receiving_user_id": 4,
+    "resource_type": "cast",
+    "resource_id": 14,
+    "message": null,
+    "created_at": "2025-04-11T01:59:00.335Z"
+  },
+  {
+    "id": 20,
+    "award_type_id": 2,
+    "granted_by_user_id": 4,
+    "receiving_user_id": 17,
+    "resource_type": "cast",
+    "resource_id": 32,
+    "message": null,
+    "created_at": "2025-04-14T01:36:51.236Z"
+  },
+  {
+    "id": 21,
+    "award_type_id": 4,
+    "granted_by_user_id": 4,
+    "receiving_user_id": 4,
+    "resource_type": "cast",
+    "resource_id": 16,
+    "message": null,
+    "created_at": "2025-04-20T20:02:10.002Z"
+  },
+  {
+    "id": 22,
+    "award_type_id": 3,
+    "granted_by_user_id": 4,
+    "receiving_user_id": 4,
+    "resource_type": "cast",
+    "resource_id": 16,
+    "message": null,
+    "created_at": "2025-04-20T20:02:17.285Z"
+  },
+  {
+    "id": 23,
+    "award_type_id": 4,
+    "granted_by_user_id": 4,
+    "receiving_user_id": 4,
+    "resource_type": "cast",
+    "resource_id": 14,
+    "message": null,
+    "created_at": "2025-04-22T10:55:30.829Z"
+  },
+  {
+    "id": 27,
+    "award_type_id": 3,
+    "granted_by_user_id": 4,
+    "receiving_user_id": 4,
+    "resource_type": "cast",
+    "resource_id": 21,
+    "message": null,
+    "created_at": "2025-05-03T21:44:53.548Z"
+  },
+  {
+    "id": 32,
+    "award_type_id": 1,
+    "granted_by_user_id": 4,
+    "receiving_user_id": 4,
+    "resource_type": "cast",
+    "resource_id": 21,
+    "message": null,
+    "created_at": "2025-05-03T21:55:03.409Z"
+  },
+  {
+    "id": 39,
+    "award_type_id": 1,
+    "granted_by_user_id": 22,
+    "receiving_user_id": 4,
+    "resource_type": "cast",
+    "resource_id": 21,
+    "message": null,
+    "created_at": "2025-05-04T22:44:29.868Z"
+  },
+  {
+    "id": 40,
+    "award_type_id": 1,
+    "granted_by_user_id": 22,
+    "receiving_user_id": 4,
+    "resource_type": "cast",
+    "resource_id": 21,
+    "message": null,
+    "created_at": "2025-05-04T22:44:43.250Z"
+  },
+  {
+    "id": 43,
+    "award_type_id": 1,
+    "granted_by_user_id": 4,
+    "receiving_user_id": 4,
+    "resource_type": "cast",
+    "resource_id": 17,
+    "message": null,
+    "created_at": "2025-05-04T23:37:08.299Z"
+  },
+  {
+    "id": 45,
+    "award_type_id": 2,
+    "granted_by_user_id": 5,
+    "receiving_user_id": 22,
+    "resource_type": "comment",
+    "resource_id": 12,
+    "message": null,
+    "created_at": "2025-05-05T00:59:55.944Z"
+  },
+  {
+    "id": 46,
+    "award_type_id": 1,
+    "granted_by_user_id": 5,
+    "receiving_user_id": 4,
+    "resource_type": "cast",
+    "resource_id": 21,
+    "message": null,
+    "created_at": "2025-05-09T16:18:03.128Z"
+  },
+  {
+    "id": 47,
+    "award_type_id": 1,
+    "granted_by_user_id": 5,
+    "receiving_user_id": 4,
+    "resource_type": "comment",
+    "resource_id": 2,
+    "message": null,
+    "created_at": "2025-05-09T16:18:20.239Z"
+  }
+]

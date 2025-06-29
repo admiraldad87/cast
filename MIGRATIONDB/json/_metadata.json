@@ -1,0 +1,1340 @@
+{
+  "exportDate": "2025-06-29T00:07:46.219Z",
+  "tables": [
+    {
+      "name": "users",
+      "records": 8,
+      "structure": [
+        {
+          "column_name": "youtube_token_expiry",
+          "data_type": "timestamp without time zone"
+        },
+        {
+          "column_name": "created_at",
+          "data_type": "timestamp without time zone"
+        },
+        {
+          "column_name": "tiktok_verified",
+          "data_type": "boolean"
+        },
+        {
+          "column_name": "password_reset_expires",
+          "data_type": "timestamp without time zone"
+        },
+        {
+          "column_name": "phone_verified",
+          "data_type": "boolean"
+        },
+        {
+          "column_name": "tiktok_token_expiry",
+          "data_type": "timestamp without time zone"
+        },
+        {
+          "column_name": "theme_id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "first_collection_bonus_received",
+          "data_type": "smallint"
+        },
+        {
+          "column_name": "onboarding_completed",
+          "data_type": "boolean"
+        },
+        {
+          "column_name": "exclude_from_leaderboard",
+          "data_type": "boolean"
+        },
+        {
+          "column_name": "updated_at",
+          "data_type": "timestamp with time zone"
+        },
+        {
+          "column_name": "email_verified",
+          "data_type": "boolean"
+        },
+        {
+          "column_name": "is_admin",
+          "data_type": "boolean"
+        },
+        {
+          "column_name": "id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "youtube_refresh_token",
+          "data_type": "text"
+        },
+        {
+          "column_name": "tiktok_profile_url",
+          "data_type": "text"
+        },
+        {
+          "column_name": "phone_number",
+          "data_type": "text"
+        },
+        {
+          "column_name": "memos",
+          "data_type": "text"
+        },
+        {
+          "column_name": "google_id",
+          "data_type": "text"
+        },
+        {
+          "column_name": "google_profile_url",
+          "data_type": "text"
+        },
+        {
+          "column_name": "role",
+          "data_type": "text"
+        },
+        {
+          "column_name": "facebook_id",
+          "data_type": "text"
+        },
+        {
+          "column_name": "facebook_profile_url",
+          "data_type": "text"
+        },
+        {
+          "column_name": "username",
+          "data_type": "text"
+        },
+        {
+          "column_name": "password",
+          "data_type": "text"
+        },
+        {
+          "column_name": "email",
+          "data_type": "text"
+        },
+        {
+          "column_name": "avatar_url",
+          "data_type": "text"
+        },
+        {
+          "column_name": "verification_token",
+          "data_type": "text"
+        },
+        {
+          "column_name": "password_reset_token",
+          "data_type": "text"
+        },
+        {
+          "column_name": "tiktok_id",
+          "data_type": "text"
+        },
+        {
+          "column_name": "tiktok_username",
+          "data_type": "text"
+        },
+        {
+          "column_name": "tiktok_access_token",
+          "data_type": "text"
+        },
+        {
+          "column_name": "tiktok_refresh_token",
+          "data_type": "text"
+        },
+        {
+          "column_name": "youtube_id",
+          "data_type": "text"
+        },
+        {
+          "column_name": "youtube_username",
+          "data_type": "text"
+        },
+        {
+          "column_name": "youtube_access_token",
+          "data_type": "text"
+        }
+      ]
+    },
+    {
+      "name": "creators",
+      "records": 17,
+      "structure": [
+        {
+          "column_name": "updated_at",
+          "data_type": "timestamp without time zone"
+        },
+        {
+          "column_name": "content_quality_score",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "last_review_date",
+          "data_type": "timestamp without time zone"
+        },
+        {
+          "column_name": "reviewed_by",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "verified",
+          "data_type": "boolean"
+        },
+        {
+          "column_name": "verification_date",
+          "data_type": "timestamp without time zone"
+        },
+        {
+          "column_name": "verified_by",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "tiktok_verified",
+          "data_type": "boolean"
+        },
+        {
+          "column_name": "youtube_verified",
+          "data_type": "boolean"
+        },
+        {
+          "column_name": "instagram_verified",
+          "data_type": "boolean"
+        },
+        {
+          "column_name": "facebook_verified",
+          "data_type": "boolean"
+        },
+        {
+          "column_name": "level_id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "user_id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "created_at",
+          "data_type": "timestamp without time zone"
+        },
+        {
+          "column_name": "creator_type",
+          "data_type": "USER-DEFINED"
+        },
+        {
+          "column_name": "followers",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "internal_rating",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "creator_channel_name",
+          "data_type": "text"
+        },
+        {
+          "column_name": "creator_channel_description",
+          "data_type": "text"
+        },
+        {
+          "column_name": "avatar_url",
+          "data_type": "text"
+        },
+        {
+          "column_name": "admin_notes",
+          "data_type": "text"
+        },
+        {
+          "column_name": "creator_channel_location",
+          "data_type": "text"
+        },
+        {
+          "column_name": "creator_channel_youtube",
+          "data_type": "text"
+        },
+        {
+          "column_name": "creator_channel_tiktok",
+          "data_type": "text"
+        },
+        {
+          "column_name": "creator_channel_instagram",
+          "data_type": "text"
+        },
+        {
+          "column_name": "creator_channel_facebook",
+          "data_type": "text"
+        },
+        {
+          "column_name": "creator_channel_x",
+          "data_type": "text"
+        },
+        {
+          "column_name": "creator_channel_website",
+          "data_type": "text"
+        },
+        {
+          "column_name": "username",
+          "data_type": "text"
+        }
+      ]
+    },
+    {
+      "name": "creator_followers",
+      "records": 21,
+      "structure": [
+        {
+          "column_name": "id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "creator_id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "follower_id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "created_at",
+          "data_type": "timestamp without time zone"
+        }
+      ]
+    },
+    {
+      "name": "categories",
+      "records": 18,
+      "structure": [
+        {
+          "column_name": "id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "created_at",
+          "data_type": "timestamp without time zone"
+        },
+        {
+          "column_name": "name",
+          "data_type": "text"
+        },
+        {
+          "column_name": "description",
+          "data_type": "text"
+        },
+        {
+          "column_name": "image_url",
+          "data_type": "text"
+        }
+      ]
+    },
+    {
+      "name": "casts",
+      "records": 155,
+      "structure": [
+        {
+          "column_name": "id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "category_id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "created_at",
+          "data_type": "timestamp without time zone"
+        },
+        {
+          "column_name": "likes",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "views",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "click_throughs",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "award_count",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "creator_id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "user_id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "title",
+          "data_type": "text"
+        },
+        {
+          "column_name": "url",
+          "data_type": "text"
+        },
+        {
+          "column_name": "description",
+          "data_type": "text"
+        },
+        {
+          "column_name": "thumbnail_url",
+          "data_type": "text"
+        },
+        {
+          "column_name": "secondary_url",
+          "data_type": "text"
+        },
+        {
+          "column_name": "tags",
+          "data_type": "ARRAY"
+        }
+      ]
+    },
+    {
+      "name": "collections",
+      "records": 7,
+      "structure": [
+        {
+          "column_name": "is_public",
+          "data_type": "boolean"
+        },
+        {
+          "column_name": "created_at",
+          "data_type": "timestamp without time zone"
+        },
+        {
+          "column_name": "updated_at",
+          "data_type": "timestamp without time zone"
+        },
+        {
+          "column_name": "id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "user_id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "name",
+          "data_type": "text"
+        },
+        {
+          "column_name": "description",
+          "data_type": "text"
+        },
+        {
+          "column_name": "cover_url",
+          "data_type": "text"
+        }
+      ]
+    },
+    {
+      "name": "collection_follows",
+      "records": 1,
+      "structure": [
+        {
+          "column_name": "id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "user_id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "collection_id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "created_at",
+          "data_type": "timestamp without time zone"
+        }
+      ]
+    },
+    {
+      "name": "collection_items",
+      "records": 17,
+      "structure": [
+        {
+          "column_name": "id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "collection_id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "cast_id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "created_at",
+          "data_type": "timestamp without time zone"
+        }
+      ]
+    },
+    {
+      "name": "comments",
+      "records": 60,
+      "structure": [
+        {
+          "column_name": "id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "parent_id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "is_edited",
+          "data_type": "boolean"
+        },
+        {
+          "column_name": "user_id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "cast_id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "created_at",
+          "data_type": "timestamp without time zone"
+        },
+        {
+          "column_name": "updated_at",
+          "data_type": "timestamp without time zone"
+        },
+        {
+          "column_name": "upvotes",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "downvotes",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "sort_score",
+          "data_type": "numeric"
+        },
+        {
+          "column_name": "award_count",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "content",
+          "data_type": "text"
+        },
+        {
+          "column_name": "mentioned_users",
+          "data_type": "ARRAY"
+        }
+      ]
+    },
+    {
+      "name": "comment_votes",
+      "records": 1,
+      "structure": [
+        {
+          "column_name": "id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "comment_id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "user_id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "created_at",
+          "data_type": "timestamp without time zone"
+        },
+        {
+          "column_name": "vote_type",
+          "data_type": "text"
+        }
+      ]
+    },
+    {
+      "name": "award_types",
+      "records": 4,
+      "structure": [
+        {
+          "column_name": "created_at",
+          "data_type": "timestamp without time zone"
+        },
+        {
+          "column_name": "bass_coins_price",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "is_active",
+          "data_type": "boolean"
+        },
+        {
+          "column_name": "id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "tier",
+          "data_type": "text"
+        },
+        {
+          "column_name": "name",
+          "data_type": "text"
+        },
+        {
+          "column_name": "description",
+          "data_type": "text"
+        },
+        {
+          "column_name": "icon_url",
+          "data_type": "text"
+        }
+      ]
+    },
+    {
+      "name": "awards",
+      "records": 25,
+      "structure": [
+        {
+          "column_name": "id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "award_type_id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "granted_by_user_id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "receiving_user_id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "resource_id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "created_at",
+          "data_type": "timestamp without time zone"
+        },
+        {
+          "column_name": "resource_type",
+          "data_type": "text"
+        },
+        {
+          "column_name": "message",
+          "data_type": "text"
+        }
+      ]
+    },
+    {
+      "name": "menu_items",
+      "records": 103,
+      "structure": [
+        {
+          "column_name": "id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "order",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "active",
+          "data_type": "boolean"
+        },
+        {
+          "column_name": "parent_id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "created_at",
+          "data_type": "timestamp without time zone"
+        },
+        {
+          "column_name": "updated_at",
+          "data_type": "timestamp without time zone"
+        },
+        {
+          "column_name": "label",
+          "data_type": "text"
+        },
+        {
+          "column_name": "url",
+          "data_type": "text"
+        },
+        {
+          "column_name": "icon",
+          "data_type": "text"
+        },
+        {
+          "column_name": "permission_level",
+          "data_type": "text"
+        },
+        {
+          "column_name": "menu_type",
+          "data_type": "text"
+        }
+      ]
+    },
+    {
+      "name": "counties",
+      "records": 3235,
+      "structure": [
+        {
+          "column_name": "id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "state_code",
+          "data_type": "text"
+        },
+        {
+          "column_name": "state_name",
+          "data_type": "text"
+        },
+        {
+          "column_name": "county_code",
+          "data_type": "text"
+        },
+        {
+          "column_name": "county_name",
+          "data_type": "text"
+        }
+      ]
+    },
+    {
+      "name": "creeks",
+      "records": 768,
+      "structure": [
+        {
+          "column_name": "baseline_last_updated",
+          "data_type": "timestamp without time zone"
+        },
+        {
+          "column_name": "county_id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "last_updated",
+          "data_type": "timestamp without time zone"
+        },
+        {
+          "column_name": "created_at",
+          "data_type": "timestamp without time zone"
+        },
+        {
+          "column_name": "metadata",
+          "data_type": "jsonb"
+        },
+        {
+          "column_name": "active",
+          "data_type": "boolean"
+        },
+        {
+          "column_name": "id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "baseline_depth",
+          "data_type": "text"
+        },
+        {
+          "column_name": "usgs_id",
+          "data_type": "text"
+        },
+        {
+          "column_name": "name",
+          "data_type": "text"
+        },
+        {
+          "column_name": "description",
+          "data_type": "text"
+        },
+        {
+          "column_name": "baseline_flow",
+          "data_type": "text"
+        },
+        {
+          "column_name": "latitude",
+          "data_type": "text"
+        },
+        {
+          "column_name": "longitude",
+          "data_type": "text"
+        }
+      ]
+    },
+    {
+      "name": "statistics",
+      "records": 1,
+      "structure": [
+        {
+          "column_name": "id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "date",
+          "data_type": "date"
+        },
+        {
+          "column_name": "total_casts",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "total_creators",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "total_collections",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "total_users",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "total_comments",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "total_likes",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "active_users",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "top_categories",
+          "data_type": "jsonb"
+        },
+        {
+          "column_name": "created_at",
+          "data_type": "timestamp without time zone"
+        }
+      ]
+    },
+    {
+      "name": "blogs",
+      "records": 0,
+      "structure": [
+        {
+          "column_name": "updated_at",
+          "data_type": "timestamp without time zone"
+        },
+        {
+          "column_name": "category_id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "author_id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "published_at",
+          "data_type": "timestamp without time zone"
+        },
+        {
+          "column_name": "created_at",
+          "data_type": "timestamp without time zone"
+        },
+        {
+          "column_name": "id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "status",
+          "data_type": "text"
+        },
+        {
+          "column_name": "title",
+          "data_type": "text"
+        },
+        {
+          "column_name": "content",
+          "data_type": "text"
+        },
+        {
+          "column_name": "slug",
+          "data_type": "text"
+        },
+        {
+          "column_name": "excerpt",
+          "data_type": "text"
+        },
+        {
+          "column_name": "featured_image",
+          "data_type": "text"
+        }
+      ]
+    },
+    {
+      "name": "blog_categories",
+      "records": 0,
+      "structure": [
+        {
+          "column_name": "id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "created_at",
+          "data_type": "timestamp without time zone"
+        },
+        {
+          "column_name": "updated_at",
+          "data_type": "timestamp without time zone"
+        },
+        {
+          "column_name": "name",
+          "data_type": "text"
+        },
+        {
+          "column_name": "description",
+          "data_type": "text"
+        },
+        {
+          "column_name": "slug",
+          "data_type": "text"
+        }
+      ]
+    },
+    {
+      "name": "permissions",
+      "records": 49,
+      "structure": [
+        {
+          "column_name": "monthly_limit",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "cooldown_minutes",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "daily_limit",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "weekly_limit",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "resource_id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "admin_access",
+          "data_type": "boolean"
+        },
+        {
+          "column_name": "creator_access",
+          "data_type": "boolean"
+        },
+        {
+          "column_name": "user_access",
+          "data_type": "boolean"
+        },
+        {
+          "column_name": "guest_access",
+          "data_type": "boolean"
+        },
+        {
+          "column_name": "created_at",
+          "data_type": "timestamp without time zone"
+        },
+        {
+          "column_name": "updated_at",
+          "data_type": "timestamp without time zone"
+        },
+        {
+          "column_name": "bass_coins_enabled",
+          "data_type": "boolean"
+        },
+        {
+          "column_name": "default_reward",
+          "data_type": "numeric"
+        },
+        {
+          "column_name": "min_reward",
+          "data_type": "numeric"
+        },
+        {
+          "column_name": "max_reward",
+          "data_type": "numeric"
+        },
+        {
+          "column_name": "name",
+          "data_type": "text"
+        },
+        {
+          "column_name": "description",
+          "data_type": "text"
+        },
+        {
+          "column_name": "type",
+          "data_type": "text"
+        },
+        {
+          "column_name": "resource_type",
+          "data_type": "text"
+        }
+      ]
+    },
+    {
+      "name": "page_permissions",
+      "records": 14,
+      "structure": [
+        {
+          "column_name": "id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "page_id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "admin_access",
+          "data_type": "boolean"
+        },
+        {
+          "column_name": "creator_access",
+          "data_type": "boolean"
+        },
+        {
+          "column_name": "user_access",
+          "data_type": "boolean"
+        },
+        {
+          "column_name": "guest_access",
+          "data_type": "boolean"
+        },
+        {
+          "column_name": "created_at",
+          "data_type": "timestamp without time zone"
+        },
+        {
+          "column_name": "updated_at",
+          "data_type": "timestamp without time zone"
+        }
+      ]
+    },
+    {
+      "name": "bass_coins_balance",
+      "records": 0,
+      "structure": [
+        {
+          "column_name": "id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "user_id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "balance",
+          "data_type": "numeric"
+        },
+        {
+          "column_name": "last_earned_at",
+          "data_type": "timestamp without time zone"
+        },
+        {
+          "column_name": "today_earned",
+          "data_type": "numeric"
+        },
+        {
+          "column_name": "updated_at",
+          "data_type": "timestamp without time zone"
+        }
+      ]
+    },
+    {
+      "name": "bass_coins_transactions",
+      "records": 72,
+      "structure": [
+        {
+          "column_name": "granted_by",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "created_at",
+          "data_type": "timestamp without time zone"
+        },
+        {
+          "column_name": "id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "feature_id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "user_id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "amount",
+          "data_type": "numeric"
+        },
+        {
+          "column_name": "reason",
+          "data_type": "text"
+        },
+        {
+          "column_name": "description",
+          "data_type": "text"
+        },
+        {
+          "column_name": "transaction_type",
+          "data_type": "text"
+        }
+      ]
+    },
+    {
+      "name": "bass_coins_settings",
+      "records": 1,
+      "structure": [
+        {
+          "column_name": "id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "max_daily_earnings",
+          "data_type": "numeric"
+        },
+        {
+          "column_name": "default_feature_reward",
+          "data_type": "numeric"
+        },
+        {
+          "column_name": "reward_multiplier",
+          "data_type": "numeric"
+        },
+        {
+          "column_name": "updated_at",
+          "data_type": "timestamp without time zone"
+        },
+        {
+          "column_name": "updated_by",
+          "data_type": "integer"
+        }
+      ]
+    },
+    {
+      "name": "bass_coins_feature_rewards",
+      "records": 4,
+      "structure": [
+        {
+          "column_name": "id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "feature_id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "reward_amount",
+          "data_type": "numeric"
+        },
+        {
+          "column_name": "is_active",
+          "data_type": "boolean"
+        },
+        {
+          "column_name": "cooldown_minutes",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "updated_at",
+          "data_type": "timestamp without time zone"
+        }
+      ]
+    },
+    {
+      "name": "creator_verification_requests",
+      "records": 4,
+      "structure": [
+        {
+          "column_name": "id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "user_id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "creator_id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "verification_data",
+          "data_type": "jsonb"
+        },
+        {
+          "column_name": "deleted",
+          "data_type": "boolean"
+        },
+        {
+          "column_name": "admin_approved_by",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "admin_approved_at",
+          "data_type": "timestamp with time zone"
+        },
+        {
+          "column_name": "admin_rejected_by",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "admin_rejected_at",
+          "data_type": "timestamp with time zone"
+        },
+        {
+          "column_name": "social_media_links",
+          "data_type": "json"
+        },
+        {
+          "column_name": "verified_at",
+          "data_type": "timestamp without time zone"
+        },
+        {
+          "column_name": "rejected_at",
+          "data_type": "timestamp without time zone"
+        },
+        {
+          "column_name": "created_at",
+          "data_type": "timestamp without time zone"
+        },
+        {
+          "column_name": "updated_at",
+          "data_type": "timestamp without time zone"
+        },
+        {
+          "column_name": "expired_at",
+          "data_type": "timestamp without time zone"
+        },
+        {
+          "column_name": "geo_location",
+          "data_type": "jsonb"
+        },
+        {
+          "column_name": "attempt_count",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "last_attempt_at",
+          "data_type": "timestamp without time zone"
+        },
+        {
+          "column_name": "verification_code",
+          "data_type": "text"
+        },
+        {
+          "column_name": "status",
+          "data_type": "text"
+        },
+        {
+          "column_name": "ip_address",
+          "data_type": "text"
+        },
+        {
+          "column_name": "admin_notes",
+          "data_type": "text"
+        },
+        {
+          "column_name": "user_agent",
+          "data_type": "text"
+        },
+        {
+          "column_name": "failure_reason",
+          "data_type": "text"
+        }
+      ]
+    },
+    {
+      "name": "notifications",
+      "records": 16,
+      "structure": [
+        {
+          "column_name": "metadata",
+          "data_type": "jsonb"
+        },
+        {
+          "column_name": "created_at",
+          "data_type": "timestamp with time zone"
+        },
+        {
+          "column_name": "user_id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "is_read",
+          "data_type": "boolean"
+        },
+        {
+          "column_name": "message",
+          "data_type": "text"
+        },
+        {
+          "column_name": "type",
+          "data_type": "text"
+        }
+      ]
+    },
+    {
+      "name": "site_settings",
+      "records": 8,
+      "structure": [
+        {
+          "column_name": "updated_by",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "maintenance_mode",
+          "data_type": "boolean"
+        },
+        {
+          "column_name": "id",
+          "data_type": "integer"
+        },
+        {
+          "column_name": "registration_enabled",
+          "data_type": "boolean"
+        },
+        {
+          "column_name": "cache_enabled",
+          "data_type": "boolean"
+        },
+        {
+          "column_name": "created_at",
+          "data_type": "timestamp without time zone"
+        },
+        {
+          "column_name": "updated_at",
+          "data_type": "timestamp without time zone"
+        },
+        {
+          "column_name": "maintenance_message",
+          "data_type": "text"
+        }
+      ]
+    }
+  ],
+  "totalRecords": 4609
+}

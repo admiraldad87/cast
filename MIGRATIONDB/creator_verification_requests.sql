@@ -1,5 +1,5 @@
 -- Table: creator_verification_requests
--- Rows: 2
+-- Rows: 4
 
 ALTER TABLE creator_verification_requests DISABLE TRIGGER ALL;
 TRUNCATE TABLE creator_verification_requests CASCADE;
@@ -9,5 +9,7 @@ INSERT INTO creator_verification_requests (id, user_id, creator_id, verification
 
 TikTok verification checked on 3/31/2025, 9:52:53 PM:
 Verification code "FSVC-a1b2c3d4" found in TikTok profile @fishnrepeatofficial', 'Mozilla/5.0 (Test UserAgent)', NULL);
+INSERT INTO creator_verification_requests (id, user_id, creator_id, verification_data, deleted, admin_approved_by, admin_approved_at, admin_rejected_by, admin_rejected_at, social_media_links, verified_at, rejected_at, created_at, updated_at, expired_at, geo_location, attempt_count, last_attempt_at, verification_code, status, ip_address, admin_notes, user_agent, failure_reason) VALUES (3, 16, 7, '{}', false, NULL, NULL, NULL, NULL, '{"tiktok":"https://www.tiktok.com/@copleyinthecreek?_t=ZP-8vO5vg4nZp0&_r=1"}', NULL, NULL, '2025-04-09T11:15:38.987Z', '2025-04-09T11:15:38.987Z', '2025-04-19T11:15:38.987Z', '{"ip":"65.24.100.112","timestamp":"2025-04-09T11:19:45.592Z"}', 5, '2025-04-09T11:19:45.623Z', 'FSVC-BCCB9A22', 'pending', '65.24.100.112', NULL, 'Mozilla/5.0 (Linux; Android 14; SM-S906U Build/UP1A.231005.007; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/134.0.6998.135 Mobile Safari/537.36', NULL);
+INSERT INTO creator_verification_requests (id, user_id, creator_id, verification_data, deleted, admin_approved_by, admin_approved_at, admin_rejected_by, admin_rejected_at, social_media_links, verified_at, rejected_at, created_at, updated_at, expired_at, geo_location, attempt_count, last_attempt_at, verification_code, status, ip_address, admin_notes, user_agent, failure_reason) VALUES (4, 17, 5, '{}', false, NULL, NULL, NULL, NULL, '{"tiktok":"https://www.tiktok.com/@mattsfishinmission?_t=ZP-8vP0JBvI3mJ&_r=1"}', NULL, NULL, '2025-04-10T00:04:23.341Z', '2025-04-10T00:04:23.341Z', '2025-04-20T00:04:23.341Z', '{}', 0, NULL, 'FSVC-96C66D4F', 'pending', NULL, NULL, NULL, NULL);
 
 ALTER TABLE creator_verification_requests ENABLE TRIGGER ALL;
