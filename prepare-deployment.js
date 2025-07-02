@@ -423,7 +423,7 @@ async function prepareDeployment() {
       version: packageData.version,
       type: packageData.type,
       scripts: {
-        "start": "NODE_ENV=production node server/index.js"
+        "start": "NODE_ENV=production node server/start.js"
       },
       dependencies: {
         ...packageData.dependencies,
@@ -440,39 +440,39 @@ async function prepareDeployment() {
     );
     console.log('✅ Created package.json for deployment');
 
-    // Step 8.5: Create ES module loader for compatibility
-    console.log('📝 Creating ES module loader...');
-    const loaderContent = `// ES Module loader for deployment compatibility
-export async function resolve(specifier, context, defaultResolve) {
-  // Handle pg module compatibility
-  if (specifier === 'pg') {
-    return {
-      url: new URL('pg', import.meta.url).href,
-      format: 'module'
-    };
-  }
-  
-  return defaultResolve(specifier, context);
-}
+    // Step 8.5: Create a production-optimized entry point that uses proper ES module imports
+    console.log('📝 Creating production entry point...');
+    const productionEntry = `// Production server entry point with proper ES module compatibility
+import 'dotenv/config';
+import path from 'path';
+import { fileURLToPath } from 'url';
 
-export async function load(url, context, defaultLoad) {
-  // Handle CommonJS modules that need ES module compatibility
-  if (url.includes('node_modules/pg/')) {
-    const result = await defaultLoad(url, context);
-    if (result.format === 'commonjs') {
-      return {
-        format: 'module',
-        source: result.source
-      };
-    }
-  }
-  
-  return defaultLoad(url, context);
-}
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+// Set production environment
+process.env.NODE_ENV = 'production';
+
+// Set port for production
+process.env.PORT = process.env.PORT || '5001';
+
+console.log('🚀 Starting OurCasts server in production mode...');
+console.log('📁 Working directory:', process.cwd());
+console.log('🔧 Environment:', process.env.NODE_ENV);
+console.log('🌐 Port:', process.env.PORT);
+
+// Import the main server module
+import('./index.js')
+  .then(() => {
+    console.log('✅ Production server started successfully');
+  })
+  .catch(err => {
+    console.error('❌ Failed to start production server:', err);
+    process.exit(1);
+  });
 `;
     
-    await fs.writeFile(path.join(__dirname, 'dist', 'loader.mjs'), loaderContent);
-    console.log('✅ Created ES module loader');
+    await fs.writeFile(path.join(__dirname, 'dist', 'server', 'start.js'), productionEntry);
+    console.log('✅ Created production entry point');
 
     // Step 9: Copy uploads directory if it exists
     try {
