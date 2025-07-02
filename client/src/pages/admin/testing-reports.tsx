@@ -163,15 +163,15 @@ export default function TestingReports() {
 
   const refreshAdminToken = async () => {
     try {
-      const response = await fetch('/api/login', {
+      const response = await fetch('/api/jwt-login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: 'admin', password: 'admin123' })
+        body: JSON.stringify({ username: 'admin', password: 'admin135!' })
       });
       
       if (response.ok) {
         const data = await response.json();
-        if (data.token) {
+        if (data.success && data.token) {
           localStorage.setItem('authToken', data.token);
           return data.token;
         }
