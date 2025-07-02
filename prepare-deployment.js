@@ -115,8 +115,9 @@ async function prepareDeployment() {
 "import { Strategy as LocalStrategy } from \"passport-local\";\n" +
 "import createMemoryStore from 'memorystore';\n" +
 "import cors from 'cors';\n" +
-"import { drizzle } from 'drizzle-orm/node-postgres';\n" +
-"import { Pool } from 'pg';\n" +
+"import { drizzle } from 'drizzle-orm/neon-serverless';\n" +
+"import { Pool, neonConfig } from '@neondatabase/serverless';\n" +
+"import ws from 'ws';\n" +
 "import { scrypt, randomBytes, timingSafeEqual } from 'crypto';\n" +
 "import { promisify } from 'util';\n" +
 
@@ -196,11 +197,26 @@ async function prepareDeployment() {
 "app.use(passport.initialize());\n" +
 "app.use(passport.session());\n" +
 "\n" +
-"// Connect to database\n" +
-"const pool = new Pool({\n" +
+"// Connect to database with Neon serverless configuration\n" +
+"neonConfig.webSocketConstructor = ws;\n" +
+"\n" +
+"if (!process.env.DATABASE_URL) {\n" +
+"  throw new Error('DATABASE_URL must be set. Did you forget to provision a database?');\n" +
+"}\n" +
+"\n" +
+"// Create SSL options based on environment\n" +
+"const sslOptions = process.env.NODE_ENV === 'production' \n" +
+"  ? { rejectUnauthorized: false } \n" +
+"  : false;\n" +
+"\n" +
+"// Create pool with proper SSL configuration\n" +
+"const pool = new Pool({ \n" +
 "  connectionString: process.env.DATABASE_URL,\n" +
+"  ssl: sslOptions\n" +
 "});\n" +
-"const db = drizzle(pool);\n" +
+"\n" +
+"// Initialize Drizzle ORM with our schema\n" +
+"const db = drizzle({ client: pool });\n" +
 "\n" +
 "// Set up passport serialization (minimal version)\n" +
 "passport.serializeUser((user, done) => {\n" +
@@ -409,7 +425,10 @@ async function prepareDeployment() {
       scripts: {
         "start": "NODE_ENV=production node server/index.js"
       },
-      dependencies: packageData.dependencies,
+      dependencies: {
+        ...packageData.dependencies,
+        "@neondatabase/serverless": "^0.10.1"
+      },
       engines: {
         node: ">=18.0.0"
       }
@@ -419,6 +438,41 @@ async function prepareDeployment() {
       path.join(__dirname, 'dist', 'package.json'),
       JSON.stringify(deployPackage, null, 2)
     );
+    console.log('✅ Created package.json for deployment');
+
+    // Step 8.5: Create ES module loader for compatibility
+    console.log('📝 Creating ES module loader...');
+    const loaderContent = `// ES Module loader for deployment compatibility
+export async function resolve(specifier, context, defaultResolve) {
+  // Handle pg module compatibility
+  if (specifier === 'pg') {
+    return {
+      url: new URL('pg', import.meta.url).href,
+      format: 'module'
+    };
+  }
+  
+  return defaultResolve(specifier, context);
+}
+
+export async function load(url, context, defaultLoad) {
+  // Handle CommonJS modules that need ES module compatibility
+  if (url.includes('node_modules/pg/')) {
+    const result = await defaultLoad(url, context);
+    if (result.format === 'commonjs') {
+      return {
+        format: 'module',
+        source: result.source
+      };
+    }
+  }
+  
+  return defaultLoad(url, context);
+}
+`;
+    
+    await fs.writeFile(path.join(__dirname, 'dist', 'loader.mjs'), loaderContent);
+    console.log('✅ Created ES module loader');
 
     // Step 9: Copy uploads directory if it exists
     try {
