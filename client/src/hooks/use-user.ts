@@ -84,58 +84,45 @@ const GUEST_USER: User = {
 
 async function fetchUser(): Promise<User | null> {
   try {
-    // Use our JWT authentication utility
     console.log("Fetching user from API endpoint: /api/user");
-
-    try {
-      // Import and use the JWT auth module
-      const jwtAuth = await import('../lib/jwt-auth');
-      
-      // Try to get the current user using JWT auth
-      const user = await jwtAuth.getCurrentUser();
-      console.log("User data received successfully");
-      return user;
-    } catch (jwtError) {
-      console.error("JWT auth failed, falling back to traditional approach:", jwtError);
-      
-      // Fallback to traditional fetch
-      const response = await fetch('/api/user', {
-        method: 'GET',
-        credentials: 'include',
-        headers: {
-          'Accept': 'application/json',
-          'X-Requested-With': 'XMLHttpRequest',
-          'Content-Type': 'application/json',
-          'X-API-Request': 'true'
-        }
-      });
-      
-      // Check for non-JSON response
-      const contentType = response.headers.get('content-type');
-      if (!contentType || !contentType.includes('application/json')) {
-        console.error("Non-JSON response from /api/user endpoint");
-        const content = await response.text();
-        console.error("Response content preview:", content.substring(0, 200));
-        
-        // Return guest user as fallback
-        console.log("Returning guest user as fallback due to non-JSON response");
-        return GUEST_USER;
+    
+    // Direct fetch without complex JWT module imports that cause loading issues
+    const response = await fetch('/api/user', {
+      method: 'GET',
+      credentials: 'include',
+      headers: {
+        'Accept': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+        'Content-Type': 'application/json',
+        'X-API-Request': 'true'
       }
+    });
+    
+    // Check for non-JSON response
+    const contentType = response.headers.get('content-type');
+    if (!contentType || !contentType.includes('application/json')) {
+      console.error("Non-JSON response from /api/user endpoint");
+      const content = await response.text();
+      console.error("Response content preview:", content.substring(0, 200));
       
-      if (response.status === 401) {
-        console.log("User is not authenticated, returning guest user");
-        return GUEST_USER;
-      }
-      
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      
-      // Parse and return the JSON data
-      const data = await response.json();
-      console.log("User data received successfully through traditional auth");
-      return data;
+      // Return guest user as fallback
+      console.log("Returning guest user as fallback due to non-JSON response");
+      return GUEST_USER;
     }
+    
+    if (response.status === 401) {
+      console.log("User is not authenticated, returning guest user");
+      return GUEST_USER;
+    }
+    
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    
+    // Parse and return the JSON data
+    const data = await response.json();
+    console.log("User data received successfully");
+    return data;
   } catch (error) {
     console.error("Error fetching user:", error);
     
