@@ -3,6 +3,7 @@ import { promises as fs } from "fs";
 import path from "path";
 import { globalDeduplicator } from "../utils/bug-deduplication.js";
 import Anthropic from '@anthropic-ai/sdk';
+import { jwtAuthMiddleware } from "../middleware/jwtAuthMiddleware";
 
 const router = Router();
 
@@ -48,10 +49,10 @@ const DEFAULT_MODEL_STR = "claude-sonnet-4-20250514";
 async function verifyBugFix(bug: any): Promise<{ isFixed: boolean; testResults: any; error?: string }> {
   try {
     console.log(`Verifying fix for bug: ${bug.id}`);
-    
+
     // Create a targeted test based on the bug details
     const testResult = await executeTargetedTest(bug);
-    
+
     return {
       isFixed: testResult.success,
       testResults: testResult,
@@ -79,10 +80,10 @@ async function executeTargetedTest(bug: any) {
           'Content-Type': 'application/json'
         }
       });
-      
+
       const expectedStatuses = bug.expectedStatus || [200];
       const isSuccess = expectedStatuses.includes(response.status);
-      
+
       return {
         success: isSuccess,
         status: response.status,
@@ -139,7 +140,7 @@ Format your response as JSON with keys: prompt, codeExample, steps, testingSteps
     });
 
     const suggestion = JSON.parse(response.content[0].text);
-    
+
     return {
       prompt: suggestion.prompt || 'Generate a fix for the reported issue based on the bug details provided.',
       codeExample: suggestion.codeExample,
@@ -166,7 +167,7 @@ function requireAdmin(req: any, res: any, next: any) {
 router.get("/reports", requireAdmin, async (req, res) => {
   try {
     const reportsDir = path.join(process.cwd(), "testing-reports");
-    
+
     // Check if directory exists
     try {
       await fs.access(reportsDir);
@@ -190,7 +191,7 @@ router.get("/reports", requireAdmin, async (req, res) => {
 
     const files = await fs.readdir(reportsDir);
     const reportFiles = files.filter(file => file.startsWith('report-') && file.endsWith('.json'));
-    
+
     const reports = [];
     let totalBugs = 0;
     let openBugs = 0;
@@ -202,7 +203,7 @@ router.get("/reports", requireAdmin, async (req, res) => {
         const filePath = path.join(reportsDir, file);
         const content = await fs.readFile(filePath, 'utf-8');
         const report = JSON.parse(content);
-        
+
         reports.push({
           id: report.id,
           filename: file,
@@ -218,14 +219,14 @@ router.get("/reports", requireAdmin, async (req, res) => {
         // Count bugs by status and severity
         if (report.bugs && Array.isArray(report.bugs)) {
           totalBugs += report.bugs.length;
-          
+
           report.bugs.forEach(bug => {
             if (bug.status === 'open') {
               openBugs++;
             } else if (bug.status === 'patched') {
               patchedBugs++;
             }
-            
+
             if (severityCounts[bug.severity]) {
               severityCounts[bug.severity]++;
             }
@@ -253,11 +254,11 @@ router.get("/reports", requireAdmin, async (req, res) => {
 });
 
 // Get execution status
-router.get("/execution-status", requireAdmin, async (req, res) => {
+router.get("/execution-status", jwtAuthMiddleware, requireAdmin, async (req, res) => {
   try {
     // Check if there's a running test process (simplified check)
     const statusFile = path.join(process.cwd(), "testing-reports", "execution-status.json");
-    
+
     try {
       const content = await fs.readFile(statusFile, 'utf-8');
       const status = JSON.parse(content);
@@ -283,10 +284,10 @@ router.get("/reports/:reportId", requireAdmin, async (req, res) => {
     const { reportId } = req.params;
     const reportsDir = path.join(process.cwd(), "testing-reports");
     const filePath = path.join(reportsDir, `${reportId}.json`);
-    
+
     const content = await fs.readFile(filePath, 'utf-8');
     const report = JSON.parse(content);
-    
+
     res.json(report);
   } catch (error) {
     console.error(`Error fetching report ${req.params.reportId}:`, error);
@@ -295,7 +296,7 @@ router.get("/reports/:reportId", requireAdmin, async (req, res) => {
 });
 
 // Get execution status
-router.get("/execution-status", requireAdmin, async (req, res) => {
+router.get("/execution-status", jwtAuthMiddleware, requireAdmin, async (req, res) => {
   res.json(executionStatus);
 });
 
@@ -303,7 +304,7 @@ router.get("/execution-status", requireAdmin, async (req, res) => {
 router.post("/run-manual-test", requireAdmin, async (req, res) => {
   try {
     const { testType, instructions } = req.body;
-    
+
     if (!testType || !instructions) {
       return res.status(400).json({ error: 'Test type and instructions are required' });
     }
@@ -315,16 +316,16 @@ router.post("/run-manual-test", requireAdmin, async (req, res) => {
     const testId = `manual-test-${Date.now()}`;
     executionStatus.isRunning = true;
     executionStatus.currentJobId = testId;
-    
+
     // Simulate test execution
     setTimeout(async () => {
       try {
         await initializeDeduplicator();
         const result = await executeManualTest({ testType, instructions });
-        
+
         // Remove duplicate bugs
         const deduplicationResult = globalDeduplicator.processBugReport(result.bugs);
-        
+
         // Create test report with deduplicated bugs
         const reportData = {
           id: testId,
@@ -351,7 +352,7 @@ router.post("/run-manual-test", requireAdmin, async (req, res) => {
         await fs.writeFile(reportPath, JSON.stringify(reportData, null, 2));
 
         manualTestResults.push(reportData);
-        
+
         executionStatus.isRunning = false;
         executionStatus.lastExecution = new Date();
         executionStatus.lastResult = {
@@ -393,17 +394,17 @@ router.post("/run-manual-test", requireAdmin, async (req, res) => {
 router.post("/bug-note", requireAdmin, async (req, res) => {
   try {
     const { bugId, reportFilename, note } = req.body;
-    
+
     if (!bugId || !reportFilename || !note) {
       return res.status(400).json({ error: 'Bug ID, report filename, and note are required' });
     }
 
     const reportsDir = path.join(process.cwd(), "testing-reports");
     const reportPath = path.join(reportsDir, reportFilename);
-    
+
     const reportContent = await fs.readFile(reportPath, 'utf-8');
     const report = JSON.parse(reportContent);
-    
+
     // Find and update the bug
     if (report.bugs) {
       const bug = report.bugs.find((b: any) => b.id === bugId);
@@ -413,11 +414,11 @@ router.post("/bug-note", requireAdmin, async (req, res) => {
           text: note,
           timestamp: new Date().toISOString()
         });
-        
+
         await fs.writeFile(reportPath, JSON.stringify(report, null, 2));
       }
     }
-    
+
     res.json({ success: true });
   } catch (error) {
     console.error('Bug note error:', error);
@@ -429,17 +430,17 @@ router.post("/bug-note", requireAdmin, async (req, res) => {
 router.post("/mark-fixed", requireAdmin, async (req, res) => {
   try {
     const { bugId, reportFilename, fixNotes } = req.body;
-    
+
     if (!bugId || !reportFilename || !fixNotes) {
       return res.status(400).json({ error: 'Bug ID, report filename, and fix notes are required' });
     }
 
     const reportsDir = path.join(process.cwd(), "testing-reports");
     const reportPath = path.join(reportsDir, reportFilename);
-    
+
     const reportContent = await fs.readFile(reportPath, 'utf-8');
     const report = JSON.parse(reportContent);
-    
+
     // Find and update the bug
     if (report.bugs) {
       const bug = report.bugs.find((b: any) => b.id === bugId);
@@ -447,16 +448,16 @@ router.post("/mark-fixed", requireAdmin, async (req, res) => {
         // Run verification and generate AI suggestions
         const verification = await verifyBugFix(bug);
         const fixSuggestion = await generateFixSuggestion(bug);
-        
+
         bug.status = 'fixed';
         bug.fixNotes = fixNotes;
         bug.fixedAt = new Date().toISOString();
         bug.verification = verification;
         bug.fixSuggestion = fixSuggestion;
         bug.verifiedAt = new Date().toISOString();
-        
+
         await fs.writeFile(reportPath, JSON.stringify(report, null, 2));
-        
+
         return res.json({ 
           success: true,
           verification: verification,
@@ -464,7 +465,7 @@ router.post("/mark-fixed", requireAdmin, async (req, res) => {
         });
       }
     }
-    
+
     res.json({ success: true });
   } catch (error) {
     console.error('Mark fixed error:', error);
@@ -477,47 +478,47 @@ router.patch("/reports/:reportId/bugs/:bugId", requireAdmin, async (req, res) =>
   try {
     const { reportId, bugId } = req.params;
     const { status, notes } = req.body;
-    
+
     console.log(`Updating bug ${bugId} in report ${reportId}:`, { status, notes });
-    
+
     const reportsDir = path.join(process.cwd(), "testing-reports");
     const files = await fs.readdir(reportsDir);
-    
+
     for (const file of files) {
       if (!file.endsWith('.json')) continue;
-      
+
       const filePath = path.join(reportsDir, file);
       const content = await fs.readFile(filePath, 'utf8');
       const report = JSON.parse(content);
-      
+
       if (report.id !== reportId) continue;
-      
+
       if (report.bugs) {
         const bugIndex = report.bugs.findIndex((b: any) => b.id === bugId);
         if (bugIndex !== -1) {
           const bug = report.bugs[bugIndex];
-          
+
           // If marking as fixed, run verification and generate suggestions
           if (status === 'fixed') {
             const verification = await verifyBugFix(bug);
             const fixSuggestion = await generateFixSuggestion(bug);
-            
+
             bug.verification = verification;
             bug.fixSuggestion = fixSuggestion;
             bug.verifiedAt = new Date().toISOString();
           }
-          
+
           if (status) bug.status = status;
           if (notes !== undefined) bug.notes = notes;
-          
+
           // Add timestamp for status changes
           if (status) {
             bug.lastUpdated = new Date().toISOString();
           }
-          
+
           await fs.writeFile(filePath, JSON.stringify(report, null, 2));
           console.log(`Bug ${bugId} updated successfully`);
-          
+
           return res.json({ 
             success: true,
             verification: bug.verification,
@@ -526,7 +527,7 @@ router.patch("/reports/:reportId/bugs/:bugId", requireAdmin, async (req, res) =>
         }
       }
     }
-    
+
     res.status(404).json({ error: 'Bug not found' });
   } catch (error) {
     console.error('Error updating bug:', error);
@@ -538,12 +539,12 @@ router.patch("/reports/:reportId/bugs/:bugId", requireAdmin, async (req, res) =>
 async function executeManualTest(config: any) {
   const { testType, instructions } = config;
   const startTime = Date.now();
-  
+
   // Simulate different test scenarios based on test type
   let bugs: any[] = [];
   let passed = 0;
   let failed = 0;
-  
+
   switch (testType) {
     case 'cast_creation':
       bugs = [
@@ -559,7 +560,7 @@ async function executeManualTest(config: any) {
       passed = 4;
       failed = 1;
       break;
-      
+
     case 'payment_systems':
       bugs = [
         {
@@ -574,7 +575,7 @@ async function executeManualTest(config: any) {
       passed = 6;
       failed = 2;
       break;
-      
+
     case 'comprehensive_endpoint_testing':
       bugs = [
         {
@@ -597,15 +598,15 @@ async function executeManualTest(config: any) {
       passed = 15;
       failed = 3;
       break;
-      
+
     default:
       passed = 5;
       failed = 0;
       break;
   }
-  
+
   const duration = Date.now() - startTime + Math.random() * 3000; // Add some realistic delay
-  
+
   return {
     bugs,
     passed,
@@ -615,3 +616,4 @@ async function executeManualTest(config: any) {
 }
 
 export { router as testingReportsRouter };
+`
