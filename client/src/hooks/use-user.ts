@@ -145,20 +145,23 @@ export function useUser() {
 
   const loginMutation = useMutation({
     mutationFn: async (userData: Pick<User, 'username' | 'password'>) => {
-      // Use our JWT authentication utility
-      console.log("Making login request using JWT authentication");
+      console.log("Making login request");
       
-      try {
-        // Import and use the JWT auth module
-        const jwtAuth = await import('../lib/jwt-auth');
-        
-        // This will try JWT auth first, then fall back to traditional login
-        const result = await jwtAuth.login(userData.username, userData.password);
-        return result;
-      } catch (error) {
-        console.error("Login error:", error);
-        throw error;
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        body: JSON.stringify(userData),
+        credentials: 'include',
+      });
+      
+      if (!response.ok) {
+        throw new Error('Login failed');
       }
+      
+      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['user'] });
@@ -178,19 +181,18 @@ export function useUser() {
 
   const logoutMutation = useMutation({
     mutationFn: async () => {
-      // Use our JWT authentication utility
-      console.log("Making logout request using JWT authentication");
+      console.log("Making logout request");
       
-      try {
-        // Import and use the JWT auth module
-        const jwtAuth = await import('../lib/jwt-auth');
-        
-        // Logs out from both JWT and traditional methods
-        return await jwtAuth.logout();
-      } catch (error) {
-        console.error("Logout error:", error);
-        throw error;
+      const response = await fetch('/api/auth/logout', {
+        method: 'POST',
+        credentials: 'include',
+      });
+      
+      if (!response.ok) {
+        throw new Error('Logout failed');
       }
+      
+      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['user'] });
