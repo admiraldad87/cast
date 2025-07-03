@@ -78,72 +78,88 @@ export default function CreekCard({ creek, measurements, favoriteId, className =
   return (
     <div
       key={favoriteId || creek.id}
-      className={`bg-card border rounded-lg p-3 shadow-sm hover:shadow-md hover:border-primary/50 transition-all duration-200 flex-shrink-0 w-[280px] flex-none flex flex-col min-h-[220px] ${className}`}
+      className={`bg-card border rounded-lg p-5 shadow-sm hover:shadow-md hover:border-primary/50 transition-all duration-200 flex-shrink-0 w-[300px] flex-none flex flex-col min-h-[240px] ${className}`}
     >
-      <div className="mb-2">
-        <h3 className="font-semibold truncate">
-          {creek.name}
-          {creek.metadata?.cached && (
-            <span className="text-xs text-yellow-500 ml-2">(Using cached data)</span>
-          )}
-        </h3>
-        <div className="text-xs text-muted-foreground">
-          {creek.county ? `${creek.county.countyName}` : 'Unknown location'}
+      {/* Header Section */}
+      <div className="mb-4">
+        <div className="flex items-start justify-between gap-2 mb-2">
+          <h3 className="font-semibold text-lg leading-tight flex-1">
+            {creek.name}
+            {creek.metadata?.cached && (
+              <span className="text-xs text-yellow-500 ml-2">(Using cached data)</span>
+            )}
+          </h3>
+          <CreekWeatherIcon 
+            metadata={creek.metadata} 
+            baselineDepth={creek.baselineDepth ? parseFloat(creek.baselineDepth.toString()) : null}
+            baselineFlow={creek.baselineFlow ? parseFloat(creek.baselineFlow.toString()) : null}
+            showLabel={false}
+            className="h-5 w-5 flex-shrink-0"
+          />
+        </div>
+        <div className="text-sm text-muted-foreground">
+          {creek.county ? `${creek.county.countyName}, ${creek.county.stateName}` : 'Unknown location'}
         </div>
       </div>
 
-      <div className="flex items-center justify-end gap-3 -mt-2 mb-1 pr-4">
-        <CreekWeatherIcon 
-          metadata={creek.metadata} 
-          baselineDepth={creek.baselineDepth ? parseFloat(creek.baselineDepth.toString()) : null}
-          baselineFlow={creek.baselineFlow ? parseFloat(creek.baselineFlow.toString()) : null}
-          showLabel={true}
-        />
-      </div>
-
-      
-
-      {/* Favorite Avatars Display */}
-      <div className="mt-3 mb-1">
-        <FavoriteAvatars creekId={creek.id} />
-      </div>
-
-      {/* Creek measurements with icons - make depth more prominent */}
-      <div className="flex items-center justify-between gap-2">
+      {/* Prominent Flow and Depth Display */}
+      <div className="mb-4 space-y-3 flex-1">
         {displayMeasurements.depth && (
-          <div className="flex items-center gap-1 bg-blue-50 dark:bg-blue-950/30 px-2 py-1 rounded">
-            <Waves className="h-3 w-3 text-blue-500" />
-            <span className="text-sm font-semibold text-blue-700 dark:text-blue-300">
-              {displayMeasurements.depth} ft
-            </span>
+          <div className="bg-blue-50 dark:bg-blue-950/30 px-4 py-3 rounded-lg border border-blue-200 dark:border-blue-800">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Waves className="h-4 w-4 text-blue-500" />
+                <span className="text-sm font-medium text-blue-600 dark:text-blue-400">Creek Depth</span>
+              </div>
+              <span className="text-xl font-bold text-blue-700 dark:text-blue-300">
+                {displayMeasurements.depth} ft
+              </span>
+            </div>
           </div>
         )}
 
         {displayMeasurements.flow && (
-          <div className="flex items-center gap-1 bg-green-50 dark:bg-green-950/30 px-2 py-1 rounded">
-            <Zap className="h-3 w-3 text-green-500" />
-            <span className="text-xs font-medium text-green-700 dark:text-green-300">
-              {displayMeasurements.flow} cfs
-            </span>
+          <div className="bg-green-50 dark:bg-green-950/30 px-4 py-3 rounded-lg border border-green-200 dark:border-green-800">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Zap className="h-4 w-4 text-green-500" />
+                <span className="text-sm font-medium text-green-600 dark:text-green-400">Flow Rate</span>
+              </div>
+              <span className="text-xl font-bold text-green-700 dark:text-green-300">
+                {displayMeasurements.flow} cfs
+              </span>
+            </div>
+          </div>
+        )}
+
+        {!displayMeasurements.depth && !displayMeasurements.flow && (
+          <div className="bg-gray-50 dark:bg-gray-950/30 px-4 py-3 rounded-lg border border-gray-200 dark:border-gray-800">
+            <div className="text-center text-gray-500 dark:text-gray-400">
+              <span className="text-sm">No current data available</span>
+            </div>
           </div>
         )}
       </div>
 
-      <div className="flex justify-between items-center mt-auto pt-2 border-t">
-        <span className="text-xs text-muted-foreground">
+      {/* Favorite Avatars */}
+      <div className="mb-4">
+        <FavoriteAvatars creekId={creek.id} />
+      </div>
+
+      {/* Footer with timestamp and details button */}
+      <div className="flex justify-between items-center pt-3 border-t border-border/50">
+        <span className="text-xs text-muted-foreground flex-1 mr-2">
           {displayMeasurements.time 
-            ? new Date(displayMeasurements.time).toLocaleString() 
+            ? `Updated: ${new Date(displayMeasurements.time).toLocaleString()}` 
             : `Last Updated: ${new Date(creek.lastUpdated).toLocaleString()}`}
         </span>
 
-        <div className="flex">
-          <Link href={createCreekUrl(creek)}>
-            <Button variant="default" size="sm" className="h-6 px-2 text-xs flex items-center gap-1"> {/* Added styling for button */}
-              <ArrowRight className="h-3 w-3" /> {/* Reduced arrow size */}
-              Details
-            </Button>
-          </Link>
-        </div>
+        <Link href={createCreekUrl(creek)}>
+          <Button variant="default" size="sm" className="h-8 px-3 text-xs flex items-center gap-1.5">
+            <ArrowRight className="h-3 w-3" />
+            Details
+          </Button>
+        </Link>
       </div>
     </div>
   );

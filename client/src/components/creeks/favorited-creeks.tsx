@@ -43,9 +43,9 @@ export default function FavoritedCreeks({ userId }: { userId: number }) {
   // Scroll functions with slower, smoother animation
   const scrollLeft = () => {
     if (scrollContainerRef.current) {
-      // Scroll one card width (280px) plus gap (16px) with slower animation
+      // Scroll one card width (300px) plus gap (16px) with slower animation
       scrollContainerRef.current.scrollBy({ 
-        left: -(280 + 16), 
+        left: -(300 + 16), 
         behavior: 'smooth' 
       });
     }
@@ -53,9 +53,9 @@ export default function FavoritedCreeks({ userId }: { userId: number }) {
 
   const scrollRight = () => {
     if (scrollContainerRef.current) {
-      // Scroll one card width (280px) plus gap (16px) with slower animation
+      // Scroll one card width (300px) plus gap (16px) with slower animation
       scrollContainerRef.current.scrollBy({ 
-        left: (280 + 16), 
+        left: (300 + 16), 
         behavior: 'smooth' 
       });
     }

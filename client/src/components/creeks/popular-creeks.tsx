@@ -98,7 +98,7 @@ export default function PopularCreeks() {
                   key={creek.id}
                   creek={creek}
                   measurements={measurements}
-                  className="w-[280px] flex-none"
+                  className="w-[300px] flex-none"
                 />
               );
             })}
