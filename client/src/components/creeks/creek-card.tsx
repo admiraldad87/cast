@@ -101,20 +101,7 @@ export default function CreekCard({ creek, measurements, favoriteId, className =
         />
       </div>
 
-      <div className="flex flex-col gap-1 mt-2">
-        <div className="flex items-center space-x-1">
-          <span className="text-sm font-medium">Depth:</span>
-          <span className="text-lg font-semibold ml-1">
-            {displayMeasurements.depth ? `${displayMeasurements.depth} ft` : 'N/A'}
-          </span>
-        </div>
-        <div className="flex items-center space-x-1">
-          <span className="text-sm font-medium">Flow:</span>
-          <span className="text-lg font-semibold ml-1">
-            {displayMeasurements.flow ? `${displayMeasurements.flow} cfs` : 'N/A'}
-          </span>
-        </div>
-      </div>
+      
 
       {/* Favorite Avatars Display */}
       <div className="mt-3 mb-1">
