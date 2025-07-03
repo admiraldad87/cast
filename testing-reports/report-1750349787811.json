@@ -233,10 +233,13 @@
       "description": "Creek baseline depths (known missing) failed: 500 - {\"error\":\"Failed to fetch creek details\"}",
       "timestamp": "2025-06-19T16:16:26.966Z",
       "endpoint": "HTTP API",
-      "status": "open",
+      "status": "fixed",
       "reportedAt": "2025-06-19T16:16:26.966Z",
       "priority": "urgent",
-      "estimatedFixTime": "1-2 hours"
+      "estimatedFixTime": "1-2 hours",
+      "fixNotes": "agent fix",
+      "fixedAt": "2025-07-03T10:13:21.816Z",
+      "fixedBy": "admin"
     },
     {
       "id": "BUG-1750349787133-8hfpsh5na",
