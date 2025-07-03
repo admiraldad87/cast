@@ -367,7 +367,7 @@ export default function CreekCalculations({ creek }: CreekCalculationsProps) {
             </div>
             <div className="space-y-1">
               <div className="flex justify-between">
-                <span className="text-sm">Technical Score:</span>
+                <span className="text-sm">Hydraulic Assessment:</span>
                 <span className="font-medium">
                   {calculations.technicalScore ? `${calculations.technicalScore}/100` : 'N/A'}
                 </span>
