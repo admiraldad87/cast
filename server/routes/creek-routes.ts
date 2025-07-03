@@ -819,6 +819,51 @@ router.get('/api/creeks/:id/baseline', async (req, res) => {
   }
 });
 
+// Get detailed baseline depths for a creek (including metadata)
+router.get('/api/creeks/:id/baseline-depths', async (req, res) => {
+  try {
+    const creekId = parseInt(req.params.id);
+    
+    if (isNaN(creekId)) {
+      return res.status(400).json({ error: 'Invalid creek ID' });
+    }
+
+    const [creek] = await db
+      .select()
+      .from(creeks)
+      .where(eq(creeks.id, creekId))
+      .limit(1);
+
+    if (!creek) {
+      return res.status(404).json({ error: 'Creek not found' });
+    }
+
+    // Extract baseline data from metadata if available
+    let baselineData = {
+      depth: { mean: null, min: null, median: null },
+      flow: { mean: null, min: null, median: null }
+    };
+
+    if (creek.metadata) {
+      const metadata = creek.metadata as any;
+      baselineData = metadata?.baselineData || baselineData;
+    }
+
+    res.json({
+      creekId,
+      baselineDepth: creek.baselineDepth || baselineData.depth.mean || '0.0',
+      baselineFlow: creek.baselineFlow || baselineData.flow.mean || '0.0',
+      seasonalAverage: baselineData.depth.median || '0.0',
+      historicalLow: baselineData.depth.min || '0.0',
+      historicalHigh: baselineData.depth.mean || '0.0',
+      lastCalculated: creek.baselineLastUpdated || creek.lastUpdated || new Date()
+    });
+  } catch (error) {
+    logger.error('Error fetching creek baseline depths:', error);
+    res.status(500).json({ error: 'Failed to fetch creek baseline depths' });
+  }
+});
+
 // Creek pins routes (DEPRECATED)
 // These routes have been deprecated in favor of the favorites system
 // Commented out to prevent continued usage of the pins system
