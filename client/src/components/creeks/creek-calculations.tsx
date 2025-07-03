@@ -215,7 +215,7 @@ export default function CreekCalculations({ creek }: CreekCalculationsProps) {
       const velocityFps = currentValues.flow / area;
       const velocityMps = velocityFps * 0.3048; // Convert to m/s
       
-      result.velocityEstimate = velocityMps.toFixed(2);
+      result.velocityEstimate = `${velocityFps.toFixed(2)} fps (${velocityMps.toFixed(2)} m/s)`;
     }
     
     return result;
