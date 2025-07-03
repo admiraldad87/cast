@@ -32,14 +32,14 @@ export default function FavoritedCreeks({ userId }: { userId: number }) {
   const { data: favorites, isLoading, refetch } = useCreekFavorites(userId);
   const [orderedFavorites, setOrderedFavorites] = useState<any[]>([]);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
-  
+
   // Initialize ordered favorites when data loads
   useEffect(() => {
     if (favorites && favorites.length > 0) {
       setOrderedFavorites([...favorites]);
     }
   }, [favorites]);
-  
+
   // Scroll functions with slower, smoother animation
   const scrollLeft = () => {
     if (scrollContainerRef.current) {
@@ -60,15 +60,15 @@ export default function FavoritedCreeks({ userId }: { userId: number }) {
       });
     }
   };
-  
+
   // Helper function to get status color based on current vs baseline
   const getStatusColor = (current: number | null | undefined, baseline: number | null | undefined) => {
     if (current === null || current === undefined || baseline === null || baseline === undefined) {
       return 'bg-gray-300'; // No data
     }
-    
+
     const percentDifference = ((current - baseline) / baseline) * 100;
-    
+
     if (percentDifference > 30) return 'bg-red-500'; // High
     if (percentDifference < -30) return 'bg-yellow-500'; // Low
     return 'bg-green-500'; // Normal
@@ -81,9 +81,9 @@ export default function FavoritedCreeks({ userId }: { userId: number }) {
       flow: null as string | null,
       time: null as string | null
     };
-    
+
     if (!creek.metadata?.value?.timeSeries) return measurements;
-    
+
     // Find the most recent gage height series using variable code (more reliable)
     const gageHeightSeries = creek.metadata.value.timeSeries
       .filter((series: any) => {
@@ -96,7 +96,7 @@ export default function FavoritedCreeks({ userId }: { userId: number }) {
         const bTime = b.values?.[0]?.value?.[0]?.dateTime;
         return new Date(bTime).getTime() - new Date(aTime).getTime();
       })[0];
-    
+
     // Find the most recent flow series using variable code (more reliable)
     const flowSeries = creek.metadata.value.timeSeries
       .filter((series: any) => {
@@ -109,44 +109,44 @@ export default function FavoritedCreeks({ userId }: { userId: number }) {
         const bTime = b.values?.[0]?.value?.[0]?.dateTime;
         return new Date(bTime).getTime() - new Date(aTime).getTime();
       })[0];
-    
+
     // Process gage height data if available
     if (gageHeightSeries) {
       const values = gageHeightSeries.values?.[0]?.value || [];
       const rawValue = values.length > 0 ? values[0].value : null;
       const timeStamp = values.length > 0 ? values[0].dateTime : null;
-      
+
       if (rawValue !== null) {
         const numValue = parseFloat(rawValue as string);
         if (!isNaN(numValue)) {
           measurements.depth = numValue.toFixed(1);
         }
       }
-      
+
       if (timeStamp) {
         measurements.time = timeStamp;
       }
     }
-    
+
     // Process flow data if available
     if (flowSeries) {
       const values = flowSeries.values?.[0]?.value || [];
       const rawValue = values.length > 0 ? values[0].value : null;
       const timeStamp = values.length > 0 ? values[0].dateTime : null;
-      
+
       if (rawValue !== null) {
         const numValue = parseFloat(rawValue as string);
         if (!isNaN(numValue)) {
           measurements.flow = numValue.toFixed(1);
         }
       }
-      
+
       // Only update time if we don't already have it from gage height
       if (timeStamp && !measurements.time) {
         measurements.time = timeStamp;
       }
     }
-    
+
     return measurements;
   };
 
@@ -201,7 +201,7 @@ export default function FavoritedCreeks({ userId }: { userId: number }) {
           Refresh
         </Button>
       </div>
-      
+
       <div className="relative">
         {/* Navigation buttons */}
         {orderedFavorites.length > 1 && (
@@ -213,7 +213,7 @@ export default function FavoritedCreeks({ userId }: { userId: number }) {
             >
               <ChevronLeftIcon className="h-5 w-5" />
             </Button>
-            
+
             <Button 
               className="absolute right-0 top-1/2 -translate-y-1/2 z-10 h-9 w-9 rounded-full p-0 bg-background/90 shadow-md border hover:bg-background hover:border-primary"
               onClick={scrollRight}
@@ -223,7 +223,7 @@ export default function FavoritedCreeks({ userId }: { userId: number }) {
             </Button>
           </>
         )}
-        
+
         {/* Scrollable container with padding for navigation buttons */}
         <div 
           ref={scrollContainerRef}
@@ -234,7 +234,7 @@ export default function FavoritedCreeks({ userId }: { userId: number }) {
             {orderedFavorites.map((favorite: any) => {
               const creek = favorite.creek;
               const measurements = getLatestMeasurements(creek);
-              
+
               return (
                 <div key={favorite.id}>
                   <CreekCard 
@@ -242,6 +242,35 @@ export default function FavoritedCreeks({ userId }: { userId: number }) {
                     measurements={measurements}
                     favoriteId={favorite.id}
                   />
+                  {/* Latest Measurements - Make depth prominent */}
+                  <div className="text-xs space-y-2">
+                    {(() => {
+                      const measurements = getLatestMeasurements(favorite.creek);
+                      return (
+                        <>
+                          {measurements.depth && (
+                            <div className="bg-blue-50 dark:bg-blue-950/30 px-2 py-1 rounded border border-blue-200 dark:border-blue-800">
+                              <div className="flex items-center justify-between">
+                                <span className="text-blue-600 dark:text-blue-400 font-medium">Creek Depth:</span>
+                                <span className="font-bold text-blue-700 dark:text-blue-300">{measurements.depth} ft</span>
+                              </div>
+                            </div>
+                          )}
+                          {measurements.flow && (
+                            <div className="flex items-center justify-between text-muted-foreground">
+                              <span>Flow:</span>
+                              <span className="font-medium">{measurements.flow} cfs</span>
+                            </div>
+                          )}
+                          {measurements.time && (
+                            <div className="text-xs opacity-75">
+                              Updated: {new Date(measurements.time).toLocaleString()}
+                            </div>
+                          )}
+                        </>
+                      );
+                    })()}
+                  </div>
                 </div>
               );
             })}

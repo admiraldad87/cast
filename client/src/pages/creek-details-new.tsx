@@ -594,7 +594,7 @@ export default function CreekDetailsNewPage() {
                       series?.variable?.variableCode?.[0]?.value === '00060'
                     );
                     
-                    // Extract current values
+                    // Extract current values with better error handling
                     const currentDepth = depthSeries?.values?.[0]?.value?.[0]?.value
                       ? parseFloat(depthSeries.values[0].value[0].value)
                       : null;
@@ -603,29 +603,77 @@ export default function CreekDetailsNewPage() {
                       ? parseFloat(flowSeries.values[0].value[0].value)
                       : null;
                     
-                    // Return component with measurements only
+                    const baselineDepth = creek.baselineDepth ? parseFloat(String(creek.baselineDepth)) : null;
+                    const baselineFlow = creek.baselineFlow ? parseFloat(String(creek.baselineFlow)) : null;
+                    
+                    // Calculate depth percentage for status
+                    const depthPercentage = currentDepth && baselineDepth 
+                      ? Math.round((currentDepth / baselineDepth) * 100)
+                      : null;
+                    
+                    const getDepthStatus = () => {
+                      if (!depthPercentage) return 'unknown';
+                      if (depthPercentage > 120) return 'high';
+                      if (depthPercentage < 80) return 'low';
+                      return 'normal';
+                    };
+                    
+                    const depthStatus = getDepthStatus();
+                    const statusColors = {
+                      high: 'text-blue-600',
+                      normal: 'text-green-600', 
+                      low: 'text-orange-600',
+                      unknown: 'text-gray-500'
+                    };
+                    
+                    // Return component with measurements
                     return (
-                      <div className="space-y-2 rounded-md bg-muted/30 p-3">
-                        <div className="grid grid-cols-2 gap-2">
-                          <div>
-                            <div className="font-medium text-xs text-muted-foreground">Current Depth:</div>
-                            <div className="font-semibold">{currentDepth !== null ? currentDepth.toFixed(2) : 'N/A'} ft</div>
-                          </div>
-                          <div>
-                            <div className="font-medium text-xs text-muted-foreground">Baseline Depth:</div>
-                            <div className="font-semibold">{creek.baselineDepth ? parseFloat(String(creek.baselineDepth)).toFixed(2) : 'N/A'} ft</div>
+                      <div className="space-y-3">
+                        {/* Prominent Depth Display */}
+                        <div className="rounded-lg border bg-card p-4">
+                          <div className="text-center">
+                            <div className="text-xs font-medium text-muted-foreground mb-1">Current Creek Depth</div>
+                            <div className={`text-2xl font-bold ${statusColors[depthStatus]}`}>
+                              {currentDepth !== null ? `${currentDepth.toFixed(2)} ft` : 'No Data'}
+                            </div>
+                            {depthPercentage && (
+                              <div className="text-xs text-muted-foreground mt-1">
+                                {depthPercentage}% of baseline ({depthStatus})
+                              </div>
+                            )}
                           </div>
                         </div>
                         
-                        <div className="grid grid-cols-2 gap-2">
-                          <div>
-                            <div className="font-medium text-xs text-muted-foreground">Current Flow:</div>
-                            <div className="font-semibold">{currentFlow !== null ? currentFlow.toFixed(2) : 'N/A'} cfs</div>
+                        {/* Detailed Measurements Grid */}
+                        <div className="space-y-2 rounded-md bg-muted/30 p-3">
+                          <div className="grid grid-cols-2 gap-2">
+                            <div>
+                              <div className="font-medium text-xs text-muted-foreground">Current Depth:</div>
+                              <div className="font-semibold">{currentDepth !== null ? currentDepth.toFixed(2) : 'N/A'} ft</div>
+                            </div>
+                            <div>
+                              <div className="font-medium text-xs text-muted-foreground">Baseline Depth:</div>
+                              <div className="font-semibold">{baselineDepth !== null ? baselineDepth.toFixed(2) : 'N/A'} ft</div>
+                            </div>
                           </div>
-                          <div>
-                            <div className="font-medium text-xs text-muted-foreground">Baseline Flow:</div>
-                            <div className="font-semibold">{creek.baselineFlow ? parseFloat(String(creek.baselineFlow)).toFixed(2) : 'N/A'} cfs</div>
+                          
+                          <div className="grid grid-cols-2 gap-2">
+                            <div>
+                              <div className="font-medium text-xs text-muted-foreground">Current Flow:</div>
+                              <div className="font-semibold">{currentFlow !== null ? currentFlow.toFixed(2) : 'N/A'} cfs</div>
+                            </div>
+                            <div>
+                              <div className="font-medium text-xs text-muted-foreground">Baseline Flow:</div>
+                              <div className="font-semibold">{baselineFlow !== null ? baselineFlow.toFixed(2) : 'N/A'} cfs</div>
+                            </div>
                           </div>
+                          
+                          {/* Last Updated Info */}
+                          {creek.lastUpdated && (
+                            <div className="text-xs text-muted-foreground pt-2 border-t">
+                              Last updated: {new Date(creek.lastUpdated).toLocaleString()}
+                            </div>
+                          )}
                         </div>
                       </div>
                     );

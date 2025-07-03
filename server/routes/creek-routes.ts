@@ -723,6 +723,73 @@ router.post('/api/creeks/:id/refresh-baseline', checkPermission('manage-creek-da
   }
 });
 
+// Get creek depth data specifically
+router.get('/api/creeks/:id/depth', async (req, res) => {
+  try {
+    const creekId = parseInt(req.params.id);
+    
+    if (isNaN(creekId)) {
+      return res.status(400).json({ error: 'Invalid creek ID' });
+    }
+    
+    // Get the creek with current metadata and baseline data
+    const [creek] = await db
+      .select()
+      .from(creeks)
+      .where(eq(creeks.id, creekId));
+    
+    if (!creek) {
+      return res.status(404).json({ error: 'Creek not found' });
+    }
+    
+    // Extract current depth from metadata
+    let currentDepth = null;
+    let lastUpdated = creek.lastUpdated;
+    
+    if (creek.metadata && typeof creek.metadata === 'object') {
+      const metadata = creek.metadata as any;
+      const timeSeries = metadata?.value?.timeSeries || [];
+      
+      // Find depth data (USGS parameter code 00065)
+      const depthSeries = timeSeries.find((series: any) => 
+        series?.variable?.variableCode?.[0]?.value === '00065'
+      );
+      
+      if (depthSeries?.values?.[0]?.value?.[0]) {
+        currentDepth = parseFloat(depthSeries.values[0].value[0].value);
+        lastUpdated = new Date(depthSeries.values[0].value[0].dateTime);
+      }
+    }
+    
+    // Calculate status
+    const baselineDepth = creek.baselineDepth ? parseFloat(String(creek.baselineDepth)) : null;
+    let status = 'unknown';
+    let percentage = null;
+    
+    if (currentDepth && baselineDepth) {
+      percentage = Math.round((currentDepth / baselineDepth) * 100);
+      if (percentage > 120) status = 'high';
+      else if (percentage < 80) status = 'low';
+      else status = 'normal';
+    }
+    
+    res.json({
+      creekId,
+      name: creek.name,
+      usgsId: creek.usgsId,
+      currentDepth,
+      baselineDepth,
+      percentage,
+      status,
+      lastUpdated,
+      unit: 'ft'
+    });
+  } catch (error) {
+    logger.error('Error fetching creek depth data:', error);
+    res.status(500).json({ error: 'Failed to fetch creek depth data' });
+  }
+});
+
 // Get baseline information for a creek
 router.get('/api/creeks/:id/baseline', async (req, res) => {
   try {

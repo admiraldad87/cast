@@ -7,6 +7,7 @@ import FavoriteAvatars from '@/components/creeks/favorite-avatars';
 import { Link } from 'wouter';
 import { createCreekUrl } from '@/utils/url-helpers';
 import { useUser } from '@/hooks/use-user';
+import { Waves, Zap } from 'lucide-react';
 
 // Define common Creek type
 export type CreekCardProps = {
@@ -118,6 +119,27 @@ export default function CreekCard({ creek, measurements, favoriteId, className =
       {/* Favorite Avatars Display */}
       <div className="mt-3 mb-1">
         <FavoriteAvatars creekId={creek.id} />
+      </div>
+
+      {/* Creek measurements with icons - make depth more prominent */}
+      <div className="flex items-center justify-between gap-2">
+        {displayMeasurements.depth && (
+          <div className="flex items-center gap-1 bg-blue-50 dark:bg-blue-950/30 px-2 py-1 rounded">
+            <Waves className="h-3 w-3 text-blue-500" />
+            <span className="text-sm font-semibold text-blue-700 dark:text-blue-300">
+              {displayMeasurements.depth} ft
+            </span>
+          </div>
+        )}
+
+        {displayMeasurements.flow && (
+          <div className="flex items-center gap-1 bg-green-50 dark:bg-green-950/30 px-2 py-1 rounded">
+            <Zap className="h-3 w-3 text-green-500" />
+            <span className="text-xs font-medium text-green-700 dark:text-green-300">
+              {displayMeasurements.flow} cfs
+            </span>
+          </div>
+        )}
       </div>
 
       <div className="flex justify-between items-center mt-auto pt-2 border-t">
