@@ -190,6 +190,14 @@ ANTHROPIC_API_KEY=your_anthropic_key
   - Applied smart categorization: runs (15-20 cfs), branches (20-30 cfs), creeks (40-85 cfs), rivers (100-2500 cfs)
   - Enhanced depth baselines proportionally (1.8-8.5 ft range based on waterway classification)
   - All percentage calculations now show realistic values (typically 50-150% of baseline)
+- July 3, 2025. **MAJOR CODE CLEANUP** - Comprehensive removal of obsolete build scripts and documentation:
+  - Removed 80+ obsolete build, deployment, testing, and utility scripts (500KB+ of unused code)
+  - Deleted 15+ outdated documentation files including obsolete deployment guides
+  - Eliminated one-time database fix scripts that had already been executed
+  - Removed development proxy scripts and diagnostic tools no longer needed
+  - Cleaned up legacy deployment approaches superseded by verified production deployment process
+  - Project now contains only essential, actively used code reducing confusion and maintenance burden
+  - All cleanup documented in CODE_CLEANUP_AUDIT.md for future reference
 
 ## User Preferences
 
