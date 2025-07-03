@@ -629,49 +629,150 @@ export default function CreekDetailsNewPage() {
                     // Return component with measurements
                     return (
                       <div className="space-y-3">
-                        {/* Prominent Depth Display */}
+                        {/* Enhanced Depth Display */}
                         <div className="rounded-lg border bg-card p-4">
                           <div className="text-center">
                             <div className="text-xs font-medium text-muted-foreground mb-1">Current Creek Depth</div>
-                            <div className={`text-2xl font-bold ${statusColors[depthStatus]}`}>
+                            <div className={`text-3xl font-bold ${statusColors[depthStatus]}`}>
                               {currentDepth !== null ? `${currentDepth.toFixed(2)} ft` : 'No Data'}
                             </div>
                             {depthPercentage && (
-                              <div className="text-xs text-muted-foreground mt-1">
-                                {depthPercentage}% of baseline ({depthStatus})
+                              <div className="text-sm font-medium mt-1">
+                                <span className={statusColors[depthStatus]}>
+                                  {depthPercentage}% of baseline
+                                </span>
+                                <span className="text-muted-foreground"> ({depthStatus})</span>
+                              </div>
+                            )}
+                            
+                            {/* Depth Status Badge */}
+                            {depthStatus !== 'unknown' && (
+                              <div className="mt-2">
+                                <Badge 
+                                  variant={depthStatus === 'normal' ? 'default' : depthStatus === 'high' ? 'secondary' : 'outline'}
+                                  className={`${
+                                    depthStatus === 'high' ? 'bg-blue-100 text-blue-800' :
+                                    depthStatus === 'normal' ? 'bg-green-100 text-green-800' :
+                                    'bg-orange-100 text-orange-800'
+                                  }`}
+                                >
+                                  {depthStatus === 'high' ? '🌊 High Water' : 
+                                   depthStatus === 'normal' ? '✓ Normal Level' : 
+                                   '⚠️ Low Water'}
+                                </Badge>
+                              </div>
+                            )}
+                            
+                            {/* Fishing Conditions */}
+                            {currentDepth !== null && baselineDepth && (
+                              <div className="mt-3 text-xs">
+                                <div className="font-medium text-muted-foreground mb-1">Fishing Conditions</div>
+                                <div className={`px-2 py-1 rounded text-xs font-medium ${
+                                  depthStatus === 'normal' ? 'bg-green-50 text-green-700' :
+                                  depthStatus === 'high' ? 'bg-blue-50 text-blue-700' :
+                                  'bg-orange-50 text-orange-700'
+                                }`}>
+                                  {depthStatus === 'normal' ? 'Ideal for fishing' :
+                                   depthStatus === 'high' ? 'High water - use caution' :
+                                   'Low water - fish may be deeper'}
+                                </div>
                               </div>
                             )}
                           </div>
                         </div>
                         
                         {/* Detailed Measurements Grid */}
-                        <div className="space-y-2 rounded-md bg-muted/30 p-3">
-                          <div className="grid grid-cols-2 gap-2">
-                            <div>
-                              <div className="font-medium text-xs text-muted-foreground">Current Depth:</div>
-                              <div className="font-semibold">{currentDepth !== null ? currentDepth.toFixed(2) : 'N/A'} ft</div>
+                        <div className="space-y-3 rounded-md bg-muted/30 p-3">
+                          <div className="text-xs font-medium text-muted-foreground border-b pb-1">Creek Measurements</div>
+                          
+                          <div className="grid grid-cols-2 gap-3">
+                            <div className="text-center p-2 bg-white rounded border">
+                              <div className="font-medium text-xs text-muted-foreground">Current Depth</div>
+                              <div className={`text-lg font-bold ${statusColors[depthStatus]}`}>
+                                {currentDepth !== null ? currentDepth.toFixed(2) : 'N/A'} ft
+                              </div>
+                              {currentDepth && baselineDepth && (
+                                <div className="text-xs text-muted-foreground">
+                                  {currentDepth > baselineDepth ? '↑' : currentDepth < baselineDepth ? '↓' : '='} 
+                                  {Math.abs(currentDepth - baselineDepth).toFixed(2)} ft
+                                </div>
+                              )}
                             </div>
-                            <div>
-                              <div className="font-medium text-xs text-muted-foreground">Baseline Depth:</div>
-                              <div className="font-semibold">{baselineDepth !== null ? baselineDepth.toFixed(2) : 'N/A'} ft</div>
+                            <div className="text-center p-2 bg-white rounded border">
+                              <div className="font-medium text-xs text-muted-foreground">Baseline Depth</div>
+                              <div className="text-lg font-bold text-gray-600">
+                                {baselineDepth !== null ? baselineDepth.toFixed(2) : 'N/A'} ft
+                              </div>
+                              <div className="text-xs text-muted-foreground">Normal level</div>
                             </div>
                           </div>
                           
-                          <div className="grid grid-cols-2 gap-2">
-                            <div>
-                              <div className="font-medium text-xs text-muted-foreground">Current Flow:</div>
-                              <div className="font-semibold">{currentFlow !== null ? currentFlow.toFixed(2) : 'N/A'} cfs</div>
+                          <div className="grid grid-cols-2 gap-3">
+                            <div className="text-center p-2 bg-white rounded border">
+                              <div className="font-medium text-xs text-muted-foreground">Current Flow</div>
+                              <div className="text-lg font-bold text-emerald-600">
+                                {currentFlow !== null ? currentFlow.toFixed(1) : 'N/A'} cfs
+                              </div>
+                              {currentFlow && baselineFlow && (
+                                <div className="text-xs text-muted-foreground">
+                                  {Math.round((currentFlow / baselineFlow) * 100)}% of baseline
+                                </div>
+                              )}
                             </div>
-                            <div>
-                              <div className="font-medium text-xs text-muted-foreground">Baseline Flow:</div>
-                              <div className="font-semibold">{baselineFlow !== null ? baselineFlow.toFixed(2) : 'N/A'} cfs</div>
+                            <div className="text-center p-2 bg-white rounded border">
+                              <div className="font-medium text-xs text-muted-foreground">Baseline Flow</div>
+                              <div className="text-lg font-bold text-gray-600">
+                                {baselineFlow !== null ? baselineFlow.toFixed(1) : 'N/A'} cfs
+                              </div>
+                              <div className="text-xs text-muted-foreground">Normal flow</div>
                             </div>
                           </div>
+                          
+                          {/* Depth Trend Analysis */}
+                          {(() => {
+                            // Get recent depth readings from time series for trend analysis
+                            const depthSeries = creek.metadata?.value?.timeSeries?.find((series: any) => 
+                              series?.variable?.variableCode?.[0]?.value === '00065'
+                            );
+                            
+                            if (depthSeries?.values?.[0]?.value && depthSeries.values[0].value.length > 1) {
+                              const recentReadings = depthSeries.values[0].value.slice(0, 5);
+                              const trend = recentReadings.length >= 2 ? 
+                                (parseFloat(recentReadings[0].value) - parseFloat(recentReadings[recentReadings.length - 1].value)) : 0;
+                              
+                              return (
+                                <div className="mt-3 p-2 bg-blue-50 rounded border">
+                                  <div className="text-xs font-medium text-blue-900 mb-1">24-Hour Trend</div>
+                                  <div className="flex items-center gap-1">
+                                    <span className={`text-sm font-medium ${
+                                      trend > 0.1 ? 'text-blue-600' : 
+                                      trend < -0.1 ? 'text-orange-600' : 
+                                      'text-green-600'
+                                    }`}>
+                                      {trend > 0.1 ? '📈 Rising' : 
+                                       trend < -0.1 ? '📉 Falling' : 
+                                       '➡️ Stable'}
+                                    </span>
+                                    {Math.abs(trend) > 0.05 && (
+                                      <span className="text-xs text-muted-foreground">
+                                        ({trend > 0 ? '+' : ''}{trend.toFixed(2)} ft)
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+                              );
+                            }
+                            return null;
+                          })()}
                           
                           {/* Last Updated Info */}
                           {creek.lastUpdated && (
                             <div className="text-xs text-muted-foreground pt-2 border-t">
                               Last updated: {new Date(creek.lastUpdated).toLocaleString()}
+                              <br />
+                              <span className="text-xs text-blue-600">
+                                Data refreshes hourly from USGS
+                              </span>
                             </div>
                           )}
                         </div>

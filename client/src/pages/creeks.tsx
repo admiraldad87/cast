@@ -90,40 +90,11 @@ export default function CreeksPage() {
   // Use batch favorite query instead of individual queries
   const { data: batchFavorites, isLoading: favoritesLoading } = useBatchCreekFavorites(creekIds, userId);
 
-  // Error handling states
-  const searchError = searchResults?.error;
-  const creeksError = useCreeks().error;
-  
-  // State to track if we should show error
-  const [showError, setShowError] = useState(false);
-  
   // Loading state
   const isLoading = searchLoading || creeksLoading || favoritesLoading;
-  
-  // Calculate if there's an error to show
-  const hasError = !isLoading && (searchError || creeksError);
 
   // Calculate loading percentage for user feedback
   const [loadingPercentage, setLoadingPercentage] = useState(0);
-
-  // Effect to delay showing error state
-  useEffect(() => {
-    let errorTimer: NodeJS.Timeout;
-    
-    // If there's an error but we're not loading, start timer
-    if (hasError && !showError) {
-      errorTimer = setTimeout(() => {
-        setShowError(true);
-      }, 5000); // Wait 5 seconds before showing error
-    } else if (!hasError) {
-      // Reset error state when loading starts or data arrives
-      setShowError(false);
-    }
-    
-    return () => {
-      if (errorTimer) clearTimeout(errorTimer);
-    };
-  }, [hasError, isLoading]);
 
   useEffect(() => {
     let timeoutId: NodeJS.Timeout;
@@ -432,20 +403,119 @@ function CreekCard({ creek, userId }: { creek: any; userId: number }) {
           </div>
         </div>
 
-        <div className="mt-4 grid grid-cols-2 md:grid-cols-3 gap-4">
-          <div>
-            <span className="block text-sm text-muted-foreground">Last Updated</span>
-            <span className="text-sm">{new Date(creek.lastUpdated).toLocaleString()}</span>
-          </div>
-          <div>
-            <span className="block text-sm text-muted-foreground">Status</span>
-            <Badge variant={creek.active ? "default" : "secondary"}>
-              {creek.active ? "Active" : "Inactive"}
-            </Badge>
-          </div>
-          <div className="md:hidden">
-            <span className="block text-sm text-muted-foreground">USGS ID</span>
-            <span className="text-sm">{creek.usgsId}</span>
+        {/* Enhanced Depth and Flow Display */}
+        <div className="mt-4 space-y-3">
+          {/* Current Water Conditions - Prominent Display */}
+          {(() => {
+            // Extract current depth and flow from metadata
+            const depthSeries = creek.metadata?.value?.timeSeries?.find((series: any) => 
+              series?.variable?.variableCode?.[0]?.value === '00065'
+            );
+            const flowSeries = creek.metadata?.value?.timeSeries?.find((series: any) => 
+              series?.variable?.variableCode?.[0]?.value === '00060'
+            );
+            
+            const currentDepth = depthSeries?.values?.[0]?.value?.[0]?.value
+              ? parseFloat(depthSeries.values[0].value[0].value)
+              : null;
+            const currentFlow = flowSeries?.values?.[0]?.value?.[0]?.value
+              ? parseFloat(flowSeries.values[0].value[0].value)
+              : null;
+            
+            const baselineDepth = creek.baselineDepth ? parseFloat(String(creek.baselineDepth)) : null;
+            const baselineFlow = creek.baselineFlow ? parseFloat(String(creek.baselineFlow)) : null;
+            
+            // Calculate status
+            const depthPercentage = currentDepth && baselineDepth 
+              ? Math.round((currentDepth / baselineDepth) * 100)
+              : null;
+            
+            const getDepthStatus = () => {
+              if (!depthPercentage) return 'unknown';
+              if (depthPercentage > 120) return 'high';
+              if (depthPercentage < 80) return 'low';
+              return 'normal';
+            };
+            
+            const depthStatus = getDepthStatus();
+            
+            if (currentDepth || currentFlow) {
+              return (
+                <div className="bg-muted/30 rounded-lg p-3">
+                  <div className="text-sm font-medium text-muted-foreground mb-2">Current Conditions</div>
+                  <div className="grid grid-cols-2 gap-3">
+                    {currentDepth && (
+                      <div className="bg-white rounded border p-2 text-center">
+                        <div className="text-xs text-muted-foreground">Depth</div>
+                        <div className={`text-lg font-bold ${
+                          depthStatus === 'high' ? 'text-blue-600' :
+                          depthStatus === 'normal' ? 'text-green-600' :
+                          depthStatus === 'low' ? 'text-orange-600' :
+                          'text-gray-600'
+                        }`}>
+                          {currentDepth.toFixed(2)} ft
+                        </div>
+                        {depthPercentage && (
+                          <div className="text-xs text-muted-foreground">
+                            {depthPercentage}% baseline
+                          </div>
+                        )}
+                      </div>
+                    )}
+                    {currentFlow && (
+                      <div className="bg-white rounded border p-2 text-center">
+                        <div className="text-xs text-muted-foreground">Flow</div>
+                        <div className="text-lg font-bold text-emerald-600">
+                          {currentFlow.toFixed(1)} cfs
+                        </div>
+                        {currentFlow && baselineFlow && (
+                          <div className="text-xs text-muted-foreground">
+                            {Math.round((currentFlow / baselineFlow) * 100)}% baseline
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                  
+                  {/* Fishing Conditions Indicator */}
+                  {depthStatus !== 'unknown' && (
+                    <div className="mt-2 text-center">
+                      <Badge 
+                        variant="outline"
+                        className={`text-xs ${
+                          depthStatus === 'high' ? 'border-blue-200 text-blue-700 bg-blue-50' :
+                          depthStatus === 'normal' ? 'border-green-200 text-green-700 bg-green-50' :
+                          'border-orange-200 text-orange-700 bg-orange-50'
+                        }`}
+                      >
+                        {depthStatus === 'high' ? '🌊 High Water' : 
+                         depthStatus === 'normal' ? '✓ Good Conditions' : 
+                         '⚠️ Low Water'}
+                      </Badge>
+                    </div>
+                  )}
+                </div>
+              );
+            }
+            return null;
+          })()}
+          
+          {/* Basic Info Grid */}
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+            <div>
+              <span className="block text-sm text-muted-foreground">Last Updated</span>
+              <span className="text-sm">{new Date(creek.lastUpdated).toLocaleString()}</span>
+            </div>
+            <div>
+              <span className="block text-sm text-muted-foreground">Status</span>
+              <Badge variant={creek.active ? "default" : "secondary"}>
+                {creek.active ? "Active" : "Inactive"}
+              </Badge>
+            </div>
+            <div className="md:hidden">
+              <span className="block text-sm text-muted-foreground">USGS ID</span>
+              <span className="text-sm">{creek.usgsId}</span>
+            </div>
           </div>
         </div>
 
