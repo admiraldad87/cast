@@ -236,42 +236,12 @@ export default function FavoritedCreeks({ userId }: { userId: number }) {
               const measurements = getLatestMeasurements(creek);
 
               return (
-                <div key={favorite.id}>
-                  <CreekCard 
-                    creek={creek}
-                    measurements={measurements}
-                    favoriteId={favorite.id}
-                  />
-                  {/* Latest Measurements - Make depth prominent */}
-                  <div className="text-xs space-y-2">
-                    {(() => {
-                      const measurements = getLatestMeasurements(favorite.creek);
-                      return (
-                        <>
-                          {measurements.depth && (
-                            <div className="bg-blue-50 dark:bg-blue-950/30 px-2 py-1 rounded border border-blue-200 dark:border-blue-800">
-                              <div className="flex items-center justify-between">
-                                <span className="text-blue-600 dark:text-blue-400 font-medium">Creek Depth:</span>
-                                <span className="font-bold text-blue-700 dark:text-blue-300">{measurements.depth} ft</span>
-                              </div>
-                            </div>
-                          )}
-                          {measurements.flow && (
-                            <div className="flex items-center justify-between text-muted-foreground">
-                              <span>Flow:</span>
-                              <span className="font-medium">{measurements.flow} cfs</span>
-                            </div>
-                          )}
-                          {measurements.time && (
-                            <div className="text-xs opacity-75">
-                              Updated: {new Date(measurements.time).toLocaleString()}
-                            </div>
-                          )}
-                        </>
-                      );
-                    })()}
-                  </div>
-                </div>
+                <CreekCard 
+                  key={favorite.id}
+                  creek={creek}
+                  measurements={measurements}
+                  favoriteId={favorite.id}
+                />
               );
             })}
           </div>

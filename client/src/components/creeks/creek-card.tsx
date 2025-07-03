@@ -3,7 +3,6 @@ import { Button } from '@/components/ui/button';
 import { ExternalLinkIcon, ArrowRight } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import CreekWeatherIcon from '@/components/creeks/creek-weather-icon';
-import FavoriteAvatars from '@/components/creeks/favorite-avatars';
 import { Link } from 'wouter';
 import { createCreekUrl } from '@/utils/url-helpers';
 import { useUser } from '@/hooks/use-user';
@@ -117,9 +116,7 @@ export default function CreekCard({ creek, measurements, favoriteId, className =
       </div>
 
       {/* Favorite Avatars Display */}
-      <div className="mt-3 mb-1">
-        <FavoriteAvatars creekId={creek.id} />
-      </div>
+
 
       {/* Creek measurements with icons - make depth more prominent */}
       <div className="flex items-center justify-between gap-2">
