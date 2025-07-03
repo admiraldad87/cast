@@ -7,8 +7,14 @@ interface BassCoinsData {
   lastEarnedAt?: string;
 }
 
+import { useUser } from './use-user';
+
 export function useBassCoins() {
+  const { isLoggedIn, user } = useUser();
+  const isTrulyLoggedIn = isLoggedIn && user && user.id !== -1;
+  
   return useQuery<BassCoinsData>({
     queryKey: ['/api/user/bass-coins'],
+    enabled: isTrulyLoggedIn,
   });
 }

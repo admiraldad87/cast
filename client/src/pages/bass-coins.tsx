@@ -54,34 +54,37 @@ const BassCoinsPage: React.FC = () => {
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState('overview');
 
+  // Check if user is truly logged in (not guest)
+  const isTrulyLoggedIn = isLoggedIn && user && user.id !== -1;
+
   // Fetch balance
   const { data: balanceData, isLoading: isLoadingBalance } = useQuery({
     queryKey: ['/api/users/me/balance'],
-    enabled: isLoggedIn,
+    enabled: isTrulyLoggedIn,
   });
 
   // Fetch transactions
   const { data: transactionsData, isLoading: isLoadingTransactions } = useQuery({
     queryKey: ['/api/bass-coins/transactions'],
-    enabled: isLoggedIn,
+    enabled: isTrulyLoggedIn,
   });
 
   // Fetch achievements
   const { data: achievementsData, isLoading: isLoadingAchievements } = useQuery({
     queryKey: ['/api/bass-coins/achievements'],
-    enabled: isLoggedIn,
+    enabled: isTrulyLoggedIn,
   });
 
   // Fetch leaderboard (top 5 users only)
   const { data: leaderboardData, isLoading: isLoadingLeaderboard } = useQuery({
     queryKey: ['/api/bass-coins/leaderboard'],
-    enabled: activeTab === 'leaderboard' && isLoggedIn,
+    enabled: activeTab === 'leaderboard' && isTrulyLoggedIn,
   });
 
   // Fetch user rank (only if not excluded from leaderboard)
   const { data: userRankData, isLoading: isLoadingUserRank } = useQuery({
     queryKey: ['/api/bass-coins/leaderboard/user-rank'],
-    enabled: activeTab === 'leaderboard' && isLoggedIn,
+    enabled: activeTab === 'leaderboard' && isTrulyLoggedIn,
   });
 
   // Format number for display

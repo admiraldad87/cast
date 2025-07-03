@@ -107,7 +107,7 @@ interface BassCoinsDisplayProps {
 }
 
 export function BassCoinsDisplay({ compact = false, className = '' }: BassCoinsDisplayProps) {
-  const { isLoggedIn } = useUser();
+  const { isLoggedIn, user } = useUser();
   
   interface BalanceResponse {
     balance: number;
@@ -116,7 +116,7 @@ export function BassCoinsDisplay({ compact = false, className = '' }: BassCoinsD
   const { data, isLoading } = useQuery<BalanceResponse>({
     queryKey: ["/api/users/me/balance"],
     refetchInterval: 5000, // Check every 5 seconds for balance changes
-    enabled: isLoggedIn,
+    enabled: isLoggedIn && user && user.id !== -1, // Only fetch when truly logged in (not guest)
   });
   
   const [prevBalance, setPrevBalance] = useState<number | null>(null);

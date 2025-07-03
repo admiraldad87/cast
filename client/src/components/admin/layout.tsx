@@ -1,4 +1,4 @@
-import React, { ReactNode, useState } from 'react';
+import React, { ReactNode, useState, useEffect } from 'react';
 import { Link, useLocation } from 'wouter';
 import { Button } from '@/components/ui/button';
 import * as LucideIcons from 'lucide-react';
@@ -21,6 +21,7 @@ import * as Di from 'react-icons/di';
 import { cn } from "@/lib/utils";
 import { useMenu } from "@/hooks/use-menu";
 import { ChevronDown } from "lucide-react";
+import { useQueryClient } from '@tanstack/react-query';
 
 interface AdminLayoutProps {
   children: ReactNode;
@@ -38,6 +39,16 @@ export default function AdminLayout({ children, title, description }: AdminLayou
   const pathname = location;
   const [openStates, setOpenStates] = useState<MenuItemState>({});
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const queryClient = useQueryClient();
+
+  // Cancel any bass coins related queries in admin area to prevent 404/401 errors
+  useEffect(() => {
+    queryClient.cancelQueries({ queryKey: ['/api/users/me/balance'] });
+    queryClient.cancelQueries({ queryKey: ['/api/bass-coins/transactions'] });
+    queryClient.cancelQueries({ queryKey: ['/api/bass-coins/achievements'] });
+    queryClient.cancelQueries({ queryKey: ['/api/bass-coins/leaderboard'] });
+    queryClient.cancelQueries({ queryKey: ['/api/user/bass-coins'] });
+  }, [queryClient]);
 
   const ICON_FAMILIES = {
     Lucide: LucideIcons,
