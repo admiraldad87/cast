@@ -151,10 +151,13 @@
       "description": "Creek depth data failed: 404 - {\"error\":\"API endpoint not found\",\"message\":\"The requested endpoint / does not exist\",\"path\":\"/\",\"method\":\"GET\"}",
       "timestamp": "2025-06-19T17:16:05.514Z",
       "endpoint": "HTTP API",
-      "status": "open",
+      "status": "fixed",
       "reportedAt": "2025-06-19T17:16:05.514Z",
       "priority": "high",
-      "estimatedFixTime": "4-8 hours"
+      "estimatedFixTime": "4-8 hours",
+      "fixNotes": "Agent fix",
+      "fixedAt": "2025-07-03T10:12:05.046Z",
+      "fixedBy": "admin"
     },
     {
       "id": "BUG-1750353366342-bm0qhunxr",
