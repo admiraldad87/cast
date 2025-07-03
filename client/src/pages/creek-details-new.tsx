@@ -663,21 +663,7 @@ export default function CreekDetailsNewPage() {
                               </div>
                             )}
                             
-                            {/* Fishing Conditions */}
-                            {currentDepth !== null && baselineDepth && (
-                              <div className="mt-3 text-xs">
-                                <div className="font-medium text-muted-foreground mb-1">Fishing Conditions</div>
-                                <div className={`px-2 py-1 rounded text-xs font-medium ${
-                                  depthStatus === 'normal' ? 'bg-green-50 text-green-700' :
-                                  depthStatus === 'high' ? 'bg-blue-50 text-blue-700' :
-                                  'bg-orange-50 text-orange-700'
-                                }`}>
-                                  {depthStatus === 'normal' ? 'Ideal for fishing' :
-                                   depthStatus === 'high' ? 'High water - use caution' :
-                                   'Low water - fish may be deeper'}
-                                </div>
-                              </div>
-                            )}
+
                           </div>
                         </div>
                         
