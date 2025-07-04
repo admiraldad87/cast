@@ -1,3 +1,4 @@
+
 # UPDATED TODO LIST - Only Outstanding Items
 
 ## 🔴 CRITICAL ISSUES TO FIX
@@ -22,6 +23,10 @@
 - [ ] **Implement Proper Slug Generation** - Ensure all lure detail URLs use consistent SEO-friendly format
 - [ ] **Add URL Validation** - Validate and sanitize URL slugs for special characters
 
+### Testing & Quality Assurance
+- [ ] **Fix Testing Reports Dashboard** - Authentication issues with admin endpoints at `/admin/api/reports`
+- [ ] **Fix Token Refresh Mechanism** - Testing reports API endpoint failing due to auth issues
+
 ## 🟢 LOW PRIORITY / FUTURE ENHANCEMENTS
 
 ### Price Tracking System
@@ -34,24 +39,17 @@
 - [ ] **Add API Rate Limiting** - Protect against API abuse
 - [ ] **Add Data Validation** - Stronger input validation across all forms
 
----
-
-## ✅ COMPLETED ITEMS (Reference Only)
-
-- ✅ Fixed JWT authentication system across entire application
-- ✅ Fixed admin authentication middleware for lure routes  
-- ✅ Fixed /api/admin/lures endpoint authentication
-- ✅ Fixed database connection and basic lure data retrieval
-- ✅ Fixed server startup and basic admin access
-- ✅ Basic lure admin interface is functional and displays data
+### Code Cleanup
+- [ ] **Remove Obsolete Documentation** - Clean up outdated deployment guides and legacy docs as identified in CODE_CLEANUP_AUDIT.md
+- [ ] **Archive Legacy Test Files** - Review and archive old testing reports and migration files
 
 ---
 
 ## 🎯 IMMEDIATE NEXT STEPS
 
 1. **Fix "View" button URL generation** to use proper SEO format
-2. **Fix edit page data display** so form fields populate correctly
+2. **Fix edit page data display** so form fields populate correctly  
 3. **Fix database schema column mismatches** causing property errors
-4. **Test delete functionality** to ensure it works with JWT authentication
+4. **Fix testing reports authentication** to restore admin dashboard functionality
 
-The core authentication and data retrieval systems are now working correctly. The remaining issues are primarily frontend display and URL generation problems.
+The core authentication and data retrieval systems are working correctly. The remaining issues are primarily frontend display, URL generation, and testing infrastructure problems.
