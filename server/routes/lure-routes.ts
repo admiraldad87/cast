@@ -192,17 +192,32 @@ router.get('/admin/lures/:id', verifyToken, requireAdmin, async (req, res) => {
 
     const result = await db.execute(sql`
       SELECT 
-        id, name, brand, model, description, image_url as "imageUrl",
-        price, size, weight, length, color, color_description as "colorDescription",
-        pattern, hook_size as "hookSize", material, manufacturer,
-        buy_url as "buyUrl", article_url as "articleUrl",
-        availability_status as "availabilityStatus",
-        featured, is_active as "isActive",
-        average_rating as "averageRating", review_count as "reviewCount",
-        view_count as "viewCount", created_at as "createdAt",
-        updated_at as "updatedAt", slug
-      FROM lures 
-      WHERE id = ${lureId}
+        l.id, l.name, l.brand, l.model, l.description, l.image_url as "imageUrl",
+        l.price, l.size, l.weight, l.length, l.color, l.color_description as "colorDescription",
+        l.pattern, l.hook_size as "hookSize", l.material, l.manufacturer,
+        l.buy_url as "buyUrl", l.article_url as "articleUrl",
+        l.availability_status as "availabilityStatus",
+        l.featured, l.is_active as "isActive",
+        l.average_rating as "averageRating", l.review_count as "reviewCount",
+        l.view_count as "viewCount", l.created_at as "createdAt",
+        l.updated_at as "updatedAt", l.slug,
+        COALESCE(
+          JSON_AGG(
+            JSON_BUILD_OBJECT(
+              'id', ls.id,
+              'name', ls.name,
+              'url', lp.product_url,
+              'isCustom', true,
+              'priority', 1
+            )
+          ) FILTER (WHERE ls.id IS NOT NULL), 
+          '[]'::json
+        ) as "customSources"
+      FROM lures l
+      LEFT JOIN lure_prices lp ON l.id = lp.lure_id
+      LEFT JOIN lure_sources ls ON lp.source_id = ls.id
+      WHERE l.id = ${lureId}
+      GROUP BY l.id
     `);
 
     if (result.rows.length === 0) {
@@ -269,7 +284,8 @@ router.post('/admin/lures', requireAdmin, async (req, res) => {
 router.put('/admin/lures/:id', requireAdmin, async (req, res) => {
   try {
     const id = parseInt(req.params.id);
-    const validatedData = insertLureSchema.parse(req.body);
+    const { customSources, ...lureData } = req.body;
+    const validatedData = insertLureSchema.parse(lureData);
 
     const [updatedLure] = await db
       .update(lures)
@@ -281,7 +297,73 @@ router.put('/admin/lures/:id', requireAdmin, async (req, res) => {
       return res.status(404).json({ message: 'Lure not found' });
     }
 
-    res.json(updatedLure);
+    // Handle custom sources
+    if (customSources && Array.isArray(customSources)) {
+      // First, remove existing custom sources for this lure
+      await db.delete(lurePrices).where(
+        and(
+          eq(lurePrices.lureId, id),
+          sql`${lurePrices.productUrl} LIKE '%custom%' OR ${lurePrices.productUrl} NOT LIKE '%walmart%' AND ${lurePrices.productUrl} NOT LIKE '%basspro%' AND ${lurePrices.productUrl} NOT LIKE '%cabelas%'`
+        )
+      );
+
+      // Add new custom sources
+      for (const source of customSources) {
+        if (source.name && source.url) {
+          // Create or find custom source
+          let customSourceRecord = await db.select().from(lureSources)
+            .where(eq(lureSources.name, source.name))
+            .limit(1);
+
+          if (customSourceRecord.length === 0) {
+            [customSourceRecord] = await db.insert(lureSources).values({
+              name: source.name,
+              baseUrl: source.url,
+              status: 'active',
+              isEnabled: true
+            }).returning();
+          } else {
+            customSourceRecord = customSourceRecord[0];
+          }
+
+          // Create price tracking entry
+          await db.insert(lurePrices).values({
+            lureId: id,
+            sourceId: customSourceRecord.id,
+            price: '0', // Will be updated by price tracking
+            currency: 'USD',
+            isInStock: true,
+            productUrl: source.url,
+            lastChecked: new Date()
+          });
+        }
+      }
+    }
+
+    // Fetch updated lure with custom sources
+    const lureWithSources = await db.execute(sql`
+      SELECT 
+        l.*,
+        COALESCE(
+          JSON_AGG(
+            JSON_BUILD_OBJECT(
+              'id', ls.id,
+              'name', ls.name,
+              'url', lp.product_url,
+              'isCustom', true,
+              'priority', 1
+            )
+          ) FILTER (WHERE ls.id IS NOT NULL), 
+          '[]'::json
+        ) as "customSources"
+      FROM lures l
+      LEFT JOIN lure_prices lp ON l.id = lp.lure_id
+      LEFT JOIN lure_sources ls ON lp.source_id = ls.id
+      WHERE l.id = ${id}
+      GROUP BY l.id
+    `);
+
+    res.json(lureWithSources.rows[0]);
   } catch (error) {
     console.error('Error updating lure:', error);
     res.status(500).json({ message: 'Failed to update lure' });
@@ -365,6 +447,132 @@ router.get('/lures/:id', async (req, res) => {
       in_stock: p.isInStock,
       last_checked_at: p.lastChecked,
       currency: p.currency || 'USD'
+
+
+// ===== LURE SOURCES MANAGEMENT =====
+
+// Get available lure sources for a specific lure
+router.get('/admin/lures/:id/sources', verifyToken, requireAdmin, async (req, res) => {
+  try {
+    const lureId = parseInt(req.params.id);
+    
+    // Get current sources for this lure
+    const currentSources = await db
+      .select({
+        id: lureSources.id,
+        name: lureSources.name,
+        baseUrl: lureSources.baseUrl,
+        productUrl: lurePrices.productUrl,
+        price: lurePrices.price,
+        isInStock: lurePrices.isInStock,
+        lastChecked: lurePrices.lastChecked
+      })
+      .from(lurePrices)
+      .leftJoin(lureSources, eq(lurePrices.sourceId, lureSources.id))
+      .where(eq(lurePrices.lureId, lureId));
+
+    // Get all available sources
+    const allSources = await db.select().from(lureSources).orderBy(lureSources.name);
+
+    res.json({
+      currentSources,
+      availableSources: allSources
+    });
+  } catch (error) {
+    console.error('Error fetching lure sources:', error);
+    res.status(500).json({ message: 'Failed to fetch lure sources' });
+  }
+});
+
+// Add or update source for a lure
+router.post('/admin/lures/:id/sources', verifyToken, requireAdmin, async (req, res) => {
+  try {
+    const lureId = parseInt(req.params.id);
+    const { sourceName, productUrl, price, replaceExisting } = req.body;
+
+    // Create or find source
+    let source = await db.select().from(lureSources)
+      .where(eq(lureSources.name, sourceName))
+      .limit(1);
+
+    if (source.length === 0) {
+      [source] = await db.insert(lureSources).values({
+        name: sourceName,
+        baseUrl: new URL(productUrl).origin,
+        status: 'active',
+        isEnabled: true
+      }).returning();
+    } else {
+      source = source[0];
+    }
+
+    // Check if price tracking already exists
+    const existingPrice = await db.select().from(lurePrices)
+      .where(and(
+        eq(lurePrices.lureId, lureId),
+        eq(lurePrices.sourceId, source.id)
+      ));
+
+    if (existingPrice.length > 0) {
+      if (replaceExisting) {
+        // Update existing
+        await db.update(lurePrices)
+          .set({
+            productUrl,
+            price: price?.toString() || '0',
+            lastChecked: new Date(),
+            updatedAt: new Date()
+          })
+          .where(and(
+            eq(lurePrices.lureId, lureId),
+            eq(lurePrices.sourceId, source.id)
+          ));
+      } else {
+        return res.status(400).json({ 
+          message: 'Source already exists for this lure. Set replaceExisting to true to update.' 
+        });
+      }
+    } else {
+      // Create new price tracking
+      await db.insert(lurePrices).values({
+        lureId,
+        sourceId: source.id,
+        price: price?.toString() || '0',
+        currency: 'USD',
+        isInStock: true,
+        productUrl,
+        lastChecked: new Date()
+      });
+    }
+
+    res.json({ message: 'Source added successfully', source });
+  } catch (error) {
+    console.error('Error adding lure source:', error);
+    res.status(500).json({ message: 'Failed to add lure source' });
+  }
+});
+
+// Remove source from a lure
+router.delete('/admin/lures/:id/sources/:sourceId', verifyToken, requireAdmin, async (req, res) => {
+  try {
+    const lureId = parseInt(req.params.id);
+    const sourceId = parseInt(req.params.sourceId);
+
+    await db.delete(lurePrices).where(
+      and(
+        eq(lurePrices.lureId, lureId),
+        eq(lurePrices.sourceId, sourceId)
+      )
+    );
+
+    res.json({ message: 'Source removed successfully' });
+  } catch (error) {
+    console.error('Error removing lure source:', error);
+    res.status(500).json({ message: 'Failed to remove lure source' });
+  }
+});
+
+
     }));
 
     // Calculate cheapest price info

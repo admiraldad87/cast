@@ -49,6 +49,49 @@ export function createLureUrl(lure: any): string {
   return `/lure/${speciesSlug}/${makerSlug}/${nameSlug}`;
 }
 
+// Generate lure URL with custom source priority
+export function generateLureUrl(lure: any): string {
+  // Check if lure has custom sources
+  if (lure.customSources && lure.customSources.length > 0) {
+    // Use the first custom source as primary
+    const primarySource = lure.customSources[0];
+    return primarySource.url;
+  }
+  
+  // Fallback to buyUrl or generated URL
+  if (lure.buyUrl) {
+    return lure.buyUrl;
+  }
+  
+  return createLureUrl(lure);
+}
+
+// Get best purchase link for a lure (prioritizes custom sources)
+export function getBestPurchaseLink(lure: any): { url: string; source: string } {
+  // Prioritize custom sources
+  if (lure.customSources && lure.customSources.length > 0) {
+    const customSource = lure.customSources[0];
+    return {
+      url: customSource.url,
+      source: customSource.name
+    };
+  }
+  
+  // Fallback to buyUrl
+  if (lure.buyUrl) {
+    return {
+      url: lure.buyUrl,
+      source: 'Store'
+    };
+  }
+  
+  // Generate internal URL
+  return {
+    url: createLureUrl(lure),
+    source: 'View Details'
+  };
+}
+
 // Extract ID from various URL formats
 export function extractLureIdFromUrl(url: string): string | null {
   // Handle /lure/species/maker/name format - ID would be in URL params or data

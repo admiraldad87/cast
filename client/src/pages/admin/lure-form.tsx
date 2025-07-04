@@ -29,6 +29,10 @@ export function LureFormPage() {
     featured: false,
   });
 
+  const [customSources, setCustomSources] = useState([
+    { id: null, name: '', url: '', isCustom: true, priority: 1 }
+  ]);
+
   useEffect(() => {
     if (isEdit && lureId) {
       const token = localStorage.getItem('token');
@@ -54,6 +58,11 @@ export function LureFormPage() {
           articleUrl: data.articleUrl || '',
           featured: Boolean(data.featured),
         });
+        
+        // Load custom sources for this lure
+        if (data.customSources && data.customSources.length > 0) {
+          setCustomSources(data.customSources);
+        }
       })
       .catch(console.error);
     }
@@ -77,6 +86,7 @@ export function LureFormPage() {
         body: JSON.stringify({
           ...formData,
           price: formData.price ? parseFloat(formData.price) : null,
+          customSources: customSources.filter(source => source.name && source.url),
         }),
       });
 
@@ -110,6 +120,23 @@ export function LureFormPage() {
 
   const handleChange = (field, value) => {
     setFormData(prev => ({ ...prev, [field]: value }));
+  };
+
+  const addCustomSource = () => {
+    setCustomSources(prev => [
+      ...prev,
+      { id: null, name: '', url: '', isCustom: true, priority: prev.length + 1 }
+    ]);
+  };
+
+  const updateCustomSource = (index, field, value) => {
+    setCustomSources(prev => prev.map((source, i) => 
+      i === index ? { ...source, [field]: value } : source
+    ));
+  };
+
+  const removeCustomSource = (index) => {
+    setCustomSources(prev => prev.filter((_, i) => i !== index));
   };
 
   return (
@@ -231,6 +258,60 @@ export function LureFormPage() {
                 onCheckedChange={(checked) => handleChange('featured', Boolean(checked))}
               />
               <Label htmlFor="featured">Featured</Label>
+            </div>
+
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <Label className="text-lg font-semibold">Custom Price Tracking Sources</Label>
+                <Button type="button" variant="outline" onClick={addCustomSource}>
+                  Add Custom Source
+                </Button>
+              </div>
+              
+              {customSources.map((source, index) => (
+                <div key={index} className="border rounded-lg p-4 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h4 className="font-medium">Source {index + 1}</h4>
+                    {customSources.length > 1 && (
+                      <Button 
+                        type="button" 
+                        variant="ghost" 
+                        size="sm" 
+                        onClick={() => removeCustomSource(index)}
+                        className="text-red-600 hover:text-red-700"
+                      >
+                        Remove
+                      </Button>
+                    )}
+                  </div>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor={`source-name-${index}`}>Source Name</Label>
+                      <Input
+                        id={`source-name-${index}`}
+                        value={source.name}
+                        onChange={(e) => updateCustomSource(index, 'name', e.target.value)}
+                        placeholder="e.g., Small Business Lures, Direct Manufacturer"
+                      />
+                    </div>
+                    
+                    <div>
+                      <Label htmlFor={`source-url-${index}`}>Purchase URL</Label>
+                      <Input
+                        id={`source-url-${index}`}
+                        value={source.url}
+                        onChange={(e) => updateCustomSource(index, 'url', e.target.value)}
+                        placeholder="https://..."
+                      />
+                    </div>
+                  </div>
+                  
+                  <div className="text-sm text-gray-600">
+                    This will override any automatic price tracking from major retailers for this specific lure.
+                  </div>
+                </div>
+              ))}
             </div>
 
             <div className="flex gap-4">
