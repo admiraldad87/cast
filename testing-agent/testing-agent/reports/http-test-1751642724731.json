@@ -1,0 +1,262 @@
+{
+  "timestamp": "2025-07-04T15:25:24.731Z",
+  "testResults": {
+    "passed": 40,
+    "failed": 29,
+    "warnings": 0,
+    "total": 69
+  },
+  "bugSummary": {
+    "total": 29,
+    "critical": 1,
+    "high": 12,
+    "medium": 16,
+    "low": 0
+  },
+  "bugs": [
+    {
+      "id": "BUG-1751642717218-h14el40bj",
+      "type": "auth_failure",
+      "severity": "critical",
+      "description": "Authentication endpoint failed or returned invalid token",
+      "timestamp": "2025-07-04T15:25:17.218Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1751642717287-chlovekri",
+      "type": "user_endpoint_error",
+      "severity": "high",
+      "description": "Get user balance failed: 401",
+      "timestamp": "2025-07-04T15:25:17.287Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1751642717422-aien0f427",
+      "type": "tournament_endpoint_error",
+      "severity": "high",
+      "description": "Get tournaments list failed: 403",
+      "timestamp": "2025-07-04T15:25:17.422Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1751642717649-lxu71h6yp",
+      "type": "tournament_creation_failed",
+      "severity": "high",
+      "description": "Tournament creation failed: 500 - {\"error\":\"Internal Server Error\",\"message\":\"Failed to create tournament\"}",
+      "timestamp": "2025-07-04T15:25:17.649Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1751642718680-ywmohkkms",
+      "type": "cast_endpoint_error",
+      "severity": "medium",
+      "description": "Get recent casts failed: 400",
+      "timestamp": "2025-07-04T15:25:18.680Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1751642719105-v5fi67524",
+      "type": "comment_endpoint_error",
+      "severity": "high",
+      "description": "Create new comment failed: 500 - {\"error\":\"Failed to create comment\"}",
+      "timestamp": "2025-07-04T15:25:19.105Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1751642719556-3jzz5bodu",
+      "type": "comment_interaction_error",
+      "severity": "medium",
+      "description": "Upvote comment failed: 404",
+      "timestamp": "2025-07-04T15:25:19.556Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1751642719621-g9kda4r1f",
+      "type": "comment_interaction_error",
+      "severity": "medium",
+      "description": "Downvote comment failed: 404",
+      "timestamp": "2025-07-04T15:25:19.621Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1751642720475-i6isimp86",
+      "type": "creator_follow_error",
+      "severity": "medium",
+      "description": "Get creator followers failed: 500",
+      "timestamp": "2025-07-04T15:25:20.475Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1751642720572-029li3flp",
+      "type": "creator_follow_error",
+      "severity": "medium",
+      "description": "Get followed creators failed: 404",
+      "timestamp": "2025-07-04T15:25:20.572Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1751642720773-56wixjgxh",
+      "type": "creator_follow_error",
+      "severity": "medium",
+      "description": "Follow creator failed: 500",
+      "timestamp": "2025-07-04T15:25:20.773Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1751642721091-ux3h1l8zi",
+      "type": "known_problematic_endpoint",
+      "severity": "high",
+      "description": "Follow collection endpoint failed: 404 - {\"error\":\"API endpoint not found\",\"message\":\"The requested endpoint / does not exist\",\"path\":\"/\",\"method\":\"POST\"}",
+      "timestamp": "2025-07-04T15:25:21.091Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1751642721127-2lhv92307",
+      "type": "known_problematic_endpoint",
+      "severity": "high",
+      "description": "Unfollow collection endpoint failed: 401 - {\"error\":\"Authentication Required\",\"message\":\"Please sign in to unfollow collections\"}",
+      "timestamp": "2025-07-04T15:25:21.127Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1751642721193-912woqrot",
+      "type": "known_problematic_endpoint",
+      "severity": "high",
+      "description": "User follow endpoint failed: 400 - {\"error\":\"User ID is required\"}",
+      "timestamp": "2025-07-04T15:25:21.193Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1751642721260-fc7ef9jxb",
+      "type": "known_problematic_endpoint",
+      "severity": "high",
+      "description": "User unfollow endpoint failed: 400 - {\"error\":\"User ID is required\"}",
+      "timestamp": "2025-07-04T15:25:21.260Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1751642721438-eerukc6gk",
+      "type": "known_problematic_endpoint",
+      "severity": "medium",
+      "description": "Follow status check failed: 404 - {\"error\":\"API endpoint not found\",\"message\":\"The requested endpoint / does not exist\",\"path\":\"/\",\"method\":\"GET\"}",
+      "timestamp": "2025-07-04T15:25:21.438Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1751642721706-vjdbzixqq",
+      "type": "known_problematic_endpoint",
+      "severity": "high",
+      "description": "Creek depth data failed: 404 - {\"error\":\"API endpoint not found\",\"message\":\"The requested endpoint / does not exist\",\"path\":\"/\",\"method\":\"GET\"}",
+      "timestamp": "2025-07-04T15:25:21.706Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1751642722003-4wmbhz12q",
+      "type": "known_problematic_endpoint",
+      "severity": "medium",
+      "description": "Award items failed: 404 - {\"error\":\"API endpoint not found\",\"message\":\"The requested endpoint / does not exist\",\"path\":\"/\",\"method\":\"GET\"}",
+      "timestamp": "2025-07-04T15:25:22.003Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1751642722070-nkpg9ae8l",
+      "type": "known_problematic_endpoint",
+      "severity": "medium",
+      "description": "Grant award failed: 401 - {\"error\":\"Admin access required\"}",
+      "timestamp": "2025-07-04T15:25:22.070Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1751642722140-g2pbi039u",
+      "type": "known_problematic_endpoint",
+      "severity": "medium",
+      "description": "Mark notification read failed: 404 - {\"error\":\"API endpoint not found\",\"message\":\"The requested endpoint / does not exist\",\"path\":\"/\",\"method\":\"POST\"}",
+      "timestamp": "2025-07-04T15:25:22.140Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1751642722413-iy4ucz8oh",
+      "type": "known_problematic_endpoint",
+      "severity": "medium",
+      "description": "Join tournament failed: 500 - {\"error\":\"Failed to join tournament\"}",
+      "timestamp": "2025-07-04T15:25:22.413Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1751642722829-a68w3mx8b",
+      "type": "known_problematic_endpoint",
+      "severity": "medium",
+      "description": "Transfer BASS coins failed: 400 - {\"error\":\"Missing required fields\"}",
+      "timestamp": "2025-07-04T15:25:22.829Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1751642722897-pyovcu4j0",
+      "type": "known_problematic_endpoint",
+      "severity": "medium",
+      "description": "Purchase BASS coins failed: 400 - {\"error\":\"Missing required fields\"}",
+      "timestamp": "2025-07-04T15:25:22.897Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1751642723309-a9wtgeef0",
+      "type": "comment_workflow_error",
+      "severity": "high",
+      "description": "Create parent comment failed: 500",
+      "timestamp": "2025-07-04T15:25:23.309Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1751642723885-yd92xizqm",
+      "type": "follow_consistency_error",
+      "severity": "medium",
+      "description": "Get follow counts failed: 404",
+      "timestamp": "2025-07-04T15:25:23.885Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1751642723920-bc06z8nuo",
+      "type": "admin_access_denied",
+      "severity": "high",
+      "description": "Get admin users list access denied - check admin permissions",
+      "timestamp": "2025-07-04T15:25:23.920Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1751642723957-zn1oxparo",
+      "type": "admin_access_denied",
+      "severity": "high",
+      "description": "Get admin tournaments access denied - check admin permissions",
+      "timestamp": "2025-07-04T15:25:23.957Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1751642724093-j1fm5fyhl",
+      "type": "payment_endpoint_error",
+      "severity": "medium",
+      "description": "Get BASS coins balance failed: 401",
+      "timestamp": "2025-07-04T15:25:24.093Z",
+      "endpoint": "HTTP API"
+    },
+    {
+      "id": "BUG-1751642724165-hs8v9pj3k",
+      "type": "payment_endpoint_error",
+      "severity": "medium",
+      "description": "Get BASS coins transactions failed: 401",
+      "timestamp": "2025-07-04T15:25:24.165Z",
+      "endpoint": "HTTP API"
+    }
+  ],
+  "recommendations": [
+    {
+      "priority": "Critical",
+      "action": "Fix critical API failures immediately - these prevent core functionality",
+      "count": 1
+    },
+    {
+      "priority": "High",
+      "action": "Fix authentication and authorization issues",
+      "count": 1
+    }
+  ]
+}

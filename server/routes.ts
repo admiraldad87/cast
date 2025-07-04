@@ -1940,22 +1940,42 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
         });
       }
 
+      // Validate dates
+      const startDateObj = new Date(startDate);
+      const endDateObj = new Date(endDate);
+      const regStartObj = new Date(registrationStartDate);
+      const regEndObj = new Date(registrationEndDate);
+
+      if (startDateObj >= endDateObj) {
+        return res.status(400).json({
+          error: "Invalid Dates",
+          message: "Start date must be before end date"
+        });
+      }
+
+      if (regStartObj >= regEndObj) {
+        return res.status(400).json({
+          error: "Invalid Dates", 
+          message: "Registration start must be before registration end"
+        });
+      }
+
       const [tournament] = await db
         .insert(tournaments)
         .values({
-          name,
-          description: description || "",
-          startDate: new Date(startDate),
-          endDate: new Date(endDate),
-          registrationStartDate: new Date(registrationStartDate),
-          registrationEndDate: new Date(registrationEndDate),
-          location: location || "",
-          maxParticipants: maxParticipants || 100,
-          entryFee: entryFee || 0,
-          prizePool: prizePool || 0,
+          name: name.trim(),
+          description: description?.trim() || null,
+          startDate: startDateObj,
+          endDate: endDateObj,
+          registrationStartDate: regStartObj,
+          registrationEndDate: regEndObj,
+          location: location?.trim() || null,
+          maxParticipants: maxParticipants ? parseInt(maxParticipants) : 100,
+          entryFee: entryFee ? parseInt(entryFee) : 0,
+          prizePool: prizePool ? parseInt(prizePool) : 0,
           tournamentType: tournamentType || "standard",
-          isPrivate: isPrivate || false,
-          requiresPayment: requiresPayment || false,
+          isPrivate: Boolean(isPrivate),
+          requiresPayment: Boolean(requiresPayment),
           status: "draft",
           createdBy: req.user.id,
           createdAt: new Date(),
@@ -10634,7 +10654,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
 
   app.post('/api/creator-follow', async (req, res) => {
     try {
-      if (!req.user || !req.user.id) {
+      if (!req.user || !req.user.id || req.user.id <= 0) {
         return res.status(401).json({ error: 'Authentication required' });
       }
 
@@ -11374,7 +11394,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   // Collection follow endpoints
   app.post('/api/collections/:id/follow', async (req, res) => {
     try {
-      if (!req.user || !req.user.id) {
+      if (!req.user || !req.user.id || req.user.id <= 0) {
         return res.status(401).json({ error: 'Authentication required' });
       }
 
@@ -11466,7 +11486,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
 
   app.post('/api/collections/:id/unfollow', async (req, res) => {
     try {
-      if (!req.user || !req.user.id) {
+      if (!req.user || !req.user.id || req.user.id <= 0) {
         return res.status(401).json({ error: 'Authentication required' });
       }
 

@@ -198,6 +198,14 @@ ANTHROPIC_API_KEY=your_anthropic_key
   - Cleaned up legacy deployment approaches superseded by verified production deployment process
   - Project now contains only essential, actively used code reducing confusion and maintenance burden
   - All cleanup documented in CODE_CLEANUP_AUDIT.md for future reference
+- July 4, 2025. **CRITICAL BUG FIXES AND DEPLOYMENT** - Fixed authentication and database issues:
+  - Fixed creator follow foreign key constraint violations by improving authentication validation (req.user.id <= 0)
+  - Fixed collection follow/unfollow authentication checks to prevent invalid user IDs (-1) from causing database errors
+  - Enhanced tournament creation endpoint with proper date validation and data type conversion
+  - Improved error handling for tournament creation with descriptive error messages for invalid dates
+  - All authentication checks now properly validate user IDs to prevent unauthenticated requests from reaching database
+  - Successfully deployed all fixes using verified production deployment process (create-production-deployment.js)
+  - Testing system confirmed fixes resolve authentication-related API failures
 
 ## User Preferences
 
