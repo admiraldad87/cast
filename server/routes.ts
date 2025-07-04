@@ -403,6 +403,143 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   // Register testing reports routes with admin prefix
   // Testing reports routes loaded dynamically below
   
+  // Get current user endpoint
+  app.get('/api/users/me', async (req, res) => {
+    try {
+      if (!req.user?.id) {
+        return res.status(401).json({ error: 'Authentication required' });
+      }
+      
+      const user = await db.select()
+        .from(users)
+        .where(eq(users.id, req.user.id))
+        .limit(1);
+        
+      if (!user.length) {
+        return res.status(404).json({ error: 'User not found' });
+      }
+      
+      const { password, ...userData } = user[0];
+      res.json(userData);
+    } catch (error) {
+      console.error('Error fetching current user:', error);
+      res.status(500).json({ error: 'Failed to fetch user data' });
+    }
+  });
+
+  // Stats overview endpoint
+  app.get('/api/stats/overview', async (req, res) => {
+    try {
+      const [userCount] = await db.select({ count: sql<number>`count(*)` }).from(users);
+      const [creatorCount] = await db.select({ count: sql<number>`count(*)` }).from(creators);
+      const [castCount] = await db.select({ count: sql<number>`count(*)` }).from(casts);
+      const [creekCount] = await db.select({ count: sql<number>`count(*)` }).from(creeks);
+      
+      res.json({
+        users: userCount.count,
+        creators: creatorCount.count,
+        casts: castCount.count,
+        creeks: creekCount.count
+      });
+    } catch (error) {
+      console.error('Error fetching stats overview:', error);
+      res.status(500).json({ error: 'Failed to fetch stats' });
+    }
+  });
+
+  // Tutorials endpoint
+  app.get('/api/tutorials', async (req, res) => {
+    try {
+      const tutorialsList = await db.select().from(tutorials);
+      res.json(tutorialsList);
+    } catch (error) {
+      console.error('Error fetching tutorials:', error);
+      res.status(500).json({ error: 'Failed to fetch tutorials' });
+    }
+  });
+
+  // Achievements endpoint
+  app.get('/api/achievements', async (req, res) => {
+    try {
+      const achievementsList = await db.select().from(awards);
+      res.json(achievementsList);
+    } catch (error) {
+      console.error('Error fetching achievements:', error);
+      res.status(500).json({ error: 'Failed to fetch achievements' });
+    }
+  });
+
+  // Admin Link Checker endpoint
+  app.post('/api/admin/link-checker/run', requireAdmin, async (req, res) => {
+    try {
+      const { spawn } = await import('child_process');
+      
+      res.writeHead(200, {
+        'Content-Type': 'application/json',
+        'Cache-Control': 'no-cache',
+        'Connection': 'keep-alive'
+      });
+
+      const linkChecker = spawn('node', ['link-checker.js'], {
+        stdio: ['ignore', 'pipe', 'pipe']
+      });
+
+      let output = '';
+      let errorOutput = '';
+
+      linkChecker.stdout.on('data', (data) => {
+        const chunk = data.toString();
+        output += chunk;
+        // Send progress updates
+        res.write(JSON.stringify({ type: 'progress', data: chunk }) + '\n');
+      });
+
+      linkChecker.stderr.on('data', (data) => {
+        errorOutput += data.toString();
+      });
+
+      linkChecker.on('close', async (code) => {
+        try {
+          // Try to read the generated report
+          const fs = await import('fs');
+          let report = null;
+          
+          try {
+            const reportData = fs.readFileSync('link-check-report.json', 'utf8');
+            report = JSON.parse(reportData);
+          } catch (reportError) {
+            console.error('Failed to read link check report:', reportError);
+          }
+
+          res.write(JSON.stringify({
+            type: 'complete',
+            success: code === 0,
+            output,
+            error: errorOutput,
+            report,
+            exitCode: code
+          }) + '\n');
+          res.end();
+        } catch (writeError) {
+          console.error('Error sending final response:', writeError);
+          res.end();
+        }
+      });
+
+      linkChecker.on('error', (error) => {
+        res.write(JSON.stringify({
+          type: 'error',
+          message: error.message
+        }) + '\n');
+        res.end();
+      });
+
+    } catch (error) {
+      console.error('Error running link checker:', error);
+      res.status(500).json({ error: 'Failed to run link checker' });
+    }
+  });
+
   // JWT Login endpoint for API token access
   app.post('/api/jwt-login', async (req, res) => {
     const { username, password } = req.body;

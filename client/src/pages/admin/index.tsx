@@ -8,6 +8,7 @@ import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 import { Users, Video, ThumbsUp, MessageSquare, TrendingUp } from "lucide-react";
 import TestEmailComponent from "@/components/admin/test-email";
 import { DebugStats } from '@/components/admin/debug-stats';
+import LinkChecker from '@/components/admin/link-checker';
 
 interface CurrentStats {
   totalUsers: number;
@@ -234,6 +235,13 @@ export default function AdminPage() {
           </div>
         </div>
       </div>
+
+      {/* Link Checker Section */}
+      <div className="mt-6">
+        <h3 className="text-xl font-bold mb-4">Link Monitoring</h3>
+        <LinkChecker />
+      </div>
+
       <div className="border-t mt-8 pt-8">
           <DebugStats />
         </div>
