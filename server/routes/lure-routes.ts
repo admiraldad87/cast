@@ -239,7 +239,7 @@ router.get('/admin/lures/:id', verifyToken, requireAdmin, async (req, res) => {
 router.get('/api/admin/lures', verifyToken, requireAdmin, async (req, res) => {
   try {
     console.log('Admin lures endpoint reached - fetching real data from database');
-    
+
     const result = await db.execute(sql`
       SELECT 
         id, name, brand, model, description, image_url as "imageUrl",
@@ -254,7 +254,7 @@ router.get('/api/admin/lures', verifyToken, requireAdmin, async (req, res) => {
       FROM lures 
       ORDER BY id ASC
     `);
-    
+
     console.log(`Successfully fetched ${result.rows.length} lures from database`);
     res.json(result.rows);
   } catch (error) {
@@ -447,7 +447,38 @@ router.get('/lures/:id', async (req, res) => {
       in_stock: p.isInStock,
       last_checked_at: p.lastChecked,
       currency: p.currency || 'USD'
+    }));
 
+    // Calculate cheapest price info
+    const inStockPrices = priceTracking.filter(p => p.in_stock);
+    const cheapestPrice = inStockPrices.length > 0 ? Math.min(...inStockPrices.map(p => p.price)) : null;
+    const cheapestSource = inStockPrices.length > 0 ? 
+      inStockPrices.find(p => p.price === cheapestPrice)?.source_name : null;
+
+    // Get recent reviews
+    const reviews = await db
+      .select()
+      .from(lureReviews)
+      .where(and(eq(lureReviews.lureId, id), eq(lureReviews.isVerified, true)))
+      .orderBy(desc(lureReviews.createdAt))
+      .limit(5);
+
+    res.json({
+      ...lure,
+      prices,
+      price_tracking: priceTracking,
+      cheapest_price: cheapestPrice,
+      cheapest_source: cheapestSource,
+      reviews,
+      averageRating: reviews.length > 0 
+        ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length 
+        : null
+    });
+  } catch (error) {
+    console.error('Error fetching lure details:', error);
+    res.status(500).json({ message: 'Failed to fetch lure details' });
+  }
+});
 
 // ===== LURE SOURCES MANAGEMENT =====
 
@@ -455,7 +486,7 @@ router.get('/lures/:id', async (req, res) => {
 router.get('/admin/lures/:id/sources', verifyToken, requireAdmin, async (req, res) => {
   try {
     const lureId = parseInt(req.params.id);
-    
+
     // Get current sources for this lure
     const currentSources = await db
       .select({
@@ -569,223 +600,6 @@ router.delete('/admin/lures/:id/sources/:sourceId', verifyToken, requireAdmin, a
   } catch (error) {
     console.error('Error removing lure source:', error);
     res.status(500).json({ message: 'Failed to remove lure source' });
-  }
-});
-
-
-    }));
-
-    // Calculate cheapest price info
-    const inStockPrices = priceTracking.filter(p => p.in_stock);
-    const cheapestPrice = inStockPrices.length > 0 ? Math.min(...inStockPrices.map(p => p.price)) : null;
-    const cheapestSource = inStockPrices.length > 0 ? 
-      inStockPrices.find(p => p.price === cheapestPrice)?.source_name : null;
-
-    // Get recent reviews
-    const reviews = await db
-      .select()
-      .from(lureReviews)
-      .where(and(eq(lureReviews.lureId, id), eq(lureReviews.isVerified, true)))
-      .orderBy(desc(lureReviews.createdAt))
-      .limit(5);
-
-    res.json({
-      ...lure,
-      prices,
-      price_tracking: priceTracking,
-      cheapest_price: cheapestPrice,
-      cheapest_source: cheapestSource,
-      reviews,
-      averageRating: reviews.length > 0 
-        ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length 
-        : null
-    });
-  } catch (error) {
-    console.error('Error fetching lure details:', error);
-    res.status(500).json({ message: 'Failed to fetch lure details' });
-  }
-});
-
-// ===== PRICE TRACKING =====
-
-// Get price history for a lure (public)
-router.get('/lures/:id/price-history', async (req, res) => {
-  try {
-    const id = parseInt(req.params.id);
-    const days = parseInt(req.query.days as string) || 30;
-
-    const history = await db
-      .select({
-        price: lurePriceHistory.price,
-        currency: lurePriceHistory.currency,
-        priceChange: lurePriceHistory.priceChange,
-        percentageChange: lurePriceHistory.percentageChange,
-        recordedAt: lurePriceHistory.recordedAt,
-        sourceName: lureSources.name
-      })
-      .from(lurePriceHistory)
-      .leftJoin(lureSources, eq(lurePriceHistory.sourceId, lureSources.id))
-      .where(and(
-        eq(lurePriceHistory.lureId, id),
-        sql`${lurePriceHistory.recordedAt} > NOW() - INTERVAL '${days} days'`
-      ))
-      .orderBy(desc(lurePriceHistory.recordedAt));
-
-    res.json(history);
-  } catch (error) {
-    console.error('Error fetching price history:', error);
-    res.status(500).json({ message: 'Failed to fetch price history' });
-  }
-});
-
-// Create price alert (authenticated users)
-router.post('/lures/:id/price-alerts', requireAuth, async (req, res) => {
-  try {
-    const lureId = parseInt(req.params.id);
-    const { targetPrice } = req.body;
-    const userId = req.user!.id;
-
-    const [alert] = await db.insert(lurePriceAlerts).values({
-      userId,
-      lureId,
-      targetPrice
-    }).returning();
-
-    res.status(201).json(alert);
-  } catch (error) {
-    console.error('Error creating price alert:', error);
-    res.status(500).json({ message: 'Failed to create price alert' });
-  }
-});
-
-// ===== REVIEWS =====
-
-// Add lure review (authenticated users)
-router.post('/lures/:id/reviews', requireAuth, async (req, res) => {
-  try {
-    const lureId = parseInt(req.params.id);
-    const userId = req.user!.id;
-
-    const validatedData = insertLureReviewSchema.parse({
-      ...req.body,
-      lureId,
-      userId
-    });
-
-    const [review] = await db.insert(lureReviews).values(validatedData).returning();
-    res.status(201).json(review);
-  } catch (error) {
-    console.error('Error creating lure review:', error);
-    res.status(500).json({ message: 'Failed to create lure review' });
-  }
-});
-
-// ===== ADMIN ENDPOINTS =====
-
-// Get all lures for admin (requires admin access)
-router.get('/admin/lures', requireAdmin, async (req, res) => {
-  try {
-    const lures = await db.query.lures.findMany({
-      with: {
-        prices: true,
-        reviews: true
-      },
-      orderBy: (lures, { desc }) => [desc(lures.createdAt)]
-    });
-
-    res.json(lures);
-  } catch (error) {
-    console.error('Error fetching lures for admin:', error);
-    res.status(500).json({ message: 'Failed to fetch lures' });
-  }
-});
-
-// Create new lure (admin only)
-router.post('/admin/lures', requireAdmin, async (req, res) => {
-  try {
-    const validatedData = insertLureSchema.parse(req.body);
-    const [lure] = await db.insert(lures).values(validatedData).returning();
-    res.status(201).json(lure);
-  } catch (error) {
-    console.error('Error creating lure:', error);
-    res.status(500).json({ message: 'Failed to create lure' });
-  }
-});
-
-// Update lure (admin only)
-router.put('/admin/lures/:id', requireAdmin, async (req, res) => {
-  try {
-    const id = parseInt(req.params.id);
-    const validatedData = insertLureSchema.parse(req.body);
-    
-    const [updatedLure] = await db
-      .update(lures)
-      .set(validatedData)
-      .where(eq(lures.id, id))
-      .returning();
-
-    if (!updatedLure) {
-      return res.status(404).json({ message: 'Lure not found' });
-    }
-
-    res.json(updatedLure);
-  } catch (error) {
-    console.error('Error updating lure:', error);
-    res.status(500).json({ message: 'Failed to update lure' });
-  }
-});
-
-// Delete lure (admin only) - Support both JWT and session auth
-router.delete('/admin/lures/:id', (req, res, next) => {
-  // First try JWT authentication
-  verifyToken(req, res, () => {
-    // If JWT auth succeeded, use JWT middleware
-    if (req.user) {
-      return requireAdmin(req, res, next);
-    }
-    
-    // If no JWT user, check session authentication
-    if (req.isAuthenticated && req.isAuthenticated() && req.user && (req.user as any).isAdmin) {
-      return next();
-    }
-    
-    // No valid authentication found
-    return res.status(403).json({ error: 'Admin permission required' });
-  });
-}, async (req, res) => {
-  try {
-    const id = parseInt(req.params.id);
-    console.log(`Attempting to delete lure with ID: ${id}`);
-    
-    if (isNaN(id)) {
-      return res.status(400).json({ message: 'Invalid lure ID' });
-    }
-
-    // First check if the lure exists
-    const existingLure = await db.select().from(lures).where(eq(lures.id, id)).limit(1);
-    
-    if (existingLure.length === 0) {
-      return res.status(404).json({ message: 'Lure not found' });
-    }
-
-    // Delete related records first to avoid foreign key constraints
-    await db.delete(lurePrices).where(eq(lurePrices.lureId, id));
-    await db.delete(lurePriceHistory).where(eq(lurePriceHistory.lureId, id));
-
-    // Delete the lure
-    await db.delete(lures).where(eq(lures.id, id));
-
-    console.log('Lure deleted successfully:', id);
-    res.json({ message: 'Lure deleted successfully', deletedId: id });
-  } catch (error) {
-    console.error('Error deleting lure:', error);
-    // Ensure we always send a response and don't crash the server
-    if (!res.headersSent) {
-      res.status(500).json({ 
-        message: 'Failed to delete lure', 
-        error: error instanceof Error ? error.message : 'Unknown error'
-      });
-    }
   }
 });
 
