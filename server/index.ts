@@ -425,6 +425,11 @@ if (isProduction) {
         { pattern: /^\/forum$/,  exact: true },                        // Forum
         { pattern: /^\/tutorials$/,  exact: true },                    // Tutorials
         { pattern: /^\/my-tournaments$/,  exact: true },               // My tournaments
+        { pattern: /^\/notifications$/,  exact: true },                // Notifications
+        { pattern: /^\/notifications-test$/,  exact: true },           // Notifications test
+        { pattern: /^\/creator-dashboard$/,  exact: true },            // Creator dashboard
+        { pattern: /^\/create-tournament$/,  exact: true },            // Create tournament
+        { pattern: /^\/user-tutorials$/,  exact: true },               // User tutorials
         
         // Dynamic routes with parameters
         { pattern: /^\/creator\/\d+$/,  exact: false },                // Creator detail /creator/:id
@@ -437,6 +442,7 @@ if (isProduction) {
         { pattern: /^\/tournaments\/\d+$/,  exact: false },            // Tournament detail
         { pattern: /^\/tournament\/\d+$/,  exact: false },             // Tournament public
         { pattern: /^\/tournament\/\d+\/submit$/,  exact: false },     // Tournament submit
+        { pattern: /^\/collection\/\d+$/,  exact: false },            // Collection detail
         
         // Admin routes
         { pattern: /^\/admin$/,  exact: true },                        // Admin dashboard
