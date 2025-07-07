@@ -962,33 +962,16 @@ export default function CreekDetailsNewPage() {
         </div>
       </div>
       
-      {/* Weather Debug and Forecast Section */}
-      {creek?.latitude && creek?.longitude && (
+      {/* Weather Forecast Section */}
+      {weatherData?.data?.forecast && Array.isArray(weatherData.data.forecast) && weatherData.data.forecast.length > 0 && creek?.latitude && creek?.longitude && (
         <div className="mt-8">
-          <div className="mb-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
-            <h3 className="font-medium text-blue-800">Weather Debug Info</h3>
-            <div className="text-sm text-blue-600 mt-2">
-              <p>Has weather data: {weatherData ? 'Yes' : 'No'}</p>
-              <p>Loading: {isWeatherLoading ? 'Yes' : 'No'}</p>
-              <p>Error: {weatherError ? 'Yes' : 'No'}</p>
-              <p>Forecast length: {weatherData?.data?.forecast?.length || 0}</p>
-              <p>Coordinates: {creek.latitude}, {creek.longitude}</p>
-            </div>
-          </div>
-          
-          {weatherData?.data?.forecast && Array.isArray(weatherData.data.forecast) && weatherData.data.forecast.length > 0 ? (
-            <HourlyWeatherDisplay 
-              forecast={weatherData.data.forecast}
-              location={{
-                latitude: parseFloat(creek.latitude),
-                longitude: parseFloat(creek.longitude)
-              }}
-            />
-          ) : (
-            <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
-              <p className="text-yellow-800">Weather forecast not available or still loading...</p>
-            </div>
-          )}
+          <HourlyWeatherDisplay 
+            forecast={weatherData.data.forecast}
+            location={{
+              latitude: parseFloat(creek.latitude),
+              longitude: parseFloat(creek.longitude)
+            }}
+          />
         </div>
       )}
       
