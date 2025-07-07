@@ -154,6 +154,16 @@ export default function CreekDetailsNewPage() {
     72 // 3 days
   );
   
+  // Debug weather data
+  console.log('Weather data debug:', {
+    hasWeatherData: !!weatherData,
+    isWeatherLoading,
+    weatherError,
+    hasCreekCoords: !!(creek?.latitude && creek?.longitude),
+    forecastLength: weatherData?.data?.forecast?.length || 0,
+    alertsLength: weatherData?.data?.alerts?.length || 0
+  });
+  
   // Effect to delay showing error state - only runs on specific deps changes
   useEffect(() => {
     let errorTimer: NodeJS.Timeout;
@@ -479,7 +489,7 @@ export default function CreekDetailsNewPage() {
         </div>
       </div>
       
-      {/* Weather Alerts - Full Width Bar */}
+      {/* Weather Alerts - Full Width Bar (only show if there are alerts) */}
       {weatherData?.data?.alerts && weatherData.data.alerts.length > 0 && (
         <div className="mb-6">
           <WeatherAlertBar alerts={weatherData.data.alerts} />
@@ -950,8 +960,8 @@ export default function CreekDetailsNewPage() {
         </div>
       </div>
       
-      {/* Weather Forecast Section */}
-      {weatherData?.data && creek?.latitude && creek?.longitude && (
+      {/* Weather Forecast Section - Always show if we have coordinates and data */}
+      {weatherData?.data?.forecast && creek?.latitude && creek?.longitude && (
         <div className="mt-8">
           <HourlyWeatherDisplay 
             forecast={weatherData.data.forecast}
@@ -960,6 +970,23 @@ export default function CreekDetailsNewPage() {
               longitude: parseFloat(creek.longitude)
             }}
           />
+        </div>
+      )}
+      
+      {/* Debug info for weather data */}
+      {isWeatherLoading && creek?.latitude && creek?.longitude && (
+        <div className="mt-8">
+          <div className="text-center p-4 bg-muted rounded-lg">
+            <p className="text-muted-foreground">Loading 3-day weather forecast...</p>
+          </div>
+        </div>
+      )}
+      
+      {weatherError && creek?.latitude && creek?.longitude && (
+        <div className="mt-8">
+          <div className="text-center p-4 bg-red-50 border border-red-200 rounded-lg">
+            <p className="text-red-600">Unable to load weather forecast. Please try again later.</p>
+          </div>
         </div>
       )}
     </div>
