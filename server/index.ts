@@ -383,6 +383,188 @@ if (isProduction) {
       next();
     });
 
+    // Route validation middleware - validate paths before serving React app
+    app.use(async (req, res, next) => {
+      const path = req.path;
+      
+      // Skip validation for API routes (already handled above)
+      if (path.startsWith('/api/')) {
+        return next();
+      }
+      
+      // Skip validation for static assets and Vite dev files
+      if (path.startsWith('/public/') || 
+          path.startsWith('/assets/') || 
+          path.startsWith('/src/') ||
+          path.startsWith('/@vite/') ||
+          path.startsWith('/@react-refresh') ||
+          path.startsWith('/@fs/') ||
+          path.startsWith('/node_modules/') ||
+          path.includes('.') && (path.endsWith('.js') || path.endsWith('.css') || path.endsWith('.png') || path.endsWith('.jpg') || path.endsWith('.svg') || path.endsWith('.ico') || path.endsWith('.json') || path.endsWith('.txt') || path.endsWith('.xml') || path.endsWith('.tsx') || path.endsWith('.ts') || path.endsWith('.map') || path.endsWith('.woff') || path.endsWith('.woff2') || path.endsWith('.ttf') || path.endsWith('.eot'))) {
+        return next();
+      }
+      
+      // console.log(`🔍 Route validation: Testing path "${path}"`);
+      
+      // Define valid route patterns based on React Router configuration
+      const validRoutePatterns = [
+        // Static routes
+        { pattern: /^\/$/,  exact: true },                             // Home page
+        { pattern: /^\/login$/,  exact: true },                        // Login
+        { pattern: /^\/auth-test$/,  exact: true },                    // Auth test
+        { pattern: /^\/maintenance$/,  exact: true },                  // Maintenance
+        { pattern: /^\/add-cast$/,  exact: true },                     // Add cast
+        { pattern: /^\/creators$/,  exact: true },                     // Creators list
+        { pattern: /^\/profile$/,  exact: true },                      // Profile
+        { pattern: /^\/collections$/,  exact: true },                  // Collections
+        { pattern: /^\/creeks$/,  exact: true },                       // Creeks list
+        { pattern: /^\/lures$/,  exact: true },                        // Lures list
+        { pattern: /^\/tournaments$/,  exact: true },                  // Tournaments list
+        { pattern: /^\/tournaments\/create$/,  exact: true },          // Create tournament
+        { pattern: /^\/catches$/,  exact: true },                      // Catches
+        { pattern: /^\/forum$/,  exact: true },                        // Forum
+        { pattern: /^\/tutorials$/,  exact: true },                    // Tutorials
+        { pattern: /^\/my-tournaments$/,  exact: true },               // My tournaments
+        
+        // Dynamic routes with parameters
+        { pattern: /^\/creator\/\d+$/,  exact: false },                // Creator detail /creator/:id
+        { pattern: /^\/creek\/[A-Z]{2}\/[^\/]+$/,  exact: false },     // Creek detail /creek/:state/:name
+        { pattern: /^\/creek\/\d+$/,  exact: false },                  // Creek detail /creek/:id
+        { pattern: /^\/lure\/[^\/]+\/[^\/]+\/[^\/]+$/,  exact: false }, // Lure detail /lure/:species/:maker/:name
+        { pattern: /^\/lure\/[^\/]+\/[^\/]+\/\d+$/,  exact: false },   // Lure detail /lure/:brand/:name/:id
+        { pattern: /^\/lures\/\d+$/,  exact: false },                  // Lure detail /lures/:id
+        { pattern: /^\/tournaments\/\d+\/edit$/,  exact: false },      // Edit tournament
+        { pattern: /^\/tournaments\/\d+$/,  exact: false },            // Tournament detail
+        { pattern: /^\/tournament\/\d+$/,  exact: false },             // Tournament public
+        { pattern: /^\/tournament\/\d+\/submit$/,  exact: false },     // Tournament submit
+        
+        // Admin routes
+        { pattern: /^\/admin$/,  exact: true },                        // Admin dashboard
+        { pattern: /^\/admin\/lures$/,  exact: true },                 // Admin lures
+        { pattern: /^\/admin\/lures\/edit\/\d+$/,  exact: false },     // Edit lure
+        { pattern: /^\/admin\/cron-jobs$/,  exact: true },             // Cron jobs
+        { pattern: /^\/admin\/documentation$/,  exact: true },         // Documentation
+        { pattern: /^\/admin\/tournaments$/,  exact: true },           // Admin tournaments
+        { pattern: /^\/admin\/tournament\/\d+$/,  exact: false },      // Tournament detail
+        { pattern: /^\/admin\/pages$/,  exact: true },                 // Pages admin
+        { pattern: /^\/admin\/pages\/new$/,  exact: true },            // New page
+        { pattern: /^\/admin\/seo$/,  exact: true },                   // SEO manager
+        { pattern: /^\/admin\/users$/,  exact: true },                 // Users admin
+        { pattern: /^\/admin\/categories$/,  exact: true },            // Categories
+        { pattern: /^\/admin\/settings$/,  exact: true },              // Settings
+        { pattern: /^\/admin\/theme$/,  exact: true },                 // Theme
+        { pattern: /^\/admin\/notifications$/,  exact: true },         // Notifications
+        { pattern: /^\/admin\/merchandise-sources$/,  exact: true },   // Merchandise sources
+        { pattern: /^\/admin\/media$/,  exact: true },                 // Media manager
+        { pattern: /^\/admin\/site-settings$/,  exact: true },         // Site settings
+        { pattern: /^\/admin\/permissions$/,  exact: true },           // Permissions
+        { pattern: /^\/admin\/bass-coins$/,  exact: true },            // Bass coins
+        { pattern: /^\/admin\/menu$/,  exact: true },                  // Menu
+        { pattern: /^\/admin\/creators$/,  exact: true },              // Admin creators
+        { pattern: /^\/admin\/creator-types$/,  exact: true },         // Creator types
+        { pattern: /^\/admin\/creator-levels$/,  exact: true },        // Creator levels
+        { pattern: /^\/admin\/creator-import$/,  exact: true },        // Creator import
+        { pattern: /^\/admin\/casts$/,  exact: true },                 // Admin casts
+        { pattern: /^\/admin\/email$/,  exact: true },                 // Email
+        { pattern: /^\/admin\/roadmap$/,  exact: true },               // Roadmap
+        { pattern: /^\/admin\/tutorial-management$/,  exact: true },   // Tutorial management
+        { pattern: /^\/admin\/faq-management$/,  exact: true },        // FAQ management
+        { pattern: /^\/admin\/lazy-load-manager$/,  exact: true },     // Lazy load manager
+        { pattern: /^\/admin\/achievements$/,  exact: true },          // Achievements
+        { pattern: /^\/admin\/creeks$/,  exact: true },                // Creek management
+        { pattern: /^\/admin\/creek-baseline$/,  exact: true },        // Creek baseline
+        { pattern: /^\/admin\/themes$/,  exact: true },                // Themes
+        { pattern: /^\/admin\/theme-management$/,  exact: true },      // Theme management
+        { pattern: /^\/admin\/seo-manager$/,  exact: true },           // SEO manager
+        { pattern: /^\/admin\/blog-categories$/,  exact: true },       // Blog categories
+        { pattern: /^\/admin\/verification-requests$/,  exact: true }, // Verification requests
+        { pattern: /^\/admin\/testing-reports$/,  exact: true },       // Testing reports
+      ];
+      
+      // Check if the path matches any valid route pattern
+      let isValidRoute = false;
+      let needsDatabaseValidation = false;
+      let validationParams = null;
+      
+      for (const { pattern } of validRoutePatterns) {
+        const match = pattern.test(path);
+        if (match) {
+          // console.log(`✅ Route validation: "${path}" matched pattern ${pattern}`);
+          isValidRoute = true;
+          
+          // Check if this route needs database validation for dynamic parameters
+          if (path.match(/^\/creator\/\d+$/)) {
+            needsDatabaseValidation = true;
+            validationParams = { type: 'creator', id: path.split('/')[2] };
+          } else if (path.match(/^\/lures\/\d+$/)) {
+            needsDatabaseValidation = true;
+            validationParams = { type: 'lure', id: path.split('/')[2] };
+          } else if (path.match(/^\/tournament\/\d+$/) || path.match(/^\/tournaments\/\d+$/)) {
+            needsDatabaseValidation = true;
+            validationParams = { type: 'tournament', id: path.split('/')[2] };
+          }
+          // Note: Creek routes are complex due to state/name variations, skipping database validation for now
+          break;
+        }
+      }
+      
+      if (!isValidRoute) {
+        // console.log(`❌ Route validation: "${path}" did not match any pattern - returning 404`);
+        return res.status(404).json({
+          error: 'Page not found',
+          message: `The requested page '${path}' does not exist`,
+          path: path,
+          timestamp: new Date().toISOString()
+        });
+      }
+      
+      // If route needs database validation, check if the resource exists
+      if (needsDatabaseValidation && validationParams) {
+        try {
+          let exists = false;
+          
+          switch (validationParams.type) {
+            case 'creator':
+              const creator = await db.execute(`SELECT id FROM creators WHERE id = ${validationParams.id} LIMIT 1`);
+              exists = creator.rows.length > 0;
+              break;
+              
+
+              
+            case 'lure':
+              const lure = await db.execute(`SELECT id FROM lures WHERE id = ${validationParams.id} LIMIT 1`);
+              exists = lure.rows.length > 0;
+              break;
+              
+            case 'tournament':
+              const tournament = await db.execute(`SELECT id FROM tournaments WHERE id = ${validationParams.id} LIMIT 1`);
+              exists = tournament.rows.length > 0;
+              break;
+          }
+          
+          if (!exists) {
+            // console.log(`❌ Route validation: "${path}" - ${validationParams.type} ${validationParams.id || validationParams.name} not found in database - returning 404`);
+            return res.status(404).json({
+              error: 'Page not found',
+              message: `The requested ${validationParams.type.replace('_', ' ')} does not exist`,
+              path: path,
+              timestamp: new Date().toISOString()
+            });
+          }
+          
+          // console.log(`✅ Route validation: "${path}" - ${validationParams.type} exists in database`);
+        } catch (error) {
+          // console.error(`⚠️ Route validation: Database check failed for "${path}":`, error);
+          // On database error, allow the route through to avoid breaking the site
+          // The React app will handle the 404 client-side
+        }
+      }
+      
+      // console.log(`✅ Route validation: "${path}" is valid - serving React app`);
+      // Valid route, continue to Vite to serve React app
+      next();
+    });
+
     // Setup vite for development (after all API routes are registered)
     await setupVite(app, server);
 
