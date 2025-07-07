@@ -71,8 +71,7 @@ export default function CreekDetailsNewPage() {
     waterData: false,
     charts: false,
     fishability: false,
-    weather: false,
-    community: false
+    weather: false
   });
   
   // Toast hook
@@ -737,27 +736,56 @@ export default function CreekDetailsNewPage() {
           sectionKey="waterData" 
           title="💧 Current Water Conditions"
         >
-          <div className="grid grid-cols-2 gap-4">
-            {creek.currentDepth && (
-              <Card>
-                <CardContent className="pt-6">
-                  <div className="text-center">
-                    <div className="text-2xl font-bold text-blue-600">{creek.currentDepth.toFixed(2)} ft</div>
-                    <div className="text-sm text-muted-foreground">Current Depth</div>
-                  </div>
-                </CardContent>
-              </Card>
-            )}
-            {creek.currentFlow && (
-              <Card>
-                <CardContent className="pt-6">
-                  <div className="text-center">
-                    <div className="text-2xl font-bold text-green-600">{creek.currentFlow.toFixed(1)} cfs</div>
-                    <div className="text-sm text-muted-foreground">Current Flow</div>
-                  </div>
-                </CardContent>
-              </Card>
-            )}
+          <div className="grid grid-cols-1 gap-4">
+            {/* Get current values from latest time series data */}
+            {(() => {
+              const timeSeries = creek.metadata?.value?.timeSeries;
+              let currentDepth = null;
+              let currentFlow = null;
+              
+              if (timeSeries && Array.isArray(timeSeries)) {
+                timeSeries.forEach((series: any) => {
+                  const paramCode = series?.variable?.variableCode?.[0]?.value;
+                  const values = series?.values?.[0]?.value;
+                  
+                  if (values && values.length > 0) {
+                    const latestValue = values[values.length - 1];
+                    const value = parseFloat(latestValue.value);
+                    
+                    if (paramCode === '00065' && !isNaN(value)) {
+                      currentDepth = value;
+                    } else if (paramCode === '00060' && !isNaN(value)) {
+                      currentFlow = value;
+                    }
+                  }
+                });
+              }
+              
+              return (
+                <div className="grid grid-cols-2 gap-4">
+                  <Card>
+                    <CardContent className="pt-6">
+                      <div className="text-center">
+                        <div className="text-2xl font-bold text-blue-600">
+                          {currentDepth ? `${currentDepth.toFixed(2)} ft` : 'N/A'}
+                        </div>
+                        <div className="text-sm text-muted-foreground">Current Depth</div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  <Card>
+                    <CardContent className="pt-6">
+                      <div className="text-center">
+                        <div className="text-2xl font-bold text-green-600">
+                          {currentFlow ? `${currentFlow.toFixed(1)} cfs` : 'N/A'}
+                        </div>
+                        <div className="text-sm text-muted-foreground">Current Flow</div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+              );
+            })()}
           </div>
         </MobileAccordionSection>
 
@@ -832,31 +860,7 @@ export default function CreekDetailsNewPage() {
           </MobileAccordionSection>
         )}
 
-        {/* Community Section */}
-        <MobileAccordionSection 
-          sectionKey="community" 
-          title="💬 Community & Reports"
-        >
-          <div className="flex gap-2 mb-4">
-            <Dialog open={isCommentsModalOpen} onOpenChange={setIsCommentsModalOpen}>
-              <DialogTrigger asChild>
-                <Button variant="outline" className="flex items-center gap-2">
-                  <MessageCircle className="h-4 w-4" />
-                  Comments
-                </Button>
-              </DialogTrigger>
-            </Dialog>
 
-            <Dialog open={isReportsModalOpen} onOpenChange={setIsReportsModalOpen}>
-              <DialogTrigger asChild>
-                <Button variant="outline" className="flex items-center gap-2">
-                  <FileText className="h-4 w-4" />
-                  Creek Report
-                </Button>
-              </DialogTrigger>
-            </Dialog>
-          </div>
-        </MobileAccordionSection>
         
         {/* Mobile Help Text */}
         <div className="text-xs text-muted-foreground text-center p-4 bg-muted/20 rounded-lg border">
