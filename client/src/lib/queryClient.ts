@@ -136,8 +136,13 @@ export async function apiRequest(
     throw new Error(errorMessage);
   }
 
-  // For DELETE requests that don't return content
-  // Return the Response object directly for more flexibility
+  // Try to parse JSON response if content-type indicates JSON
+  const contentType = response.headers.get('content-type');
+  if (contentType && contentType.includes('application/json')) {
+    return response.json();
+  }
+  
+  // For non-JSON responses, return the Response object
   return response;
 }
 

@@ -433,7 +433,7 @@ if (isProduction) {
         
         // Dynamic routes with parameters
         { pattern: /^\/creator\/\d+$/,  exact: false },                // Creator detail /creator/:id
-        { pattern: /^\/creek\/[A-Z]{2}\/[^\/]+$/,  exact: false },     // Creek detail /creek/:state/:name
+        { pattern: /^\/creek\/[A-Za-z]{2}\/[^\/]+$/,  exact: false },   // Creek detail /creek/:state/:name
         { pattern: /^\/creek\/\d+$/,  exact: false },                  // Creek detail /creek/:id
         { pattern: /^\/lure\/[^\/]+\/[^\/]+\/[^\/]+$/,  exact: false }, // Lure detail /lure/:species/:maker/:name
         { pattern: /^\/lure\/[^\/]+\/[^\/]+\/\d+$/,  exact: false },   // Lure detail /lure/:brand/:name/:id
