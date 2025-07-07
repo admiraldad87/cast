@@ -40,9 +40,8 @@ type SortOption = 'time' | 'temperature' | 'precipitation' | 'wind';
 type TimeFilter = 'all' | '24h' | '48h' | '72h';
 
 export default function HourlyWeatherDisplay({ forecast, location }: HourlyWeatherDisplayProps) {
-  const [sortBy, setSortBy] = useState<SortOption>('time');
-  const [timeFilter, setTimeFilter] = useState<TimeFilter>('all');
-  const [viewMode, setViewMode] = useState<'hourly' | 'daily'>('daily');
+  // Only show daily view - remove hourly complexity
+  const viewMode = 'daily';
 
   // Filter forecast by time period
   const filteredForecast = useMemo(() => {
@@ -206,55 +205,7 @@ export default function HourlyWeatherDisplay({ forecast, location }: HourlyWeath
           <Calendar className="h-5 w-5" />
           3-Day Weather Forecast
         </CardTitle>
-        <div className="flex flex-wrap gap-2 mt-4">
-          <div className="flex gap-1">
-            <Button
-              variant={viewMode === 'hourly' ? 'default' : 'outline'}
-              size="sm"
-              onClick={() => setViewMode('hourly')}
-            >
-              Hourly
-            </Button>
-            <Button
-              variant={viewMode === 'daily' ? 'default' : 'outline'}
-              size="sm"
-              onClick={() => setViewMode('daily')}
-            >
-              Daily
-            </Button>
-          </div>
-          
-          {viewMode === 'hourly' && (
-            <div className="flex gap-1">
-              {(['all', '24h', '48h', '72h'] as TimeFilter[]).map((filter) => (
-                <Button
-                  key={filter}
-                  variant={timeFilter === filter ? 'default' : 'outline'}
-                  size="sm"
-                  onClick={() => setTimeFilter(filter)}
-                >
-                  {filter === 'all' ? 'All' : filter}
-                </Button>
-              ))}
-            </div>
-          )}
-          
-          {viewMode === 'hourly' && (
-            <div className="flex gap-1">
-              <label className="text-sm font-medium self-center">Sort:</label>
-              {(['time', 'temperature', 'precipitation', 'wind'] as SortOption[]).map((sort) => (
-                <Button
-                  key={sort}
-                  variant={sortBy === sort ? 'default' : 'outline'}
-                  size="sm"
-                  onClick={() => setSortBy(sort)}
-                >
-                  {sort.charAt(0).toUpperCase() + sort.slice(1)}
-                </Button>
-              ))}
-            </div>
-          )}
-        </div>
+
       </CardHeader>
       
       <CardContent>

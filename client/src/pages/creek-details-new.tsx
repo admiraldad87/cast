@@ -20,7 +20,7 @@ import CreekLoading from '@/components/creeks/creek-loading';
 import CreekReportList from '@/components/creeks/creek-report-list';
 import CreekReportForm from '@/components/creeks/creek-report-form';
 import WeatherAlertBar from '@/components/weather/weather-alert-bar';
-import HourlyWeatherDisplay from '@/components/weather/hourly-weather-display';
+import DailyWeatherDisplay from '@/components/weather/daily-weather-display';
 import { useUser } from '@/hooks/use-user';
 import { useNWSWeather } from '@/hooks/use-nws-weather';
 import { getCreekIdFromSlug, trackCreekSlug, slugify } from '@/utils/url-helpers';
@@ -909,7 +909,7 @@ export default function CreekDetailsNewPage() {
             sectionKey="weather" 
             title="🌤️ 3-Day Weather Forecast"
           >
-            <HourlyWeatherDisplay 
+            <DailyWeatherDisplay 
               forecast={weatherData.data.forecast}
               location={{
                 latitude: parseFloat(creek.latitude),
