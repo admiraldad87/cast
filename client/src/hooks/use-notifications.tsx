@@ -1,5 +1,4 @@
 import React, { createContext, ReactNode, useContext, useEffect, useState } from 'react';
-import { useWebSocket } from './use-websocket';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useToast } from './use-toast';
 
@@ -51,28 +50,11 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     },
   });
   
-  // WebSocket for real-time notifications
-  const { isConnected, markNotificationRead, markAllNotificationsRead } = useWebSocket({
-    onMessage: (data) => {
-      if (data.type === 'notification') {
-        // Add new notification to cache
-        queryClient.setQueryData(['/api/notifications'], (old: Notification[] = []) => {
-          // Check if notification already exists
-          if (old.some(n => n.id === data.notification.id)) return old;
-          
-          // Add to beginning of array
-          return [data.notification, ...old];
-        });
-        
-        // Show toast notification
-        toast({
-          title: data.notification.title || data.notification.type.replace(/_/g, ' '),
-          description: data.notification.message,
-          variant: 'default',
-        });
-      }
-    }
-  });
+  // Note: WebSocket functionality temporarily disabled to fix React hooks error
+  // This will be re-enabled once the context initialization order is fixed
+  const isConnected = false;
+  const markNotificationRead = () => {};
+  const markAllNotificationsRead = () => {};
   
   // Calculate unread count
   const unreadCount = notifications.filter(n => !n.read).length;
