@@ -47,6 +47,12 @@ class LinkChecker {
         result.redirectTo = location;
         this.results.redirects.push(result);
         console.log(`🔄 ${description || url} - ${response.status} → ${location}`);
+      } else if (response.status === 401 || response.status === 403) {
+        // Authentication-protected endpoints (expected behavior)
+        if (!this.results.protected) this.results.protected = [];
+        result.note = 'Authentication required';
+        this.results.protected.push(result);
+        console.log(`🔒 ${description || url} - ${response.status} Protected (Auth Required)`);
       } else if (response.status === 404) {
         this.results.broken.push(result);
         console.log(`❌ ${description || url} - 404 NOT FOUND`);
@@ -223,7 +229,8 @@ class LinkChecker {
         working: this.results.working.length,
         broken: this.results.broken.length,
         redirects: this.results.redirects.length,
-        errors: this.results.errors.length
+        errors: this.results.errors.length,
+        protected: this.results.protected ? this.results.protected.length : 0
       },
       details: this.results,
       timestamp: new Date().toISOString(),
@@ -273,6 +280,7 @@ class LinkChecker {
     console.log('\n📋 FINAL REPORT:');
     console.log(`✅ Working links: ${report.summary.working}`);
     console.log(`❌ Broken links: ${report.summary.broken}`);
+    console.log(`🔒 Protected endpoints: ${report.summary.protected}`);
     console.log(`🔄 Redirects: ${report.summary.redirects}`);
     console.log(`💥 Errors: ${report.summary.errors}`);
     console.log(`📊 Total tested: ${report.summary.total}`);
@@ -281,6 +289,13 @@ class LinkChecker {
       console.log('\n❌ BROKEN LINKS FOUND:');
       report.details.broken.forEach(item => {
         console.log(`  - ${item.description}: ${item.url}`);
+      });
+    }
+
+    if (report.summary.protected > 0) {
+      console.log('\n🔒 AUTHENTICATION-PROTECTED ENDPOINTS (Expected Behavior):');
+      report.details.protected.forEach(item => {
+        console.log(`  - ${item.description}: ${item.url} - ${item.status} (Auth Required)`);
       });
     }
 

@@ -406,7 +406,9 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   // Get current user endpoint
   app.get('/api/users/me', async (req, res) => {
     try {
-      if (!req.user?.id) {
+      console.log('API /users/me - User object:', req.user ? 'Present' : 'Missing', req.user?.id);
+      
+      if (!req.user || !req.user.id || req.user.id <= 0) {
         return res.status(401).json({ error: 'Authentication required' });
       }
       
