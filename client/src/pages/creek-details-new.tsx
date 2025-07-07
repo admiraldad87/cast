@@ -1242,7 +1242,7 @@ export default function CreekDetailsNewPage() {
           {/* Weather Forecast Section - Under charts on desktop */}
           {weatherData?.data?.forecast && Array.isArray(weatherData.data.forecast) && weatherData.data.forecast.length > 0 && creek?.latitude && creek?.longitude && (
             <div className="mt-8">
-              <HourlyWeatherDisplay 
+              <DailyWeatherDisplay 
                 forecast={weatherData.data.forecast}
                 location={{
                   latitude: parseFloat(creek.latitude),
