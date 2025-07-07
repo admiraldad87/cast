@@ -701,7 +701,7 @@ export default function CreekDetailsNewPage() {
             <CardHeader>
               <CardTitle>{creek.name}</CardTitle>
               <p className="text-sm text-muted-foreground">
-                {creek.county}, {creek.state || 'OH'}
+                {creek.county?.countyName || creek.county}, {creek.county?.stateName || creek.state || 'OH'}
               </p>
             </CardHeader>
             <CardContent className="space-y-4">
