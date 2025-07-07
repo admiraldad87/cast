@@ -1,9 +1,8 @@
-import { useState, useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Droplets, Wind, Thermometer, Eye, Clock, Calendar } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Droplets, Wind, Thermometer, Calendar, MapPin } from 'lucide-react';
 
 interface HourlyForecast {
   startTime: string;
@@ -40,8 +39,9 @@ type SortOption = 'time' | 'temperature' | 'precipitation' | 'wind';
 type TimeFilter = 'all' | '24h' | '48h' | '72h';
 
 export default function HourlyWeatherDisplay({ forecast, location }: HourlyWeatherDisplayProps) {
-  // Only show daily view - remove hourly complexity
-  const viewMode = 'daily';
+  const [sortBy, setSortBy] = useState<SortOption>('time');
+  const [timeFilter, setTimeFilter] = useState<TimeFilter>('all');
+  const [viewMode, setViewMode] = useState<'hourly' | 'daily'>('daily');
 
   // Filter forecast by time period
   const filteredForecast = useMemo(() => {
@@ -77,7 +77,7 @@ export default function HourlyWeatherDisplay({ forecast, location }: HourlyWeath
     }
   }, [filteredForecast, sortBy]);
 
-  // Group forecast by day for daily view
+  // Group forecast by day for daily view (removing periods count)
   const dailyForecast = useMemo(() => {
     const grouped: Record<string, HourlyForecast[]> = {};
     
@@ -88,115 +88,78 @@ export default function HourlyWeatherDisplay({ forecast, location }: HourlyWeath
       }
       grouped[date].push(period);
     });
-    
-    return grouped;
+
+    return Object.entries(grouped).map(([date, periods]) => {
+      const temps = periods.map(p => p.temperature);
+      const precipChances = periods.map(p => p.probabilityOfPrecipitation?.value || 0);
+      const winds = periods.map(p => parseFloat(p.windSpeed.replace(/[^\d.]/g, '')) || 0);
+      
+      // Get representative periods for day/night
+      const dayPeriods = periods.filter(p => {
+        const hour = new Date(p.startTime).getHours();
+        return hour >= 6 && hour < 18; // 6 AM to 6 PM
+      });
+      const nightPeriods = periods.filter(p => {
+        const hour = new Date(p.startTime).getHours();
+        return hour < 6 || hour >= 18; // 6 PM to 6 AM
+      });
+
+      return {
+        date,
+        dayOfWeek: new Date(date).toLocaleDateString('en-US', { weekday: 'long' }),
+        highTemp: Math.max(...temps),
+        lowTemp: Math.min(...temps),
+        maxPrecipChance: Math.max(...precipChances),
+        avgWindSpeed: Math.round(winds.reduce((a, b) => a + b, 0) / winds.length),
+        dayForecast: dayPeriods.length > 0 ? dayPeriods[Math.floor(dayPeriods.length / 2)] : periods[0],
+        nightForecast: nightPeriods.length > 0 ? nightPeriods[Math.floor(nightPeriods.length / 2)] : null
+        // Removed periods count - this was the "periods" display that user wanted removed
+      };
+    }).slice(0, 3); // Only show 3 days
   }, [sortedForecast]);
 
-  const formatTime = (timeString: string, includeDate = false) => {
-    const date = new Date(timeString);
-    const timeOptions: Intl.DateTimeFormatOptions = { 
-      hour: 'numeric', 
-      minute: '2-digit',
-      hour12: true 
-    };
-    
-    if (includeDate) {
-      return date.toLocaleString('en-US', {
-        ...timeOptions,
-        month: 'short',
-        day: 'numeric'
-      });
-    }
-    
-    return date.toLocaleTimeString('en-US', timeOptions);
-  };
-
-  const getTemperatureColor = (temp: number) => {
-    if (temp >= 80) return 'text-red-600';
-    if (temp >= 70) return 'text-orange-500';
-    if (temp >= 60) return 'text-yellow-500';
-    if (temp >= 50) return 'text-green-500';
-    if (temp >= 40) return 'text-blue-500';
-    return 'text-blue-700';
-  };
-
-  const getPrecipitationColor = (precip: number | null) => {
-    if (!precip || precip === 0) return 'text-gray-400';
-    if (precip >= 70) return 'text-blue-700';
-    if (precip >= 50) return 'text-blue-500';
-    if (precip >= 30) return 'text-blue-400';
-    return 'text-blue-300';
-  };
-
   const WeatherPeriodCard = ({ period }: { period: HourlyForecast }) => (
-    <Card className="mb-2 hover:shadow-md transition-shadow">
-      <CardContent className="p-4">
-        <div className="flex items-center justify-between mb-3">
-          <div className="flex items-center gap-2">
-            <Clock className="h-4 w-4 text-muted-foreground" />
-            <span className="font-medium">
-              {formatTime(period.startTime, true)}
-            </span>
+    <div className="flex items-center justify-between p-3 border rounded-lg bg-card">
+      <div className="flex items-center gap-3">
+        <img 
+          src={period.icon} 
+          alt={period.shortForecast}
+          className="w-8 h-8"
+        />
+        <div>
+          <div className="text-sm font-medium">
+            {new Date(period.startTime).toLocaleDateString('en-US', { 
+              weekday: 'short',
+              hour: 'numeric',
+              hour12: true
+            })}
           </div>
-          <Badge variant="outline" className="text-xs">
+          <div className="text-xs text-muted-foreground">
             {period.shortForecast}
-          </Badge>
-        </div>
-        
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-          <div className="flex items-center gap-2">
-            <Thermometer className="h-4 w-4 text-muted-foreground" />
-            <span className={`font-semibold ${getTemperatureColor(period.temperature)}`}>
-              {period.temperature}°{period.temperatureUnit}
-            </span>
-          </div>
-          
-          <div className="flex items-center gap-2">
-            <Droplets className={`h-4 w-4 ${getPrecipitationColor(period.probabilityOfPrecipitation.value)}`} />
-            <span>
-              {period.probabilityOfPrecipitation.value || 0}%
-            </span>
-          </div>
-          
-          <div className="flex items-center gap-2">
-            <Wind className="h-4 w-4 text-muted-foreground" />
-            <span>
-              {period.windSpeed} {period.windDirection}
-            </span>
-          </div>
-          
-          <div className="flex items-center gap-2">
-            <Eye className="h-4 w-4 text-muted-foreground" />
-            <span>
-              {period.relativeHumidity.value || 0}%
-            </span>
           </div>
         </div>
+      </div>
+      
+      <div className="flex items-center gap-4 text-sm">
+        <div className="flex items-center gap-1">
+          <Thermometer className="h-4 w-4" />
+          <span className="font-medium">{period.temperature}°</span>
+        </div>
         
-        {period.detailedForecast && (
-          <p className="text-xs text-muted-foreground mt-3 leading-relaxed">
-            {period.detailedForecast}
-          </p>
+        {period.probabilityOfPrecipitation?.value && period.probabilityOfPrecipitation.value > 0 && (
+          <div className="flex items-center gap-1">
+            <Droplets className="h-4 w-4 text-blue-500" />
+            <span>{period.probabilityOfPrecipitation.value}%</span>
+          </div>
         )}
-      </CardContent>
-    </Card>
+        
+        <div className="flex items-center gap-1">
+          <Wind className="h-4 w-4" />
+          <span>{period.windSpeed}</span>
+        </div>
+      </div>
+    </div>
   );
-
-  if (!forecast || forecast.length === 0) {
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Calendar className="h-5 w-5" />
-            3-Day Weather Forecast
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-muted-foreground">No weather data available for this location.</p>
-        </CardContent>
-      </Card>
-    );
-  }
 
   return (
     <Card>
@@ -205,7 +168,55 @@ export default function HourlyWeatherDisplay({ forecast, location }: HourlyWeath
           <Calendar className="h-5 w-5" />
           3-Day Weather Forecast
         </CardTitle>
-
+        <div className="flex flex-wrap gap-2 mt-4">
+          <div className="flex gap-1">
+            <Button
+              variant={viewMode === 'hourly' ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => setViewMode('hourly')}
+            >
+              Hourly
+            </Button>
+            <Button
+              variant={viewMode === 'daily' ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => setViewMode('daily')}
+            >
+              Daily
+            </Button>
+          </div>
+          
+          {viewMode === 'hourly' && (
+            <div className="flex gap-1">
+              {(['all', '24h', '48h', '72h'] as TimeFilter[]).map((filter) => (
+                <Button
+                  key={filter}
+                  variant={timeFilter === filter ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setTimeFilter(filter)}
+                >
+                  {filter === 'all' ? 'All' : filter}
+                </Button>
+              ))}
+            </div>
+          )}
+          
+          {viewMode === 'hourly' && (
+            <div className="flex gap-1">
+              <label className="text-sm font-medium self-center">Sort:</label>
+              {(['time', 'temperature', 'precipitation', 'wind'] as SortOption[]).map((sort) => (
+                <Button
+                  key={sort}
+                  variant={sortBy === sort ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setSortBy(sort)}
+                >
+                  {sort.charAt(0).toUpperCase() + sort.slice(1)}
+                </Button>
+              ))}
+            </div>
+          )}
+        </div>
       </CardHeader>
       
       <CardContent>
@@ -217,90 +228,76 @@ export default function HourlyWeatherDisplay({ forecast, location }: HourlyWeath
           </div>
         ) : (
           <div className="space-y-4">
-            {Object.entries(dailyForecast).map(([date, periods]) => {
-              // Calculate daily summary from periods
-              const dayPeriods = periods.filter(p => p.isDaytime);
-              const nightPeriods = periods.filter(p => !p.isDaytime);
-              
-              const highTemp = Math.max(...periods.map(p => p.temperature));
-              const lowTemp = Math.min(...periods.map(p => p.temperature));
-              const maxPrecip = Math.max(...periods.map(p => p.probabilityOfPrecipitation?.value || 0));
-              
-              // Get representative day and night periods
-              const dayPeriod = dayPeriods[0] || periods[0];
-              const nightPeriod = nightPeriods[0] || periods[periods.length - 1];
-              
-              return (
-                <div key={date} className="border rounded-lg p-4 bg-card">
-                  <h3 className="font-semibold mb-3 text-lg">{date}</h3>
-                  
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {/* Day Summary */}
-                    <div className="flex items-center gap-3">
-                      <img 
-                        src={dayPeriod.icon} 
-                        alt={dayPeriod.shortForecast}
-                        className="w-12 h-12"
-                      />
-                      <div>
-                        <div className="text-sm text-muted-foreground">Day</div>
-                        <div className="font-medium">{dayPeriod.shortForecast}</div>
-                        <div className="text-sm">
-                          High: <span className="font-medium">{highTemp}°F</span>
-                        </div>
-                      </div>
-                    </div>
-                    
-                    {/* Night Summary */}
-                    <div className="flex items-center gap-3">
-                      <img 
-                        src={nightPeriod.icon} 
-                        alt={nightPeriod.shortForecast}
-                        className="w-12 h-12"
-                      />
-                      <div>
-                        <div className="text-sm text-muted-foreground">Night</div>
-                        <div className="font-medium">{nightPeriod.shortForecast}</div>
-                        <div className="text-sm">
-                          Low: <span className="font-medium">{lowTemp}°F</span>
-                        </div>
-                      </div>
-                    </div>
+            {dailyForecast.map((day, index) => (
+              <div key={day.date} className="border rounded-lg p-4">
+                <div className="flex items-center justify-between mb-3">
+                  <div>
+                    <h3 className="font-medium">
+                      {index === 0 ? 'Today' : index === 1 ? 'Tomorrow' : day.dayOfWeek}
+                    </h3>
+                    <p className="text-sm text-muted-foreground">
+                      {new Date(day.date).toLocaleDateString('en-US', { 
+                        month: 'short', 
+                        day: 'numeric' 
+                      })}
+                    </p>
                   </div>
-                  
-                  {/* Additional Details */}
-                  <div className="mt-3 pt-3 border-t grid grid-cols-2 md:grid-cols-4 gap-2 text-sm">
-                    <div>
-                      <span className="text-muted-foreground">Precipitation:</span> {maxPrecip}%
+                  <div className="text-right">
+                    <div className="text-lg font-semibold">
+                      {day.highTemp}° / {day.lowTemp}°
                     </div>
-                    <div>
-                      <span className="text-muted-foreground">Wind:</span> {dayPeriod.windSpeed} {dayPeriod.windDirection}
-                    </div>
-                    <div>
-                      <span className="text-muted-foreground">Humidity:</span> {dayPeriod.relativeHumidity?.value || 'N/A'}%
-                    </div>
-                    <div>
-                      <span className="text-muted-foreground">Periods:</span> {periods.length}
+                    <div className="flex gap-2 mt-1">
+                      {day.maxPrecipChance > 20 && (
+                        <Badge variant="secondary" className="text-xs">
+                          <Droplets className="h-3 w-3 mr-1" />
+                          {day.maxPrecipChance}%
+                        </Badge>
+                      )}
+                      <Badge variant="outline" className="text-xs">
+                        <Wind className="h-3 w-3 mr-1" />
+                        {day.avgWindSpeed} mph
+                      </Badge>
                     </div>
                   </div>
                 </div>
-              );
-            })}
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {/* Day Forecast */}
+                  <div className="flex items-center gap-3">
+                    <img 
+                      src={day.dayForecast.icon} 
+                      alt={day.dayForecast.shortForecast}
+                      className="w-8 h-8"
+                    />
+                    <div>
+                      <div className="text-sm font-medium">Day</div>
+                      <div className="text-sm text-muted-foreground">
+                        {day.dayForecast.shortForecast}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Night Forecast */}
+                  {day.nightForecast && (
+                    <div className="flex items-center gap-3">
+                      <img 
+                        src={day.nightForecast.icon} 
+                        alt={day.nightForecast.shortForecast}
+                        className="w-8 h-8"
+                      />
+                      <div>
+                        <div className="text-sm font-medium">Night</div>
+                        <div className="text-sm text-muted-foreground">
+                          {day.nightForecast.shortForecast}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))}
           </div>
         )}
-        
-        <div className="mt-4 p-3 bg-muted rounded-lg text-xs text-muted-foreground">
-          <div className="flex items-center gap-2 mb-1">
-            <span className="font-medium">Weather Data:</span>
-            <span>National Weather Service</span>
-          </div>
-          <div>
-            Location: {location.latitude.toFixed(4)}, {location.longitude.toFixed(4)}
-          </div>
-          <div>
-            Showing {sortedForecast.length} periods
-          </div>
-        </div>
       </CardContent>
     </Card>
   );
