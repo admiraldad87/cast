@@ -4,13 +4,14 @@ import { useToast } from '@/hooks/use-toast';
 import { useCreek, useCreekBySlug, useRefreshCreekData } from '@/hooks/use-creeks';
 import { useCreekFavorite, useToggleFavorite } from '@/hooks/use-creek-favorites';
 import { useCreekComments, useAddComment, useDeleteComment } from '@/hooks/use-creek-comments';
-import { Heart, MessageCircle, ArrowLeft, RefreshCw, ExternalLink, LogIn } from 'lucide-react';
+import { Heart, MessageCircle, ArrowLeft, RefreshCw, ExternalLink, LogIn, FileText } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import USGSChart from '@/components/creeks/usgs-chart';
 import CreekWeatherIcon from '@/components/creeks/creek-weather-icon';
 import CreekCalculations from '@/components/creeks/creek-calculations';
@@ -57,6 +58,8 @@ export default function CreekDetailsNewPage() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [showError, setShowError] = useState(false);
   const [resolvedCreekId, setResolvedCreekId] = useState<number | null>(initialCreekId);
+  const [isCommentsModalOpen, setIsCommentsModalOpen] = useState(false);
+  const [isReportsModalOpen, setIsReportsModalOpen] = useState(false);
   
   // Toast hook
   const { toast } = useToast();
@@ -462,6 +465,157 @@ export default function CreekDetailsNewPage() {
         </div>
       </div>
       
+      {/* Modal Action Buttons above charts */}
+      <div className="flex gap-3 mb-6">
+        <Dialog open={isCommentsModalOpen} onOpenChange={setIsCommentsModalOpen}>
+          <DialogTrigger asChild>
+            <Button variant="outline" className="flex items-center gap-2">
+              <MessageCircle className="h-4 w-4" />
+              Comments
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Creek Comments</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4">
+              {isCommentsLoading ? (
+                <div className="space-y-4">
+                  <Skeleton className="h-24 w-full" />
+                  <Skeleton className="h-24 w-full" />
+                </div>
+              ) : comments && comments.length > 0 ? (
+                <div className="space-y-4">
+                  {comments.map((comment: CreekComment) => (
+                    <Card key={comment.id} className="bg-muted/50">
+                      <CardContent className="p-4">
+                        <div className="flex justify-between items-start">
+                          <div className="font-medium">{comment.username || 'Anonymous'}</div>
+                          <div className="text-xs text-muted-foreground">
+                            {new Date(comment.createdAt).toLocaleDateString()}
+                          </div>
+                        </div>
+                        <p className="text-sm mt-2">{comment.content}</p>
+                        
+                        {comment.isOwnComment && (
+                          <div className="mt-2 flex justify-end">
+                            <Button 
+                              variant="ghost" 
+                              size="sm"
+                              onClick={() => handleDeleteComment(comment.id)}
+                              disabled={deleteComment.isPending}
+                              className="text-xs h-6 text-muted-foreground hover:text-destructive"
+                            >
+                              Delete
+                            </Button>
+                          </div>
+                        )}
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-6 text-muted-foreground">
+                  <p>No comments yet.</p>
+                  <p className="text-sm mt-2">Be the first to comment!</p>
+                </div>
+              )}
+              
+              <div className="mt-6">
+                <form onSubmit={handleCommentSubmit}>
+                  <div className="space-y-4">
+                    <Textarea 
+                      placeholder="Add a comment..." 
+                      value={comment}
+                      onChange={(e) => setComment(e.target.value)}
+                      className="min-h-[100px]"
+                    />
+                    
+                    {isLoggedIn ? (
+                      <Button 
+                        type="submit" 
+                        disabled={!comment.trim() || addComment.isPending}
+                        className="w-full"
+                      >
+                        {addComment.isPending ? 'Posting...' : 'Post Comment'}
+                      </Button>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => {
+                          const currentPath = window.location.pathname;
+                          setLocation(`/login?ref=${encodeURIComponent(currentPath)}`);
+                        }}
+                        className="w-full"
+                      >
+                        <LogIn className="h-4 w-4 mr-2" />
+                        Login to Comment
+                      </Button>
+                    )}
+                  </div>
+                </form>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+
+        <Dialog open={isReportsModalOpen} onOpenChange={setIsReportsModalOpen}>
+          <DialogTrigger asChild>
+            <Button variant="outline" className="flex items-center gap-2">
+              <FileText className="h-4 w-4" />
+              Creek Report
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Creek Reports</DialogTitle>
+            </DialogHeader>
+            {creek && (
+              <div className="space-y-6">
+                {/* Recent Reports List */}
+                <div className="mb-6">
+                  <h3 className="text-lg font-medium mb-4">Recent Creek Reports</h3>
+                  <CreekReportList creekId={creek.id} />
+                </div>
+                
+                {/* Submit New Report Section */}
+                <div>
+                  <h3 className="text-lg font-medium mb-4">Submit a Creek Report</h3>
+                  {isLoggedIn ? (
+                    <CreekReportForm 
+                      creekId={creek.id} 
+                      onSuccess={() => {
+                        toast({
+                          title: "Report Submitted",
+                          description: "Your creek report has been submitted and is pending review."
+                        });
+                        setIsReportsModalOpen(false);
+                      }}
+                    />
+                  ) : (
+                    <Card className="bg-muted/30">
+                      <CardContent className="py-6 text-center">
+                        <p className="mb-4">You must be logged in to submit creek reports</p>
+                        <Button
+                          onClick={() => {
+                            const currentPath = window.location.pathname;
+                            setLocation(`/login?ref=${encodeURIComponent(currentPath)}`);
+                          }}
+                        >
+                          <LogIn className="h-4 w-4 mr-2" />
+                          Login to Submit Report
+                        </Button>
+                      </CardContent>
+                    </Card>
+                  )}
+                </div>
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
+      </div>
+
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2">
           <Card>
@@ -772,150 +926,6 @@ export default function CreekDetailsNewPage() {
           
           {/* Fishability Component */}
           <CreekCalculations creek={creek} />
-          
-          {/* Creek Community Tabs (Comments and Reports) */}
-          <Card className="mt-6">
-            <CardHeader>
-              <CardTitle className="flex items-center">
-                <MessageCircle className="h-5 w-5 mr-2" />
-                Creek Community
-              </CardTitle>
-              <CardDescription>
-                Community information, reports and tips about this creek
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Tabs defaultValue="comments" className="space-y-4">
-                <TabsList className="grid w-full grid-cols-2">
-                  <TabsTrigger value="comments">Comments</TabsTrigger>
-                  <TabsTrigger id="reports-tab" value="reports">Creek Reports</TabsTrigger>
-                </TabsList>
-                
-                {/* Comments Tab */}
-                <TabsContent value="comments" className="space-y-4">
-                  {isCommentsLoading ? (
-                    <div className="space-y-4">
-                      <Skeleton className="h-24 w-full" />
-                      <Skeleton className="h-24 w-full" />
-                    </div>
-                  ) : comments && comments.length > 0 ? (
-                    <div className="space-y-4">
-                      {comments.map((comment: CreekComment) => (
-                        <Card key={comment.id} className="bg-muted/50">
-                          <CardContent className="p-4">
-                            <div className="flex justify-between items-start">
-                              <div className="font-medium">{comment.username || 'Anonymous'}</div>
-                              <div className="text-xs text-muted-foreground">
-                                {new Date(comment.createdAt).toLocaleDateString()}
-                              </div>
-                            </div>
-                            <p className="text-sm mt-2">{comment.content}</p>
-                            
-                            {comment.isOwnComment && (
-                              <div className="mt-2 flex justify-end">
-                                <Button 
-                                  variant="ghost" 
-                                  size="sm"
-                                  onClick={() => handleDeleteComment(comment.id)}
-                                  disabled={deleteComment.isPending}
-                                  className="text-xs h-6 text-muted-foreground hover:text-destructive"
-                                >
-                                  Delete
-                                </Button>
-                              </div>
-                            )}
-                          </CardContent>
-                        </Card>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="text-center py-6 text-muted-foreground">
-                      <p>No comments yet.</p>
-                      <p className="text-sm mt-2">Be the first to comment!</p>
-                    </div>
-                  )}
-                  
-                  <div className="mt-6">
-                    <form onSubmit={handleCommentSubmit}>
-                      <div className="space-y-4">
-                        <Textarea 
-                          placeholder="Add a comment..." 
-                          value={comment}
-                          onChange={(e) => setComment(e.target.value)}
-                          className="min-h-[100px]"
-                        />
-                        
-                        {isLoggedIn ? (
-                          <Button 
-                            type="submit" 
-                            disabled={!comment.trim() || addComment.isPending}
-                            className="w-full"
-                          >
-                            {addComment.isPending ? 'Posting...' : 'Post Comment'}
-                          </Button>
-                        ) : (
-                          <Button
-                            type="button"
-                            variant="outline"
-                            onClick={() => {
-                              const currentPath = window.location.pathname;
-                              setLocation(`/login?ref=${encodeURIComponent(currentPath)}`);
-                            }}
-                            className="w-full"
-                          >
-                            <LogIn className="h-4 w-4 mr-2" />
-                            Login to Comment
-                          </Button>
-                        )}
-                      </div>
-                    </form>
-                  </div>
-                </TabsContent>
-                
-                {/* Creek Reports Tab */}
-                <TabsContent value="reports" className="space-y-4">
-                  {creek && (
-                    <div className="space-y-6">
-                      {/* Recent Reports List */}
-                      <div className="mb-6">
-                        <h3 className="text-lg font-medium mb-4">Recent Creek Reports</h3>
-                        <CreekReportList creekId={creek.id} />
-                      </div>
-                      
-                      {/* Submit New Report Section */}
-                      <div>
-                        <h3 className="text-lg font-medium mb-4">Submit a Creek Report</h3>
-                        {isLoggedIn ? (
-                          <CreekReportForm 
-                            creekId={creek.id} 
-                            onSuccess={() => toast({
-                              title: "Report Submitted",
-                              description: "Your creek report has been submitted and is pending review."
-                            })}
-                          />
-                        ) : (
-                          <Card className="bg-muted/30">
-                            <CardContent className="py-6 text-center">
-                              <p className="mb-4">You must be logged in to submit creek reports</p>
-                              <Button
-                                onClick={() => {
-                                  const currentPath = window.location.pathname;
-                                  setLocation(`/login?ref=${encodeURIComponent(currentPath)}`);
-                                }}
-                              >
-                                <LogIn className="h-4 w-4 mr-2" />
-                                Login to Submit Report
-                              </Button>
-                            </CardContent>
-                          </Card>
-                        )}
-                      </div>
-                    </div>
-                  )}
-                </TabsContent>
-              </Tabs>
-            </CardContent>
-          </Card>
         </div>
       </div>
     </div>

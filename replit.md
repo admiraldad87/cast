@@ -237,6 +237,13 @@ ANTHROPIC_API_KEY=your_anthropic_key
   - Hidden right sidebar on creek pages to provide more space for detailed water condition information
   - Creek pages now display full-width content with improved baseline flow and depth badge visibility
   - Paint Creek near Bainbridge OH now correctly shows "Baseline Flow: 180.0 cfs" instead of blank display
+- July 7, 2025. **MODAL-BASED COMMENTS AND REPORTS** - Replaced creek community section with convenient modal buttons:
+  - Added "Comments" and "Creek Report" buttons above charts for easy access to community features
+  - Comments modal includes full comment listing, posting form, and delete functionality for own comments
+  - Creek Report modal includes recent reports list and new report submission form
+  - Removed bulky "Creek Community" tabs section that took up valuable screen space
+  - Modal approach provides cleaner UI while maintaining all original functionality
+  - Both modals automatically close after successful actions (comment posting, report submission)
 
 ## User Preferences
 
