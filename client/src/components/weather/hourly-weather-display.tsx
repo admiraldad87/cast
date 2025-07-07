@@ -183,6 +183,12 @@ export default function HourlyWeatherDisplay({ forecast, location }: HourlyWeath
     </Card>
   );
 
+  console.log('HourlyWeatherDisplay received:', { 
+    forecastLength: forecast?.length || 0, 
+    firstItem: forecast?.[0],
+    location 
+  });
+
   if (!forecast || forecast.length === 0) {
     return (
       <Card>
