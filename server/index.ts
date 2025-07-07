@@ -443,6 +443,8 @@ if (isProduction) {
         { pattern: /^\/tournament\/\d+$/,  exact: false },             // Tournament public
         { pattern: /^\/tournament\/\d+\/submit$/,  exact: false },     // Tournament submit
         { pattern: /^\/collection\/\d+$/,  exact: false },            // Collection detail
+        { pattern: /^\/cast\/\d+$/,  exact: false },                  // Cast detail
+        { pattern: /^\/user\/\d+$/,  exact: false },                  // User profile
         
         // Admin routes
         { pattern: /^\/admin$/,  exact: true },                        // Admin dashboard
@@ -508,6 +510,15 @@ if (isProduction) {
           } else if (path.match(/^\/tournament\/\d+$/) || path.match(/^\/tournaments\/\d+$/)) {
             needsDatabaseValidation = true;
             validationParams = { type: 'tournament', id: path.split('/')[2] };
+          } else if (path.match(/^\/collection\/\d+$/)) {
+            needsDatabaseValidation = true;
+            validationParams = { type: 'collection', id: path.split('/')[2] };
+          } else if (path.match(/^\/cast\/\d+$/)) {
+            needsDatabaseValidation = true;
+            validationParams = { type: 'cast', id: path.split('/')[2] };
+          } else if (path.match(/^\/user\/\d+$/)) {
+            needsDatabaseValidation = true;
+            validationParams = { type: 'user', id: path.split('/')[2] };
           }
           // Note: Creek routes are complex due to state/name variations, skipping database validation for now
           break;
@@ -546,15 +557,44 @@ if (isProduction) {
               const tournament = await db.execute(`SELECT id FROM tournaments WHERE id = ${validationParams.id} LIMIT 1`);
               exists = tournament.rows.length > 0;
               break;
+              
+            case 'collection':
+              const collection = await db.execute(`SELECT id FROM collections WHERE id = ${validationParams.id} LIMIT 1`);
+              exists = collection.rows.length > 0;
+              break;
+              
+            case 'cast':
+              const cast = await db.execute(`SELECT id FROM casts WHERE id = ${validationParams.id} LIMIT 1`);
+              exists = cast.rows.length > 0;
+              break;
+              
+            case 'user':
+              const user = await db.execute(`SELECT id FROM users WHERE id = ${validationParams.id} LIMIT 1`);
+              exists = user.rows.length > 0;
+              break;
           }
           
           if (!exists) {
             // console.log(`❌ Route validation: "${path}" - ${validationParams.type} ${validationParams.id || validationParams.name} not found in database - returning 404`);
+            
+            // Custom error messages for different resource types
+            const errorMessages = {
+              creator: `Creator with ID ${validationParams.id} does not exist. Browse available creators or check if the creator ID is correct.`,
+              lure: `Lure with ID ${validationParams.id} does not exist. Visit our lures catalog to explore available fishing lures.`,
+              tournament: `Tournament with ID ${validationParams.id} does not exist. Check our tournaments page for active competitions.`,
+              collection: `Collection with ID ${validationParams.id} does not exist. Browse available collections or verify the collection ID.`,
+              cast: `Cast with ID ${validationParams.id} does not exist. This fishing report may have been removed or the ID is incorrect.`,
+              user: `User with ID ${validationParams.id} does not exist. This user profile may be private or the ID is incorrect.`
+            };
+            
             return res.status(404).json({
               error: 'Page not found',
-              message: `The requested ${validationParams.type.replace('_', ' ')} does not exist`,
+              message: errorMessages[validationParams.type] || `The requested ${validationParams.type.replace('_', ' ')} does not exist`,
+              resourceType: validationParams.type,
+              resourceId: validationParams.id,
               path: path,
-              timestamp: new Date().toISOString()
+              timestamp: new Date().toISOString(),
+              suggestions: getSuggestions(validationParams.type)
             });
           }
           
@@ -570,6 +610,44 @@ if (isProduction) {
       // Valid route, continue to Vite to serve React app
       next();
     });
+    
+    // Helper function to provide suggestions for different resource types
+    function getSuggestions(resourceType: string) {
+      const suggestions = {
+        creator: [
+          "Browse all creators at /creators",
+          "Search for creators using the search functionality",
+          "Check if the creator ID is spelled correctly"
+        ],
+        lure: [
+          "Browse our lure catalog at /lures", 
+          "Search for specific lures using filters",
+          "Check if the lure ID is correct"
+        ],
+        tournament: [
+          "View active tournaments at /tournaments",
+          "Check the tournament calendar for upcoming events",
+          "Verify the tournament ID is correct"
+        ],
+        collection: [
+          "Browse all collections at /collections",
+          "Create your own collection",
+          "Check if the collection ID is correct"
+        ],
+        cast: [
+          "Browse recent casts on the home page",
+          "View catches at /catches",
+          "Check if the cast ID is correct"
+        ],
+        user: [
+          "Browse community members",
+          "Check if the user ID is correct",
+          "This profile may be set to private"
+        ]
+      };
+      
+      return suggestions[resourceType] || ["Return to the home page", "Use the navigation menu to find what you're looking for"];
+    }
 
     // Setup vite for development (after all API routes are registered)
     await setupVite(app, server);
