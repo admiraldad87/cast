@@ -225,6 +225,12 @@ ANTHROPIC_API_KEY=your_anthropic_key
   - Added missing route patterns: /notifications, /creator-dashboard, /create-tournament, /user-tutorials, /notifications-test, /collection/:id
   - Critical SEO improvement: Search engines now receive correct HTTP status codes for content discovery
   - **COMPLETED**: Route validation system provides proper SEO compliance while maintaining full application functionality
+- July 7, 2025. **CRITICAL BASELINE DATA CORRECTIONS** - Fixed major baseline flow errors for Scioto River system:
+  - Corrected Scioto River at Chillicothe OH from incorrect 450 cfs to realistic 3,800 cfs baseline (3,849 sq mi drainage area)
+  - Updated entire Scioto River system with graduated baselines: Kenton (800 cfs) → Piketon (4,200 cfs) 
+  - Fixed percentage calculations: Chillicothe now shows realistic 60% of baseline instead of erroneous 500% flood indication
+  - Resolved issue where major river systems were incorrectly categorized with small creek baselines causing false flood alerts
+  - All Scioto River gauges now have appropriate baselines matching their drainage area and typical flow patterns
 
 ## User Preferences
 
