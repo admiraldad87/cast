@@ -88,6 +88,7 @@ export function useNWSWeather(latitude: number, longitude: number, hours = 72) {
       });
       
       const response = await apiRequest(`/api/weather/forecast/hourly?${params.toString()}`);
+      console.log('NWS Weather API Response:', response);
       return response;
     },
     enabled: !!(latitude && longitude),
