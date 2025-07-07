@@ -4,7 +4,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useCreek, useCreekBySlug, useRefreshCreekData } from '@/hooks/use-creeks';
 import { useCreekFavorite, useToggleFavorite } from '@/hooks/use-creek-favorites';
 import { useCreekComments, useAddComment, useDeleteComment } from '@/hooks/use-creek-comments';
-import { Heart, MessageCircle, ArrowLeft, RefreshCw, ExternalLink, LogIn, FileText } from 'lucide-react';
+import { Heart, MessageCircle, ArrowLeft, RefreshCw, ExternalLink, LogIn, FileText, ChevronDown, ChevronUp } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -12,6 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import USGSChart from '@/components/creeks/usgs-chart';
 import CreekWeatherIcon from '@/components/creeks/creek-weather-icon';
 import CreekCalculations from '@/components/creeks/creek-calculations';
@@ -64,8 +65,61 @@ export default function CreekDetailsNewPage() {
   const [isCommentsModalOpen, setIsCommentsModalOpen] = useState(false);
   const [isReportsModalOpen, setIsReportsModalOpen] = useState(false);
   
+  // Mobile accordion state - controls which sections are expanded on mobile
+  const [mobileAccordion, setMobileAccordion] = useState({
+    basicInfo: true, // Keep basic info expanded by default
+    waterData: false,
+    charts: false,
+    fishability: false,
+    weather: false,
+    community: false
+  });
+  
   // Toast hook
   const { toast } = useToast();
+  
+  // Helper function to toggle mobile accordion sections
+  const toggleAccordionSection = (section: keyof typeof mobileAccordion) => {
+    setMobileAccordion(prev => ({
+      ...prev,
+      [section]: !prev[section]
+    }));
+  };
+  
+  // Mobile accordion wrapper component
+  const MobileAccordionSection = ({ 
+    sectionKey, 
+    title, 
+    children, 
+    defaultOpen = false 
+  }: { 
+    sectionKey: keyof typeof mobileAccordion; 
+    title: string; 
+    children: React.ReactNode; 
+    defaultOpen?: boolean;
+  }) => {
+    const isOpen = mobileAccordion[sectionKey];
+    
+    return (
+      <div className="md:hidden">
+        <Collapsible open={isOpen} onOpenChange={() => toggleAccordionSection(sectionKey)}>
+          <CollapsibleTrigger asChild>
+            <Button
+              variant="ghost"
+              className="w-full justify-between p-4 h-auto font-medium text-left bg-muted/30 hover:bg-muted/50 rounded-lg mb-2"
+            >
+              <span>{title}</span>
+              {isOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+            </Button>
+          </CollapsibleTrigger>
+          <CollapsibleContent className="space-y-4 mb-6">
+            {children}
+          </CollapsibleContent>
+        </Collapsible>
+
+      </div>
+    );
+  };
   
   // Effect to resolve creek ID from slug
   useEffect(() => {
@@ -649,7 +703,169 @@ export default function CreekDetailsNewPage() {
         </Dialog>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      {/* Mobile Accordion Layout */}
+      <div className="md:hidden space-y-4">
+        {/* Basic Info Section - Default Open */}
+        <MobileAccordionSection 
+          sectionKey="basicInfo" 
+          title="📍 Basic Information" 
+          defaultOpen={true}
+        >
+          <Card>
+            <CardHeader>
+              <CardTitle>Creek Details</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div>
+                <h3 className="font-medium">USGS Information</h3>
+                <div className="text-sm text-muted-foreground">
+                  <p>Site Number: {creek.usgsId}</p>
+                  {creek.metadata?.value?.sourceInfo?.siteCode?.[0]?.value && (
+                    <p>Site Code: {creek.metadata.value.sourceInfo.siteCode[0].value}</p>
+                  )}
+                  {creek.metadata?.value?.sourceInfo?.siteName && (
+                    <p>Site Name: {creek.metadata.value.sourceInfo.siteName}</p>
+                  )}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </MobileAccordionSection>
+
+        {/* Water Data Section */}
+        <MobileAccordionSection 
+          sectionKey="waterData" 
+          title="💧 Current Water Conditions"
+        >
+          <div className="grid grid-cols-2 gap-4">
+            {creek.currentDepth && (
+              <Card>
+                <CardContent className="pt-6">
+                  <div className="text-center">
+                    <div className="text-2xl font-bold text-blue-600">{creek.currentDepth.toFixed(2)} ft</div>
+                    <div className="text-sm text-muted-foreground">Current Depth</div>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+            {creek.currentFlow && (
+              <Card>
+                <CardContent className="pt-6">
+                  <div className="text-center">
+                    <div className="text-2xl font-bold text-green-600">{creek.currentFlow.toFixed(1)} cfs</div>
+                    <div className="text-sm text-muted-foreground">Current Flow</div>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        </MobileAccordionSection>
+
+        {/* Charts Section */}
+        <MobileAccordionSection 
+          sectionKey="charts" 
+          title="📊 Historical Charts"
+        >
+          {creek.metadata?.value?.timeSeries ? (
+            <div className="space-y-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg">Creek Depth Chart</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <USGSChart
+                    creekId={creek.id}
+                    usgsId={creek.usgsId}
+                    timeSeries={creek.metadata.value.timeSeries}
+                    parameterCode="00065"
+                    title="Creek Depth"
+                    yAxisLabel="Gage Height (ft)"
+                    color="#3b82f6"
+                  />
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg">Creek Flow Chart</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <USGSChart
+                    creekId={creek.id}
+                    usgsId={creek.usgsId}
+                    timeSeries={creek.metadata.value.timeSeries}
+                    parameterCode="00060"
+                    title="Creek Flow"
+                    yAxisLabel="Discharge (cfs)"
+                    color="#10b981"
+                  />
+                </CardContent>
+              </Card>
+            </div>
+          ) : (
+            <div className="flex flex-col items-center justify-center p-12 bg-muted/30 rounded-md">
+              <p className="text-lg text-muted-foreground">No time series data available</p>
+            </div>
+          )}
+        </MobileAccordionSection>
+
+        {/* Fishability Section */}
+        <MobileAccordionSection 
+          sectionKey="fishability" 
+          title="🎣 Fishing Conditions"
+        >
+          <CreekCalculations creek={creek} />
+        </MobileAccordionSection>
+
+        {/* Weather Section */}
+        {weatherData?.data?.forecast && Array.isArray(weatherData.data.forecast) && weatherData.data.forecast.length > 0 && creek?.latitude && creek?.longitude && (
+          <MobileAccordionSection 
+            sectionKey="weather" 
+            title="🌤️ 3-Day Weather Forecast"
+          >
+            <HourlyWeatherDisplay 
+              forecast={weatherData.data.forecast}
+              location={{
+                latitude: parseFloat(creek.latitude),
+                longitude: parseFloat(creek.longitude)
+              }}
+            />
+          </MobileAccordionSection>
+        )}
+
+        {/* Community Section */}
+        <MobileAccordionSection 
+          sectionKey="community" 
+          title="💬 Community & Reports"
+        >
+          <div className="flex gap-2 mb-4">
+            <Dialog open={isCommentsModalOpen} onOpenChange={setIsCommentsModalOpen}>
+              <DialogTrigger asChild>
+                <Button variant="outline" className="flex items-center gap-2">
+                  <MessageCircle className="h-4 w-4" />
+                  Comments
+                </Button>
+              </DialogTrigger>
+            </Dialog>
+
+            <Dialog open={isReportsModalOpen} onOpenChange={setIsReportsModalOpen}>
+              <DialogTrigger asChild>
+                <Button variant="outline" className="flex items-center gap-2">
+                  <FileText className="h-4 w-4" />
+                  Creek Report
+                </Button>
+              </DialogTrigger>
+            </Dialog>
+          </div>
+        </MobileAccordionSection>
+        
+        {/* Mobile Help Text */}
+        <div className="text-xs text-muted-foreground text-center p-4 bg-muted/20 rounded-lg border">
+          <p>💡 Tap section headers above to expand the information you need</p>
+        </div>
+      </div>
+
+      {/* Desktop Layout */}
+      <div className="hidden md:grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2">
           <Card>
             <CardHeader>
@@ -959,21 +1175,21 @@ export default function CreekDetailsNewPage() {
           
           {/* Fishability Component */}
           <CreekCalculations creek={creek} />
+          
+          {/* Weather Forecast Section - Under charts on desktop */}
+          {weatherData?.data?.forecast && Array.isArray(weatherData.data.forecast) && weatherData.data.forecast.length > 0 && creek?.latitude && creek?.longitude && (
+            <div className="mt-8">
+              <HourlyWeatherDisplay 
+                forecast={weatherData.data.forecast}
+                location={{
+                  latitude: parseFloat(creek.latitude),
+                  longitude: parseFloat(creek.longitude)
+                }}
+              />
+            </div>
+          )}
         </div>
       </div>
-      
-      {/* Weather Forecast Section */}
-      {weatherData?.data?.forecast && Array.isArray(weatherData.data.forecast) && weatherData.data.forecast.length > 0 && creek?.latitude && creek?.longitude && (
-        <div className="mt-8">
-          <HourlyWeatherDisplay 
-            forecast={weatherData.data.forecast}
-            location={{
-              latitude: parseFloat(creek.latitude),
-              longitude: parseFloat(creek.longitude)
-            }}
-          />
-        </div>
-      )}
       
       {/* Debug info for weather data */}
       {isWeatherLoading && creek?.latitude && creek?.longitude && (
