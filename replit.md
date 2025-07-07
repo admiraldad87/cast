@@ -247,6 +247,16 @@ ANTHROPIC_API_KEY=your_anthropic_key
   - Added encouraging "Earn Bass Coins" message when no creek reports exist with detailed instructions
   - Fixed creek reports API routes with proper `/api` prefix for all endpoints
   - Enhanced empty state UI with gradient design and step-by-step instructions for earning rewards
+- July 7, 2025. **NATIONAL WEATHER SERVICE INTEGRATION** - Added comprehensive 3-day weather forecasts with alerts:
+  - Integrated National Weather Service API for authentic 3-day hourly weather forecasts (no API key required)
+  - Added full-width weather alert bars with color-coded severity (red for severe/extreme, yellow for moderate warnings)
+  - Implemented hourly weather display with sortable data (time, temperature, precipitation, wind speed)
+  - Added time filtering options (24h, 48h, 72h, all) and view modes (hourly/daily grouping)
+  - Weather alerts show severity badges, area descriptions, valid time periods, and action instructions
+  - Weather forecast displays temperature trends, precipitation probability, humidity, wind speed/direction
+  - Alert bars are dismissible and show urgency indicators with automatic color coding
+  - Weather data cached for 30 minutes to optimize API usage while maintaining freshness
+  - Added comprehensive weather components: WeatherAlertBar, HourlyWeatherDisplay, and useNWSWeather hook
 
 ## User Preferences
 

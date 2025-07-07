@@ -18,7 +18,10 @@ import CreekCalculations from '@/components/creeks/creek-calculations';
 import CreekLoading from '@/components/creeks/creek-loading';
 import CreekReportList from '@/components/creeks/creek-report-list';
 import CreekReportForm from '@/components/creeks/creek-report-form';
+import WeatherAlertBar from '@/components/weather/weather-alert-bar';
+import HourlyWeatherDisplay from '@/components/weather/hourly-weather-display';
 import { useUser } from '@/hooks/use-user';
+import { useNWSWeather } from '@/hooks/use-nws-weather';
 import { getCreekIdFromSlug, trackCreekSlug, slugify } from '@/utils/url-helpers';
 
 // Define interfaces for type safety
@@ -139,6 +142,17 @@ export default function CreekDetailsNewPage() {
   
   // Creek data refresh hook
   const refreshCreekData = useRefreshCreekData();
+  
+  // Weather data hook - only fetch if we have creek coordinates
+  const { 
+    data: weatherData, 
+    isLoading: isWeatherLoading, 
+    error: weatherError 
+  } = useNWSWeather(
+    creek?.latitude ? parseFloat(creek.latitude) : 0,
+    creek?.longitude ? parseFloat(creek.longitude) : 0,
+    72 // 3 days
+  );
   
   // Effect to delay showing error state - only runs on specific deps changes
   useEffect(() => {
@@ -464,6 +478,13 @@ export default function CreekDetailsNewPage() {
           </div>
         </div>
       </div>
+      
+      {/* Weather Alerts - Full Width Bar */}
+      {weatherData?.data?.alerts && weatherData.data.alerts.length > 0 && (
+        <div className="mb-6">
+          <WeatherAlertBar alerts={weatherData.data.alerts} />
+        </div>
+      )}
       
       {/* Modal Action Buttons above charts */}
       <div className="flex gap-3 mb-6">
@@ -928,6 +949,19 @@ export default function CreekDetailsNewPage() {
           <CreekCalculations creek={creek} />
         </div>
       </div>
+      
+      {/* Weather Forecast Section */}
+      {weatherData?.data && creek?.latitude && creek?.longitude && (
+        <div className="mt-8">
+          <HourlyWeatherDisplay 
+            forecast={weatherData.data.forecast}
+            location={{
+              latitude: parseFloat(creek.latitude),
+              longitude: parseFloat(creek.longitude)
+            }}
+          />
+        </div>
+      )}
     </div>
   );
 }
