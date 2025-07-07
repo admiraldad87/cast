@@ -14,287 +14,287 @@
         "description": "Homepage",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:16.769Z"
+        "timestamp": "2025-07-07T01:22:56.052Z"
       },
       {
         "url": "http://localhost:5000/login",
         "description": "Login page",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:16.781Z"
+        "timestamp": "2025-07-07T01:22:56.062Z"
       },
       {
         "url": "http://localhost:5000/creators",
         "description": "Creators listing",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:16.855Z"
+        "timestamp": "2025-07-07T01:22:56.138Z"
       },
       {
         "url": "http://localhost:5000/creeks",
         "description": "Creeks listing",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:16.927Z"
+        "timestamp": "2025-07-07T01:22:56.215Z"
       },
       {
         "url": "http://localhost:5000/tournaments",
         "description": "Tournaments listing",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:17.007Z"
+        "timestamp": "2025-07-07T01:22:56.289Z"
       },
       {
         "url": "http://localhost:5000/lures",
         "description": "Lures encyclopedia",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:17.082Z"
+        "timestamp": "2025-07-07T01:22:56.365Z"
       },
       {
         "url": "http://localhost:5000/forum",
         "description": "Forum page",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:17.154Z"
+        "timestamp": "2025-07-07T01:22:56.444Z"
       },
       {
         "url": "http://localhost:5000/add-cast",
         "description": "Add cast page",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:17.228Z"
+        "timestamp": "2025-07-07T01:22:56.518Z"
       },
       {
         "url": "http://localhost:5000/collections",
         "description": "Collections page",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:17.305Z"
+        "timestamp": "2025-07-07T01:22:56.593Z"
       },
       {
         "url": "http://localhost:5000/profile",
         "description": "Profile page",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:17.378Z"
+        "timestamp": "2025-07-07T01:22:56.668Z"
       },
       {
         "url": "http://localhost:5000/notifications",
         "description": "Notifications page",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:17.460Z"
+        "timestamp": "2025-07-07T01:22:56.740Z"
       },
       {
         "url": "http://localhost:5000/creator-dashboard",
         "description": "Creator dashboard",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:17.534Z"
+        "timestamp": "2025-07-07T01:22:56.814Z"
       },
       {
         "url": "http://localhost:5000/my-tournaments",
         "description": "My tournaments",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:17.606Z"
+        "timestamp": "2025-07-07T01:22:56.890Z"
       },
       {
         "url": "http://localhost:5000/create-tournament",
         "description": "Create tournament",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:17.682Z"
+        "timestamp": "2025-07-07T01:22:56.968Z"
       },
       {
         "url": "http://localhost:5000/user-tutorials",
         "description": "User tutorials",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:17.765Z"
+        "timestamp": "2025-07-07T01:22:57.042Z"
       },
       {
         "url": "http://localhost:5000/catches",
         "description": "Catches page",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:17.837Z"
+        "timestamp": "2025-07-07T01:22:57.116Z"
       },
       {
         "url": "http://localhost:5000/api/creators",
         "description": "Get creators list",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:20.340Z"
+        "timestamp": "2025-07-07T01:22:59.609Z"
       },
       {
         "url": "http://localhost:5000/api/casts",
         "description": "Get casts list",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:20.482Z"
+        "timestamp": "2025-07-07T01:22:59.750Z"
       },
       {
         "url": "http://localhost:5000/api/creeks",
         "description": "Get creeks list",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:20.724Z"
+        "timestamp": "2025-07-07T01:23:00.025Z"
       },
       {
         "url": "http://localhost:5000/api/tournaments/active",
         "description": "Get active tournaments",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:20.878Z"
+        "timestamp": "2025-07-07T01:23:00.186Z"
       },
       {
         "url": "http://localhost:5000/api/tournaments/upcoming",
         "description": "Get upcoming tournaments",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:20.947Z"
+        "timestamp": "2025-07-07T01:23:00.257Z"
       },
       {
         "url": "http://localhost:5000/api/lures",
         "description": "Get lures list",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:21.187Z"
+        "timestamp": "2025-07-07T01:23:00.505Z"
       },
       {
         "url": "http://localhost:5000/api/comments",
         "description": "Get comments",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:21.339Z"
+        "timestamp": "2025-07-07T01:23:00.644Z"
       },
       {
         "url": "http://localhost:5000/api/notifications",
         "description": "Get notifications",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:21.409Z"
+        "timestamp": "2025-07-07T01:23:00.714Z"
       },
       {
         "url": "http://localhost:5000/api/counties",
         "description": "Get counties",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:21.479Z"
+        "timestamp": "2025-07-07T01:23:00.754Z"
       },
       {
         "url": "http://localhost:5000/api/categories",
         "description": "Get categories",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:21.548Z"
+        "timestamp": "2025-07-07T01:23:00.823Z"
       },
       {
         "url": "http://localhost:5000/api/stats/overview",
         "description": "Get stats overview",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:21.686Z"
+        "timestamp": "2025-07-07T01:23:00.958Z"
       },
       {
         "url": "http://localhost:5000/api/tutorials",
         "description": "Get tutorials",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:21.798Z"
+        "timestamp": "2025-07-07T01:23:01.062Z"
       },
       {
         "url": "http://localhost:5000/api/achievements",
         "description": "Get achievements",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:21.833Z"
+        "timestamp": "2025-07-07T01:23:01.097Z"
       },
       {
         "url": "http://localhost:5000/creator/1",
         "description": "Creator detail page",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:21.911Z"
+        "timestamp": "2025-07-07T01:23:01.169Z"
       },
       {
         "url": "http://localhost:5000/creek/OH/Paint-Creek-at-Chillicothe",
         "description": "Creek detail page",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:22.049Z"
+        "timestamp": "2025-07-07T01:23:01.321Z"
       },
       {
         "url": "http://localhost:5000/lures/1",
         "description": "Lure detail page",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:22.191Z"
+        "timestamp": "2025-07-07T01:23:01.469Z"
       },
       {
         "url": "http://localhost:5000/tournament/1",
         "description": "Tournament detail page",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:22.339Z"
+        "timestamp": "2025-07-07T01:23:01.615Z"
       },
       {
         "url": "http://localhost:5000/collection/1",
         "description": "Collection detail page",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:22.479Z"
+        "timestamp": "2025-07-07T01:23:01.760Z"
       },
       {
         "url": "http://localhost:5000/favicon.ico",
         "description": "Favicon",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:22.557Z"
+        "timestamp": "2025-07-07T01:23:01.882Z"
       },
       {
         "url": "http://localhost:5000/robots.txt",
         "description": "Robots.txt",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:22.625Z"
+        "timestamp": "2025-07-07T01:23:01.953Z"
       },
       {
         "url": "http://localhost:5000/sitemap.xml",
         "description": "Sitemap",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:22.738Z"
+        "timestamp": "2025-07-07T01:23:02.026Z"
       },
       {
         "url": "http://localhost:5000/manifest.json",
         "description": "Web manifest",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:22.749Z"
+        "timestamp": "2025-07-07T01:23:02.032Z"
       },
       {
         "url": "http://localhost:5000/maintenance",
         "description": "Maintenance page",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:22.757Z"
+        "timestamp": "2025-07-07T01:23:02.038Z"
       },
       {
         "url": "http://localhost:5000/auth-test",
         "description": "Auth test page",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:22.833Z"
+        "timestamp": "2025-07-07T01:23:02.111Z"
       },
       {
         "url": "http://localhost:5000/notifications-test",
         "description": "Notifications test page",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:22.904Z"
+        "timestamp": "2025-07-07T01:23:02.189Z"
       }
     ],
     "broken": [],
@@ -305,266 +305,266 @@
         "description": "Admin dashboard",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:17.911Z"
+        "timestamp": "2025-07-07T01:22:57.190Z"
       },
       {
         "url": "http://localhost:5000/admin/users",
         "description": "Admin users",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:17.983Z"
+        "timestamp": "2025-07-07T01:22:57.266Z"
       },
       {
         "url": "http://localhost:5000/admin/creators",
         "description": "Admin creators",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:18.061Z"
+        "timestamp": "2025-07-07T01:22:57.338Z"
       },
       {
         "url": "http://localhost:5000/admin/tournaments",
         "description": "Admin tournaments",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:18.137Z"
+        "timestamp": "2025-07-07T01:22:57.413Z"
       },
       {
         "url": "http://localhost:5000/admin/lures",
         "description": "Admin lures",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:18.212Z"
+        "timestamp": "2025-07-07T01:22:57.486Z"
       },
       {
         "url": "http://localhost:5000/admin/casts",
         "description": "Admin casts",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:18.283Z"
+        "timestamp": "2025-07-07T01:22:57.559Z"
       },
       {
         "url": "http://localhost:5000/admin/categories",
         "description": "Admin categories",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:18.357Z"
+        "timestamp": "2025-07-07T01:22:57.632Z"
       },
       {
         "url": "http://localhost:5000/admin/settings",
         "description": "Admin settings",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:18.431Z"
+        "timestamp": "2025-07-07T01:22:57.708Z"
       },
       {
         "url": "http://localhost:5000/admin/site-settings",
         "description": "Admin site settings",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:18.505Z"
+        "timestamp": "2025-07-07T01:22:57.781Z"
       },
       {
         "url": "http://localhost:5000/admin/permissions",
         "description": "Admin permissions",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:18.577Z"
+        "timestamp": "2025-07-07T01:22:57.855Z"
       },
       {
         "url": "http://localhost:5000/admin/bass-coins",
         "description": "Admin bass coins",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:18.649Z"
+        "timestamp": "2025-07-07T01:22:57.932Z"
       },
       {
         "url": "http://localhost:5000/admin/menu",
         "description": "Admin menu",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:18.720Z"
+        "timestamp": "2025-07-07T01:22:58.006Z"
       },
       {
         "url": "http://localhost:5000/admin/pages",
         "description": "Admin pages",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:18.792Z"
+        "timestamp": "2025-07-07T01:22:58.080Z"
       },
       {
         "url": "http://localhost:5000/admin/seo",
         "description": "Admin SEO",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:18.864Z"
+        "timestamp": "2025-07-07T01:22:58.156Z"
       },
       {
         "url": "http://localhost:5000/admin/theme",
         "description": "Admin theme",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:18.941Z"
+        "timestamp": "2025-07-07T01:22:58.230Z"
       },
       {
         "url": "http://localhost:5000/admin/notifications",
         "description": "Admin notifications",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:19.013Z"
+        "timestamp": "2025-07-07T01:22:58.304Z"
       },
       {
         "url": "http://localhost:5000/admin/media",
         "description": "Admin media",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:19.086Z"
+        "timestamp": "2025-07-07T01:22:58.372Z"
       },
       {
         "url": "http://localhost:5000/admin/email",
         "description": "Admin email",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:19.157Z"
+        "timestamp": "2025-07-07T01:22:58.445Z"
       },
       {
         "url": "http://localhost:5000/admin/roadmap",
         "description": "Admin roadmap",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:19.229Z"
+        "timestamp": "2025-07-07T01:22:58.519Z"
       },
       {
         "url": "http://localhost:5000/admin/achievements",
         "description": "Admin achievements",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:19.301Z"
+        "timestamp": "2025-07-07T01:22:58.592Z"
       },
       {
         "url": "http://localhost:5000/admin/creeks",
         "description": "Admin creeks",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:19.374Z"
+        "timestamp": "2025-07-07T01:22:58.667Z"
       },
       {
         "url": "http://localhost:5000/admin/testing-reports",
         "description": "Admin testing reports",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:19.446Z"
+        "timestamp": "2025-07-07T01:22:58.738Z"
       },
       {
         "url": "http://localhost:5000/admin/verification-requests",
         "description": "Admin verification requests",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:19.519Z"
+        "timestamp": "2025-07-07T01:22:58.812Z"
       },
       {
         "url": "http://localhost:5000/admin/blog-categories",
         "description": "Admin blog categories",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:19.593Z"
+        "timestamp": "2025-07-07T01:22:58.885Z"
       },
       {
         "url": "http://localhost:5000/admin/tutorial-management",
         "description": "Admin tutorial management",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:19.669Z"
+        "timestamp": "2025-07-07T01:22:58.957Z"
       },
       {
         "url": "http://localhost:5000/admin/faq-management",
         "description": "Admin FAQ management",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:19.740Z"
+        "timestamp": "2025-07-07T01:22:59.029Z"
       },
       {
         "url": "http://localhost:5000/admin/cron-jobs",
         "description": "Admin cron jobs",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:19.812Z"
+        "timestamp": "2025-07-07T01:22:59.102Z"
       },
       {
         "url": "http://localhost:5000/admin/documentation",
         "description": "Admin documentation",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:19.884Z"
+        "timestamp": "2025-07-07T01:22:59.174Z"
       },
       {
         "url": "http://localhost:5000/admin/merchandise-sources",
         "description": "Admin merchandise",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:19.956Z"
+        "timestamp": "2025-07-07T01:22:59.246Z"
       },
       {
         "url": "http://localhost:5000/admin/creator-types",
         "description": "Admin creator types",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:20.030Z"
+        "timestamp": "2025-07-07T01:22:59.319Z"
       },
       {
         "url": "http://localhost:5000/admin/creator-levels",
         "description": "Admin creator levels",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:20.103Z"
+        "timestamp": "2025-07-07T01:22:59.392Z"
       },
       {
         "url": "http://localhost:5000/admin/creator-import",
         "description": "Admin creator import",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:20.189Z"
+        "timestamp": "2025-07-07T01:22:59.467Z"
       },
       {
         "url": "http://localhost:5000/creator/999999",
         "description": "Non-existent creator (should 404)",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:21.980Z"
+        "timestamp": "2025-07-07T01:23:01.248Z"
       },
       {
         "url": "http://localhost:5000/creek/XX/NonExistent-Creek",
         "description": "Non-existent creek (should 404)",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:22.119Z"
+        "timestamp": "2025-07-07T01:23:01.399Z"
       },
       {
         "url": "http://localhost:5000/lures/999999",
         "description": "Non-existent lure (should 404)",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:22.266Z"
+        "timestamp": "2025-07-07T01:23:01.544Z"
       },
       {
         "url": "http://localhost:5000/tournament/999999",
         "description": "Non-existent tournament (should 404)",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:22.411Z"
+        "timestamp": "2025-07-07T01:23:01.688Z"
       },
       {
         "url": "http://localhost:5000/collection/999999",
         "description": "Non-existent collection (should 404)",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:22.548Z"
+        "timestamp": "2025-07-07T01:23:01.876Z"
       },
       {
         "url": "http://localhost:5000/some-nonexistent-page",
         "description": "Random 404 page (should show 404)",
         "status": 200,
         "statusText": "OK",
-        "timestamp": "2025-07-07T01:21:22.975Z"
+        "timestamp": "2025-07-07T01:23:02.264Z"
       }
     ],
     "protected": [
@@ -573,7 +573,7 @@
         "description": "Get current user",
         "status": 401,
         "statusText": "Unauthorized",
-        "timestamp": "2025-07-07T01:21:20.198Z",
+        "timestamp": "2025-07-07T01:22:59.471Z",
         "note": "Authentication required"
       },
       {
@@ -581,7 +581,7 @@
         "description": "Get tournaments list",
         "status": 403,
         "statusText": "Forbidden",
-        "timestamp": "2025-07-07T01:21:20.804Z",
+        "timestamp": "2025-07-07T01:23:00.114Z",
         "note": "Authentication required"
       },
       {
@@ -589,7 +589,7 @@
         "description": "Get collections",
         "status": 401,
         "statusText": "Unauthorized",
-        "timestamp": "2025-07-07T01:21:21.229Z",
+        "timestamp": "2025-07-07T01:23:00.541Z",
         "note": "Authentication required"
       },
       {
@@ -597,12 +597,12 @@
         "description": "Get bass coins balance",
         "status": 401,
         "statusText": "Unauthorized",
-        "timestamp": "2025-07-07T01:21:21.760Z",
+        "timestamp": "2025-07-07T01:23:01.027Z",
         "note": "Authentication required"
       }
     ]
   },
-  "timestamp": "2025-07-07T01:21:22.976Z",
+  "timestamp": "2025-07-07T01:23:02.264Z",
   "recommendations": [
     {
       "type": "server_errors",
