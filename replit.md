@@ -231,6 +231,12 @@ ANTHROPIC_API_KEY=your_anthropic_key
   - Fixed percentage calculations: Chillicothe now shows realistic 60% of baseline instead of erroneous 500% flood indication
   - Resolved issue where major river systems were incorrectly categorized with small creek baselines causing false flood alerts
   - All Scioto River gauges now have appropriate baselines matching their drainage area and typical flow patterns
+- July 7, 2025. **CREEK PAGE UI IMPROVEMENTS** - Enhanced creek detail page display and layout:
+  - Fixed baseline flow display issue where valid baselines appeared blank due to type conversion problems
+  - Enhanced conditional checks: `creek.baselineFlow && parseFloat(String(creek.baselineFlow)) > 0` for robust validation
+  - Hidden right sidebar on creek pages to provide more space for detailed water condition information
+  - Creek pages now display full-width content with improved baseline flow and depth badge visibility
+  - Paint Creek near Bainbridge OH now correctly shows "Baseline Flow: 180.0 cfs" instead of blank display
 
 ## User Preferences
 

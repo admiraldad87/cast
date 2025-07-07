@@ -25,6 +25,9 @@ export default function MainLayout({ children }: MainLayoutProps) {
   const isMobile = useIsMobile();
   const [location] = useLocation();
   
+  // Check if we're on a creek detail page to hide right sidebar
+  const isCreekPage = location.startsWith('/creek/');
+  
   return (
     <div className="min-h-screen relative">
       <PageSEO route={location} />
@@ -84,11 +87,13 @@ export default function MainLayout({ children }: MainLayoutProps) {
           </div>
         </main>
 
-        <div className="w-[280px] flex-shrink-0">
-          <div className="sticky top-0 h-[calc(100vh-4rem)] overflow-y-auto hide-scrollbar">
-            <RightSidebar />
+        {!isCreekPage && (
+          <div className="w-[280px] flex-shrink-0">
+            <div className="sticky top-0 h-[calc(100vh-4rem)] overflow-y-auto hide-scrollbar">
+              <RightSidebar />
+            </div>
           </div>
-        </div>
+        )}
       </div>
       
       {/* Mobile Bottom Navigation */}

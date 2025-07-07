@@ -399,12 +399,12 @@ export default function CreekDetailsNewPage() {
                   {creek.county.countyName}, {creek.county.stateName}
                 </Badge>
               )}
-              {creek.baselineFlow && (
+              {creek.baselineFlow && parseFloat(String(creek.baselineFlow)) > 0 && (
                 <Badge variant="secondary">
                   Baseline Flow: {parseFloat(String(creek.baselineFlow)).toFixed(1)} cfs
                 </Badge>
               )}
-              {creek.baselineDepth && (
+              {creek.baselineDepth && parseFloat(String(creek.baselineDepth)) > 0 && (
                 <Badge variant="secondary">
                   Baseline Depth: {parseFloat(String(creek.baselineDepth)).toFixed(1)} ft
                 </Badge>
