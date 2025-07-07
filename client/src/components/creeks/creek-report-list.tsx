@@ -99,23 +99,40 @@ const CreekReportList = ({ creekId }: CreekReportListProps) => {
   // If no reports available
   if (!reports || reports.length === 0) {
     return (
-      <Card className="bg-muted/30">
+      <Card className="bg-gradient-to-br from-blue-50 to-green-50 border-blue-200">
         <CardHeader>
-          <CardTitle className="text-center">No Reports Yet</CardTitle>
+          <CardTitle className="text-center flex items-center justify-center gap-2">
+            <Award className="h-5 w-5 text-yellow-500" />
+            Earn Bass Coins by Adding Creek Reports!
+          </CardTitle>
           <CardDescription className="text-center">
-            Be the first to report conditions for this creek!
+            Be the first to report conditions for this creek and earn rewards
           </CardDescription>
         </CardHeader>
-        <CardContent className="text-center text-muted-foreground">
-          <p>Submit a creek report with water conditions and earn Bass Coins for accurate reports.</p>
+        <CardContent className="text-center space-y-4">
+          <div className="bg-white/80 p-4 rounded-lg border border-blue-100">
+            <h4 className="font-semibold text-blue-800 mb-2">How Creek Reports Work:</h4>
+            <div className="text-sm text-gray-700 space-y-1">
+              <p>📸 Take a photo of current creek conditions</p>
+              <p>📝 Report water level, clarity, flow rate, and debris</p>
+              <p>🪙 Earn Bass Coins when your report is verified as accurate</p>
+              <p>🎯 Help fellow anglers make better fishing decisions</p>
+            </div>
+          </div>
+          
+          <div className="bg-yellow-50 p-3 rounded-lg border border-yellow-200">
+            <p className="text-sm font-medium text-yellow-800">
+              💰 Accurate reports can earn you 25-50 Bass Coins!
+            </p>
+          </div>
+          
           <div className="flex justify-center mt-4">
             <Button
-              variant="outline"
-              onClick={() => document.getElementById('reports-tab')?.click()}
-              className="flex items-center"
+              variant="default"
+              className="bg-blue-600 hover:bg-blue-700 text-white flex items-center"
             >
               <Camera className="mr-2 h-4 w-4" />
-              Add First Report
+              Submit Your First Report
             </Button>
           </div>
         </CardContent>

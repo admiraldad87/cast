@@ -50,7 +50,7 @@ const upload = multer({
 
 export function registerCreekReportsRoutes(router: Router) {
   // Get all creek reports with pagination
-  router.get('/creek-reports', async (req, res) => {
+  router.get('/api/creek-reports', async (req, res) => {
     try {
       const page = parseInt(req.query.page as string) || 1;
       const limit = parseInt(req.query.limit as string) || 10;
@@ -82,7 +82,7 @@ export function registerCreekReportsRoutes(router: Router) {
   });
   
   // Get reports for a specific creek
-  router.get('/creek-reports/creek/:creekId', async (req, res) => {
+  router.get('/api/creek-reports/creek/:creekId', async (req, res) => {
     try {
       const creekId = parseInt(req.params.creekId);
       if (isNaN(creekId)) {
@@ -102,7 +102,7 @@ export function registerCreekReportsRoutes(router: Router) {
   });
   
   // Get reports submitted by a specific user
-  router.get('/creek-reports/user/:userId', async (req, res) => {
+  router.get('/api/creek-reports/user/:userId', async (req, res) => {
     try {
       const userId = parseInt(req.params.userId);
       if (isNaN(userId)) {
@@ -122,7 +122,7 @@ export function registerCreekReportsRoutes(router: Router) {
   });
   
   // Get a specific report by ID
-  router.get('/creek-reports/:reportId', async (req, res) => {
+  router.get('/api/creek-reports/:reportId', async (req, res) => {
     try {
       const reportId = parseInt(req.params.reportId);
       if (isNaN(reportId)) {
@@ -165,7 +165,7 @@ export function registerCreekReportsRoutes(router: Router) {
   
   // Submit a new creek report (requires authentication)
   router.post(
-    '/creek-reports',
+    '/api/creek-reports',
     upload.single('image'),
     async (req, res) => {
       try {
@@ -219,7 +219,7 @@ export function registerCreekReportsRoutes(router: Router) {
   );
   
   // React to a creek report (like, mark as helpful, etc.)
-  router.post('/creek-reports/:reportId/react', async (req, res) => {
+  router.post('/api/creek-reports/:reportId/react', async (req, res) => {
     try {
       if (!req.user) {
         return res.status(401).json({ error: 'Authentication required' });
@@ -293,7 +293,7 @@ export function registerCreekReportsRoutes(router: Router) {
   // Admin routes for managing reports
   
   // Verify a report (admin only)
-  router.post('/admin/creek-reports/:reportId/verify', (req, res, next) => {
+  router.post('/api/admin/creek-reports/:reportId/verify', (req, res, next) => {
     if (!req.user?.isAdmin) {
       return res.status(403).json({ error: 'Forbidden: Admin access required' });
     }
@@ -373,7 +373,7 @@ export function registerCreekReportsRoutes(router: Router) {
   });
   
   // Reject a report (admin only)
-  router.post('/admin/creek-reports/:reportId/reject', (req, res, next) => {
+  router.post('/api/admin/creek-reports/:reportId/reject', (req, res, next) => {
     if (!req.user?.isAdmin) {
       return res.status(403).json({ error: 'Forbidden: Admin access required' });
     }

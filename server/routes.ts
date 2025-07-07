@@ -9600,7 +9600,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   app.use('/', creekSlugRoutes);
   app.use('/', siteNotificationRoutes);
   app.use('/', weatherRoutes);
-  registerCreekReportsRoutes(app); // Add creek reports routes
+  registerCreekReportsRoutes(app); // Add creek reports routes with /api prefix
   registerFollowRoutes(app); // Register follow system routes
   
   // Tournament management system (admin only) - removed duplicate mounting

@@ -244,6 +244,9 @@ ANTHROPIC_API_KEY=your_anthropic_key
   - Removed bulky "Creek Community" tabs section that took up valuable screen space
   - Modal approach provides cleaner UI while maintaining all original functionality
   - Both modals automatically close after successful actions (comment posting, report submission)
+  - Added encouraging "Earn Bass Coins" message when no creek reports exist with detailed instructions
+  - Fixed creek reports API routes with proper `/api` prefix for all endpoints
+  - Enhanced empty state UI with gradient design and step-by-step instructions for earning rewards
 
 ## User Preferences
 
