@@ -460,19 +460,6 @@ export default function CreekDetailsNewPage() {
           <div>
             <div className="flex items-center">
               <h1 className="text-3xl font-bold">{creek.name}</h1>
-              {creek.metadata && (
-                <div className="ml-3 flex items-center">
-                  <CreekWeatherIcon 
-                    metadata={creek.metadata} 
-                    baselineDepth={creek.baselineDepth} 
-                    baselineFlow={creek.baselineFlow}
-                    showTooltip={true}
-                    showTrend={true}
-                    showLabel={true}
-                    className="h-6 w-6"
-                  />
-                </div>
-              )}
             </div>
             
             <div className="flex items-center gap-2 mt-1">
@@ -712,21 +699,49 @@ export default function CreekDetailsNewPage() {
         >
           <Card>
             <CardHeader>
-              <CardTitle>Creek Details</CardTitle>
+              <CardTitle>{creek.name}</CardTitle>
+              <p className="text-sm text-muted-foreground">
+                {creek.county}, {creek.state || 'OH'}
+              </p>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div>
-                <h3 className="font-medium">USGS Information</h3>
-                <div className="text-sm text-muted-foreground">
-                  <p>Site Number: {creek.usgsId}</p>
-                  {creek.metadata?.value?.sourceInfo?.siteCode?.[0]?.value && (
-                    <p>Site Code: {creek.metadata.value.sourceInfo.siteCode[0].value}</p>
-                  )}
-                  {creek.metadata?.value?.sourceInfo?.siteName && (
-                    <p>Site Name: {creek.metadata.value.sourceInfo.siteName}</p>
-                  )}
+              {creek.usgsId && (
+                <div>
+                  <h3 className="font-medium">USGS Station</h3>
+                  <div className="text-sm text-muted-foreground">
+                    <p>Station ID: {creek.usgsId}</p>
+                    {creek.metadata?.value?.sourceInfo?.siteName && (
+                      <p>Site Name: {creek.metadata.value.sourceInfo.siteName}</p>
+                    )}
+                  </div>
                 </div>
-              </div>
+              )}
+              
+              {creek.latitude && creek.longitude && (
+                <div>
+                  <h3 className="font-medium">Location</h3>
+                  <div className="text-sm text-muted-foreground mb-2">
+                    {parseFloat(creek.latitude).toFixed(4)}°N, {parseFloat(creek.longitude).toFixed(4)}°W
+                  </div>
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    className="w-full"
+                    onClick={() => {
+                      const lat = parseFloat(creek.latitude);
+                      const lng = parseFloat(creek.longitude);
+                      const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+                      window.open(googleMapsUrl, '_blank');
+                    }}
+                  >
+                    <svg className="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                    View on Google Maps
+                  </Button>
+                </div>
+              )}
             </CardContent>
           </Card>
         </MobileAccordionSection>
@@ -736,7 +751,7 @@ export default function CreekDetailsNewPage() {
           sectionKey="waterData" 
           title="💧 Current Water Conditions"
         >
-          <div className="grid grid-cols-1 gap-4">
+          <div className="space-y-4">
             {/* Get current values from latest time series data */}
             {(() => {
               const timeSeries = creek.metadata?.value?.timeSeries;
@@ -761,28 +776,72 @@ export default function CreekDetailsNewPage() {
                 });
               }
               
+              // Calculate baseline comparison
+              const baselineDepth = creek.baselineDepth ? parseFloat(creek.baselineDepth) : null;
+              const baselineFlow = creek.baselineFlow ? parseFloat(creek.baselineFlow) : null;
+              
+              const depthPercentage = currentDepth && baselineDepth ? 
+                Math.round((currentDepth / baselineDepth) * 100) : null;
+              const flowPercentage = currentFlow && baselineFlow ? 
+                Math.round((currentFlow / baselineFlow) * 100) : null;
+              
               return (
-                <div className="grid grid-cols-2 gap-4">
-                  <Card>
-                    <CardContent className="pt-6">
-                      <div className="text-center">
-                        <div className="text-2xl font-bold text-blue-600">
-                          {currentDepth ? `${currentDepth.toFixed(2)} ft` : 'N/A'}
+                <div className="space-y-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <Card>
+                      <CardContent className="pt-6">
+                        <div className="text-center">
+                          <div className="text-2xl font-bold text-blue-600">
+                            {currentDepth ? `${currentDepth.toFixed(2)} ft` : 'N/A'}
+                          </div>
+                          <div className="text-sm text-muted-foreground">Current Depth</div>
+                          {depthPercentage && (
+                            <div className="text-xs text-muted-foreground mt-1">
+                              {depthPercentage}% of baseline
+                            </div>
+                          )}
                         </div>
-                        <div className="text-sm text-muted-foreground">Current Depth</div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                  <Card>
-                    <CardContent className="pt-6">
-                      <div className="text-center">
-                        <div className="text-2xl font-bold text-green-600">
-                          {currentFlow ? `${currentFlow.toFixed(1)} cfs` : 'N/A'}
+                      </CardContent>
+                    </Card>
+                    <Card>
+                      <CardContent className="pt-6">
+                        <div className="text-center">
+                          <div className="text-2xl font-bold text-green-600">
+                            {currentFlow ? `${currentFlow.toFixed(1)} cfs` : 'N/A'}
+                          </div>
+                          <div className="text-sm text-muted-foreground">Current Flow</div>
+                          {flowPercentage && (
+                            <div className="text-xs text-muted-foreground mt-1">
+                              {flowPercentage}% of baseline
+                            </div>
+                          )}
                         </div>
-                        <div className="text-sm text-muted-foreground">Current Flow</div>
-                      </div>
-                    </CardContent>
-                  </Card>
+                      </CardContent>
+                    </Card>
+                  </div>
+                  
+                  {/* Baseline Information */}
+                  {(baselineDepth || baselineFlow) && (
+                    <Card className="bg-muted/20">
+                      <CardContent className="pt-4">
+                        <h4 className="font-medium text-sm mb-2">Baseline Conditions</h4>
+                        <div className="grid grid-cols-2 gap-4 text-sm">
+                          {baselineDepth && (
+                            <div>
+                              <span className="text-muted-foreground">Normal Depth:</span>
+                              <div className="font-medium">{baselineDepth.toFixed(1)} ft</div>
+                            </div>
+                          )}
+                          {baselineFlow && (
+                            <div>
+                              <span className="text-muted-foreground">Normal Flow:</span>
+                              <div className="font-medium">{baselineFlow.toFixed(0)} cfs</div>
+                            </div>
+                          )}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  )}
                 </div>
               );
             })()}
