@@ -64,6 +64,42 @@ function filterAlertsByRadius(alerts: any[], centerLat: number, centerLon: numbe
 
 const router = Router();
 
+// Simple debug endpoint to test PA alerts directly
+router.get('/test-pa', async (req, res) => {
+  try {
+    console.log('🧪 Direct PA alert test starting...');
+    
+    const response = await fetch(
+      'https://api.weather.gov/alerts/active?area=PA',
+      {
+        headers: {
+          'User-Agent': 'OurCasts-Weather-Monitor/1.0 (contact@ourcasts.com)',
+          'Accept': 'application/json'
+        }
+      }
+    );
+    
+    const data = await response.json();
+    const alerts = data.features || [];
+    
+    res.json({
+      timestamp: new Date().toISOString(),
+      environment: process.env.NODE_ENV || 'development',
+      status: response.status,
+      alertCount: alerts.length,
+      firstAlert: alerts[0]?.properties?.headline || null,
+      success: response.ok
+    });
+  } catch (error) {
+    res.json({
+      timestamp: new Date().toISOString(),
+      environment: process.env.NODE_ENV || 'development',
+      error: error.message,
+      success: false
+    });
+  }
+});
+
 // Weather alerts endpoint - supports both point and state-based queries
 router.get('/alerts', async (req, res) => {
   try {
