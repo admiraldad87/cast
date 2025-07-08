@@ -11,6 +11,61 @@ interface WeatherAlert {
   effective: string;
   expires: string;
   description: string;
+  geometry?: any;
+}
+
+// Haversine formula to calculate distance between two points in miles
+function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const R = 3959; // Radius of Earth in miles
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const a = 
+    Math.sin(dLat/2) * Math.sin(dLat/2) +
+    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+    Math.sin(dLon/2) * Math.sin(dLon/2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+  return R * c;
+}
+
+// Check if alert geometry intersects with radius around point
+function isAlertWithinRadius(alertGeometry: any, centerLat: number, centerLon: number, radiusMiles: number): boolean {
+  if (!alertGeometry || !alertGeometry.coordinates) {
+    return true; // Include alerts without geometry data to be safe
+  }
+
+  // Handle different geometry types
+  if (alertGeometry.type === 'Polygon') {
+    // Check if any point of the polygon is within radius
+    const coordinates = alertGeometry.coordinates[0]; // First ring of polygon
+    for (const coord of coordinates) {
+      const [lon, lat] = coord;
+      const distance = calculateDistance(centerLat, centerLon, lat, lon);
+      if (distance <= radiusMiles) {
+        return true;
+      }
+    }
+    return false;
+  } else if (alertGeometry.type === 'MultiPolygon') {
+    // Check all polygons in multipolygon
+    for (const polygon of alertGeometry.coordinates) {
+      const coordinates = polygon[0]; // First ring of each polygon
+      for (const coord of coordinates) {
+        const [lon, lat] = coord;
+        const distance = calculateDistance(centerLat, centerLon, lat, lon);
+        if (distance <= radiusMiles) {
+          return true;
+        }
+      }
+    }
+    return false;
+  } else if (alertGeometry.type === 'Point') {
+    const [lon, lat] = alertGeometry.coordinates;
+    const distance = calculateDistance(centerLat, centerLon, lat, lon);
+    return distance <= radiusMiles;
+  }
+  
+  // Default to including alert if geometry type is unknown
+  return true;
 }
 
 interface UserFavorite {
@@ -70,8 +125,12 @@ export class WeatherAlertMonitor {
         urgency: feature.properties.urgency?.toLowerCase() || 'expected',
         effective: feature.properties.effective,
         expires: feature.properties.expires,
-        description: feature.properties.description
-      }));
+        description: feature.properties.description,
+        geometry: feature.geometry
+      })).filter(alert => {
+        // Filter by 30-mile radius for background monitoring
+        return isAlertWithinRadius(alert.geometry, lat, lon, 30);
+      });
     } catch (error) {
       console.error('Error fetching weather alerts:', error);
       return [];

@@ -276,7 +276,10 @@ ANTHROPIC_API_KEY=your_anthropic_key
   - Weather page uses `?state=OH` parameter for comprehensive state-wide alert coverage
   - Both endpoint methods working correctly with National Weather Service API integration
   - Created comprehensive social media marketing content highlighting weather + creek monitoring integration
-  - **COMPLETED**: Weather page accessible via direct URL with proper state-wide alert functionality and marketing materials
+  - Implemented 30-mile radius filtering for weather alerts on creek pages for more precise local relevance
+  - Added geometric analysis of alert polygons to determine if they intersect with 30-mile radius around creek locations
+  - Enhanced background monitoring system to only notify users of alerts within 30 miles of their favorited creeks
+  - **COMPLETED**: Weather page accessible via direct URL with proper state-wide alert functionality, marketing materials, and precision radius filtering
 
 ## User Preferences
 
