@@ -112,7 +112,21 @@ async function createProductionDeployment() {
       console.log('⚠️ No .env file to copy');
     }
 
-    // Step 7: Create production package.json
+    // Step 7: Build server for production
+    console.log('🔧 Building server for production...');
+    const { execSync } = await import('child_process');
+    
+    // Build the server using esbuild to create dist/index.js
+    try {
+      execSync('npx esbuild server/index.ts --platform=node --packages=external --bundle --format=esm --outdir=dist', 
+        { cwd: __dirname, stdio: 'inherit' });
+      console.log('✅ Server built successfully to dist/index.js');
+    } catch (error) {
+      console.error('❌ Server build failed:', error);
+      throw error;
+    }
+    
+    // Step 8: Create production package.json
     console.log('📝 Creating production package.json...');
     const packageJson = await fs.readFile(path.join(__dirname, 'package.json'), 'utf8');
     const packageData = JSON.parse(packageJson);
@@ -122,8 +136,8 @@ async function createProductionDeployment() {
       scripts: {
         "dev": "tsx server/index.ts",
         "build": "vite build",
-        "start": "NODE_ENV=production PORT=5001 tsx server/index.ts",
-        "production": "NODE_ENV=production PORT=5001 tsx server/index.ts",
+        "start": "NODE_ENV=production PORT=5001 node index.js",
+        "production": "NODE_ENV=production PORT=5001 node index.js",
         "db:push": "drizzle-kit push"
       }
     };
@@ -133,7 +147,7 @@ async function createProductionDeployment() {
       JSON.stringify(productionPackage, null, 2)
     );
 
-    // Step 8: Create production startup script
+    // Step 9: Create production startup script
     console.log('🔧 Creating production startup script...');
     const startupScript = `#!/bin/bash
 # OurCasts Production Startup Script
@@ -167,7 +181,7 @@ npm start
       console.log('ℹ️ Could not make startup script executable');
     }
 
-    // Step 9: Create deployment instructions
+    // Step 10: Create deployment instructions
     console.log('📋 Creating deployment instructions...');
     const instructions = `# OurCasts Production Deployment
 
@@ -268,7 +282,7 @@ Your complete OurCasts application is ready for production deployment!
 
     await fs.writeFile(path.join(__dirname, 'dist', 'README.md'), instructions);
 
-    // Step 10: Verify deployment
+    // Step 11: Verify deployment
     console.log('🔍 Verifying deployment...');
     const distContents = await fs.readdir(path.join(__dirname, 'dist'));
     console.log('📁 Deployment contains:', distContents);
@@ -287,7 +301,7 @@ Your complete OurCasts application is ready for production deployment!
     }
 
     // Check for critical files
-    const criticalFiles = ['package.json', 'start.sh', 'README.md'];
+    const criticalFiles = ['package.json', 'start.sh', 'README.md', 'index.js'];
     for (const file of criticalFiles) {
       try {
         await fs.access(path.join(__dirname, 'dist', file));

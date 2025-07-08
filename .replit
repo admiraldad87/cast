@@ -7,7 +7,7 @@ channel = "stable-24_05"
 
 [deployment]
 deploymentTarget = "cloudrun"
-build = ["sh", "-c", "npm run build"]
+build = ["sh", "-c", "node create-production-deployment.js"]
 run = ["sh", "-c", "npm start"]
 
 [[ports]]
