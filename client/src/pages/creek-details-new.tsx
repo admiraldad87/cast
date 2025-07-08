@@ -982,6 +982,19 @@ export default function CreekDetailsNewPage() {
               )}
             </CardContent>
           </Card>
+          
+          {/* Weather Forecast Section - Under charts on desktop */}
+          {weatherData?.data?.forecast && Array.isArray(weatherData.data.forecast) && weatherData.data.forecast.length > 0 && creek?.latitude && creek?.longitude && (
+            <div className="mt-8">
+              <HourlyWeatherDisplay 
+                forecast={weatherData.data.forecast}
+                location={{
+                  latitude: parseFloat(creek.latitude),
+                  longitude: parseFloat(creek.longitude)
+                }}
+              />
+            </div>
+          )}
         </div>
         
         <div className="lg:col-span-1">
@@ -1235,19 +1248,6 @@ export default function CreekDetailsNewPage() {
               </div>
             </CardContent>
           </Card>
-          
-          {/* Weather Forecast Section - Directly under charts on desktop */}
-          {weatherData?.data?.forecast && Array.isArray(weatherData.data.forecast) && weatherData.data.forecast.length > 0 && creek?.latitude && creek?.longitude && (
-            <div className="mt-8">
-              <HourlyWeatherDisplay 
-                forecast={weatherData.data.forecast}
-                location={{
-                  latitude: parseFloat(creek.latitude),
-                  longitude: parseFloat(creek.longitude)
-                }}
-              />
-            </div>
-          )}
           
           {/* Fishability Component */}
           <CreekCalculations creek={creek} />
