@@ -46,6 +46,7 @@ import { registerFollowRoutes } from "./routes/follows-routes";
 import creatorRoutes from "./routes/creator-routes";
 import mediaRoutes from "./routes/media-routes";
 import mediaLibraryRoutes from "./routes/media-library-routes";
+import adminDashboardRoutes from "./routes/admin-dashboard-comprehensive";
 // Removed problematic import - will load dynamically
 import { faqs, insertFaqSchema } from '@shared/schema';
 import { verifyToken } from './jwt-auth';
@@ -397,6 +398,9 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   
   // Register merchandise sources admin routes
   app.use('/api/admin/merchandise-sources', merchandiseSourcesRoutes);
+  
+  // Register comprehensive admin dashboard routes
+  app.use('/api/admin', adminDashboardRoutes);
   
   // Register price monitoring routes
   app.use('/api/price-monitoring', priceMonitoringRoutes);

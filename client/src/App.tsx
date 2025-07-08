@@ -16,6 +16,7 @@ import Collections from "@/pages/collections";
 import EditCreator from "@/pages/edit-creator";
 import AdminLayout from "./components/admin/layout";
 import AdminPage from "@/pages/admin";
+import AdminDashboardNew from "@/pages/admin/dashboard-new";
 import AdminLuresPage from "@/pages/admin/lures";
 import { AdminLureEditPage } from "@/pages/admin/lures/edit/[id]";
 import AdminCronJobsPage from "@/pages/admin/cron-jobs";
@@ -150,7 +151,17 @@ function Router() {
         path="/admin"
         component={() => (
           <ProtectedRoute
-            component={AdminPage}
+            component={AdminDashboardNew}
+            requireAdmin
+            layout={AdminLayout}
+          />
+        )}
+      />
+      <Route
+        path="/admin/dashboard"
+        component={() => (
+          <ProtectedRoute
+            component={AdminDashboardNew}
             requireAdmin
             layout={AdminLayout}
           />

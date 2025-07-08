@@ -462,6 +462,7 @@ if (isProduction) {
         
         // Admin routes
         { pattern: /^\/admin$/,  exact: true },                        // Admin dashboard
+        { pattern: /^\/admin\/dashboard$/,  exact: true },             // Admin dashboard alternate route
         { pattern: /^\/admin\/lures$/,  exact: true },                 // Admin lures
         { pattern: /^\/admin\/lures\/edit\/\d+$/,  exact: false },     // Edit lure
         { pattern: /^\/admin\/cron-jobs$/,  exact: true },             // Cron jobs
