@@ -44,6 +44,7 @@ import { registerCreatorImportRoutes } from "./routes/creator-import-routes";
 import nwsWeatherRoutes from "./routes/nws-weather-routes";
 import weatherAlertsRoutes from "./routes/weather-alerts";
 import weatherAlertsAdminRoutes from "./routes/admin-weather-monitoring";
+import wordpressRoutes from "./routes/wordpress";
 import { registerFollowRoutes } from "./routes/follows-routes";
 import creatorRoutes from "./routes/creator-routes";
 import mediaRoutes from "./routes/media-routes";
@@ -392,6 +393,9 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   
   // Register media routes for admin media manager
   app.use('/api/media', mediaRoutes);
+  
+  // Register WordPress routes for admin CMS management
+  app.use('/api/wordpress', wordpressRoutes);
   
   // Register our newly created API routes to fix missing endpoints
   app.use(popularCreeksRoutes);

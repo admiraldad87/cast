@@ -139,6 +139,7 @@ export default function CreeksPage() {
             const data = await response.json();
             alertsByState[state] = data.alerts || [];
           } else {
+            console.warn(`Failed to fetch alerts for ${state}: ${response.status}`);
             alertsByState[state] = [];
           }
         } catch (error) {
