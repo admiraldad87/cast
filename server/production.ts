@@ -15,6 +15,14 @@ import { setupJwtAuth } from "./jwt-auth";
 import cookieParser from 'cookie-parser';
 import { initializeCreekCache } from './utils/creek-cache';
 import { startCreekCacheJob } from './cron/creek-cache-job';
+import { startPriceScraperJob, stopPriceScraperJob } from './cron/price-scraper-job';
+import { startLurePriceUpdater } from './cron/lure-price-updater';
+import { initScheduler, stopScheduler } from './utils/scheduler';
+import { initializeWebSocketServer } from './utils/websocket-manager';
+import { initializeDefaultBadges } from './services/initial-badges';
+import { startWeatherAlertJob, stopWeatherAlertJob } from './cron/weather-alert-job';
+import { calculateCreatorScores } from './scoring';
+import { CronJob } from 'cron';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -127,16 +135,59 @@ export async function startProductionServer() {
   // Register API routes
   registerRoutes(app);
 
-  // Initialize creek cache and start the background job for periodic refreshes
+  // Initialize creek cache and start ALL background services for production
   try {
-    console.log('Initializing creek cache in production mode...');
+    console.log('🚀 Initializing creek cache in production mode...');
     await initializeCreekCache();
     
     // Start the background job to refresh the cache periodically
     startCreekCacheJob();
-    console.log('Creek cache and refresh job started successfully');
+    console.log('✅ Creek cache and refresh job started successfully');
+    
+    // **CRITICAL FIX: Initialize ALL missing background services in production**
+    console.log('⚡ Starting weather alert monitoring with ultra-fast 30-second polling...');
+    startWeatherAlertJob();
+    
+    console.log('🏆 Initializing default badges for creek reports...');
+    await initializeDefaultBadges();
+    
+    console.log('📊 Initializing background job scheduler...');
+    initScheduler();
+    
+    console.log('💰 Starting price scraper job for twice-daily price checks...');
+    startPriceScraperJob();
+    
+    console.log('🎣 Starting automated lure price updater (every 6 hours)...');
+    startLurePriceUpdater();
+    
+    console.log('🔗 Initializing WebSocket server for real-time updates...');
+    initializeWebSocketServer(server);
+    
+    // Set up creator scoring job (every 15 days at midnight)
+    console.log('📈 Setting up creator scoring job...');
+    new CronJob('0 0 */15 * *', calculateCreatorScores, null, true);
+    
+    console.log('🎉 ALL PRODUCTION BACKGROUND SERVICES STARTED SUCCESSFULLY!');
+    
+    // Set up cleanup for graceful shutdown
+    process.on('SIGTERM', () => {
+      console.log('SIGTERM received, shutting down schedulers...');
+      stopScheduler();
+      stopWeatherAlertJob();
+      stopPriceScraperJob();
+      process.exit(0);
+    });
+
+    process.on('SIGINT', () => {
+      console.log('SIGINT received, shutting down schedulers...');
+      stopScheduler();
+      stopWeatherAlertJob();
+      stopPriceScraperJob();
+      process.exit(0);
+    });
+    
   } catch (error) {
-    console.error('Error initializing creek cache in production:', error);
+    console.error('❌ Error initializing production background services:', error);
     // Non-fatal error, continue server startup
   }
 
