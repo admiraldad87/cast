@@ -8,7 +8,7 @@ channel = "stable-24_05"
 [deployment]
 deploymentTarget = "cloudrun"
 build = ["sh", "-c", "node create-production-deployment.js"]
-run = ["sh", "-c", "npm start"]
+run = ["sh", "-c", "NODE_ENV=production PORT=5001 node index.js"]
 
 [[ports]]
 localPort = 3000
