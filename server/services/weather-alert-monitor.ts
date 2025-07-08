@@ -27,18 +27,41 @@ let alertCache = new Map<string, WeatherAlert[]>();
 export class WeatherAlertMonitor {
   private static async fetchWeatherAlerts(lat: number, lon: number): Promise<WeatherAlert[]> {
     try {
-      const response = await fetch(
+      // First try point-based alerts for the specific location
+      let response = await fetch(
         `https://api.weather.gov/alerts/active?point=${lat},${lon}`
       );
       
-      if (!response.ok) {
-        console.error(`Weather API error: ${response.status} ${response.statusText}`);
-        return [];
+      let data: any = {};
+      if (response.ok) {
+        data = await response.json();
       }
       
-      const data = await response.json();
+      let alerts = data.features || [];
       
-      return data.features?.map((feature: any) => ({
+      // If no point-based alerts, try state-wide alerts as fallback
+      if (alerts.length === 0) {
+        // Determine state from coordinates
+        let state = '';
+        if (lat >= 38.4 && lat <= 42.5 && lon >= -84.8 && lon <= -80.5) state = 'OH';
+        else if (lat >= 39.7 && lat <= 42.5 && lon >= -80.5 && lon <= -74.7) state = 'PA';
+        else if (lat >= 37.0 && lat <= 40.6 && lon >= -82.6 && lon <= -77.7) state = 'WV';
+        else if (lat >= 36.5 && lat <= 39.1 && lon >= -89.6 && lon <= -81.9) state = 'KY';
+        else if (lat >= 37.8 && lat <= 41.8 && lon >= -88.1 && lon <= -84.8) state = 'IN';
+        
+        if (state) {
+          const stateResponse = await fetch(
+            `https://api.weather.gov/alerts/active?area=${state}`
+          );
+          
+          if (stateResponse.ok) {
+            const stateData = await stateResponse.json();
+            alerts = stateData.features || [];
+          }
+        }
+      }
+      
+      return alerts.map((feature: any) => ({
         id: feature.properties.id,
         event: feature.properties.event,
         headline: feature.properties.headline,
@@ -48,7 +71,7 @@ export class WeatherAlertMonitor {
         effective: feature.properties.effective,
         expires: feature.properties.expires,
         description: feature.properties.description
-      })) || [];
+      }));
     } catch (error) {
       console.error('Error fetching weather alerts:', error);
       return [];

@@ -23,7 +23,7 @@ router.get('/alerts', async (req, res) => {
         const stateData = await stateResponse.json();
         alerts = stateData.features || [];
       }
-    } else if (lat && lon) {
+    } else if (!isNaN(lat) && !isNaN(lon)) {
       // Fetch point-based alerts first
       const pointResponse = await fetch(
         `https://api.weather.gov/alerts/active?point=${lat},${lon}`

@@ -56,7 +56,8 @@ export default function WeatherPage() {
     
     for (const state of SUPPORTED_STATES) {
       try {
-        const response = await fetch(`/api/weather/alerts?lat=${state.coords.lat}&lon=${state.coords.lon}`);
+        // Use state-wide alerts for the weather page
+        const response = await fetch(`/api/weather/alerts?state=${state.code}`);
         
         if (response.ok) {
           const data = await response.json();
