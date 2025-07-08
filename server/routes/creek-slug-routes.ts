@@ -17,12 +17,12 @@ router.get('/api/creeks/lookup/:state/:name', async (req, res) => {
     
     // Convert slugs back to searchable format
     const stateSearch = state.replace(/-/g, ' ').toLowerCase();
-    const nameSearch = name.replace(/-/g, ' ').toLowerCase();
+    let nameSearch = name.replace(/-/g, ' ').toLowerCase();
     
     console.log(`Looking up creek by slugs: state="${stateSearch}", name="${nameSearch}"`);
     
-    // Find creek by state and name (case insensitive)
-    const creek = await db
+    // Try exact match first (more specific search)
+    let creek = await db
       .select({
         creek: creeks,
         county: counties
@@ -36,6 +36,40 @@ router.get('/api/creeks/lookup/:state/:name', async (req, res) => {
         )
       )
       .limit(1);
+    
+    // If no exact match, try broader search
+    if (!creek.length) {
+      // Remove common suffixes and try again
+      const nameVariations = [
+        nameSearch,
+        nameSearch.replace(' in', '').replace(' oh', '').replace(' ky', '').replace(' tn', '').replace(' pa', ''),
+        nameSearch.split(' ').slice(0, -1).join(' '), // Remove last word (usually state)
+      ];
+      
+      for (const variation of nameVariations) {
+        if (variation.trim().length < 3) continue; // Skip very short searches
+        
+        creek = await db
+          .select({
+            creek: creeks,
+            county: counties
+          })
+          .from(creeks)
+          .leftJoin(counties, eq(creeks.countyId, counties.id))
+          .where(
+            and(
+              sql`${creeks.name} ILIKE ${`%${variation.trim()}%`}`,
+              sql`${counties.stateName} ILIKE ${`%${stateSearch}%`}`
+            )
+          )
+          .limit(1);
+          
+        if (creek.length) {
+          console.log(`Found creek with variation: "${variation}"`);
+          break;
+        }
+      }
+    }
     
     if (!creek.length) {
       return res.status(404).json({ error: 'Creek not found' });
