@@ -139,6 +139,9 @@ router.get('/alerts', async (req, res) => {
         console.error(`❌ Failed to fetch state alerts: ${stateResponse.status} ${stateResponse.statusText}`);
         const errorText = await stateResponse.text();
         console.error(`❌ Error response body: ${errorText}`);
+        
+        // Return empty alerts array instead of propagating error to frontend
+        alerts = [];
       }
     } else if (!isNaN(lat) && !isNaN(lon)) {
       // Fetch point-based alerts first with proper headers for deployment
