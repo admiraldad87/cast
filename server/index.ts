@@ -443,6 +443,7 @@ if (isProduction) {
         { pattern: /^\/creator-dashboard$/,  exact: true },            // Creator dashboard
         { pattern: /^\/create-tournament$/,  exact: true },            // Create tournament
         { pattern: /^\/user-tutorials$/,  exact: true },               // User tutorials
+        { pattern: /^\/weather$/,  exact: true },                      // Weather page
         
         // Dynamic routes with parameters
         { pattern: /^\/creator\/\d+$/,  exact: false },                // Creator detail /creator/:id
