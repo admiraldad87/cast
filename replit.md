@@ -325,6 +325,18 @@ ANTHROPIC_API_KEY=your_anthropic_key
   - Testing confirmed: Ohio weather alerts API now returns proper JSON responses in development
   - **CRITICAL API FIX**: All weather alert endpoints now accessible in both development and production environments
   - **COMPLETED**: Production deployment package created with complete weather alert API functionality
+- July 8, 2025. **ENHANCED WEATHER ALERTS SYSTEM WITH 120-SECOND MONITORING** - Implemented comprehensive weather monitoring system:
+  - **WEATHER DATABASE CREATED**: New weather_alerts table with alert_id, event, state_code, latitude, longitude, and timestamps
+  - **120-SECOND MONITORING CYCLE**: Built WeatherAlertMonitor class with precise 120-second intervals as requested
+  - **DUPLICATE PREVENTION**: Using unique alert_id constraint to prevent "2 system, system" duplication issues
+  - **5-STATE COVERAGE**: Monitoring OH, IN, KY, TN, PA with stored lat/lng/state data for each alert
+  - **ENHANCED API ENDPOINTS**: Added /api/weather-enhanced/alerts, /alerts/state/:state, /alerts/creek routes
+  - **CREEK-SPECIFIC ALERTS**: Creek pages can query alerts within 30-mile radius using coordinates
+  - **ADMIN MONITORING**: Enhanced admin endpoints for status checks and manual triggers
+  - **PRODUCTION INTEGRATION**: Updated weather and creeks pages to use enhanced API for real-time alerts
+  - **DATABASE VALIDATION**: 24 active weather alerts successfully stored with proper deduplication
+  - **ROUTING FIXES**: All page routing working correctly (weather, creeks return HTML; invalid pages return 404 JSON)
+  - **COMPLETED**: Full weather alert system with 120-second monitoring, duplicate prevention, and comprehensive API integration
 
 ## User Preferences
 

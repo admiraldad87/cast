@@ -44,6 +44,26 @@ export const users = pgTable("users", {
   excludeFromLeaderboard: boolean("exclude_from_leaderboard").default(false),
 });
 
+// Weather alerts table for storing NWS alerts
+export const weatherAlerts = pgTable("weather_alerts", {
+  id: serial("id").primaryKey(),
+  alertId: text("alert_id").notNull().unique(), // NWS alert ID to prevent duplicates
+  event: text("event").notNull(), // Alert event type (e.g., "Flood Warning")
+  headline: text("headline").notNull(), // Alert headline
+  areaDesc: text("area_desc").notNull(), // Area description 
+  severity: text("severity").notNull(), // Alert severity level
+  urgency: text("urgency").notNull(), // Alert urgency level
+  effective: timestamp("effective").notNull(), // When alert becomes effective
+  expires: timestamp("expires").notNull(), // When alert expires
+  description: text("description").notNull(), // Full alert description
+  latitude: numeric("latitude", { precision: 10, scale: 6 }), // Alert location latitude
+  longitude: numeric("longitude", { precision: 10, scale: 6 }), // Alert location longitude  
+  stateCode: text("state_code").notNull(), // State code (OH, IN, KY, TN, PA)
+  geometry: jsonb("geometry"), // GeoJSON geometry for alert area
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Permissions table definition
 export const permissions = pgTable("permissions", {
   id: serial("id").primaryKey(),
@@ -1677,3 +1697,9 @@ export type CronJob = typeof cronJobs.$inferSelect;
 export type InsertCronJob = typeof cronJobs.$inferInsert;
 export const insertCronJobSchema = createInsertSchema(cronJobs);
 export const selectCronJobSchema = createSelectSchema(cronJobs);
+
+// Weather alerts types and schema
+export type WeatherAlert = typeof weatherAlerts.$inferSelect;
+export type InsertWeatherAlert = typeof weatherAlerts.$inferInsert;
+export const insertWeatherAlertSchema = createInsertSchema(weatherAlerts);
+export const selectWeatherAlertSchema = createSelectSchema(weatherAlerts);

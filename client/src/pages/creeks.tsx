@@ -134,7 +134,7 @@ export default function CreeksPage() {
       // Fetch alerts for each state sequentially to avoid rate limits
       for (const state of currentStates) {
         try {
-          const response = await fetch(`/api/weather/alerts?state=${state}`);
+          const response = await fetch(`/api/weather-enhanced/alerts/state/${state}`);
           if (response.ok) {
             const data = await response.json();
             alertsByState[state] = data.alerts || [];
