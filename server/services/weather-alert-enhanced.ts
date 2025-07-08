@@ -189,7 +189,30 @@ export class WeatherAlertMonitor {
   private async cleanupExpiredAlerts(): Promise<void> {
     try {
       const now = new Date();
-      await db.delete(weatherAlerts).where(lte(weatherAlerts.expires, now));
+      
+      // 1. Remove alerts that have expired (past their expiration time)
+      const expiredResult = await db.delete(weatherAlerts).where(lte(weatherAlerts.expires, now));
+      const expiredCount = expiredResult.rowCount || 0;
+      
+      // 2. Remove older alerts when newer alerts of the same type exist in the same area
+      // This prevents accumulation of superseded alerts
+      const supersededAlerts = await db.execute(sql`
+        DELETE FROM weather_alerts w1
+        WHERE EXISTS (
+          SELECT 1 FROM weather_alerts w2
+          WHERE w2.event = w1.event
+          AND w2.state_code = w1.state_code
+          AND w2.area_desc = w1.area_desc
+          AND w2.effective > w1.effective
+          AND w2.id != w1.id
+        )
+      `);
+      const supersededCount = supersededAlerts.rowCount || 0;
+      
+      if (expiredCount > 0 || supersededCount > 0) {
+        console.log(`🧹 Cleaned up ${expiredCount} expired alerts and ${supersededCount} superseded alerts`);
+      }
+      
     } catch (error) {
       console.error('Error cleaning up expired alerts:', error);
     }
@@ -271,6 +294,90 @@ export class WeatherAlertMonitor {
   // Reset API call counter (for daily reset)
   resetApiCallCount(): void {
     this.apiCallCount = 0;
+  }
+
+  // Manual cleanup method for admin use
+  async manualCleanup(): Promise<{ expiredCount: number; supersededCount: number }> {
+    try {
+      const now = new Date();
+      
+      // 1. Remove alerts that have expired (past their expiration time)
+      const expiredResult = await db.delete(weatherAlerts).where(lte(weatherAlerts.expires, now));
+      const expiredCount = expiredResult.rowCount || 0;
+      
+      // 2. Remove older alerts when newer alerts of the same type exist in the same area
+      const supersededAlerts = await db.execute(sql`
+        DELETE FROM weather_alerts w1
+        WHERE EXISTS (
+          SELECT 1 FROM weather_alerts w2
+          WHERE w2.event = w1.event
+          AND w2.state_code = w1.state_code
+          AND w2.area_desc = w1.area_desc
+          AND w2.effective > w1.effective
+          AND w2.id != w1.id
+        )
+      `);
+      const supersededCount = supersededAlerts.rowCount || 0;
+      
+      console.log(`🧹 Manual cleanup: ${expiredCount} expired alerts and ${supersededCount} superseded alerts removed`);
+      
+      return { expiredCount, supersededCount };
+    } catch (error) {
+      console.error('Error in manual cleanup:', error);
+      throw error;
+    }
+  }
+
+  // Get cleanup statistics
+  async getCleanupStats(): Promise<any> {
+    try {
+      const now = new Date();
+      
+      // Count total active alerts
+      const totalAlerts = await db
+        .select({ count: sql`COUNT(*)` })
+        .from(weatherAlerts);
+      
+      // Count expired alerts ready for cleanup
+      const expiredAlerts = await db
+        .select({ count: sql`COUNT(*)` })
+        .from(weatherAlerts)
+        .where(lte(weatherAlerts.expires, now));
+      
+      // Count potentially superseded alerts
+      const supersededAlerts = await db.execute(sql`
+        SELECT COUNT(*) as count FROM weather_alerts w1
+        WHERE EXISTS (
+          SELECT 1 FROM weather_alerts w2
+          WHERE w2.event = w1.event
+          AND w2.state_code = w1.state_code
+          AND w2.area_desc = w1.area_desc
+          AND w2.effective > w1.effective
+          AND w2.id != w1.id
+        )
+      `);
+      
+      // Get alerts by state
+      const alertsByState = await db
+        .select({ 
+          stateCode: weatherAlerts.stateCode,
+          count: sql`COUNT(*)` 
+        })
+        .from(weatherAlerts)
+        .where(sql`expires > ${now}`)
+        .groupBy(weatherAlerts.stateCode);
+      
+      return {
+        totalAlerts: totalAlerts[0]?.count || 0,
+        expiredAlerts: expiredAlerts[0]?.count || 0,
+        supersededAlerts: supersededAlerts.rows[0]?.count || 0,
+        alertsByState: alertsByState,
+        lastCleanupTime: this.lastCheck,
+      };
+    } catch (error) {
+      console.error('Error fetching cleanup stats:', error);
+      throw error;
+    }
   }
 }
 

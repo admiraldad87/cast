@@ -346,6 +346,17 @@ ANTHROPIC_API_KEY=your_anthropic_key
   - Production deployment script now creates complete, deployable application structure
   - **DEPLOYMENT PROCESS CONFIRMED**: Use `node create-production-deployment.js` (not `npm run build`) for complete production deployment
   - **COMPLETED**: Production deployment working properly with correct server build and startup configuration
+- July 8, 2025. **WEATHER ALERTS AUTO-EXPIRATION SYSTEM** - Implemented comprehensive alert cleanup functionality:
+  - **DUAL EXPIRATION LOGIC**: Auto-removes alerts that are either past expiration time OR superseded by newer alerts of same type
+  - **TIME-BASED CLEANUP**: Removes alerts where current time > expires timestamp for expired weather conditions
+  - **SUPERSEDED ALERT CLEANUP**: Removes older alerts when newer alerts of same event type exist in same area with later effective time
+  - **AUTOMATIC INTEGRATION**: Cleanup runs every 120 seconds as part of weather monitoring cycle
+  - **ADMIN CONTROLS**: Added manual cleanup endpoint `/api/weather-enhanced/admin/cleanup` for immediate cleanup
+  - **CLEANUP STATISTICS**: Added `/api/weather-enhanced/admin/cleanup-stats` endpoint for monitoring cleanup performance
+  - **DETAILED LOGGING**: Enhanced logging shows "X expired alerts and Y superseded alerts cleaned up" for transparency
+  - **DATABASE OPTIMIZATION**: SQL query efficiently identifies and removes duplicate/obsolete alerts to prevent accumulation
+  - **PRODUCTION READY**: Auto-expiration system prevents weather alerts database from growing indefinitely
+  - **COMPLETED**: Weather alerts now automatically expire and cleanup superseded alerts maintaining database efficiency
 
 ## User Preferences
 

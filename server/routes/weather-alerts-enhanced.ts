@@ -80,4 +80,26 @@ router.post('/admin/check', async (req, res) => {
   }
 });
 
+// Admin endpoint to manually trigger alert cleanup
+router.post('/admin/cleanup', async (req, res) => {
+  try {
+    await weatherAlertMonitor.manualCleanup();
+    res.json({ message: 'Weather alert cleanup completed' });
+  } catch (error) {
+    console.error('Error triggering alert cleanup:', error);
+    res.status(500).json({ error: 'Failed to trigger alert cleanup' });
+  }
+});
+
+// Admin endpoint to get cleanup statistics
+router.get('/admin/cleanup-stats', async (req, res) => {
+  try {
+    const stats = await weatherAlertMonitor.getCleanupStats();
+    res.json(stats);
+  } catch (error) {
+    console.error('Error fetching cleanup stats:', error);
+    res.status(500).json({ error: 'Failed to fetch cleanup stats' });
+  }
+});
+
 export default router;
