@@ -437,23 +437,30 @@ function CreekCard({ creek, userId, pooledAlerts = [] }: { creek: any; userId: n
     const alert = alertsData.alerts[0]; // Use the first alert
     const severity = alert.severity?.toLowerCase() || 'moderate';
     
-    let bgColor = 'bg-yellow-500';
-    let textColor = 'text-white';
-    let icon = <AlertCircle className="h-4 w-4" />;
+    // Use proper const declarations to avoid hoisting issues
+    const alertStyles = (() => {
+      if (severity === 'extreme' || severity === 'severe') {
+        return {
+          bgColor: 'bg-red-500',
+          textColor: 'text-white',
+          icon: <AlertTriangle className="h-4 w-4" />
+        };
+      } else if (severity === 'moderate') {
+        return {
+          bgColor: 'bg-yellow-500',
+          textColor: 'text-white',
+          icon: <AlertCircle className="h-4 w-4" />
+        };
+      } else {
+        return {
+          bgColor: 'bg-orange-500',
+          textColor: 'text-white',
+          icon: <AlertCircle className="h-4 w-4" />
+        };
+      }
+    })();
     
-    if (severity === 'extreme' || severity === 'severe') {
-      bgColor = 'bg-red-500';
-      textColor = 'text-white';
-      icon = <AlertTriangle className="h-4 w-4" />;
-    } else if (severity === 'moderate') {
-      bgColor = 'bg-yellow-500';
-      textColor = 'text-white';
-      icon = <AlertCircle className="h-4 w-4" />;
-    } else {
-      bgColor = 'bg-orange-500';
-      textColor = 'text-white';
-      icon = <AlertCircle className="h-4 w-4" />;
-    }
+    const { bgColor, textColor, icon } = alertStyles;
 
     return {
       content: `${alert.event}`,
