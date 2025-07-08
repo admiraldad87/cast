@@ -3,32 +3,66 @@ import { z } from 'zod';
 
 const router = Router();
 
-// Weather alerts endpoint
+// Weather alerts endpoint - supports both point and state-based queries
 router.get('/alerts', async (req, res) => {
   try {
+    let alerts: any[] = [];
+    
+    // Check if we have state parameter for state-wide alerts
+    const state = req.query.state as string;
     const lat = parseFloat(req.query.lat as string);
     const lon = parseFloat(req.query.lon as string);
     
-    if (!lat || !lon) {
-      return res.status(400).json({ error: 'Latitude and longitude are required' });
-    }
-    
-    // Fetch weather alerts from National Weather Service
-    const response = await fetch(
-      `https://api.weather.gov/alerts/active?point=${lat},${lon}`
-    );
-    
-    if (!response.ok) {
-      return res.status(response.status).json({ 
-        error: 'Failed to fetch weather alerts',
-        details: response.statusText 
+    if (state) {
+      // Fetch state-wide alerts
+      const stateResponse = await fetch(
+        `https://api.weather.gov/alerts/active?area=${state.toUpperCase()}`
+      );
+      
+      if (stateResponse.ok) {
+        const stateData = await stateResponse.json();
+        alerts = stateData.features || [];
+      }
+    } else if (lat && lon) {
+      // Fetch point-based alerts first
+      const pointResponse = await fetch(
+        `https://api.weather.gov/alerts/active?point=${lat},${lon}`
+      );
+      
+      if (pointResponse.ok) {
+        const pointData = await pointResponse.json();
+        alerts = pointData.features || [];
+      }
+      
+      // If no point-based alerts, try to determine state and get state-wide alerts
+      if (alerts.length === 0) {
+        // Determine state from coordinates (simplified mapping)
+        let inferredState = '';
+        if (lat >= 38.4 && lat <= 42.5 && lon >= -84.8 && lon <= -80.5) inferredState = 'OH';
+        else if (lat >= 39.7 && lat <= 42.5 && lon >= -80.5 && lon <= -74.7) inferredState = 'PA';
+        else if (lat >= 37.0 && lat <= 40.6 && lon >= -82.6 && lon <= -77.7) inferredState = 'WV';
+        else if (lat >= 36.5 && lat <= 39.1 && lon >= -89.6 && lon <= -81.9) inferredState = 'KY';
+        else if (lat >= 37.8 && lat <= 41.8 && lon >= -88.1 && lon <= -84.8) inferredState = 'IN';
+        
+        if (inferredState) {
+          const stateResponse = await fetch(
+            `https://api.weather.gov/alerts/active?area=${inferredState}`
+          );
+          
+          if (stateResponse.ok) {
+            const stateData = await stateResponse.json();
+            alerts = stateData.features || [];
+          }
+        }
+      }
+    } else {
+      return res.status(400).json({ 
+        error: 'Either state parameter or latitude/longitude coordinates are required' 
       });
     }
     
-    const data = await response.json();
-    
     // Transform the alerts to match our interface
-    const alerts = data.features?.map((feature: any) => ({
+    const transformedAlerts = alerts.map((feature: any) => ({
       id: feature.properties.id,
       type: feature.properties.event,
       title: feature.properties.headline,
@@ -43,9 +77,9 @@ router.get('/alerts', async (req, res) => {
       headline: feature.properties.headline,
       instruction: feature.properties.instruction,
       areaDesc: feature.properties.areaDesc
-    })) || [];
+    }));
     
-    res.json({ alerts });
+    res.json({ alerts: transformedAlerts });
   } catch (error) {
     console.error('Weather alerts error:', error);
     res.status(500).json({ 
