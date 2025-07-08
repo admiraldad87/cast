@@ -5,11 +5,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { SimplePagination } from '@/components/ui/pagination';
-import { HeartIcon, ChevronRightIcon, ExternalLinkIcon } from 'lucide-react';
+import { HeartIcon, ChevronRightIcon, ExternalLinkIcon, AlertTriangle, AlertCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useCreeks, useRefreshCreekData } from '@/hooks/use-creeks';
 import { useCreekSearch, useCounties } from '@/hooks/use-creek-search';
 import { useCreekFavorite, useToggleFavorite, useBatchCreekFavorites, useCreekFavorites } from '@/hooks/use-creek-favorites';
+import { useWeatherAlerts } from '@/hooks/use-nws-weather';
 import { Link } from 'wouter';
 import { Badge } from '@/components/ui/badge';
 import FavoritedCreeks from '@/components/creeks/favorited-creeks';
@@ -334,6 +335,12 @@ function CreekCard({ creek, userId }: { creek: any; userId: number }) {
   // Use data from batch or individual query
   const finalFavoriteStatus = favorites ? favoriteStatus : individualFavoriteStatus;
 
+  // Fetch weather alerts for this creek location
+  const { data: alertsData, isLoading: alertsLoading } = useWeatherAlerts(
+    creek.latitude ? parseFloat(creek.latitude) : 0,
+    creek.longitude ? parseFloat(creek.longitude) : 0
+  );
+
   // Favorite mechanism
   const { toast } = useToast();
 
@@ -342,6 +349,39 @@ function CreekCard({ creek, userId }: { creek: any; userId: number }) {
 
   const handleToggleFavorite = () => {
     toggleFavorite.mutate({ creekId: creek.id, userId });
+  };
+
+  // Helper function to get alert badge details
+  const getWeatherAlertBadge = () => {
+    if (alertsLoading || !alertsData?.alerts?.length) return null;
+
+    const alert = alertsData.alerts[0]; // Use the first alert
+    const severity = alert.severity?.toLowerCase() || 'moderate';
+    
+    let bgColor = 'bg-yellow-500';
+    let textColor = 'text-white';
+    let icon = <AlertCircle className="h-4 w-4" />;
+    
+    if (severity === 'extreme' || severity === 'severe') {
+      bgColor = 'bg-red-500';
+      textColor = 'text-white';
+      icon = <AlertTriangle className="h-4 w-4" />;
+    } else if (severity === 'moderate') {
+      bgColor = 'bg-yellow-500';
+      textColor = 'text-white';
+      icon = <AlertCircle className="h-4 w-4" />;
+    } else {
+      bgColor = 'bg-orange-500';
+      textColor = 'text-white';
+      icon = <AlertCircle className="h-4 w-4" />;
+    }
+
+    return {
+      content: `${alert.event}`,
+      tooltip: `${alert.headline} - Valid until ${new Date(alert.expires).toLocaleDateString()}`,
+      className: `${bgColor} ${textColor} inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-full`,
+      icon: icon
+    };
   };
 
   return (
@@ -390,15 +430,36 @@ function CreekCard({ creek, userId }: { creek: any; userId: number }) {
             </div>
 
             <div className="flex flex-col items-center">
-              <span className="text-sm text-muted-foreground">Conditions</span>
-              <div className="flex items-center justify-center mt-1">
-                <CreekWeatherIcon 
-                  metadata={creek.metadata} 
-                  baselineDepth={creek.baselineDepth ? parseFloat(creek.baselineDepth) : null}
-                  baselineFlow={creek.baselineFlow ? parseFloat(creek.baselineFlow) : null}
-                  showLabel={true}
-                />
-              </div>
+              {(() => {
+                const alertBadge = getWeatherAlertBadge();
+                if (alertBadge) {
+                  return (
+                    <>
+                      <span className="text-sm text-muted-foreground">Weather Alert</span>
+                      <div className="flex items-center justify-center mt-1" title={alertBadge.tooltip}>
+                        <Badge className={alertBadge.className}>
+                          {alertBadge.icon}
+                          <span className="ml-1 text-xs font-medium">{alertBadge.content}</span>
+                        </Badge>
+                      </div>
+                    </>
+                  );
+                } else {
+                  return (
+                    <>
+                      <span className="text-sm text-muted-foreground">Conditions</span>
+                      <div className="flex items-center justify-center mt-1">
+                        <CreekWeatherIcon 
+                          metadata={creek.metadata} 
+                          baselineDepth={creek.baselineDepth ? parseFloat(creek.baselineDepth) : null}
+                          baselineFlow={creek.baselineFlow ? parseFloat(creek.baselineFlow) : null}
+                          showLabel={true}
+                        />
+                      </div>
+                    </>
+                  );
+                }
+              })()}
             </div>
           </div>
         </div>
