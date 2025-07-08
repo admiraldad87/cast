@@ -28,7 +28,7 @@ import mediaLibraryRoutes from './routes/media-library-routes';
 import priceTrackerRoutes from './routes/price-tracker-routes';
 import lurePriceRoutes from './routes/lure-price-routes';
 import weatherAlertsRoutes from './routes/weather-alerts';
-import weatherAlertsAdminRoutes from './routes/weather-alerts-admin';
+import weatherAlertsAdminRoutes from './routes/admin-weather-monitoring';
 import { db } from './db-fixed';
 import { verifyToken } from './jwt-auth';
 

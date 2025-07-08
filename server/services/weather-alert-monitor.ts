@@ -14,6 +14,31 @@ interface WeatherAlert {
   geometry?: any;
 }
 
+// Enhanced caching system for ultra-fast performance
+interface CacheEntry {
+  alerts: WeatherAlert[];
+  timestamp: number;
+  apiCallCount: number;
+}
+
+// Performance optimizations for high-frequency polling
+const API_RATE_LIMIT = {
+  maxCallsPerMinute: 100,
+  callHistory: [] as number[],
+  canMakeCall: function(): boolean {
+    const now = Date.now();
+    const oneMinuteAgo = now - 60000;
+    
+    // Remove old entries
+    this.callHistory = this.callHistory.filter(time => time > oneMinuteAgo);
+    
+    return this.callHistory.length < this.maxCallsPerMinute;
+  },
+  recordCall: function(): void {
+    this.callHistory.push(Date.now());
+  }
+};
+
 // Haversine formula to calculate distance between two points in miles
 function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const R = 3959; // Radius of Earth in miles
@@ -77,11 +102,37 @@ interface UserFavorite {
   username: string;
 }
 
-let alertCache = new Map<string, WeatherAlert[]>();
+// Cache durations for ultra-fast performance
+const CACHE_DURATION = 2 * 60 * 1000; // 2 minutes for fast updates (reduced from 30 minutes)
+const URGENT_CACHE_DURATION = 30 * 1000; // 30 seconds for urgent alerts
+
+let alertCache = new Map<string, CacheEntry>();
 
 export class WeatherAlertMonitor {
   private static async fetchWeatherAlerts(lat: number, lon: number): Promise<WeatherAlert[]> {
+    const cacheKey = this.getAlertCacheKey(lat, lon);
+    const now = Date.now();
+    
+    // Check cache first for ultra-fast performance
+    const cached = alertCache.get(cacheKey);
+    if (cached) {
+      const cacheAge = now - cached.timestamp;
+      const maxAge = this.isUrgentAlert(cached.alerts) ? URGENT_CACHE_DURATION : CACHE_DURATION;
+      
+      if (cacheAge < maxAge) {
+        return cached.alerts; // Return cached data for speed
+      }
+    }
+    
+    // Rate limiting protection
+    if (!API_RATE_LIMIT.canMakeCall()) {
+      console.log(`Rate limit reached, using cached data for ${lat},${lon}`);
+      return cached ? cached.alerts : [];
+    }
+    
     try {
+      API_RATE_LIMIT.recordCall();
+      
       // First try point-based alerts for the specific location
       let response = await fetch(
         `https://api.weather.gov/alerts/active?point=${lat},${lon}`
@@ -116,7 +167,7 @@ export class WeatherAlertMonitor {
         }
       }
       
-      return alerts.map((feature: any) => ({
+      const processedAlerts = alerts.map((feature: any) => ({
         id: feature.properties.id,
         event: feature.properties.event,
         headline: feature.properties.headline,
@@ -131,9 +182,20 @@ export class WeatherAlertMonitor {
         // Filter by 30-mile radius for background monitoring
         return isAlertWithinRadius(alert.geometry, lat, lon, 30);
       });
+      
+      // Cache the results with enhanced metadata
+      alertCache.set(cacheKey, {
+        alerts: processedAlerts,
+        timestamp: now,
+        apiCallCount: (cached?.apiCallCount || 0) + 1
+      });
+      
+      return processedAlerts;
     } catch (error) {
       console.error('Error fetching weather alerts:', error);
-      return [];
+      // Return cached data if available, otherwise empty array
+      const cached = alertCache.get(cacheKey);
+      return cached ? cached.alerts : [];
     }
   }
 
@@ -249,6 +311,18 @@ export class WeatherAlertMonitor {
     return `${roundedLat},${roundedLon}`;
   }
 
+  private static isUrgentAlert(alerts: WeatherAlert[]): boolean {
+    // Check if any alert is urgent/critical (requires faster cache refresh)
+    return alerts.some(alert => 
+      alert.urgency === 'immediate' || 
+      alert.severity === 'extreme' || 
+      alert.severity === 'severe' ||
+      alert.event.toLowerCase().includes('warning') ||
+      alert.event.toLowerCase().includes('tornado') ||
+      alert.event.toLowerCase().includes('flash flood')
+    );
+  }
+
   private static hasNewAlerts(oldAlerts: WeatherAlert[], newAlerts: WeatherAlert[]): WeatherAlert[] {
     const oldAlertIds = new Set(oldAlerts.map(a => a.id));
     return newAlerts.filter(alert => !oldAlertIds.has(alert.id));
@@ -292,7 +366,7 @@ export class WeatherAlertMonitor {
           if (alerts.length > 0) {
             // Check if we have new alerts (not already cached)
             const cacheKey = this.getAlertCacheKey(lat, lon);
-            const cachedAlerts = alertCache.get(cacheKey) || [];
+            const cachedAlerts = alertCache.get(cacheKey)?.alerts || [];
             const newAlerts = this.hasNewAlerts(cachedAlerts, alerts);
             
             if (newAlerts.length > 0) {
@@ -312,8 +386,7 @@ export class WeatherAlertMonitor {
                 }
               }
               
-              // Update cache
-              alertCache.set(cacheKey, alerts);
+              // Cache is already updated in fetchWeatherAlerts method
             }
           }
           
@@ -340,6 +413,44 @@ export class WeatherAlertMonitor {
   public static clearCache(): void {
     alertCache.clear();
     console.log('Weather alert cache cleared');
+  }
+
+  public static getCacheStats(): {
+    cacheSize: number;
+    totalApiCalls: number;
+    rateLimitStatus: {
+      callsThisMinute: number;
+      maxCalls: number;
+      canMakeCall: boolean;
+    };
+    entries: Array<{
+      location: string;
+      alertCount: number;
+      lastUpdated: string;
+      apiCalls: number;
+      isUrgent: boolean;
+    }>;
+  } {
+    const entries = Array.from(alertCache.entries()).map(([key, value]) => ({
+      location: key,
+      alertCount: value.alerts.length,
+      lastUpdated: new Date(value.timestamp).toISOString(),
+      apiCalls: value.apiCallCount,
+      isUrgent: this.isUrgentAlert(value.alerts)
+    }));
+
+    const totalApiCalls = entries.reduce((sum, entry) => sum + entry.apiCalls, 0);
+
+    return {
+      cacheSize: alertCache.size,
+      totalApiCalls,
+      rateLimitStatus: {
+        callsThisMinute: API_RATE_LIMIT.callHistory.length,
+        maxCalls: API_RATE_LIMIT.maxCallsPerMinute,
+        canMakeCall: API_RATE_LIMIT.canMakeCall()
+      },
+      entries
+    };
   }
 }
 
