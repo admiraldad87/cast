@@ -21,12 +21,14 @@ import { startLurePriceUpdater } from './cron/lure-price-updater';
 import { initScheduler, stopScheduler } from './utils/scheduler';
 import { initializeWebSocketServer } from './utils/websocket-manager';
 import { initializeDefaultBadges } from './services/initial-badges';
+import { startWeatherAlertJob, stopWeatherAlertJob } from './cron/weather-alert-job';
 import wordpressRoutes from './routes/wordpress';
 import creekRoutes from './routes/creek-routes';
 import mediaLibraryRoutes from './routes/media-library-routes';
 import priceTrackerRoutes from './routes/price-tracker-routes';
 import lurePriceRoutes from './routes/lure-price-routes';
 import weatherAlertsRoutes from './routes/weather-alerts';
+import weatherAlertsAdminRoutes from './routes/weather-alerts-admin';
 import { db } from './db-fixed';
 import { verifyToken } from './jwt-auth';
 
@@ -300,8 +302,9 @@ if (isProduction) {
     initializeWebSocketServer(server);
     console.log('WebSocket server initialized');
 
-    // Register weather alerts route
+    // Register weather alerts routes
     app.use('/api/weather', weatherAlertsRoutes);
+    app.use('/api/admin/weather-alerts', weatherAlertsAdminRoutes);
     console.log('Weather alerts routes registered');
 
     // Register API routes FIRST - this is critical
@@ -330,16 +333,21 @@ if (isProduction) {
       // Start the automated lure price updater (every 6 hours)
       startLurePriceUpdater();
 
+      // Start the weather alert monitoring job (every 15 minutes)
+      startWeatherAlertJob();
+
       // Set up cleanup for graceful shutdown
       process.on('SIGTERM', () => {
         console.log('SIGTERM received, shutting down schedulers...');
         stopScheduler();
+        stopWeatherAlertJob();
         process.exit(0);
       });
 
       process.on('SIGINT', () => {
         console.log('SIGINT received, shutting down schedulers...');
         stopScheduler();
+        stopWeatherAlertJob();
         process.exit(0);
       });
     } catch (error) {
