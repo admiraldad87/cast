@@ -22,7 +22,7 @@ import CreekReportForm from '@/components/creeks/creek-report-form';
 import WeatherAlertBar from '@/components/weather/weather-alert-bar';
 import HourlyWeatherDisplay from '@/components/weather/hourly-weather-display';
 import { useUser } from '@/hooks/use-user';
-import { useNWSWeather } from '@/hooks/use-nws-weather';
+import { useNWSWeather, useWeatherAlerts } from '@/hooks/use-nws-weather';
 import { getCreekIdFromSlug, trackCreekSlug, slugify } from '@/utils/url-helpers';
 
 // Define interfaces for type safety
@@ -207,6 +207,15 @@ export default function CreekDetailsNewPage() {
     72 // 3 days
   );
   
+  // Separate weather alerts hook for better reliability
+  const { 
+    data: alertsData, 
+    isLoading: isAlertsLoading 
+  } = useWeatherAlerts(
+    creek?.latitude ? parseFloat(creek.latitude) : 0,
+    creek?.longitude ? parseFloat(creek.longitude) : 0
+  );
+  
   // Debug weather data
   console.log('Weather data debug:', {
     hasWeatherData: !!weatherData,
@@ -216,7 +225,11 @@ export default function CreekDetailsNewPage() {
     weatherDataStructure: weatherData ? Object.keys(weatherData) : [],
     forecastLength: weatherData?.data?.forecast?.length || 0,
     alertsLength: weatherData?.data?.alerts?.length || 0,
-    rawWeatherData: weatherData
+    separateAlertsLength: alertsData?.alerts?.length || 0,
+    hasAlertsData: !!alertsData,
+    isAlertsLoading,
+    rawWeatherData: weatherData,
+    rawAlertsData: alertsData
   });
   
   // Effect to delay showing error state - only runs on specific deps changes
@@ -986,11 +999,11 @@ export default function CreekDetailsNewPage() {
           {/* Weather Alert Bar - Above weather forecast */}
           {creek?.latitude && creek?.longitude && (
             <div className="mt-8">
-              {weatherData?.data?.alerts && weatherData.data.alerts.length > 0 ? (
+              {!isAlertsLoading && alertsData?.alerts && alertsData.alerts.length > 0 ? (
                 <div className="space-y-2 mb-6">
-                  <WeatherAlertBar alerts={weatherData.data.alerts} />
+                  <WeatherAlertBar alerts={alertsData.alerts} />
                 </div>
-              ) : (
+              ) : !isAlertsLoading ? (
                 <div className="mb-6 p-3 bg-green-50 border border-green-200 rounded-lg">
                   <div className="flex items-center gap-2">
                     <div className="w-2 h-2 bg-green-500 rounded-full"></div>
@@ -999,7 +1012,7 @@ export default function CreekDetailsNewPage() {
                     </span>
                   </div>
                 </div>
-              )}
+              ) : null}
             </div>
           )}
 
