@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - Lure Management</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #f5f5f5;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .header {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .lure-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+        }
+        
+        .lure-card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            border: 1px solid #e0e0e0;
+        }
+        
+        .lure-card h3 {
+            color: #2563eb;
+            margin-bottom: 10px;
+            font-size: 18px;
+        }
+        
+        .lure-info {
+            margin-bottom: 15px;
+        }
+        
+        .lure-info span {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 14px;
+        }
+        
+        .label {
+            font-weight: 600;
+            color: #6b7280;
+        }
+        
+        .edit-btn {
+            background: #10b981;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.2s;
+        }
+        
+        .edit-btn:hover {
+            background: #059669;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+        }
+        
+        .modal-content {
+            background: white;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 30px;
+            border-radius: 8px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #374151;
+        }
+        
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        .form-group textarea {
+            height: 80px;
+            resize: vertical;
+        }
+        
+        .btn-primary {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-right: 10px;
+        }
+        
+        .btn-secondary {
+            background: #6b7280;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            font-size: 18px;
+            color: #6b7280;
+        }
+        
+        .error {
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #dc2626;
+            padding: 12px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+        
+        .success {
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            color: #16a34a;
+            padding: 12px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Lure Management System</h1>
+            <p>Manage fishing lure database - 70 authentic products</p>
+        </div>
+        
+        <div id="message"></div>
+        <div id="loading" class="loading">Loading lures...</div>
+        <div id="lures-container" class="lure-grid"></div>
+    </div>
+    
+    <!-- Edit Modal -->
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <h2>Edit Lure</h2>
+            <form id="editForm">
+                <div class="form-group">
+                    <label for="name">Name</label>
+                    <input type="text" id="name" name="name" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="manufacturer">Manufacturer</label>
+                    <input type="text" id="manufacturer" name="manufacturer">
+                </div>
+                
+                <div class="form-group">
+                    <label for="price">Price ($)</label>
+                    <input type="number" id="price" name="price" step="0.01">
+                </div>
+                
+                <div class="form-group">
+                    <label for="size">Size</label>
+                    <input type="text" id="size" name="size">
+                </div>
+                
+                <div class="form-group">
+                    <label for="weight">Weight</label>
+                    <input type="text" id="weight" name="weight">
+                </div>
+                
+                <div class="form-group">
+                    <label for="color">Color</label>
+                    <input type="text" id="color" name="color">
+                </div>
+                
+                <div class="form-group">
+                    <label for="description">Description</label>
+                    <textarea id="description" name="description"></textarea>
+                </div>
+                
+                <div>
+                    <button type="submit" class="btn-primary">Save Changes</button>
+                    <button type="button" class="btn-secondary" onclick="closeModal()">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <script>
+        let currentLureId = null;
+        
+        // Get token from localStorage (assumes admin is already logged in)
+        const token = localStorage.getItem('token');
+        
+        if (!token) {
+            document.getElementById('loading').innerHTML = '<div class="error">Please log in to access admin features.</div>';
+        } else {
+            loadLures();
+        }
+        
+        async function loadLures() {
+            try {
+                const response = await fetch('/api/admin/lures', {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                
+                if (!response.ok) {
+                    throw new Error('Failed to load lures');
+                }
+                
+                const lures = await response.json();
+                displayLures(lures);
+                document.getElementById('loading').style.display = 'none';
+            } catch (error) {
+                document.getElementById('loading').innerHTML = '<div class="error">Error loading lures: ' + error.message + '</div>';
+            }
+        }
+        
+        function displayLures(lures) {
+            const container = document.getElementById('lures-container');
+            container.innerHTML = '';
+            
+            lures.forEach(lure => {
+                const card = document.createElement('div');
+                card.className = 'lure-card';
+                card.innerHTML = `
+                    <h3>${lure.name || 'Unnamed Lure'}</h3>
+                    <div class="lure-info">
+                        <span><span class="label">ID:</span> ${lure.id}</span>
+                        <span><span class="label">Manufacturer:</span> ${lure.manufacturer || 'N/A'}</span>
+                        <span><span class="label">Price:</span> $${lure.price || 'N/A'}</span>
+                        <span><span class="label">Size:</span> ${lure.size || 'N/A'}</span>
+                        <span><span class="label">Weight:</span> ${lure.weight || 'N/A'}</span>
+                        <span><span class="label">Color:</span> ${lure.color || 'N/A'}</span>
+                    </div>
+                    <button class="edit-btn" onclick="editLure(${lure.id})">Edit Lure</button>
+                `;
+                container.appendChild(card);
+            });
+        }
+        
+        async function editLure(lureId) {
+            try {
+                const response = await fetch(`/api/admin/lures/${lureId}`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                
+                if (!response.ok) {
+                    throw new Error('Failed to load lure details');
+                }
+                
+                const lure = await response.json();
+                currentLureId = lureId;
+                
+                // Populate form
+                document.getElementById('name').value = lure.name || '';
+                document.getElementById('manufacturer').value = lure.manufacturer || '';
+                document.getElementById('price').value = lure.price || '';
+                document.getElementById('size').value = lure.size || '';
+                document.getElementById('weight').value = lure.weight || '';
+                document.getElementById('color').value = lure.color || '';
+                document.getElementById('description').value = lure.description || '';
+                
+                // Show modal
+                document.getElementById('editModal').style.display = 'block';
+            } catch (error) {
+                showMessage('Error loading lure: ' + error.message, 'error');
+            }
+        }
+        
+        function closeModal() {
+            document.getElementById('editModal').style.display = 'none';
+            currentLureId = null;
+        }
+        
+        document.getElementById('editForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            if (!currentLureId) return;
+            
+            const formData = new FormData(e.target);
+            const data = {
+                name: formData.get('name'),
+                manufacturer: formData.get('manufacturer'),
+                price: formData.get('price') ? parseFloat(formData.get('price')) : null,
+                size: formData.get('size'),
+                weight: formData.get('weight'),
+                color: formData.get('color'),
+                description: formData.get('description')
+            };
+            
+            try {
+                const response = await fetch(`/api/admin/lures/${currentLureId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify(data)
+                });
+                
+                if (!response.ok) {
+                    throw new Error('Failed to update lure');
+                }
+                
+                showMessage('Lure updated successfully!', 'success');
+                closeModal();
+                loadLures(); // Refresh the list
+            } catch (error) {
+                showMessage('Error updating lure: ' + error.message, 'error');
+            }
+        });
+        
+        function showMessage(message, type) {
+            const messageDiv = document.getElementById('message');
+            messageDiv.innerHTML = `<div class="${type}">${message}</div>`;
+            setTimeout(() => {
+                messageDiv.innerHTML = '';
+            }, 5000);
+        }
+        
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            const modal = document.getElementById('editModal');
+            if (event.target === modal) {
+                closeModal();
+            }
+        }
+    </script>
+</body>
+</html>

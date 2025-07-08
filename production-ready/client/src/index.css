@@ -1,0 +1,268 @@
+
+/* Hide scrollbar utility class */
+.hide-scrollbar {
+  -ms-overflow-style: none;  /* IE and Edge */
+  scrollbar-width: none;  /* Firefox */
+}
+
+.hide-scrollbar::-webkit-scrollbar {
+  display: none; /* Chrome, Safari and Opera */
+}
+
+/* Mobile responsive utilities */
+@media (max-width: 640px) {
+  .mobile-optimized {
+    padding: 0.75rem !important;
+  }
+  
+  .mobile-text-sm {
+    font-size: 0.875rem !important;
+  }
+  
+  .mobile-full-width {
+    width: 100% !important;
+  }
+  
+  .mobile-hide {
+    display: none !important;
+  }
+  
+  .mobile-stack {
+    flex-direction: column !important;
+    gap: 0.5rem !important;
+  }
+  
+  .mobile-grid-1 {
+    grid-template-columns: 1fr !important;
+  }
+  
+  .mobile-grid-2 {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+  
+  .mobile-no-gap {
+    gap: 0 !important;
+  }
+  
+  .mobile-compact {
+    padding: 0.5rem !important;
+    margin: 0.25rem !important;
+  }
+  
+  .mobile-center {
+    text-align: center !important;
+  }
+  
+  .mobile-overflow-hidden {
+    overflow-x: hidden !important;
+  }
+}
+
+/* Tablet responsive utilities */
+@media (min-width: 641px) and (max-width: 1024px) {
+  .tablet-grid-2 {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+  
+  .tablet-grid-3 {
+    grid-template-columns: repeat(3, 1fr) !important;
+  }
+}
+
+/* Prevent horizontal overflow on all screen sizes */
+* {
+  box-sizing: border-box;
+}
+
+body, html {
+  overflow-x: hidden;
+}
+
+/* Flip Card Styles */
+.flip-card {
+  perspective: 1000px;
+  height: 80px;
+  display: block;
+  margin-bottom: 5px;
+}
+
+.flip-card-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  text-align: center;
+  transition: transform 0.6s;
+  transform-style: preserve-3d;
+}
+
+.flip-card:hover .flip-card-inner {
+  transform: rotateY(180deg);
+}
+
+.flip-card-front, .flip-card-back {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+
+.flip-card-back {
+  transform: rotateY(180deg);
+}
+
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: scale(0.5); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes swim {
+  0% {
+    transform: translateX(-10px) rotate(0deg);
+  }
+  25% {
+    transform: translateX(5px) rotate(10deg);
+  }
+  50% {
+    transform: translateX(10px) rotate(0deg);
+  }
+  75% {
+    transform: translateX(5px) rotate(-10deg);
+  }
+  100% {
+    transform: translateX(-10px) rotate(0deg);
+  }
+}
+
+.animate-fade-in {
+  animation: fadeIn 1s ease-out forwards;
+  animation-fill-mode: both;
+}
+
+.animate-swim {
+  animation: swim 2s ease-in-out infinite;
+  display: inline-block;
+}
+
+.transform-gpu {
+  transform: translateZ(0);
+}
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Image upload component styles */
+.image-upload-area {
+  transition: all 0.2s ease-in-out;
+}
+
+.image-upload-area:hover {
+  border-color: rgb(156 163 175);
+}
+
+.image-upload-area.dragging {
+  border-color: rgb(59 130 246);
+  background-color: rgb(239 246 255);
+}
+
+@layer base {
+  :root {
+    --background: 255 255 255;
+    --foreground: 0 0 0;
+    --card: 255 255 255;
+    --card-foreground: 0 0 0;
+    --popover: 255 255 255;
+    --popover-foreground: 0 0 0;
+    --primary: 99 208 212;
+    --primary-foreground: 255 255 255;
+    --secondary: 214 254 255;
+    --secondary-foreground: 0 0 0;
+    --muted: 240 248 249;
+    --muted-foreground: 115 115 128;
+    --accent: 232 249 250;
+    --accent-foreground: 0 0 0;
+    --destructive: 239 68 68;
+    --destructive-foreground: 250 250 250;
+    --border: 229 229 234;
+    --input: 229 229 234;
+    --ring: 99 208 212;
+    
+    /* Header specific variables */
+    --header-background: var(--background);
+    --header-foreground: var(--foreground);
+    --header-primary: var(--primary);
+    --header-primary-foreground: var(--primary-foreground);
+    --header-secondary: var(--secondary);
+    --header-secondary-foreground: var(--secondary-foreground);
+    --header-accent: var(--accent);
+    --header-accent-foreground: var(--accent-foreground);
+    --header-muted: var(--muted);
+    --header-muted-foreground: var(--muted-foreground);
+    --header-border: var(--border);
+    --header-ring: var(--ring);
+    
+    /* Sidebar specific variables */
+    --sidebar-background: var(--background);
+    --sidebar-foreground: var(--foreground);
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-secondary: var(--secondary);
+    --sidebar-secondary-foreground: var(--secondary-foreground);
+    --sidebar-accent: var(--accent);
+    --sidebar-accent-foreground: var(--accent-foreground);
+    --sidebar-muted: var(--muted);
+    --sidebar-muted-foreground: var(--muted-foreground);
+    --sidebar-border: var(--border);
+    --sidebar-ring: var(--ring);
+    
+    --radius: 0.5rem;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply font-sans antialiased text-foreground overflow-x-hidden;
+    background-color: rgb(var(--background)) !important;
+  }
+
+  html {
+    @apply overflow-x-hidden;
+  }
+  
+  /* Theme transition effects */
+  button, 
+  a, 
+  input, 
+  select, 
+  textarea,
+  .card,
+  .theme-transition {
+    transition: 
+      background-color 0.3s ease, 
+      border-color 0.3s ease, 
+      color 0.3s ease, 
+      box-shadow 0.3s ease;
+  }
+  
+  /* Add theme-specific styling */
+  .dark, .midnight {
+    color-scheme: dark;
+  }
+  
+  .light, .ocean, .forest, .sunset, .purple, .mint, .coffee, .coral, .original {
+    color-scheme: light;
+  }
+}
+
+/* Hide scrollbar for a cleaner UI while maintaining functionality */
+.hide-scrollbar {
+  -ms-overflow-style: none;  /* Internet Explorer and Edge */
+  scrollbar-width: none;  /* Firefox */
+}
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;  /* Chrome, Safari and Opera */
+}

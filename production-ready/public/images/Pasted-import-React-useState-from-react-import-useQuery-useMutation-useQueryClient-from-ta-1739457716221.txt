@@ -1,0 +1,101 @@
+import React, { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { renderIcon } from "@/utils/admin/iconUtils";
+import { Plus, Edit, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { useToast } from "@/hooks/use-toast";
+import { useForm } from "react-hook-form";
+import * as z from "zod";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useMenu } from "@/hooks/use-menu"; 
+import EditModal from "@/components/edit-modal"; // Import the edit modal
+
+const formSchema = z.object({
+  label: z.string().min(1),
+  url: z.string().url(),
+  icon: z.string().optional(),
+  permissionLevel: z.string().optional(),
+  order: z.number().optional(),
+  active: z.boolean().optional(),
+  menuType: z.string(),
+  parentId: z.number().optional(),
+});
+
+type MenuItem = z.infer<typeof formSchema> & {
+  id: number;
+};
+
+export default function AdminMenu() {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [selectedItem, setSelectedItem] = useState<MenuItem | null>(null);
+  const [selectedMenuType, setSelectedMenuType] = useState<string>("main");
+
+  const { data: menuItems, isLoading } = useMenu(selectedMenuType);
+
+  const handleSaveChanges = (data: MenuItem) => {
+    // Send update request to the server
+    // Fetch request logic here
+  };
+
+  const filteredMenuItems = React.useMemo(() => {
+    if (!menuItems) return [];
+    return menuItems
+      .filter((item) => item.menuType === selectedMenuType && !item.parentId)
+      .sort((a, b) => a.order - b.order);
+  }, [menuItems, selectedMenuType]);
+
+  if (isLoading) return <div>Loading...</div>;
+
+  return (
+    <div>
+      <div className="flex justify-between items-center mb-8">
+        {/* Existing code... */}
+      </div>
+
+      <Table>
+        <TableHeader>
+          {/* Existing table header code... */}
+        </TableHeader>
+        <TableBody>
+          {filteredMenuItems.map((item) => (
+            <TableRow key={item.id}>
+              {/* Existing table cell code... */}
+              <TableCell className="w-1/7 text-right space-x-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setSelectedItem(item); // Set the selected item to edit
+                    setIsEditModalOpen(true); // Open the edit modal
+                  }}
+                >
+                  <Edit className="h-4 w-4" />
+                </Button>
+                <Button variant="outline" size="sm">
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+
+      <EditModal
+        isOpen={isEditModalOpen}
+        onClose={() => setIsEditModalOpen(false)}
+        item={selectedItem}
+        onSave={handleSaveChanges} // Pass the save function
+      />
+    </div>
+  );
+}
