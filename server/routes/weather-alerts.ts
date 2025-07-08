@@ -6,6 +6,8 @@ let globalWeatherApiCalls = 0;
 let dailyWeatherApiCalls = 0;
 let lastResetDate = new Date().toDateString();
 
+// Force deployment cache refresh - July 8, 2025
+
 // Reset daily counter at midnight
 function resetDailyCounterIfNeeded() {
   const today = new Date().toDateString();
