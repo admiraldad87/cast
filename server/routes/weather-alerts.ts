@@ -1,6 +1,37 @@
 import { Router } from 'express';
 import { z } from 'zod';
 
+// Global weather API call tracking for admin dashboard
+let globalWeatherApiCalls = 0;
+let dailyWeatherApiCalls = 0;
+let lastResetDate = new Date().toDateString();
+
+// Reset daily counter at midnight
+function resetDailyCounterIfNeeded() {
+  const today = new Date().toDateString();
+  if (today !== lastResetDate) {
+    dailyWeatherApiCalls = 0;
+    lastResetDate = today;
+  }
+}
+
+// Track API call for admin dashboard
+function trackWeatherApiCall() {
+  resetDailyCounterIfNeeded();
+  globalWeatherApiCalls++;
+  dailyWeatherApiCalls++;
+}
+
+// Export function to get stats for admin dashboard
+export function getWeatherApiStats() {
+  resetDailyCounterIfNeeded();
+  return {
+    totalCalls: globalWeatherApiCalls,
+    callsToday: dailyWeatherApiCalls,
+    lastResetDate: lastResetDate
+  };
+}
+
 // Haversine formula to calculate distance between two points in miles
 function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const R = 3959; // Radius of Earth in miles
@@ -119,6 +150,9 @@ router.get('/alerts', async (req, res) => {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 15000); // 15 second timeout
       
+      // Track this API call for admin dashboard statistics
+      trackWeatherApiCall();
+      
       const stateResponse = await fetch(
         `https://api.weather.gov/alerts/active?area=${state.toUpperCase()}`,
         {
@@ -154,6 +188,9 @@ router.get('/alerts', async (req, res) => {
       const pointController = new AbortController();
       const pointTimeoutId = setTimeout(() => pointController.abort(), 15000);
       
+      // Track this API call for admin dashboard statistics
+      trackWeatherApiCall();
+      
       const pointResponse = await fetch(
         `https://api.weather.gov/alerts/active?point=${lat},${lon}`,
         {
@@ -185,6 +222,9 @@ router.get('/alerts', async (req, res) => {
         if (inferredState) {
           const fallbackController = new AbortController();
           const fallbackTimeoutId = setTimeout(() => fallbackController.abort(), 15000);
+          
+          // Track this fallback API call for admin dashboard statistics
+          trackWeatherApiCall();
           
           const stateResponse = await fetch(
             `https://api.weather.gov/alerts/active?area=${inferredState}`,

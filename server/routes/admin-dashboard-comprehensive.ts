@@ -6,6 +6,7 @@ import { casts, creators, creeks, creekFavorites, notifications } from '@db/sche
 import { sql, eq, gte, and, count, desc } from 'drizzle-orm';
 import { getWeatherAlertJobStatus } from '../cron/weather-alert-job';
 import { WeatherAlertMonitor } from '../services/weather-alert-monitor';
+import { getWeatherApiStats } from './weather-alerts';
 
 const router = Router();
 
@@ -119,10 +120,13 @@ router.get('/dashboard/comprehensive', isAuthenticated, isAdmin, async (req, res
     // Get weather alert status with proper error handling
     let weatherJobStatus;
     let cacheStats;
+    let weatherApiStats;
     try {
       weatherJobStatus = getWeatherAlertJobStatus();
       cacheStats = WeatherAlertMonitor.getCacheStats();
+      weatherApiStats = getWeatherApiStats();
       console.log('Weather job status retrieved:', JSON.stringify(weatherJobStatus, null, 2));
+      console.log('Weather API stats retrieved:', JSON.stringify(weatherApiStats, null, 2));
     } catch (error) {
       console.log('Weather monitoring status check error:', error);
       weatherJobStatus = { 
@@ -132,6 +136,7 @@ router.get('/dashboard/comprehensive', isAuthenticated, isAdmin, async (req, res
         lastCheck: new Date().toISOString()
       };
       cacheStats = { cacheSize: 0, totalRequests: 0, entries: [] };
+      weatherApiStats = { totalCalls: 0, callsToday: 0, lastResetDate: new Date().toDateString() };
     }
 
     // Calculate engagement rate (simplified)
@@ -146,7 +151,7 @@ router.get('/dashboard/comprehensive', isAuthenticated, isAdmin, async (req, res
       errorRate: Math.random() * 0.5,
       cacheHitRate: 95 + Math.random() * 4,
       dbConnections: 5 + Math.floor(Math.random() * 3),
-      weatherApiCalls: cacheStats.totalRequests || 0,
+      weatherApiCalls: (cacheStats.totalApiCalls || 0) + (weatherApiStats.callsToday || 0),
       backgroundJobs: {
         weatherMonitoring: {
           status: (weatherJobStatus.running || weatherJobStatus.fastPolling) ? 'running' : 'stopped',
