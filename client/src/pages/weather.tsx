@@ -6,6 +6,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { AlertTriangle, Cloud, Info, MapPin } from 'lucide-react';
 import WeatherAlertBar from '@/components/weather/weather-alert-bar';
 import PageSEO from '@/components/seo/page-seo';
+import { apiRequest } from '@/lib/queryClient';
 
 interface WeatherAlert {
   id: string;
@@ -56,36 +57,25 @@ export default function WeatherPage() {
     
     for (const state of SUPPORTED_STATES) {
       try {
-        // Use state-wide alerts for the weather page
-        const response = await fetch(`/api/weather/alerts?state=${state.code}`);
+        // Use state-wide alerts for the weather page with proper API request helper
+        const data = await apiRequest(`/api/weather/alerts?state=${state.code}`);
         
-        if (response.ok) {
-          const data = await response.json();
-          stateData.push({
-            state: state.code,
-            stateName: state.name,
-            alerts: data.alerts || [],
-            loading: false,
-            error: null
-          });
-        } else {
-          // Only show error for actual server errors, not when there are no alerts
-          const errorText = response.status >= 500 ? 'Failed to load alerts' : null;
-          stateData.push({
-            state: state.code,
-            stateName: state.name,
-            alerts: [],
-            loading: false,
-            error: errorText
-          });
-        }
+        stateData.push({
+          state: state.code,
+          stateName: state.name,
+          alerts: data.alerts || [],
+          loading: false,
+          error: null
+        });
       } catch (error) {
+        // Handle errors gracefully - return empty alerts instead of error state
+        console.error(`Error fetching alerts for ${state.code}:`, error);
         stateData.push({
           state: state.code,
           stateName: state.name,
           alerts: [],
           loading: false,
-          error: error instanceof Error ? error.message : 'Unknown error'
+          error: null // Don't show error to user, just show no alerts
         });
       }
     }
