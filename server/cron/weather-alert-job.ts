@@ -70,7 +70,7 @@ export function getWeatherAlertJobStatus(): {
 
   return {
     running: weatherAlertJob?.running || false,
-    nextRun: weatherAlertJob?.nextDate()?.toDate(),
+    nextRun: weatherAlertJob?.nextDate() || undefined,
     fastPolling: fastPollingInterval !== null,
     pollingInterval: fastPollingInterval ? '30 seconds' : '5 minutes',
     lastCheck: new Date()
