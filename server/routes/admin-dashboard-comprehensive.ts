@@ -116,9 +116,17 @@ router.get('/dashboard/comprehensive', isAuthenticated, isAdmin, async (req, res
       .orderBy(desc(notifications.createdAt))
       .limit(50);
 
-    // Get weather alert status
-    const weatherJobStatus = getWeatherAlertJobStatus();
-    const cacheStats = WeatherAlertMonitor.getCacheStats();
+    // Get weather alert status with proper error handling
+    let weatherJobStatus;
+    let cacheStats;
+    try {
+      weatherJobStatus = getWeatherAlertJobStatus();
+      cacheStats = WeatherAlertMonitor.getCacheStats();
+    } catch (error) {
+      console.log('Weather monitoring status check error:', error);
+      weatherJobStatus = { running: false, fastPolling: false, pollingInterval: 'error' };
+      cacheStats = { cacheSize: 0, totalApiCalls: 0, entries: [] };
+    }
 
     // Calculate engagement rate (simplified)
     const totalUsers = totalUsersResult[0]?.count || 0;
@@ -135,9 +143,14 @@ router.get('/dashboard/comprehensive', isAuthenticated, isAdmin, async (req, res
       weatherApiCalls: cacheStats.totalRequests || 0,
       backgroundJobs: {
         weatherMonitoring: {
-          status: weatherJobStatus.isRunning ? 'running' : 'stopped',
-          lastRun: weatherJobStatus.lastRun || 'Never',
-          nextRun: weatherJobStatus.isRunning ? '30 seconds' : 'Stopped'
+          status: (weatherJobStatus.running || weatherJobStatus.fastPolling) ? 'running' : 'stopped',
+          lastRun: weatherJobStatus.lastCheck || 'Never',
+          nextRun: (weatherJobStatus.running || weatherJobStatus.fastPolling) ? weatherJobStatus.pollingInterval : 'Stopped',
+          details: {
+            fastPolling: weatherJobStatus.fastPolling,
+            pollingInterval: weatherJobStatus.pollingInterval,
+            cacheSize: cacheStats.cacheSize || 0
+          }
         },
         priceTracking: {
           status: 'running',
