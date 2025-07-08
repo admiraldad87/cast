@@ -7,7 +7,7 @@ import FavoriteAvatars from '@/components/creeks/favorite-avatars';
 import { Link } from 'wouter';
 import { createCreekUrl } from '@/utils/url-helpers';
 import { useUser } from '@/hooks/use-user';
-import { useWeatherAlerts } from '@/hooks/use-nws-weather';
+// Weather alerts are now pooled at the page level
 import { Waves, Zap } from 'lucide-react';
 
 // Define common Creek type
@@ -37,17 +37,16 @@ export type CreekCardProps = {
   };
   favoriteId?: number;
   className?: string;
+  pooledAlerts?: any[];
 };
 
-export default function CreekCard({ creek, measurements, favoriteId, className = '' }: CreekCardProps) {
+export default function CreekCard({ creek, measurements, favoriteId, className = '', pooledAlerts = [] }: CreekCardProps) {
   // Get user authentication status
   const { isLoggedIn } = useUser();
 
-  // Fetch weather alerts for this creek location
-  const { data: alertsData, isLoading: alertsLoading } = useWeatherAlerts(
-    creek.latitude ? parseFloat(creek.latitude) : 0,
-    creek.longitude ? parseFloat(creek.longitude) : 0
-  );
+  // Use pooled alerts instead of individual API calls
+  const alertsData = { alerts: pooledAlerts, success: true };
+  const alertsLoading = false;
 
   // If measurements aren't provided, initialize with nulls
   const displayMeasurements = measurements || {

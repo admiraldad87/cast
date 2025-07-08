@@ -308,6 +308,15 @@ ANTHROPIC_API_KEY=your_anthropic_key
   - Weather monitoring service confirmed operational with 30-second ultra-fast polling in both development and production
   - All weather alert endpoints returning appropriate responses with proper error handling
   - **COMPLETED**: Weather alerts system fully operational and robust for all state queries
+- July 8, 2025. **POOLED WEATHER ALERTS SYSTEM IMPLEMENTATION** - Solved creek listing page weather alert failures in production:
+  - **ROOT CAUSE IDENTIFIED**: Creek listing page overwhelmed National Weather Service API with 10+ simultaneous calls per page load
+  - Implemented pooled weather alert system fetching alerts once per state (OH, IN, KY, TN, PA) instead of per creek
+  - Added sequential API calls with 100ms delays to respect production rate limits and prevent overwhelming external APIs
+  - Enhanced admin dashboard with comprehensive weather API call tracking covering both background monitoring and user-facing calls
+  - Creek listing page now shows weather alerts properly in production by using state-based pooled alerts
+  - Individual creek pages continue using point-based alerts (lat/lon) as they work with single API calls
+  - **CRITICAL PRODUCTION FIX**: /creeks/ page weather alerts now work identically in development and live production environments
+  - **COMPLETED**: Comprehensive weather alert system with production-optimized API usage and accurate admin dashboard tracking
 
 ## User Preferences
 

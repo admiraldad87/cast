@@ -10,7 +10,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useCreeks, useRefreshCreekData } from '@/hooks/use-creeks';
 import { useCreekSearch, useCounties } from '@/hooks/use-creek-search';
 import { useCreekFavorite, useToggleFavorite, useBatchCreekFavorites, useCreekFavorites } from '@/hooks/use-creek-favorites';
-import { useWeatherAlerts } from '@/hooks/use-nws-weather';
+// Pooled weather alerts instead of per-creek API calls
 import { Link } from 'wouter';
 import { Badge } from '@/components/ui/badge';
 import FavoritedCreeks from '@/components/creeks/favorited-creeks';
@@ -90,6 +90,82 @@ export default function CreeksPage() {
 
   // Use batch favorite query instead of individual queries
   const { data: batchFavorites, isLoading: favoritesLoading } = useBatchCreekFavorites(creekIds, userId);
+
+  // Get unique states from current creek results for pooled weather alerts
+  const currentStates = useMemo(() => {
+    const stateSet = new Set<string>();
+    if (creeksToDisplay?.length) {
+      creeksToDisplay.forEach(creek => {
+        if (creek.county?.stateName) {
+          // Convert full state name to abbreviation for weather API
+          const stateAbbrev = convertStateNameToAbbrev(creek.county.stateName);
+          if (stateAbbrev) {
+            stateSet.add(stateAbbrev);
+          }
+        }
+      });
+    }
+    return Array.from(stateSet);
+  }, [creeksToDisplay]);
+
+  // Helper function to convert state names to abbreviations
+  const convertStateNameToAbbrev = (stateName: string): string | null => {
+    const stateMap: Record<string, string> = {
+      'Ohio': 'OH',
+      'Indiana': 'IN', 
+      'Kentucky': 'KY',
+      'Tennessee': 'TN',
+      'Pennsylvania': 'PA',
+      'West Virginia': 'WV',
+      'Michigan': 'MI',
+      'Illinois': 'IL'
+    };
+    return stateMap[stateName] || null;
+  };
+
+  // Fetch pooled weather alerts for all states
+  const { data: pooledWeatherAlerts } = useQuery({
+    queryKey: ['weather-alerts-pooled', currentStates],
+    queryFn: async () => {
+      if (currentStates.length === 0) return {};
+      
+      const alertsByState: Record<string, any[]> = {};
+      
+      // Fetch alerts for each state sequentially to avoid rate limits
+      for (const state of currentStates) {
+        try {
+          const response = await fetch(`/api/weather/alerts?state=${state}`);
+          if (response.ok) {
+            const data = await response.json();
+            alertsByState[state] = data.alerts || [];
+          } else {
+            alertsByState[state] = [];
+          }
+        } catch (error) {
+          console.warn(`Failed to fetch alerts for ${state}:`, error);
+          alertsByState[state] = [];
+        }
+        
+        // Add small delay between requests to respect rate limits
+        await new Promise(resolve => setTimeout(resolve, 100));
+      }
+      
+      return alertsByState;
+    },
+    enabled: currentStates.length > 0,
+    staleTime: 30 * 60 * 1000, // 30 minutes cache
+    refetchInterval: 5 * 60 * 1000 // Refresh every 5 minutes
+  });
+
+  // Function to get alerts for a specific creek based on its state
+  const getAlertsForCreek = (creek: any): any[] => {
+    if (!pooledWeatherAlerts || !creek.county?.stateName) return [];
+    
+    const stateAbbrev = convertStateNameToAbbrev(creek.county.stateName);
+    if (!stateAbbrev) return [];
+    
+    return pooledWeatherAlerts[stateAbbrev] || [];
+  };
 
   // Loading state
   const isLoading = searchLoading || creeksLoading || favoritesLoading;
@@ -296,7 +372,12 @@ export default function CreeksPage() {
             </div>
           ) : (
             creeksToDisplay.map((creek: any) => (
-              <CreekCard key={creek.id} creek={creek} userId={userId} />
+              <CreekCard 
+                key={creek.id} 
+                creek={creek} 
+                userId={userId} 
+                pooledAlerts={getAlertsForCreek(creek)}
+              />
             ))
           )}
         </div>
@@ -316,7 +397,7 @@ export default function CreeksPage() {
   );
 }
 
-function CreekCard({ creek, userId }: { creek: any; userId: number }) {
+function CreekCard({ creek, userId, pooledAlerts = [] }: { creek: any; userId: number; pooledAlerts?: any[] }) {
   // Get favorites data from context
   const { favorites, isLoading: favoritesLoading } = useContext(FavoriteStatusContext);
 
@@ -335,11 +416,9 @@ function CreekCard({ creek, userId }: { creek: any; userId: number }) {
   // Use data from batch or individual query
   const finalFavoriteStatus = favorites ? favoriteStatus : individualFavoriteStatus;
 
-  // Fetch weather alerts for this creek location
-  const { data: alertsData, isLoading: alertsLoading } = useWeatherAlerts(
-    creek.latitude ? parseFloat(creek.latitude) : 0,
-    creek.longitude ? parseFloat(creek.longitude) : 0
-  );
+  // Use pooled alerts instead of individual API calls to avoid rate limits
+  const alertsData = { alerts: pooledAlerts, success: true };
+  const alertsLoading = false;
 
   // Favorite mechanism
   const { toast } = useToast();
