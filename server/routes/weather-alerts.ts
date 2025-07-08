@@ -115,6 +115,10 @@ router.get('/alerts', async (req, res) => {
       console.log(`🌦️ [${new Date().toISOString()}] Fetching state-wide alerts for ${state.toUpperCase()}`);
       console.log(`🔗 API URL: https://api.weather.gov/alerts/active?area=${state.toUpperCase()}`);
       
+      // Create AbortController for better timeout handling in production
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 15000); // 15 second timeout
+      
       const stateResponse = await fetch(
         `https://api.weather.gov/alerts/active?area=${state.toUpperCase()}`,
         {
@@ -122,9 +126,11 @@ router.get('/alerts', async (req, res) => {
             'User-Agent': 'OurCasts-Weather-Monitor/1.0 (contact@ourcasts.com)',
             'Accept': 'application/json'
           },
-          timeout: 10000 // 10 second timeout
+          signal: controller.signal
         }
       );
+      
+      clearTimeout(timeoutId);
       
       console.log(`📡 State response status: ${stateResponse.status} ${stateResponse.statusText}`);
       
@@ -145,15 +151,21 @@ router.get('/alerts', async (req, res) => {
       }
     } else if (!isNaN(lat) && !isNaN(lon)) {
       // Fetch point-based alerts first with proper headers for deployment
+      const pointController = new AbortController();
+      const pointTimeoutId = setTimeout(() => pointController.abort(), 15000);
+      
       const pointResponse = await fetch(
         `https://api.weather.gov/alerts/active?point=${lat},${lon}`,
         {
           headers: {
             'User-Agent': 'OurCasts-Weather-Monitor/1.0 (contact@ourcasts.com)',
             'Accept': 'application/json'
-          }
+          },
+          signal: pointController.signal
         }
       );
+      
+      clearTimeout(pointTimeoutId);
       
       if (pointResponse.ok) {
         const pointData = await pointResponse.json();
@@ -171,9 +183,21 @@ router.get('/alerts', async (req, res) => {
         else if (lat >= 37.8 && lat <= 41.8 && lon >= -88.1 && lon <= -84.8) inferredState = 'IN';
         
         if (inferredState) {
+          const fallbackController = new AbortController();
+          const fallbackTimeoutId = setTimeout(() => fallbackController.abort(), 15000);
+          
           const stateResponse = await fetch(
-            `https://api.weather.gov/alerts/active?area=${inferredState}`
+            `https://api.weather.gov/alerts/active?area=${inferredState}`,
+            {
+              headers: {
+                'User-Agent': 'OurCasts-Weather-Monitor/1.0 (contact@ourcasts.com)',
+                'Accept': 'application/json'
+              },
+              signal: fallbackController.signal
+            }
           );
+          
+          clearTimeout(fallbackTimeoutId);
           
           if (stateResponse.ok) {
             const stateData = await stateResponse.json();
