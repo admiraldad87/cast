@@ -212,6 +212,43 @@ export default function AdminDashboardNew() {
     });
   };
 
+  const handleManageJob = (jobName: string, job: any) => {
+    const actions = {
+      weatherMonitoring: () => {
+        toast({
+          title: "Weather Monitoring",
+          description: "Weather monitoring is running with 30-second checks. Status: " + job.status,
+        });
+        setLocation('/admin/cron-jobs');
+      },
+      priceTracking: () => {
+        toast({
+          title: "Price Tracking", 
+          description: "Redirecting to lure management for price tracking control...",
+        });
+        setLocation('/admin/lures');
+      },
+      creekUpdates: () => {
+        toast({
+          title: "Creek Updates",
+          description: "Redirecting to creek management...",
+        });
+        setLocation('/admin/creeks');
+      }
+    };
+
+    const action = actions[jobName as keyof typeof actions];
+    if (action) {
+      action();
+    } else {
+      toast({
+        title: "Manage " + jobName,
+        description: "Redirecting to cron job management...",
+      });
+      setLocation('/admin/cron-jobs');
+    }
+  };
+
   if (!userLoading && (!user || !user.isAdmin)) {
     setLocation(`/login?ref=${encodeURIComponent('/admin')}`);
     return null;
@@ -897,7 +934,11 @@ export default function AdminDashboardNew() {
                         </p>
                       </div>
                     </div>
-                    <Button size="sm" variant="outline">
+                    <Button 
+                      size="sm" 
+                      variant="outline"
+                      onClick={() => handleManageJob(jobName, job)}
+                    >
                       <Settings className="h-4 w-4" />
                     </Button>
                   </div>

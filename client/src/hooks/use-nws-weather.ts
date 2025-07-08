@@ -116,18 +116,39 @@ export function useWeatherAlerts(latitude: number, longitude: number) {
   }>({
     queryKey: ['weather-alerts', latitude, longitude],
     queryFn: async () => {
-      const params = new URLSearchParams({
-        lat: latitude.toString(),
-        lon: longitude.toString()
-      });
-      
-      const response = await apiRequest(`/api/weather/alerts?${params.toString()}`);
-      return response;
+      try {
+        const params = new URLSearchParams({
+          lat: latitude.toString(),
+          lon: longitude.toString()
+        });
+        
+        const response = await apiRequest(`/api/weather/alerts?${params.toString()}`);
+        return response;
+      } catch (error) {
+        console.error('Weather alerts fetch error:', error);
+        // Return empty alerts structure instead of throwing
+        return {
+          success: false,
+          alerts: [],
+          metadata: {
+            alertCount: 0,
+            coordinates: { latitude, longitude },
+            source: 'error'
+          }
+        };
+      }
     },
     enabled: !!(latitude && longitude),
     staleTime: 10 * 60 * 1000, // 10 minutes
     refetchInterval: 10 * 60 * 1000, // Refetch every 10 minutes for alerts
-    retry: 3
+    retry: (failureCount, error) => {
+      // Don't retry if it's a 404 or similar client error
+      if (error && typeof error === 'object' && 'status' in error) {
+        const status = (error as any).status;
+        if (status >= 400 && status < 500) return false;
+      }
+      return failureCount < 2; // Only retry twice
+    }
   });
 }
 

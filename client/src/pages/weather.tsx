@@ -69,12 +69,14 @@ export default function WeatherPage() {
             error: null
           });
         } else {
+          // Only show error for actual server errors, not when there are no alerts
+          const errorText = response.status >= 500 ? 'Failed to load alerts' : null;
           stateData.push({
             state: state.code,
             stateName: state.name,
             alerts: [],
             loading: false,
-            error: 'Failed to load alerts'
+            error: errorText
           });
         }
       } catch (error) {
