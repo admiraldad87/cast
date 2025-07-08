@@ -91,6 +91,21 @@ export default function CreeksPage() {
   // Use batch favorite query instead of individual queries
   const { data: batchFavorites, isLoading: favoritesLoading } = useBatchCreekFavorites(creekIds, userId);
 
+  // Helper function to convert state names to abbreviations
+  const convertStateNameToAbbrev = (stateName: string): string | null => {
+    const stateMap: Record<string, string> = {
+      'Ohio': 'OH',
+      'Indiana': 'IN', 
+      'Kentucky': 'KY',
+      'Tennessee': 'TN',
+      'Pennsylvania': 'PA',
+      'West Virginia': 'WV',
+      'Michigan': 'MI',
+      'Illinois': 'IL'
+    };
+    return stateMap[stateName] || null;
+  };
+
   // Get unique states from current creek results for pooled weather alerts
   const currentStates = useMemo(() => {
     const stateSet = new Set<string>();
@@ -107,21 +122,6 @@ export default function CreeksPage() {
     }
     return Array.from(stateSet);
   }, [creeksToDisplay]);
-
-  // Helper function to convert state names to abbreviations
-  const convertStateNameToAbbrev = (stateName: string): string | null => {
-    const stateMap: Record<string, string> = {
-      'Ohio': 'OH',
-      'Indiana': 'IN', 
-      'Kentucky': 'KY',
-      'Tennessee': 'TN',
-      'Pennsylvania': 'PA',
-      'West Virginia': 'WV',
-      'Michigan': 'MI',
-      'Illinois': 'IL'
-    };
-    return stateMap[stateName] || null;
-  };
 
   // Fetch pooled weather alerts for all states
   const { data: pooledWeatherAlerts } = useQuery({
