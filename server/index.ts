@@ -26,6 +26,7 @@ import creekRoutes from './routes/creek-routes';
 import mediaLibraryRoutes from './routes/media-library-routes';
 import priceTrackerRoutes from './routes/price-tracker-routes';
 import lurePriceRoutes from './routes/lure-price-routes';
+import weatherAlertsRoutes from './routes/weather-alerts';
 import { db } from './db-fixed';
 import { verifyToken } from './jwt-auth';
 
@@ -298,6 +299,10 @@ if (isProduction) {
     // Initialize WebSocket server (must happen before registering routes)
     initializeWebSocketServer(server);
     console.log('WebSocket server initialized');
+
+    // Register weather alerts route
+    app.use('/api/weather', weatherAlertsRoutes);
+    console.log('Weather alerts routes registered');
 
     // Register API routes FIRST - this is critical
     // This must happen before any Vite setup

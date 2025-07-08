@@ -983,9 +983,29 @@ export default function CreekDetailsNewPage() {
             </CardContent>
           </Card>
           
+          {/* Weather Alert Bar - Above weather forecast */}
+          {creek?.latitude && creek?.longitude && (
+            <div className="mt-8">
+              {weatherData?.data?.alerts && weatherData.data.alerts.length > 0 ? (
+                <div className="space-y-2 mb-6">
+                  <WeatherAlertBar alerts={weatherData.data.alerts} />
+                </div>
+              ) : (
+                <div className="mb-6 p-3 bg-green-50 border border-green-200 rounded-lg">
+                  <div className="flex items-center gap-2">
+                    <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                    <span className="text-sm text-green-800 font-medium">
+                      No weather alerts in the vicinity
+                    </span>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Weather Forecast Section - Under charts on desktop */}
           {weatherData?.data?.forecast && Array.isArray(weatherData.data.forecast) && weatherData.data.forecast.length > 0 && creek?.latitude && creek?.longitude && (
-            <div className="mt-8">
+            <div>
               <HourlyWeatherDisplay 
                 forecast={weatherData.data.forecast}
                 location={{

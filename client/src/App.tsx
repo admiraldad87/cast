@@ -80,6 +80,7 @@ import CreekDetailsPage from "@/pages/creek-details-new";
 import CatchesPage from "@/pages/catches";
 import ForumPage from "@/pages/forum";
 import UserTutorialsPage from "@/pages/user-tutorials";
+import WeatherPage from "@/pages/weather";
 
 // Lure Encyclopedia Pages
 import LuresPage from "@/pages/lures/index";
@@ -588,6 +589,7 @@ function Router() {
       <Route path="/catches" component={() => <PublicRoute component={CatchesPage} />} />
       <Route path="/forum" component={() => <PublicRoute component={ForumPage} />} />
       <Route path="/tutorials" component={() => <PublicRoute component={UserTutorialsPage} />} />
+      <Route path="/weather" component={() => <PublicRoute component={WeatherPage} />} />
       
       {/* 404 fallback */}
       <Route component={NotFound} />

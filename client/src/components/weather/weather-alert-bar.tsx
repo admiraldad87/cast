@@ -20,17 +20,22 @@ interface WeatherAlert {
 }
 
 interface WeatherAlertBarProps {
-  alerts: WeatherAlert[];
+  alerts?: WeatherAlert[];
+  alert?: any; // For single alert usage
+  showFullDetails?: boolean;
 }
 
-export default function WeatherAlertBar({ alerts }: WeatherAlertBarProps) {
+export default function WeatherAlertBar({ alerts, alert, showFullDetails = false }: WeatherAlertBarProps) {
   const [dismissedAlerts, setDismissedAlerts] = useState<Set<string>>(new Set());
 
-  if (!alerts || alerts.length === 0) {
+  // Handle both single alert and array of alerts
+  const alertsArray = alerts || (alert ? [alert] : []);
+  
+  if (!alertsArray || alertsArray.length === 0) {
     return null;
   }
 
-  const activeAlerts = alerts.filter(alert => !dismissedAlerts.has(alert.id));
+  const activeAlerts = alertsArray.filter(a => !dismissedAlerts.has(a.id));
 
   if (activeAlerts.length === 0) {
     return null;
