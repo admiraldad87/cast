@@ -71,7 +71,7 @@ export default function CreekDetailsNewPage() {
     waterData: false,
     charts: false,
     fishability: false,
-    weather: false
+    weather: true // Weather alerts always visible on mobile, so keep weather section open
   });
   
   // Toast hook
@@ -704,6 +704,25 @@ export default function CreekDetailsNewPage() {
 
       {/* Mobile Accordion Layout */}
       <div className="md:hidden space-y-4">
+        {/* Weather Alerts Section - Always visible at top on mobile */}
+        {creek?.latitude && creek?.longitude && (
+          <div className="mb-4">
+            {!isAlertsLoading && alertsData?.alerts && alertsData.alerts.length > 0 ? (
+              <div className="space-y-2">
+                <WeatherAlertBar alerts={alertsData.alerts} />
+              </div>
+            ) : !isAlertsLoading ? (
+              <div className="p-3 bg-green-50 border border-green-200 rounded-lg">
+                <div className="flex items-center gap-2">
+                  <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                  <span className="text-sm text-green-800 font-medium">
+                    No weather alerts in the vicinity
+                  </span>
+                </div>
+              </div>
+            ) : null}
+          </div>
+        )}
         {/* Basic Info Section - Default Open */}
         <MobileAccordionSection 
           sectionKey="basicInfo" 

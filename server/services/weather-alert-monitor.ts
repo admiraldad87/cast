@@ -202,6 +202,46 @@ export class WeatherAlertMonitor {
     }
   }
 
+  private static async sendConsolidatedWeatherAlertNotification(
+    userId: number, 
+    alert: WeatherAlert,
+    creekNames: string[]
+  ): Promise<void> {
+    try {
+      const title = `Weather Alert: ${alert.event}`;
+      let message: string;
+      
+      if (creekNames.length === 1) {
+        message = `New ${alert.severity} weather alert for ${creekNames[0]}: ${alert.headline}`;
+      } else {
+        message = `New ${alert.severity} weather alert affects ${creekNames.length} of your favorite creeks: ${alert.headline}`;
+      }
+      
+      await db.insert(notifications).values({
+        userId: userId,
+        message: `${title}: ${message}`,
+        type: 'creek_update', // Using existing enum value
+        metadata: {
+          alertId: alert.id,
+          creekNames: creekNames,
+          severity: alert.severity,
+          urgency: alert.urgency,
+          event: alert.event,
+          areaDesc: alert.areaDesc,
+          effective: alert.effective,
+          expires: alert.expires,
+          consolidated: true,
+          creekCount: creekNames.length
+        },
+        isRead: false
+      });
+
+      console.log(`Consolidated weather alert notification sent to user ${userId} for ${creekNames.length} creeks: ${alert.event}`);
+    } catch (error) {
+      console.error('Error sending consolidated weather alert notification:', error);
+    }
+  }
+
   private static getAlertCacheKey(lat: number, lon: number): string {
     // Round coordinates to reduce cache keys for nearby locations
     const roundedLat = Math.round(lat * 100) / 100;
@@ -215,70 +255,83 @@ export class WeatherAlertMonitor {
   }
 
   public static async checkWeatherAlertsForAllUsers(): Promise<void> {
-    console.log('Starting weather alert check for all users...');
+    console.log('🌦️ Starting weather alert check for all users...');
     
     try {
       const userFavorites = await this.getUserFavoriteCreeks();
       console.log(`Checking weather alerts for ${userFavorites.length} user-creek combinations`);
 
-      // Group favorites by location to minimize API calls
-      const locationGroups = new Map<string, UserFavorite[]>();
-      
-      for (const favorite of userFavorites) {
-        const lat = parseFloat(favorite.latitude);
-        const lon = parseFloat(favorite.longitude);
-        
-        if (isNaN(lat) || isNaN(lon)) continue;
-        
-        const cacheKey = this.getAlertCacheKey(lat, lon);
-        
-        if (!locationGroups.has(cacheKey)) {
-          locationGroups.set(cacheKey, []);
+      // Group favorites by user to consolidate notifications
+      const userGroups = userFavorites.reduce((acc, favorite) => {
+        if (!acc[favorite.userId]) {
+          acc[favorite.userId] = [];
         }
-        locationGroups.get(cacheKey)!.push(favorite);
-      }
+        acc[favorite.userId].push(favorite);
+        return acc;
+      }, {} as Record<number, UserFavorite[]>);
 
-      let notificationsSent = 0;
-
-      // Check each unique location
-      for (const [cacheKey, favorites] of locationGroups) {
-        const [latStr, lonStr] = cacheKey.split(',');
-        const lat = parseFloat(latStr);
-        const lon = parseFloat(lonStr);
-
-        // Fetch current alerts for this location
-        const currentAlerts = await this.fetchWeatherAlerts(lat, lon);
+      // Check alerts for each user's favorite creeks
+      for (const [userId, favorites] of Object.entries(userGroups)) {
+        console.log(`Checking alerts for user ${userId} with ${favorites.length} favorite creeks`);
         
-        // Get cached alerts for comparison
-        const cachedAlerts = alertCache.get(cacheKey) || [];
+        // Track unique alerts per user to consolidate notifications
+        const userAlerts = new Map<string, { alert: WeatherAlert; creeks: string[] }>();
         
-        // Find new alerts
-        const newAlerts = this.hasNewAlerts(cachedAlerts, currentAlerts);
-        
-        if (newAlerts.length > 0) {
-          console.log(`Found ${newAlerts.length} new alerts for location ${cacheKey}`);
+        for (const favorite of favorites) {
+          const lat = parseFloat(favorite.latitude);
+          const lon = parseFloat(favorite.longitude);
           
-          // Send notifications to all users with favorites in this area
-          for (const favorite of favorites) {
-            for (const alert of newAlerts) {
-              await this.sendWeatherAlertNotification(
-                favorite.userId,
-                favorite.creekName,
-                alert
-              );
-              notificationsSent++;
+          if (isNaN(lat) || isNaN(lon)) {
+            console.log(`Invalid coordinates for creek ${favorite.creekName}: ${favorite.latitude}, ${favorite.longitude}`);
+            continue;
+          }
+          
+          // Fetch alerts for this creek location
+          const alerts = await this.fetchWeatherAlerts(lat, lon);
+          
+          if (alerts.length > 0) {
+            // Check if we have new alerts (not already cached)
+            const cacheKey = this.getAlertCacheKey(lat, lon);
+            const cachedAlerts = alertCache.get(cacheKey) || [];
+            const newAlerts = this.hasNewAlerts(cachedAlerts, alerts);
+            
+            if (newAlerts.length > 0) {
+              console.log(`Found ${newAlerts.length} new alerts for ${favorite.creekName}`);
+              
+              // Group alerts by alert ID to consolidate
+              for (const alert of newAlerts) {
+                if (userAlerts.has(alert.id)) {
+                  // Add creek to existing alert
+                  userAlerts.get(alert.id)!.creeks.push(favorite.creekName);
+                } else {
+                  // New alert for this user
+                  userAlerts.set(alert.id, {
+                    alert: alert,
+                    creeks: [favorite.creekName]
+                  });
+                }
+              }
+              
+              // Update cache
+              alertCache.set(cacheKey, alerts);
             }
           }
+          
+          // Small delay to avoid overwhelming the API
+          await new Promise(resolve => setTimeout(resolve, 100));
         }
-
-        // Update cache with current alerts
-        alertCache.set(cacheKey, currentAlerts);
         
-        // Rate limiting: wait 100ms between API calls
-        await new Promise(resolve => setTimeout(resolve, 100));
+        // Send consolidated notifications for this user
+        for (const [alertId, alertData] of userAlerts) {
+          await this.sendConsolidatedWeatherAlertNotification(
+            parseInt(userId),
+            alertData.alert,
+            alertData.creeks
+          );
+        }
       }
 
-      console.log(`Weather alert check completed. ${notificationsSent} notifications sent.`);
+      console.log('✅ Weather alert check completed');
     } catch (error) {
       console.error('Error in weather alert monitoring:', error);
     }
