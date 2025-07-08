@@ -76,19 +76,33 @@ router.get('/alerts', async (req, res) => {
     
     if (state) {
       // Fetch state-wide alerts with proper headers for deployment
+      console.log(`🌦️ [${new Date().toISOString()}] Fetching state-wide alerts for ${state.toUpperCase()}`);
+      console.log(`🔗 API URL: https://api.weather.gov/alerts/active?area=${state.toUpperCase()}`);
+      
       const stateResponse = await fetch(
         `https://api.weather.gov/alerts/active?area=${state.toUpperCase()}`,
         {
           headers: {
             'User-Agent': 'OurCasts-Weather-Monitor/1.0 (contact@ourcasts.com)',
             'Accept': 'application/json'
-          }
+          },
+          timeout: 10000 // 10 second timeout
         }
       );
+      
+      console.log(`📡 State response status: ${stateResponse.status} ${stateResponse.statusText}`);
       
       if (stateResponse.ok) {
         const stateData = await stateResponse.json();
         alerts = stateData.features || [];
+        console.log(`✅ Found ${alerts.length} state-wide alerts for ${state}`);
+        if (alerts.length > 0) {
+          console.log(`🔍 First alert: ${alerts[0]?.properties?.headline || 'No headline'}`);
+        }
+      } else {
+        console.error(`❌ Failed to fetch state alerts: ${stateResponse.status} ${stateResponse.statusText}`);
+        const errorText = await stateResponse.text();
+        console.error(`❌ Error response body: ${errorText}`);
       }
     } else if (!isNaN(lat) && !isNaN(lon)) {
       // Fetch point-based alerts first with proper headers for deployment

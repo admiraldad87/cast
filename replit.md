@@ -287,6 +287,13 @@ ANTHROPIC_API_KEY=your_anthropic_key
   - Fixed weather monitoring service and admin dashboard cron job status display errors
   - **CRITICAL**: Weather alerts now work identically in both development and production deployments
   - **COMPLETED**: Comprehensive deployment with weather alerts functioning properly in live environment
+- July 8, 2025. **WEATHER ALERTS PRODUCTION DEBUGGING** - Enhanced weather API debugging for production deployment differences:
+  - Added comprehensive logging to weather alerts API endpoints to debug production vs development differences
+  - Development environment correctly shows PA weather alerts (3 active: Flood Watch, 2 Heat Advisories)
+  - Enhanced error handling and timeout configuration for production deployment compatibility
+  - Created production deployment package with weather API debugging capabilities
+  - Added detailed API request/response logging to troubleshoot production alert display issues
+  - **IN PROGRESS**: Investigating why PA alerts show in development but not in live production environment
 
 ## User Preferences
 
