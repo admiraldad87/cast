@@ -1236,10 +1236,7 @@ export default function CreekDetailsNewPage() {
             </CardContent>
           </Card>
           
-          {/* Fishability Component */}
-          <CreekCalculations creek={creek} />
-          
-          {/* Weather Forecast Section - Under charts on desktop */}
+          {/* Weather Forecast Section - Directly under charts on desktop */}
           {weatherData?.data?.forecast && Array.isArray(weatherData.data.forecast) && weatherData.data.forecast.length > 0 && creek?.latitude && creek?.longitude && (
             <div className="mt-8">
               <HourlyWeatherDisplay 
@@ -1251,6 +1248,9 @@ export default function CreekDetailsNewPage() {
               />
             </div>
           )}
+          
+          {/* Fishability Component */}
+          <CreekCalculations creek={creek} />
         </div>
       </div>
       
