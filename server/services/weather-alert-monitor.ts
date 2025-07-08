@@ -133,9 +133,15 @@ export class WeatherAlertMonitor {
     try {
       API_RATE_LIMIT.recordCall();
       
-      // First try point-based alerts for the specific location
+      // First try point-based alerts for the specific location with proper headers
       let response = await fetch(
-        `https://api.weather.gov/alerts/active?point=${lat},${lon}`
+        `https://api.weather.gov/alerts/active?point=${lat},${lon}`,
+        {
+          headers: {
+            'User-Agent': 'OurCasts-Weather-Monitor/1.0 (contact@ourcasts.com)',
+            'Accept': 'application/json'
+          }
+        }
       );
       
       let data: any = {};
@@ -157,7 +163,13 @@ export class WeatherAlertMonitor {
         
         if (state) {
           const stateResponse = await fetch(
-            `https://api.weather.gov/alerts/active?area=${state}`
+            `https://api.weather.gov/alerts/active?area=${state}`,
+            {
+              headers: {
+                'User-Agent': 'OurCasts-Weather-Monitor/1.0 (contact@ourcasts.com)',
+                'Accept': 'application/json'
+              }
+            }
           );
           
           if (stateResponse.ok) {

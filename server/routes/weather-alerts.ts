@@ -75,9 +75,15 @@ router.get('/alerts', async (req, res) => {
     const lon = parseFloat(req.query.lon as string);
     
     if (state) {
-      // Fetch state-wide alerts
+      // Fetch state-wide alerts with proper headers for deployment
       const stateResponse = await fetch(
-        `https://api.weather.gov/alerts/active?area=${state.toUpperCase()}`
+        `https://api.weather.gov/alerts/active?area=${state.toUpperCase()}`,
+        {
+          headers: {
+            'User-Agent': 'OurCasts-Weather-Monitor/1.0 (contact@ourcasts.com)',
+            'Accept': 'application/json'
+          }
+        }
       );
       
       if (stateResponse.ok) {
@@ -85,9 +91,15 @@ router.get('/alerts', async (req, res) => {
         alerts = stateData.features || [];
       }
     } else if (!isNaN(lat) && !isNaN(lon)) {
-      // Fetch point-based alerts first
+      // Fetch point-based alerts first with proper headers for deployment
       const pointResponse = await fetch(
-        `https://api.weather.gov/alerts/active?point=${lat},${lon}`
+        `https://api.weather.gov/alerts/active?point=${lat},${lon}`,
+        {
+          headers: {
+            'User-Agent': 'OurCasts-Weather-Monitor/1.0 (contact@ourcasts.com)',
+            'Accept': 'application/json'
+          }
+        }
       );
       
       if (pointResponse.ok) {

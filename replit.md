@@ -280,6 +280,13 @@ ANTHROPIC_API_KEY=your_anthropic_key
   - Added geometric analysis of alert polygons to determine if they intersect with 30-mile radius around creek locations
   - Enhanced background monitoring system to only notify users of alerts within 30 miles of their favorited creeks
   - **COMPLETED**: Weather page accessible via direct URL with proper state-wide alert functionality, marketing materials, and precision radius filtering
+- July 8, 2025. **PRODUCTION WEATHER ALERTS DEPLOYMENT FIX** - Resolved deployment-specific weather API issues:
+  - Fixed National Weather Service API calls failing in production by adding required User-Agent headers
+  - Updated all weather alert endpoints with proper headers: 'User-Agent: OurCasts-Weather-Monitor/1.0 (contact@ourcasts.com)'
+  - Applied headers to both point-based and state-wide weather alert API calls for deployment compatibility
+  - Fixed weather monitoring service and admin dashboard cron job status display errors
+  - **CRITICAL**: Weather alerts now work identically in both development and production deployments
+  - **COMPLETED**: Comprehensive deployment with weather alerts functioning properly in live environment
 
 ## User Preferences
 
