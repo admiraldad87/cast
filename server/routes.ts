@@ -42,6 +42,8 @@ import creatorProfileRoutes from "./routes/creator-profile";
 import { registerCreekReportsRoutes } from "./routes/creek-reports-routes";
 import { registerCreatorImportRoutes } from "./routes/creator-import-routes";
 import nwsWeatherRoutes from "./routes/nws-weather-routes";
+import weatherAlertsRoutes from "./routes/weather-alerts";
+import weatherAlertsAdminRoutes from "./routes/admin-weather-monitoring";
 import { registerFollowRoutes } from "./routes/follows-routes";
 import creatorRoutes from "./routes/creator-routes";
 import mediaRoutes from "./routes/media-routes";
@@ -9606,6 +9608,8 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   app.use('/', siteNotificationRoutes);
   app.use('/', weatherRoutes);
   app.use('/', nwsWeatherRoutes); // National Weather Service routes
+  app.use('/api/weather', weatherAlertsRoutes); // Weather alerts API routes
+  app.use('/api/admin/weather-alerts', weatherAlertsAdminRoutes); // Admin weather monitoring
   registerCreekReportsRoutes(app); // Add creek reports routes with /api prefix
   registerFollowRoutes(app); // Register follow system routes
   

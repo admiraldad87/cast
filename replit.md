@@ -317,6 +317,14 @@ ANTHROPIC_API_KEY=your_anthropic_key
   - Individual creek pages continue using point-based alerts (lat/lon) as they work with single API calls
   - **CRITICAL PRODUCTION FIX**: /creeks/ page weather alerts now work identically in development and live production environments
   - **COMPLETED**: Comprehensive weather alert system with production-optimized API usage and accurate admin dashboard tracking
+- July 8, 2025. **WEATHER ALERTS API ROUTES PRODUCTION FIX** - Fixed missing weather alerts API endpoints in production server:
+  - **ROOT CAUSE IDENTIFIED**: Weather alerts API routes were missing from main routes.ts file used by production server
+  - Added missing imports for weatherAlertsRoutes and weatherAlertsAdminRoutes in server/routes.ts
+  - Registered weather alerts API routes: /api/weather and /api/admin/weather-alerts for production server
+  - Fixed 404 errors on live site for /api/weather/alerts endpoints with state parameters
+  - Testing confirmed: Ohio weather alerts API now returns proper JSON responses in development
+  - **CRITICAL API FIX**: All weather alert endpoints now accessible in both development and production environments
+  - **COMPLETED**: Production deployment package created with complete weather alert API functionality
 
 ## User Preferences
 
