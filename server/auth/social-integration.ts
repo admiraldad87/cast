@@ -279,37 +279,51 @@ export async function handleSocialAuthCallback(
 ): Promise<{ action: 'login' | 'integrate' | 'register', user?: any }> {
   
   try {
+    console.log('🔍 SOCIAL AUTH HANDLER DEBUG - START');
     console.log(`Social Auth: Processing ${provider} callback for ID: ${socialId}`);
-    console.log('Profile data:', JSON.stringify(profile, null, 2));
+    console.log('Social Auth: Session ID:', sessionId);
+    console.log('Social Auth: Profile data:', JSON.stringify(profile, null, 2));
     
     // Check if user exists with this social ID (using correct column names)
+    console.log(`Social Auth: Checking for existing ${provider} user with ID: ${socialId}`);
     const existingSocialUsers = await db
       .select()
       .from(users)
       .where(provider === 'facebook' ? eq(users.facebookId, socialId) : eq(users.tiktokId, socialId))
       .limit(1);
       
+    console.log(`Social Auth: Found ${existingSocialUsers.length} existing ${provider} users`);
     if (existingSocialUsers.length > 0) {
       // User exists and has this social account linked - direct login
-      console.log(`Social Auth: Found existing user with ${provider} ID`);
+      console.log(`✅ Social Auth: Found existing user with ${provider} ID`);
+      console.log('Social Auth: User details:', JSON.stringify(existingSocialUsers[0], null, 2));
+      console.log('🔍 SOCIAL AUTH HANDLER DEBUG - LOGIN END');
       return { action: 'login', user: existingSocialUsers[0] };
     }
     
     // Check if user exists with same email
     const email = profile.emails?.[0]?.value || profile.email;
-    console.log(`Social Auth: Checking for email match: ${email ? 'Yes' : 'No email available'}`);
+    console.log(`Social Auth: Checking for email match: ${email ? email : 'No email available'}`);
+    console.log('Social Auth: Email sources checked:', {
+      'profile.emails[0].value': profile.emails?.[0]?.value,
+      'profile.email': profile.email
+    });
     
     if (email) {
+      console.log(`Social Auth: Searching for existing user with email: ${email}`);
       const existingEmailUsers = await db
         .select()
         .from(users)
         .where(eq(users.email, email))
         .limit(1);
         
+      console.log(`Social Auth: Found ${existingEmailUsers.length} users with email ${email}`);
       if (existingEmailUsers.length > 0) {
         // User exists with this email but no social account linked - integration flow
-        console.log(`Social Auth: Found existing user with email ${email}, requiring integration`);
-        pendingIntegrations.set(sessionId, {
+        console.log(`✅ Social Auth: Found existing user with email ${email}, requiring integration`);
+        console.log('Social Auth: Existing user details:', JSON.stringify(existingEmailUsers[0], null, 2));
+        
+        const pendingData = {
           socialId,
           provider,
           displayName: profile.displayName || profile.name || 'Social User',
@@ -317,15 +331,21 @@ export async function handleSocialAuthCallback(
           email,
           profileUrl: profile.profileUrl,
           timestamp: Date.now()
-        });
+        };
         
+        console.log('Social Auth: Storing pending integration:', JSON.stringify(pendingData, null, 2));
+        pendingIntegrations.set(sessionId, pendingData);
+        
+        console.log('🔍 SOCIAL AUTH HANDLER DEBUG - INTEGRATE END');
         return { action: 'integrate' };
       }
+    } else {
+      console.log('🚨 Social Auth: No email found in profile - cannot check for existing users');
     }
     
     // No existing user - registration flow
     console.log(`Social Auth: No existing user found, storing for registration`);
-    pendingIntegrations.set(sessionId, {
+    const pendingData = {
       socialId,
       provider,
       displayName: profile.displayName || profile.name || 'Social User',
@@ -333,12 +353,20 @@ export async function handleSocialAuthCallback(
       email,
       profileUrl: profile.profileUrl,
       timestamp: Date.now()
-    });
+    };
     
+    console.log('Social Auth: Storing pending registration:', JSON.stringify(pendingData, null, 2));
+    pendingIntegrations.set(sessionId, pendingData);
+    
+    console.log('🔍 SOCIAL AUTH HANDLER DEBUG - REGISTER END');
     return { action: 'register' };
     
   } catch (error) {
-    console.error('Error in handleSocialAuthCallback:', error);
+    console.error('🚨 Error in handleSocialAuthCallback:', error);
+    console.error('🚨 Error type:', typeof error);
+    console.error('🚨 Error message:', error.message);
+    console.error('🚨 Error stack:', error.stack);
+    console.error('🔍 SOCIAL AUTH HANDLER DEBUG - ERROR END');
     throw error;
   }
 }

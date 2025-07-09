@@ -97,38 +97,65 @@ export async function setupFacebookAuth(app: express.Express): Promise<boolean> 
     const callbackURL = detectCallbackURL();
     console.log(`Facebook Auth: Using callback URL: ${callbackURL}`);
     
-    // Define the verification callback using social integration system
+    // Define the verification callback using social integration system with enhanced debugging
     const facebookVerifyCallback = async (accessToken: string, refreshToken: string, profile: any, done: any, req?: any) => {
       try {
-        console.log('Facebook Auth: Processing authentication for profile:', profile.id);
-        console.log('Facebook Auth: Profile details:', JSON.stringify({
-          id: profile.id,
-          displayName: profile.displayName,
-          photos: profile.photos
-        }, null, 2));
+        console.log('🔍 FACEBOOK VERIFY CALLBACK DEBUG - START');
+        console.log('Facebook Auth: Access token present:', !!accessToken);
+        console.log('Facebook Auth: Refresh token present:', !!refreshToken);
+        console.log('Facebook Auth: Profile received:', !!profile);
+        console.log('Facebook Auth: Profile ID:', profile?.id);
+        console.log('Facebook Auth: Profile displayName:', profile?.displayName);
+        console.log('Facebook Auth: Profile photos:', profile?.photos);
+        console.log('Facebook Auth: Full profile object:', JSON.stringify(profile, null, 2));
+        console.log('Facebook Auth: Request object present:', !!req);
+        console.log('Facebook Auth: Session ID:', req?.sessionID);
+        
+        if (!profile || !profile.id) {
+          console.error('🚨 Facebook Auth: Invalid profile received');
+          return done(new Error('Invalid Facebook profile received'));
+        }
         
         // Use the new social integration handler with proper session ID
         const sessionId = req?.sessionID || 'temp-session';
+        console.log('Facebook Auth: Using session ID:', sessionId);
+        
+        console.log('Facebook Auth: Calling handleSocialAuthCallback...');
         const result = await handleSocialAuthCallback(profile.id, 'facebook', profile, sessionId);
+        console.log('Facebook Auth: handleSocialAuthCallback result:', result);
         
         if (result.action === 'login') {
           // User exists and has Facebook linked - direct login
-          console.log('Facebook Auth: Direct login for existing user');
+          console.log('✅ Facebook Auth: Direct login for existing user');
+          console.log('Facebook Auth: User object:', JSON.stringify(result.user, null, 2));
+          console.log('🔍 FACEBOOK VERIFY CALLBACK DEBUG - LOGIN SUCCESS END');
           return done(null, result.user);
         } else {
           // User needs integration or registration - don't authenticate yet
-          console.log(`Facebook Auth: Redirecting to ${result.action} flow`);
+          console.log(`✅ Facebook Auth: Redirecting to ${result.action} flow`);
+          console.log('🔍 FACEBOOK VERIFY CALLBACK DEBUG - INTEGRATION/REGISTER END');
           // Return false to indicate authentication should not proceed
           return done(null, false, { action: result.action });
         }
         
       } catch (error) {
-        console.error('Facebook Auth: Error in verify callback:', error);
+        console.error('🚨 Facebook Auth: Error in verify callback:', error);
+        console.error('🚨 Error type:', typeof error);
+        console.error('🚨 Error message:', error.message);
+        console.error('🚨 Error stack:', error.stack);
+        console.error('🔍 FACEBOOK VERIFY CALLBACK DEBUG - ERROR END');
         return done(error);
       }
     };
     
-    // Configure Facebook strategy with enhanced settings
+    // Configure Facebook strategy with enhanced settings and debugging
+    console.log('🔍 FACEBOOK STRATEGY SETUP DEBUG');
+    console.log('Facebook Strategy: Client ID:', process.env.FACEBOOK_APP_ID ? 'Present' : 'MISSING');
+    console.log('Facebook Strategy: Client Secret:', process.env.FACEBOOK_APP_SECRET ? 'Present' : 'MISSING');
+    console.log('Facebook Strategy: Callback URL:', callbackURL);
+    console.log('Facebook Strategy: Profile Fields:', ['id', 'displayName', 'photos']);
+    console.log('Facebook Strategy: Scope:', ['public_profile']);
+    
     passport.use('facebook', new FacebookStrategy({
       clientID: process.env.FACEBOOK_APP_ID!,
       clientSecret: process.env.FACEBOOK_APP_SECRET!,
@@ -138,17 +165,31 @@ export async function setupFacebookAuth(app: express.Express): Promise<boolean> 
       state: true, // Enable state parameter for CSRF protection
       enableProof: false // Disable app secret proof for simplicity
     }, facebookVerifyCallback));
+    
+    console.log('✅ Facebook Strategy configured successfully');
 
     // Configure Facebook auth routes
     
-    // Main Facebook login route
+    // Main Facebook login route with enhanced debugging
     app.get('/auth/facebook', (req, res, next) => {
+      console.log('🔍 FACEBOOK AUTH INITIATION DEBUG - START');
+      console.log('Facebook Auth: Request headers:', JSON.stringify(req.headers, null, 2));
+      console.log('Facebook Auth: Request query:', JSON.stringify(req.query, null, 2));
+      console.log('Facebook Auth: Session ID:', req.sessionID);
+      console.log('Facebook Auth: User agent:', req.get('User-Agent'));
+      console.log('Facebook Auth: Referer:', req.get('Referer'));
+      
       // Store the dynamic callback URL in session
       // Passport will use this for verification later
       const dynamicCallbackUrl = getDynamicCallbackUrl(req);
       req.session.facebookCallbackUrl = dynamicCallbackUrl;
 
       console.log(`Facebook Auth: Using dynamic callback URL for this request: ${dynamicCallbackUrl}`);
+      console.log('Facebook Auth: Environment variables check:');
+      console.log('Facebook Auth: FACEBOOK_APP_ID present:', !!process.env.FACEBOOK_APP_ID);
+      console.log('Facebook Auth: FACEBOOK_APP_SECRET present:', !!process.env.FACEBOOK_APP_SECRET);
+      console.log('Facebook Auth: NODE_ENV:', process.env.NODE_ENV);
+      console.log('Facebook Auth: BYPASS_FACEBOOK_OAUTH:', process.env.BYPASS_FACEBOOK_OAUTH);
       
       // Detect if we're in development mode - this helps bypass the domain validation issues
       if (process.env.NODE_ENV !== 'production' && process.env.BYPASS_FACEBOOK_OAUTH === 'true') {
@@ -226,52 +267,104 @@ export async function setupFacebookAuth(app: express.Express): Promise<boolean> 
         // Use the dynamic strategy for this request
         // Note: Removed 'email' scope as it requires Facebook app review
         // Using only basic public_profile which is automatically approved
+        console.log('✅ Facebook Auth: Using dynamic strategy with public_profile scope');
+        console.log('🔍 FACEBOOK AUTH INITIATION DEBUG - PASSPORT AUTHENTICATE START');
+        
         passport.authenticate(dynamicAuthStrategy, { 
           scope: ['public_profile'] 
         })(req, res, next);
       }
     });
 
-    // Facebook callback route with integration flow support
+    // Facebook callback route with comprehensive debugging
     app.get('/auth/facebook/callback', (req, res, next) => {
-      console.log('Facebook Auth: Callback received with query params:', req.query);
+      console.log('🔍 FACEBOOK AUTH CALLBACK DEBUG - START');
+      console.log('Facebook Auth: Callback received with query params:', JSON.stringify(req.query, null, 2));
+      console.log('Facebook Auth: Request headers:', JSON.stringify(req.headers, null, 2));
+      console.log('Facebook Auth: Session ID:', req.sessionID);
+      console.log('Facebook Auth: Request URL:', req.url);
+      console.log('Facebook Auth: Request method:', req.method);
       
       // Check for error from Facebook
       if (req.query.error) {
-        console.error(`Facebook Auth: Error returned from Facebook: ${req.query.error}`);
-        console.error(`Facebook Auth: Error reason: ${req.query.error_reason}`);
-        console.error(`Facebook Auth: Error description: ${req.query.error_description}`);
+        console.error(`🚨 Facebook Auth: Error returned from Facebook: ${req.query.error}`);
+        console.error(`🚨 Facebook Auth: Error reason: ${req.query.error_reason}`);
+        console.error(`🚨 Facebook Auth: Error description: ${req.query.error_description}`);
+        console.error(`🚨 Facebook Auth: Error code: ${req.query.error_code}`);
+        
+        // Enhanced error logging
+        console.error('🚨 FACEBOOK ERROR DETAILS:', {
+          error: req.query.error,
+          error_reason: req.query.error_reason,
+          error_description: req.query.error_description,
+          error_code: req.query.error_code,
+          state: req.query.state,
+          timestamp: new Date().toISOString()
+        });
         
         // Redirect with specific error
-        return res.redirect(`/login?error=facebook-${req.query.error}`);
+        return res.redirect(`/login?error=facebook-${req.query.error}&debug=callback-error`);
       }
+      
+      // Log successful callback initiation
+      console.log('✅ Facebook Auth: No error in callback, proceeding with authentication');
+      console.log('Facebook Auth: Code present:', !!req.query.code);
+      console.log('Facebook Auth: State present:', !!req.query.state);
       
       // Use passport authentication with custom callback handling
       passport.authenticate('facebook', (err, user, info) => {
+        console.log('🔍 FACEBOOK PASSPORT AUTHENTICATE CALLBACK');
+        console.log('Facebook Auth: Passport callback - Error:', err);
+        console.log('Facebook Auth: Passport callback - User:', user ? 'User object present' : 'No user');
+        console.log('Facebook Auth: Passport callback - Info:', info);
+        
         if (err) {
-          console.error('Facebook callback error:', err);
-          return res.redirect('/login?error=facebook-auth-failed');
+          console.error('🚨 Facebook callback error:', err);
+          console.error('🚨 Error type:', typeof err);
+          console.error('🚨 Error stack:', err.stack);
+          console.error('🚨 Error message:', err.message);
+          
+          // Enhanced error logging for different error types
+          if (err.code === 'ECONNRESET') {
+            console.error('🚨 Connection reset error - possible network issue');
+          } else if (err.code === 'ENOTFOUND') {
+            console.error('🚨 DNS lookup failed - possible network issue');
+          } else if (err.message && err.message.includes('timeout')) {
+            console.error('🚨 Timeout error - Facebook API not responding');
+          }
+          
+          return res.redirect('/login?error=facebook-auth-failed&debug=passport-error');
         }
         
         if (!user) {
+          console.log('🔍 Facebook Auth: No user returned from passport');
+          console.log('Facebook Auth: Info object:', JSON.stringify(info, null, 2));
+          
           // Check if we have an action from the verification callback
           if (info && info.action) {
-            console.log(`Facebook Auth: Redirecting to ${info.action} flow`);
+            console.log(`✅ Facebook Auth: Redirecting to ${info.action} flow`);
             return res.redirect('/facebook-integration');
           }
           
-          console.log('Facebook Auth: No user returned, redirecting to login');
-          return res.redirect('/login?error=facebook-auth-failed');
+          console.log('🚨 Facebook Auth: No user and no action, authentication failed');
+          return res.redirect('/login?error=facebook-auth-failed&debug=no-user-no-action');
         }
         
         // User authenticated successfully - log them in
+        console.log('✅ Facebook Auth: User object received, attempting login');
+        console.log('Facebook Auth: User ID:', user.id);
+        console.log('Facebook Auth: User username:', user.username);
+        
         req.logIn(user, (loginErr) => {
           if (loginErr) {
-            console.error('Login error:', loginErr);
-            return res.redirect('/login?error=login-failed');
+            console.error('🚨 Login error:', loginErr);
+            console.error('🚨 Login error type:', typeof loginErr);
+            console.error('🚨 Login error stack:', loginErr.stack);
+            return res.redirect('/login?error=login-failed&debug=req-login-error');
           }
           
-          console.log('Facebook Auth: User logged in successfully');
+          console.log('✅ Facebook Auth: User logged in successfully');
+          console.log('🔍 FACEBOOK AUTH CALLBACK DEBUG - SUCCESS END');
           return res.redirect('/');
         });
       })(req, res, next);
