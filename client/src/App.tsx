@@ -84,6 +84,7 @@ import ForumPage from "@/pages/forum";
 import UserTutorialsPage from "@/pages/user-tutorials";
 import WeatherPage from "@/pages/weather";
 import BassCoinsPage from "@/pages/bass-coins";
+import LoginPage from "@/pages/login";
 
 // Lure Encyclopedia Pages
 import LuresPage from "@/pages/lures/index";
@@ -144,7 +145,7 @@ function PublicRoute({
 function Router() {
   return (
     <Switch>
-      <Route path="/login" component={AuthPage} />
+      <Route path="/login" component={LoginPage} />
       <Route path="/auth-test" component={() => <PublicRoute component={AuthTestPage} />} />
       <Route path="/maintenance" component={MaintenancePage} />
       

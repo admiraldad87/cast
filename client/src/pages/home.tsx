@@ -153,7 +153,7 @@ export default function Home() {
                   {!isLoggedIn && (
                     <div className="flex gap-4 mb-8">
                       <Button size="lg" className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800">
-                        <Link href="/auth">Join Community</Link>
+                        <Link href="/login">Join Community</Link>
                       </Button>
                       <Button size="lg" variant="outline">
                         <Link href="/creators">Explore</Link>
