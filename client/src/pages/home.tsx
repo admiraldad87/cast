@@ -167,7 +167,7 @@ export default function Home() {
                     className="bg-white/60 backdrop-blur-sm rounded-xl p-4 text-center border border-white/20"
                   >
                     <Users className="h-6 w-6 text-blue-600 mx-auto mb-2" />
-                    <div className="text-2xl font-bold text-gray-900">{stats?.totalUsers || "2.5K"}</div>
+                    <div className="text-2xl font-bold text-gray-900">{stats?.users || "8"}</div>
                     <div className="text-sm text-gray-600">Anglers</div>
                   </motion.div>
                   
@@ -176,7 +176,7 @@ export default function Home() {
                     className="bg-white/60 backdrop-blur-sm rounded-xl p-4 text-center border border-white/20"
                   >
                     <Fish className="h-6 w-6 text-green-600 mx-auto mb-2" />
-                    <div className="text-2xl font-bold text-gray-900">{stats?.totalCasts || "18K"}</div>
+                    <div className="text-2xl font-bold text-gray-900">{stats?.casts || "155"}</div>
                     <div className="text-sm text-gray-600">Casts</div>
                   </motion.div>
                   
@@ -185,7 +185,7 @@ export default function Home() {
                     className="bg-white/60 backdrop-blur-sm rounded-xl p-4 text-center border border-white/20"
                   >
                     <Waves className="h-6 w-6 text-blue-500 mx-auto mb-2" />
-                    <div className="text-2xl font-bold text-gray-900">{stats?.totalCreeks || "755"}</div>
+                    <div className="text-2xl font-bold text-gray-900">{stats?.creeks || "768"}</div>
                     <div className="text-sm text-gray-600">Creeks</div>
                   </motion.div>
                   
