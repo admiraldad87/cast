@@ -250,6 +250,12 @@ const BassCoinsPage: React.FC = () => {
 
   return (
     <div className="relative w-full min-h-screen bg-gradient-to-br from-yellow-50 via-white to-orange-50">
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.6 }}
+        className="relative"
+      >
       
       {/* Hero Section */}
       <div className="relative">
@@ -912,7 +918,10 @@ const BassCoinsPage: React.FC = () => {
                 </Card>
               </motion.div>
             </TabsContent>
-      </Tabs>
+          </Tabs>
+        </div>
+      </div>
+      </motion.div>
     </div>
   );
 };

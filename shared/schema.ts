@@ -6,6 +6,9 @@ import { z } from "zod";
 // Import lure system tables
 export * from './lure-schema';
 
+// Import redirects schema
+export * from './schema-redirects';
+
 // Users table definition
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),

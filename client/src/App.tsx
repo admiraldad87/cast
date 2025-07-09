@@ -62,6 +62,7 @@ import ThemeManagement from "@/pages/admin/theme-management";
 import BlogCategories from "@/pages/admin/blog-categories";
 import VerificationRequests from "@/pages/admin/verification-requests";
 import TestingReports from "@/pages/admin/testing-reports";
+import RedirectManagement from "@/pages/admin/redirect-management";
 
 import MaintenancePage from "./pages/maintenance";
 import { useUser } from "@/hooks/use-user";
@@ -82,6 +83,7 @@ import CatchesPage from "@/pages/catches";
 import ForumPage from "@/pages/forum";
 import UserTutorialsPage from "@/pages/user-tutorials";
 import WeatherPage from "@/pages/weather";
+import BassCoinsPage from "@/pages/bass-coins";
 
 // Lure Encyclopedia Pages
 import LuresPage from "@/pages/lures/index";
@@ -568,8 +570,17 @@ function Router() {
           />
         )}
       />
+      <Route
+        path="/admin/redirects"
+        component={() => (
+          <ProtectedRoute
+            component={RedirectManagement}
+            requireAdmin
+            layout={AdminLayout}
+          />
+        )}
+      />
 
-      
       {/* Public routes */}
       <Route path="/" component={() => <PublicRoute component={Home} />} />
       <Route path="/add-cast" component={() => <PublicRoute component={AddCast} />} />
@@ -601,6 +612,7 @@ function Router() {
       <Route path="/forum" component={() => <PublicRoute component={ForumPage} />} />
       <Route path="/tutorials" component={() => <PublicRoute component={UserTutorialsPage} />} />
       <Route path="/weather" component={() => <PublicRoute component={WeatherPage} />} />
+      <Route path="/bass-coins" component={() => <ProtectedRoute component={BassCoinsPage} />} />
       
       {/* 404 fallback */}
       <Route component={NotFound} />

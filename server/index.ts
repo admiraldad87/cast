@@ -29,6 +29,8 @@ import priceTrackerRoutes from './routes/price-tracker-routes';
 import lurePriceRoutes from './routes/lure-price-routes';
 import weatherAlertsRoutes from './routes/weather-alerts';
 import weatherAlertsAdminRoutes from './routes/admin-weather-monitoring';
+import adminRedirectsRoutes from './routes/admin-redirects';
+import { redirectMiddleware } from './middleware/redirect-middleware';
 import { db } from './db-fixed';
 import { verifyToken } from './jwt-auth';
 
@@ -60,10 +62,16 @@ if (isProduction) {
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept']
   }));
 
-  // Add security headers
+  // Add security headers with improved cache control
   app.use((req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    
+    // Only apply strict no-cache to API routes, allow normal caching for pages
+    if (req.path.startsWith('/api/')) {
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    } else {
+      res.setHeader('Cache-Control', 'private, max-age=300'); // 5 minutes for pages
+    }
     next();
   });
 
@@ -307,6 +315,10 @@ if (isProduction) {
     app.use('/api/admin/weather-alerts', weatherAlertsAdminRoutes);
     console.log('Weather alerts routes registered');
 
+    // Register redirect management routes
+    app.use('/', adminRedirectsRoutes);
+    console.log('Redirect management routes registered');
+
     // Register API routes FIRST - this is critical
     // This must happen before any Vite setup
     await registerRoutes(app, server); // Pass the server instance to routes
@@ -396,6 +408,9 @@ if (isProduction) {
       next();
     });
 
+    // Apply redirect middleware before route validation
+    app.use(redirectMiddleware);
+
     // Route validation middleware - validate paths before serving React app
     app.use(async (req, res, next) => {
       const path = req.path;
@@ -444,6 +459,7 @@ if (isProduction) {
         { pattern: /^\/create-tournament$/,  exact: true },            // Create tournament
         { pattern: /^\/user-tutorials$/,  exact: true },               // User tutorials
         { pattern: /^\/weather$/,  exact: true },                      // Weather page
+        { pattern: /^\/bass-coins$/,  exact: true },                   // Bass Coins page
         
         // Dynamic routes with parameters
         { pattern: /^\/creator\/\d+$/,  exact: false },                // Creator detail /creator/:id
@@ -502,6 +518,7 @@ if (isProduction) {
         { pattern: /^\/admin\/blog-categories$/,  exact: true },       // Blog categories
         { pattern: /^\/admin\/verification-requests$/,  exact: true }, // Verification requests
         { pattern: /^\/admin\/testing-reports$/,  exact: true },       // Testing reports
+        { pattern: /^\/admin\/redirects$/,  exact: true },            // Redirect management
       ];
       
       // Check if the path matches any valid route pattern
