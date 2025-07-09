@@ -308,6 +308,11 @@ export async function handleSocialAuthCallback(
       'profile.emails[0].value': profile.emails?.[0]?.value,
       'profile.email': profile.email
     });
+    console.log('Social Auth: Additional profile data:', {
+      'first_name': profile.name?.givenName,
+      'last_name': profile.name?.familyName,
+      'location': profile.location?.name
+    });
     
     if (email) {
       console.log(`Social Auth: Searching for existing user with email: ${email}`);
@@ -327,8 +332,11 @@ export async function handleSocialAuthCallback(
           socialId,
           provider,
           displayName: profile.displayName || profile.name || 'Social User',
+          firstName: profile.name?.givenName || '',
+          lastName: profile.name?.familyName || '',
           photoUrl: profile.photos?.[0]?.value || profile.profileImageUrl,
           email,
+          location: profile.location?.name || '',
           profileUrl: profile.profileUrl,
           timestamp: Date.now()
         };
@@ -350,8 +358,11 @@ export async function handleSocialAuthCallback(
       socialId,
       provider,
       displayName: profile.displayName || profile.name || 'Social User',
+      firstName: profile.name?.givenName || '',
+      lastName: profile.name?.familyName || '',
       photoUrl: profile.photos?.[0]?.value || profile.profileImageUrl,
       email: email || null, // Explicitly set to null if no email
+      location: profile.location?.name || '',
       profileUrl: profile.profileUrl,
       timestamp: Date.now()
     };
