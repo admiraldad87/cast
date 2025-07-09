@@ -85,6 +85,7 @@ import UserTutorialsPage from "@/pages/user-tutorials";
 import WeatherPage from "@/pages/weather";
 import BassCoinsPage from "@/pages/bass-coins";
 import LoginPage from "@/pages/login";
+import FacebookIntegration from "@/pages/facebook-integration";
 
 // Lure Encyclopedia Pages
 import LuresPage from "@/pages/lures/index";
