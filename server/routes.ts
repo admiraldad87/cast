@@ -9647,7 +9647,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     const communityRoutes = await import("./routes/community-routes.js");
     const { testingReportsRouter } = await import("./routes/testing-reports-routes.js");
     
-    app.use("/api/forum", forumRouter);
+    app.use("/api/forum", forumRoutes.forumRouter);
     app.use("/api/user-tutorials", tutorialRouter);
     app.use("/api/catch-submissions", catchSubmissionRouter);
     app.use("/api/community", communityRouter);
