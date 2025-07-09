@@ -122,7 +122,9 @@ export default function Home() {
                 <div className="flex items-center gap-3">
                   <Cloud className="h-5 w-5" />
                   <span className="font-semibold">Weather Alert:</span>
-                  <span>{weatherAlerts.alerts[0].event} - {weatherAlerts.alerts[0].areaDesc}</span>
+                  <span>
+                    {weatherAlerts.alerts[0].event} affecting {weatherAlerts.alerts.length} {weatherAlerts.alerts.length === 1 ? 'area' : 'areas'} - Find out more!
+                  </span>
                   <Button size="sm" variant="secondary" className="ml-auto">
                     <Link href="/weather">View Details</Link>
                   </Button>
